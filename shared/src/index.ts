@@ -10,6 +10,7 @@ export {
 } from './kurdish-text.js';
 /** Usernames: the one rule the server, the browser and the phone check, and how a name is read out of text. */
 export * from './username.js';
+export * from './username-change.js';
 export * from './mentions.js';
 export { matchedParts, type TextPart } from './search-highlight.js';
 export { plan, toLexicon, type Chunk, type ConvertedEntry, type SourceEntry } from './ferheng.js';
@@ -1401,6 +1402,7 @@ export * from './art/royal-loop.js';
 /** Hevalo+ given as a gift: its pictures, its gold unwrap, the sender's moment for every gift, and the giver's seal. */
 export * from './art/plus-gift.js';
 export * from './art/plus-unwrap.js';
+export { CLOUD_BANK, PLUS_SKY, cloudBankSvg, type CloudBank } from './art/plus-sky.js';
 export * from './art/gift-send.js';
 export * from './art/giver-seal.js';
 export * from './gift-wall.js';

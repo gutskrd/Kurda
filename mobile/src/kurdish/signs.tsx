@@ -1,8 +1,8 @@
 /**
- * "Kurdish and you" on the phone (shared kurdish-sign.ts): the four pictures with their words, the sheet they are chosen
- * from, the row on your own profile that opens it, and the words a friend reads on yours.
+ * "Kurdish and you" on the phone (shared kurdish-sign.ts): the four pictures with their words, the tiles they are chosen
+ * from, your own row that opens them, and the words a friend reads on yours.
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { KURDISH_SIGNS, kurdishSignSvg, type KurdishSign } from '@kurda/shared';
@@ -12,7 +12,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useClosedHere } from '../parental/supervision';
 import { useDirection } from '../reports/direction';
-import { BottomSheet } from '../theme/BottomSheet';
+import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
@@ -69,50 +69,61 @@ export function SignTiles({ value, onChange }: { value: KurdishSign | null; onCh
 }
 
 /**
- * On your own profile: what your friends read about you and Kurdish, or the way to say it. Shown at once and saved behind;
- * a refusal puts the last answer back and says so. Not there where the account can have no friends to see it.
+ * Your own answer and the way to change it, shown at once and saved behind; a refusal puts the last answer back and says
+ * so. Null where the account can have no friends to see it, and on an older server, which does not know the question.
  */
-export function OwnSign({ sign, onSaved }: { sign: KurdishSign | null | undefined; onSaved: (sign: KurdishSign | null) => void }): React.JSX.Element | null {
+export function useOwnSign(
+  sign: KurdishSign | null | undefined,
+  onSaved?: (sign: KurdishSign | null) => void,
+): { shown: KurdishSign | null; choose: (next: KurdishSign | null) => void } | null {
   const { client } = useAuth();
+  const closed = useClosedHere('friends') !== null;
+  const answer = useIntents<'sign', KurdishSign | null>(async (_, wanted) => {
+    const res = await client.patch('/me', { kurdishSign: wanted });
+    if (res.ok) onSaved?.(wanted);
+    return res;
+  });
+  if (closed || sign === undefined) return null;
+  const shown = answer.shown('sign', sign);
+  return {
+    shown,
+    choose: (next) => {
+      if (next === shown) return;
+      haptic('select');
+      answer.want('sign', next, sign);
+    },
+  };
+}
+
+/** What your friends read about you and Kurdish, or the question while it is not answered; a tap opens the four answers. */
+export function OwnSignRow({ shown, onPress }: { shown: KurdishSign | null; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const closed = useClosedHere('friends') !== null;
-  const [open, setOpen] = useState(false);
-  const answer = useIntents<'sign', KurdishSign | null>(async (_, wanted) => {
-    const res = await client.patch('/me', { kurdishSign: wanted });
-    if (res.ok) onSaved(wanted);
-    return res;
-  });
-  // An older server does not know the question.
-  if (closed || sign === undefined) return null;
-  const shown = answer.shown('sign', sign);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={shown ? `${t('kurdishYou.title')}, ${t(SIGN_WORDS[shown].label)}` : t('kurdishYou.title')}
+      style={({ pressed }) => [styles.friend, { flexDirection: dir.row }, pressed && heldDim]}
+      testID="profile-sign"
+    >
+      <SignPicture sign={shown ?? 'speak'} size={ROW_ART} />
+      <Text style={[styles.friendText, styles.ownText, dir.text, { color: colors.textPrimary }]}>{t(shown ? SIGN_WORDS[shown].label : 'kurdishYou.title')}</Text>
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} tone="secondary" />
+    </Pressable>
+  );
+}
 
-  const choose = (next: KurdishSign | null): void => {
-    setOpen(false);
-    if (next === shown) return;
-    haptic('select');
-    answer.want('sign', next, sign);
-  };
-
+/** The four answers with who reads them, and the way to take yours off. */
+export function SignChoice({ shown, onChoose }: { shown: KurdishSign | null; onChoose: (sign: KurdishSign | null) => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={shown ? `${t('kurdishYou.title')}, ${t(SIGN_WORDS[shown].label)}` : t('kurdishYou.title')}
-        reachSize={{ height: OWN_ART }}
-        style={({ pressed }) => [styles.own, { flexDirection: dir.row, alignSelf: dir.row === 'row' ? 'flex-start' : 'flex-end' }, pressed && heldDim]}
-        testID="profile-sign"
-      >
-        <SignPicture sign={shown ?? 'speak'} size={OWN_ART} />
-        <Text style={[styles.ownText, { color: colors.textPrimary }, !shown && styles.ask]}>{t(shown ? SIGN_WORDS[shown].label : 'kurdishYou.title')}</Text>
-      </Pressable>
-      <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('kurdishYou.title')} contentStyle={styles.sheet} testID="sign-sheet">
-        <SignTiles value={shown} onChange={choose} />
-        <Text style={[styles.note, { color: colors.textSecondary }]}>{t('kurdishYou.friends')}</Text>
-        {shown ? <ClayButton label={t('kurdishYou.off')} variant="outline" size="large" onPress={() => choose(null)} testID="sign-off" /> : null}
-      </BottomSheet>
+      <SignTiles value={shown} onChange={onChoose} />
+      <Text style={[styles.note, { color: colors.textSecondary }]}>{t('kurdishYou.friends')}</Text>
+      {shown ? <ClayButton label={t('kurdishYou.off')} variant="outline" size="large" onPress={() => onChoose(null)} testID="sign-off" /> : null}
     </>
   );
 }
@@ -124,25 +135,23 @@ export function FriendSign({ sign, centred = false }: { sign: KurdishSign; centr
   const dir = useDirection();
   return (
     <View style={[styles.friend, centred ? styles.friendCentred : { flexDirection: dir.row }]} testID="friend-sign">
-      <SignPicture sign={sign} size={centred ? 56 : 44} />
+      <SignPicture sign={sign} size={centred ? 56 : ROW_ART} />
       <Text style={[styles.friendText, centred ? styles.centred : dir.text, { color: colors.textPrimary }]}>{t(SIGN_WORDS[sign].says)}</Text>
     </View>
   );
 }
 
-const OWN_ART = 28;
+/** The picture in a row, on a friend's page and on yours. */
+const ROW_ART = 44;
 
 const styles = StyleSheet.create({
   tiles: { flexWrap: 'wrap', gap: spacing.sm },
   // Two a row whatever the width, both as tall as the longer words need, with the pictures in line.
   tile: { flexGrow: 1, flexBasis: '45%', minHeight: 136, borderRadius: radii.lg, borderWidth: 2, alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.ms, paddingHorizontal: spacing.sm },
   tileText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  sheet: { gap: spacing.md },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
-  own: { alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
-  ownText: { flexShrink: 1, fontSize: typography.sizes.text },
-  ask: { fontWeight: typography.weights.semibold },
-  friend: { alignItems: 'center', gap: spacing.sm },
+  ownText: { flex: 1 },
+  friend: { alignItems: 'center', gap: spacing.ms },
   friendCentred: { alignSelf: 'stretch' },
   friendText: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 22 },
   centred: { textAlign: 'center' },

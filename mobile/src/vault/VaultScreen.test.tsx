@@ -254,7 +254,7 @@ describe('the vault on the phone for anyone else', () => {
       </CheckoutContextProvider>,
     );
     expect(await screen.findByText('Open Xezîne with Hevalo+')).toBeTruthy();
-    expect(screen.getByText('Up to 3,000 Zêr a month')).toBeTruthy();
+    expect(screen.getByText('Up to 1,000 Zêr a month')).toBeTruthy();
     expect(screen.getByText('70% of what your friend paid')).toBeTruthy();
     expect(screen.getByText('Once a gift has been yours for 7 days')).toBeTruthy();
     expect(screen.getByTestId('vault-door-locked')).toBeTruthy();

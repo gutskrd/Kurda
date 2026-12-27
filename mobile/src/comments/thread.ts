@@ -18,6 +18,8 @@ export interface CommentAuthor {
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;
+  /** Set while they are a Hevalo+ member: the seal stands after their name. */
+  member?: true;
 }
 
 /** A comment as the thread draws it; a library comment and a picture's comment both fit. */

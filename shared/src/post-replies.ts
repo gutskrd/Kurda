@@ -29,6 +29,8 @@ export interface QuotedAuthor {
   avatarUrl: string | null;
   /** present while the account is suspended and what it shared was kept, as on a wall card's byline */
   unavailable?: true;
+  /** present while they are a Hevalo+ member, whose seal stands after their name */
+  member?: true;
 }
 
 /**

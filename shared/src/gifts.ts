@@ -16,8 +16,10 @@ import { PLUS_GIFT_CATEGORY, type PlusGiftId, type PlusGiftLanding } from './plu
 export const GIFT_TIERS = ['common', 'rare', 'legendary', 'grand'] as const;
 export type GiftTier = (typeof GIFT_TIERS)[number];
 
-/** A gift of this many Zêr or more (€200: the moon, the sun, the galaxy) is grand. */
-export const GRAND_GIFT_PRICE = 20_000;
+/** A gift of this many Zêr or more (the moon, the castle, the sun, the galaxy) is grand; no shop item to wear costs as much. */
+export const GRAND_GIFT_PRICE = 425;
+/** One of this many or more is rare. */
+export const RARE_GIFT_PRICE = 120;
 
 export interface GiftTierInput {
   price: number;
@@ -26,13 +28,13 @@ export interface GiftTierInput {
 }
 
 /**
- * Gifts of `GRAND_GIFT_PRICE` or more are grand, limited items legendary, items of 750 Zêr or more rare, the rest
- * common. The API decides; clients only animate it.
+ * Gifts of `GRAND_GIFT_PRICE` or more are grand, limited items legendary, items of `RARE_GIFT_PRICE` or more
+ * rare, the rest common. The API decides; clients only animate it.
  */
 export function giftTierFor(item: GiftTierInput): GiftTier {
   if (item.price >= GRAND_GIFT_PRICE) return 'grand';
   if (item.limited) return 'legendary';
-  if (item.price >= 750) return 'rare';
+  if (item.price >= RARE_GIFT_PRICE) return 'rare';
   return 'common';
 }
 

@@ -20,10 +20,10 @@ function teaHouse(over: Partial<BundleView> = {}): BundleView {
     name: 'Çayxane',
     listPrice: 500,
     parts: [
-      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 200, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
-      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 350, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
-      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 250, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
-      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 150, assetUrl: null, owned: false },
+      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 100, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
+      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 200, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
+      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 150, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
+      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 75, assetUrl: null, owned: false },
     ],
     gifts: [
       { sku: 'gift-cay', name: 'Çay', count: 5, price: 1, assetUrl: '/cosmetics/gifts/cay.png' },
@@ -53,18 +53,14 @@ const CATALOGUE: ShopItem[] = [
 
 /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
 const ROYAL: ShopItem[] = [
-  { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/icons/plus-tac.png' },
-  { sku: 'frame-plus-tac', name: 'Xeleka Zimrûtê', description: 'Emerald ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
+  { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
   { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
-  { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: null },
 ];
 
 /** A profile wearing the whole royal set, as `GET /users/:id` describes it. */
 const WEARING_ROYAL = {
   background: { sku: 'bg-plus-qedife', assetKey: 'backgrounds/plus-qedife.webp', type: 'image', url: '/cosmetics/backgrounds/plus-qedife.webp' },
-  icon: { sku: 'icon-plus-tac', assetKey: 'icons/plus-tac.png', url: '/cosmetics/icons/plus-tac.png' },
   frameSku: 'frame-plus-tac',
-  tag: { sku: 'tag-plus', label: 'Hevalo+', meaning: 'Member' },
 };
 
 interface Call {
@@ -167,7 +163,7 @@ describe('bundles in the shop', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'See what’s inside Çayxane' }));
     const sheet = await screen.findByRole('dialog', { name: 'Çayxane' });
     expect(within(sheet).getByText('Kilim band')).toBeInTheDocument();
-    expect(within(sheet).getByText('350 Zêr on its own')).toBeInTheDocument();
+    expect(within(sheet).getByText('200 Zêr on its own')).toBeInTheDocument();
     expect(within(sheet).getByText('5 × Çay')).toBeInTheDocument();
     expect(within(sheet).getByText(/Every purchase is final/)).toBeInTheDocument();
     // rarity from the ladder: the 350 frame and the 150 tag are fine, the 200 background and the 250 icon rare
@@ -251,19 +247,16 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     renderApp(<Shop />, ['/app/shop']);
     const royal = await screen.findByRole('article', { name: 'The royal set' });
     expect(within(royal.closest('section')!).getAllByRole('article')[0]).toBe(royal);
-    expect(royal.querySelectorAll('.is-plus')).toHaveLength(1);
     expect(royal).not.toHaveTextContent(/Zêr/);
     expect(await within(royal).findByText('Part of your membership')).toBeInTheDocument();
-    expect(within(royal).getByText('A crown, an emerald ring, velvet, a gold tag and a golden pigeon')).toBeInTheDocument();
+    expect(within(royal).getByText('A crown ring, velvet and a golden pigeon')).toBeInTheDocument();
 
     await userEvent.click(within(royal).getByRole('button', { name: 'See what’s inside The royal set' }));
     const sheet = await screen.findByRole('dialog', { name: 'The royal set' });
     const words = [
-      'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac',
+      'Qedîfeya Şahane', 'Xeleka Tacê',
       'Deep purple velvet with two winged gold stags under the stars',
-      'A gold ring around your picture, set with emeralds, rubies and a pearl',
-      'A gold crown with pearls, a ruby, an emerald and the sun',
-      'The gold Hevalo+ tag beside your name',
+      'A gold ring around your picture, with a crown on top, rubies and emeralds',
       'Golden pigeon', 'A golden pigeon with an emerald eye, to carry your letters',
     ];
     for (const word of words) {
@@ -278,8 +271,6 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     expect(put.map((c) => `${c.url.split('/').pop()}=${(c.body as { sku: string }).sku}`).sort()).toEqual([
       'background=bg-plus-qedife',
       'frame=frame-plus-tac',
-      'icon=icon-plus-tac',
-      'tag=tag-plus',
     ]);
     expect(bought(calls)).toBe(false);
   });

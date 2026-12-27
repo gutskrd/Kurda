@@ -100,7 +100,7 @@ import type { BuildAppOptions } from '../app.js';
 export function registerAccounts(
   app: FastifyInstance,
   config: AppConfig,
-  deps: { consoleSignIn: ConsoleSignIn | undefined; earn: EarnService; activity: ActivityService },
+  deps: { consoleSignIn: ConsoleSignIn | undefined; wallet: WalletService; earn: EarnService; activity: ActivityService },
 ): { achievements: AchievementsService } {
   registerAuthRoutes(app, config, deps.consoleSignIn);
   // Optional phone verification raises trust and is exported and deleted with the account. No text provider is wired, so
@@ -109,7 +109,7 @@ export function registerAccounts(
   if (config.NODE_ENV !== 'production') registerPhoneVerificationRoutes(app, new PhoneVerificationService(app.db, { sms: new StubSmsSender() }));
   // The shared raw-image body parser for every through-server upload.
   registerImageUploadParser(app, mediaLimits(config).maxUploadBytes);
-  registerUserRoutes(app, config);
+  registerUserRoutes(app, config, deps.wallet);
   registerAchievementRoutes(app, deps.earn, deps.activity);
   // The old achievements: only the tournament win still awards one; lessons, practice, Peyvok and Stories report to the
   // badges.

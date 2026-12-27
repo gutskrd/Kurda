@@ -27,21 +27,19 @@ import { MentionText } from './MentionText';
 import { useMentionsOf, useTakeOut } from './mentions';
 import { useFollow, type Followed } from './useFollow';
 import { knownTier } from '../leagues/format';
-import { Framed, frameTierOf } from '../ranks/art';
-import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type Mention, type RojSign } from '@kurda/shared';
-import { Flag } from '../profile/cosmetic-parts';
+import { badgesInOrder, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type Mention, type RojSign } from '@kurda/shared';
+import { DressedFace, wearsFrame } from '../profile/DressedFace';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
 import { ProfileFacts } from '../profile/ProfileFacts';
 import { usePeopleFacts } from '../profile/usePeopleFacts';
-import { StreakMark } from '../profile/StreakMark';
+import { AboutAccount } from '../profile/AboutAccount';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { DayFace } from '../roj/DayFace';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
-import type { LevelInfo } from '../profile/types';
+import type { LevelInfo, ProfileBackground, ProfileIcon } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
 import { MemoriesRow } from '../roj/MemoriesRow';
 import { useReport } from '../reports/ask';
@@ -55,7 +53,6 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
-import { FriendSign } from '../kurdish/signs';
 import { atHandle } from '../profile/handle';
 
 interface Profile {
@@ -69,6 +66,8 @@ interface Profile {
   /** The people it calls; absent where it calls nobody. */
   bioMentions?: Mention[];
   country?: string | null;
+  /** The year they joined; absent on an older server. */
+  joinedYear?: number;
   /** "Kurdish and you", sent to friends of someone who shows it. */
   kurdishSign?: KurdishSign | null;
   /** The server resolves this (uploaded photo, else chosen avatar). */
@@ -85,6 +84,11 @@ interface Profile {
   /** Their league tier, or null for someone not in the leagues (never a made-up "bronze"). */
   tier?: string | null;
   league?: ProfileLeague | null;
+  /** The background behind their picture and the icon on its shoulder, while they may wear them; null for none. */
+  background?: ProfileBackground | null;
+  icon?: ProfileIcon | null;
+  /** Whether they are a Hevalo+ member: the gold seal beside their name. */
+  premium?: boolean;
   /** The season frame they wear round their avatar. */
   frameSku?: string | null;
   /** The picture of a frame from the shop; a season frame is drawn from its SKU. */
@@ -117,7 +121,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const friendsOff = useParentalOff('friends');
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   // In right-to-left languages the numbers start on the right, as reading does.
   const dir = useDirection();
   const windowWidth = usePageWidth();
@@ -129,6 +133,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const report = useReport({ onBlocked: onExit });
   // Their collection: badges, icons and gifts, opened from the row beside the handle.
   const [collecting, setCollecting] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const { announce, region } = useAnnouncer();
   const blockNow = useBlock();
@@ -209,17 +214,20 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
 
   const mentions = useMentionsOf('bio', userId, profile?.bioMentions);
   const takeOut = useTakeOut('bio', userId, profile?.bioMentions);
+  /** A profile that is not the reader's to see says nothing more behind the dots either. */
+  const open = profile != null && !profile.private;
   /** The menu about them: everything but the one thing most people came to do. */
   const moreActions = useMemo<SheetAction[]>(
     () => [
       { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
+      ...(open ? [{ label: t('profile.about'), symbol: 'person.crop.circle', onPress: () => setAboutOpen(true) }] : []),
       ...(takeOut ? [{ label: t('mention.takeOut'), symbol: 'at', onPress: takeOut }] : []),
       // A friend's are behind their own button, and following is stopped by its button.
       ...(status === 'follower' ? endings : []),
       { label: t('moderation.report'), symbol: 'flag', onPress: () => report({ target: { type: 'user', userId }, name, blockable: { userId, name } }) },
       { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
-    [status, share, takeOut, endings, report, userId, name, block, t],
+    [status, open, share, takeOut, endings, report, userId, name, block, t],
   );
   // Nothing to end, report or block about yourself.
   const menu =
@@ -273,26 +281,26 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
             <AsyncBoundary loading={!profile} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton width={windowWidth} />}>
               {() => {
                 if (!profile) return null;
-                const framed = !!frameTierOf(profile.frameSku) || !!(profile.frameSku && profile.frameUrl);
+                const framed = wearsFrame(profile);
                 const labelKey = status === 'friends' ? null : followLabel(status);
                 const shownName = profile.displayName ?? profile.username;
-                const level = profile.level && typeof profile.level.progress === 'number' && typeof profile.level.nextLevelXp === 'number' ? profile.level : null;
                 const league = profile.league ?? (knownTier(profile.tier) ? { tier: knownTier(profile.tier)! } : null);
                 return (
                   <>
                     <ProfileHead
                       width={windowWidth}
+                      background={profile.background}
                       face={
                         <DayFace userId={userId} name={shownName} sign={profile.day} size={framed ? FRAMED : FACE}>
-                          <Framed sku={profile.frameSku} url={profile.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
+                          <DressedFace look={profile}>
                             <Avatar name={shownName} size={FACE} photoUrl={profile.avatarUrl} />
-                          </Framed>
+                          </DressedFace>
                         </DayFace>
                       }
                       framed={framed}
                       stats={counts ? <ProfileFacts facts={facts} head testID="profile-facts" /> : undefined}
                       name={shownName}
-                      level={profile.private ? null : level}
+                      premium={profile.premium}
                       tag={profile.private ? null : profile.tag}
                       handle={atHandle(profile.username)}
                       handleAside={
@@ -357,21 +365,11 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         ) : null
                       }
                     >
-                      {(!profile.private && (profile.streak || profile.country)) || isFollowedBy(status) ? (
-                        <View style={[styles.aboutRow, { flexDirection: dir.row }]}>
-                          {!profile.private && profile.streak ? <StreakMark days={profile.streak} /> : null}
-                          {!profile.private && profile.country ? (
-                            <View style={[styles.country, { flexDirection: dir.row }]}>
-                              <Flag code={profile.country} />
-                              <Text style={[styles.countryName, { color: colors.textSecondary }]}>{countryName(profile.country, locale) ?? profile.country}</Text>
-                            </View>
-                          ) : null}
-                          {isFollowedBy(status) ? (
-                            <Text style={[styles.followsYou, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}>{t('follow.you')}</Text>
-                          ) : null}
-                        </View>
+                      {isFollowedBy(status) ? (
+                        <Text style={[styles.followsYou, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', color: colors.textPrimary, backgroundColor: colors.controlTrack }]}>
+                          {t('follow.you')}
+                        </Text>
                       ) : null}
-                      {profile.kurdishSign ? <FriendSign sign={profile.kurdishSign} /> : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
                       {!profile.private && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
                       {profile.private ? (
@@ -384,6 +382,22 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                     </ProfileHead>
                     {profile.private ? null : <MemoriesRow userId={profile.userId} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
 
+                    {profile.private ? null : (
+                      <AboutAccount
+                        visible={aboutOpen}
+                        onClose={() => setAboutOpen(false)}
+                        person={{
+                          name: shownName,
+                          username: profile.username,
+                          photoUrl: profile.avatarUrl,
+                          member: profile.premium,
+                          joinedYear: profile.joinedYear,
+                          country: profile.country,
+                          streak: profile.streak,
+                          sign: profile.kurdishSign,
+                        }}
+                      />
+                    )}
                     {profile.private ? null : (
                       <CollectionSheet
                         visible={collecting}
@@ -481,9 +495,6 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -layout.gutter },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // The flag and the name of where they are from, as your own profile draws them.
-  aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
-  country: { alignItems: 'center', gap: spacing.xs },
-  countryName: { fontSize: typography.sizes.text },
   followsYou: { fontSize: typography.sizes.text, borderRadius: radii.pill, overflow: 'hidden', paddingHorizontal: spacing.sm + 2, paddingVertical: 2 },
   bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   private: { alignItems: 'center', gap: spacing.xs },

@@ -107,20 +107,20 @@ describe('the phone checkout', () => {
     });
     const checkout = new Checkout({ client, store });
     await checkout.start();
-    await checkout.buy('app.hevalo.zer.1100');
-    expect(store.buy).toHaveBeenCalledWith(expect.objectContaining({ id: 'app.hevalo.zer.1100' }), TOKEN);
-    expect(checkout.get().status).toEqual({ phase: 'buying', productId: 'app.hevalo.zer.1100' });
+    await checkout.buy('app.hevalo.zer.500');
+    expect(store.buy).toHaveBeenCalledWith(expect.objectContaining({ id: 'app.hevalo.zer.500' }), TOKEN);
+    expect(checkout.get().status).toEqual({ phase: 'buying', productId: 'app.hevalo.zer.500' });
 
-    deliver(purchase('app.hevalo.zer.1100'));
+    deliver(purchase('app.hevalo.zer.500'));
     await settle();
     expect(checkout.get().status.phase).toBe('confirming');
-    expect(client.calls.at(-1)).toMatchObject({ method: 'POST', path: '/iap/redeem', body: { platform: 'apple', productId: 'app.hevalo.zer.1100', receipt: 'tok-app.hevalo.zer.1100' } });
+    expect(client.calls.at(-1)).toMatchObject({ method: 'POST', path: '/iap/redeem', body: { platform: 'apple', productId: 'app.hevalo.zer.500', receipt: 'tok-app.hevalo.zer.500' } });
     expect(store.finish).not.toHaveBeenCalled();
 
-    answer(zerAnswer(1100, 1250));
+    answer(zerAnswer(500, 650));
     await settle();
-    expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.zer.1100' }), true);
-    expect(checkout.get()).toMatchObject({ balance: 1250, status: { phase: 'done', productId: 'app.hevalo.zer.1100' } });
+    expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.zer.500' }), true);
+    expect(checkout.get()).toMatchObject({ balance: 650, status: { phase: 'done', productId: 'app.hevalo.zer.500' } });
   });
 
   it('keeps a paid purchase with the store when the server cannot be reached, to land it next time', async () => {

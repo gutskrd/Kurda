@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { packZer, PLUS_FROM, PLUS_VIEW_PLATFORMS, zerPackForProduct } from '@kurda/shared';
+import { PLUS_FROM, PLUS_VIEW_PLATFORMS, zerPackForProduct } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
@@ -52,7 +52,7 @@ export function registerIapRoutes(server: FastifyInstance, iap: IapService, conf
     async (req) => {
       const body = req.body;
       const listed = zerPackForProduct(body.productId);
-      if (!listed || packZer(listed) !== body.zer) {
+      if (!listed || listed.zer !== body.zer) {
         throw new AppError('BAD_PACK', 400, 'a pack lands the Zêr its store product names, and only a listed product is a pack');
       }
       await iap.createPack(body);

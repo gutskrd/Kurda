@@ -103,6 +103,7 @@ export const fr: PushLanguage = {
     mentionedPost: { title: 'On parle de toi', body: '{name} parle de toi dans une publication.' },
     mentionedComment: { title: 'On parle de toi', body: '{name} parle de toi dans un commentaire.' },
     mentionedBio: { title: 'On parle de toi', body: '{name} parle de toi sur son profil.' },
+    usernameTicket: { title: 'Un changement gratuit de nom d’utilisateur', body: 'L’équipe Hevalo te l’offre. Utilise-le quand tu veux.' },
     plusTrialEnds: {
       title: 'Ta semaine gratuite se termine le {date}',
       body: 'Tu restes avec Hevalo+ ? Tu n’as rien à faire. Sinon, résilie avant dans la boutique d’applications de ton téléphone et tu ne paieras rien.',

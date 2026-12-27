@@ -33,6 +33,7 @@ import { gardenNotification } from '../garden/notifications';
 import { togetherNotification } from '../together/notifications';
 import { mentionNotification } from '../social/mentionNotifications';
 import { plusNotification } from '../plus/notifications';
+import { ticketNotification } from '../settings/notifications';
 import { parentalNotification } from '../parental/notifications';
 import { usePlayInvites } from '../play/PlayProvider';
 import { useRail } from '../social/RailProvider';
@@ -192,6 +193,7 @@ export function NotificationList({
                 togetherNotification(n, t) ??
                 mentionNotification(n, t) ??
                 plusNotification(n, t, locale) ??
+                ticketNotification(n, t) ??
                 groupNotification(n, t, locale) ??
                 parentalNotification(n, t, locale);
               // A gift says who it is from, or that a member sent it when the server no longer names them here, and how

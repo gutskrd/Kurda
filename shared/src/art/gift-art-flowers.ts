@@ -6,7 +6,7 @@
  */
 import { n, type Drawing, type Pt } from './svg.js';
 import { layer } from './gift-canvas.js';
-import { blade, brush, ellipse, leaf, lerp, outline, paint, polygon, rest, roundish, shift, side, streaks, touch, tremble, within, type Rnd, type Tone } from './gift-paint.js';
+import { along, blade, brush, ellipse, leaf, lerp, outline, paint, polygon, rest, roundish, shift, side, streaks, touch, tremble, within, type Rnd, type Tone } from './gift-paint.js';
 
 const ROSE = { base: '#b8273a', light: '#e0626c', shade: '#801729', deep: '#52101b' };
 const LEAF: Tone = { base: '#5d7f45', light: '#83a563', shade: '#3e5c2e' };
@@ -172,7 +172,8 @@ function daisy(dr: Drawing, rnd: Rnd, r: number): void {
     if (Math.sin(a) < -0.2) back += ray;
     else front += ray;
   }
-  paint(dr, back, '#e6e0e8');
+  // a disc under the rays, so no stem behind shows between their feet
+  paint(dr, ellipse(0, 0, r * 0.52, r * 0.52) + back, '#e6e0e8');
   paint(dr, front, NARCISSUS.base);
   paint(dr, outline(roundish(0.4, 0.6, r * 0.5, r * 0.5, rnd, { count: 12 })), NARCISSUS.shade, 0.7);
   const heart = roundish(0, 0, r * 0.34, r * 0.33, rnd, { count: 12, tremor: r * 0.02 });
@@ -257,45 +258,49 @@ export function gul(dr: Drawing, rnd: Rnd): void {
 
 // ─────────────────────────────────────────────────────────────────── beybûn
 
-/** Chamomile's leaf: a stalk with fine threads off it either side, as feathery as the plant's. */
+/** Chamomile's leaf: a bending stalk with fine threads off it either side, as feathery as the plant's. */
 function feather(dr: Drawing, rnd: Rnd, pts: Pt[], len: number): void {
-  const line = pts;
-  let d = brush(line, 0.8, rnd, { start: 1, end: 0.3, count: 8 });
-  for (let i = 1; i < 7; i++) {
-    const t = i / 7;
-    const p = lerp(line[0]!, line[line.length - 1]!, t);
-    const [dx, dy] = [line[line.length - 1]![0] - line[0]![0], line[line.length - 1]![1] - line[0]![1]];
-    const l = Math.hypot(dx, dy);
-    for (const s of [-1, 1]) {
-      const k = len * (1 - t * 0.6);
-      d += brush([p, [p[0] + (dx / l) * k * 0.5 - (dy / l) * k * s, p[1] + (dy / l) * k * 0.5 + (dx / l) * k * s]], 0.55, rnd, { start: 1, end: 0.2, count: 4 });
-    }
+  const count = 7;
+  const line = along(pts, count);
+  let d = brush(pts, 1.1, rnd, { start: 1, end: 0.4, count: 8 });
+  for (let i = 1; i <= count; i++) {
+    const p = line[i]!;
+    const q = line[i - 1]!;
+    const l = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const [ux, uy] = [(p[0] - q[0]) / l, (p[1] - q[1]) / l];
+    const k = len * (1 - (i / count) * 0.55);
+    for (const s of i < count ? [-1, 1] : []) d += brush([p, [p[0] + (ux * 0.75 - uy * s) * k, p[1] + (uy * 0.75 + ux * s) * k]], 0.9, rnd, { start: 1, end: 0.4, count: 4 });
   }
   paint(dr, d, '#6f9150');
 }
 
 /**
- * The chamomile's stems, each from where it leans on the jug's lip (the bud's from where it leaves the tallest), to the
- * tip its head nods on; its feathery leaves from where they leave the jug or the stem.
+ * The chamomile's stems, each from where it stands in the jug's mouth (the bud's from where it leaves the tallest) to the
+ * tip its head nods on; its feathery leaves from where they leave their stem.
  */
-export const BEYBUN_STEMS: ReadonlyArray<readonly [Pt, Pt]> = [[[52.6, 87], [60, 50]], [[45.2, 87], [36, 60]], [[64.4, 87.6], [83, 66]], [[55, 76], [73, 33]]];
-export const BEYBUN_LEAVES: readonly Pt[] = [[46.8, 86.4], [69.4, 96.6], [54, 70]];
+export const BEYBUN_STEMS: ReadonlyArray<readonly [Pt, Pt]> = [[[53.6, 87], [60, 50]], [[49.4, 87], [36, 60]], [[58.8, 87], [83, 66]], [[55, 76], [73, 33]]];
+export const BEYBUN_LEAVES: readonly Pt[] = [[45.4, 77.6], [66.6, 79.6], [55.8, 70]];
 
 export function beybun(dr: Drawing, rnd: Rnd): void {
   // a sprig picked by hand and put in a little clay jug: three heads at their different turns and a bud, on thin stems
-  // with feathery leaves, each stem free to sway on the jug's lip
+  // with feathery leaves, all of it rising out of the jug's mouth, each stem free to sway there
   rest(dr, rnd, 54, 110.6, 22, 3);
-  layer(dr, 'stemTall', () => stem(dr, rnd, [[51, 100], [53, 84], [60, 50]], 1.8));
-  layer(dr, 'stemLeft', () => stem(dr, rnd, [[50, 100], [44, 84], [36, 60]], 1.7));
-  layer(dr, 'stemRight', () => stem(dr, rnd, [[53, 100], [64, 88], [83, 66]], 1.7));
+  layer(dr, 'mouth', () => {
+    paint(dr, outline(roundish(54, 86.4, 10.8, 3, rnd, { count: 14 })), '#9a4c2a');
+    paint(dr, outline(roundish(54, 86.8, 8.8, 2.2, rnd, { count: 12 })), '#3c1e10');
+  });
+  layer(dr, 'stemTall', () => stem(dr, rnd, [[53.4, 90], [54.4, 78], [60, 50]], 1.8));
+  layer(dr, 'stemLeft', () => stem(dr, rnd, [[50, 90], [45.4, 77.6], [36, 60]], 1.7));
+  layer(dr, 'stemRight', () => stem(dr, rnd, [[57.4, 90], [66.6, 79.6], [83, 66]], 1.7));
+  layer(dr, 'shoots', () => paint(dr, brush([[51, 90], [51.8, 85.4], [51.2, 81]], 1.6, rnd, { count: 5 }) + brush([[56, 90], [57, 85], [57.6, 80.6]], 1.5, rnd, { count: 5 }), LEAF.base));
   layer(dr, 'stemBud', () => stem(dr, rnd, [[55, 76], [64, 52], [73, 32]], 1.3));
-  layer(dr, 'leafLeft', () => feather(dr, rnd, [[52, 92], [40, 80], [30, 76]], 4.4));
-  layer(dr, 'leafRight', () => feather(dr, rnd, [[57, 98], [72, 96], [84, 88]], 4));
-  layer(dr, 'leafHigh', () => feather(dr, rnd, [[54, 70], [44, 62], [42, 52]], 3.4));
-  // the jug: red clay, a pale band of zigzag painted round its shoulder, lit from the upper left
+  layer(dr, 'leafLeft', () => feather(dr, rnd, [[45.4, 77.6], [36.6, 76], [27.4, 71.4]], 4.4));
+  layer(dr, 'leafRight', () => feather(dr, rnd, [[66.6, 79.6], [76, 81], [87, 76.4]], 4.4));
+  layer(dr, 'leafHigh', () => feather(dr, rnd, [[55.8, 70], [48.6, 65.4], [45, 56]], 3.6));
+  // the jug's front, its lip over the stems' feet: red clay, a pale band of zigzag painted round its shoulder, lit from the upper left
   layer(dr, 'jug', () => {
-    const jug = tremble([[44, 86.6], [41.6, 92], [38.4, 98], [38.6, 104], [42, 109], [50, 111.4], [58, 111.4], [66, 109], [69.4, 104], [69.6, 98], [66.4, 92],
-      [64, 86.6]], rnd, 0.25);
+    const jug = tremble([[44, 86.6], [43.6, 89], [41.6, 92.4], [38.4, 98], [38.6, 104], [42, 109], [50, 111.4], [58, 111.4], [66, 109], [69.4, 104], [69.6, 98], [66.4, 92.4],
+      [64.4, 89], [64, 86.6], [59.6, 88.8], [54, 89.4], [48.4, 88.8]], rnd, 0.25);
     paint(dr, outline(jug), '#b4603a');
     within(dr, outline(jug), () => {
       paint(dr, streaks(rnd, [38, 86, 70, 112], 12, 84, 6, 0.6), '#c97a4e', 0.5);
@@ -307,9 +312,7 @@ export function beybun(dr: Drawing, rnd: Rnd): void {
     });
     side(dr, jug, -2.2, -1.4, '#7e3a1e', { grow: 0.99 });
     side(dr, jug, 1.8, 1.6, '#d68a5a', { grow: 0.98 });
-    paint(dr, outline(roundish(54, 86.6, 10.6, 2.4, rnd, { count: 14 })), '#9a4c2a');
-    paint(dr, outline(roundish(54, 86.9, 8.4, 1.5, rnd, { count: 12 })), '#3c1e10');
-    paint(dr, brush([[50, 87], [51.6, 84], [53, 80]], 1.6, rnd, { count: 5 }) + brush([[56, 87], [57, 84], [57.4, 80]], 1.5, rnd, { count: 5 }), LEAF.base);
+    paint(dr, brush([[43.6, 86.8], [48.4, 89], [54, 89.7], [59.6, 89], [64.4, 86.8]], 1.3, rnd, { start: 0.9, end: 0.9, peak: 0.5, count: 12 }), '#9a4c2a');
     paint(dr, touch(45.6, 99.6, 6, 1.6, -76), '#f0b088', 0.6);
   });
   layer(dr, 'bud', () => placed(dr, 72.6, 30, 0, 1, () => {
@@ -432,80 +435,107 @@ const FALL: Tone = { base: '#5b3c98', light: '#7e5fbe', shade: '#3a2368' };
 
 /**
  * The iris's joints: its stem's foot and the neck its flower turns on, where the bud's stem leaves it, each sword leaf's
- * foot, and the heart of the flower that its petals open from.
+ * foot, and the points in the flower's heart its petals open from.
  */
-export const SOSIN_STEM: readonly [Pt, Pt] = [[60, 114], [60, 60]];
-export const SOSIN_BUD_STEM: Pt = [59.6, 88];
-export const SOSIN_SWORDS: readonly Pt[] = [[54, 114], [66, 114], [58, 114]];
+export const SOSIN_STEM: readonly [Pt, Pt] = [[60, 113], [60, 62]];
+export const SOSIN_BUD_STEM: Pt = [60, 98];
+export const SOSIN_SWORDS: readonly Pt[] = [[58.4, 113], [61.6, 113], [59.6, 113]];
 export const SOSIN_PETALS: Readonly<Record<'fallLeft' | 'fallRight' | 'standardLeft' | 'standardRight' | 'top' | 'front', Pt>> = {
-  fallLeft: [55, 47],
-  fallRight: [65, 47],
-  standardLeft: [58, 44],
-  standardRight: [62, 44],
-  top: [60, 46],
-  front: [60, 50],
+  fallLeft: [57, 49],
+  fallRight: [63, 49],
+  standardLeft: [58, 48],
+  standardRight: [62, 48],
+  top: [60, 49],
+  front: [60, 49],
 };
 
 export function sosin(dr: Drawing, rnd: Rnd): void {
-  // the iris's swords of leaves, its stem and a bud, each to sway on its own
+  // the iris's swords of leaves, all rising from one foot, its stem and a bud, each to sway on its own
   const sword = (base: Pt, tip: Pt, width: number, bend: number): void => {
-    const pts = tremble(blade(base, tip, width, { at: 0.25, bend, point: 1, count: 12 }), rnd, 0.2);
+    const [dx, dy] = [tip[0] - base[0], tip[1] - base[1]];
+    const l = Math.hypot(dx, dy);
+    const spot = (t: number, off: number): Pt => {
+      const lean = bend * l * Math.sin(Math.PI * t);
+      return [base[0] + dx * t + (-dy / l) * (off + lean), base[1] + dy * t + (dx / l) * (off + lean)];
+    };
+    // broad where it wraps the foot, fullest a third of the way up, then drawn out to a point
+    const wide = (t: number): number => (width / 2) * (t < 0.34 ? 0.72 + 0.28 * Math.sin(((t / 0.34) * Math.PI) / 2) : Math.pow(1 - (t - 0.34) / 0.66, 0.72));
+    const steps = [0, 0.12, 0.26, 0.4, 0.55, 0.7, 0.84, 0.95];
+    const pts = tremble([...steps.map((t) => spot(t, wide(t))), tip, ...steps.map((t) => spot(t, -wide(t))).reverse()], rnd, 0.2);
     paint(dr, outline(pts), BLUE_LEAF.base);
-    side(dr, pts, bend > 0 ? -1.2 : 1.2, 0, BLUE_LEAF.shade);
-    within(dr, outline(pts), () => paint(dr, brush([base, lerp(base, tip, 0.6), tip], 0.6, rnd, { start: 0.8, end: 0.05 }), BLUE_LEAF.light));
+    side(dr, pts, tip[0] < base[0] ? 1.3 : -1.3, 0, BLUE_LEAF.shade);
+    within(dr, outline(pts), () => paint(dr, brush([spot(0.04, 0), spot(0.35, 0), spot(0.65, 0), spot(0.95, 0)], 0.8, rnd, { start: 0.8, end: 0.2 }), BLUE_LEAF.light));
   };
-  layer(dr, 'swordLeft', () => sword(SOSIN_SWORDS[0]!, [30, 56], 8.6, 0.06));
-  layer(dr, 'swordRight', () => sword(SOSIN_SWORDS[1]!, [94, 62], 8, -0.06));
-  layer(dr, 'stem', () => stem(dr, rnd, [SOSIN_STEM[0], [59.4, 90], [60, 62]], 3.2, BLUE_LEAF));
-  layer(dr, 'swordMid', () => sword(SOSIN_SWORDS[2]!, [44, 70], 6.4, 0.04));
+  layer(dr, 'swordLeft', () => sword(SOSIN_SWORDS[0]!, [28, 60], 9, 0.07));
+  layer(dr, 'swordRight', () => sword(SOSIN_SWORDS[1]!, [93, 64], 8.6, -0.07));
+  layer(dr, 'stem', () => stem(dr, rnd, [SOSIN_STEM[0], [59.6, 88], [60, 54]], 3.6, BLUE_LEAF));
   layer(dr, 'bud', () => {
-    stem(dr, rnd, [SOSIN_BUD_STEM, [70, 76], [76, 66]], 2, BLUE_LEAF);
-    const bud = tremble(blade([76, 70], [79, 50], 6.4, { at: 0.55, point: 0.8 }), rnd, 0.2);
+    stem(dr, rnd, [SOSIN_BUD_STEM, [66.6, 94], [70.8, 87]], 2.4, BLUE_LEAF);
+    const bud = tremble(blade([70.6, 88], [75.4, 72], 6.4, { at: 0.55, point: 0.7 }), rnd, 0.2);
     paint(dr, outline(bud), FALL.base);
-    side(dr, bud, -1.2, 0, FALL.shade);
-    paint(dr, outline(tremble(blade([75, 72], [72, 60], 3.6, { point: 1, bend: 0.1 }), rnd, 0.1)), BLUE_LEAF.base);
+    side(dr, bud, -1.4, 0, FALL.shade);
+    paint(dr, brush([[72.6, 83], [73.6, 79], [74.6, 75]], 1, rnd), FALL.light);
+    // the green sheath it is breaking out of
+    const sheath = tremble([[69, 89], [68.6, 84.6], [70.2, 80.4], [72.4, 84.2], [75.4, 82], [74.4, 87], [71.4, 90.4]], rnd, 0.15);
+    paint(dr, outline(sheath), BLUE_LEAF.base);
+    side(dr, sheath, -1, -0.4, BLUE_LEAF.shade);
   });
-  // the falls hanging out and down, veined white at the throat with a gold beard down each
-  const petal = (b: Pt, tip: Pt, w: number, bend: number, tone: Tone, at = 0.62): Pt[] => {
-    const pts = tremble(blade(b, tip, w, { at, bend, point: 0.25, count: 14 }), rnd, 0.3);
-    paint(dr, outline(pts), tone.base);
-    return pts;
+  layer(dr, 'swordMid', () => sword(SOSIN_SWORDS[2]!, [46.6, 80], 7.6, 0.05));
+  // the standards, standing up out of the heart and closing over it
+  const petal = (pts: Pt[], tone: Tone): Pt[] => {
+    const p = tremble(pts, rnd, 0.3);
+    paint(dr, outline(p), tone.base);
+    return p;
   };
-  const fall = (b: Pt, tip: Pt, w: number, bend: number): void => {
-    const pts = petal(b, tip, w, bend, FALL);
-    side(dr, pts, 0, -2, FALL.shade);
-    within(dr, outline(pts), () => {
-      paint(dr, brush([lerp(b, tip, 0.15), lerp(b, tip, 0.55), lerp(b, tip, 0.95)], w * 0.3, rnd, { start: 0.3, end: 0.1 }), FALL.light, 0.8);
-      let veins = '';
-      const [dx, dy] = [tip[0] - b[0], tip[1] - b[1]];
-      const l = Math.hypot(dx, dy);
-      for (const s of [-0.5, -0.25, 0.25, 0.5]) {
-        const p = lerp(b, tip, 0.08);
-        veins += brush([p, [p[0] + dx * 0.32 - (dy / l) * w * s, p[1] + dy * 0.32 + (dx / l) * w * s]], 0.5, rnd, { start: 1, end: 0.1, count: 4 });
-      }
-      paint(dr, veins, '#f4eefa', 0.85);
-      paint(dr, brush([lerp(b, tip, 0.05), lerp(b, tip, 0.25), lerp(b, tip, 0.42)], 2.4, rnd, { start: 0.8, end: 0.2 }), '#f2b53c');
-      paint(dr, brush([lerp(b, tip, 0.1), lerp(b, tip, 0.3)], 0.8, rnd), '#e07d24');
-    });
-  };
-  const P = SOSIN_PETALS;
-  layer(dr, 'fallLeft', () => fall(P.fallLeft, [27, 66], 21, -0.12));
-  layer(dr, 'fallRight', () => fall(P.fallRight, [93, 66], 21, 0.12));
-  // the standards standing up and closing over the heart
-  const standards: Array<[string, Pt, Pt, number, number]> = [['standardLeft', P.standardLeft, [44, 18], 15, 0.12], ['standardRight', P.standardRight, [76, 18], 15, -0.12]];
-  for (const [name, b, tip, w, bend] of standards) {
-    layer(dr, name, () => {
-      const pts = petal(b, tip, w, bend, STANDARD);
-      side(dr, pts, bend > 0 ? 1.6 : -1.6, 1, STANDARD.shade);
-    });
-  }
+  const veined = (p: Pt[], lines: Pt[][], colour: string, opacity: number): void =>
+    within(dr, outline(p), () => paint(dr, lines.map((l) => brush(l, 0.8, rnd, { start: 0.8, end: 0.2, count: 6 })).join(''), colour, opacity));
+  layer(dr, 'standardLeft', () => {
+    const p = petal([[59.6, 52], [52.4, 47.6], [45.4, 39], [42, 28], [43.4, 19.6], [49.6, 18.4], [56, 25], [60, 36]], STANDARD);
+    side(dr, p, 1.8, 1.2, STANDARD.light);
+    veined(p, [[[57, 48], [50.6, 38], [46.6, 25]], [[58.6, 46], [54, 36], [50.6, 25]]], STANDARD.shade, 0.45);
+  });
+  layer(dr, 'standardRight', () => {
+    const p = petal([[60.4, 52], [67.6, 47.6], [74.6, 39], [78, 28], [76.6, 19.6], [70.4, 18.4], [64, 25], [60, 36]], STANDARD);
+    side(dr, p, -1.8, 0.6, STANDARD.shade);
+    veined(p, [[[63, 48], [69.4, 38], [73.4, 25]], [[61.4, 46], [66, 36], [69.4, 25]]], STANDARD.shade, 0.45);
+  });
   layer(dr, 'standardTop', () => {
-    const top = petal(P.top, [60.6, 12], 18, 0, STANDARD, 0.58);
-    side(dr, top, -1.8, 0, STANDARD.shade);
-    side(dr, top, 1.6, 1, STANDARD.light);
-    within(dr, outline(top), () => paint(dr, streaks(rnd, [52, 14, 68, 44], 8, 90, 9, 0.5), STANDARD.shade, 0.4));
+    const p = petal([[60, 54], [54.4, 47], [50.4, 36], [51, 24.6], [55.4, 15.4], [60.4, 10.6], [65, 15.6], [69.4, 24.6], [69.8, 36], [65.6, 47]], STANDARD);
+    side(dr, p, -2, 0, STANDARD.shade);
+    side(dr, p, 1.7, 1, STANDARD.light);
+    veined(p, [[[59.6, 50], [57, 36], [57.4, 20]], [[60.4, 50], [63, 36], [62.8, 20]]], STANDARD.shade, 0.4);
   });
-  layer(dr, 'fallFront', () => fall(P.front, [61, 80], 22, 0));
+  // the falls, arching out of the heart and hanging: white veins at the throat and a gold beard down each
+  const fall = (pts: Pt[], spine: Pt[], veins: Pt[][]): void => {
+    const p = petal(pts, FALL);
+    side(dr, p, 0, -2.2, FALL.shade);
+    within(dr, outline(p), () => {
+      const line = along(spine, 10);
+      paint(dr, brush(line.slice(2), 6.4, rnd, { start: 0.2, end: 0.1, peak: 0.45 }), FALL.light, 0.8);
+      paint(dr, veins.map((v) => brush(v, 0.7, rnd, { start: 1, end: 0.15, count: 5 })).join(''), '#f4eefa', 0.85);
+      paint(dr, brush(line.slice(0, 6), 2.8, rnd, { start: 0.9, end: 0.2 }), '#f2b53c');
+      paint(dr, brush(line.slice(0, 5), 1, rnd), '#e07d24');
+    });
+  };
+  const mirrored = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [120 - x, y]);
+  const LEFT_FALL: Pt[] = [[62, 48.6], [54, 44.6], [44, 43.8], [34, 47.6], [26.6, 55.4], [24.6, 64.6], [29, 71.4], [37.4, 72.4], [46, 67.8], [53.6, 60.6], [61, 55]];
+  const LEFT_SPINE: Pt[] = [[57, 49.6], [44.6, 51.6], [35, 58.6], [29.6, 67]];
+  const LEFT_VEINS: Pt[][] = [[[56, 48], [48, 47.4], [40, 49.8]], [[56, 51.4], [48.4, 55.4], [42.4, 61.4]], [[55.6, 49], [46, 49.4], [37.6, 54]]];
+  layer(dr, 'fallLeft', () => fall(LEFT_FALL, LEFT_SPINE, LEFT_VEINS));
+  layer(dr, 'fallRight', () => fall(mirrored(LEFT_FALL), mirrored(LEFT_SPINE), LEFT_VEINS.map(mirrored)));
+  layer(dr, 'fallFront', () => {
+    fall([[60, 45.6], [64.6, 47.6], [67.4, 53], [71.6, 61], [72.4, 71], [67, 79.4], [60, 82.6], [53, 79.4], [47.6, 71], [48.4, 61], [52.6, 53], [55.4, 47.6]],
+      [[60, 48.4], [60, 58], [60, 69], [60, 80]], [[[58.4, 50], [55.6, 58], [53.4, 66]], [[61.6, 50], [64.4, 58], [66.6, 66]], [[59, 50], [57.6, 60], [56.8, 68]], [[61, 50], [62.4, 60], [63.2, 68]]]);
+    // the three small crests of the style, over the place where every petal meets
+    const crest = (tip: Pt, w: number): void => {
+      const p = tremble(blade([60, 51.4], tip, w, { at: 0.55, point: 0.6, count: 10 }), rnd, 0.15);
+      paint(dr, outline(p), STANDARD.light);
+      side(dr, p, -0.8, -0.6, STANDARD.base);
+    };
+    crest([51.4, 45.4], 4.2);
+    crest([68.6, 45.4], 4.2);
+    crest([60, 41.6], 4.8);
+  });
 }
 
 // ─────────────────────────────────────────────────────────────── desteya gulan

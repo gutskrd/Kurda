@@ -144,6 +144,14 @@ they may ask what is kept about them. It is not in the download a member makes o
 
 A person may keep 500 notes of up to 4,000 characters (`shared/src/staff-notes.ts`).
 
+## A free username change
+
+Whoever holds the permission "Free username changes" (moderators, support and the owner) sends
+somebody one from the Profile tab of their page, with a reason that their history keeps. It takes the
+place of the Zêr or the wait a change would cost, once, whenever they use it. They get a
+notification that they have it, never the reason. One at a time; not for guests or children's
+profiles, and only the owner can send one to themselves.
+
 ## The team that writes and records lessons
 
 Someone who records their part of a conversation, or writes lessons, does not

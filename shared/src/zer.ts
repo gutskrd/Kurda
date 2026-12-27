@@ -14,14 +14,13 @@ export interface ZerRate {
 }
 
 /**
- * A pack the phone app sells through the phone stores. The bigger packs add `bonus` Zêr on top, shown apart from the
- * pack's own, so a Zêr keeps one price everywhere. `priceCents` is the store price point, the same number of cents in
- * euros and in dollars.
+ * A pack the phone app sells through the phone stores. A Zêr costs the same in every pack, so a bigger one is only
+ * fewer taps, never a reason to spend more. `priceCents` is the store price point, the same number of cents in euros and
+ * in dollars.
  */
 export interface ZerPack {
   productId: string;
   zer: number;
-  bonus: number;
   priceCents: number;
 }
 
@@ -31,19 +30,12 @@ export interface ZerPack {
  */
 export const ZER_ON_SALE = true;
 
-/** The packs, smallest first; a product id names the Zêr the pack lands, its bonus included. */
+/** The packs, smallest first; a product id names the Zêr the pack lands. */
 export const ZER_PACKS: readonly ZerPack[] = [
-  { productId: 'app.hevalo.zer.100', zer: 100, bonus: 0, priceCents: 99 },
-  { productId: 'app.hevalo.zer.500', zer: 500, bonus: 0, priceCents: 499 },
-  { productId: 'app.hevalo.zer.1100', zer: 1000, bonus: 100, priceCents: 999 },
-  { productId: 'app.hevalo.zer.2400', zer: 2000, bonus: 400, priceCents: 1999 },
-  { productId: 'app.hevalo.zer.6500', zer: 5000, bonus: 1500, priceCents: 4999 },
+  { productId: 'app.hevalo.zer.100', zer: 100, priceCents: 99 },
+  { productId: 'app.hevalo.zer.300', zer: 300, priceCents: 299 },
+  { productId: 'app.hevalo.zer.500', zer: 500, priceCents: 499 },
 ];
-
-/** All the Zêr a pack lands: its own and its bonus. */
-export function packZer(pack: Pick<ZerPack, 'zer' | 'bonus'>): number {
-  return pack.zer + pack.bonus;
-}
 
 /** What a Zêr is worth: 100 Zêr for €1.00. */
 export const ZER_BASE_RATE: ZerRate = { amountMinor: 100, currency: 'EUR', zer: 100 };

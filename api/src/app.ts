@@ -274,7 +274,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       );
     }
     const consoleSignIn = adminAccess && adminTotp ? { access: adminAccess, totp: adminTotp } : undefined;
-    const { achievements } = registerAccounts(app, config, { consoleSignIn, earn, activity });
+    const { achievements } = registerAccounts(app, config, { consoleSignIn, wallet, earn, activity });
     const community = registerCommunity(app, config, options, { metricsRegistry, friends, activity, gardens, push });
     const { economy, subscriptions, plusReminders } = registerPurchases(app, config, { wallet, inbox, push, publicUrl });
     const { playEvents } = registerLearning(app, config, options, { ...progression, wallet, earn, gardens, publicUrl, push, inbox, friends });
@@ -297,6 +297,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       adminAccess: adminAccess!,
       metricsRegistry,
       publicUrl,
+      inbox,
+      push,
     });
     const { xp, leagues, badges } = progression;
     const live = registerLiveSocial(app, config, options, {

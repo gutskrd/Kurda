@@ -23,7 +23,7 @@ export const ku: EmailLanguage = {
     },
     'username-changed': {
       subject: 'Navê te yê bikarhêner hate guhertin',
-      text: 'Silav {username},\n\nNavê bikarhêner ê tomara te ya Hevalo niha ji {previous} bû {username} ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî. Navê te yê berê {holdDays} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire, û tu dikarî piştî {cooldownDays} rojan navê xwe dîsa biguherînî.\n\nHeke ne tu bûyî, tavilê şîfreya xwe biguherîne (Mîheng, paşê Şîfre) û bi me re têkilî deyne.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nNavê bikarhêner ê tomara te ya Hevalo niha ji {previous} bû {username} ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî. Navê te yê berê {holdDays} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire.\n\nHeke ne tu bûyî, tavilê şîfreya xwe biguherîne (Mîheng, paşê Şîfre) û bi me re têkilî deyne.\n\nTîma Hevalo',
     },
     'oauth-no-password': {
       subject: 'Ji bo tomara xwe şîfreyekê saz bike',

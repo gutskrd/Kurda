@@ -49,16 +49,14 @@ active first (`launch.md`, section 1).
 
 | Product | Type | Reference id | Price |
 |---|---|---|---|
-| Hevalo+ 1 month | auto-renewing subscription | `app.hevalo.plus.monthly` | €12.49, first 7 days free |
-| Hevalo+ 12 months | auto-renewing subscription | `app.hevalo.plus.yearly` | €77.99, first 7 days free |
-| Hevalo+ 6 months | auto-renewing subscription | `app.hevalo.plus.halfyear` | €46.99, first 7 days free |
-| Family monthly, up to 6 people | auto-renewing subscription | `app.hevalo.family.monthly` | €19.99 |
-| Family yearly, up to 6 people | auto-renewing subscription | `app.hevalo.family.yearly` | €179.99 |
+| Hevalo+ 1 month | auto-renewing subscription | `app.hevalo.plus.monthly` | €5.99, first 7 days free |
+| Hevalo+ 12 months | auto-renewing subscription | `app.hevalo.plus.yearly` | €34.99, first 7 days free |
+| Hevalo+ 6 months | auto-renewing subscription | `app.hevalo.plus.halfyear` | €20.99, first 7 days free |
+| Family monthly, up to 6 people | auto-renewing subscription | `app.hevalo.family.monthly` | €8.99 |
+| Family yearly, up to 6 people | auto-renewing subscription | `app.hevalo.family.yearly` | €54.99 |
 | 100 Zêr | consumable | `app.hevalo.zer.100` | €0.99 |
+| 300 Zêr | consumable | `app.hevalo.zer.300` | €2.99 |
 | 500 Zêr | consumable | `app.hevalo.zer.500` | €4.99 |
-| 1,000 Zêr + 100 bonus | consumable | `app.hevalo.zer.1100` | €9.99 |
-| 2,000 Zêr + 400 bonus | consumable | `app.hevalo.zer.2400` | €19.99 |
-| 5,000 Zêr + 1,500 bonus | consumable | `app.hevalo.zer.6500` | €49.99 |
 
 100 Zêr is one euro, or one dollar in the US store, at the same price points.
 

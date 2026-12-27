@@ -86,7 +86,8 @@ function isEquippable(category: string): category is EquippableCategory {
 /**
  * The gift cards for some batches as one viewer sees them, keyed by batch. A batch is one send: a gift row per
  * recipient and one chat message. Cards are built from the rows, so "opened" is always current; the price is never
- * on one, and the tier follows what was paid, so a later price change does not resize a given gift. Recipients
+ * on one, and the tier follows what was paid or today's price, whichever is less, so a gift given while prices were higher
+ * is not made grander than the same gift is now. Recipients
  * whose accounts are gone are left out, so a child's closed account does not linger in other people's chats.
  */
 export async function giftCards(
@@ -117,7 +118,7 @@ async function cardRows(executor: Pick<pg.Pool, 'query'>, batchIds: readonly str
   if (batchIds.length === 0) return [];
   // created_at, then id: the order the recipients were given their gifts in
   const rows = await executor.query<CardRow>(
-    `SELECT g.id, g.batch_id, g.to_user_id, g.price, g.quantity, g.opened_at, g.thanked_at,
+    `SELECT g.id, g.batch_id, g.to_user_id, least(g.price, i.price) AS price, g.quantity, g.opened_at, g.thanked_at,
             i.sku, i.name, i.category, i.asset_key, i.active, i.available_to IS NOT NULL AS limited,
             u.username, u.profile_photo_key, u.selected_avatar_key, u.deleted_at IS NOT NULL AS gone,
             COALESCE($3::boolean OR ${shownToSql('u', '$2::uuid')}, false) AS shown,

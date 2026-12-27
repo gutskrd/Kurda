@@ -494,12 +494,12 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ as a gift (integration)', () => {
       const friend = await friends(giver);
       expect((await give(giver, friend)).statusCode).toBe(200);
       expect(await new MembersBoxService(pool, wallet).ensure(friend.id)).toBe(true);
-      await wallet.debit({ userId: friend.id, currency: 'zer', amount: 250, reason: 'shop_purchase', idempotencyKey: `pg-box-spend-${suffix}` });
+      await wallet.debit({ userId: friend.id, currency: 'zer', amount: 60, reason: 'shop_purchase', idempotencyKey: `pg-box-spend-${suffix}` });
       const tx = (await pool.query<{ transaction_id: string }>(`SELECT transaction_id FROM plus_gifts WHERE buyer_id = $1`, [giver.id])).rows[0]!.transaction_id;
       await iap.refund('apple', tx);
       expect((await wallet.balances(friend.id)).zer).toBe(0);
       const review = await pool.query<{ evidence: { boxZerOwed: number } }>(`SELECT evidence FROM fraud_reviews WHERE user_id = $1`, [giver.id]);
-      expect(review.rows.map((r) => r.evidence.boxZerOwed)).toEqual([250]);
+      expect(review.rows.map((r) => r.evidence.boxZerOwed)).toEqual([60]);
     });
 
     it('takes back a gift still banked under a renewing plan from the bank', async () => {

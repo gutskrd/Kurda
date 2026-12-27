@@ -40,14 +40,12 @@ afterEach(() => {
 
 const PRICES: Record<string, string> = {
   'app.hevalo.zer.100': '1,09 $',
+  'app.hevalo.zer.300': '3,29 $',
   'app.hevalo.zer.500': '5,49 $',
-  'app.hevalo.zer.1100': '10,99 $',
-  'app.hevalo.zer.2400': '21,99 $',
-  'app.hevalo.zer.6500': '54,99 $',
-  'app.hevalo.plus.yearly': '$77.99',
-  'app.hevalo.plus.halfyear': '$46.99',
-  'app.hevalo.plus.monthly': '$12.49',
-  'app.hevalo.family.yearly': '$179.99',
+  'app.hevalo.plus.yearly': '$34.99',
+  'app.hevalo.plus.halfyear': '$20.99',
+  'app.hevalo.plus.monthly': '$5.99',
+  'app.hevalo.family.yearly': '$54.99',
 };
 const products: Record<string, StoreProduct> = Object.fromEntries(
   Object.entries(PRICES).map(([id, price]) => [
@@ -84,11 +82,9 @@ function checkoutOf(state: Partial<CheckoutState> = {}): CheckoutApi {
 const show = (ui: React.ReactElement, api: CheckoutApi) => renderWithProviders(<CheckoutContextProvider value={api}>{ui}</CheckoutContextProvider>);
 
 describe('the Zêr packs', () => {
-  it('list every pack at the store’s price, the bonus apart, and say how paying works and where Zêr stays', () => {
+  it('list every pack at the store’s price, and say how paying works and where Zêr stays', () => {
     show(<ZerPacks />, checkoutOf());
     for (const pack of ZER_PACKS) expect(screen.getByTestId(`zer-pack-${pack.productId}`).textContent).toContain(PRICES[pack.productId]);
-    expect(screen.getByTestId('zer-pack-app.hevalo.zer.6500').textContent).toContain('+1,500 bonus');
-    expect(screen.getByTestId('zer-pack-app.hevalo.zer.100').textContent).not.toContain('bonus');
     expect(screen.getByText('You pay through your phone’s app store. Hevalo never sees or stores your card details.')).toBeTruthy();
     expect(screen.getByText('Zêr is only for use in Hevalo. It can’t be cashed out or moved outside Hevalo.')).toBeTruthy();
   });
@@ -96,21 +92,21 @@ describe('the Zêr packs', () => {
   it('open the store’s own sheet for the pack tapped', () => {
     const api = checkoutOf();
     show(<ZerPacks />, api);
-    fireEvent.click(screen.getByRole('button', { name: '2,400 Zêr for 21,99 $, +400 bonus' }));
-    expect(api.buy).toHaveBeenCalledWith('app.hevalo.zer.2400');
+    fireEvent.click(screen.getByRole('button', { name: '300 Zêr for 3,29 $' }));
+    expect(api.buy).toHaveBeenCalledWith('app.hevalo.zer.300');
   });
 
   it('say how many more Zêr a gift needs, and mark the smallest pack that covers them, none when even the biggest falls short', () => {
     const marked = () => ZER_PACKS.filter((pack) => screen.getByTestId(`zer-pack-${pack.productId}`).textContent?.includes('Enough for this gift')).map((p) => p.productId);
-    show(<ZerPacks need={450} />, checkoutOf());
-    expect(screen.getByText('This gift needs 450 more Zêr.')).toBeTruthy();
-    expect(screen.queryByText('Zêr for gifts and looks. The bigger packs come with bonus Zêr.')).toBeNull();
-    expect(marked()).toEqual(['app.hevalo.zer.500']);
+    show(<ZerPacks need={250} />, checkoutOf());
+    expect(screen.getByText('This gift needs 250 more Zêr.')).toBeTruthy();
+    expect(screen.queryByText('Zêr for gifts and looks.')).toBeNull();
+    expect(marked()).toEqual(['app.hevalo.zer.300']);
     cleanup();
     // a pack the store does not list is never the one marked
-    const listed = Object.fromEntries(Object.entries(products).filter(([id]) => id !== 'app.hevalo.zer.500'));
-    show(<ZerPacks need={450} />, checkoutOf({ products: listed }));
-    expect(screen.getByTestId('zer-pack-app.hevalo.zer.1100').textContent).toContain('Enough for this gift');
+    const listed = Object.fromEntries(Object.entries(products).filter(([id]) => id !== 'app.hevalo.zer.300'));
+    show(<ZerPacks need={250} />, checkoutOf({ products: listed }));
+    expect(screen.getByTestId('zer-pack-app.hevalo.zer.500').textContent).toContain('Enough for this gift');
     cleanup();
     show(<ZerPacks need={9_000} />, checkoutOf());
     expect(screen.getByText('This gift needs 9,000 more Zêr.')).toBeTruthy();
@@ -190,11 +186,11 @@ describe('the Zêr packs', () => {
   });
 
   it('celebrate a pack that landed, with the purse at its new balance', () => {
-    const api = checkoutOf({ status: { phase: 'done', productId: 'app.hevalo.zer.1100', answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer: 1100, balance: 1250 } } });
+    const api = checkoutOf({ status: { phase: 'done', productId: 'app.hevalo.zer.500', answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer: 500, balance: 650 } } });
     show(<ZerPacks />, api);
     const moment = screen.getByTestId('zer-landed');
-    expect(moment.textContent).toContain('1,100 Zêr are yours now.');
-    expect(screen.getByTestId('zer-landed-purse').textContent).toBe('You have 1,250 Zêr.');
+    expect(moment.textContent).toContain('500 Zêr are yours now.');
+    expect(screen.getByTestId('zer-landed-purse').textContent).toBe('You have 650 Zêr.');
     expect(screen.queryByTestId('checkout-note')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(api.dismiss).toHaveBeenCalled();
@@ -234,7 +230,7 @@ describe('not enough Zêr', () => {
 describe('Hevalo+ in the shop', () => {
   it('shows a known adult what members get each month, with the way to the plans', () => {
     show(<PlusRow />, checkoutOf());
-    expect(screen.getByTestId('shop-plus-offer').textContent).toContain('Members get 1,000 Zêr and 3 bouquets of roses to give every month');
+    expect(screen.getByTestId('shop-plus-offer').textContent).toContain('Members get 100 Zêr and a bouquet of roses to give every month');
     fireEvent.click(screen.getByRole('button', { name: 'See Hevalo+' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'shop' });
   });
@@ -247,16 +243,19 @@ describe('Hevalo+ in the shop', () => {
 });
 
 describe('the Hevalo+ page’s checkout', () => {
+  const toPlans = () => fireEvent.click(screen.getByTestId('plus-see-plans'));
+
   it('prices the plans as the store does, with a paid start and when it ends, and opens the store’s sheet for the plan chosen', () => {
     testAuth.user.knownAdult = true;
     const api = checkoutOf();
     show(<PlusScreen onClose={() => undefined} />, api);
-    expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('$77.99');
-    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at $77.99 a year until you cancel.');
+    toPlans();
+    expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('$34.99');
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at $34.99 a year until you cancel.');
     fireEvent.click(screen.getByTestId('plus-plan-monthly'));
-    expect(screen.getByTestId('plus-plan-monthly').textContent).toContain('$12.49/mo');
-    expect(screen.getByTestId('plus-terms').textContent).toMatch(/^\$0\.99 until .+, then \$12\.49 a month\. Renews automatically until you cancel\.$/);
-    fireEvent.click(screen.getByRole('button', { name: 'Get Hevalo+' }));
+    expect(screen.getByTestId('plus-plan-monthly').textContent).toContain('$5.99');
+    expect(screen.getByTestId('plus-terms').textContent).toMatch(/^\$0\.99 until .+, then \$5\.99 a month\. Renews automatically until you cancel\.$/);
+    fireEvent.click(screen.getByTestId('plus-buy-monthly'));
     expect(api.buy).toHaveBeenCalledWith(PLUS_PLANS.find((p) => p.id === 'monthly')!.storeId, undefined);
     expect(screen.getByText(/You pay through your phone’s app store\. Hevalo never sees or stores your card details\./)).toBeTruthy();
   });
@@ -264,8 +263,9 @@ describe('the Hevalo+ page’s checkout', () => {
   it('tells a screen reader each plan’s name and what it bills', () => {
     testAuth.user.knownAdult = true;
     show(<PlusScreen onClose={() => undefined} />, checkoutOf());
-    expect(screen.getByRole('radio', { name: '1 month, $12.49 a month' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Family, $179.99 a year, Up to 6 people' })).toBeTruthy();
+    toPlans();
+    expect(screen.getByRole('radio', { name: '1 month, $5.99 a month' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Family, \$54\.99 a year, Up to 6 people/ })).toBeTruthy();
   });
 
   it('opens on the family plan when asked, restores purchases, takes an offer code and shows the purchase history', () => {
@@ -285,6 +285,7 @@ describe('the Hevalo+ page’s checkout', () => {
   it('offers no code where the store takes none', () => {
     testAuth.user.knownAdult = true;
     show(<PlusScreen onClose={() => undefined} />, checkoutOf({ codes: false }));
+    toPlans();
     expect(screen.queryByRole('link', { name: 'Redeem a code' })).toBeNull();
   });
 
@@ -302,7 +303,7 @@ describe('the Hevalo+ page’s checkout', () => {
     const card = screen.getByTestId('plus-membership').textContent ?? '';
     expect(card).toContain('You’re a Hevalo+ member');
     expect(card).toMatch(/It renews on .*(4 March|March 4)/);
-    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
+    expect(screen.queryByTestId('plus-see-plans')).toBeNull();
     expect(screen.queryByTestId('plus-terms')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
     expect(api.manage).toHaveBeenCalled();
@@ -376,8 +377,8 @@ describe('the Hevalo+ page’s checkout', () => {
     const api = checkoutOf({ availability: 'store', products: {} });
     show(<PlusScreen onClose={() => undefined} />, api);
     expect(screen.getByText('Your phone’s app store can’t be reached right now, so nothing can be bought. Please try again later.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
-    expect(screen.getByTestId('plus-plan-yearly').textContent).not.toMatch(/\$/);
+    expect(screen.queryByTestId('plus-see-plans')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\$/);
     fireEvent.click(screen.getByTestId('plus-retry'));
     expect(api.retry).toHaveBeenCalled();
   });
@@ -396,8 +397,10 @@ describe('the Hevalo+ page’s checkout', () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     try {
       show(<PlusScreen onClose={() => undefined} />, checkoutOf());
-      await waitFor(() => expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('⁨$77.99⁩'));
-      expect(screen.getByTestId('plus-terms').textContent).toContain('تا هەڵیدەوەشێنیتەوە، خۆکارانە بە ⁨$77.99⁩ بۆ ساڵێک نوێ دەبێتەوە.');
+      await waitFor(() => expect(screen.getByText('پلانەکان ببینە')).toBeTruthy());
+      toPlans();
+      expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('⁨$34.99⁩');
+      expect(screen.getByTestId('plus-terms').textContent).toContain('تا هەڵیدەوەشێنیتەوە، خۆکارانە بە ⁨$34.99⁩ بۆ ساڵێک نوێ دەبێتەوە.');
     } finally {
       localStorage.removeItem('kurda_locale_v1');
     }
@@ -406,7 +409,7 @@ describe('the Hevalo+ page’s checkout', () => {
   it('never shows itself to anyone not known to be an adult', () => {
     const onClose = vi.fn();
     show(<PlusScreen onClose={onClose} />, checkoutOf());
-    expect(screen.queryByText('Get Hevalo+')).toBeNull();
+    expect(screen.queryByTestId('plus-compare')).toBeNull();
     expect(onClose).toHaveBeenCalled();
   });
 });

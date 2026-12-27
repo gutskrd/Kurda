@@ -42,10 +42,10 @@ const item = (sku: string, over: Partial<VaultItem> = {}): VaultItem => ({
 });
 
 describe('the vault’s numbers', () => {
-  it('pays 70% of what the giver paid, a week after it came, up to 3,000 Zêr a month', () => {
+  it('pays 70% of what the giver paid, a week after it came, up to 1,000 Zêr a month', () => {
     expect(VAULT_SELL_RATE).toBe(0.7);
     expect(VAULT_HOLD_DAYS).toBe(7);
-    expect(VAULT_MONTHLY_ZER).toBe(3000);
+    expect(VAULT_MONTHLY_ZER).toBe(1000);
   });
 
   it('rounds a unit down to whole Zêr, never losing one to a float', () => {
@@ -81,7 +81,7 @@ describe('the month’s allowance', () => {
   });
 
   it('says what is paid and left, and how full the meter is', () => {
-    expect(vaultAllowance(1200, NOW)).toEqual({ cap: 3000, paid: 1200, left: 1800, resetsAt: '2027-01-01T00:00:00.000Z' });
+    expect(vaultAllowance(400, NOW)).toEqual({ cap: 1000, paid: 400, left: 600, resetsAt: '2027-01-01T00:00:00.000Z' });
     expect(vaultAllowance(3500, NOW).left).toBe(0);
     expect(vaultAllowanceShare({ cap: 3000, paid: 750 })).toBe(0.25);
     expect(vaultAllowanceShare({ cap: 3000, paid: 4000 })).toBe(1);

@@ -12,14 +12,14 @@ import {
 import { formatZerValue } from './zer.js';
 
 describe('the gift safeguards', () => {
-  it('hold under-18s to ten euros a gift and fifty a month, and adults to ten euros for them', () => {
-    expect(formatZerValue(MINOR_GIFT_MAX_PRICE, 'en')).toBe('≈ €10');
-    expect(formatZerValue(MINOR_GIFT_MONTHLY_ZER, 'en')).toBe('≈ €50');
+  it('hold under-18s to two euros a gift and ten a month, and adults to two euros for them', () => {
+    expect(formatZerValue(MINOR_GIFT_MAX_PRICE, 'en')).toBe('≈ €2');
+    expect(formatZerValue(MINOR_GIFT_MONTHLY_ZER, 'en')).toBe('≈ €10');
     expect(TO_MINOR_GIFT_MAX_PRICE).toBe(MINOR_GIFT_MAX_PRICE);
   });
 
-  it('ask a second time from twenty euros', () => {
-    expect(formatZerValue(BIG_GIFT_CONFIRM_ZER, 'en')).toBe('≈ €20');
+  it('ask a second time from five euros', () => {
+    expect(formatZerValue(BIG_GIFT_CONFIRM_ZER, 'en')).toBe('≈ €5');
   });
 });
 

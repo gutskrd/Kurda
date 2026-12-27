@@ -487,8 +487,8 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
         gewherBalance: gems,
         firstGewher: FIRST_CHEST_GEWHER,
       });
-      expect(amount).toBeGreaterThanOrEqual(6);
-      expect(amount).toBeLessThanOrEqual(10);
+      expect(amount).toBeGreaterThanOrEqual(1);
+      expect(amount).toBeLessThanOrEqual(2);
       expect(await ledger(jan)).toEqual([{ amount, reason: QUEST_LEDGER_REASON, ref_id: id }]);
       expect(await wallet.verifyConsistency(jan.id, 'zer')).toBe(true);
 
@@ -530,8 +530,8 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       const kept = await call(max, 'POST', `/me/quests/${questId(shiftDate(day, -6), 'perfect')}/claim`);
       expect(kept.statusCode, kept.body).toBe(200);
       expect(kept.json()).toMatchObject({ tier: 'epic', amount: chestAmount('epic', max.id, questId(shiftDate(day, -6), 'perfect')) });
-      expect(kept.json().amount).toBeGreaterThanOrEqual(20);
-      expect(kept.json().amount).toBeLessThanOrEqual(35);
+      expect(kept.json().amount).toBeGreaterThanOrEqual(4);
+      expect(kept.json().amount).toBeLessThanOrEqual(6);
       const gone = await call(max, 'POST', `/me/quests/${questId(shiftDate(day, -7), 'perfect')}/claim`);
       expect(gone.statusCode).toBe(404);
     });
@@ -639,9 +639,9 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       ]);
       const read = (await call(ida, 'GET', '/me/quests')).json();
       expect(read.quests.map((q: { holds: unknown }) => q.holds)).toEqual([
-        { gems: [15, 25], zer: [6, 10], potion: false },
-        { gems: [30, 45], zer: [10, 20], potion: true },
-        { gems: [60, 90], zer: [20, 35], potion: true },
+        { gems: [15, 25], zer: [1, 2], potion: false },
+        { gems: [30, 45], zer: [2, 4], potion: true },
+        { gems: [60, 90], zer: [4, 6], potion: true },
       ]);
       expect(read.date).toBe(day);
     });
@@ -654,8 +654,8 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
       await pool.query(`INSERT INTO user_quests (user_id, day, kind, target, chest) VALUES ($1, $2, 'perfect', 1, 'epic')`, [tia.id, day]);
       const read = (await call(tia, 'GET', '/me/quests')).json();
       expect(read.quests.map((q: { holds: unknown }) => q.holds)).toEqual([
-        { gems: [20, 20], zer: [8, 8], potion: false },
-        { gems: [75, 75], zer: [28, 28], potion: true },
+        { gems: [20, 20], zer: [2, 2], potion: false },
+        { gems: [75, 75], zer: [5, 5], potion: true },
       ]);
 
       const id = questId(day, 'streak');

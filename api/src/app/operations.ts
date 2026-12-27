@@ -15,6 +15,7 @@ import { registerTeamRoutes } from '../admin/team-routes.js';
 import { TeamService } from '../admin/team.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { registerUserAdminRoutes } from '../admin/user-admin-routes.js';
+import { UsernameTickets, registerUsernameTicketRoutes } from '../admin/username-tickets.js';
 import { UserAdminService } from '../admin/user-admin-service.js';
 import { registerDashboardRoutes } from '../analytics/dashboard-routes.js';
 import { DashboardService } from '../analytics/dashboard-service.js';
@@ -42,6 +43,9 @@ import { registerSecurityLogRoutes } from '../security/routes.js';
 import { SecurityLogReader } from '../security/search.js';
 import { BundleService } from '../shop/bundles.js';
 import type { ShopService } from '../shop/service.js';
+import { progressNotices } from '../notifications/progress-notices.js';
+import type { InboxService } from '../notifications/inbox-service.js';
+import type { PushService } from '../push/service.js';
 import type { WalletService } from '../wallet/service.js';
 
 export function registerOperations(
@@ -56,6 +60,8 @@ export function registerOperations(
     adminAccess: AdminAccess;
     metricsRegistry: Registry;
     publicUrl: (key: string) => string | null;
+    inbox: InboxService;
+    push: PushService;
   },
 ): { bundles: BundleService; dashboards: DashboardService } {
   const { wallet, earn, moderationKit, adminTotp } = deps;
@@ -90,6 +96,8 @@ export function registerOperations(
   registerTeamRoutes(app, new TeamService(app.db, deps.adminAccess), adminTotp);
   // what the staff write down, for the team or for themselves
   registerNoteRoutes(app, new StaffNoteService(app.db));
+  // a free username change for one person, and the news that they have it
+  registerUsernameTicketRoutes(app, new UsernameTickets(app.db, progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs })));
   // Immutable audit trail logging every admin change and search.
   registerAuditLog(app, audit);
   // the security log: sign-ins, lockouts, attacks and staff access, for superadmins

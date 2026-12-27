@@ -58,8 +58,8 @@ describe('the wall from a collection', () => {
     const items = giftWallItems([received('gift-cay'), received('gift-heyv'), received('gift-pet'), received('plus-gift-year'), received('sticker-old')]);
     expect(items.map((g) => [g.sku, g.tier, g.plus, g.price])).toEqual([
       ['gift-cay', 'common', null, 1],
-      ['gift-heyv', 'grand', null, 20_000],
-      ['gift-pet', 'legendary', null, 2_000],
+      ['gift-heyv', 'grand', null, 425],
+      ['gift-pet', 'legendary', null, 200],
       ['plus-gift-year', 'legendary', 'year', null],
       ['sticker-old', 'common', null, null],
     ]);

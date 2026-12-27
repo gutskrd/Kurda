@@ -36,6 +36,8 @@ export type DeepLink =
    * after a first week-long streak opens it from that moment (`from`), so it leads with what members get for a streak.
    */
   | { screen: 'Plus'; params?: { from: PlusFrom } }
+  /** The team gave them a free username change: the page where it is used. */
+  | { screen: 'ChangeUsername' }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
   /**
@@ -156,6 +158,7 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
     const userId = data.where === 'bio' ? str(data.fromUserId) : null;
     return userId ? { screen: 'Profile', params: { userId } } : null;
   }
+  if (data.kind === 'username_ticket') return { screen: 'ChangeUsername' };
   if (isPlusReminder(data)) return { screen: 'Plus' };
   if (data.kind === 'plus_week') return { screen: 'Plus', params: { from: 'week' } };
   switch (data.screen) {
@@ -268,6 +271,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'trophy', reward: true };
     case 'garden_visit':
       return { icon: 'heart', reward: false };
+    case 'username_ticket':
+      return { icon: 'ticket', reward: false };
     case 'plus_trial_ends':
     case 'plus_renews':
     case 'plus_anniversary':

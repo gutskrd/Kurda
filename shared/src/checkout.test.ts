@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FAMILY_MONTHLY_STORE_ID, plusGiftForProduct, plusPlanForProduct, SUBSCRIPTION_ACCESS_STATES, zerPackForProduct } from './checkout.js';
 import { isGiftOnly } from './gifts.js';
 import { PLUS_GIFT_CATEGORY, PLUS_GIFT_MAX_DAYS, PLUS_GIFTS, PLUS_PLANS, plusGiftForSku } from './plus.js';
-import { packZer, ZER_PACKS } from './zer.js';
+import { ZER_PACKS } from './zer.js';
 
 describe('the checkout’s products', () => {
   it('knows every plan by its store id, and the family plan by the month too', () => {
@@ -13,7 +13,7 @@ describe('the checkout’s products', () => {
 
   it('knows every pack by its store id, and the Zêr it lands', () => {
     for (const pack of ZER_PACKS) expect(zerPackForProduct(pack.productId)).toBe(pack);
-    expect(packZer(zerPackForProduct('app.hevalo.zer.2400')!)).toBe(2400);
+    expect(zerPackForProduct('app.hevalo.zer.300')!.zer).toBe(300);
     expect(zerPackForProduct('app.hevalo.plus.yearly')).toBeNull();
   });
 
@@ -29,7 +29,7 @@ describe('Hevalo+ as a gift', () => {
       ['month', 'app.hevalo.gift.plus.month', plan('monthly').priceCents, 1, 30],
       ['year', 'app.hevalo.gift.plus.year', plan('yearly').priceCents, 12, 365],
     ]);
-    expect(PLUS_GIFTS.map((g) => g.priceCents)).toEqual([1249, 7799]);
+    expect(PLUS_GIFTS.map((g) => g.priceCents)).toEqual([599, 3499]);
   });
 
   it('is known by its store id and its catalogue sku, and is neither a plan nor a pack', () => {

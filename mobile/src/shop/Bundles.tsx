@@ -91,7 +91,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
       {background ? <Picture uri={background} style={StyleSheet.absoluteFill} /> : null}
       <View style={styles.wearer}>
         <WornFace frameUrl={partOf(bundle, 'frame')?.assetUrl} iconUrl={partOf(bundle, 'icon')?.assetUrl} size={ring} />
-        {tag ? <TagPill tag={{ sku: tag.sku, label: tag.name, meaning: tag.description }} solid style={styles.center} /> : null}
+        {tag ? <TagPill tag={{ label: tag.name, meaning: tag.description }} solid style={styles.center} /> : null}
       </View>
       {bundle.gifts.length > 0 ? (
         <View style={[styles.gifts, { backgroundColor: colors.background }]}>
@@ -183,7 +183,7 @@ function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleVie
 
 /** A part's picture in a sheet's list: a tag by its pill's mark, a frame round your own face, anything else as itself. */
 export function PartArt({ part }: { part: BundleView['parts'][number] }): React.JSX.Element {
-  if (part.category === 'tag') return <TagMark sku={part.sku} />;
+  if (part.category === 'tag') return <TagMark />;
   if (part.category === 'frame' && part.assetUrl) return <WornFace frameUrl={part.assetUrl} size={52} />;
   return <ItemArt category={part.category} path={part.assetUrl} width={part.category === 'background' ? 72 : 48} />;
 }

@@ -150,6 +150,12 @@ describe('a comment’s controls', () => {
   it('names a commenter by the name they chose, and opens their profile under it', () => {
     show({ top: [comment({ author: { id: 'u2', username: 'rojda', displayName: 'Rojda Amed', avatarUrl: null } })], replies: {} });
     expect(screen.getByRole('button', { name: 'Rojda Amed, open profile' }).textContent).toBe('Rojda Amed');
+    expect(screen.queryByLabelText('Hevalo+ member')).toBeNull();
+  });
+
+  it('sets the Hevalo+ seal after a member’s name', () => {
+    show({ top: [comment({ author: { id: 'u2', username: 'rojda', avatarUrl: null, member: true } })], replies: {} });
+    expect(screen.getByLabelText('Hevalo+ member').previousElementSibling?.textContent).toBe('rojda');
   });
 
   it('puts your own Delete beside Reply, meeting it in the middle of the gap between them', () => {

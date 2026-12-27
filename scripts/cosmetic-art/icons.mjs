@@ -12,7 +12,7 @@
  * shape first, its colour second and its detail last: the detail is for the
  * shop tile. Each is a still life (still.mjs): paint laid on, light given off,
  * the mountain painted from a relief as the backgrounds' mountains are, the
- * rug's weave and the moon given relief and lit; then the painter's pass.
+ * rug's weave given relief and lit; then the painter's pass.
  */
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -1264,56 +1264,84 @@ export const ICONS = [
   {
     key: 'heyv',
     ku: 'Heyv',
-    en: 'Crescent moon',
-    // the young moon: a crescent of the full grey globe, lit from beyond it, its seas and craters showing on the lit
-    // edge, the rest of it lost in the dark, and a cold glow round it; the globe set to one side, so that what is
-    // seen of it, the crescent, sits in the middle
+    en: 'Full moon',
+    // the full moon: its whole face lit, the grey seas lying where the real ones lie, the young crater in the south with
+    // its bright rays over the highlands, and its own cool light round it
     still(rnd) {
-      const s = new Still(rnd).place([-96, 0]);
-      const C = [256, 256];
+      const s = new Still(rnd);
+      const [cx, cy] = [256, 256];
       const R = 196;
-      s.surface(
-        (cv) => {
-          cv.add(`<circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="#bdb8ae"/>`);
-          // the seas: broad dark stains, softened
-          const sea = cv.id('sea');
-          cv.def(`<filter id="${sea}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>`);
-          const clip = cv.id('globe');
-          cv.def(`<clipPath id="${clip}"><circle cx="${C[0]}" cy="${C[1]}" r="${R}"/></clipPath>`);
-          cv.add(`<g clip-path="url(#${clip})" filter="url(#${sea})" fill="#5e5a54">`);
-          for (const [x, y, r] of [[404, 168, 44], [430, 262, 34], [398, 354, 40], [356, 220, 30], [440, 330, 22], [350, 410, 26]]) cv.add(`<path d="${spline(roundish([x, y], r, rnd, { wobble: 0.18, count: 10 }))}" fill-opacity="${n(0.5 + rnd() * 0.3)}"/>`);
-          cv.add('</g>');
-          for (let i = 0; i < 18; i++) {
-            const a = rnd() * Math.PI * 2;
-            const r = Math.sqrt(rnd()) * (R - 20);
-            const cr = 3 + rnd() ** 2 * 12;
-            cv.add(`<circle cx="${n(C[0] + Math.cos(a) * r)}" cy="${n(C[1] + Math.sin(a) * r)}" r="${n(cr)}" fill="#8e8a82" fill-opacity="0.35"/>`);
+      const at = ([x, y]) => [cx + x * R, cy + y * R];
+      const disc = (cv, fill) => cv.add(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${fill}"/>`);
+      const onFace = (cv, draw) => {
+        const face = cv.id('face');
+        cv.def(`<clipPath id="${face}"><circle cx="${cx}" cy="${cy}" r="${R - 1}"/></clipPath>`);
+        cv.add(`<g clip-path="url(#${face})">`);
+        draw();
+        cv.add('</g>');
+      };
+      // [middle, across, down, turn]: each sea as an uneven oval, the ones near the edge narrowed by the globe's turning away
+      const SEAS = [
+        [[-0.3, -0.46], 0.33, 0.29, -8], [[0.25, -0.44], 0.2, 0.19, 0], [[0.42, -0.14], 0.25, 0.19, 24], [[0.8, -0.3], 0.07, 0.12, 8],
+        [[0.68, 0.12], 0.13, 0.21, -10], [[0.49, 0.25], 0.1, 0.1, 0], [[-0.66, -0.14], 0.21, 0.38, 8], [[-0.42, 0.1], 0.27, 0.17, 12],
+        [[-0.58, 0.4], 0.1, 0.11, 0], [[-0.25, 0.32], 0.2, 0.15, -14], [[0.04, -0.2], 0.1, 0.07, -18], [[-0.02, -0.8], 0.34, 0.035, -4],
+        [[-0.5, -0.66], 0.13, 0.07, -40], [[0.33, -0.3], 0.08, 0.09, 0], [[0.6, 0.0], 0.09, 0.1, 0], [[-0.52, 0.27], 0.09, 0.08, 0],
+      ].map(([middle, across, down, turn]) => ({ d: spline(roundish([0, 0], 1, rnd, { wobble: 0.09, count: 26 }).map(([x, y]) => [x * across * R, y * down * R])), at: at(middle), turn }));
+      // laid as one stain, so where two seas meet there is no seam, and its coast broken up as a real one is
+      const seas = (cv, fill, opacity, torn) => {
+        const coast = cv.id('coast');
+        cv.def(`<filter id="${coast}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="4" seed="17" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${torn}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+        cv.add(`<g opacity="${opacity}"><g filter="url(#${coast})" fill="${fill}">`);
+        for (const sea of SEAS) cv.add(`<path d="${sea.d}" transform="translate(${pt(sea.at)}) rotate(${sea.turn})"/>`);
+        cv.add('</g></g>');
+      };
+      s.glow((cv) => disc(cv, '#c9d8ff'), { blur: 11, strength: 0.55, halo: 0.35 });
+      s.paint((cv) => disc(cv, radial(cv, [[0, '#fdfcf7'], [0.6, '#f1eee6'], [0.88, '#dddbd7'], [1, '#c4c5cb']], cx, cy, R, cx - 46, cy - 56)));
+      s.paint((cv) => onFace(cv, () => seas(cv, '#a9a9ad', 0.5, 40)), { blur: 7 });
+      s.paint((cv) => onFace(cv, () => seas(cv, '#96979f', 0.62, 40)), { blur: 1.8 });
+      // darker pools in the largest, where the floors lie deepest, and pale ground showing through
+      s.paint((cv) => onFace(cv, () => {
+        for (const [x, y, r] of [[-0.42, -0.4, 0.14], [-0.7, -0.05, 0.13], [0.36, -0.18, 0.11], [0.55, -0.06, 0.1], [0.2, -0.4, 0.09], [-0.3, 0.32, 0.09], [0.69, 0.17, 0.07], [-0.57, 0.4, 0.06], [-0.4, 0.1, 0.1]]) {
+          cv.add(`<path d="${spline(roundish(at([x, y]), r * R, rnd, { wobble: 0.14, count: 14 }))}" fill="#7b7d87" fill-opacity="0.42"/>`);
+        }
+        for (const [x, y, r] of [[-0.16, -0.36, 0.07], [-0.52, -0.2, 0.05], [0.3, -0.52, 0.05], [0.46, -0.24, 0.04], [-0.2, 0.42, 0.04]]) {
+          cv.add(`<path d="${spline(roundish(at([x, y]), r * R, rnd, { wobble: 0.14, count: 14 }))}" fill="#dcdad6" fill-opacity="0.4"/>`);
+        }
+      }), { blur: 8 });
+      // the rays thrown out of the young crater over the highlands, and the small splashes round two others
+      const SPLASHES = [[[-0.12, 0.68], 0.036, 17, 0.72], [[-0.32, -0.12], 0.026, 11, 0.15], [[-0.62, -0.1], 0.017, 9, 0.1]];
+      s.paint((cv) => onFace(cv, () => {
+        for (const [middle, size, count, far] of SPLASHES) {
+          const [x, y] = at(middle);
+          cv.add(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(size * R * 2.4)}" fill="#ffffff" fill-opacity="0.45"/>`);
+          for (let k = 0; k < count; k++) {
+            const a = (k / count) * Math.PI * 2 + (rnd() - 0.5) * 0.34;
+            const long = far * R * (0.35 + rnd() * 0.65);
+            const wide = size * R * (0.5 + rnd() * 0.5);
+            const side = [-Math.sin(a) * wide, Math.cos(a) * wide];
+            cv.add(`<path d="M${pt([x + side[0], y + side[1]])} L${pt([x + Math.cos(a) * long, y + Math.sin(a) * long])} L${pt([x - side[0], y - side[1]])} Z" fill="#ffffff" fill-opacity="0.34"/>`);
           }
-          // the bright splash round a young crater
-          cv.add(`<circle cx="410" cy="330" r="7" fill="#efece4" fill-opacity="0.8"/>`);
-        },
-        {
-          inflate: { radius: R, profile: 'round', height: 1, soften: 6 },
-          relief: {
-            draw: (cv) => {
-              // the craters' rims, raised round their floors
-              for (let i = 0; i < 16; i++) {
-                const a = rnd() * Math.PI * 2;
-                const r = Math.sqrt(rnd()) * (R - 14);
-                const cr = 3 + rnd() ** 2 * 12;
-                cv.add(`<circle cx="${n(C[0] + Math.cos(a) * r)}" cy="${n(C[1] + Math.sin(a) * r)}" r="${n(cr)}" fill="none" stroke="#fff" stroke-width="${n(1.2 + cr * 0.15)}" stroke-opacity="0.45"/>`);
-              }
-            },
-            height: 2,
-            blur: 1.6,
-          },
-          bumps: { scale: 9, amount: 0.25 },
-          mottle: { scale: 16, amount: 0.14 },
-          material: { ambient: 0, fill: 0, gloss: 0, sheen: 0, hollows: 0.3, seen: 0.35 },
-        },
-      );
-      s.glow((cv) => cv.add(`<path d="M${C[0]} ${C[1] - R} A${R} ${R} 0 1 1 ${C[0]} ${C[1] + R} A${R * 0.3} ${R} 0 1 0 ${C[0]} ${C[1] - R} Z" fill="#cfdcff" transform="rotate(-16 ${C[0]} ${C[1]})"/>`), { blur: 16, strength: 0.28, halo: 0.6 });
-      return s.done({ light: { key: [[0.9, -0.28, -0.36], [1, 0.98, 0.94], 1.6], fill: [[0, 0, 1], [0, 0, 0], 0], ambient: [0, 0, 0] }, finish: { grain: 0.004, saturation: 0.9, warmth: 0 } });
+        }
+      }), { blur: 4 });
+      // the craters: small hollows, shaded on the side the light comes from and bright on the other, crowded in the south
+      s.paint((cv) => onFace(cv, () => {
+        const crater = (x, y, r, seen = 1) => {
+          cv.add(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#c3c1be" fill-opacity="${n(0.5 * seen)}"/>`);
+          cv.add(`<path d="M${pt([x - r * 0.7, y + r * 0.6])} A${n(r)} ${n(r)} 0 0 1 ${pt([x + r * 0.6, y - r * 0.7])}" fill="none" stroke="#8d8c90" stroke-width="${n(0.8 + r * 0.16)}" stroke-linecap="round" stroke-opacity="${n(0.5 * seen)}"/>`);
+          cv.add(`<path d="M${pt([x + r * 0.78, y - r * 0.5])} A${n(r)} ${n(r)} 0 0 1 ${pt([x - r * 0.5, y + r * 0.78])}" fill="none" stroke="#ffffff" stroke-width="${n(0.8 + r * 0.16)}" stroke-linecap="round" stroke-opacity="${n(0.75 * seen)}"/>`);
+        };
+        for (const [middle, size] of SPLASHES) crater(...at(middle), size * R);
+        for (const [x, y, r] of [[0.14, 0.55, 0.034], [0.3, 0.64, 0.05], [0.04, 0.85, 0.03], [0.47, 0.53, 0.028], [-0.36, 0.74, 0.026], [0.22, 0.17, 0.036], [0.12, 0.3, 0.026]]) crater(...at([x, y]), r * R, 0.8);
+        for (let k = 0; k < 46; k++) {
+          const a = rnd() * Math.PI * 2;
+          const far = Math.sqrt(rnd()) * 0.94;
+          const [x, y] = [Math.cos(a) * far, Math.sin(a) * far];
+          if (y > 0.46 || (x > 0.02 && x < 0.4 && y > -0.05) || rnd() < 0.16) crater(...at([x, y]), (0.008 + rnd() ** 2 * 0.016) * R, 0.6);
+        }
+      }), { blur: 0.6 });
+      // the face turning away at its lower right
+      s.paint((cv) => disc(cv, radial(cv, [[0, '#7f879c', 0], [0.8, '#7f879c', 0], [0.93, '#7f879c', 0.14], [1, '#6f7890', 0.4]], cx - 16, cy - 18, R + 20)));
+      return s.done({ finish: { grain: 0.004, contrast: 0.06, warmth: 0 } });
     },
   },
   // the animal friends, each in a hand of its own (icons-friends.mjs), after the rest so their files keep their numbers

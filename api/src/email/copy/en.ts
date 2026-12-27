@@ -23,7 +23,7 @@ export const en: EmailLanguage = {
     },
     'username-changed': {
       subject: 'Your username was changed',
-      text: 'Hello {username},\n\nThe username of your Hevalo account was just changed from {previous} to {username} ({time}).\n\nIf this was you, there is nothing else to do. Your old username is kept for you for {holdDays} days, so nobody else can take it, and you can change your username again after {cooldownDays} days.\n\nIf it wasn’t you, change your password now (Settings, then Password) and contact support.\n\nThe Hevalo team',
+      text: 'Hello {username},\n\nThe username of your Hevalo account was just changed from {previous} to {username} ({time}).\n\nIf this was you, there is nothing else to do. Your old username is kept for you for {holdDays} days, so nobody else can take it.\n\nIf it wasn’t you, change your password now (Settings, then Password) and contact support.\n\nThe Hevalo team',
     },
     'oauth-no-password': {
       subject: 'Set a password for your account',

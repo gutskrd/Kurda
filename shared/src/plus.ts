@@ -41,14 +41,13 @@ export interface PlusPlan {
 export const PLUS_TRIAL_DAYS = 7;
 
 /**
- * The plans in the order the page lists them: the month, the popular year, the six months, then the family plan on a
- * line of its own (docs/money/hevalo-plus.md). The family plan never costs less a month than one person's month.
+ * The plans: the month, the year, the six months, then the family plan for up to six (docs/money/hevalo-plus.md).
  */
 export const PLUS_PLANS: readonly PlusPlan[] = [
-  { id: 'monthly', storeId: 'app.hevalo.plus.monthly', priceCents: 1249, months: 1, trialDays: PLUS_TRIAL_DAYS, people: 1 },
-  { id: 'yearly', storeId: 'app.hevalo.plus.yearly', priceCents: 7799, months: 12, trialDays: PLUS_TRIAL_DAYS, people: 1 },
-  { id: 'halfyear', storeId: 'app.hevalo.plus.halfyear', priceCents: 4699, months: 6, trialDays: PLUS_TRIAL_DAYS, people: 1 },
-  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 17999, months: 12, people: 6 },
+  { id: 'monthly', storeId: 'app.hevalo.plus.monthly', priceCents: 599, months: 1, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'yearly', storeId: 'app.hevalo.plus.yearly', priceCents: 3499, months: 12, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'halfyear', storeId: 'app.hevalo.plus.halfyear', priceCents: 2099, months: 6, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 5499, months: 12, people: 6 },
 ];
 
 /**
@@ -57,22 +56,14 @@ export const PLUS_PLANS: readonly PlusPlan[] = [
  */
 export const PLUS_PAGE_PLANS: readonly PlusPlanId[] = ['yearly', 'monthly', 'family'];
 
-/** The plan the page chooses first for someone learning on their own. */
-export const POPULAR_PLAN: PlusPlanId = 'yearly';
-
 /**
- * How the page opens, from who the learner said the road is for: learning with or for others leads with the family
- * plan, chosen first; learning for oneself leads with taking Kurdish along, the year chosen.
+ * How the page opens, from who the learner said the road is for: learning with or for others leads with learning
+ * together, learning for oneself with taking Kurdish along. No plan is chosen for anyone: a paid choice is theirs to make.
  */
 export type PlusPitch = 'together' | 'own';
 
 export function plusPitch(roadFor: string | null | undefined): PlusPitch {
   return roadFor === 'family' || roadFor === 'partner' || roadFor === 'children' ? 'together' : 'own';
-}
-
-/** The plan chosen first for a pitch. */
-export function plusFirstPlan(pitch: PlusPitch): PlusPlanId {
-  return pitch === 'together' ? 'family' : POPULAR_PLAN;
 }
 
 /** The reasons to join a page can name, each told as what it changes for the learner. */
@@ -167,9 +158,10 @@ export function formatEuros(cents: number, locale: string): string {
   }
 }
 
-/** The members' box, once each month a member is a member: Zêr, bouquets of roses to give, and that month's members-only item. */
-export const MEMBERS_BOX_ZER = 1000;
-export const MEMBERS_BOX_FREE_GIFTS = 3;
+/** The members' box, once each month a member is a member: Zêr, a bouquet of roses to give, and that month's members-only item. */
+export const MEMBERS_BOX_ZER = 100;
+/** One, as the apps' words for the box say ("a bouquet of roses to give"). */
+export const MEMBERS_BOX_FREE_GIFTS = 1;
 
 /** What the box's Zêr would cost to buy, in euro cents at the base rate (100 Zêr to the euro), so the page can say it. */
 export const MEMBERS_BOX_ZER_CENTS = Math.round((MEMBERS_BOX_ZER * ZER_BASE_RATE.amountMinor) / ZER_BASE_RATE.zer);
@@ -201,14 +193,14 @@ export const MEMBERS_BOX_ITEMS: readonly string[] = [
   'icon-made-heyv',
 ];
 
-/** The gold name tag only members wear, reading "Hevalo+". */
-export const PLUS_TAG_SKU = 'tag-plus';
-
 /**
- * The royal set: a crown, an emerald ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
+ * The royal set: a crown ring and royal velvet. They are worn only while the wearer is a
  * member and are never sold, given, boxed or kept, so wherever they are seen they mean "a member now".
  */
-export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];
+export const PLUS_ONLY_SKUS: readonly string[] = ['frame-plus-tac', 'bg-plus-qedife'];
+
+/** The set's ring as a picture on the site, for the Hevalo+ page, which shows it worn before the shop is asked. */
+export const PLUS_RING = '/cosmetics/frames/plus-tac.png';
 
 export function isPlusOnly(sku: string | null | undefined): boolean {
   return sku != null && PLUS_ONLY_SKUS.includes(sku);

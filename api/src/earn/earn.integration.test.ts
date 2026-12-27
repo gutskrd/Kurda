@@ -100,11 +100,11 @@ describe.skipIf(!DATABASE_URL)('earning Zêr (integration)', () => {
     expect(await earn.grant(u, 'achievement_milestone', `a:${u}`)).toEqual({ granted: 0, cappedBy: 'no_rule' });
   });
 
-  it('pays 25 Zêr for moving up a league and 125 for winning a tournament', async () => {
+  it('pays 5 Zêr for moving up a league and 25 for winning a tournament', async () => {
     const u = ids[3]!;
-    expect(await earn.grant(u, 'league_promotion', `season:tier:${u}`)).toEqual({ granted: 25, cappedBy: 'none' });
-    expect(await earn.grant(u, 'tournament_win', `tournament:${u}`)).toEqual({ granted: 125, cappedBy: 'none' });
-    expect((await wallet.balances(u)).zer).toBe(150);
+    expect(await earn.grant(u, 'league_promotion', `season:tier:${u}`)).toEqual({ granted: 5, cappedBy: 'none' });
+    expect(await earn.grant(u, 'tournament_win', `tournament:${u}`)).toEqual({ granted: 25, cappedBy: 'none' });
+    expect((await wallet.balances(u)).zer).toBe(30);
   });
 
   it('pays nobody who is not a member, and takes nothing from what they have', async () => {
@@ -159,8 +159,8 @@ describe.skipIf(!DATABASE_URL)('earning Zêr (integration)', () => {
     expect(rules).toMatchObject({
       perfect_lesson: { active: false },
       achievement_milestone: { active: false },
-      league_promotion: { active: true, amount: 25 },
-      tournament_win: { active: true, amount: 125 },
+      league_promotion: { active: true, amount: 5 },
+      tournament_win: { active: true, amount: 25 },
     });
   });
 });

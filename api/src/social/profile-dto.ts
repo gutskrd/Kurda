@@ -28,6 +28,8 @@ export interface PublicProfileDto {
   profilePhotoUrl: string | null;
   avatarUrl: string | null;
   country: string | null;
+  /** The year they joined, on a profile the reader may see. */
+  joinedYear?: number;
   /** "Kurdish and you": only present for the user themselves or their friends */
   kurdishSign?: KurdishSign | null;
   background: ResolvedBackground | null;
@@ -90,6 +92,7 @@ export function toPublicProfileDto(
     profilePhotoUrl: profile.profilePhotoKey ? publicUrl(profile.profilePhotoKey) : null,
     avatarUrl: cosmetics.avatarUrl,
     country: profile.country ?? null,
+    joinedYear: profile.joinedYear,
     kurdishSign: profile.kurdishSign,
     background: cosmetics.background,
     icon: cosmetics.icon,

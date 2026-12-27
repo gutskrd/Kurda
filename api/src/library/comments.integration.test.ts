@@ -121,6 +121,15 @@ describe.skipIf(!DATABASE_URL)('library comments (integration)', () => {
     const lvl0Replies = await call('GET', `/library/comments/${ids[0]}/replies`);
     expect(lvl0Replies.json().comments.map((c: { id: string }) => c.id)).toContain(ids[1]);
     expect(lvl0Replies.json().comments[0].author.displayName).toBe('Nûdem');
+    // the Hevalo+ seal comes with the name while the membership runs, and leaves with it
+    const seal = async (until: string): Promise<unknown> => {
+      await pool.query(`UPDATE users SET premium_until = ${until} WHERE id = $1`, [userIds[0]]);
+      return (await call('GET', `/library/comments/${ids[0]}/replies`)).json().comments[0].author.member;
+    };
+    expect(lvl0Replies.json().comments[0].author).not.toHaveProperty('member');
+    expect(await seal(`now() + interval '1 day'`)).toBe(true);
+    expect(await seal(`now() - interval '1 minute'`)).toBeUndefined();
+    await seal('NULL');
     const parentRow = await pool.query<{ reply_count: number }>(`SELECT reply_count FROM library_comments WHERE id = $1`, [ids[0]]);
     expect(parentRow.rows[0]!.reply_count).toBe(1);
   });

@@ -50,7 +50,7 @@ describe.skipIf(!DATABASE_URL)('the gift vault (integration)', () => {
   const ITEMS: Array<[string, string, number]> = [
     [ROSE, 'gift', 25],
     [LAMP, 'gift', 143],
-    [CROWN, 'gift', 2000],
+    [CROWN, 'gift', 500],
     [SHIP, 'gift', 5000],
     [TEA, 'gift', 1],
     [CAPE, 'background', 100],
@@ -374,23 +374,23 @@ describe.skipIf(!DATABASE_URL)('the gift vault (integration)', () => {
       const giver = await person();
       const seller = await person();
       const gift = await give(giver, seller, CROWN, { quantity: 3, daysAgo: 8 });
-      expect((await sell(seller, CROWN, 2)).json()).toMatchObject({ zer: 2800, allowance: { paid: 2800, left: 200 } });
+      expect((await sell(seller, CROWN, 2)).json()).toMatchObject({ zer: 700, allowance: { paid: 700, left: 300 } });
 
       const over = await sell(seller, CROWN, 1);
       expect(over.statusCode).toBe(409);
       const resetsAt = vaultResetsAt(new Date()).toISOString();
-      expect(over.json()).toMatchObject({ code: 'VAULT_OVER_ALLOWANCE', details: { cap: VAULT_MONTHLY_ZER, paid: 2800, left: 200, zer: 1400, resetsAt } });
+      expect(over.json()).toMatchObject({ code: 'VAULT_OVER_ALLOWANCE', details: { cap: VAULT_MONTHLY_ZER, paid: 700, left: 300, zer: 350, resetsAt } });
       expect(await soldOf(gift)).toBe(2);
-      expect(await zer(seller)).toBe(2800);
-      expect((await viewOf(seller)).allowance).toEqual({ cap: VAULT_MONTHLY_ZER, paid: 2800, left: 200, resetsAt });
+      expect(await zer(seller)).toBe(700);
+      expect((await viewOf(seller)).allowance).toEqual({ cap: VAULT_MONTHLY_ZER, paid: 700, left: 300, resetsAt });
 
       // the first moment of next month, the allowance is whole again
       const next = new Date(Date.parse(resetsAt) + 60_000);
       expect((await vault.view(seller.id, next)).allowance).toMatchObject({ paid: 0, left: VAULT_MONTHLY_ZER });
       const later = await vault.sell({ userId: seller.id, sku: CROWN, units: 1, idempotencyKey: key() }, next);
-      expect(later).toMatchObject({ zer: 1400, allowance: { paid: 1400, left: 1600 } });
+      expect(later).toMatchObject({ zer: 350, allowance: { paid: 350, left: 650 } });
       expect(await soldOf(gift)).toBe(3);
-      expect((await viewOf(seller)).allowance).toMatchObject({ paid: 2800 });
+      expect((await viewOf(seller)).allowance).toMatchObject({ paid: 700 });
     });
   });
 

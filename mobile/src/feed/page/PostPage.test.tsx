@@ -113,6 +113,15 @@ describe('a post as a page', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
   });
 
+  it('sets the Hevalo+ seal after a member’s name, and on nobody else’s', () => {
+    const author = { id: 'u1', username: 'rojda', displayName: null, avatarUrl: null };
+    open(page({ author: { ...author, member: true } }));
+    expect(within(screen.getByTestId('post-author')).getByLabelText('Hevalo+ member').previousElementSibling?.textContent).toBe('rojda');
+    cleanup();
+    open(page({ author }));
+    expect(screen.queryByLabelText('Hevalo+ member')).toBeNull();
+  });
+
   it('has the rest in the round menu its ⋯ opens, for whoever does not hold a finger down', async () => {
     const { client } = open(page(), { 'POST /posts/library/p1/bookmark': ok({ on: true, engagement: { ...NO_ENGAGEMENT, bookmarked: true } }) });
     await openMore();

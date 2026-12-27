@@ -401,7 +401,6 @@ describe('CosmeticCustomizer', () => {
             items: [{ sku: 'bg-mij', name: 'Mij', description: 'Mist', category: 'background', currency: 'zer', price: 400, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/backgrounds/mij.webp' }],
             members: [
               { ...royal, sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', category: 'background', assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
-              { ...royal, sku: 'tag-plus', name: 'Hevalo+', category: 'tag', assetUrl: null },
             ],
           });
         }
@@ -424,12 +423,6 @@ describe('CosmeticCustomizer', () => {
       await userEvent.click(within(velvet).getByRole('button', { name: 'Wear' }));
       expect(await within(velvet).findByText('Wearing')).toBeInTheDocument();
       expect(calls.find((c) => c.url.includes('/me/cosmetics/background'))).toMatchObject({ method: 'PUT', body: { sku: 'bg-plus-qedife' } });
-
-      await userEvent.click(screen.getByRole('tab', { name: /Tags/ }));
-      const tag = screen.getByText('Hevalo+', { selector: '.cosmetic-name' }).closest('figure')!;
-      expect(tag.querySelector('.tag-pill.is-plus')).not.toBeNull();
-      await userEvent.click(within(tag).getByRole('button', { name: 'Wear' }));
-      expect(calls.find((c) => c.url.includes('/me/cosmetics/tag'))?.body).toEqual({ sku: 'tag-plus' });
     });
 
     it('shows someone who is not a member the way to Hevalo+, not a price', async () => {

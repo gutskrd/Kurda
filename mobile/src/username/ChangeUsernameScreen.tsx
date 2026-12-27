@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { UsernameStatus } from '@kurda/shared';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
@@ -13,6 +15,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { checkUsername, usernameIssueWhileTyping, USERNAME_MAX } from './validate';
 import { UsernameKeys, useUsernameTyping } from './typing';
 import { useI18n } from '../i18n/I18nContext';
+import type { Locale } from '../i18n/translations';
 import type { ApiError } from '../api/types';
 import { describeError, describeErrorOr, type Translate } from '../api/errors';
 import { formatDay, restrictionOf } from '../reports/sendErrors';
@@ -21,20 +24,12 @@ import { Field } from '../screens/auth/AuthForm';
 import { Loading } from '../theme/Loading';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { useDirection } from '../reports/direction';
-
-/** GET /me/username's answer (the server's `UsernameStatus`). */
-interface UsernameStatus {
-  username: string;
-  /** False for an account that signs in through another service and has no password to give. */
-  needsPassword: boolean;
-  canChange: boolean;
-  /** When the wait since the last change ends; null when there is none. */
-  availableAt: string | null;
-  cooldownDays: number;
-  holdDays: number;
-  /** Earlier names nobody else can take yet. */
-  held: Array<{ username: string; heldUntil: string }>;
-}
+import { formatNumber } from '../i18n/format';
+import type { RootNavigation } from '../navigation/rootStack';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { NotEnoughZer } from '../checkout/NotEnoughZer';
+import { ZerPacks } from '../checkout/ZerPacks';
+import { BottomSheet } from '../theme/BottomSheet';
 
 type Availability = { available: true; username: string } | { available: false; reason: string };
 
@@ -45,10 +40,11 @@ type Verdict = { name: string; free: true } | { name: string; free: false; text:
 const CHECK_AFTER_MS = 450;
 
 /**
- * Change username via POST /me/username with the password. Shows the current name, the wait and names still
- * reserved for their owner, validates as the user types and checks availability once typing stops. The server
- * decides availability, reserved names and the cooldown; its refusals are shown in the reader's language under
- * the field they concern, with anything unexpected as a plain "couldn't update".
+ * Change username via POST /me/username with the password. Shows the current name, what this change takes (nothing, a
+ * ticket from the team, Zêr, or a wait) and names still reserved for their owner, validates as the user types and
+ * checks availability once typing stops. The server decides availability, reserved names and the price; its refusals
+ * are shown in the reader's language under the field they concern, with anything unexpected as a plain "couldn't
+ * update". The button names the price and sends it, so nobody pays one they did not see.
  *
  * The name is lowercased as typed, with the Kurdish letters as keys under the field (./typing.tsx). While typing,
  * only problems more typing cannot fix are shown; "too short" and a trailing dot wait until the field is left or
@@ -57,6 +53,8 @@ const CHECK_AFTER_MS = 450;
  */
 export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client, refreshUser } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
+  const canBuy = useCanBuy('zer');
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const topInset = useScreenTopInset();
@@ -86,6 +84,8 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   // A limit on the account (a new name is shown to others) — said with a way to Account standing.
   const [limit, setLimit] = useState<ApiError | null>(null);
   const [done, setDone] = useState(false);
+  // The packs, or the way to earn Zêr, for a change the purse falls short of.
+  const [topUp, setTopUp] = useState(false);
   /** The latest availability question; an answer to an earlier one is about a name no longer in the field. */
   const asked = useRef(0);
 
@@ -100,6 +100,8 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   useEffect(load, [load]);
 
   const current = status?.username ?? null;
+  const price = status?.price ?? 0;
+  const short = status ? Math.max(0, price - status.zer) : 0;
   const check = checkUsername(input);
   const touched = input.trim().length > 0;
   // A change of capitals alone is a change too, and the server takes it.
@@ -124,7 +126,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   }, [candidate, client, t]);
 
   const said = verdict !== null && verdict.name === candidate ? verdict : null;
-  const canSubmit = candidate !== null && !saving && !done && said?.free !== false && (status?.needsPassword !== true || password.length > 0);
+  const canSubmit = candidate !== null && !saving && !done && short === 0 && said?.free !== false && (status?.needsPassword !== true || password.length > 0);
 
   const submit = useCallback(async () => {
     // A name the rule refuses is said in full under the field, rather than Save doing nothing.
@@ -140,6 +142,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
     const res = await client.post<{ user: { username: string }; changed: boolean; status: UsernameStatus }>('/me/username', {
       username: candidate,
       ...(status.needsPassword ? { currentPassword: password } : {}),
+      ...(status.price > 0 ? { pay: status.price } : {}),
     });
     setSaving(false);
     if (res.ok) {
@@ -159,8 +162,11 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
       setPasswordError(t('error.code.wrongPassword'));
       return;
     }
+    // The price, the purse or the wait changed since this page opened: what the change takes now is said afresh.
+    if (res.error.code !== undefined && STALE_STATUS.has(res.error.code)) load();
+    if (res.error.code === 'USERNAME_COSTS' || res.error.code === 'INSUFFICIENT_FUNDS') return;
     setServerError(refusalText(res.error, t, locale));
-  }, [check.ok, touched, candidate, canSubmit, status, client, password, refreshUser, onExit, t, locale]);
+  }, [check.ok, touched, candidate, canSubmit, status, client, password, refreshUser, load, onExit, t, locale]);
 
   // Inline hint under the field: a client rule, a server error, or an all-clear.
   const ruled = settled ? check : usernameIssueWhileTyping(input);
@@ -197,7 +203,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                 <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('username.current')}</Text>
                 <Text style={[styles.current, dir.free, { color: colors.textPrimary }]}>{status.username}</Text>
 
-                {!status.canChange && status.availableAt ? (
+                {status.way === 'wait' && status.availableAt ? (
                   <Text style={[styles.wait, dir.text, { color: colors.textPrimary }]} accessibilityRole="text">
                     {t('username.cooldown', { date: formatDay(status.availableAt, locale) })}
                   </Text>
@@ -271,9 +277,21 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
 
             <SendErrorNotice error={limit} onDismiss={() => setLimit(null)} />
 
-            {status.canChange ? (
+            {status.way !== 'wait' && !done ? (
+              <View style={[styles.cost, { flexDirection: dir.row }]} testID="username-cost">
+                <Icon name={price > 0 ? 'coin' : status.way === 'ticket' ? 'ticket' : 'gift'} size={24} color={colors.accentText} />
+                <Text style={[styles.costText, dir.text, { color: colors.textPrimary }]}>{costLine(status, t, locale)}</Text>
+              </View>
+            ) : null}
+
+            {status.way === 'wait' ? null : short > 0 ? (
+              <>
+                <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('letters.bird.short', { count: formatNumber(short, locale) })}</Text>
+                <ClayButton label={t('gift.getZer')} icon="coin" tone="primary" onPress={() => setTopUp(true)} style={styles.save} testID="username-get-zer" />
+              </>
+            ) : (
               <ClayButton
-                label={done ? t('username.saved') : t('username.save')}
+                label={done ? t('username.saved') : price > 0 ? t('username.saveFor', { zer: formatNumber(price, locale) }) : t('username.save')}
                 icon={done ? 'check' : undefined}
                 // Saving: the button turns and takes no second press, and a screen reader is told what it is doing.
                 accessibilityLabel={saving ? t('username.saving') : undefined}
@@ -282,13 +300,47 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                 onPress={() => void submit()}
                 style={[styles.save, !canSubmit && !done && styles.saveDisabled]}
               />
-            ) : null}
+            )}
             {saving ? <Loading style={styles.spinner} /> : null}
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+      <BottomSheet
+        visible={topUp}
+        onClose={() => {
+          setTopUp(false);
+          load();
+        }}
+        title={canBuy ? t('gift.getZer') : undefined}
+        testID="username-zer-sheet"
+      >
+        {canBuy ? (
+          <ZerPacks heading={false} />
+        ) : (
+          <NotEnoughZer
+            onEarnMore={() => {
+              setTopUp(false);
+              navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
+            }}
+          />
+        )}
+      </BottomSheet>
     </GradientBackground>
   );
+}
+
+/** Refusals that say the page's copy of the status is out of date. */
+const STALE_STATUS: ReadonlySet<string> = new Set(['USERNAME_COSTS', 'INSUFFICIENT_FUNDS', 'USERNAME_CHANGE_COOLDOWN']);
+
+/** What this change takes, in one or two short sentences. */
+function costLine(status: UsernameStatus, t: Translate, locale: Locale): string {
+  if (status.way === 'ticket') return t('username.cost.ticket');
+  if (status.way === 'zer') {
+    return `${t('username.cost.zer', { zer: formatNumber(status.price, locale) })} ${t('shop.balance', { zer: formatNumber(status.zer, locale) })}`;
+  }
+  return status.nextPrice === null
+    ? t('username.cost.free', { days: formatNumber(status.waitDays, locale) })
+    : t('username.cost.first', { zer: formatNumber(status.nextPrice, locale) });
 }
 
 /**
@@ -320,6 +372,8 @@ const styles = StyleSheet.create({
   hint: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   password: { marginTop: spacing.md },
   note: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.md },
+  cost: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
+  costText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
   save: { marginTop: spacing.lg },
   saveDisabled: { opacity: 0.4 },
   spinner: { marginTop: spacing.md },

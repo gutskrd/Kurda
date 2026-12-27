@@ -19,13 +19,13 @@ const PICKABLE: readonly QuestKind[] = QUEST_KINDS.filter((k) => k !== 'streak')
 
 /** Zêr a chest holds for a member, by tier, both ends included; anyone else's holds none. */
 export const CHEST_ZER: Readonly<Record<ChestTier, { min: number; max: number }>> = {
-  common: { min: 6, max: 10 },
-  rare: { min: 10, max: 20 },
-  epic: { min: 20, max: 35 },
+  common: { min: 1, max: 2 },
+  rare: { min: 2, max: 4 },
+  epic: { min: 4, max: 6 },
 };
 
 /** Zêr a member's chest holds when they are not known to be an adult: one amount near the middle of each range, never a draw. */
-export const CHEST_ZER_FIXED: Readonly<Record<ChestTier, number>> = { common: 8, rare: 15, epic: 28 };
+export const CHEST_ZER_FIXED: Readonly<Record<ChestTier, number>> = { common: 2, rare: 3, epic: 5 };
 
 /**
  * What a chest of `tier` holds, as shown on it before it opens. `fixed` for anyone not known to be an adult: one amount

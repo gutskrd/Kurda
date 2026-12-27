@@ -56,13 +56,13 @@ describe('isPremiumActive / hasAccess', () => {
     expect(hasAccess(bg({ owned: false, active: false, premiumOnly: true }), true)).toBe(false);
   });
   it('the royal set is worn while a member and not otherwise, whatever is owned', () => {
-    const crown = icon({ sku: 'icon-plus-tac', premiumOnly: true, owned: false });
-    expect(hasAccess(crown, true)).toBe(true);
-    expect(hasAccess(crown, false)).toBe(false);
+    const velvet = bg({ sku: 'bg-plus-qedife', premiumOnly: true, owned: false });
+    expect(hasAccess(velvet, true)).toBe(true);
+    expect(hasAccess(velvet, false)).toBe(false);
     // a stray grant never keeps it on after membership ends
-    expect(hasAccess({ ...crown, owned: true }, false)).toBe(false);
+    expect(hasAccess({ ...velvet, owned: true }, false)).toBe(false);
     // switched off in the admin console, it comes off members too
-    expect(hasAccess({ ...crown, active: false }, true)).toBe(false);
+    expect(hasAccess({ ...velvet, active: false }, true)).toBe(false);
   });
 });
 

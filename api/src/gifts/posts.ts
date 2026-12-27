@@ -67,11 +67,11 @@ export async function postGiftsFor(db: Executor, posts: readonly PostRef[], view
     db.query<{ post_type: PostType; post_id: string; sku: string; name: string; category: string; asset_key: string | null; n: number; price: number; limited: boolean }>(
       // a grand gift first, as the post shows it large; then most given first
       `SELECT g.post_type, g.post_id, g.sku, i.name, i.category, i.asset_key, sum(g.quantity)::int AS n,
-              max(g.price)::int AS price, i.available_to IS NOT NULL AS limited
+              least(max(g.price), i.price)::int AS price, i.available_to IS NOT NULL AS limited
          FROM gifts g JOIN shop_items i ON i.sku = g.sku
         WHERE ${ON_POSTS}
-        GROUP BY g.post_type, g.post_id, g.sku, i.name, i.category, i.asset_key, i.available_to
-        ORDER BY max(g.price) >= ${GRAND_GIFT_PRICE} DESC, n DESC, min(g.created_at)`,
+        GROUP BY g.post_type, g.post_id, g.sku, i.name, i.category, i.asset_key, i.price, i.available_to
+        ORDER BY least(max(g.price), i.price) >= ${GRAND_GIFT_PRICE} DESC, n DESC, min(g.created_at)`,
       on,
     ),
     db.query<SenderRow & { post_type: PostType; post_id: string; senders: number }>(

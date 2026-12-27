@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the purchases switch at every spen
     wallet = new WalletService(pool);
     const shop = new ShopService(pool, wallet);
     await shop.createItem({ sku: ITEM, name: 'Switch Frame', category: 'frame', currency: 'zer', price: 100, isUnique: true });
-    await shop.createItem({ sku: HILL, name: 'Switch Hill', category: 'background', currency: 'zer', price: 120, isUnique: true });
+    await shop.createItem({ sku: HILL, name: 'Switch Hill', category: 'background', currency: 'zer', price: 100, isUnique: true });
     [off, on, plain, pal] = await Promise.all([supervised(false), supervised(true), person(15), person(15)]);
     for (const teen of [off, on, plain]) await befriend(teen, pal);
   });
@@ -126,7 +126,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the purchases switch at every spen
     expect(await zer(off)).toBe(before);
     const gems = await call(off, '/shop/purchase', { sku: HILL, idempotencyKey: randomUUID(), currency: 'gewher' });
     expect(gems.statusCode, gems.body).toBe(200);
-    expect(gems.json()).toMatchObject({ purchased: true, balance: 50_000 - 120 * GEWHER_PER_ZER });
+    expect(gems.json()).toMatchObject({ purchased: true, balance: 50_000 - 100 * GEWHER_PER_ZER });
 
     for (const teen of [on, plain]) {
       const bought = await call(teen, '/shop/purchase', { sku: ITEM, idempotencyKey: randomUUID() });

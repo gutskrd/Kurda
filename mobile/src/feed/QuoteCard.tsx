@@ -15,6 +15,7 @@ import { inked } from '../theme/inked';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { SealedName } from '../social/SealedName';
 
 /** The post a post quotes, as a small card under it: who wrote it and when, its start, a thumbnail, and whether it asks a poll. */
 
@@ -80,9 +81,11 @@ export function QuoteCard({
       <View style={[styles.head, { flexDirection: dir.row }]}>
         <Avatar name={name} size={FACE} photoUrl={quoted.author.unavailable ? null : quoted.author.avatarUrl} />
         <View style={[styles.byline, { flexDirection: dir.row }]}>
-          <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: quoted.author.unavailable ? soft : strong }]} numberOfLines={1}>
-            {name}
-          </Text>
+          <SealedName member={quoted.author.member} size={14}>
+            <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: quoted.author.unavailable ? soft : strong }]} numberOfLines={1}>
+              {name}
+            </Text>
+          </SealedName>
           <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
             {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : `@${quoted.author.username} · ${noticeTime(quoted.at, t, locale)}`}
           </Text>

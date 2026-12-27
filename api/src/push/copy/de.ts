@@ -102,6 +102,7 @@ export const de: PushLanguage = {
     mentionedPost: { title: 'Du wurdest erwähnt', body: '{name} hat dich in einem Beitrag erwähnt.' },
     mentionedComment: { title: 'Du wurdest erwähnt', body: '{name} hat dich in einem Kommentar erwähnt.' },
     mentionedBio: { title: 'Du wurdest erwähnt', body: '{name} hat dich im eigenen Profil erwähnt.' },
+    usernameTicket: { title: 'Benutzernamen einmal kostenlos ändern', body: 'Ein Geschenk vom Hevalo-Team. Nutze es, wann du willst.' },
     plusTrialEnds: {
       title: 'Deine kostenlose Woche endet am {date}',
       body: 'Du bleibst bei Hevalo+? Dann musst du nichts tun. Wenn nicht, kündige vorher im App-Store deines Handys und du zahlst nichts.',

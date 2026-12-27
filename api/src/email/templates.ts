@@ -133,7 +133,7 @@ const FSI = '\u2068';
 const PDI = '\u2069';
 
 /** The numbers a sentence counts with, which Persian writes in its own digits like the rest of the text; a code stays as typed. */
-const COUNTS: ReadonlySet<string> = new Set(['graceDays', 'holdDays', 'cooldownDays']);
+const COUNTS: ReadonlySet<string> = new Set(['graceDays', 'holdDays']);
 
 function inDigitsOf(locale: EmailLocale, vars: Record<string, string>): Record<string, string> {
   if (locale !== 'fa') return vars;

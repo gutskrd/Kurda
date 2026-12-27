@@ -102,7 +102,7 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 | Vegetables: tomatoes, cabbage, pumpkin | 20 / 30 / 45 gems | 8 / 12 / 18 | ripe: gather 1 / 2 / 3 gems a day, and the bed stays |
 | Trees: oak, poplar, pine, willow, almond | 120–300 gems | 16 to young, 48 to grown | grown: a crop every 20 buckets, worth 3–8 gems |
 | Fruit trees: mulberry, apple, pomegranate | 350 / 350 / 400 gems | 16 to young, 48 to grown | grown: gather 3 / 3 / 4 gems a day, and a crop worth 9 / 9 / 10 gems every 20 buckets |
-| Rare trees: autumn tree, wish tree, night tree | 700 / 900 / 1,100 **Zêr** | as trees | a crop every 20 buckets; no gems, since Zêr never turns into gems |
+| Rare trees: autumn tree, wish tree, night tree | 250 / 350 / 450 **Zêr** | as trees | a crop every 20 buckets; no gems, since Zêr never turns into gems |
 
 - **A day's gems.** A day counts with its first finished lesson or practice, by the learner's own clock; opening the
   garden counts nothing, so the garden pays for learning and never for coming by. On each counted day every grown
@@ -116,7 +116,7 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 - **Crops.** Every tree bears a crop every 20 buckets once grown, picked with one tap. A tree bought with gems pays each
   crop in gems, a fortieth of its price (3 for the oak, 10 for the pomegranate), shown on the tree's card, on at most
   three crops a day; past them a crop still comes and says its gems pay again tomorrow. A rare tree's crop pays no gems,
-  since Zêr never turns into gems. A crop can also add a gift to the gift bag, and a Hevalo+ member's crop pays 15 Zêr
+  since Zêr never turns into gems. A crop can also add a gift to the gift bag, and a Hevalo+ member's crop pays 3 Zêr
   on at most two crops a day.
 - **Watering.** "Water everything" pours the buckets held over everything that drinks, a bucket at a time in turn, the
   plants still growing first. A plant can also be watered alone. Ripe vegetables and bloomed flowers drink nothing
@@ -190,7 +190,7 @@ through, so the Lay button is always in reach while the hill stays in view.
 
 - **Gems only:** harvest kinds, potions, finer looks and more land.
 - **Gems or Zêr:** decorations (flowers, plain trees, benches and the like, but not the well) and tiles. The Zêr price
-  is the gem price divided by ten, rounded up to the next 5 (`zerForGems`, `zerPriceOf`); for tiles it is worked out
+  is the gem price divided by twenty, rounded up to the next 5 (`zerForGems`, `zerPriceOf`); for tiles it is worked out
   on the whole change, which is always one request.
 - **Zêr only:** the three rare trees.
 - Only a known adult may pay in Zêr (`zerBuys`); a child's profile never spends Zêr and sees gem prices alone. The
@@ -217,9 +217,9 @@ Every garden starts in its own green look, and its owner may buy others for the 
 | Look | Gems | Zêr | Drifting |
 |---|---|---|---|
 | The garden's own | free | — | nothing |
-| Spring, autumn, winter (seasons) | 1,000 | 100 | petals, leaves, snow |
-| Candy, volcano, night (styles) | 1,500 | 150 | sugar, embers, fireflies |
-| Diamond | 2,000 | 200 | glints |
+| Spring, autumn, winter (seasons) | 1,000 | 50 | petals, leaves, snow |
+| Candy, volcano, night (styles) | 1,500 | 75 | sugar, embers, fireflies |
+| Diamond | 2,000 | 100 | glints |
 
 A look bought is kept, and switching between looks owned is free (`POST /me/garden/theme/buy`, `POST /me/garden/theme`).
 Zêr is for a known adult only, as for decorations. Looks change the painting, never the rules: nothing grows faster

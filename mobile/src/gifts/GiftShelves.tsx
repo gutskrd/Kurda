@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { giftMeaning, giftShelves, type BagEntry, type GiftCatalogItem, type GiftGroup, type GiftLock, type PlusGift } from '@kurda/shared';
+import { giftMeaning, giftShelves, type BagEntry, type GiftCatalogItem, type GiftShelf, type GiftLock, type PlusGift } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
@@ -117,9 +117,9 @@ export function GiftShelves({
             )}
           </View>
           {giftShelves(items).map((shelf) => (
-            <View key={shelf.group} style={styles.group}>
+            <View key={shelf.shelf} style={styles.group}>
               <Text style={[styles.heading, styles.gutter, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                {t(GROUP_LABEL[shelf.group])}
+                {t(SHELF_LABEL[shelf.shelf])}
               </Text>
               <View style={[styles.grid, { flexDirection: dir.row }]}>
                 {shelf.items.map((item) => (
@@ -145,14 +145,10 @@ export function GiftShelves({
   );
 }
 
-const GROUP_LABEL: Record<GiftGroup, TranslationKey> = {
+const SHELF_LABEL: Record<GiftShelf, TranslationKey> = {
   warm: 'gift.group.warm',
-  flowers: 'gift.group.flowers',
-  animals: 'gift.group.animals',
-  music: 'gift.group.music',
-  sky: 'gift.group.sky',
-  boats: 'gift.group.boats',
-  houses: 'gift.group.houses',
+  garden: 'gift.group.garden',
+  homes: 'gift.group.homes',
   legends: 'gift.group.legends',
 };
 

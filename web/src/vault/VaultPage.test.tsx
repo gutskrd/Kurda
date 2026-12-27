@@ -263,7 +263,7 @@ describe('the vault for anyone else', () => {
     openVault();
     expect(await screen.findByRole('heading', { name: 'Open Xezîne with Hevalo+' })).toBeInTheDocument();
     expect(screen.getByText('Members can sell gifts they were given back to Hevalo for Zêr.')).toBeInTheDocument();
-    expect(screen.getByText('Up to 3,000 Zêr a month')).toBeInTheDocument();
+    expect(screen.getByText('Up to 1,000 Zêr a month')).toBeInTheDocument();
     expect(screen.getByText('70% of what your friend paid')).toBeInTheDocument();
     expect(screen.getByText('Once a gift has been yours for 7 days')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'See Hevalo+' })).toBeInTheDocument();

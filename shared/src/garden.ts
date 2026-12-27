@@ -110,9 +110,9 @@ export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
   anvil: kind('anvil', 'thing', 150, 0),
   dahol: kind('dahol', 'thing', 120, 0),
   // Bought for Zêr, so they gather no gems: Zêr never turns into Gewher.
-  payiz: kind('payiz', 'rare', 700, TREE_GROWN_DROPS),
-  miraz: kind('miraz', 'rare', 900, TREE_GROWN_DROPS),
-  sev: kind('sev', 'rare', 1100, TREE_GROWN_DROPS),
+  payiz: kind('payiz', 'rare', 250, TREE_GROWN_DROPS),
+  miraz: kind('miraz', 'rare', 350, TREE_GROWN_DROPS),
+  sev: kind('sev', 'rare', 450, TREE_GROWN_DROPS),
   flag: kind('flag', 'keepsake', 0, 0),
   sunStone: kind('sunStone', 'keepsake', 0, 0),
   awardCup: kind('awardCup', 'keepsake', 0, 0),
@@ -148,7 +148,7 @@ export const gardenUse = (key: GardenKey): GardenUse => (GARDEN_KINDS[key].yield
 /** What a purchase is paid in: gems, or Zêr where a kind may be bought with them instead. */
 export type GardenPay = 'gewher' | 'zer';
 
-/** Gems as Zêr, for what may be paid in either: a tenth, at the shop's own rate for everyday looks, rounded up to a tidy 5. */
+/** Gems as Zêr, for what may be paid in either, at the shop's own rate for everyday looks (`GEWHER_PER_ZER`), rounded up to a tidy 5. */
 export const zerForGems = (gewher: number): number => (gewher > 0 ? Math.ceil(gewher / GEWHER_PER_ZER / 5) * 5 : 0);
 
 /**

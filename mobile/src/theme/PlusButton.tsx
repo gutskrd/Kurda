@@ -24,6 +24,8 @@ export function PlusButton({
   label,
   value,
   decline,
+  said,
+  testID = 'plus-join',
   onJoin,
 }: {
   label: string;
@@ -31,6 +33,9 @@ export function PlusButton({
   value?: string;
   /** The way to say no, beside an offer that stands alone; a page of its own has its close button instead. */
   decline?: { label: string; onPress: () => void };
+  /** What a screen reader says for the label, where several stand on one page. */
+  said?: string;
+  testID?: string;
   onJoin: () => void;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
@@ -56,9 +61,9 @@ export function PlusButton({
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={said ?? label}
         reachSize={{ height: HEIGHT }}
-        testID="plus-join"
+        testID={testID}
       >
         <Animated.View
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

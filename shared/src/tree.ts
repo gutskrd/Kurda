@@ -59,7 +59,7 @@ export const TREE_GROWTH: readonly [number, number, number, number, number, numb
 
 /** A full-grown tree bears every this many drops, ten lessons' worth, so it keeps paying for steady learning; what a harvest pays in Zêr. */
 export const TREE_HARVEST_EVERY = 20;
-export const TREE_HARVEST_ZER = 15;
+export const TREE_HARVEST_ZER = 3;
 
 /** Water a new tree is planted with: a lesson's worth, which brings its seed up. */
 export const TREE_FIRST_WATER = TREE_WATER_PER_LESSON;

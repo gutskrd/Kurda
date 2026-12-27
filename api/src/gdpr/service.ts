@@ -417,6 +417,9 @@ export class GdprService {
       ]);
     }
     await executor.query(`DELETE FROM username_history WHERE user_id = $1`, [userId]);
+    // the free username changes the team gave them, and their name off those they gave others as staff
+    await executor.query(`DELETE FROM username_tickets WHERE user_id = $1`, [userId]);
+    await executor.query(`UPDATE username_tickets SET given_by = NULL WHERE given_by = $1`, [userId]);
     // their garden and everything in it, their visits to friends' gardens, and the tree and kinds of tree they had before gardens
     await executor.query(`DELETE FROM gardens WHERE user_id = $1`, [userId]);
     await executor.query(`DELETE FROM garden_visits WHERE visitor_id = $1`, [userId]);
@@ -518,6 +521,8 @@ export class GdprService {
       `SELECT username, changed_at, held_until FROM username_history WHERE user_id = $1 ORDER BY changed_at DESC LIMIT 200`,
       [userId],
     );
+    // the free username changes the Hevalo team gave them, and whether each was used
+    const usernameTickets = await this.pool.query(`SELECT created_at, reason, used_at FROM username_tickets WHERE user_id = $1 ORDER BY created_at DESC`, [userId]);
     // their tree as it stands, and the kinds of tree they bought
     const tree = await this.pool.query(
       `SELECT species, planted_on, last_watered_on, waterings, water, harvests, planted FROM user_trees WHERE user_id = $1`,
@@ -644,6 +649,7 @@ export class GdprService {
       // the profile photo as a link to the file
       user: account ? { ...account, profile_photo_url: account.profile_photo_key ? publicUrl(account.profile_photo_key) : null } : null,
       previousUsernames: previousUsernames.rows,
+      usernameTickets: usernameTickets.rows,
       tree: tree.rows[0] ?? null,
       treeKinds: treeKinds.rows,
       garden: garden.rows[0]

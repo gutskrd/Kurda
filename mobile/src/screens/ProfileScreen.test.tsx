@@ -20,7 +20,6 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { UnreadProvider } from '../messages/unread';
 import { ProfileScreen } from './ProfileScreen';
-import { TODAY_PATH, todayView } from '../daily/testing/today';
 import { atHandle } from '../profile/handle';
 import { en } from '../i18n/catalogues/en';
 
@@ -63,7 +62,6 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
       achievements: 4,
     }),
     'GET /users/me/activity': ok({ items: [] }),
-    [TODAY_PATH]: ok(todayView({ streak: { current: 6, longest: 14, freezes: 1, daysLearned: 31 } })),
   });
   renderWithProviders(
     <UnreadProvider>
@@ -75,27 +73,26 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
 describe('your profile', () => {
   it('keeps "Kurdish and you" on show after it is chosen', async () => {
     open({ me: { kurdishSign: null } });
+    fireEvent.click(await screen.findByRole('button', { name: en['profile.about'] }));
     fireEvent.click(await screen.findByRole('button', { name: en['kurdishYou.title'] }));
     fireEvent.click(await screen.findByTestId('sign-voice'));
     expect(await screen.findByRole('button', { name: `${en['kurdishYou.title']}, ${en['kurdishYou.voice']}` })).toBeTruthy();
   });
 
-  it('shows the face with the name, the handle and the year, then the level and three figures', async () => {
+  it('shows the face with the name, the handle, the bio and three figures', async () => {
     open();
     expect(await screen.findByText('23')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy();
     expect(screen.getByText('Rojda')).toBeTruthy();
     expect(screen.getByText(atHandle('rojda'))).toBeTruthy();
-    expect(screen.getByText('Joined 2026')).toBeTruthy();
     expect(screen.getByText('Fêrî Kurmancî dibim.')).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Level 5, 160 XP to level 6' })).toBeTruthy();
+    // No level: XP is in the numbers only you see.
+    expect(screen.queryByRole('progressbar')).toBeNull();
     // Posts, followers and following, in one row; badges are in the row beside the handle.
     const row = screen.getByTestId('profile-facts');
     expect(row.textContent).toBe('23Posts1.3KFollowers58Following');
     // shortened beside the face, and said whole to a screen reader
     expect(screen.getByRole('button', { name: '1,340 Followers' })).toBeTruthy();
-    // The streak is with where they are from, a tap from the daily view.
-    expect(screen.getByRole('button', { name: 'Streak, 6 days' })).toBeTruthy();
     expect(row.textContent).not.toMatch(/Badges/);
     expect(await screen.findByRole('button', { name: 'Your collection, Badges: 4' })).toBeTruthy();
     // No Zêr line left on its own under the figures: it is in the card only you see.
@@ -117,7 +114,7 @@ describe('your profile', () => {
         background: { sku: 'bg-sky', assetKey: 'backgrounds/sky.webp', type: 'image', url: '/cosmetics/backgrounds/sky.webp', giftedBy: gifter },
       },
     });
-    expect(await screen.findByText('Joined 2026')).toBeTruthy();
+    expect(await screen.findByText('23')).toBeTruthy();
     expect(screen.queryByText(/Hevalo learners/)).toBeNull();
     expect(screen.queryByText(/zana/)).toBeNull();
   });
@@ -136,7 +133,7 @@ describe('your profile', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { span: 'all' });
   });
 
-  it('opens your people from their numbers, your collection from the badge row, and the daily view from the streak', async () => {
+  it('opens your people from their numbers, your collection from the badge row, and what else there is about you from the three dots', async () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: '1,340 Followers' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
@@ -145,41 +142,36 @@ describe('your profile', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Your collection, Badges: 4' }));
     expect(await screen.findByRole('button', { name: 'Customise your badges' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
-    fireEvent.click(await screen.findByRole('button', { name: 'Streak, 6 days' }));
-    // The daily view, with the streak by its fire and the longest one.
-    expect(await screen.findByLabelText('6 day streak')).toBeTruthy();
-    expect(screen.getByLabelText('Longest streak: 14')).toBeTruthy();
+    expect(screen.queryByTestId('about-joined')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en['profile.about'] }));
+    expect((await screen.findByTestId('about-joined')).textContent).toBe('Joined 2026');
+    expect(screen.getByTestId('about-streak').textContent).toBe('Streak · 6 days');
   });
 
-  it('keeps editing and sharing side by side under your words, the figures beside your face, with the way to more friends beside them', async () => {
+  it('keeps editing and sharing side by side under your words, the figures beside your face', async () => {
     open();
     const edit = await screen.findByRole('button', { name: 'Edit profile' });
     const share = screen.getByRole('button', { name: 'Share profile' });
-    const add = screen.getByRole('button', { name: 'Add friends' });
     // One row, in this order.
     expect(edit.parentElement).toBe(share.parentElement);
-    expect(share.parentElement).toBe(add.parentElement);
     expect(edit.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(share.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The figures stand beside the face, above the name and the actions.
     const followers = await screen.findByRole('button', { name: /Followers$/ });
     expect(followers.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    fireEvent.click(add);
-    expect(navigation.navigate).toHaveBeenCalledWith('Friends');
     fireEvent.click(edit);
     expect(navigation.navigate).toHaveBeenCalledWith('EditProfile');
   });
 
-  it('offers an adult their friend code beside the way to more friends', async () => {
+  it('offers an adult their friend code beside Share', async () => {
     const signedIn = testAuth.user;
     testAuth.user = { ...signedIn, knownAdult: true };
     try {
       open();
       const code = await screen.findByRole('button', { name: 'Your friend code' });
-      const add = screen.getByRole('button', { name: 'Add friends' });
-      expect(code.parentElement).toBe(add.parentElement);
-      expect(code.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const share = screen.getByRole('button', { name: 'Share profile' });
+      expect(code.parentElement).toBe(share.parentElement);
+      expect(share.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fireEvent.click(code);
       expect(navigation.navigate).toHaveBeenCalledWith('FriendCode');
     } finally {
@@ -193,7 +185,7 @@ describe('your profile', () => {
       testAuth.user = { ...signedIn, knownAdult };
       try {
         open();
-        await screen.findByRole('button', { name: 'Add friends' });
+        await screen.findByRole('button', { name: 'Share profile' });
         expect(screen.queryByRole('button', { name: 'Your friend code' })).toBeNull();
       } finally {
         cleanup();
@@ -227,7 +219,7 @@ describe('your profile', () => {
         <ProfileScreen />
       </UnreadProvider>,
     );
-    expect(await screen.findByRole('button', { name: 'Streak, 0 days' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: en['profile.about'] })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('profile-badge-row')).toBeNull());
     expect(screen.queryByText(/Badges/)).toBeNull();
   });

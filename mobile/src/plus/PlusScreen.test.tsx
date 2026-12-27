@@ -7,7 +7,8 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { PlusMembershipView } from '@kurda/shared';
 import { beforeEach } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -24,10 +25,10 @@ function euroCheckout(intro: StoreProduct['intro'] = { price: null, lasts: { uni
   const plan = (id: string, price: string, amount: number, start: StoreProduct['intro'] = null): StoreProduct => ({ id, price, amount, currency: 'EUR', kind: 'plan', intro: start, offerToken: null });
   const products = Object.fromEntries(
     [
-      plan('app.hevalo.plus.monthly', '€12.49', 12.49, intro),
-      plan('app.hevalo.plus.yearly', '€77.99', 77.99, intro),
-      plan('app.hevalo.plus.halfyear', '€46.99', 46.99, intro),
-      plan('app.hevalo.family.yearly', '€179.99', 179.99),
+      plan('app.hevalo.plus.monthly', '€5.99', 5.99, intro),
+      plan('app.hevalo.plus.yearly', '€34.99', 34.99, intro),
+      plan('app.hevalo.plus.halfyear', '€20.99', 20.99, intro),
+      plan('app.hevalo.family.yearly', '€54.99', 54.99),
     ].map((p) => [p.id, p]),
   );
   const none = () => undefined;
@@ -59,65 +60,106 @@ afterEach(() => {
   testAuth.user.road = undefined;
 });
 
+/** From what members get to the plans. */
+const toPlans = () => fireEvent.click(screen.getByTestId('plus-see-plans'));
+
 describe('the Hevalo+ page on the phone', () => {
-  it('tells what members get as results, the ones a learner on their own feels first, and the reason that led here first of all', () => {
-    renderWithProviders(<PlusScreen onClose={() => undefined} />);
-    const reasons = [
+  it('shows the reader as a member and sets everyone’s side beside a member’s, the reason that led here first of all', () => {
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    expect(screen.getByTestId('plus-face')).toBeTruthy();
+    expect(screen.getByTestId('plus-name').textContent).toContain('rojda');
+    expect(screen.getByRole('heading', { name: 'This is you with Hevalo+' })).toBeTruthy();
+    const rows = () => within(screen.getByTestId('plus-compare')).getAllByLabelText(/./).map((row) => row.getAttribute('aria-label'));
+    expect(rows()).toEqual([
+      'Every lesson stays free for everyone. Members pay for the extras, and that keeps it free.',
       'Take 5 units with you on your phone, for the flight and the village',
+      'Every game as often as you like, alone or as the host. Your friends join free.',
       'Host quiz nights for up to 50 players. Everyone joins free.',
-      'Every month: a seasonal look to keep, 3 bouquets to send and 1,000 Zêr',
-      'Stand out as a member: a crown, a royal frame, a gold tag and a golden pigeon, worn while you’re with us',
-      'Your lessons earn Zêr for looks and gifts',
-      'A busy week won’t break your streak: two freezes and a free restore each month',
-      'One family plan for up to 6 people',
-    ];
-    const at = (text: string) => reasons.map((r) => text.indexOf(r));
-    const order = at(document.body.textContent ?? '');
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((x, y) => x - y)).toEqual(order);
-    expect(screen.getByText('Every lesson stays free for everyone. Members pay for the extras, and that keeps it free.')).toBeTruthy();
+      expect.stringMatching(/^Every month: a seasonal look to keep, a bouquet of roses to give and 100 Zêr/),
+      'Stand out as a member: a gold badge by your name, a crown ring, velvet and a golden pigeon, worn while you’re with us',
+      'Support the development of Kurdish: members help us make new lessons, voices and stories',
+    ]);
+    // no plan is pressed on anyone before they ask to see them
+    expect(screen.queryByRole('radio')).toBeNull();
     cleanup();
     renderWithProviders(<PlusScreen onClose={() => undefined} from="host" />);
-    const host = at(document.body.textContent ?? '');
-    expect(host[1]).toBeLessThan(host[0]!);
+    expect(rows()[1]).toBe('Host quiz nights for up to 50 players. Everyone joins free.');
   });
 
-  it('offers twelve months first with its saving, then one month and the family plan, and buys the one tapped', () => {
+  it('lays out the year with its saving, the family’s plan and a month, opens the one tapped and buys it from its own button', () => {
     const checkout = euroCheckout();
     renderWithProviders(
       <CheckoutContextProvider value={checkout}>
         <PlusScreen onClose={() => undefined} from="letters" />
       </CheckoutContextProvider>,
     );
-    expect(screen.getByText('Take Kurdish with you, in your own style')).toBeTruthy();
-    const radios = screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'));
-    expect(radios).toEqual(['plus-plan-yearly', 'plus-plan-monthly', 'plus-plan-family']);
-    const yearly = screen.getByTestId('plus-plan-yearly');
-    expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.textContent).toBe('Save 47%12 months€77.99 a year€6.50/mo');
-    expect(screen.getByTestId('plus-plan-monthly').textContent).toBe('1 month€12.49/mo');
-    expect(screen.getByRole('radio', { name: '12 months, €77.99 a year, €6.50 a month, Save 47%' })).toBeTruthy();
-    expect(screen.getByText('One plan for up to 6 of you, wherever they live: about €2.50 each a month')).toBeTruthy();
-    expect(document.body.textContent).toContain('1,000 Zêr (≈ €10)');
+    toPlans();
+    expect(screen.getByRole('heading', { name: 'Choose a plan' })).toBeTruthy();
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['plus-plan-yearly', 'plus-plan-family', 'plus-plan-monthly']);
+    expect(screen.getByTestId('plus-plan-yearly').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsfor the price of\u00A06€34.99€2.92 a month');
+    expect(screen.getByText('Save 51%')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '12 months, €34.99 a year, €2.92 a month, for the price of\u00A06, First week free, Save 51%' })).toBeTruthy();
+    expect(screen.getByTestId('plus-plan-family').textContent).toBe('FamilyUp to 6 people€54.99 a year€0.76 a month each');
+    expect(screen.getByTestId('plus-plan-monthly').textContent).toBe('1 month€5.99 a month');
+    expect(screen.getByText('One plan for up to 6 of you, wherever they live: about €0.76 each a month')).toBeTruthy();
+    expect(document.body.textContent).toContain('100 Zêr (≈ €1)');
+    // opening a plan buys nothing; only the open one has a button, and it says what it costs
     fireEvent.click(screen.getByTestId('plus-plan-monthly'));
     expect(screen.getByTestId('plus-plan-monthly').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsSave 47%€77.99 a year€6.50/mo');
-    fireEvent.click(screen.getByRole('button', { name: 'Start my free week' }));
+    expect(screen.queryByTestId('plus-buy-yearly')).toBeNull();
+    expect(checkout.buy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start my free week. 1 month, €5.99 a month' }));
     expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.monthly', 'letters');
     // the page's opening is counted once, credited to where it was opened from
     const views = (testAuth.client as unknown as { calls: { method: string; path: string; body?: { from?: string } }[] }).calls.filter((c) => c.path === '/me/plus/views');
     expect(views.filter((c) => c.body?.from === 'letters')).toEqual([{ method: 'POST', path: '/me/plus/views', body: { platform: 'web', from: 'letters' } }]);
   });
 
-  it('leads with the family plan for someone learning with or for their family', () => {
+  it('goes back from the plans to what members get, and closes from either', () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={onClose} />
+      </CheckoutContextProvider>,
+    );
+    expect(screen.queryByTestId('plus-back')).toBeNull();
+    toPlans();
+    fireEvent.click(screen.getByTestId('plus-back'));
+    expect(screen.getByTestId('plus-see-plans')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    toPlans();
+    fireEvent.click(screen.getByTestId('plus-close'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('says what a restore came to beside the link that asked for it, not under the plans', () => {
+    const base = euroCheckout();
+    renderWithProviders(
+      <CheckoutContextProvider value={{ ...base, state: { ...base.state, status: { phase: 'restored', count: 0 } } }}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    toPlans();
+    const note = screen.getByTestId('checkout-note');
+    expect(note.textContent).toContain('There was nothing to restore.');
+    expect(screen.getByTestId('plus-perks').compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.parentElement!.contains(screen.getByRole('link', { name: 'Restore purchases' }))).toBe(true);
+  });
+
+  it('leads with learning together for someone learning with or for their family', () => {
     testAuth.user.road = { for: 'family' } as never;
     renderWithProviders(
       <CheckoutContextProvider value={euroCheckout()}>
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
+    toPlans();
     expect(screen.getByText('Learn Kurdish together, on one family plan')).toBeTruthy();
-    expect(screen.getByTestId('plus-plan-family').getAttribute('aria-checked')).toBe('true');
     const text = document.body.textContent ?? '';
     expect(text.indexOf('One plan for up to 6 of you')).toBeLessThan(text.indexOf('Take 5 units with you'));
   });
@@ -128,17 +170,18 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
-    expect(screen.getByTestId('plus-terms').textContent).toMatch(/^Free until .+, then €77\.99 a year\. Renews automatically until you cancel\. We’ll remind you on .+\.$/);
-    expect(screen.getByText('Cancel anytime in your app store')).toBeTruthy();
+    toPlans();
+    expect(screen.getByTestId('plus-terms').textContent).toMatch(/^Free until .+, then €34\.99 a year\. Renews automatically until you cancel\. We’ll remind you on .+\.$/);
     cleanup();
     renderWithProviders(
       <CheckoutContextProvider value={euroCheckout(null)}>
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
-    expect(screen.queryByText(/free week/)).toBeNull();
-    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €77.99 a year until you cancel.');
-    expect(screen.getByRole('button', { name: 'Get Hevalo+' })).toBeTruthy();
+    toPlans();
+    expect(screen.queryByText(/free week|week free/i)).toBeNull();
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €34.99 a year until you cancel.');
+    expect(screen.getByRole('button', { name: 'Get Hevalo+. 12 months, €34.99 a year' })).toBeTruthy();
   });
 
   it('dates a free week step by step, today, the reminder and the first charge, and shows no such steps without one', () => {
@@ -147,11 +190,13 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
+    expect(screen.queryByTestId('plus-timeline')).toBeNull();
+    toPlans();
     const timeline = within(screen.getByTestId('plus-timeline'));
     expect(timeline.getByText('How your free week works')).toBeTruthy();
     expect(timeline.getByText('Today')).toBeTruthy();
     expect(timeline.getByText('We remind you that your free week is ending.')).toBeTruthy();
-    expect(timeline.getByText('Your plan starts at €77.99 a year. Cancel before then and you pay nothing.')).toBeTruthy();
+    expect(timeline.getByText('Your plan starts at €34.99 a year. Cancel before then and you pay nothing.')).toBeTruthy();
     // the reminder day and the first paid day are the ones the terms under the plans name
     const terms = screen.getByTestId('plus-terms').textContent ?? '';
     const [, starts, remind] = /^Free until (.+), then .+ We’ll remind you on (.+)\.$/.exec(terms) ?? [];
@@ -163,6 +208,7 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
+    toPlans();
     expect(screen.queryByTestId('plus-timeline')).toBeNull();
   });
 
@@ -172,8 +218,9 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
+    toPlans();
     fireEvent.click(screen.getByTestId('plus-plan-family'));
-    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €179.99 a year until you cancel.');
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €54.99 a year until you cancel.');
     expect(screen.getByRole('link', { name: 'Terms of use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
   });
@@ -185,7 +232,7 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.queryByTestId('plus-terms')).toBeNull();
     expect(screen.getByRole('link', { name: 'Terms of use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
+    expect(screen.queryByTestId('plus-see-plans')).toBeNull();
     fireEvent.click(screen.getByTestId('plus-close'));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -194,7 +241,7 @@ describe('the Hevalo+ page on the phone', () => {
     testAuth.user.knownAdult = false;
     const onClose = vi.fn();
     renderWithProviders(<PlusScreen onClose={onClose} />);
-    expect(screen.queryByText('Get Hevalo+')).toBeNull();
+    expect(screen.queryByTestId('plus-compare')).toBeNull();
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -283,6 +330,49 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByTestId('plus-use-host')).toBeTruthy();
   });
 
+  /** The road as the server sends it: one skill of four lessons, `done` of them finished. */
+  const road = (done: number) => ({
+    'GET /courses': ok({ courses: [{ id: 'kmr', slug: 'kmr', title: 'Kurmancî', dialect: 'kmr' }] }),
+    'GET /courses/kmr/map': ok({
+      course: { id: 'kmr', title: 'Kurmancî' },
+      units: [
+        {
+          unitId: 'u1',
+          title: 'Hello',
+          skills: [
+            { skillId: 's1', level: 1, title: 'Hello', state: done === 4 ? 'completed' : 'unlocked', strength: 0, hasGrammar: false, firstLessonId: 'l1', lessons: [1, 2, 3, 4].map((n) => ({ lessonId: `l${n}`, completed: n <= done })) },
+          ],
+        },
+      ],
+    }),
+    'POST /me/plus/views': ok({}),
+  });
+  const lead = async (routes: Parameters<typeof fakeClient>[0]): Promise<string | null> => {
+    const client = fakeClient(routes);
+    testAuth.client = client;
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/courses'))).toBe(true));
+    await act(async () => undefined);
+    const said = screen.getByTestId('plus-lead').textContent;
+    cleanup();
+    return said;
+  };
+
+  it('says how far along their own road the reader is, from their own count', async () => {
+    expect(await lead(road(3))).toBe('You’ve finished 3 of 4 lessons.\nHevalo+ helps you reach the end.');
+    expect(await lead(road(0))).toBe('4 lessons to go.\nHevalo+ helps you reach the end.');
+  });
+
+  it('says what members keep free at the road’s end, and where the road cannot be read', async () => {
+    const kept = 'Members keep every lesson free for everyone.';
+    expect(await lead(road(4))).toBe(kept);
+    expect(await lead({ 'POST /me/plus/views': ok({}) })).toBe(kept);
+  });
+
   it('asks nothing of the box and links nowhere for someone who is not a member', () => {
     const client = fakeClient({ 'POST /me/plus/views': ok({}) });
     testAuth.client = client;
@@ -291,6 +381,7 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} onGo={() => undefined} />
       </CheckoutContextProvider>,
     );
+    toPlans();
     expect(within(screen.getByTestId('plus-perks')).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByText('Make the most of it')).toBeNull();
     expect(client.calls.some((c) => c.path === '/me/members-box')).toBe(false);
@@ -300,7 +391,7 @@ describe('the Hevalo+ page on the phone', () => {
     testAuth.user.kind = 'child';
     const onClose = vi.fn();
     renderWithProviders(<PlusScreen onClose={onClose} />);
-    expect(screen.queryByText('Get Hevalo+')).toBeNull();
+    expect(screen.queryByTestId('plus-compare')).toBeNull();
     expect(onClose).toHaveBeenCalled();
   });
 });

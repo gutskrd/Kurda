@@ -162,15 +162,15 @@ describe('the gift spending limit in settings', () => {
     renderApp(<GiftLimitSetting />);
     await userEvent.type(await screen.findByLabelText('How much Zêr'), '50');
     await userEvent.click(screen.getByRole('button', { name: 'Save limit' }));
-    expect(await screen.findByText('Choose between 100 and 1,000,000 Zêr.')).toBeInTheDocument();
+    expect(await screen.findByText('Choose between 100 and 100,000 Zêr.')).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
   });
 
   it('shows the fixed limits under 18, with nothing to change', async () => {
     stubLimit({ limit: null, pending: null, spent: 450, left: null, minor: true });
     renderApp(<GiftLimitSetting />);
-    expect(await screen.findByText(/Under 18, a gift can be up to 1,000 Zêr, and up to 5,000 Zêr a month/)).toBeInTheDocument();
-    expect(screen.getByText('Spent on gifts this month: 450 of 5,000 Zêr.')).toBeInTheDocument();
+    expect(await screen.findByText(/Under 18, a gift can be up to 200 Zêr, and up to 1,000 Zêr a month/)).toBeInTheDocument();
+    expect(screen.getByText('Spent on gifts this month: 450 of 1,000 Zêr.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save limit' })).toBeNull();
   });
 });

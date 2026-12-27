@@ -100,7 +100,7 @@ describe('the gift sheet', () => {
 
     expect(screen.getByRole('dialog', { name: 'A gift for rojda' })).toBeInTheDocument();
     const headings = (await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent);
-    expect(headings).toEqual(['Your bag', 'Tea and treats', 'Flowers', 'Animals', 'The sky', 'Boats']);
+    expect(headings).toEqual(['Your bag', 'Tea and treats', 'Garden', 'Houses and boats', 'Legends']);
     const bag = screen.getByRole('list', { name: 'Your bag' });
     expect(within(bag).getByText('3 in your bag')).toBeInTheDocument();
     expect(within(bag).getByText('A glass of tea')).toBeInTheDocument();

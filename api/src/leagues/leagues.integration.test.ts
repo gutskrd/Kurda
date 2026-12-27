@@ -140,9 +140,9 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       }
     });
 
-    it('pays 25 Zêr for a promotion, what 10 Gewher became at 100 Zêr to the euro', async () => {
+    it('pays 5 Zêr for a promotion', async () => {
       const r = await pool.query<{ amount: number }>(`SELECT amount FROM earn_rules WHERE key = 'league_promotion'`);
-      expect(r.rows[0]!.amount).toBe(25);
+      expect(r.rows[0]!.amount).toBe(5);
     });
   });
 
@@ -268,7 +268,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
   });
 
   describe('the weekly settle', () => {
-    it('promotes the top quarter with the goal met, demotes only those at the bottom without it, and pays 25 Zêr', async () => {
+    it('promotes the top quarter with the goal met, demotes only those at the bottom without it, and pays 5 Zêr', async () => {
       const week = '2025-02-17';
       // twenty in Gol: places 1–5 move up (but #5 is short of the goal), 18–20 move down
       const xps = [900, 800, 700, 600, 140, 130, 120, 110, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 20, 10];
@@ -282,9 +282,9 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       );
       const row = (i: number) => byXp.rows.find((r) => r.user_id === people[i]!.id)!;
       for (const i of [0, 1, 2, 3]) {
-        expect(row(i)).toMatchObject({ outcome: 'promoted', tier_after: 'derya', zer: 25 });
+        expect(row(i)).toMatchObject({ outcome: 'promoted', tier_after: 'derya', zer: 5 });
         expect(await tierOf(people[i]!.id)).toBe('derya');
-        expect(await zerOf(people[i]!.id)).toBe(25);
+        expect(await zerOf(people[i]!.id)).toBe(5);
       }
       expect(row(4)).toMatchObject({ outcome: 'stayed', goal_met: false });
       expect(await zerOf(people[4]!.id)).toBe(0);
@@ -310,7 +310,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       expect(await tierOf(people[0]!.id)).toBe('gol');
       expect(await tierOf(people[1]!.id)).toBe('gol');
       expect(await tierOf(people[2]!.id)).toBe('cem');
-      expect(await zerOf(people[0]!.id)).toBe(25);
+      expect(await zerOf(people[0]!.id)).toBe(5);
       const rows = await pool.query(`SELECT 1 FROM league_weeks WHERE week_key = $1 AND user_id = ANY($2)`, [
         week,
         people.map((p) => p.id),
@@ -335,7 +335,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       // the late settle then changes nothing it has already done
       await leagues.settleDue(at(nextWeek(week), 0, 2), { force: true });
       expect(await tierOf(winner.id)).toBe('gol');
-      expect(await zerOf(winner.id)).toBe(25);
+      expect(await zerOf(winner.id)).toBe(5);
     });
 
     it('in a group under eight: nobody is demoted, and nobody with no XP moves up', async () => {
@@ -369,7 +369,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       await others(weeks[0]!, 'kani', [100, 90, 80, 70, 60, 50, 40]);
       await leagues.settleCohort((await groupOf(climber.id, weeks[0]!))!);
       expect(await tierOf(climber.id)).toBe('cem');
-      expect(await zerOf(climber.id)).toBe(25);
+      expect(await zerOf(climber.id)).toBe(5);
       // week 2: down to Kanî (last, no goal) — set straight, as the settle would
       await setTier(climber.id, 'kani', weeks[1]!);
       // week 3: up to Çem again — no Zêr this season
@@ -378,7 +378,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       await others(weeks[2]!, 'kani', [100, 90, 80, 70, 60, 50, 40]);
       await leagues.settleCohort((await groupOf(climber.id, weeks[2]!))!);
       expect(await tierOf(climber.id)).toBe('cem');
-      expect(await zerOf(climber.id)).toBe(25);
+      expect(await zerOf(climber.id)).toBe(5);
       const last = await pool.query<{ zer: number }>(`SELECT zer FROM league_weeks WHERE user_id = $1 AND week_key = $2`, [
         climber.id,
         weeks[2],
@@ -498,7 +498,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
         groupSize: 8,
         weeklyXp: 800,
         goalMet: true,
-        zer: 25,
+        zer: 5,
       });
       expect(view.tier).toBe('gol');
     });

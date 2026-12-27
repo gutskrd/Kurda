@@ -67,12 +67,23 @@ matches.
   breaks no link.
 
 ## Change rules (anti-abuse)
-- One change per **30 days** (`USERNAME_CHANGE_COOLDOWN_DAYS`), tracked by
-  `username_changed_at`. The `USERNAME_CHANGE_COOLDOWN` error returns `details.availableAt`
-  (ISO date) so the client can say when it's allowed again.
+- What a change takes is decided in one place, `usernameChangeWay` in
+  `shared/src/username-change.ts`, and tracked by `username_changed_at`:
+  - everybody's **first change is free**;
+  - after that a **known adult pays 100 Zêr** (`USERNAME_CHANGE_ZER`), as often as they like;
+  - **anyone else never pays** and sees no price: they wait **30 days** between changes. The
+    `USERNAME_CHANGE_COOLDOWN` error returns `details.availableAt` (ISO date) so the client can say
+    when it's allowed again;
+  - a **ticket from the team** (`username_tickets`, sent from the person's page in the console with a
+    reason) takes the place of the Zêr or the wait, once. A free change goes first and leaves it.
+- The request carries the price the person agreed to (`pay`). A change that costs anything else is
+  refused with `USERNAME_COSTS` and the price, so nobody pays what they were not shown.
+- The Zêr or the ticket goes in the same transaction as the name, so a refused name costs nothing and
+  a request sent twice pays once. The money ledger names no username: it is never edited, so
+  erasing an account could not take one out.
 - Asking for one's own name in capitals is asking for the name one has: no change,
   and nothing spent.
-- The name given up is held for its last owner for 60 days (`username_history`,
+- The name given up is held for its last owner for 60 days (`USERNAME_HOLD_DAYS`, `username_history`,
   enforced by a trigger for every way a name is set).
 - **Race safety:** two simultaneous claims of the same name resolve to exactly one
   winner — the **DB partial-unique index is the authority**; the loser gets

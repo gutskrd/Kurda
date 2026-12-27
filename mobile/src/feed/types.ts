@@ -83,6 +83,8 @@ export interface FeedAuthor {
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;
+  /** Set while they are a Hevalo+ member: the seal stands after their name. */
+  member?: true;
   /** While they have a day the reader may open. */
   day?: RojSign;
 }

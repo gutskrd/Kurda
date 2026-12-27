@@ -4,15 +4,15 @@
  * gift, and the spending limit an adult may set themself, which may be lowered at once but only raised a day later.
  */
 
-/** Someone under 18 gives gifts of at most this many Zêr each (€10)... */
-export const MINOR_GIFT_MAX_PRICE = 1_000;
-/** ...and spends at most this many Zêr on gifts in a calendar month (€50), counted from the 1st at midnight UTC. */
-export const MINOR_GIFT_MONTHLY_ZER = 5_000;
+/** Someone under 18 gives gifts of at most this many Zêr each (€2)... */
+export const MINOR_GIFT_MAX_PRICE = 200;
+/** ...and spends at most this many Zêr on gifts in a calendar month (€10), counted from the 1st at midnight UTC. */
+export const MINOR_GIFT_MONTHLY_ZER = 1_000;
 /** A gift to someone under 18 is at most this many Zêr, from anyone, and only from a friend. */
-export const TO_MINOR_GIFT_MAX_PRICE = 1_000;
+export const TO_MINOR_GIFT_MAX_PRICE = 200;
 
 /** A send of this many Zêr or more, all its recipients together, asks a second time with the money amount shown. */
-export const BIG_GIFT_CONFIRM_ZER = 2_000;
+export const BIG_GIFT_CONFIRM_ZER = 500;
 /** How long a second confirmation stays good for, so an old one cannot be kept and used later. */
 export const BIG_GIFT_CONFIRM_TTL_MS = 10 * 60_000;
 
@@ -21,9 +21,9 @@ export const SPEND_LIMIT_PERIODS = ['day', 'week', 'month'] as const;
 export type SpendLimitPeriod = (typeof SPEND_LIMIT_PERIODS)[number];
 export const SPEND_LIMIT_PERIOD_DAYS: Readonly<Record<SpendLimitPeriod, number>> = { day: 1, week: 7, month: 30 };
 
-/** The smallest and largest limit one can set, in Zêr (€1 to €10,000). */
+/** The smallest and largest limit one can set, in Zêr (€1 to €1,000). */
 export const SPEND_LIMIT_MIN_ZER = 100;
-export const SPEND_LIMIT_MAX_ZER = 1_000_000;
+export const SPEND_LIMIT_MAX_ZER = 100_000;
 
 /** A raised or removed limit waits this long, so a moment's impulse cannot lift a limit set in a calmer one. */
 export const SPEND_LIMIT_RAISE_DELAY_HOURS = 24;

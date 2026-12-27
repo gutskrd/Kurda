@@ -1,6 +1,6 @@
 /**
- * The gifts: tea and coffee, flowers, animals, music, boats, houses, legends and the sky, from 1 Zêr (one cent) to
- * 100,000 (a thousand euros). Each has its Kurmancî name, which every app shows as written, and what it means in each interface
+ * The gifts: tea and coffee, flowers, a pigeon, houses, boats and legends, from 1 Zêr (one cent) to 450 (four euros
+ * fifty). Each has its Kurmancî name, which every app shows as written, and what it means in each interface
  * language underneath, so a gift teaches a word. A gift is offered only once its picture is drawn (`GIFT_ART_IDS`), so a
  * new picture is all it takes to put one on sale. The server seeds these as shop items (`giftSku`), and an admin may
  * change a price through the usual approvals; the numbers here are what they were first put on sale at.
@@ -8,9 +8,19 @@
 import { GIFT_ART_IDS, giftArtKey, isGiftArtId } from './art/gift-art.js';
 import type { AppLocale } from './locales.js';
 
-/** The shelves of the gift sheet, in the order it shows them. */
+/** The kinds of gift there are, those off sale included. */
 export const GIFT_GROUPS = ['warm', 'flowers', 'animals', 'music', 'sky', 'boats', 'houses', 'legends'] as const;
 export type GiftGroup = (typeof GIFT_GROUPS)[number];
+
+/** The shelves of the gift sheet, in the order it shows them, and the kinds that stand on each: a few full shelves rather than many thin ones. */
+const SHELVES = {
+  warm: ['warm'],
+  garden: ['flowers', 'animals'],
+  homes: ['houses', 'boats'],
+  legends: ['legends', 'music', 'sky'],
+} as const satisfies Record<string, readonly GiftGroup[]>;
+export type GiftShelf = keyof typeof SHELVES;
+export const GIFT_SHELVES = Object.keys(SHELVES) as GiftShelf[];
 
 export interface GiftDef {
   id: string;
@@ -43,45 +53,45 @@ const gift = (id: string, name: string, price: number, group: GiftGroup, extra: 
   retired: extra.retired ?? false,
 });
 
-/** Every gift, cheapest first. */
+/** Every gift, cheapest first; the retired ones stay so that those already given still show. */
 export const GIFTS: readonly GiftDef[] = [
   gift('cay', 'Çay', 1, 'warm', { earnedFree: true }),
   gift('qehwe', 'Qehwe', 2, 'warm', { earnedFree: true }),
   gift('beybun', 'Beybûn', 3, 'flowers', { earnedFree: true }),
   gift('sev', 'Sêv', 3, 'warm', { earnedFree: true }),
   gift('lale', 'Lale', 10, 'flowers'),
-  gift('gul', 'Gul', 25, 'flowers'),
-  gift('nergiz', 'Nêrgiz', 50, 'flowers'),
-  gift('kevok', 'Kevok', 50, 'animals'),
-  gift('sosin', 'Sosin', 100, 'flowers'),
+  gift('gul', 'Gul', 15, 'flowers'),
+  gift('nergiz', 'Nêrgiz', 20, 'flowers'),
+  gift('kevok', 'Kevok', 25, 'animals'),
+  gift('sosin', 'Sosin', 30, 'flowers'),
   // the apple stuck with cloves that is sent for love, so only ever between two adults
-  gift('sev-mexek', 'Sêva Mêxekrêj', 100, 'warm', { adultsOnly: true }),
-  gift('pisik', 'Pisîk', 150, 'animals'),
-  gift('kew', 'Kew', 300, 'animals'),
-  gift('semawer', 'Semawer', 300, 'warm'),
-  gift('def', 'Def', 400, 'music'),
-  gift('deste-gul', 'Desteya gulan', 500, 'flowers'),
-  gift('sterk', 'Stêrka xişok', 500, 'sky'),
-  gift('kelek', 'Kelek', 800, 'boats'),
-  gift('saz', 'Tembûr', 1_000, 'music'),
-  // Off sale, kept so the ones already given still show (api migration deer-gift-retired).
-  gift('ask', 'Ask', 1_000, 'animals', { retired: true }),
-  gift('keskesor', 'Keskesor', 1_200, 'sky'),
-  gift('pezkovi', 'Pezkovî', 1_500, 'animals'),
-  gift('belem', 'Belem', 2_000, 'boats'),
+  gift('sev-mexek', 'Sêva Mêxekrêj', 30, 'warm', { adultsOnly: true }),
+  gift('pisik', 'Pisîk', 40, 'animals', { retired: true }),
+  gift('kew', 'Kew', 50, 'animals', { retired: true }),
+  gift('semawer', 'Semawer', 60, 'warm'),
+  gift('def', 'Def', 75, 'music', { retired: true }),
+  gift('deste-gul', 'Desteya gulan', 100, 'flowers'),
+  gift('sterk', 'Stêrka xişok', 100, 'sky', { retired: true }),
+  gift('kelek', 'Kelek', 120, 'boats', { retired: true }),
+  gift('saz', 'Tembûr', 140, 'music', { retired: true }),
+  gift('ask', 'Ask', 140, 'animals', { retired: true }),
+  gift('keskesor', 'Keskesor', 150, 'sky', { retired: true }),
+  gift('pezkovi', 'Pezkovî', 160, 'animals', { retired: true }),
+  gift('belem', 'Belem', 180, 'boats'),
   // around Newroz on 21 March, every year
-  gift('pet', 'Pêta Newrozê', 2_000, 'sky', { months: [3] }),
-  gift('hesp', 'Hesp', 2_500, 'animals'),
-  gift('kon', 'Reşmal', 3_000, 'houses'),
-  gift('mal', 'Mala gund', 5_000, 'houses'),
-  gift('kawa', 'Çakûçê Kawa', 5_000, 'legends'),
-  gift('sahmaran', 'Wêneyê Şahmaranê', 7_500, 'legends'),
-  gift('gemi', 'Gemiya bayê', 10_000, 'boats'),
-  gift('kosk', 'Koşk', 15_000, 'houses'),
-  gift('heyv', 'Heyv', 20_000, 'sky'),
-  gift('keleh', 'Keleh', 30_000, 'houses'),
-  gift('roj', 'Roj', 50_000, 'sky'),
-  gift('kadiz', 'Rêya Kadizê', 100_000, 'sky'),
+  gift('pet', 'Pêta Newrozê', 200, 'sky', { months: [3], retired: true }),
+  gift('hesp', 'Hesp', 200, 'animals', { retired: true }),
+  gift('kon', 'Reşmal', 220, 'houses'),
+  gift('mal', 'Mala gund', 250, 'houses'),
+  gift('kawa', 'Çakûçê Kawa', 250, 'legends'),
+  gift('sahmaran', 'Wêneyê Şahmaranê', 300, 'legends'),
+  gift('gemi', 'Gemiya bayê', 300, 'boats'),
+  gift('tac', 'Tac', 300, 'legends'),
+  gift('kosk', 'Koşk', 350, 'houses'),
+  gift('heyv', 'Heyv', 425, 'sky', { retired: true }),
+  gift('keleh', 'Keleh', 450, 'houses'),
+  gift('roj', 'Roj', 475, 'sky', { retired: true }),
+  gift('kadiz', 'Rêya Kadizê', 500, 'sky', { retired: true }),
 ];
 
 /** The shop item a gift is sold as. */
@@ -275,6 +285,10 @@ const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = 
     ar: 'لوحة لشاهماران',
     fa: 'تابلویی از شاهماران',
   },
+  tac: {
+    en: 'A golden crown', ku: 'Taceke zêrîn', ckb: 'تاجێکی زێڕین', de: 'Eine goldene Krone', es: 'Una corona de oro',
+    fr: 'Une couronne d’or', nl: 'Een gouden kroon', tr: 'Altın bir taç', ar: 'تاج ذهبي', fa: 'یک تاج طلایی',
+  },
   kadiz: {
     en: 'The Milky Way', ku: 'Galaksiya me', ckb: 'کاکێشان', de: 'Die Milchstraße', es: 'La Vía Láctea', fr: 'La Voie lactée',
     nl: 'De Melkweg', tr: 'Samanyolu', ar: 'درب التبانة', fa: 'کهکشان راه شیری',
@@ -283,18 +297,18 @@ const MEANINGS: Readonly<Record<string, Readonly<Record<AppLocale, string>>>> = 
 
 /**
  * Each gift's own light, for the glow and rays behind it as it is opened (gift-moment.ts): the strongest colour in its
- * picture, made bright. One the pictures do not say (a steel hammer) takes its shelf's, as does a gift added later.
+ * picture, made bright. One the pictures do not say (a steel hammer) takes its kind's, as does a gift added later.
  */
 const GLOW: Readonly<Record<string, string>> = {
   cay: '#ea6b52', qehwe: '#daac62', beybun: '#f5be47', sev: '#e86354', 'sev-mexek': '#e8584c', lale: '#ea5f52', gul: '#ec5165', nergiz: '#f5b547',
   kevok: '#e0845d', sosin: '#8a62da', pisik: '#ef964d', kew: '#daae62', semawer: '#e0b45d', def: '#e1b25b',
   'deste-gul': '#dc6075', sterk: '#6270da', kelek: '#daaa62', saz: '#e3ae59', ask: '#a8da62', keskesor: '#f59047',
   pezkovi: '#daac62', belem: '#62b8da', pet: '#f5b847', hesp: '#e0885d', kon: '#daaa62', mal: '#e4a558',
-  sahmaran: '#dcaf60', gemi: '#e0b45d', kosk: '#daac62', heyv: '#6278da', keleh: '#daae62', roj: '#f5b247',
+  sahmaran: '#dcaf60', tac: '#f0b440', gemi: '#e0b45d', kosk: '#daac62', heyv: '#6278da', keleh: '#daae62', roj: '#f5b247',
   kadiz: '#7062da',
 };
 
-/** A shelf's light, for a gift with none of its own; the warm one for anything that is not a gift. */
+/** A kind's light, for a gift with none of its own; the warm one for anything that is not a gift. */
 const GROUP_GLOW: Readonly<Record<GiftGroup, string>> = {
   warm: '#ef9a4d',
   flowers: '#ec5f74',
@@ -326,12 +340,13 @@ export function giftMeaningLocales(id: string): string[] {
   return Object.keys(MEANINGS[id] ?? {});
 }
 
-/** The gift sheet's shelves: each group in order, its gifts cheapest first, groups with none left out. */
-export function giftShelves<T extends { sku: string; price: number }>(items: readonly T[]): Array<{ group: GiftGroup; items: T[] }> {
-  return GIFT_GROUPS.map((group) => ({
-    group,
-    items: items.filter((i) => giftOfSku(i.sku)?.group === group).sort((a, b) => a.price - b.price),
-  })).filter((s) => s.items.length > 0);
+/** The gift sheet's shelves in order, the gifts on each cheapest first, shelves with none left out. */
+export function giftShelves<T extends { sku: string; price: number }>(items: readonly T[]): Array<{ shelf: GiftShelf; items: T[] }> {
+  const standsOn = (sku: string, kinds: readonly GiftGroup[]): boolean => {
+    const def = giftOfSku(sku);
+    return def !== null && kinds.includes(def.group);
+  };
+  return GIFT_SHELVES.map((shelf) => ({ shelf, items: items.filter((i) => standsOn(i.sku, SHELVES[shelf])).sort((a, b) => a.price - b.price) })).filter((s) => s.items.length > 0);
 }
 
 // ─────────────────────────────────────────────────────────────── the gift bag

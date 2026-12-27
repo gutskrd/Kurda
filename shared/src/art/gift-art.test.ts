@@ -153,7 +153,7 @@ describe('the gifts’ files', () => {
       'def', 'deste-gul', 'sterk', 'kelek', 'saz', 'ask', 'keskesor', 'pezkovi', 'pet', 'hesp', 'kon', 'gemi', 'kosk', 'keleh', 'roj',
     ];
     expect(GIFT_ART_IDS.slice(0, shipped.length)).toEqual(shipped);
-    expect(GIFT_ART_IDS.slice(shipped.length)).toEqual(['kawa', 'sahmaran', 'sev-mexek', 'plus-month', 'plus-year']);
+    expect(GIFT_ART_IDS.slice(shipped.length)).toEqual(['kawa', 'sahmaran', 'sev-mexek', 'plus-month', 'plus-year', 'tac']);
   });
 
   it('ships one square PNG with its transparency for every gift, within the icons’ budget, and nothing else', async () => {

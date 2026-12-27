@@ -142,7 +142,7 @@ export const LETTER_BIRDS_FOR_ALL = 8;
 export const LETTER_BIRD_ORDER: readonly number[] = [8, 0, 6, 4, 1, 2, 3, 5, 7];
 
 /** What another bird costs in Zêr; the first one chosen is free. */
-export const LETTER_BIRD_PRICE = 250;
+export const LETTER_BIRD_PRICE = 125;
 
 /** What another bird costs in gems instead, at the shop's rate (`GEWHER_PER_ZER`). */
 export const LETTER_BIRD_GEWHER = 2500;

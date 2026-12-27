@@ -6,6 +6,7 @@ import {
   BAG_SOURCES,
   GIFTS,
   GIFT_GROUPS,
+  GIFT_SHELVES,
   bagGiftFor,
   drawnGiftArtKey,
   drawnGifts,
@@ -22,34 +23,33 @@ import { APP_LOCALE_CODES } from './locales.js';
 import { MINOR_GIFT_MAX_PRICE } from './gift-safety.js';
 
 describe('the gift catalogue', () => {
-  it('holds the thirty-four gifts, cheapest first, from a cent to a thousand euros', () => {
-    expect(GIFTS).toHaveLength(34);
+  it('holds the thirty-five gifts, cheapest first, from a cent to five euros', () => {
+    expect(GIFTS).toHaveLength(35);
     const prices = GIFTS.map((g) => g.price);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
     expect(prices[0]).toBe(1);
-    expect(prices.at(-1)).toBe(100_000);
-    expect(new Set(GIFTS.map((g) => g.id)).size).toBe(34);
+    expect(prices.at(-1)).toBe(500);
+    expect(new Set(GIFTS.map((g) => g.id)).size).toBe(35);
   });
 
   it('keeps the prices and groups of the spec', () => {
     const at = (id: string) => GIFTS.find((g) => g.id === id)!;
-    expect([at('cay').price, at('qehwe').price, at('gul').price, at('pisik').price]).toEqual([1, 2, 25, 150]);
-    expect([at('belem').price, at('mal').price, at('heyv').price, at('kadiz').price]).toEqual([2_000, 5_000, 20_000, 100_000]);
-    expect(at('pet')).toMatchObject({ group: 'sky', limited: true, price: 2_000 });
-    expect(at('kawa')).toMatchObject({ name: 'Çakûçê Kawa', group: 'legends', price: 5_000 });
-    expect(at('sahmaran')).toMatchObject({ name: 'Wêneyê Şahmaranê', group: 'legends', price: 7_500 });
-    expect(GIFT_GROUPS.at(-1)).toBe('legends');
+    expect([at('cay').price, at('qehwe').price, at('gul').price, at('kevok').price]).toEqual([1, 2, 15, 25]);
+    expect([at('belem').price, at('mal').price, at('kosk').price, at('keleh').price]).toEqual([180, 250, 350, 450]);
+    expect(at('kawa')).toMatchObject({ name: 'Çakûçê Kawa', group: 'legends', price: 250 });
+    expect(at('sahmaran')).toMatchObject({ name: 'Wêneyê Şahmaranê', group: 'legends', price: 300 });
+    expect(at('tac')).toMatchObject({ name: 'Tac', group: 'legends', price: 300, limited: false, adultsOnly: false });
     expect(GIFTS.filter((g) => g.limited).map((g) => g.id)).toEqual(['pet']);
     for (const g of GIFTS) expect(GIFT_GROUPS).toContain(g.group);
   });
 
   it('keeps the clove apple, a token of courtship, beside the apple and between adults only', () => {
     expect(GIFTS.filter((g) => g.adultsOnly).map((g) => g.id)).toEqual(['sev-mexek']);
-    expect(giftOfSku('gift-sev-mexek')).toMatchObject({ name: 'Sêva Mêxekrêj', group: 'warm', price: 100, earnedFree: false });
+    expect(giftOfSku('gift-sev-mexek')).toMatchObject({ name: 'Sêva Mêxekrêj', group: 'warm', price: 30, earnedFree: false });
     expect(giftForAdultsOnly('gift-sev-mexek')).toBe(true);
     expect(giftForAdultsOnly('gift-sev')).toBe(false);
     expect(giftForAdultsOnly('bg-made-bihar')).toBe(false);
-    const warm = giftShelves(GIFTS.map((g) => ({ sku: giftSku(g.id), price: g.price }))).find((s) => s.group === 'warm')!;
+    const warm = giftShelves(GIFTS.map((g) => ({ sku: giftSku(g.id), price: g.price }))).find((s) => s.shelf === 'warm')!;
     expect(warm.items.map((i) => i.sku)).toEqual(['gift-cay', 'gift-qehwe', 'gift-sev', 'gift-sev-mexek', 'gift-semawer']);
   });
 
@@ -69,16 +69,20 @@ describe('the gift catalogue', () => {
   it('offers each gift once its picture is painted, with the picture it is drawn as', () => {
     for (const g of GIFTS) expect(drawnGiftArtKey(giftSku(g.id)), g.id).toBe(isGiftArtId(g.id) ? giftArtKey(g.id) : null);
     expect(drawnGifts().map((g) => g.id)).toEqual(GIFTS.filter((g) => isGiftArtId(g.id) && !g.retired).map((g) => g.id));
-    // all thirty-four are painted, and one is retired: still drawn for the gifts already given, no longer on offer
     expect(GIFTS.every((g) => isGiftArtId(g.id))).toBe(true);
-    expect(GIFTS.filter((g) => g.retired).map((g) => g.id)).toEqual(['ask']);
-    expect(drawnGifts()).toHaveLength(GIFTS.length - 1);
+  });
+
+  it('keeps the animals but the pigeon, the sky, the music and the kelek off sale, still drawn for those who hold one', () => {
+    const off = GIFTS.filter((g) => g.retired).map((g) => g.id);
+    expect(off).toEqual(['pisik', 'kew', 'def', 'sterk', 'kelek', 'saz', 'ask', 'keskesor', 'pezkovi', 'pet', 'hesp', 'heyv', 'roj', 'kadiz']);
+    expect(drawnGifts()).toHaveLength(GIFTS.length - off.length);
+    expect(drawnGifts().filter((g) => ['animals', 'music', 'sky'].includes(g.group)).map((g) => g.id)).toEqual(['kevok']);
     expect(drawnGiftArtKey('gift-ask')).toBe(giftArtKey('ask'));
     expect(drawnGiftArtKey('sticker-lale')).toBeNull();
     expect(drawnGiftArtKey('gift-unknown')).toBeNull();
   });
 
-  it('sells the Newroz fire in March only, every year, by the UTC calendar', () => {
+  it('keeps a gift of a season to its months, every year, by the UTC calendar', () => {
     expect(giftInSeason('gift-pet', new Date('2027-03-01T00:00:00Z'))).toBe(true);
     expect(giftInSeason('gift-pet', new Date('2040-03-31T23:59:59Z'))).toBe(true);
     expect(giftInSeason('gift-pet', new Date('2027-04-01T00:00:00Z'))).toBe(false);
@@ -104,14 +108,25 @@ describe('the gift catalogue', () => {
 
   it('puts the shelves in their order, each cheapest first', () => {
     const shelves = giftShelves([
-      { sku: 'gift-heyv', price: 20_000 },
+      { sku: 'gift-tac', price: 300 },
+      { sku: 'gift-belem', price: 180 },
+      { sku: 'gift-kevok', price: 25 },
       { sku: 'gift-qehwe', price: 2 },
       { sku: 'gift-cay', price: 1 },
-      { sku: 'gift-gul', price: 25 },
+      { sku: 'gift-gul', price: 15 },
       { sku: 'bg-other', price: 5 },
     ]);
-    expect(shelves.map((s) => s.group)).toEqual(['warm', 'flowers', 'sky']);
+    expect(shelves.map((s) => s.shelf)).toEqual(['warm', 'garden', 'homes', 'legends']);
     expect(shelves[0]!.items.map((i) => i.sku)).toEqual(['gift-cay', 'gift-qehwe']);
+    expect(shelves[1]!.items.map((i) => i.sku)).toEqual(['gift-gul', 'gift-kevok']);
+  });
+
+  it('has a shelf for every kind of gift, none of them thin', () => {
+    const all = giftShelves(GIFTS.map((g) => ({ sku: giftSku(g.id), price: g.price })));
+    expect(all.flatMap((s) => s.items)).toHaveLength(GIFTS.length);
+    const onSale = giftShelves(drawnGifts().map((g) => ({ sku: giftSku(g.id), price: g.price })));
+    expect(onSale.map((s) => s.shelf)).toEqual(GIFT_SHELVES);
+    for (const s of onSale) expect(s.items.length, s.shelf).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -197,7 +197,7 @@ const kosk = giftLoop(5200, {
   glow: { box: [46, 69, 18, 34], samples: 104, motion: (t) => ({ o: 0.72 + 0.2 * wave(t, 1, -1.6) + 0.08 * flicker(t) }) },
   lamp: { box: [52, 68, 6, 14], origin: [55, 69], motion: (t) => ({ rot: 3.6 * wave(t, 1) }) },
   upper: { box: [21, 41, 68, 62] },
-  tree: { box: [88, 60, 26, 39], origin: [100, 98], motion: (t) => ({ rot: 0.7 * wave(t, 1, 0.5) + 0.25 * wave(t, 3, 1.9) }) },
+  tree: { box: [86, 59, 31, 41], origin: [100, 98], motion: (t) => ({ rot: 0.7 * wave(t, 1, 0.5) + 0.25 * wave(t, 3, 1.9) }) },
 });
 
 // ──────────────────────────────────────────────────────────────────── keleh
@@ -209,14 +209,13 @@ const swift = (reach: number, phase: number, beatAt: number) => (t: number): Par
   return { x: reach * wave(t, 1, phase), y: 2.6 * wave(t, 1, phase + Math.PI / 2), rot: 9 * wave(t, 1, phase + Math.PI / 2), sy: 1 - 0.5 * beat };
 };
 
-/** The castle: its pennant flying from the keep, lamplight brightening in its windows and the village's, two swifts wheeling. */
+/** The castle: its pennant flying from the keep, light breathing in its windows and its gate, two swifts wheeling. */
 const keleh = giftLoop(5000, {
-  pennant: { box: [52, 14, 11, 6], origin: [53.26, 16.06], samples: 100, motion: (t) => ({ rot: 4 * wave(t, 2, 0.4) - 1, sx: 1 + 0.05 * wave(t, 2, 1.6),
+  pennant: { box: [54, 1, 17, 11], origin: [55.55, 6], samples: 100, motion: (t) => ({ rot: 3 * wave(t, 2, 0.4) - 1, sx: 1 + 0.04 * wave(t, 2, 1.6),
     sy: 1 + 0.12 * wave(t, 3, 0.9) }) },
-  lamps: { box: [32, 34, 58, 26], samples: 100, motion: (t) => ({ o: 0.45 + 0.3 * wave(t, 1, -1) + 0.15 * flicker(t) }) },
-  village: { box: [28, 105, 61, 6], samples: 100, motion: (t) => ({ o: 0.45 + 0.3 * wave(t, 1, 1.8) + 0.15 * flicker(t + 0.5) }) },
-  swift: { box: [32, 18, 9, 4], origin: [36.4, 19.8], samples: 150, motion: swift(9, 0, 0.15) },
-  swiftNext: { box: [69, 10, 8, 4], origin: [73.2, 12.2], samples: 150, motion: swift(-8, 2.1, 0.62) },
+  lamps: { box: [48, 30, 45, 52], samples: 100, motion: (t) => ({ o: 0.45 + 0.3 * wave(t, 1, -1) + 0.15 * flicker(t) }) },
+  swift: { box: [26, 11, 10, 5], origin: [30.8, 13.8], samples: 150, motion: swift(9, 0, 0.15) },
+  swiftNext: { box: [85, 22, 9, 4], origin: [89.2, 24.4], samples: 150, motion: swift(-7, 2.1, 0.62) },
 });
 
 export const HOMES_LOOPS: Readonly<Partial<Record<GiftArtId, GiftLoop>>> = { belem, mal, kelek, kon, gemi, kosk, keleh };

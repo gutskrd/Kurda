@@ -7,7 +7,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { Share } from 'react-native';
 import { friendCodeUserId } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -34,15 +34,15 @@ afterEach(() => {
 });
 
 describe('your friend code, full screen', () => {
-  it('shows your face, name and handle over the code with the deer in its middle, and what it is for', () => {
+  it('shows your face, name and handle over the code with the logo in its middle, and what it is for', () => {
     renderWithProviders(<FriendCodeScreen onExit={() => undefined} />);
     expect(screen.getByText('Rojda')).toBeTruthy();
     expect(screen.getByText(atHandle('rojda'))).toBeTruthy();
     expect(screen.getByText('Scan to follow me on Hevalo')).toBeTruthy();
     const code = screen.getByRole('img', { name: 'Rojda’s friend code' });
-    // The code and its eyes in one path, then the tile and the deer on it.
-    expect(code.querySelectorAll('path')).toHaveLength(2);
-    expect(code.querySelectorAll('rect')).toHaveLength(1);
+    // The code and its eyes in one path, and the app's own logo over it.
+    expect(code.querySelectorAll('path')).toHaveLength(1);
+    expect(within(code).getByTestId('friend-code-logo')).toBeTruthy();
   });
 
   it('shares its own short address, the one the scanner reads back', () => {

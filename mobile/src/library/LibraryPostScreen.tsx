@@ -69,6 +69,7 @@ import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { SealedName } from '../social/SealedName';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
@@ -320,9 +321,11 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                         testID="library-post-author"
                         style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
                       >
-                        <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                          {shownName(post.author)}
-                        </Text>
+                        <SealedName member={post.author.member}>
+                          <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                            {shownName(post.author)}
+                          </Text>
+                        </SealedName>
                         <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
                           {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
                         </Text>

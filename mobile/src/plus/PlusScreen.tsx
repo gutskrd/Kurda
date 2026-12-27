@@ -1,25 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
-import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dateText,
-  MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
   numberFormat,
   OFFLINE_MAX_UNITS,
-  PLUS_HERO_VIEW,
   PLUS_PAGE_PLANS,
   PLUS_PLANS,
   PLUS_TRIAL_REMIND_DAYS,
+  QUIZ_SEATS_FREE,
   QUIZ_SEATS_PLUS,
-  REWARD_GOLD,
-  plusFirstPlan,
-  plusHeroFigure,
-  plusHeroSky,
   plusPerkOrder,
   plusPitch,
   type PlusFrom,
@@ -31,20 +25,20 @@ import {
   type PlusPlan,
   type PlusPlanId,
 } from '@kurda/shared';
-import { DarkScheme, useTheme } from '../theme/ThemeProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { useAuth } from '../auth/AuthContext';
-import { useReducedMotion } from '../a11y/useReducedMotion';
-import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
 import { Pressable } from '../theme/Pressable';
 import { Icon, type IconName } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { PlusButton } from '../theme/PlusButton';
 import { HeaderButton } from '../navigation/HeaderButton';
+import { useHardwareBack } from '../navigation/hardwareBack';
 import { display } from '../theme/fonts';
-import { radii, spacing, typography } from '../theme/tokens';
+import { SlideSwap } from '../theme/SlideSwap';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useOpenLegal } from '../legal/links';
 import { formatDay, formatNumber, isRTL } from '../i18n/format';
 import { isKnownAdult } from '../gifts/nudges';
@@ -55,31 +49,39 @@ import { PlusWelcome } from '../checkout/CheckoutMoments';
 import { periodEnd, type CheckoutAvailability } from '../checkout/checkout';
 import type { StoreIntro, StoreProduct, StorePeriod, StorePlatform } from '../checkout/store';
 import { ClayButton } from '../theme/glass';
-import { Skeleton } from '../theme/Skeleton';
 import { PlusGiftArt } from '../gifts/plusGift';
 import { FreeWeekTimeline } from './FreeWeekTimeline';
+import { Compare, type CompareRow } from './Compare';
+import { CloudTop } from './CloudTop';
+import { MemberFace, MemberName } from './MemberFace';
+import { PlanRows, type PlanRow } from './PlanRows';
+import { RoadLead } from './RoadLead';
 import { useZerValue } from '../shop/value';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
 const FAMILY = PLUS_PLANS.find((p) => p.id === 'family')!;
-/** The plans for one person the page offers, the year first; the family plan stands apart beneath them. */
-const OWN_PLANS = PLUS_PAGE_PLANS.map((id) => PLUS_PLANS.find((p) => p.id === id)!).filter((p) => p.people === 1);
+/** The plans in the page's order: the year, the family's, then a month. */
+const SHOWN_PLANS = (['yearly', 'family', 'monthly'] as const).filter((id) => PLUS_PAGE_PLANS.includes(id)).map((id) => PLUS_PLANS.find((p) => p.id === id)!);
 
-export const PLAN_NAME: Readonly<Record<PlusPlanId, TranslationKey>> = {
-  monthly: 'plus.plan.monthly',
-  yearly: 'plus.plan.yearly',
-  halfyear: 'plus.plan.halfyear',
-  family: 'plus.plan.family',
+/** The mark beside each thing members get. */
+const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
+  family: 'people',
+  host: 'question',
+  games: 'game',
+  offline: 'download',
+  box: 'gift',
+  royal: 'crown',
+  earn: 'coin',
+  streak: 'ice',
 };
+
+/** Where a step's title begins, between the buttons in the page's corners. */
+const UP = 8;
+/** How near the sky's end comes to the page's top before the page stands there instead of it. */
+const PAST = 72;
 
 /** A plan's renewal price with its period, by how many months it runs. */
 const BILLED: Readonly<Record<PlusPlan['months'], TranslationKey>> = { 1: 'plus.price.month', 6: 'plus.price.halfyear', 12: 'plus.price.year' };
-
-/**
- * The chosen plan's card: warm paper on the night page, so the plan that will be bought is the brightest thing on it.
- * Its ink and gold are the day palette's, which clear 4.5:1 on the paper.
- */
-const PAPER = { fill: '#FFF7E8', ink: REWARD_GOLD.light.onGold, soft: '#6E5B40', gold: REWARD_GOLD.light.goldText } as const;
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -88,14 +90,16 @@ export type PlusPlace = 'offline' | 'games' | 'host' | 'family' | 'box' | 'royal
 
 /** A plan's prices as the store gives them for this storefront, and its renewal terms in words. */
 export interface PlanPrices {
-  /** what each renewal costs, as the store writes it ("€77.99") */
+  /** what each renewal costs, as the store writes it ("€34.99") */
   price: string;
-  /** the same with its period ("€77.99 a year"), as the terms and a screen reader say it */
+  /** the same with its period ("€34.99 a year"), as the terms and a screen reader say it */
   billed: string;
-  /** what that comes to a month, short ("€6.50/mo") and in words for a screen reader */
-  perMonth: { short: string; said: string } | null;
+  /** what that comes to a month ("€2.92 a month") */
+  perMonth: string | null;
   /** how much it saves against the monthly plan in the same currency, a whole percent rounded down; null where nothing */
   save: number | null;
+  /** how many single months cost at least as much, for a year that costs no more than ten; null where nothing is saved */
+  priceOf: number | null;
   /** the store gives this account a free first week on it */
   freeWeek: boolean;
   /** for a free week, the days its reminder comes and its plan starts, as the page writes a day; null otherwise */
@@ -143,6 +147,7 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   const month = plan.months === 1 ? price : known ? isolate(money(Math.round((own.amount! / plan.months) * 100) / 100, own.currency!, locale), locale) : null;
   const atMonthly = plan.people === 1 && plan.months > 1 && monthly?.amount && known && monthly.currency === own.currency ? monthly.amount * plan.months : null;
   const save = atMonthly !== null && atMonthly > own.amount! ? Math.floor((1 - own.amount! / atMonthly) * 100) : 0;
+  const singles = save > 0 ? Math.ceil(own.amount! / monthly!.amount!) : 0;
   const intro = own.intro;
   const ends = intro ? periodEnd(intro.lasts, now) : null;
   const date = ends ? isolate(shortDay(ends, locale), locale) : '';
@@ -152,8 +157,9 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   return {
     price,
     billed,
-    perMonth: month ? { short: t('plus.perMonth', { price: month }), said: t('plus.price.month', { price: month }) } : null,
+    perMonth: month ? t('plus.price.month', { price: month }) : null,
     save: save > 0 ? save : null,
+    priceOf: plan.months === 12 && singles >= 3 && singles <= 10 ? singles : null,
     freeWeek,
     week: freeWeek ? { remind, starts: date } : null,
     terms: !intro
@@ -183,32 +189,16 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
 }
 
 /**
- * The Hevalo+ page, on its own night in either scheme: the deer under the sky, a headline for what the learner said they
- * learn for, the plans in one list with the chosen one lifted out on paper (what it bills standing out, what that comes
- * to a month beside it), the family plan beneath, and the gold button pinned at the foot with how the chosen plan renews
- * just above it. The family plan is chosen first for those learning with family, the year for everyone else, and each
- * reason to join is told as what it changes, the one that opened the page first. A free first week is promised only
- * where the store says this account gets one. What members get, restore, offer codes, purchase history and the legal
- * links follow below. A member sees where their membership stands instead, and how to manage it in their app store, or
- * who manages a family's plan, and Hevalo+ they were given as a gift. Where buying is not open nothing suggests it.
- * Only a known adult sees the page: a child's profile and anyone under 18 or of unknown age are taken straight back.
+ * The Hevalo+ page, whose top is a sky with clouds that turn into the page, in two steps. First what it is: the reader's
+ * own picture as a member's, standing in the clouds, and everyone's side beside a member's, the reason that opened the
+ * page first of all. Then the plans
+ * (PlanRows), each with its price and terms at its own button, how a free week goes and everything members get. A free
+ * first week is promised only where the store says this account gets one. A member sees one
+ * page instead: where their membership stands, how to manage it in their app store or who manages a family's plan, what
+ * they were given as a gift, and where each thing is used. Where buying is not open nothing suggests it. Only a known
+ * adult sees any of it: a child's profile and anyone under 18 or of unknown age are taken straight back.
  */
-export function PlusScreen(props: {
-  onClose: () => void;
-  onHistory?: () => void;
-  onGo?: (place: PlusPlace) => void;
-  plan?: PlusPlanId;
-  from?: PlusFrom;
-}): React.JSX.Element {
-  return (
-    <DarkScheme>
-      <StatusBar style="light" />
-      <PlusPage {...props} />
-    </DarkScheme>
-  );
-}
-
-function PlusPage({
+export function PlusScreen({
   onClose,
   onHistory,
   onGo,
@@ -230,12 +220,10 @@ function PlusPage({
   const checkout = useCheckout();
   const zerValue = useZerValue();
   const pitch = plusPitch(user?.road?.for);
-  // a plan asked for as the page opens is chosen if the page offers it; otherwise the pitch's, until the learner taps one
-  const [picked, setChosen] = useState<PlusPlanId | null>(initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null);
-  const chosen = picked ?? plusFirstPlan(pitch);
-  const [footer, setFooter] = useState(0);
-  const scrolled = useRef(new Animated.Value(0)).current;
-  const topFade = scrolled.interpolate({ inputRange: [0, 96], outputRange: [0, 1], extrapolate: 'clamp' });
+  // somebody who asked for a plan to get here finds it open; for everyone else that is the year
+  const asked = initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null;
+  const [step, setStep] = useState<'why' | 'plans'>(asked ? 'plans' : 'why');
+  const [front, setFront] = useState<PlusPlanId>(asked ?? 'yearly');
   const away = user?.kind === 'child' || !isKnownAdult(user);
   useEffect(() => {
     if (away) onClose();
@@ -256,6 +244,8 @@ function PlusPage({
   const membership = checkout.state.membership;
   const member = !away && membership?.member === true;
   const box = useMonthBox(member);
+  // Android's Back on the plans leads to the page before them, as the arrow in the corner does
+  useHardwareBack(!away && step === 'plans' && !member ? () => setStep('why') : null);
   if (away) return null;
 
   const { state } = checkout;
@@ -274,15 +264,15 @@ function PlusPage({
   const boughtFreeWeek = boughtPlan ? prices[boughtPlan.id]?.freeWeek === true : false;
   const count = (n: number) => formatNumber(n, locale);
   const each = familyEach(state.products, locale);
-  const perk: Record<PlusPerk, { icon: IconName; text: string }> = {
-    family: { icon: 'people', text: each ? t('plus.perk.familyEach', { count: count(FAMILY.people), price: each }) : t('plus.perk.family', { count: FAMILY.people }) },
-    host: { icon: 'crown', text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
-    games: { icon: 'game', text: t('plus.perk.games') },
-    offline: { icon: 'download', text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
-    box: { icon: 'gift', text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
-    royal: { icon: 'palette', text: t('plus.perk.royal') },
-    earn: { icon: 'coin', text: t('plus.perk.earnLessons') },
-    streak: { icon: 'ice', text: t('plus.perk.busyWeek') },
+  const perk: Record<PlusPerk, string> = {
+    family: each ? t('plus.perk.familyEach', { count: count(FAMILY.people), price: each }) : t('plus.perk.family', { count: FAMILY.people }),
+    host: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }),
+    games: t('plus.perk.games'),
+    offline: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }),
+    box: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }),
+    royal: t('plus.perk.royal'),
+    earn: t('plus.perk.earnLessons'),
+    streak: t('plus.perk.busyWeek'),
   };
   // a member is shown the same perks as ways in: each one used somewhere in the app leads there
   const ownsFamily = member && membership?.via === 'store' && membership.subscription?.plan === 'family';
@@ -297,133 +287,218 @@ function PlusPage({
           royal: { text: t('plus.use.royal'), place: 'royal' },
         }
       : {};
-  if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
-  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, ...perk[key], use: use[key] }));
-  const chosenPlan = PLUS_PLANS.find((p) => p.id === chosen)!;
-  const chosenPrices = prices[chosen];
-  const pinned = offer && open && chosenPrices !== null;
+  if (member && !box) perk.box = t('plus.use.boxNext');
+  const shares: Partial<Record<PlusPerk, Pick<CompareRow, 'label' | 'free' | 'plus'>>> = {
+    games: { label: t('plus.compare.games'), free: count(1), plus: 'all' },
+    offline: { label: t('plus.compare.offline'), free: null, plus: count(OFFLINE_MAX_UNITS) },
+    host: { label: t('plus.compare.host'), free: count(QUIZ_SEATS_FREE), plus: count(QUIZ_SEATS_PLUS) },
+    box: { label: t('plus.compare.box'), free: null, plus: count(MEMBERS_BOX_ZER) },
+    royal: { label: t('plus.compare.badge'), free: null, plus: 'yes' },
+  };
+  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, text: perk[key], use: use[key] }));
+  const name = t('profile.premium');
+  const [before, after] = t('plus.title').split('{plus}');
+  const reads = { writingDirection: dir.rtl ? ('rtl' as const) : ('ltr' as const) };
+  const rows: CompareRow[] = perks.flatMap(({ key, text }) => {
+    const row = shares[key];
+    return row ? [{ key, icon: PERK_ICON[key], said: text, ...row }] : [];
+  });
+  rows.unshift({ key: 'lessons', icon: 'book', label: t('plus.compare.lessons'), free: 'yes', plus: 'yes', said: t('plus.mission') });
+  rows.push({ key: 'support', icon: 'hand-heart', label: t('plus.compare.support'), free: null, plus: 'yes', said: t('plus.perk.support') });
+  const choices: PlanRow[] = SHOWN_PLANS.map((plan) => ({ plan, prices: prices[plan.id], each: plan.people > 1 && each ? t('plus.eachMonth', { price: each }) : null }));
+  const freeWeek = PLUS_PAGE_PLANS.some((id) => prices[id]?.freeWeek);
+  const plans = offer && !closed && step === 'plans';
+  const frontPrices = prices[front];
   const extras = [
     open ? { label: t('plus.restore'), onPress: checkout.restore } : null,
     open && state.codes ? { label: t('plus.redeemCode'), onPress: checkout.redeemCode } : null,
     onHistory ? { label: t('checkout.history.title'), onPress: onHistory } : null,
   ].filter((link): link is { label: string; onPress: () => void } => link !== null);
-  const row = (plan: PlusPlan) => (
-    <PlanRow key={plan.id} plan={plan} prices={prices[plan.id]} loading={loading} chosen={plan.id === chosen} onChoose={() => setChosen(plan.id)} t={t} />
-  );
-
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Animated.ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: (pinned ? footer : insets.bottom) + spacing.xl }}
-        scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], { useNativeDriver: true })}
-      >
-        <Hero />
-        <View style={[styles.body, dir.text]}>
-          <View style={styles.head}>
-            <View style={[styles.wordmark, { flexDirection: dir.row }]}>
-              <Icon name="crown" size={28} color={colors.gold} />
-              <Text style={[styles.wordmarkText, { color: colors.gold }]} accessibilityRole="header">
-                {t('profile.premium')}
-              </Text>
-            </View>
-            <Text style={[styles.lead, { color: colors.textPrimary }]}>
-              {offer ? t(pitch === 'together' ? 'plus.pitch.together' : 'plus.pitch.own') : t('plus.mission')}
-            </Text>
-          </View>
-
-          {welcome ? <PlusWelcome onDone={dismiss} freeWeek={boughtFreeWeek} /> : null}
-
-          {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
-          {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
-
-          {offer ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel={t('plus.choosePlan')} style={styles.plans}>
-              <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.separator }]}>{OWN_PLANS.map(row)}</View>
-              <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.separator }]}>{row(FAMILY)}</View>
-              {open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{t('plus.cancelShort')}</Text> : null}
-            </View>
-          ) : null}
-          {offer && open && chosenPrices?.week ? <FreeWeekTimeline {...chosenPrices.week} billed={chosenPrices.billed} /> : null}
-          {closed && !membership?.member && !onHold ? (
-            <View style={[styles.told, { backgroundColor: colors.controlTrack }]} testID="plus-closed">
-              <Text style={[styles.toldText, { color: colors.textPrimary }]}>{closed.text}</Text>
-              {closed.retry ? <ClayButton label={t('common.retry')} variant="outline" onPress={checkout.retry} testID="plus-retry" /> : null}
-            </View>
-          ) : null}
-
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]} testID="plus-perks">
-            {offer ? <Text style={[styles.perkText, dir.text, { color: colors.textSecondary }]}>{t('plus.mission')}</Text> : null}
-            {member ? (
-              <Text style={[styles.memberTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                {t('plus.use.title')}
-              </Text>
-            ) : null}
-            {perks.map((perk) => {
-              const icon = (
-                <View style={[styles.perkIcon, { backgroundColor: `${colors.gold}29` }]}>
-                  <Icon name={perk.icon} size={20} color={colors.gold} />
-                </View>
-              );
-              const way = perk.use;
-              return way && onGo ? (
-                <Pressable
-                  key={perk.key}
-                  onPress={() => onGo(way.place)}
-                  accessibilityRole="link"
-                  accessibilityLabel={way.text}
-                  style={({ pressed }) => [styles.perk, { flexDirection: dir.row }, pressed && heldDim]}
-                  testID={`plus-use-${way.place}`}
-                >
-                  {icon}
-                  <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{way.text}</Text>
-                  <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
-                </Pressable>
-              ) : (
-                <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>
-                  {icon}
-                  <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{perk.text}</Text>
-                </View>
-              );
-            })}
-          </View>
-          <CheckoutNote kind="plus" />
-          {offer && open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{`${t('plus.cancelAnytime')} ${t('checkout.payNote')}`}</Text> : null}
-          {extras.length > 0 ? (
-            <View style={[styles.links, { flexDirection: dir.row }]}>
-              {extras.map((link) => (
-                <FineLink key={link.label} label={link.label} onPress={link.onPress} />
-              ))}
-            </View>
-          ) : null}
-          <View style={[styles.links, { flexDirection: dir.row }]}>
-            <FineLink label={t('auth.legal.terms')} onPress={() => openLegal('terms')} />
-            <FineLink label={t('auth.legal.privacy')} onPress={() => openLegal('privacy')} />
-          </View>
-        </View>
-      </Animated.ScrollView>
-      {pinned && chosenPrices ? (
-        <View
-          style={[styles.foot, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: colors.background }]}
-          onLayout={(e) => setFooter(e.nativeEvent.layout.height)}
-        >
-          <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.footFade} pointerEvents="none" />
-          <Text style={[styles.centre, { color: colors.textSecondary }]} testID="plus-terms">
-            {chosenPrices.terms}
-          </Text>
-          <PlusButton
-            label={t(chosenPrices.freeWeek ? 'plus.cta.freeWeek' : 'plus.cta')}
-            onJoin={() => (busy ? undefined : checkout.buy(chosenPlan.storeId, from))}
-          />
+  const told = closed && !membership?.member && !onHold ? (
+    <View style={[styles.told, { backgroundColor: colors.controlTrack }]} testID="plus-closed">
+      <Text style={[styles.toldText, reads, { color: colors.textPrimary }]}>{closed.text}</Text>
+      {closed.retry ? <ClayButton label={t('common.retry')} variant="outline" onPress={checkout.retry} testID="plus-retry" /> : null}
+    </View>
+  ) : null;
+  // what a restore came to is said right where it was asked for, at the page's foot; a purchase, under the plans
+  const restoring = state.status.phase === 'restoring' || state.status.phase === 'restored' || (state.status.phase === 'failed' && state.status.productId === null);
+  const legal = (
+    <View>
+      {restoring ? <CheckoutNote kind="plus" /> : null}
+      {extras.length > 0 ? (
+        <View style={[styles.links, { flexDirection: dir.row }]}>
+          {extras.map((link) => (
+            <FineLink key={link.label} label={link.label} onPress={link.onPress} />
+          ))}
         </View>
       ) : null}
-      <Animated.View pointerEvents="none" style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: topFade }]}>
-        <LinearGradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-      </Animated.View>
-      <View style={[styles.close, { top: insets.top + spacing.sm, [dir.rtl ? 'right' : 'left']: spacing.md }]}>
+      <View style={[styles.links, { flexDirection: dir.row }]}>
+        <FineLink label={t('auth.legal.terms')} onPress={() => openLegal('terms')} />
+        <FineLink label={t('auth.legal.privacy')} onPress={() => openLegal('privacy')} />
+      </View>
+    </View>
+  );
+  const everything = (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]} testID="plus-perks">
+      <Text style={[styles.memberTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t(member ? 'plus.use.title' : pitch === 'together' ? 'plus.pitch.together' : 'plus.pitch.own')}
+      </Text>
+      {perks.map((perk) => {
+        const way = perk.use;
+        const mark = (
+          <View style={[styles.mark, { backgroundColor: `${colors.gold}24` }]}>
+            <Icon name={PERK_ICON[perk.key]} size={20} color={colors.goldText} weight="bold" />
+          </View>
+        );
+        return way && onGo ? (
+          <Pressable
+            key={perk.key}
+            onPress={() => onGo(way.place)}
+            accessibilityRole="link"
+            accessibilityLabel={way.text}
+            style={({ pressed }) => [styles.perk, { flexDirection: dir.row }, pressed && heldDim]}
+            testID={`plus-use-${way.place}`}
+          >
+            {mark}
+            <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{way.text}</Text>
+            <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+          </Pressable>
+        ) : (
+          <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>
+            {mark}
+            <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{perk.text}</Text>
+          </View>
+        );
+      })}
+      <View style={[styles.perk, { flexDirection: dir.row }]}>
+        <View style={[styles.mark, { backgroundColor: `${colors.gold}24` }]}>
+          <Icon name="hand-heart" size={20} color={colors.goldText} weight="bold" />
+        </View>
+        <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{t('plus.perk.support')}</Text>
+      </View>
+    </View>
+  );
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SlideSwap id={plans ? 'plans' : 'why'} direction={plans ? 'forward' : 'back'} mirrored={dir.rtl} held>
+        {plans ? (
+          <Page sky={<Title>{t('plus.choosePlan')}</Title>}>
+            <PlanRows plans={choices} open={front} onOpen={setFront} loading={loading} onBuy={(plan) => (busy ? undefined : checkout.buy(plan.storeId, from))} />
+            {restoring ? null : <CheckoutNote kind="plus" />}
+            {frontPrices?.week ? <FreeWeekTimeline {...frontPrices.week} billed={frontPrices.billed} /> : null}
+            {everything}
+            <Text style={[styles.centre, reads, { color: colors.textSecondary }]}>{t('plus.mission')}</Text>
+            {open ? <Text style={[styles.centre, reads, { color: colors.textSecondary }]}>{`${t('plus.cancelAnytime')} ${t('checkout.payNote')}`}</Text> : null}
+            {legal}
+          </Page>
+        ) : (
+          <Page
+            sky={
+              <>
+                <Title>
+                  {before}
+                  <Brand>{name}</Brand>
+                  {after}
+                </Title>
+                <RoadLead member={member} />
+              </>
+            }
+            face={<MemberFace cheer={welcome} />}
+            foot={
+              offer && !closed ? (
+                <>
+                  <PlusButton label={t('plus.seePlans')} onJoin={() => setStep('plans')} testID="plus-see-plans" />
+                  <Text style={[styles.centre, reads, { color: colors.textSecondary }]}>{t(freeWeek ? 'plus.firstWeekFree' : 'plus.cancelShort')}</Text>
+                </>
+              ) : null
+            }
+          >
+            <MemberName />
+            {welcome ? <PlusWelcome onDone={dismiss} freeWeek={boughtFreeWeek} /> : null}
+            {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
+            {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
+            {told}
+            {member ? everything : <Compare rows={rows} />}
+            {(offer && !closed) || restoring ? null : <CheckoutNote kind="plus" />}
+            {offer && !closed ? null : legal}
+          </Page>
+        )}
+      </SlideSwap>
+      {plans ? (
+        <View style={[styles.corner, { top: insets.top + spacing.sm, [dir.rtl ? 'right' : 'left']: spacing.md }]}>
+          <HeaderButton icon="chevron-left" label={t('common.back')} onPress={() => setStep('why')} testID="plus-back" />
+        </View>
+      ) : null}
+      <View style={[styles.corner, { top: insets.top + spacing.sm, [dir.rtl ? 'left' : 'right']: spacing.md }]}>
         <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="plus-close" />
       </View>
+    </View>
+  );
+}
+
+/** A step's title, on the page's sky. */
+function Title({ children }: { children: ReactNode }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View style={styles.between}>
+      <Text style={[styles.title, { writingDirection: dir.rtl ? 'rtl' : 'ltr', color: colors.textPrimary }]} accessibilityRole="header">
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Hevalo+'s own name in a title. */
+function Brand({ children }: { children: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  return <Text style={{ color: colors.goldText }}>{children}</Text>;
+}
+
+/**
+ * One step of the page: its sky with what is written there and who stands in its clouds, what follows on the page, and
+ * what stays in sight at its foot.
+ */
+function Page({ sky, face, foot, children }: { sky: ReactNode; face?: ReactNode; foot?: ReactNode; children: ReactNode }): React.JSX.Element {
+  const { colors, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [footer, setFooter] = useState(0);
+  const [end, setEnd] = useState(0);
+  const [past, setPast] = useState(false);
+  const scrolled = useRef(new Animated.Value(0)).current;
+  const gone = Math.max(1, end - insets.top - PAST);
+  return (
+    <View style={styles.screen}>
+      <StatusBar style={past && scheme === 'light' ? 'dark' : 'light'} />
+      <Animated.ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.body, { paddingBottom: (foot ? footer : insets.bottom) + spacing.lg }]}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], {
+          useNativeDriver: true,
+          listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => setPast(e.nativeEvent.contentOffset.y > gone),
+        })}
+      >
+        <View onLayout={(e) => setEnd(e.nativeEvent.layout.height)}>
+          <CloudTop top={insets.top + UP} face={face}>
+            {sky}
+          </CloudTop>
+        </View>
+        {children}
+      </Animated.ScrollView>
+      {/* Once the sky has gone by, the page's own colour stands at its top, so what goes under the buttons there never stands beside them. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: scrolled.interpolate({ inputRange: [gone - 1, gone + PAST / 2], outputRange: [0, 1], extrapolate: 'clamp' }) }]}
+      >
+        <LinearGradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      {foot ? (
+        <View style={[styles.foot, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: colors.background }]} onLayout={(e) => setFooter(e.nativeEvent.layout.height)}>
+          <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.footFade} pointerEvents="none" />
+          {foot}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -555,138 +630,6 @@ function GiftedTime({ time }: { time: PlusGiftTime }): React.JSX.Element {
   );
 }
 
-/** The deer under the sky, floating a little; still under Reduce Motion. */
-function Hero(): React.JSX.Element {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === 'dark';
-  const reduce = useReducedMotion();
-  const alive = useMotionAlive();
-  const float = useRef(new Animated.Value(0)).current;
-  const art = useMemo(() => ({ sky: plusHeroSky({ dark, idPrefix: 'plus-screen-sky' }), figure: plusHeroFigure({ idPrefix: 'plus-screen-deer' }) }), [dark]);
-  useEffect(() => {
-    if (reduce || !alive) {
-      float.setValue(0);
-      return;
-    }
-    const wave = (value: Animated.Value, ms: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(value, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-          Animated.timing(value, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        ]),
-      );
-    const loop = wave(float, 2600);
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, alive, float]);
-  // The crown stands clear of whatever the phone has at the top of its screen; the sky grows to fill the room.
-  const lower = Math.max(0, useSafeAreaInsets().top - spacing.xl);
-  const layer = (xml: string, fit = 'xMidYMid meet') => <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio={fit} />;
-  return (
-    <View style={[styles.hero, { paddingTop: lower }]} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={StyleSheet.absoluteFill}>{layer(art.sky, 'xMidYMax slice')}</View>
-      <Animated.View style={[styles.heroFigure, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }]}>
-        {layer(art.figure)}
-      </Animated.View>
-      {/* The picture melts into the page instead of ending at an edge. */}
-      <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.heroFade} pointerEvents="none" />
-    </View>
-  );
-}
-
-/**
- * One plan in the list. Chosen, it lifts out of the list onto paper with a gold edge, a gold tick at its corner and, on a
- * plan that saves, a tab saying how much. What it bills, with its period, is the strongest price on it, as the stores ask;
- * what that comes to a month sits quieter at the end. No price is struck through, since a crossed-out price reads as one
- * once charged. The monthly plan's price is its month, so it stands at the end in full. Without the store's prices yet,
- * a quiet block stands in.
- */
-function PlanRow({
-  plan,
-  prices,
-  loading,
-  chosen,
-  onChoose,
-  t,
-}: {
-  plan: PlusPlan;
-  prices: PlanPrices | null;
-  loading: boolean;
-  chosen: boolean;
-  onChoose: () => void;
-  t: Translate;
-}): React.JSX.Element {
-  const { colors } = useTheme();
-  const { locale } = useI18n();
-  const reduce = useReducedMotion();
-  const dir = useDirection();
-  const lift = useRef(new Animated.Value(chosen ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduce) lift.setValue(chosen ? 1 : 0);
-    else Animated.spring(lift, { toValue: chosen ? 1 : 0, friction: 7, tension: 170, useNativeDriver: true }).start();
-  }, [chosen, reduce, lift]);
-  // a saving the store's prices give, never a claim about what most people choose
-  const save = prices?.save ? t('plus.save', { percent: formatNumber(prices.save, locale) }) : null;
-  const monthOnly = plan.months === 1;
-  const ink = chosen ? PAPER.ink : colors.textPrimary;
-  const soft = chosen ? PAPER.soft : colors.textSecondary;
-  const people = plan.people > 1 ? t('plus.people', { count: plan.people }) : null;
-  const label = [
-    t(PLAN_NAME[plan.id]),
-    prices?.billed ?? null,
-    monthOnly ? null : (prices?.perMonth?.said ?? null),
-    people,
-    save,
-  ]
-    .filter(Boolean)
-    .join(', ');
-  return (
-    <Pressable onPress={onChoose} accessibilityRole="radio" accessibilityState={{ checked: chosen }} aria-checked={chosen} accessibilityLabel={label} testID={`plus-plan-${plan.id}`}>
-      <Animated.View
-        style={[
-          styles.row,
-          chosen ? [styles.rowChosen, { backgroundColor: PAPER.fill, borderColor: colors.gold }] : null,
-          { transform: [{ scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) }] },
-        ]}
-      >
-        {chosen && save ? (
-          <View style={[styles.tab, { backgroundColor: colors.gold }, dir.rtl ? styles.tabRtl : styles.tabLtr]}>
-            <Text style={[styles.tabText, { color: colors.textOnGold }]}>{save}</Text>
-          </View>
-        ) : null}
-        <View style={[styles.rowLine, { flexDirection: dir.row }]}>
-          <View style={styles.rowWords}>
-            <View style={[styles.nameLine, { flexDirection: dir.row }]}>
-              <Text style={[styles.planName, dir.text, { color: ink }]}>{t(PLAN_NAME[plan.id])}</Text>
-              {save && !chosen ? (
-                <View style={[styles.pill, { borderColor: colors.gold }]}>
-                  <Text style={[styles.pillText, { color: colors.gold }]}>{save}</Text>
-                </View>
-              ) : null}
-            </View>
-            {people ? <Text style={[styles.planLine, dir.text, { color: soft }]}>{people}</Text> : null}
-            {prices && !monthOnly ? (
-              <Text style={[styles.price, dir.text, { color: ink }]}>{prices.billed}</Text>
-            ) : !prices && loading ? (
-              <Skeleton width={96} height={18} style={dir.rtl ? styles.end : undefined} />
-            ) : null}
-          </View>
-          {prices?.perMonth ? (
-            <Text style={[monthOnly ? styles.price : styles.perMonth, { color: monthOnly ? ink : soft }]}>{prices.perMonth.short}</Text>
-          ) : !prices && loading && monthOnly ? (
-            <Skeleton width={80} height={18} />
-          ) : null}
-        </View>
-        {chosen ? (
-          <View style={[styles.tick, { backgroundColor: colors.gold }, dir.rtl ? styles.tickRtl : styles.tickLtr]}>
-            <Icon name="check" size={14} color={colors.textOnGold} weight="bold" />
-          </View>
-        ) : null}
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 /** A small link in the fine print, a fingertip tall. */
 function FineLink({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
@@ -699,65 +642,27 @@ function FineLink({ label, onPress }: { label: string; onPress: () => void }): R
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  hero: { width: '100%', overflow: 'hidden' },
-  heroFigure: { width: '100%', aspectRatio: PLUS_HERO_VIEW.w / PLUS_HERO_VIEW.h },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '24%' },
-  close: { position: 'absolute' },
-  // Once the page scrolls, the top darkens so prices slip under the close button instead of beside it.
+  corner: { position: 'absolute' },
   topFade: { position: 'absolute', left: 0, right: 0, top: 0 },
-  body: { paddingHorizontal: spacing.md, gap: spacing.lg, marginTop: -spacing.md },
-  head: { alignItems: 'center', gap: spacing.sm },
-  wordmark: { alignItems: 'center', gap: spacing.sm },
-  wordmarkText: { ...display(typography.sizes.title), fontWeight: typography.weights.bold },
-  lead: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
+  body: { paddingHorizontal: layout.gutter, gap: spacing.ml },
+  between: { minHeight: 44, justifyContent: 'center', marginHorizontal: 52 },
+  title: { ...display(typography.sizes.title), fontWeight: typography.weights.bold, textAlign: 'center' },
   card: { borderRadius: radii.xl, borderWidth: 1, padding: spacing.md, gap: spacing.md },
-  perk: { alignItems: 'center', gap: spacing.md },
-  perkIcon: { width: 36, height: 36, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  perk: { alignItems: 'center', gap: spacing.ms },
   perkText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
-  plans: { gap: spacing.md },
-  list: { borderRadius: radii.xl, borderWidth: 1, paddingVertical: spacing.xs },
-  row: { minHeight: 76, paddingHorizontal: spacing.md, paddingVertical: spacing.md, justifyContent: 'center', borderRadius: radii.lg, borderWidth: 2, borderColor: 'transparent' },
-  // The chosen row reaches past the list's edges, as a card laid on it.
-  rowChosen: {
-    marginHorizontal: -spacing.xs,
-    marginVertical: spacing.xs,
-    paddingTop: spacing.lg + spacing.sm,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  tab: { position: 'absolute', top: -2, paddingHorizontal: spacing.md, paddingVertical: 3 },
-  tabLtr: { left: -2, borderTopLeftRadius: radii.lg, borderBottomRightRadius: radii.md },
-  tabRtl: { right: -2, borderTopRightRadius: radii.lg, borderBottomLeftRadius: radii.md },
-  tabText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  rowLine: { alignItems: 'center', gap: spacing.md },
-  rowWords: { flex: 1, gap: 2 },
-  nameLine: { alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
-  planName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  pill: { borderRadius: radii.pill, borderWidth: 1, paddingHorizontal: spacing.sm },
-  pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  planLine: { fontSize: typography.sizes.text, lineHeight: 22 },
-  price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  perMonth: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular, fontVariant: ['tabular-nums'] },
-  // The tick is cut from the same gold as the edge it sits on, so the two read as one piece.
-  tick: { position: 'absolute', top: -10, width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  tickLtr: { right: -4 },
-  tickRtl: { left: -4 },
-  end: { alignSelf: 'flex-end' },
+  mark: { width: 40, height: 40, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   told: { borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
   toldText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   centre: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   fineStart: { fontSize: typography.sizes.text, lineHeight: 21 },
-  // The terms stay readable on a solid ground; only the strip above it fades the plans away.
+  // The button stands on solid ground; only the strip above it fades the page away.
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
   footFade: { position: 'absolute', left: 0, right: 0, top: -spacing.xl, height: spacing.xl },
   member: { borderRadius: radii.xl, borderWidth: 1.5, padding: spacing.md, gap: spacing.sm },
   memberTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   gifted: { alignItems: 'center', gap: spacing.md },
   giftedWords: { flex: 1, gap: 2 },
-  links: { justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.md, marginTop: -spacing.lg },
+  links: { justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.md },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: spacing.xs },
   linkText: { fontSize: typography.sizes.text, textDecorationLine: 'underline' },
 });

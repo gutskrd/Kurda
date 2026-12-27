@@ -28,12 +28,12 @@ interface Account {
   username: string;
 }
 
-/** The gifts these tests give, at their prices: 1, 2, 25 and 150 Zêr. */
+/** The gifts these tests give, at their prices. */
 const CAY = giftSku('cay');
 const QEHWE = giftSku('qehwe');
 const GUL = giftSku('gul');
-const PISIK = giftSku('pisik');
-const PRICE: Record<string, number> = { [CAY]: 1, [QEHWE]: 2, [GUL]: 25, [PISIK]: 150 };
+const SEMAWER = giftSku('semawer');
+const PRICE: Record<string, number> = { [CAY]: 1, [QEHWE]: 2, [GUL]: 15, [SEMAWER]: 60 };
 
 type Event = Record<string, unknown> & { type: string };
 
@@ -146,7 +146,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
     wallet = new WalletService(pool);
 
     const items: Array<[string, string, string, number, boolean, string | null]> = [
-      [BG, 'Gift Test Background', 'background', 300, true, 'backgrounds/background-01.webp'],
+      [BG, 'Gift Test Background', 'background', 100, true, 'backgrounds/background-01.webp'],
       [POWER, 'Gift Test Powerup', 'powerup', 20, false, null],
       [FREE, 'Gift Test Freebie', 'powerup', 0, false, null],
       [BUY_RACE, 'Gift Test Bought Or Given', 'background', 100, true, 'backgrounds/background-02.webp'],
@@ -219,7 +219,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const body = res.json();
       expect(body.sent).toEqual([bea.id]);
       expect(body.skipped).toEqual([]);
-      expect(body.balance.zer).toBe(before - 300);
+      expect(body.balance.zer).toBe(before - 100);
       batchId = body.batchId;
 
       const rows = await giftRows(alan);
@@ -232,7 +232,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
         `SELECT reason, ref_id, amount FROM wallet_ledger WHERE user_id = $1 AND reason = 'gift'`,
         [alan.id],
       );
-      expect(ledger.rows).toEqual([{ reason: 'gift', ref_id: giftId, amount: -300 }]);
+      expect(ledger.rows).toEqual([{ reason: 'gift', ref_id: giftId, amount: -100 }]);
       expect(await owns(bea, BG)).toEqual({ quantity: 1, source: 'gift' });
 
       const { lo, hi } = canonicalPair(alan.id, bea.id);
@@ -721,7 +721,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
         expect(paid.rows[0].n).toBe(1);
       }
       // 3 items × 100 Zêr, paid between them, never twice for one item
-      expect((await zer(sam)) + (await zer(tess))).toBe(20_000 - 300);
+      expect((await zer(sam)) + (await zer(tess))).toBe(20_000 - 3 * 100);
     });
 
     it('two people giving the same friends something, listed the other way round, both go through', async () => {
@@ -1287,13 +1287,13 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const { items, balance } = res.json();
       expect(items.map((i: { sku: string }) => i.sku)).toEqual(drawnGifts().map((g) => giftSku(g.id)).filter((sku) => giftInSeason(sku)));
       expect(items[0]).toMatchObject({ sku: CAY, name: 'Çay', category: 'gift', price: 1, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: false });
-      expect(items.at(-1)).toMatchObject({ sku: giftSku('kadiz'), price: 100_000, tier: 'grand', freeGiftEligible: false });
+      expect(items.at(-1)).toMatchObject({ sku: giftSku('keleh'), price: 450, tier: 'grand', freeGiftEligible: false });
       // a free gift from the members' box pays for the bouquet of roses and nothing else
       expect(items.filter((i: { freeGiftEligible: boolean }) => i.freeGiftEligible).map((i: { sku: string }) => i.sku)).toEqual([FREE_GIFT_SKU]);
       // what is worn is bought in the shop and given from there, not from a chat's gift sheet
       expect(items.some((i: { sku: string }) => i.sku === BG || i.sku === POWER)).toBe(false);
       expect(balance).toEqual({ zer: 10_000, gewher: 0 });
-      expect(res.json()).toMatchObject({ freeGifts: 0, bag: [], limits: { maxPrice: null, left: null, confirmFrom: 2_000 }, nudges: true });
+      expect(res.json()).toMatchObject({ freeGifts: 0, bag: [], limits: { maxPrice: null, left: null, confirmFrom: 500 }, nudges: true });
     });
 
     it('shows each gift with its drawn picture, leaves out the retired stickers and what is out of season, and never sells one to oneself', async () => {
@@ -1503,7 +1503,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
     });
 
     it('does not pay for any other gift, dear or small, or more bouquets than are left', async () => {
-      for (const other of [sku('dear'), PISIK, CAY]) {
+      for (const other of [sku('dear'), SEMAWER, CAY]) {
         expect((await freeGift(other, pal)).json().code).toBe('NOT_A_FREE_GIFT');
       }
       for (let i = 0; i < MEMBERS_BOX_FREE_GIFTS - 1; i++) {
@@ -1584,7 +1584,11 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const over = await many(gu, ha, CAY, adult.perFriend - 5 + 1);
       expect(over.json()).toMatchObject({ sent: [], skipped: [{ userId: ha.id, reason: 'daily_limit' }] });
       expect(await zer(gu)).toBe(before);
-      expect((await many(gu, ha, CAY, adult.perFriend - 5)).json().sent).toEqual([ha.id]);
+      // so many at once is a big gift, which goes once it is confirmed
+      const k = key();
+      const { confirmToken } = (await many(gu, ha, CAY, adult.perFriend - 5, k)).json().details;
+      const rest = { sku: CAY, quantity: adult.perFriend - 5, toUserIds: [ha.id], chat: { kind: 'dm', userId: ha.id }, idempotencyKey: k, confirmToken };
+      expect((await call('POST', '/gifts', gu, rest)).json().sent).toEqual([ha.id]);
       expect(await dayLeft(gu, ha)).toBe(0);
     });
 

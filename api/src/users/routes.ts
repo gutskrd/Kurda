@@ -11,7 +11,7 @@ import { AppError } from '../plugins/errors.js';
 import { endAllSessions } from '../auth/tokens.js';
 import { inTransaction } from '../moderation/tx.js';
 import { guestAccountError, requireAccount, requireAuth, sessionRule } from '../plugins/auth.js';
-import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
+import { UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
 import { StreakService } from '../streaks/service.js';
 import { SocialService, visibilityNow, type Visibility } from '../social/service.js';
@@ -39,8 +39,8 @@ import { childRefused } from '../family/child-gate.js';
 import { currentRequest } from '../security/context.js';
 import { roadOf } from '../road/routes.js';
 import { requirePermission } from '../admin/permissions.js';
+import type { WalletService } from '../wallet/service.js';
 
-export { USERNAME_CHANGE_COOLDOWN_DAYS };
 /** The time zone can change at most once a week, so a streak cannot be farmed by hopping zones. */
 export const TIMEZONE_CHANGE_COOLDOWN_DAYS = 7;
 
@@ -110,6 +110,8 @@ const changeUsernameBodySchema = z.strictObject({
   username: z.string().min(1).max(60),
   /** Asked of every account with a password; one that signs in through another service has none. */
   currentPassword: z.string().min(1).max(200).optional(),
+  /** the Zêr the person agreed to pay, when the change costs any */
+  pay: z.number().int().min(0).max(100_000).optional(),
 });
 
 interface MeRow {
@@ -301,7 +303,7 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
   };
 }
 
-export function registerUserRoutes(server: FastifyInstance, config: AppConfig): void {
+export function registerUserRoutes(server: FastifyInstance, config: AppConfig, wallet: WalletService): void {
   const app = zodRoutes(server);
   const limits = mediaLimits(config);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
@@ -751,14 +753,14 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
    * The username: what a person is told before changing it, whether a name could be theirs, and the change
    * (users/username-change.ts has the rules).
    *
-   *   GET  /me/username              where they stand: the wait, names held for them, whether a password is asked
+   *   GET  /me/username              where they stand: what a change takes, names held for them, whether a password is asked
    *   GET  /me/username/available    ?username=…  (30 a minute)
-   *   POST /me/username              { username, currentPassword? }  (5 in 15 minutes, as a password change)
+   *   POST /me/username              { username, currentPassword?, pay? }  (5 in 15 minutes, as a password change)
    *
    * Not open to a guest, whose name is made up until they claim the account, nor to someone who may not post, since a
    * username is published.
    */
-  const usernames = new UsernameChangeService(app.db, { jobs: app.jobs ?? null, security: app.securityLog, log: app.log });
+  const usernames = new UsernameChangeService(app.db, { wallet, jobs: app.jobs ?? null, security: app.securityLog, log: app.log });
   const requireNamed = async (req: { user?: { id: string; guest?: boolean } }): Promise<string> => {
     if (req.user!.guest === true) throw guestAccountError();
     await assertUnrestricted(app.db, req.user!.id, 'post');
@@ -794,7 +796,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
     async (req) => {
       const userId = await requireNamed(req);
       const body = req.body;
-      const result = await usernames.change(userId, body.username, body.currentPassword);
+      const result = await usernames.change(userId, body.username, { currentPassword: body.currentPassword, pay: body.pay });
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [userId]);
       return { user: toMe(row.rows[0] as MeRow), changed: result.changed, status: await usernames.status(userId) };
     },

@@ -1,17 +1,19 @@
 /**
- * Changing a username through the routes against real Postgres and Redis: the password asked again, one change a
- * month, the old name held for its owner, the record kept and the owner told, and the limits on trying.
+ * Changing a username through the routes against real Postgres and Redis: the password asked again, a first change free
+ * and the later ones paid, waited for or given by the team, the old name held for its owner, the record kept and the owner told, and the limits on trying.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { USERNAME_CHANGE_WAIT_DAYS, USERNAME_CHANGE_ZER, USERNAME_HOLD_DAYS, type UsernameStatus } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
 import { DELETED_USERNAME_HOLD_DAYS, DELETION_GRACE_DAYS, GdprService } from '../gdpr/service.js';
 import { forgetReleasedUsernames } from '../gdpr/retention.js';
-import { USERNAME_CHANGE_COOLDOWN_DAYS, USERNAME_HOLD_DAYS } from './username-change.js';
+import { WalletService } from '../wallet/service.js';
+import { USERNAME_CHANGE_REASON } from './username-change.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -34,12 +36,13 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   /** a name of this run: letters and digits only, never one a real account could have */
   const name = (tag: string): string => `${tag}_${s}`.slice(0, 30);
 
-  const register = async (tag: string): Promise<Person> => {
+  /** an account of a 30-year-old, or of someone `age` years old */
+  const register = async (tag: string, age = 30): Promise<Person> => {
     const email = `un_${tag}_${s}@it.kurda.app`;
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email, username: name(tag), password: PASSWORD, acceptTerms: true, ...bornYearsAgo(30) },
+      payload: { email, username: name(tag), password: PASSWORD, acceptTerms: true, ...bornYearsAgo(age) },
       remoteAddress: nextIp(),
     });
     expect(res.statusCode, res.body).toBe(201);
@@ -59,6 +62,13 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   /** A change asked for, with the right password unless another is given; `null` sends none. */
   const change = (who: Person | null, username: string, currentPassword: string | null = PASSWORD) =>
     call(who, 'POST', '/me/username', { username, ...(currentPassword !== null ? { currentPassword } : {}) });
+  /** The same for the price the person agreed to. */
+  const changeFor = (who: Person, username: string, pay: number) => call(who, 'POST', '/me/username', { username, currentPassword: PASSWORD, pay });
+  const statusOf = async (who: Person): Promise<UsernameStatus> => (await call(who, 'GET', '/me/username')).body;
+  const give = (who: Person, amount: number) => new WalletService(pool).credit({ userId: who.id, currency: 'zer', amount, reason: 'admin_adjustment' });
+  const giveTicket = (who: Person) => pool.query(`INSERT INTO username_tickets (user_id, reason) VALUES ($1, 'harassed under the old name')`, [who.id]);
+  const paidBy = async (who: Person): Promise<Array<{ amount: number; ref_id: string | null }>> =>
+    (await pool.query<{ amount: number; ref_id: string | null }>(`SELECT amount, ref_id FROM wallet_ledger WHERE user_id = $1 AND reason = $2`, [who.id, USERNAME_CHANGE_REASON])).rows;
   const usernameOf = async (who: Person): Promise<string> => (await pool.query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [who.id])).rows[0]!.username;
   /** As if the last change had been made this many days ago. */
   const daysPass = async (who: Person, days: number): Promise<void> => {
@@ -84,7 +94,15 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   });
 
   afterAll(async () => {
-    await pool.query(`DELETE FROM users WHERE email LIKE $1`, [`un_%_${s}@it.kurda.app`]);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL kurda.ledger_admin = 'on'`);
+      await client.query(`DELETE FROM users WHERE email LIKE $1`, [`un_%_${s}@it.kurda.app`]);
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
     await pool.end();
     await app.close();
   });
@@ -110,12 +128,17 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect(res.body).toEqual({
       username: who.username,
       needsPassword: true,
-      canChange: true,
+      way: 'free',
+      price: 0,
+      zer: 0,
+      nextPrice: USERNAME_CHANGE_ZER,
       availableAt: null,
-      cooldownDays: USERNAME_CHANGE_COOLDOWN_DAYS,
+      waitDays: USERNAME_CHANGE_WAIT_DAYS,
       holdDays: USERNAME_HOLD_DAYS,
       held: [],
     });
+    // nobody under 18 is told a price
+    expect(await statusOf(await register('statusteen', 16))).toMatchObject({ way: 'free', nextPrice: null });
   });
 
   it('asks for the current password, refuses a wrong one, and writes the miss down', async () => {
@@ -132,16 +155,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect(await mailsTo(who.email, 'username-changed')).toHaveLength(0);
   });
 
-  it('changes the name, starts the wait, holds the old name, records it and tells the owner', async () => {
+  it('changes the name for free the first time, holds the old name, records it and tells the owner', async () => {
     const who = await register('ok');
     const res = await change(who, name('oknew'));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.changed).toBe(true);
     expect(res.body.user.username).toBe(name('oknew'));
-    expect(res.body.status.canChange).toBe(false);
-    const wait = (Date.parse(res.body.status.availableAt) - Date.now()) / 86_400_000;
-    expect(wait).toBeGreaterThan(USERNAME_CHANGE_COOLDOWN_DAYS - 0.1);
-    expect(wait).toBeLessThanOrEqual(USERNAME_CHANGE_COOLDOWN_DAYS);
+    expect(res.body.status).toMatchObject({ way: 'zer', price: USERNAME_CHANGE_ZER, availableAt: null });
+    expect(await paidBy(who)).toEqual([]);
     expect(res.body.status.held.map((h: { username: string }) => h.username)).toEqual([who.username]);
     // the signed-in user reads the new name everywhere at once: it is not in the token
     expect((await call(who, 'GET', '/me')).body.user.username).toBe(name('oknew'));
@@ -151,16 +172,67 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect(written[0]!.details).toMatchObject({ from: who.username, to: name('oknew') });
     const mails = await mailsTo(who.email, 'username-changed');
     expect(mails).toHaveLength(1);
-    expect(mails[0]).toMatchObject({ username: name('oknew'), previous: who.username, holdDays: String(USERNAME_HOLD_DAYS), cooldownDays: String(USERNAME_CHANGE_COOLDOWN_DAYS) });
+    expect(mails[0]).toMatchObject({ username: name('oknew'), previous: who.username, holdDays: String(USERNAME_HOLD_DAYS) });
   });
 
-  it('allows one change in thirty days, and reads one’s own name in capitals as no change at all', async () => {
-    const who = await register('wait');
+  it('takes Zêr for a later change, only the price agreed to, and only once for one name', async () => {
+    const who = await register('paid');
+    expect((await change(who, name('paidb'))).status).toBe(200);
+    // Never a price nobody was shown: an app that does not say it, or says another, changes nothing.
+    const unsaid = await change(who, name('paidc'));
+    expect(unsaid.status).toBe(409);
+    expect(unsaid.body).toMatchObject({ code: 'USERNAME_COSTS', details: { price: USERNAME_CHANGE_ZER } });
+    const poor = await changeFor(who, name('paidc'), USERNAME_CHANGE_ZER);
+    expect(poor.status).toBe(402);
+    expect(poor.body.code).toBe('INSUFFICIENT_FUNDS');
+    expect(await usernameOf(who)).toBe(name('paidb'));
+
+    await give(who, USERNAME_CHANGE_ZER * 2 + 5);
+    const [one, two] = await Promise.all([changeFor(who, name('paidc'), USERNAME_CHANGE_ZER), changeFor(who, name('paidc'), USERNAME_CHANGE_ZER)]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    expect([one.body.changed, two.body.changed].sort()).toEqual([false, true]);
+    expect(await usernameOf(who)).toBe(name('paidc'));
+    expect(await statusOf(who)).toMatchObject({ way: 'zer', zer: USERNAME_CHANGE_ZER + 5 });
+    // The ledger is never edited, so it names no username, which erasing the account could not take out.
+    expect(await paidBy(who)).toEqual([{ amount: -USERNAME_CHANGE_ZER, ref_id: null }]);
+  });
+
+  it('takes nothing for a name that is refused', async () => {
+    const who = await register('nopay');
+    const other = await register('nopayother');
+    expect((await change(who, name('nopayb'))).status).toBe(200);
+    await give(who, USERNAME_CHANGE_ZER);
+    expect((await changeFor(who, 'admin', USERNAME_CHANGE_ZER)).status).toBe(400);
+    expect((await changeFor(who, other.username, USERNAME_CHANGE_ZER)).status).toBe(409);
+    expect(await statusOf(who)).toMatchObject({ zer: USERNAME_CHANGE_ZER });
+    expect(await paidBy(who)).toEqual([]);
+  });
+
+  it('takes the team’s ticket for one change instead, but not for a change that is free anyway', async () => {
+    const who = await register('ticket');
+    await giveTicket(who);
+    expect(await statusOf(who)).toMatchObject({ way: 'free' });
+    expect((await change(who, name('ticketb'))).status).toBe(200);
+    expect(await statusOf(who)).toMatchObject({ way: 'ticket', price: 0 });
+    expect((await change(who, name('ticketc'))).status).toBe(200);
+    expect(await statusOf(who)).toMatchObject({ way: 'zer' });
+    expect(await paidBy(who)).toEqual([]);
+    // It also ends a younger person's wait.
+    const teen = await register('ticketteen', 15);
+    expect((await change(teen, name('ticketteenb'))).status).toBe(200);
+    await giveTicket(teen);
+    expect((await change(teen, name('ticketteenc'))).status).toBe(200);
+    expect(await statusOf(teen)).toMatchObject({ way: 'wait' });
+  });
+
+  it('takes no Zêr from somebody not known to be an adult, who waits thirty days, and reads one’s own name in capitals as no change at all', async () => {
+    const who = await register('wait', 16);
+    await give(who, USERNAME_CHANGE_ZER);
     expect((await change(who, name('waitb'))).status).toBe(200);
-    const again = await change(who, name('waitc'));
+    const again = await changeFor(who, name('waitc'), USERNAME_CHANGE_ZER);
     expect(again.status).toBe(429);
     expect(again.body.code).toBe('USERNAME_CHANGE_COOLDOWN');
-    expect(again.body.details).toMatchObject({ cooldownDays: USERNAME_CHANGE_COOLDOWN_DAYS });
+    expect(again.body.details).toMatchObject({ waitDays: USERNAME_CHANGE_WAIT_DAYS });
     expect(again.body.details.retryAfterSec).toBeGreaterThan(29 * 86_400);
     expect(await usernameOf(who)).toBe(name('waitb'));
 
@@ -174,14 +246,16 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   });
 
   it('counts the thirty days from the change, to the day', async () => {
-    const who = await register('days');
+    const who = await register('days', 16);
     expect((await change(who, name('daysb'))).status).toBe(200);
-    await daysPass(who, USERNAME_CHANGE_COOLDOWN_DAYS - 1);
+    await daysPass(who, USERNAME_CHANGE_WAIT_DAYS - 1);
     expect((await change(who, name('daysc'))).status).toBe(429);
     await daysPass(who, 1);
     expect((await change(who, name('daysc'))).status).toBe(200);
     // and the wait starts again from this one
-    expect((await call(who, 'GET', '/me/username')).body.canChange).toBe(false);
+    const { way, availableAt } = await statusOf(who);
+    expect(way).toBe('wait');
+    expect(Math.ceil((Date.parse(availableAt!) - Date.now()) / 86_400_000)).toBe(USERNAME_CHANGE_WAIT_DAYS);
   });
 
   it('keeps the old name for its owner: nobody else can take it by changing, by signing up, or in other capitals', async () => {
@@ -213,18 +287,18 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     await expect(pool.query(`UPDATE users SET username = $2 WHERE id = $1`, [other.id, owner.username])).rejects.toMatchObject({ code: '23505', constraint: 'users_username_held' });
     expect(await usernameOf(other)).toBe(other.username);
     // a refused change spends nothing of the one who tried
-    expect((await call(other, 'GET', '/me/username')).body.canChange).toBe(true);
+    expect((await statusOf(other)).way).toBe('free');
   });
 
   it('lets the owner take their old name back once the wait is over, while it is still held for them', async () => {
-    const owner = await register('back');
+    const owner = await register('back', 16);
     const other = await register('backother');
     expect((await change(owner, name('backnew'))).status).toBe(200);
     expect((await call(owner, 'GET', `/me/username/available?username=${owner.username}`)).body).toEqual({ available: true, username: owner.username });
     // inside the wait even their own old name is a change
     expect((await change(owner, owner.username)).status).toBe(429);
 
-    await daysPass(owner, USERNAME_CHANGE_COOLDOWN_DAYS + 1);
+    await daysPass(owner, USERNAME_CHANGE_WAIT_DAYS + 1);
     // thirty-one days on, the name is still nobody else's
     expect((await change(other, owner.username)).status).toBe(409);
     const back = await change(owner, owner.username);
@@ -346,7 +420,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     // and one account asking twice at once changes once
     const c = await register('racec');
     const [one, two] = await Promise.all([change(c, name('racec1')), change(c, name('racec2'))]);
-    expect([one.status, two.status].sort()).toEqual([200, 429]);
+    expect([one.status, two.status].sort()).toEqual([200, 409]);
     expect((await pool.query(`SELECT 1 FROM username_history WHERE user_id = $1`, [c.id])).rowCount).toBe(1);
   });
 
@@ -355,7 +429,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     await pool.query(`UPDATE users SET password_hash = NULL WHERE id = $1`, [who.id]);
     expect((await call(who, 'GET', '/me/username')).body.needsPassword).toBe(false);
     expect((await change(who, name('ssonew'), null)).status).toBe(200);
-    expect((await change(who, name('ssonext'), null)).status).toBe(429);
+    expect((await change(who, name('ssonext'), null)).body.code).toBe('USERNAME_COSTS');
   });
 
   it('takes five tries in a quarter of an hour, and no more', async () => {
@@ -374,10 +448,13 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   it('goes with the account: an export carries the old names, and erasing the account erases them', async () => {
     const who = await register('gone');
     expect((await change(who, name('gonenew'))).status).toBe(200);
+    await giveTicket(who);
     const gdpr = new GdprService(pool, {});
-    const exported = (await gdpr.buildExport(who.id)) as { previousUsernames: Array<{ username: string }> };
+    const exported = (await gdpr.buildExport(who.id)) as { previousUsernames: Array<{ username: string }>; usernameTickets: unknown[] };
     expect(exported.previousUsernames.map((p) => p.username)).toEqual([who.username]);
+    expect(exported.usernameTickets).toHaveLength(1);
     await (gdpr as unknown as { anonymize: (id: string) => Promise<void> }).anonymize(who.id);
     expect((await pool.query(`SELECT 1 FROM username_history WHERE user_id = $1`, [who.id])).rowCount).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM username_tickets WHERE user_id = $1`, [who.id])).rowCount).toBe(0);
   });
 });

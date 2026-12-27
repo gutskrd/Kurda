@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { ZER_PACKS } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -130,14 +131,22 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
   });
 
   describe('a pack', () => {
-    it('lands its Zêr once, bonus included, however often it is redeemed', async () => {
+    it('is listed for both stores at the Zêr the app says, and none the app no longer sells', async () => {
+      const listed = await pool.query<{ platform: string; product_id: string; zer: number }>(
+        `SELECT platform, product_id, zer FROM zer_packs WHERE active AND product_id LIKE 'app.hevalo.zer.%' ORDER BY platform, zer`,
+      );
+      const sold = (platform: string) => ZER_PACKS.map((p) => ({ platform, product_id: p.productId, zer: p.zer }));
+      expect(listed.rows).toEqual([...sold('apple'), ...sold('google')]);
+    });
+
+    it('lands its Zêr once, however often it is redeemed', async () => {
       const adult = await learner();
       const token = receipt('pack');
-      const first = await call(adult, 'POST', '/iap/redeem', { platform: 'apple', productId: 'app.hevalo.zer.1100', receipt: token });
-      expect(first.json()).toMatchObject({ kind: 'zer', granted: true, duplicate: false, zer: 1100, balance: 1100 });
-      const again = await call(adult, 'POST', '/iap/redeem', { platform: 'apple', productId: 'app.hevalo.zer.1100', receipt: token });
-      expect(again.json()).toMatchObject({ kind: 'zer', granted: true, duplicate: true, balance: 1100 });
-      expect(await zer(adult.id)).toBe(1100);
+      const first = await call(adult, 'POST', '/iap/redeem', { platform: 'apple', productId: 'app.hevalo.zer.300', receipt: token });
+      expect(first.json()).toMatchObject({ kind: 'zer', granted: true, duplicate: false, zer: 300, balance: 300 });
+      const again = await call(adult, 'POST', '/iap/redeem', { platform: 'apple', productId: 'app.hevalo.zer.300', receipt: token });
+      expect(again.json()).toMatchObject({ kind: 'zer', granted: true, duplicate: true, balance: 300 });
+      expect(await zer(adult.id)).toBe(300);
     });
 
     it('refuses a product that is no pack', async () => {

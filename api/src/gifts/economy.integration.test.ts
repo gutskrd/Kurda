@@ -10,12 +10,13 @@ import {
   BAG_GIFTS_PER_DAY,
   BAG_MAX_EACH,
   BIG_GIFT_CONFIRM_TTL_MS,
+  BIG_GIFT_CONFIRM_ZER,
   GIFTS,
   MINOR_GIFT_MAX_PRICE,
   MINOR_GIFT_MONTHLY_ZER,
   TO_MINOR_GIFT_MAX_PRICE,
   drawnGiftArtKey,
-  giftInSeason,
+  drawnGifts,
   giftSku,
   type BagSource,
 } from '@kurda/shared';
@@ -46,10 +47,11 @@ const QEHWE = giftSku('qehwe');
 const SEV = giftSku('sev');
 const BEYBUN = giftSku('beybun');
 const GUL = giftSku('gul');
-const PISIK = giftSku('pisik');
-const BELEM = giftSku('belem');
+const SEMAWER = giftSku('semawer');
 const MAL = giftSku('mal');
-const HEYV = giftSku('heyv');
+const BELEM = giftSku('belem');
+const KOSK = giftSku('kosk');
+const KELEH = giftSku('keleh');
 
 describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
   const config = loadConfig({ DATABASE_URL, NODE_ENV: 'test', LOG_LEVEL: 'fatal' });
@@ -101,7 +103,7 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
   const grant = (who: Account, source: BagSource, ref: string) => inTx((c) => grantBagGiftWithin(c, { userId: who.id, source, ref: `${ref}:${suffix}` }));
   /** Gifts already paid for this month, written straight into the table, as if sent earlier. */
   const spentBefore = async (from: Account, to: Account, zerSpent: number) =>
-    pool.query(`INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, paid_with) VALUES ($1, $2, $3, $4, 'zer', 'zer')`, [from.id, to.id, PISIK, zerSpent]);
+    pool.query(`INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, paid_with) VALUES ($1, $2, $3, $4, 'zer', 'zer')`, [from.id, to.id, SEMAWER, zerSpent]);
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -132,16 +134,13 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
   });
 
   describe('the gifts on sale', () => {
-    it('are the thirty-four gifts at their prices, the deer off sale, the Newroz fire for March only, and the stickers retired', async () => {
-      const rows = await pool.query<{ sku: string; name: string; price: number; category: string; available_to: Date | null; active: boolean }>(
-        `SELECT sku, name, price, category, available_to, active FROM shop_items WHERE category = 'gift' ORDER BY price, display_order`,
+    it('are the catalogue’s gifts at their prices, what it took off sale and the stickers retired', async () => {
+      const rows = await pool.query<{ sku: string; name: string; price: number; active: boolean }>(
+        `SELECT sku, name, price, active FROM shop_items WHERE category = 'gift' ORDER BY price, display_order`,
       );
       expect(rows.rows.map((r) => [r.sku, r.name, r.price])).toEqual(GIFTS.map((g) => [giftSku(g.id), g.name, g.price]));
       // a retired gift stays in the table for those who were given one, and is on sale no longer
       expect(rows.rows.filter((r) => !r.active).map((r) => r.sku)).toEqual(GIFTS.filter((g) => g.retired).map((g) => giftSku(g.id)));
-      // the Newroz fire's March is the catalogue's, every year, not a date written into the table
-      expect(rows.rows.filter((r) => r.available_to)).toEqual([]);
-      expect(GIFTS.filter((g) => g.months).map((g) => [g.id, g.months])).toEqual([['pet', [3]]]);
       const stickers = await pool.query<{ active: boolean; retired: boolean }>(
         `SELECT active, retired_at IS NOT NULL AS retired FROM shop_items WHERE category = 'sticker'`,
       );
@@ -149,15 +148,12 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       expect(stickers.rows.every((r) => !r.active && r.retired)).toBe(true);
     });
 
-    it('are all on the gift sheet once painted, each with its picture, the Newroz fire in March only', async () => {
+    it('are all on the gift sheet once painted, each with its picture', async () => {
       const giver = await person('sheetall');
       const pal = await person('sheetpal');
       await befriend(giver, pal);
       const items = (await call('GET', `/gifts/catalog?to=${pal.id}`, giver)).json().items as Array<{ sku: string; assetUrl: string | null }>;
-      const inSeason = GIFTS.filter((g) => !g.retired)
-        .map((g) => giftSku(g.id))
-        .filter((sku) => giftInSeason(sku) && drawnGiftArtKey(sku) !== null);
-      expect(items.map((i) => i.sku).sort()).toEqual(inSeason.sort());
+      expect(items.map((i) => i.sku).sort()).toEqual(drawnGifts().map((g) => giftSku(g.id)).sort());
       expect(items.every((i) => i.assetUrl?.startsWith('/cosmetics/gifts/made-'))).toBe(true);
     });
 
@@ -175,12 +171,12 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       const list = await call('GET', '/admin/shop/items', staff);
       expect(list.statusCode, list.body).toBe(200);
       const items = list.json().items as Array<{ sku: string; assetUrl: string | null; price: number; category: string }>;
-      expect(items.find((i) => i.sku === HEYV)).toMatchObject({ category: 'gift', price: 20_000, assetUrl: '/cosmetics/gifts/made-07-heyv.png' });
+      expect(items.find((i) => i.sku === KELEH)).toMatchObject({ category: 'gift', price: 450, assetUrl: '/cosmetics/gifts/made-30-keleh.png' });
       expect(items.find((i) => i.sku === giftSku('lale'))).toMatchObject({ price: 10, assetUrl: '/cosmetics/gifts/made-11-lale.png' });
       // every gift has its picture once painted
       const unpainted = GIFTS.map((g) => giftSku(g.id)).filter((sku) => drawnGiftArtKey(sku) === null);
       expect(items.filter((i) => i.category === 'gift' && !i.assetUrl).map((i) => i.sku).sort()).toEqual(unpainted.sort());
-      const edited = await call('PATCH', `/shop/items/${HEYV}`, staff, { price: 25_000 });
+      const edited = await call('PATCH', `/shop/items/${KELEH}`, staff, { price: 25_000 });
       expect(edited.json().code).toBe('PRICE_NEEDS_APPROVAL');
       // a small one changes at once, and a gift is never deleted, since it may wait in someone's bag
       expect((await call('PATCH', `/shop/items/${giftSku('lale')}`, staff, { price: 12 })).json()).toMatchObject({ price: 12 });
@@ -351,32 +347,32 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
 
     it('is shown what is within reach and no suggestion to buy', async () => {
       const catalog = (await call('GET', `/gifts/catalog?to=${teenPal.id}`, teen)).json();
-      expect(catalog).toMatchObject({ nudges: false, limits: { maxPrice: MINOR_GIFT_MAX_PRICE, left: MINOR_GIFT_MONTHLY_ZER, confirmFrom: 2_000 } });
+      expect(catalog).toMatchObject({ nudges: false, limits: { maxPrice: MINOR_GIFT_MAX_PRICE, left: MINOR_GIFT_MONTHLY_ZER, confirmFrom: BIG_GIFT_CONFIRM_ZER } });
     });
 
-    it('gives gifts of at most 1,000 Zêr', async () => {
-      const res = await gift(teen, adultPal, BELEM);
+    it('gives gifts of at most 200 Zêr', async () => {
+      const res = await gift(teen, adultPal, MAL);
       expect(res.statusCode).toBe(409);
       expect(res.json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: MINOR_GIFT_MAX_PRICE } });
       expect(await zer(teen)).toBe(10_000);
-      expect((await gift(teen, adultPal, PISIK)).statusCode).toBe(200);
+      expect((await gift(teen, adultPal, SEMAWER)).statusCode).toBe(200);
     });
 
-    it('spends at most 5,000 Zêr a calendar month on gifts, a gift from the bag counted at what it costs in the shop', async () => {
-      await spentBefore(teen, teenPal, MINOR_GIFT_MONTHLY_ZER - 150 - 100);
-      // 150 sent above and the rest of the month before it: 100 left
-      const over = await gift(teen, teenPal, PISIK);
-      expect(over.json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 100, by: 'minor_month' } });
+    it('spends at most 1,000 Zêr a calendar month on gifts, a gift from the bag counted at what it costs in the shop', async () => {
+      await spentBefore(teen, teenPal, MINOR_GIFT_MONTHLY_ZER - 60 - 30);
+      // 60 sent above and the rest of the month before it: 30 left
+      const over = await gift(teen, teenPal, SEMAWER);
+      expect(over.json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 30, by: 'minor_month' } });
       expect((await gift(teen, teenPal, GUL)).statusCode).toBe(200);
       await pool.query(`INSERT INTO gift_bag (user_id, sku, count) VALUES ($1, $2, 1), ($1, $3, 1)`, [teen.id, CAY, GUL]);
       expect((await gift(teen, teenPal, CAY, { fromBag: true })).json().sent).toEqual([teenPal.id]);
-      // the tea from the bag is a Zêr of the month too: 74 left, which the sheet says
-      expect((await call('GET', '/me/gift-limit', teen)).json()).toMatchObject({ minor: true, spent: MINOR_GIFT_MONTHLY_ZER - 74, limit: null });
-      expect((await call('GET', `/gifts/catalog?to=${teenPal.id}`, teen)).json().limits).toMatchObject({ left: 74 });
+      // the tea from the bag is a Zêr of the month too: 14 left, which the sheet says
+      expect((await call('GET', '/me/gift-limit', teen)).json()).toMatchObject({ minor: true, spent: MINOR_GIFT_MONTHLY_ZER - 14, limit: null });
+      expect((await call('GET', `/gifts/catalog?to=${teenPal.id}`, teen)).json().limits).toMatchObject({ left: 14 });
       // and a bag's gift dearer than what is left waits for next month, the bag untouched
-      await spentBefore(teen, teenPal, 74 - 20);
+      await spentBefore(teen, teenPal, 14 - 5);
       const bagOver = await gift(teen, adultPal, GUL, { fromBag: true });
-      expect(bagOver.json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 20, by: 'minor_month' } });
+      expect(bagOver.json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 5, by: 'minor_month' } });
       expect((await pool.query(`SELECT count FROM gift_bag WHERE user_id = $1 AND sku = $2`, [teen.id, GUL])).rows).toEqual([{ count: 1 }]);
     });
 
@@ -391,16 +387,16 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       const pal = await person('teenracepal', 14);
       await befriend(racer, pal);
       await fund(racer, 10_000);
-      await spentBefore(racer, pal, MINOR_GIFT_MONTHLY_ZER - 200);
-      const results = await Promise.all([gift(racer, pal, PISIK), gift(racer, pal, PISIK)]);
+      await spentBefore(racer, pal, MINOR_GIFT_MONTHLY_ZER - 90);
+      const results = await Promise.all([gift(racer, pal, SEMAWER), gift(racer, pal, SEMAWER)]);
       expect(results.filter((r) => r.statusCode === 200)).toHaveLength(1);
       expect(results.filter((r) => r.json().code === 'GIFT_SPEND_LIMIT')).toHaveLength(1);
-      expect(await zer(racer)).toBe(10_000 - 150);
+      expect(await zer(racer)).toBe(10_000 - 60);
     });
   });
 
   describe('an adult giving to someone under 18', () => {
-    it('gives only a friend, and only up to 1,000 Zêr', async () => {
+    it('gives only a friend, and only up to 200 Zêr', async () => {
       const adult = await person('toTeen');
       const teen = await person('toTeenKid', 16);
       const notFriend = await person('toTeenStranger', 16);
@@ -409,9 +405,9 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       await befriend(adult, grown);
       await fund(adult);
       expect((await call('GET', `/gifts/catalog?to=${teen.id}`, adult)).json()).toMatchObject({ nudges: true, limits: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
-      expect((await gift(adult, teen, BELEM)).json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
-      expect((await gift(adult, teen, PISIK)).statusCode).toBe(200);
-      expect((await gift(adult, notFriend, PISIK)).json().code).toBe('NOT_FRIENDS');
+      expect((await gift(adult, teen, MAL)).json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
+      expect((await gift(adult, teen, SEMAWER)).statusCode).toBe(200);
+      expect((await gift(adult, notFriend, SEMAWER)).json().code).toBe('NOT_FRIENDS');
       // and to an adult friend, the dear gifts are there
       expect((await call('GET', `/gifts/catalog?to=${grown.id}`, adult)).json().limits.maxPrice).toBeNull();
     });
@@ -429,8 +425,8 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
         )
       ).rows[0]!.id;
       const onPost = (sku: string) => call('POST', '/gifts', adult, { sku, post: { type: 'library', id: postId }, idempotencyKey: key() });
-      expect((await onPost(BELEM)).json().code).toBe('GIFT_OVER_LIMIT');
-      expect((await onPost(PISIK)).json().sent).toEqual([teen.id]);
+      expect((await onPost(MAL)).json().code).toBe('GIFT_OVER_LIMIT');
+      expect((await onPost(SEMAWER)).json().sent).toEqual([teen.id]);
     });
   });
 
@@ -445,44 +441,44 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       await fund(sender, 50_000);
     });
 
-    it('asks again with the amount before 2,000 Zêr or more goes, and moves nothing until then', async () => {
+    it('asks again with the amount before 500 Zêr or more goes, and moves nothing until then', async () => {
       const idempotencyKey = key();
-      const first = await gift(sender, friend, BELEM, { idempotencyKey });
+      const first = await gift(sender, friend, MAL, { idempotencyKey, quantity: 2 });
       expect(first.statusCode).toBe(409);
       const details = first.json().details;
       expect(first.json().code).toBe('GIFT_NEEDS_CONFIRM');
-      expect(details).toMatchObject({ total: 2_000, recipients: 1 });
+      expect(details).toMatchObject({ total: 500, recipients: 1 });
       expect(typeof details.confirmToken).toBe('string');
       expect(await zer(sender)).toBe(50_000);
 
-      const confirmed = await gift(sender, friend, BELEM, { idempotencyKey, confirmToken: details.confirmToken });
+      const confirmed = await gift(sender, friend, MAL, { idempotencyKey, quantity: 2, confirmToken: details.confirmToken });
       expect(confirmed.statusCode).toBe(200);
-      expect(await zer(sender)).toBe(48_000);
+      expect(await zer(sender)).toBe(49_500);
       // the same request again is the same gift, paid once
-      expect((await gift(sender, friend, BELEM, { idempotencyKey, confirmToken: details.confirmToken })).statusCode).toBe(200);
-      expect(await zer(sender)).toBe(48_000);
+      expect((await gift(sender, friend, MAL, { idempotencyKey, quantity: 2, confirmToken: details.confirmToken })).statusCode).toBe(200);
+      expect(await zer(sender)).toBe(49_500);
     });
 
     it('holds a confirmation to the one send it was given for', async () => {
       const idempotencyKey = key();
-      const { confirmToken: token } = (await gift(sender, friend, BELEM, { idempotencyKey })).json().details;
+      const { confirmToken: token } = (await gift(sender, friend, MAL, { idempotencyKey, quantity: 2 })).json().details;
       // another request, another gift, a changed token: each asks again
-      expect((await gift(sender, friend, BELEM, { idempotencyKey: key(), confirmToken: token })).json().code).toBe('GIFT_NEEDS_CONFIRM');
-      expect((await gift(sender, friend, MAL, { idempotencyKey, confirmToken: token })).json().code).toBe('GIFT_NEEDS_CONFIRM');
+      expect((await gift(sender, friend, MAL, { idempotencyKey: key(), quantity: 2, confirmToken: token })).json().code).toBe('GIFT_NEEDS_CONFIRM');
+      expect((await gift(sender, friend, KOSK, { idempotencyKey, confirmToken: token, quantity: 2 })).json().code).toBe('GIFT_NEEDS_CONFIRM');
       const forged = `${token.slice(0, -2)}${token.endsWith('AA') ? 'BB' : 'AA'}`;
-      expect((await gift(sender, friend, BELEM, { idempotencyKey, confirmToken: forged })).json().code).toBe('GIFT_NEEDS_CONFIRM');
-      expect(await zer(sender)).toBe(48_000);
+      expect((await gift(sender, friend, MAL, { idempotencyKey, quantity: 2, confirmToken: forged })).json().code).toBe('GIFT_NEEDS_CONFIRM');
+      expect(await zer(sender)).toBe(49_500);
     });
 
     it('expires, and is signed with the server’s own key', () => {
       const secret = Buffer.alloc(32, 7);
-      const subject: ConfirmSubject = { fromId: sender.id, sku: BELEM, price: 2_000, quantity: 1, recipients: [friend.id], target: `dm:${friend.id}`, idempotencyKey: 'k' };
+      const subject: ConfirmSubject = { fromId: sender.id, sku: MAL, price: 250, quantity: 2, recipients: [friend.id], target: `dm:${friend.id}`, idempotencyKey: 'k' };
       const now = new Date();
       const { token } = confirmToken(secret, subject, now);
       expect(confirmTokenValid(secret, token, subject, now)).toBe(true);
       expect(confirmTokenValid(secret, token, { ...subject, recipients: [sender.id] }, now)).toBe(false);
       // nor for more of it than was confirmed
-      expect(confirmTokenValid(secret, token, { ...subject, quantity: 2 }, now)).toBe(false);
+      expect(confirmTokenValid(secret, token, { ...subject, quantity: 3 }, now)).toBe(false);
       expect(confirmTokenValid(Buffer.alloc(32, 8), token, subject, now)).toBe(false);
       expect(confirmTokenValid(secret, token, subject, new Date(now.getTime() + BIG_GIFT_CONFIRM_TTL_MS + 1))).toBe(false);
       expect(confirmTokenValid(secret, undefined, subject, now)).toBe(false);
@@ -491,16 +487,14 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
     it('never asks someone to confirm what they cannot pay for', async () => {
       const poor = await person('bigpoor');
       await befriend(poor, friend);
-      await fund(poor, 500);
-      expect((await gift(poor, friend, BELEM)).json().code).toBe('INSUFFICIENT_FUNDS');
+      await fund(poor, 100);
+      expect((await gift(poor, friend, MAL, { quantity: 2 })).json().code).toBe('INSUFFICIENT_FUNDS');
     });
 
     it('opens a grand gift on the whole screen, and keeps it large on a post', async () => {
-      const idempotencyKey = key();
-      const { confirmToken: token } = (await gift(sender, friend, HEYV, { idempotencyKey })).json().details;
-      const sent = await gift(sender, friend, HEYV, { idempotencyKey, confirmToken: token });
+      const sent = await gift(sender, friend, KELEH);
       expect(sent.statusCode).toBe(200);
-      expect(sent.json().message.gift).toMatchObject({ sku: HEYV, tier: 'grand' });
+      expect(sent.json().message.gift).toMatchObject({ sku: KELEH, tier: 'grand' });
     });
   });
 
@@ -519,9 +513,9 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
     it('applies a new limit at once, and holds sends to it', async () => {
       const set = (await setLimit({ period: 'day', zer: 200 })).json();
       expect(set).toMatchObject({ limit: { period: 'day', zer: 200 }, pending: null, delayed: false, left: 200 });
-      expect((await gift(spender, friend, PISIK)).statusCode).toBe(200);
-      expect((await gift(spender, friend, PISIK)).json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 50, by: 'own_limit' } });
-      expect((await call('GET', `/gifts/catalog?to=${friend.id}`, spender)).json().limits.left).toBe(50);
+      expect((await gift(spender, friend, BELEM)).statusCode).toBe(200);
+      expect((await gift(spender, friend, BELEM)).json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 20, by: 'own_limit' } });
+      expect((await call('GET', `/gifts/catalog?to=${friend.id}`, spender)).json().limits.left).toBe(20);
     });
 
     it('raises it only a day later, and says from when', async () => {
@@ -531,10 +525,10 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       expect(from - Date.now()).toBeGreaterThan(23.9 * 3_600_000);
       // asking again keeps the time rather than starting the day over
       expect((await setLimit({ period: 'day', zer: 5_000 })).json().pending.from).toBe(raised.pending.from);
-      expect((await gift(spender, friend, PISIK)).json().code).toBe('GIFT_SPEND_LIMIT');
+      expect((await gift(spender, friend, BELEM)).json().code).toBe('GIFT_SPEND_LIMIT');
       // a day on, the raise has taken over
       await pool.query(`UPDATE gift_spend_limits SET pending_from = now() - interval '1 second' WHERE user_id = $1`, [spender.id]);
-      expect((await gift(spender, friend, PISIK)).statusCode).toBe(200);
+      expect((await gift(spender, friend, BELEM)).statusCode).toBe(200);
       expect((await call('GET', '/me/gift-limit', spender)).json()).toMatchObject({ limit: { period: 'day', zer: 5_000 }, pending: null });
     });
 
@@ -543,12 +537,12 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       expect(removed).toMatchObject({ limit: { zer: 5_000 }, pending: { limit: null }, delayed: true });
       const lowered = (await setLimit({ period: 'week', zer: 400 })).json();
       expect(lowered).toMatchObject({ limit: { period: 'week', zer: 400 }, pending: null, delayed: false });
-      // 300 already this week, so a rose still goes and a kitten does not
-      expect((await gift(spender, friend, PISIK)).json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 100 } });
+      // 360 already this week, so a rose still goes and another boat does not
+      expect((await gift(spender, friend, BELEM)).json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 40 } });
       expect((await gift(spender, friend, GUL)).statusCode).toBe(200);
     });
 
-    it('refuses a limit outside one euro to ten thousand', async () => {
+    it('refuses a limit outside one euro to a thousand', async () => {
       expect((await setLimit({ period: 'day', zer: 50 })).statusCode).toBe(400);
       expect((await setLimit({ period: 'year', zer: 500 })).statusCode).toBe(400);
     });
@@ -558,9 +552,9 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       await befriend(racer, friend);
       await fund(racer, 10_000);
       await call('PUT', '/me/gift-limit', racer, { limit: { period: 'day', zer: 200 } });
-      const results = await Promise.all([gift(racer, friend, PISIK), gift(racer, friend, PISIK), gift(racer, friend, PISIK)]);
+      const results = await Promise.all([gift(racer, friend, BELEM), gift(racer, friend, BELEM), gift(racer, friend, BELEM)]);
       expect(results.filter((r) => r.statusCode === 200)).toHaveLength(1);
-      expect(await zer(racer)).toBe(10_000 - 150);
+      expect(await zer(racer)).toBe(10_000 - 180);
     });
   });
 

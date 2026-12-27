@@ -52,6 +52,7 @@ import {
   wearLook,
   wellReadyIn,
 } from './garden.js';
+import { GEWHER_PER_ZER } from './shop-prices.js';
 import { gardenBuys, gardenNextStep, gardenStepThing, gardenTap } from './garden-step.js';
 import { TREE_SPECIES } from './tree.js';
 import { noTileStock } from './garden-tiles.js';
@@ -98,15 +99,15 @@ describe('the garden’s kinds', () => {
     for (const key of GARDEN_KEYS) if (GARDEN_KINDS[key].currency !== 'gewher') expect(gardenUse(key)).toBe('decoration');
   });
 
-  it('sells a decoration for gems or a tenth as many Zêr, rounded up to a tidy 5, and what gathers gems for gems alone', () => {
-    expect([zerPriceOf('daisies'), zerPriceOf('crownImperials'), zerPriceOf('flowerBush'), zerPriceOf('bench'), zerPriceOf('birdhouse')]).toEqual([5, 10, 10, 15, 15]);
-    expect([zerPriceOf('beru'), zerPriceOf('spindar'), zerPriceOf('behiv')]).toEqual([15, 20, 30]);
+  it('sells a decoration for gems or a twentieth as many Zêr, rounded up to a tidy 5, and what gathers gems for gems alone', () => {
+    expect([zerPriceOf('daisies'), zerPriceOf('crownImperials'), zerPriceOf('flowerBush'), zerPriceOf('bench'), zerPriceOf('birdhouse')]).toEqual([5, 5, 5, 10, 10]);
+    expect([zerPriceOf('beru'), zerPriceOf('spindar'), zerPriceOf('behiv')]).toEqual([10, 10, 15]);
     for (const key of GARDEN_KEYS) {
       const zer = zerPriceOf(key);
       if (gardenUse(key) === 'harvest' || key === 'well' || GARDEN_KINDS[key].currency !== 'gewher') expect(zer, key).toBeNull();
-      else expect(zer! * 10, key).toBeGreaterThanOrEqual(GARDEN_KINDS[key].price);
+      else expect(zer! * GEWHER_PER_ZER, key).toBeGreaterThanOrEqual(GARDEN_KINDS[key].price);
     }
-    expect([zerForGems(0), zerForGems(5), zerForGems(50), zerForGems(51), zerForGems(400)]).toEqual([0, 5, 5, 10, 40]);
+    expect([zerForGems(0), zerForGems(5), zerForGems(100), zerForGems(101), zerForGems(400)]).toEqual([0, 5, 5, 10, 20]);
   });
 
   it('earns a vegetable’s seed back within a month of days, the dearer crops giving more from one square', () => {

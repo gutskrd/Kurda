@@ -178,7 +178,7 @@ describe.skipIf(!DATABASE_URL)('putting an exercise off (integration)', () => {
     const results = await play(learner, [ex.mc, ex.tr, ex.li, ex.sp]);
     expect(results).toMatchObject({ correct: 4, total: 4, accuracy: 1, xpAwarded: lessonCompletionXp(1, false) });
     // paid because this suite switched the rule on; switched off, as it is for everyone, nobody is
-    expect(await zerEarned(learner.id)).toBe(15);
+    expect(await zerEarned(learner.id)).toBe(3);
     expect(await perfectLessons(learner)).toBe(1);
   });
 

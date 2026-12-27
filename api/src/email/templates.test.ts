@@ -222,7 +222,6 @@ describe('every email, designed', () => {
     previous: 'rojda_amed',
     time: '12 November 2026, 08:14 UTC',
     holdDays: '60',
-    cooldownDays: '30',
     graceDays: '30',
     reference: 'CR-2026-0042',
     contact: 'contact@zagrosian.com',
@@ -476,9 +475,9 @@ describe('every email in every language', () => {
   });
 
   it('counts the days Arabic emails name with the singular noun, which is right from 11 to 99', async () => {
-    const { USERNAME_HOLD_DAYS, USERNAME_CHANGE_COOLDOWN_DAYS } = await import('../users/username-change.js');
+    const { USERNAME_HOLD_DAYS } = await import('@kurda/shared');
     const { DELETION_GRACE_DAYS } = await import('../gdpr/service.js');
-    for (const days of [USERNAME_HOLD_DAYS, USERNAME_CHANGE_COOLDOWN_DAYS, DELETION_GRACE_DAYS]) {
+    for (const days of [USERNAME_HOLD_DAYS, DELETION_GRACE_DAYS]) {
       expect(days).toBeGreaterThanOrEqual(11);
       expect(days).toBeLessThanOrEqual(99);
     }

@@ -262,7 +262,7 @@ export function CosmeticPicker({
               </View>
             ) : current === 'tag' ? (
               <View style={[styles.frameTile, { width: art, height: Math.round(art * 0.62), backgroundColor: colors.controlTrack }]}>
-                <TagPill tag={{ sku: item.sku, label: item.name, meaning: null }} style={styles.tagInTile} />
+                <TagPill tag={{ label: item.name, meaning: null }} style={styles.tagInTile} />
               </View>
             ) : (
               <ItemArt category={item.category} path={item.assetUrl} width={art} />

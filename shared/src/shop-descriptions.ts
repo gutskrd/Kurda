@@ -171,9 +171,9 @@ const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
     ku: 'Pêta Newrozê', ckb: 'گڕی نەورۆز', de: 'Newroz-Flamme', es: 'Llama de Newroz',
     fr: 'Flamme de Newroz', nl: 'Newroz-vlam', tr: 'Newroz alevi', ar: 'شعلة نوروز', fa: 'شعلهٔ نوروز',
   },
-  'Crescent moon': {
-    ku: 'Heyva nû', ckb: 'مانگی نوێ', de: 'Mondsichel', es: 'Luna creciente',
-    fr: 'Croissant de lune', nl: 'Maansikkel', tr: 'Hilal', ar: 'هلال', fa: 'هلال ماه',
+  'Full moon': {
+    ku: 'Heyva çardehê', ckb: 'مانگی چواردە', de: 'Vollmond', es: 'Luna llena',
+    fr: 'Pleine lune', nl: 'Volle maan', tr: 'Dolunay', ar: 'البدر', fa: 'ماه شب چهارده',
   },
   'Strong rabbit': {
     ku: 'Kêroşka bihêz', ckb: 'کەروێشکی بەهێز', de: 'Starker Hase', es: 'Conejo forzudo',
@@ -304,10 +304,9 @@ const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
     ku: 'Rojgirtin', ckb: 'خۆرگیران', de: 'Sonnenfinsternis', es: 'Eclipse',
     fr: 'Éclipse', nl: 'Zonsverduistering', tr: 'Güneş tutulması', ar: 'كسوف', fa: 'خورشیدگرفتگی',
   },
-  'Crown': { ku: 'Tac', ckb: 'تاج', de: 'Krone', es: 'Corona', fr: 'Couronne', nl: 'Kroon', tr: 'Taç', ar: 'تاج', fa: 'تاج' },
-  'Emerald ring': {
-    ku: 'Xeleka zimrûtê', ckb: 'ئەڵقەی زومڕووت', de: 'Smaragdring', es: 'Aro de esmeralda',
-    fr: 'Anneau d’émeraude', nl: 'Smaragdring', tr: 'Zümrüt halka', ar: 'حلقة الزمرد', fa: 'حلقهٔ زمرد',
+  'Crown ring': {
+    ku: 'Xeleka bi tac', ckb: 'ئەڵقەی تاج', de: 'Kronenring', es: 'Aro con corona',
+    fr: 'Anneau couronné', nl: 'Kroonring', tr: 'Taçlı halka', ar: 'حلقة التاج', fa: 'حلقهٔ تاج',
   },
   'Royal velvet': {
     ku: 'Qedîfeya şahane', ckb: 'مەخمەری شاهانە', de: 'Königlicher Samt', es: 'Terciopelo real',

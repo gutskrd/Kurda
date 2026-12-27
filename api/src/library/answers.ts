@@ -193,6 +193,7 @@ async function quotesFor(db: Executor, ids: readonly string[], viewerId: string 
       author: {
         id: author.id, username: author.username, displayName: author.displayName, avatarUrl: author.avatarUrl,
         ...(author.unavailable ? { unavailable: true as const } : {}),
+        ...(author.member ? { member: true as const } : {}),
       },
       kind: r.type,
       title: r.title,

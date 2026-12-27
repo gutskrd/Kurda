@@ -98,6 +98,7 @@ export const tr: PushLanguage = {
     mentionedPost: { title: 'Senden bahsedildi', body: '{name} bir gönderide senden bahsetti.' },
     mentionedComment: { title: 'Senden bahsedildi', body: '{name} bir yorumda senden bahsetti.' },
     mentionedBio: { title: 'Senden bahsedildi', body: '{name} profilinde senden bahsetti.' },
+    usernameTicket: { title: 'Ücretsiz bir kullanıcı adı değişikliği', body: 'Hevalo ekibinden sana bir hediye. İstediğin zaman kullan.' },
     plusTrialEnds: {
       title: 'Ücretsiz haftan {date} tarihinde bitiyor',
       body: 'Hevalo+ ile devam mı? Hiçbir şey yapmana gerek yok. Devam etmeyeceksen o tarihten önce telefonunun uygulama mağazasından iptal et, ödeme yapmazsın.',

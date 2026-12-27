@@ -51,6 +51,7 @@ const BY_KIND: Readonly<Record<string, Exclude<NoticeFilter, 'all'>>> = {
   sanction_lifted: 'hevalo',
   appeal_decided: 'hevalo',
   caring_message: 'hevalo',
+  username_ticket: 'hevalo',
 };
 
 const BY_CATEGORY: Readonly<Record<string, Exclude<NoticeFilter, 'all'>>> = {

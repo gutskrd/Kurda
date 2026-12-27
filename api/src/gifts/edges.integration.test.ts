@@ -185,11 +185,11 @@ describe.skipIf(!DATABASE_URL)('the gift rules at their edges (integration)', ()
       const res = await call('POST', '/gifts', adult, { sku: GUL, toUserIds: ids, chat: { kind: 'group', groupId: spelled(group, 0xff) }, idempotencyKey: key() });
       expect(res.statusCode, res.body).toBe(200);
       expect(res.json().sent).toEqual([teen.id]);
-      expect(await received(teen)).toEqual([{ sku: GUL, price: 25 }]);
-      expect(await zer(adult)).toBe(1_000 - 25);
+      expect(await received(teen)).toEqual([{ sku: GUL, price: 15 }]);
+      expect(await zer(adult)).toBe(1_000 - 15);
     });
 
-    it('still hold a sender under 18 to 1,000 Zêr a gift', async () => {
+    it('still hold a sender under 18 to 200 Zêr a gift', async () => {
       const teen = await person('casesender', 15);
       const pal = await person('casesenderpal');
       await befriend(teen, pal);
@@ -323,7 +323,7 @@ describe.skipIf(!DATABASE_URL)('the gift rules at their edges (integration)', ()
       type Exported = { gifts: { given: Record<string, unknown>[]; received: Record<string, unknown>[] } };
       const exported = (await new GdprService(pool).buildExport(giver.id)) as unknown as Exported;
       expect(exported.gifts.given).toMatchObject([
-        { sku: GUL, item: 'Gul', zer: 25, paidWith: 'zer', to: { username: pal.username, displayName: null }, onPost: false },
+        { sku: GUL, item: 'Gul', zer: 15, paidWith: 'zer', to: { username: pal.username, displayName: null }, onPost: false },
       ]);
       expect(exported.gifts.received).toMatchObject([{ sku: CAY, item: 'Çay', from: { username: pal.username, displayName: null }, onPost: false }]);
       expect(exported.gifts.received[0]).not.toHaveProperty('zer');

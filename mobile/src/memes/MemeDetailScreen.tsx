@@ -209,6 +209,7 @@ function asFeedItem(post: ImagePost, engagement: PostEngagement): FeedItem {
       displayName: null,
       avatarUrl: post.author?.avatarUrl ?? null,
       ...(post.author?.unavailable ? { unavailable: true as const } : {}),
+      ...(post.author?.member ? { member: true as const } : {}),
     },
     title: null,
     excerpt: post.caption,

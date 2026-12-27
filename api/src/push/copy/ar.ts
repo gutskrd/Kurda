@@ -90,6 +90,7 @@ export const ar: PushLanguage = {
     mentionedPost: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في منشور.' },
     mentionedComment: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في تعليق.' },
     mentionedBio: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في الملف الشخصي.' },
+    usernameTicket: { title: 'تغيير مجاني لاسم المستخدم', body: 'هدية من فريق Hevalo. استخدمه متى شئت.' },
     plusTrialEnds: {
       title: 'ينتهي أسبوعك المجاني في {date}',
       body: 'ستبقى مع \u2068Hevalo+\u2069؟ لا داعي لفعل أي شيء. وإن لم تبقَ، فألغِه قبل ذلك من متجر التطبيقات في هاتفك ولن تدفع شيئًا.',

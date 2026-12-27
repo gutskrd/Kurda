@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { ZER_PACKS, packZer, type ZerPack } from '@kurda/shared';
+import { ZER_PACKS, type ZerPack } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -13,8 +13,7 @@ import { CheckoutNote } from './CheckoutNote';
 import { useCanBuy, useCheckout } from './CheckoutProvider';
 
 /**
- * "Get Zêr": the packs, each at the price the phone's app store gives it in this storefront, the bigger ones with their
- * bonus apart from the pack's own Zêr. A tap opens the store's own purchase sheet, which is where the purchase is
+ * "Get Zêr": the packs, each at the price the phone's app store gives it in this storefront. A tap opens the store's own purchase sheet, which is where the purchase is
  * confirmed; what came of it is said underneath, with how paying works and that Zêr stays in Hevalo. Shown only to a
  * known adult whose checkout is open, and only the packs the store lists. Opened for a gift beyond the purse (`need`),
  * the lead says how many more Zêr the gift needs, and the smallest pack that covers them is marked.
@@ -36,7 +35,7 @@ export function ZerPacks({
   if (!open || packs.length === 0) return null;
   const short = Math.max(0, need ?? 0);
   // Smallest first, so the first that lands enough is the cheapest that does; none when even the biggest falls short.
-  const covers = short > 0 ? packs.find((pack) => packZer(pack) >= short)?.productId : undefined;
+  const covers = short > 0 ? packs.find((pack) => pack.zer >= short)?.productId : undefined;
   const busy = state.status.phase === 'buying' || state.status.phase === 'confirming' || state.status.phase === 'restoring';
   return (
     <View style={styles.wrap} testID="zer-packs">
@@ -91,8 +90,7 @@ function PackCard({
       accessibilityRole="button"
       accessibilityState={{ disabled, busy }}
       accessibilityLabel={[
-        t('checkout.pack.a11y', { zer: n(packZer(pack)), price }),
-        pack.bonus > 0 ? t('checkout.pack.bonus', { zer: n(pack.bonus) }) : null,
+        t('checkout.pack.a11y', { zer: n(pack.zer), price }),
         enough ? t('checkout.pack.enough') : null,
       ]
         .filter(Boolean)
@@ -109,11 +107,6 @@ function PackCard({
         <Icon name="coin" size={20} color={colors.gold} />
         <Text style={[styles.zer, { color: colors.textPrimary }]}>{n(pack.zer)}</Text>
       </View>
-      {pack.bonus > 0 ? (
-        <View style={[styles.bonus, { backgroundColor: `${colors.gold}29` }]}>
-          <Text style={[styles.bonusText, { color: colors.goldText }]}>{t('checkout.pack.bonus', { zer: n(pack.bonus) })}</Text>
-        </View>
-      ) : null}
       {busy ? <ActivityIndicator color={colors.textPrimary} /> : <Text style={[styles.price, { color: colors.textPrimary }]}>{price}</Text>}
     </PressableScale>
   );
@@ -129,8 +122,6 @@ const styles = StyleSheet.create({
   enough: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   amount: { alignItems: 'center', gap: spacing.xs },
   zer: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  bonus: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  bonusText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   fine: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

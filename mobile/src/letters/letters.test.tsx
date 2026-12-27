@@ -313,15 +313,15 @@ describe('the letters screen', () => {
   });
 
   it('asks Zêr for a new bird, says how many are missing, and lets the bird stay as it is', async () => {
-    const client = fakeClient({ 'GET /letters?landings=1': ok(home({ bird: 1, zer: 120 })) });
+    const client = fakeClient({ 'GET /letters?landings=1': ok(home({ bird: 1, zer: 20 })) });
     testAuth.client = client;
     renderWithProviders(<LettersScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByTestId('letters-bird-change'));
-    expect(screen.getByText('A new bird costs 250 Zêr. You have 120 Zêr.')).toBeTruthy();
-    expect(screen.getByText('250 Zêr · ≈ €2.50')).toBeTruthy();
+    expect(screen.getByText('A new bird costs 125 Zêr. You have 20 Zêr.')).toBeTruthy();
+    expect(screen.getByText('125 Zêr · ≈ €1.25')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Sky-blue bird, your bird now' })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Green bird' }));
-    expect(screen.getByText('You need 130 more Zêr.')).toBeTruthy();
+    expect(screen.getByText('You need 105 more Zêr.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('letters-bird-confirm'));
     fireEvent.click(screen.getByTestId('letters-bird-keep'));
     expect(await screen.findByTestId('letters-write')).toBeTruthy();
@@ -347,7 +347,7 @@ describe('the letters screen', () => {
     const client = fakeClient({
       'GET /letters?landings=1': () => Promise.resolve(ok(home({ bird: 1, zer }))),
       'POST /letters/bird': () => {
-        zer = 120;
+        zer = 20;
         return Promise.resolve(fail({ code: 'INSUFFICIENT_FUNDS', status: 402 }));
       },
     } as never);
@@ -358,7 +358,7 @@ describe('the letters screen', () => {
     fireEvent.click(screen.getByTestId('letters-bird-confirm'));
     await waitFor(() => expect(client.calls.find((c) => c.path === '/letters/bird')?.body).toEqual({ bird: 3 }));
     // Spent on another phone meanwhile: the screen re-reads and says what is missing.
-    expect(await screen.findByText('You need 130 more Zêr.')).toBeTruthy();
+    expect(await screen.findByText('You need 105 more Zêr.')).toBeTruthy();
   });
 
   it('offers gems for a new bird where the server sells birds for them, and pays in gems when chosen', async () => {

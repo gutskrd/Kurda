@@ -309,7 +309,7 @@ describe('the gift spending limit page', () => {
   it('shows the fixed limits under 18, with nothing to change', async () => {
     testAuth.client = fakeClient({ 'GET /me/gift-limit': ok({ limit: null, pending: null, spent: 450, left: null, minor: true }) });
     renderWithProviders(<GiftLimitPage />);
-    expect((await screen.findByTestId('gift-limit-minor')).textContent).toMatch(/Under 18, a gift can be up to 1,000 Zêr/);
+    expect((await screen.findByTestId('gift-limit-minor')).textContent).toMatch(/Under 18, a gift can be up to 200 Zêr/);
     expect(screen.queryByTestId('gift-limit-save')).toBeNull();
   });
 });
@@ -319,7 +319,7 @@ describe('the day’s gift for an account that does not earn Zêr', () => {
     testAuth.client = fakeClient({
       'POST /rewards/daily/claim': ok({ claimed: true, cycleDay: 1, reward: 0, balance: 0, member: false, bagGift: { sku: 'gift-cay', name: 'Çay', assetUrl: null } }),
     });
-    const daily = { canClaim: true, claimableDay: 1, reward: 5, schedule: [5, 10, 10, 15, 15, 20, 50], alreadyClaimedToday: false, cycleDay: 0, learnedToday: true, member: false };
+    const daily = { canClaim: true, claimableDay: 1, reward: 1, schedule: [1, 1, 2, 2, 2, 3, 5], alreadyClaimedToday: false, cycleDay: 0, learnedToday: true, member: false };
     renderWithProviders(<DailyZer daily={daily} onClaimed={() => undefined} />);
     expect(screen.getByText('Today’s gift')).toBeTruthy();
     expect(screen.getByText('A small gift for your gift bag, to give a friend.')).toBeTruthy();

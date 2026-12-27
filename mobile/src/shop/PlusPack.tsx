@@ -4,7 +4,7 @@
  * can wear the whole set at once; anyone else sees it locked, and only a known adult whose checkout is open is shown the
  * way to Hevalo+.
  */
-import { LETTER_BIRD_GOLD, PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
+import { LETTER_BIRD_GOLD, shopItemDescription, type BundleView } from '@kurda/shared';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { BirdBadge } from '../letters/LetterParts';
@@ -28,22 +28,18 @@ export type RoyalState = 'wearing' | 'member' | 'locked';
 /** What a profile wears, as `GET /users/:id` says. */
 export interface Worn {
   background?: { sku: string } | null;
-  icon?: { sku: string } | null;
   frameSku?: string | null;
-  tag?: { sku?: string } | null;
 }
 
-const ORDER = ['background', 'frame', 'icon', 'tag'];
+const ORDER = ['background', 'frame'];
 
 /**
  * What each piece is, in the reader's language: the stored words only translate the Kurmancî name, which leaves a
  * Kurmancî reader nothing under it.
  */
 const PART_WORDS = {
-  icon: 'bundle.plus.part.icon',
   frame: 'bundle.plus.part.frame',
   background: 'bundle.plus.part.background',
-  tag: 'bundle.plus.part.tag',
 } as const;
 
 const partWords = (category: string): (typeof PART_WORDS)[keyof typeof PART_WORDS] | null =>
@@ -62,9 +58,7 @@ export function royalSet(members: readonly ShopItem[] | undefined): RoyalSet | n
 export function wearsAll(set: RoyalSet, profile: Worn): boolean {
   const worn: Record<string, string | null | undefined> = {
     background: profile.background?.sku,
-    icon: profile.icon?.sku,
     frame: profile.frameSku,
-    tag: profile.tag?.sku,
   };
   return set.parts.every((p) => worn[p.category] === p.sku);
 }
@@ -153,7 +147,7 @@ export function PlusPackDetail({
               <PartArt part={p} />
             </View>
             <View style={s.partWords}>
-              <Text style={[s.partName, dir.free, { color: colors.textPrimary }]} accessibilityLanguage={p.sku === PLUS_TAG_SKU ? undefined : 'ku'}>
+              <Text style={[s.partName, dir.free, { color: colors.textPrimary }]} accessibilityLanguage="ku">
                 {p.name}
               </Text>
               {meaning ? <Text style={[s.note, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}

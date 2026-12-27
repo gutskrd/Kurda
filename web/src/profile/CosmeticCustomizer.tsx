@@ -420,7 +420,7 @@ function CosmeticTile({
             </PictureFrame>
           </span>
         ) : tile.category === 'tag' && !managed ? (
-          <TagPill tag={{ sku: tile.sku, label: tile.name, meaning: tile.description }} />
+          <TagPill tag={{ label: tile.name, meaning: tile.description }} />
         ) : tile.assetUrl ? (
           <ItemPicture src={tile.assetUrl} />
         ) : (
