@@ -6083,4 +6083,13 @@ export const fr: Catalog = {
   'notifications.voice.approvedBody': 'Les autres peuvent maintenant l’entendre.',
   'notifications.voice.upheldTitle': 'Une personne a écouté ton enregistrement.',
   'voice.name': 'Voix',
+  'windowWidget.own': 'Mets-y du tien',
+  'windowWidget.own.pictures': 'Tes photos',
+  'windowWidget.own.add': 'Ajouter une photo',
+  'windowWidget.own.remove': 'Retirer cette photo',
+  'windowWidget.own.turns': 'Cinq au maximum. Chaque jour, une autre apparaît.',
+  'windowWidget.own.words': 'Tes mots',
+  'windowWidget.own.example': 'Pour ma grand-mère',
+  'windowWidget.own.private': 'Tes photos et tes mots restent sur ce téléphone.',
+  'windowWidget.own.failed': 'Impossible d’ajouter cette photo. Choisis-en une autre.',
 };

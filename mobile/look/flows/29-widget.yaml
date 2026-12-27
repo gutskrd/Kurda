@@ -1,0 +1,28 @@
+# Hevalo's window on the phone's own Home Screen: found among the widgets, its sizes looked at, the wide one put down and seen beside the phone's icons.
+appId: com.apple.springboard
+---
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 4000 }
+- swipe: { direction: LEFT }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 29-home
+- longPressOn: { point: "50%,70%" }
+- tapOn: Edit
+- tapOn: Add Widget
+- extendedWaitUntil: { visible: Search Widgets, timeout: 20000 }
+- tapOn: Search Widgets
+- inputText: Hevalo
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 29-found
+- tapOn: { text: Hevalo.*, index: 0, below: { text: Search Widgets } }
+- extendedWaitUntil: { visible: .*Add Widget.*, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 29-size-1
+- swipe: { direction: LEFT }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 29-size-2
+- tapOn: .*Add Widget.*
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: { text: Done, optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 29-widget

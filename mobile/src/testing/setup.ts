@@ -24,6 +24,9 @@ configure({ asyncUtilTimeout: 4000 });
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 
+/* Pictures for the home-screen window are cut by the phone and kept in its files; every test gets the browser's, which keeps none. */
+vi.mock('../widget/ownPictures', () => import('../widget/ownPictures.web'));
+
 /* The clipboard is a native module; every test gets the stand-in, which records what was copied. */
 vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 

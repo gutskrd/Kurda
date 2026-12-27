@@ -274,7 +274,7 @@ describe('every email, designed', () => {
         // its picture moving, and at rest for a reader who wants less motion
         if (!PLAIN.has(template)) {
           expect(r.html, where).toMatch(
-            /<img class="loop" src="https:\/\/hevalo\.app\/email\/([a-z-]+)\.gif" width="480" height="347" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/\1\.jpg" width="480" height="347" alt="" style="display:none;/,
+            /<img class="loop" src="https:\/\/hevalo\.app\/email\/things\/([a-z-]+)\.gif" width="200" height="200" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/things\/\1\.png" width="200" height="200" alt="" style="display:none;/,
           );
         }
         expect(r.html, where).toContain('<h1 ');
@@ -364,9 +364,9 @@ describe('every email, designed', () => {
   });
 
   it('has a loop and a still in the website’s public folder for every picture an email shows', () => {
-    const folder = fileURLToPath(new URL('../../../web/public/email/', import.meta.url));
-    for (const picture of Object.keys(EMAIL_PICTURES)) {
-      for (const [kind, most] of [['gif', 300], ['jpg', 80]] as const) {
+    const folder = fileURLToPath(new URL('../../../web/public/email/things/', import.meta.url));
+    for (const picture of EMAIL_PICTURES) {
+      for (const [kind, most] of [['gif', 300], ['png', 80]] as const) {
         const file = `${folder}${picture}.${kind}`;
         expect(existsSync(file), `${picture}.${kind}: run node scripts/generate-window-pictures.mjs`).toBe(true);
         expect(statSync(file).size, `${picture}.${kind} opens at once on a slow phone`).toBeLessThan(most * 1024);
@@ -375,13 +375,13 @@ describe('every email, designed', () => {
   });
 
   it('gives each email the picture of what it is about', () => {
-    const shown = (template: (typeof EMAIL_TEMPLATES)[number]) => /\/email\/([a-z-]+)\.gif/.exec(renderEmail(template, 'en', VARS).html)?.[1];
-    expect(shown('verify-email')).toBe('pigeon-letter');
-    expect(shown('verify-email-code')).toBe('pigeon-letter');
-    expect(shown('password-reset')).toBe('pigeon-key');
-    expect(shown('password-changed')).toBe('shutters');
-    expect(shown('new-sign-in')).toBe('village');
-    expect(shown('sign-in-attempts')).toBe('shutters');
+    const shown = (template: (typeof EMAIL_TEMPLATES)[number]) => /\/email\/things\/([a-z-]+)\.gif/.exec(renderEmail(template, 'en', VARS).html)?.[1];
+    expect(shown('verify-email')).toBe('letter');
+    expect(shown('verify-email-code')).toBe('letter');
+    expect(shown('password-reset')).toBe('key');
+    expect(shown('password-changed')).toBe('key');
+    expect(shown('new-sign-in')).toBe('rooster');
+    expect(shown('sign-in-attempts')).toBe('rooster');
     expect(shown('deletion-notice')).toBe('tea');
     expect(shown('family-child-added')).toBe('hen');
     expect(shown('plus-trial-ends')).toBe('tea');

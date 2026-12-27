@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { REMINDER_PICTURES, reminderMessage, templateIds, type TemplateFamily } from '../notifications/streak-reminder.js';
-import { PUSH_PICTURES, pushPicture, pushPictureUrl } from './pictures.js';
+import type { TemplateFamily } from '../notifications/reminder-copy.js';
+import { REMINDER_PICTURES, reminderMessage, templateIds } from '../notifications/streak-reminder.js';
+import { PUSH_PICTURES, pushPicture, pushPictureUrl, type PushPicture } from './pictures.js';
 
 const repo = (path: string): URL => new URL(`../../../${path}`, import.meta.url);
 
@@ -30,10 +31,8 @@ describe('the pictures that go with a push', () => {
       expect(templateIds(template.split('.')[0] as TemplateFamily), template).toContain(template);
     }
     // the words and the picture tell the same joke
-    expect(reminderMessage('streak.3', 5).title).toMatch(/rooster/);
-    expect(reminderMessage('streak.4', 5).title).toMatch(/tea/);
-    expect(reminderMessage('streak.5', 5).title).toMatch(/apple/);
-    expect(reminderMessage('gentle.2', 5).title).toMatch(/pigeon/);
-    expect(reminderMessage('gentle.5', 5).title).toMatch(/chicks/);
+    const said = (id: string): string => Object.values(reminderMessage(id, 5)).join(' ');
+    const about: Partial<Record<PushPicture, RegExp>> = { rooster: /doodle/i, tea: /tea/i, apple: /apple/i, hen: /hen/i, fire: /fire|chair|wood/i, village: /door|moon|night/i };
+    for (const [template, picture] of REMINDER_PICTURES) expect(said(template), template).toMatch(about[picture]!);
   });
 });

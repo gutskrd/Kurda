@@ -1,6 +1,7 @@
+import { dropOwnPictures } from './ownPictures';
 import { reloadWindowWidget } from './reload';
-import { readWindow, writeWindowDay, writeWindowLocale } from './storage';
-import type { WindowDay } from './window';
+import { readWindow, writeWindowDay, writeWindowLocale, writeWindowOwn } from './storage';
+import { NOTHING_OWN, type WindowDay, type WindowOwn } from './window';
 
 /**
  * Leaves "Hevalo's window" (window.ts) the learner's day whenever the app hears of it: Home's day arriving, a lesson
@@ -20,7 +21,7 @@ function next(step: () => Promise<boolean>): Promise<void> {
   return queue;
 }
 
-const same = (a: WindowDay | null, b: WindowDay | null): boolean => JSON.stringify(a) === JSON.stringify(b);
+const same = <T extends WindowDay | WindowOwn | null>(a: T, b: T): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 async function put(day: WindowDay | null, was: WindowDay | null): Promise<boolean> {
   if (same(was, day)) return false;
@@ -40,9 +41,21 @@ export function leaveWindowLesson(streak: { current: number; lastActiveOn: strin
   });
 }
 
-/** Signed out: nobody's day is left behind. */
-export function clearWindowDay(): Promise<void> {
-  return next(async () => put(null, (await readWindow()).day));
+/** What somebody makes their own on the settings page. Pictures no longer among theirs are deleted. */
+export function leaveWindowOwn(own: WindowOwn): Promise<void> {
+  return next(async () => {
+    const was = (await readWindow()).own;
+    if (same(was, own)) return false;
+    await writeWindowOwn(own);
+    await dropOwnPictures(was.pictures.filter((name) => !own.pictures.includes(name)));
+    return true;
+  });
+}
+
+/** Signed out: nobody's day is left behind, nor their pictures and words. */
+export async function clearWindowDay(): Promise<void> {
+  await next(async () => put(null, (await readWindow()).day));
+  await leaveWindowOwn(NOTHING_OWN);
 }
 
 export function leaveWindowLocale(locale: string): Promise<void> {

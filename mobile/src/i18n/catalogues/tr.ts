@@ -6076,4 +6076,13 @@ export const tr: Catalog = {
   'notifications.voice.approvedBody': 'Artık başkaları da duyabilir.',
   'notifications.voice.upheldTitle': 'Ekibimizden biri kaydını dinledi.',
   'voice.name': 'Ses',
+  'windowWidget.own': 'Kendine göre yap',
+  'windowWidget.own.pictures': 'Resimlerin',
+  'windowWidget.own.add': 'Resim ekle',
+  'windowWidget.own.remove': 'Bu resmi kaldır',
+  'windowWidget.own.turns': 'En fazla beş tane. Her gün sıra birinde.',
+  'windowWidget.own.words': 'Senin sözün',
+  'windowWidget.own.example': 'Büyükannem için',
+  'windowWidget.own.private': 'Resimlerin ve sözün bu telefonda kalır.',
+  'windowWidget.own.failed': 'Bu resim eklenemedi. Başka birini seç.',
 };

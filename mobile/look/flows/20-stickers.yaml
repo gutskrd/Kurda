@@ -53,7 +53,13 @@ appId: app.hevalo.mobile
 - takeScreenshot: 20-chat-sent
 - openLink: hevalo://home
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
-- scrollUntilVisible: { element: { id: page-comment }, direction: DOWN, timeout: 60000, speed: 60 }
+# A post of Community's, since For You may have been read to its end by the walks before.
+- tapOn: { id: home-scope-community }
+- extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: community-card-.*, index: 2 }
+- extendedWaitUntil: { visible: { id: page-comment }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: page-comment }
 - extendedWaitUntil: { visible: { id: comment-sticker }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }

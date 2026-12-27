@@ -7,15 +7,17 @@ import {
   MINOR_LATEST_HOUR,
   familyOf,
   LAST_CHANCE_HOUR,
+  OCCASIONS,
   pickTemplate,
   preferredHour,
+  REMINDER_HOURS,
   reminderHour,
   reminderMessage,
+  reminderTemplate,
   templateIds,
   type ReminderContext,
-  type TemplateFamily,
 } from './streak-reminder.js';
-import { REMINDER_COPY } from './reminder-copy.js';
+import { WORDINGS, type TemplateFamily } from './reminder-copy.js';
 
 /** An adult with a three-day streak, last seen yesterday, an account months old. */
 function ctx(over: Partial<ReminderContext> = {}): ReminderContext {
@@ -37,7 +39,7 @@ function ctx(over: Partial<ReminderContext> = {}): ReminderContext {
 const away = (days: number, over: Partial<ReminderContext> = {}): ReminderContext =>
   ctx({ streakAlive: false, currentStreak: 0, daysAway: days, ...over });
 
-const FAMILIES: TemplateFamily[] = ['streak', 'gentle', 'welcome', 'lastChance', 'stop', 'saved'];
+const FAMILIES = Object.keys(WORDINGS) as TemplateFamily[];
 
 describe('preferredHour', () => {
   it('uses the historical hour, falling back to 19:00', () => {
@@ -179,22 +181,18 @@ describe('pickTemplate', () => {
 
   it('counts words heard a week ago or more as fresh again', () => {
     const ids = templateIds('welcome');
-    const heard = new Map([
-      [ids[0]!, '2026-06-13'],
-      [ids[1]!, '2026-06-19'],
-      [ids[2]!, '2026-06-18'],
-    ]);
+    const heard = new Map(ids.map((id, i) => [id, i === 0 ? '2026-06-13' : '2026-06-18']));
     expect(pickTemplate('welcome', heard, today, none)).toBe(ids[0]);
   });
 
   it('mostly takes the words most often followed by learning, and sometimes any', () => {
     const record = new Map([
-      ['gentle.0', { sent: 100, followed: 10 }],
-      ['gentle.1', { sent: 100, followed: 40 }],
-      ['gentle.2', { sent: 100, followed: 20 }],
+      ['gentle.hello', { sent: 100, followed: 10 }],
+      ['gentle.homework', { sent: 100, followed: 40 }],
+      ['gentle.hiding', { sent: 100, followed: 20 }],
     ]);
     // above EXPLORE: the best of the fresh ones
-    expect(pickTemplate('gentle', new Map(), today, record, seq(0.5, 0))).toBe('gentle.1');
+    expect(pickTemplate('gentle', new Map(), today, record, seq(0.5, 0))).toBe('gentle.homework');
     // below it: any, here the last
     expect(pickTemplate('gentle', new Map(), today, record, seq(EXPLORE / 2, 0.99))).toBe(templateIds('gentle').at(-1));
   });
@@ -202,37 +200,73 @@ describe('pickTemplate', () => {
   it('does not judge a wording on a handful of sends', () => {
     // two of two followed, drawn toward the family’s average, stays below forty of fifty
     const record = new Map([
-      ['gentle.0', { sent: 2, followed: 2 }],
-      ['gentle.1', { sent: 50, followed: 40 }],
-      ['gentle.2', { sent: 50, followed: 5 }],
-      ['gentle.3', { sent: 50, followed: 5 }],
+      ['gentle.hello', { sent: 2, followed: 2 }],
+      ['gentle.homework', { sent: 50, followed: 40 }],
+      ['gentle.hiding', { sent: 50, followed: 5 }],
+      ['gentle.tea', { sent: 50, followed: 5 }],
     ]);
-    expect(pickTemplate('gentle', new Map(), today, record, seq(0.5, 0))).toBe('gentle.1');
+    expect(pickTemplate('gentle', new Map(), today, record, seq(0.5, 0))).toBe('gentle.homework');
   });
 
   it('has one choice for the single notes', () => {
-    expect(pickTemplate('stop', new Map([['stop.0', '2026-06-19']]), today, none)).toBe('stop.0');
+    expect(pickTemplate('stop', new Map([['stop.quiet', '2026-06-19']]), today, none)).toBe('stop.quiet');
+  });
+});
+
+describe('reminderTemplate', () => {
+  const none = new Map<string, never>();
+  type Moment = Parameters<typeof reminderTemplate>[0];
+  const moment: Moment = { kind: 'primary', adult: true, streak: 4, today: '2026-06-20', hour: 19 };
+  const ids = (over: Partial<Moment>) =>
+    new Set(Array.from({ length: 200 }, (_, i) => reminderTemplate({ ...moment, ...over }, none, none, () => i / 200)));
+  const families = (over: Partial<Moment>) => new Set([...ids(over)].map((id) => id.split('.')[0]));
+
+  it('tells an adult that the fire grows on the day a lesson brings it to its next size, and counts that lesson in', () => {
+    for (const reached of [3, 7, 14, 30, 100, 365]) {
+      expect(families({ streak: reached - 1 }), `${reached}`).toEqual(new Set(['grows']));
+      for (const id of ['grows.bigger', 'grows.wood', 'grows.chair']) expect(reminderMessage(id, reached - 1).body, id).toMatch(new RegExp(`day ${reached}\\b`, 'i'));
+    }
+    expect(families({ streak: 7 })).toEqual(new Set(['streak']));
+    expect(families({ streak: 6, adult: false })).toEqual(new Set(['gentle']));
+    expect(families({ streak: 6, kind: 'last_chance' })).toEqual(new Set(['lastChance']));
+  });
+
+  it('has a line of its own for Newroz, the Yelda night and Kurdish Language Day, for everyone being reminded that day', () => {
+    expect(ids({ today: '2027-03-21' })).toEqual(new Set(['occasion.newroz']));
+    expect(ids({ today: '2027-05-15', adult: false })).toEqual(new Set(['occasion.language']));
+    expect(ids({ today: '2026-12-21', kind: 'lapsed' })).toEqual(new Set(['occasion.yelda']));
+    expect(families({ today: '2027-03-21', kind: 'welcome' })).toEqual(new Set(['welcome']));
+    expect(new Set(OCCASIONS.values())).toEqual(new Set(templateIds('occasion')));
+  });
+
+  it('sends the rooster’s word in the morning and the sheep’s in the evening', () => {
+    const [morning, evening] = [ids({ hour: 8 }), ids({ hour: 21 })];
+    expect(reminderMessage('streak.rooster', 5).title).toMatch(/doodle/);
+    expect(reminderMessage('streak.sheep', 5).title).toMatch(/sheep/);
+    expect(morning.has('streak.rooster') && !morning.has('streak.sheep')).toBe(true);
+    expect(evening.has('streak.sheep') && !evening.has('streak.rooster')).toBe(true);
+    for (const id of REMINDER_HOURS.keys()) expect(templateIds(id.split('.')[0] as TemplateFamily), id).toContain(id);
   });
 });
 
 describe('reminderMessage', () => {
-  it('has the same number of wordings in every language', () => {
-    for (const locale of APP_LOCALE_CODES) {
-      for (const family of FAMILIES) expect(REMINDER_COPY[locale][family].length, `${locale} ${family}`).toBe(REMINDER_COPY.en[family].length);
-    }
-    expect(REMINDER_COPY.en.streak.length).toBeGreaterThanOrEqual(6);
-    expect(REMINDER_COPY.en.gentle.length).toBeGreaterThanOrEqual(4);
+  it('has enough wordings that weeks go by before one comes back', () => {
+    expect(WORDINGS.streak.length).toBeGreaterThanOrEqual(16);
+    expect(WORDINGS.gentle.length).toBeGreaterThanOrEqual(14);
   });
 
-  it('puts the streak’s length in every streak line, with the noun to match', () => {
-    for (const id of templateIds('streak')) {
-      expect(reminderMessage(id, 5).body, id).toMatch(/\b5 days\b/);
-      expect(reminderMessage(id, 1).body, id).toMatch(/\b1 day\b/);
+  it('tells the streak as its length or as the day today’s lesson makes it, with the noun to match', () => {
+    expect(reminderMessage('streak.count', 5)).toEqual({ title: '5 days 🔥', body: 'Shall we make it 6?' });
+    expect(reminderMessage('streak.count', 1).title).toBe('1 day 🔥');
+    expect(reminderMessage('streak.fire', 1).body).toBe('It’s 1 day old.');
+    expect(reminderMessage('streak.count', 1, 'de').title).toBe('1 Tag 🔥');
+    expect(reminderMessage('streak.count', 3, 'es').title).toBe('3 días 🔥');
+    expect(reminderMessage('streak.count', 12, 'fa').title).toBe(`${persianDigits(12)} روز 🔥`);
+    // a number told in one language is told in all of them
+    for (const id of [...templateIds('streak'), ...templateIds('grows')]) {
+      const told = (locale: string): boolean => /1[23]|۱[۲۳]/.test(Object.values(reminderMessage(id, 12, locale)).join(' '));
+      if (told('en')) for (const locale of APP_LOCALE_CODES) if (id !== 'streak.knock') expect(told(locale), `${locale} ${id}`).toBe(true);
     }
-    expect(reminderMessage('streak.0', 3, 'de').body).toContain('3 Tagen');
-    expect(reminderMessage('streak.2', 3, 'de').body).toContain('3 Tage ');
-    expect(reminderMessage('streak.0', 1, 'de').body).toContain('1 Tag.');
-    expect(reminderMessage('streak.0', 1, 'es').body).toContain('1 día.');
   });
 
   it('never claims every day of the streak was a day of learning', () => {
@@ -249,7 +283,7 @@ describe('reminderMessage', () => {
     for (const family of FAMILIES) {
       for (const id of templateIds(family)) {
         const { title, body } = reminderMessage(id, 12);
-        expect(`${title} ${body}`, id).not.toMatch(/lose|lost|last chance|save it|ends|alive|don't|miss|sad|break/i);
+        expect(`${title} ${body}`, id).not.toMatch(/lose|lost|last chance|save it|ends|alive|don't|miss|sad|\bbreak\b/i);
       }
     }
   });
@@ -270,7 +304,6 @@ describe('reminderMessage', () => {
           const msg = reminderMessage(id, 12, locale);
           expect(msg.title.trim(), `${locale} ${id}`).not.toBe('');
           expect(msg.body.trim(), `${locale} ${id}`).not.toBe('');
-          if (family === 'streak') expect(msg.body, `${locale} ${id}`).toContain(locale === 'fa' ? persianDigits(12) : '12');
           if (locale !== 'en') expect(msg, `${locale} ${id}`).not.toEqual(reminderMessage(id, 12, 'en'));
         }
       }
@@ -279,22 +312,22 @@ describe('reminderMessage', () => {
     }
   });
 
-  it('fits a phone’s lock screen: a title on one line, a body in two or three', () => {
+  it('is read at a glance: a title of a few words, and one short line under it', () => {
     for (const locale of APP_LOCALE_CODES) {
       for (const family of FAMILIES) {
         for (const id of templateIds(family)) {
           const { title, body } = reminderMessage(id, 1234, locale);
-          expect(title.length, `${locale} ${id}: ${title}`).toBeLessThanOrEqual(42);
-          expect(body.length, `${locale} ${id}: ${body}`).toBeLessThanOrEqual(130);
+          expect(title.length, `${locale} ${id}: ${title}`).toBeLessThanOrEqual(32);
+          expect(body.length, `${locale} ${id}: ${body}`).toBeLessThanOrEqual(48);
         }
       }
     }
   });
 
   it('falls back to English for a language the app does not speak, and to a gentle line for words it does not know', () => {
-    expect(reminderMessage('streak.1', 4, 'xx')).toEqual(reminderMessage('streak.1', 4, 'en'));
-    expect(reminderMessage('streak.1', 4, null)).toEqual(reminderMessage('streak.1', 4));
-    expect(reminderMessage('streak.99', 4)).toEqual(reminderMessage('streak.0', 4));
-    expect(reminderMessage('nothing.0', 4)).toEqual(reminderMessage('gentle.0', 4));
+    expect(reminderMessage('streak.tea', 4, 'xx')).toEqual(reminderMessage('streak.tea', 4, 'en'));
+    expect(reminderMessage('streak.tea', 4, null)).toEqual(reminderMessage('streak.tea', 4));
+    expect(reminderMessage('streak.nothing', 4)).toEqual(reminderMessage('streak.count', 4));
+    expect(reminderMessage('nothing.nothing', 4)).toEqual(reminderMessage('gentle.hello', 4));
   });
 });

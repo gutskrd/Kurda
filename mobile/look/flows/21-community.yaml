@@ -10,6 +10,9 @@ appId: app.hevalo.mobile
 - tapOn: { id: home-scope-community }
 - extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
+# The grid stands where it was left, so its name is tapped once more to bring it to its top.
+- tapOn: { id: home-scope-community }
+- waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 21-grid
 - longPressOn: { id: community-card-.*, index: 0 }
 - extendedWaitUntil: { visible: { id: wheel-turned-down }, timeout: 8000 }

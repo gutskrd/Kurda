@@ -5,10 +5,10 @@
  * adult hears a gentle line a day for a week, then one note that the reminders stop, then two "your place is saved"
  * notes at two weeks and a month, and nothing more until they come back.
  */
-import { isAppLocale } from '@kurda/shared';
+import { FIRE_STAGE_DAYS, isAppLocale } from '@kurda/shared';
 import { dayDiff } from '../streaks/streak-logic.js';
 import type { PushPicture } from '../push/pictures.js';
-import { REMINDER_COPY, type ReminderCopy, type ReminderMessage } from './reminder-copy.js';
+import { REMINDER_COPY, WORDINGS, type ReminderMessage, type TemplateFamily } from './reminder-copy.js';
 
 export type { ReminderMessage } from './reminder-copy.js';
 
@@ -102,9 +102,6 @@ export function dueReminder(ctx: ReminderContext): ReminderKind | null {
   return SAVED_DAYS.includes(ctx.daysAway) ? 'saved' : null;
 }
 
-/** A set of wordings for one situation; the streak's carry the number. */
-export type TemplateFamily = keyof ReminderCopy;
-
 /** Which wordings a kind uses: only adults hear their streak's length. */
 export function familyOf(kind: ReminderKind, adult: boolean): TemplateFamily {
   switch (kind) {
@@ -123,23 +120,54 @@ export function familyOf(kind: ReminderKind, adult: boolean): TemplateFamily {
   }
 }
 
-/** The ids of a family's wordings, as the send log records them: `streak.0`, `streak.1`, … */
+/** The days of the year with a line of their own, as 'MM-DD': Newroz and its second day, the Yelda night, Kurdish Language Day. */
+export const OCCASIONS: ReadonlyMap<string, string> = new Map([
+  ['03-20', 'occasion.newroz'],
+  ['03-21', 'occasion.newroz'],
+  ['12-21', 'occasion.yelda'],
+  ['05-15', 'occasion.language'],
+]);
+
+/** Wordings that are only true for part of the day: the first and the last hour they are sent at. */
+export const REMINDER_HOURS: ReadonlyMap<string, readonly [number, number]> = new Map([
+  ['streak.rooster', [5, 11]],
+  ['streak.sheep', [18, 23]],
+  ['streak.pyjamas', [18, 23]],
+  ['gentle.story', [16, 23]],
+]);
+
+const GROWS_ON: ReadonlySet<number> = new Set(Object.values(FIRE_STAGE_DAYS));
+
+/** Whether today's lesson brings a streak of `days` to the next size of its fire. */
+export const fireGrowsNext = (days: number): boolean => days >= 1 && GROWS_ON.has(days + 1);
+
+/** The ids of a family's wordings, as the send log records them: `streak.count`, `streak.rooster`, … */
 export function templateIds(family: TemplateFamily): string[] {
-  return REMINDER_COPY.en[family].map((_, i) => `${family}.${i}`);
+  return WORDINGS[family].map((name) => `${family}.${name}`);
 }
 
 /** The wordings whose joke has a picture; the others go without, rather than with one that says something else. */
 export const REMINDER_PICTURES: ReadonlyMap<string, PushPicture> = new Map([
-  ['streak.3', 'rooster'],
-  ['streak.4', 'tea'],
-  ['streak.5', 'apple'],
-  ['gentle.2', 'pigeon-letter'],
-  ['gentle.3', 'apple'],
-  ['gentle.5', 'hen'],
-  ['welcome.0', 'tea'],
-  ['welcome.1', 'village'],
-  ['welcome.2', 'apple'],
-  ['lastChance.1', 'village'],
+  ['streak.rooster', 'rooster'],
+  ['streak.tea', 'tea'],
+  ['streak.apple', 'apple'],
+  ['streak.hen', 'hen'],
+  ['streak.news', 'apple'],
+  ['streak.fire', 'fire'],
+  ['gentle.tea', 'tea'],
+  ['gentle.apple', 'apple'],
+  ['welcome.tea', 'tea'],
+  ['welcome.seat', 'apple'],
+  ['welcome.door', 'village'],
+  ['lastChance.moon', 'village'],
+  ['lastChance.tea', 'tea'],
+  ['saved.chair', 'fire'],
+  ['saved.apple', 'apple'],
+  ['grows.bigger', 'fire'],
+  ['grows.wood', 'fire'],
+  ['grows.chair', 'fire'],
+  ['occasion.newroz', 'fire'],
+  ['occasion.yelda', 'village'],
 ]);
 
 /** How often a wording was sent and followed by learning within two hours, summed over every learner. */
@@ -149,8 +177,24 @@ export interface TemplateRecord {
 }
 
 /**
- * The wording for one learner: never one they heard in the last REPEAT_AFTER_DAYS while another is left, else the one
- * heard longest ago. Among those it mostly takes the wording most often followed by learning, each record drawn toward
+ * The wording for one reminder: a day of the year's own line, then the news that the fire grows today, which like the
+ * streak's length only adults hear, else one of the kind's.
+ */
+export function reminderTemplate(
+  { kind, adult, streak, today, hour }: { kind: ReminderKind; adult: boolean; streak: number; today: string; hour: number },
+  heard: ReadonlyMap<string, string>,
+  record: ReadonlyMap<string, TemplateRecord>,
+  random: () => number = Math.random,
+): string {
+  const occasion = OCCASIONS.get(today.slice(5));
+  if (occasion && (kind === 'primary' || kind === 'lapsed')) return occasion;
+  const family = kind === 'primary' && adult && fireGrowsNext(streak) ? 'grows' : familyOf(kind, adult);
+  return pickTemplate(family, heard, today, record, random, hour);
+}
+
+/**
+ * The wording of a family: never one that is untrue at this hour or that the learner heard in the last REPEAT_AFTER_DAYS
+ * while another is left, else the one heard longest ago. Among those it mostly takes the wording most often followed by learning, each record drawn toward
  * the family's average by PRIOR_SENDS so a new one is not judged on a handful of sends, and EXPLORE of the time any of
  * them, so the record keeps learning.
  */
@@ -160,8 +204,12 @@ export function pickTemplate(
   today: string,
   record: ReadonlyMap<string, TemplateRecord>,
   random: () => number = Math.random,
+  hour?: number,
 ): string {
-  const ids = templateIds(family);
+  const ids = templateIds(family).filter((id) => {
+    const [from, to] = REMINDER_HOURS.get(id) ?? [0, 23];
+    return hour === undefined || (hour >= from && hour <= to);
+  });
   const fresh = ids.filter((id) => {
     const last = heard.get(id);
     return last === undefined || dayDiff(last, today) >= REPEAT_AFTER_DAYS;
@@ -184,12 +232,15 @@ export function pickTemplate(
   return anyOf(pool.filter((id) => rate(id) === best));
 }
 
-/** A wording's words in the account's app language (English for anything the app does not speak); `streak` fills the number. */
+/**
+ * A wording's words in the account's app language (English for anything the app does not speak). `streak` fills the number,
+ * a growing fire's with today's lesson counted in.
+ */
 export function reminderMessage(template: string, streak: number, locale?: string | null): ReminderMessage {
   const copy = REMINDER_COPY[isAppLocale(locale) ? locale : 'en'];
-  const [family, index] = template.split('.') as [string, string | undefined];
-  const known: TemplateFamily = family in copy ? (family as TemplateFamily) : 'gentle';
-  const list = copy[known];
-  const entry = list[Number(index)] ?? list[0]!;
-  return typeof entry === 'function' ? entry(streak) : { ...entry };
+  const [family = '', name = ''] = template.split('.');
+  const known: TemplateFamily = Object.hasOwn(WORDINGS, family) ? (family as TemplateFamily) : 'gentle';
+  const lines: Readonly<Record<string, ReminderMessage | ((n: number) => ReminderMessage)>> = copy[known];
+  const line = Object.hasOwn(lines, name) ? lines[name]! : lines[WORDINGS[known][0]]!;
+  return typeof line === 'function' ? line(known === 'grows' ? streak + 1 : streak) : { ...line };
 }

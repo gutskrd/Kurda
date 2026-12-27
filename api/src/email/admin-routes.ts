@@ -98,7 +98,7 @@ export function registerEmailAdminRoutes(
             lang: 'en',
             title: 'Hevalo: test email',
             preheader: working,
-            picture: 'pigeon-letter',
+            picture: 'letter',
             heading: 'Email is working',
             blocks: [
               { kind: 'text', parts: ['This is a test from the Hevalo admin panel.'] },

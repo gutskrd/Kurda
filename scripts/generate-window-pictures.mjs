@@ -1,9 +1,9 @@
 /**
- * Writes the moving pictures at the top of Hevalo's emails into the website's public folder: a GIF, the one moving format
- * mail programs play, and a JPEG of the same picture at rest for readers who asked for less motion. The scenes are
- * painted by code (scripts/garden-art/mail-window.js) in Chromium, so Playwright's Chromium must be on the machine.
- * The same pictures go with pushes: wide from the website for Android, and close up in the iPhone app's extension
- * (mobile/targets/push-picture).
+ * Writes the moving things at the top of Hevalo's emails into the website's public folder: a GIF, the one moving format mail
+ * programs play, and a PNG of the same thing at rest for readers who asked for less motion. They are painted by code
+ * (scripts/garden-art/mail-things.js) in Chromium, so Playwright's Chromium must be on the machine, and so must ImageMagick.
+ * The pictures that go with pushes are the window those things stand in (scripts/garden-art/mail-window.js): wide from the
+ * website for Android, and close up in the iPhone app's extension (mobile/targets/push-picture); one more is the streak's fire, alone.
  * The home-screen widget "Hevalo's window" has square ones of its own (scripts/garden-art/widget-window.js).
  * It also writes Zagrosian's wordmark for the header of the mail sent in the company's name.
  *
@@ -11,7 +11,8 @@
  *   node scripts/generate-window-pictures.mjs --only <re>   paint only the pictures whose name matches
  *   node scripts/generate-window-pictures.mjs --out <dir>   write the pictures elsewhere, to look at them
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
@@ -22,6 +23,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const flag = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
 const only = flag('--only') ? new RegExp(flag('--only')) : null;
 const OUT = flag('--out') ? resolve(flag('--out')) : join(ROOT, 'web', 'public', 'email');
+const THINGS_OUT = join(OUT, 'things');
 const PUSH_OUT = flag('--out') ? join(OUT, 'push') : join(ROOT, 'mobile', 'targets', 'push-picture');
 const WIDGET_OUT = flag('--out') ? join(OUT, 'widget') : join(ROOT, 'mobile', 'targets', 'letter-widget', 'Window.xcassets');
 register();
@@ -31,13 +33,18 @@ const { pigeonBeakTip } = await from('shared/src/art/pigeon.ts');
 const { giftLoopParts } = await from('shared/src/art/gift-art.ts');
 const { castSvg } = await from('shared/src/art/cast.ts');
 
-/** Twice the width the pictures are shown at. */
+/** Twice the size an email's thing is shown at. */
+const THING_WIDTH = 400;
 const WIDTH = 800;
 /** A push's picture fills the width of a phone once it is opened. */
 const PUSH_WIDTH = 600;
 /** A widget's window is as wide as the smallest widget, on the densest phone. */
 const WIDGET_WIDTH = 540;
-const FIRE_HEIGHT = 108;
+/** The fire on the wide widget, 72 points square. */
+const FIRE_SIDE = 216;
+/** The Lock Screen's flame, and the one over the clock, where a picture shows at its own size: 17 points. */
+const MARK_HEIGHT = 90;
+const LINE_MARK_HEIGHT = 51;
 /** One picture may weigh this much, so that a mail opens at once on a slow phone. */
 const LIMIT = 300 * 1024;
 const GREY = 0;
@@ -52,13 +59,14 @@ const birds = ['perched', 'blink', 'turn', 'front', 'sleep', 'perched-letter', '
 const art = { ...Object.fromEntries(birds), cay: svg(giftLoopParts('cay', 6).base), caught: svg(castSvg({ who: 'hevalo', pose: 'caught', width: 720 })), pleased: svg(castSvg({ who: 'hevalo', pose: 'pleased', width: 720 })) };
 
 const { page, close } = await openPainter();
-mkdirSync(OUT, { recursive: true });
+mkdirSync(THINGS_OUT, { recursive: true });
 mkdirSync(PUSH_OUT, { recursive: true });
 mkdirSync(WIDGET_OUT, { recursive: true });
-const { pictures, squares, scenes } = await page.evaluate(async () => {
-  const { MAIL_PICTURES, PUSH_PICTURES, PUSH_VIEWS } = await import('./mail-window.js');
+const { things, pushes, scenes } = await page.evaluate(async () => {
+  const { MAIL_THINGS } = await import('./mail-things.js');
+  const { PUSH_VIEWS } = await import('./mail-window.js');
   const { WIDGET_SCENES } = await import('./widget-window.js');
-  return { pictures: Object.entries({ ...MAIL_PICTURES, ...PUSH_PICTURES }).map(([name, { rounds }]) => ({ name, rounds })), squares: PUSH_VIEWS, scenes: Object.keys(WIDGET_SCENES) };
+  return { things: Object.entries(MAIL_THINGS).map(([name, { rounds }]) => ({ name, rounds })), pushes: Object.entries(PUSH_VIEWS), scenes: Object.keys(WIDGET_SCENES) };
 });
 // the borrowed drawings, once for every scene
 await page.evaluate(async (art) => {
@@ -72,33 +80,35 @@ await page.evaluate(async (art) => {
   for (const [key, it] of Object.entries(art)) window.art[key] = typeof it === 'string' ? await load(it) : { ...it, flat: await load(it.flat), brush: await load(it.brush) };
 }, art);
 const png = (url) => Buffer.from(url.split(',')[1], 'base64');
-/** A picture's moments, the whole of it or one part of its view. */
-const paint = async (name, width, part) => {
-  const moments = await page.evaluate(async ([name, width, part]) => (await import('./mail-window.js')).paintMail(name, width, window.art, part), [name, width, part]);
-  return moments.map(({ ms, url }) => ({ ms, png: png(url) }));
-};
 const CATALOGUE_INFO = '"info": { "author": "xcode", "version": 1 }';
 /** Where a widget's picture goes: an image set of its own in the iPhone widget's catalogue, which Android's widget reads the picture from too. */
-const imageset = (name, kind) => {
+const imageset = (name, kind, properties) => {
   const dir = join(WIDGET_OUT, `${name}.imageset`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(WIDGET_OUT, 'Contents.json'), `{ ${CATALOGUE_INFO} }\n`);
-  writeFileSync(join(dir, 'Contents.json'), `{\n  "images": [{ "idiom": "universal", "filename": "${name}.${kind}", "scale": "3x" }],\n  ${CATALOGUE_INFO}\n}\n`);
+  writeFileSync(join(dir, 'Contents.json'), `{\n  "images": [{ "idiom": "universal", "filename": "${name}.${kind}", "scale": "3x" }],\n  ${CATALOGUE_INFO}${properties ? `,\n  "properties": ${properties}` : ''}\n}\n`);
   return join(dir, `${name}.${kind}`);
 };
 const jpeg = async (png, file) => Math.round((await sharp(png).flatten().jpeg({ quality: 80, mozjpeg: true }).toFile(file)).size / 1024);
-for (const { name, rounds } of pictures) {
+for (const { name, rounds } of things) {
   if (only && !only.test(name)) continue;
-  const moments = await paint(name, WIDTH);
-  const told = [`still ${await jpeg(moments[0].png, join(OUT, `${name}.jpg`))} kB`];
-  if (squares[name]) told.push(`push ${await jpeg((await paint(name, PUSH_WIDTH, squares[name]))[0].png, join(PUSH_OUT, `${name}.jpg`))} kB`);
-  if (rounds) {
-    const { size } = await sharp(moments.map(({ png }) => png), { join: { animated: true } })
-      .gif({ delay: moments.map(({ ms }) => ms), loop: rounds, effort: 10, colours: 128, dither: 0.3, interFrameMaxError: 6, interPaletteMaxError: 256 })
-      .toFile(join(OUT, `${name}.gif`));
-    told.push(`${moments.length} moments ${Math.round(size / 1024)} kB${size > LIMIT ? '  too heavy' : ''}`);
-  }
-  console.log(`${name.padEnd(14)} ${told.join(', ')}`);
+  const { still, moments } = await page.evaluate(async ([name, width]) => (await import('./mail-things.js')).paintThing(name, width, window.art), [name, THING_WIDTH]);
+  const at = join(THINGS_OUT, name);
+  const { size: rest } = await sharp(png(still)).png({ compressionLevel: 9, palette: true, quality: 92 }).toFile(`${at}.png`);
+  await sharp(moments.map(({ url }) => png(url)), { join: { animated: true } })
+    .gif({ delay: moments.map(({ ms }) => ms), loop: rounds, effort: 10, colours: 128, dither: 0.2, interFrameMaxError: 0, interPaletteMaxError: 256 })
+    .toFile(`${at}.whole.gif`);
+  // each moment again as only what changed since the one before it, clear pixels among it
+  execFileSync('convert', [`${at}.whole.gif`, '-coalesce', '-layers', 'OptimizePlus', '-layers', 'OptimizeTransparency', `${at}.gif`]);
+  rmSync(`${at}.whole.gif`);
+  const { size } = statSync(`${at}.gif`);
+  console.log(`${name.padEnd(14)} still ${Math.round(rest / 1024)} kB, ${moments.length} moments ${Math.round(size / 1024)} kB${size > LIMIT ? '  too heavy' : ''}`);
+}
+for (const [name, close] of pushes) {
+  if (only && !only.test(name)) continue;
+  const paint = (width, part) => page.evaluate(async ([name, width, part]) => (await import('./mail-window.js')).paintPush(name, width, window.art, part), [name, width, part]);
+  const wide = await jpeg(png(await paint(WIDTH, null)), join(OUT, `${name}.jpg`));
+  console.log(`push ${name.padEnd(14)} ${wide} kB, close up ${await jpeg(png(await paint(PUSH_WIDTH, close)), join(PUSH_OUT, `${name}.jpg`))} kB`);
 }
 for (const name of [...scenes, 'boards']) {
   if (only && !only.test(name)) continue;
@@ -110,16 +120,40 @@ for (const name of [...scenes, 'boards']) {
 }
 await close();
 
-// The streak's fire beside its number on the widget: one frame of each stage's painted flame, every one as tall as the others.
+// The streak's fire on the widget: the app's own, logs and all, at each stage, standing on the foot of the same square so the
+// number beside it never moves; and the small flame in one colour for the iPhone's Lock Screen.
 if (!only || only.test('fire')) {
-  const { FIRE_SPRITES } = await from('shared/src/art/fire-sprites.ts');
-  for (const { stage, file, frame } of Object.values(FIRE_SPRITES)) {
-    const flame = await sharp(join(ROOT, 'mobile', 'assets', 'fire', file)).extract({ left: 0, top: 0, width: frame.w, height: frame.h }).png().toBuffer();
-    const { size } = await sharp(await sharp(flame).trim().toBuffer())
-      .resize({ height: FIRE_HEIGHT })
-      .png({ compressionLevel: 9, palette: true, quality: 90 })
-      .toFile(imageset(`fire-${stage}`, 'png'));
+  const { FIRE_SMALL, fireColours, fireDrawing, fireFrame } = await from('shared/src/art/fire.ts');
+  const { FIRE_STAGES } = await from('shared/src/fire-stages.ts');
+  const picture = (view, inside, height) =>
+    sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${(height * view.w) / view.h}" height="${height}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}">${inside}</svg>`)).png();
+  const written = async (picture, file) => (await picture.png({ compressionLevel: 9, palette: true, quality: 92 }).toFile(file)).size;
+  const atRest = async (stage, height) => {
+    const { back, painted, front } = fireDrawing({ stage, growth: 0.5 }, 200);
+    const { base } = fireColours({ stage, scheme: 'dark' });
+    const { sheet, box } = painted;
+    const flame = await sharp(join(ROOT, 'mobile', 'assets', 'fire', sheet.file)).extract({ left: 0, top: 0, width: sheet.frame.w, height: sheet.frame.h }).png().toBuffer();
+    const defs = Object.entries(base).map(([part, stops]) => `<linearGradient id="${part}" x1="0" y1="0" x2="0" y2="1">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('');
+    const pieces = (list) => list.map(({ part, d }) => `<path d="${d}" fill="url(#${part})"/>`).join('');
+    const burning = `<image x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" preserveAspectRatio="none" href="data:image/png;base64,${flame.toString('base64')}"/>`;
+    return sharp(await picture(fireFrame(stage), `<defs>${defs}</defs>${pieces(back)}${burning}${pieces(front)}`, height).toBuffer()).trim().toBuffer();
+  };
+  for (const stage of FIRE_STAGES.slice(1)) {
+    const size = await written(sharp(await atRest(stage, FIRE_SIDE * 2)).resize({ width: FIRE_SIDE, height: FIRE_SIDE, fit: 'contain', position: 'bottom', background: '#0000' }), imageset(`fire-${stage}`, 'png'));
     console.log(`widget fire ${stage.padEnd(8)} ${(size / 1024).toFixed(1)} kB`);
+  }
+  // the same fire alone in the dark, for the push that says it grows today
+  for (const [w, h, file] of [[WIDTH, Math.round((WIDTH * 347) / 480), join(OUT, 'fire.jpg')], [PUSH_WIDTH, PUSH_WIDTH, join(PUSH_OUT, 'fire.jpg')]]) {
+    const flame = await sharp(await atRest('bigfire', 700)).resize({ height: Math.round(h * 0.74) }).toBuffer();
+    const { width, height } = await sharp(flame).metadata();
+    const night = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><radialGradient id="g" cx="50%" cy="56%" r="62%"><stop offset="0" stop-color="#6b4a2c"/><stop offset="0.5" stop-color="#27392f"/><stop offset="1" stop-color="#14231d"/></radialGradient><rect width="${w}" height="${h}" fill="url(#g)"/><ellipse cx="${w / 2}" cy="${h * 0.87}" rx="${width * 0.62}" ry="${h * 0.03}" fill="#0c1511" opacity="0.6"/></svg>`;
+    const layers = [{ input: flame, left: Math.round((w - width) / 2), top: Math.round(h * 0.88 - height) }];
+    await jpeg(await sharp(Buffer.from(night)).composite(layers).png().toBuffer(), file);
+  }
+  const { tongues, view } = fireDrawing({ stage: 'campfire', growth: 0.5 }, FIRE_SMALL);
+  const [outer, core] = tongues;
+  for (const [name, height] of [['fire-mark', MARK_HEIGHT], ['fire-line', LINE_MARK_HEIGHT]]) {
+    await written(picture(view, `<path fill-rule="evenodd" d="${outer.d} ${core.d}"/>`, height), imageset(name, 'png', '{ "template-rendering-intent": "template" }'));
   }
 }
 
@@ -132,7 +166,7 @@ if (!only || only.test('preview')) {
     .composite([
       { input: await painted('window-boards', width - height, { height: width - height }).then((b) => sharp(b).extract({ left: 0, top: 0, width: width - height, height }).toBuffer()), left: height, top: 0 },
       { input: await painted('window-pleased', height - 4), left: 0, top: 0 },
-      { input: await painted('fire-campfire', 150), left: height + 195, top: 130 },
+      { input: await painted('fire-campfire', 250), left: height + 145, top: 104 },
     ])
     .png()
     .toBuffer();

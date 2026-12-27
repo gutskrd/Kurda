@@ -13,7 +13,8 @@ vi.mock('react-native-android-widget', () => {
 
 const { WindowWidget, isWide } = await import('./android/WindowWidget');
 const { WINDOW_PICTURES } = await import('./android/windowPictures.android');
-const { windowView } = await import('./window');
+const { NOTHING_OWN, windowView } = await import('./window');
+const { windowFire } = await import('./windowFires');
 
 type Piece = { name: string; props: Record<string, unknown> & { style?: Record<string, unknown> }; children: Piece[] };
 
@@ -32,10 +33,12 @@ const noon = new Date(2026, 11, 27, 12, 0);
 const day = { streak: 12, counts: true, activeOn: '2026-12-26', learnedOn: '2026-12-26' };
 const done = { streak: 13, counts: true, activeOn: '2026-12-27', learnedOn: '2026-12-27' };
 
-function draw(over: { left?: typeof day | null; width?: number; height?: number; locale?: 'en' | 'ckb' } = {}) {
-  const { left = day, width = 160, height = 200, locale = 'en' } = over;
-  const view = windowView(left, noon, locale);
-  const pieces = all(drawn(<WindowWidget view={view} pictures={WINDOW_PICTURES} width={width} height={height} locale={locale} />));
+const OWN = 'data:image/jpeg;base64,AAAA' as const;
+
+function draw(over: { left?: typeof day | null; width?: number; height?: number; locale?: 'en' | 'ckb'; own?: { words?: string; pictures?: string[] } } = {}) {
+  const { left = day, width = 160, height = 200, locale = 'en', own } = over;
+  const view = windowView(left, noon, locale, { ...NOTHING_OWN, ...own });
+  const pieces = all(drawn(<WindowWidget view={view} pictures={WINDOW_PICTURES} picture={view.picture ? OWN : null} width={width} height={height} locale={locale} />));
   return {
     view,
     pieces,
@@ -49,12 +52,12 @@ describe('Hevalo’s window on Android', () => {
   it('shows the scene, the fire and the number, and the line on the boards, and opens the next lesson', () => {
     const { view, root, texts, pictures } = draw();
     expect(texts).toEqual(['12', view.line]);
-    expect(pictures).toEqual([WINDOW_PICTURES.boards, WINDOW_PICTURES.scenes.apple, WINDOW_PICTURES.fires.campfire]);
+    expect(pictures).toEqual([WINDOW_PICTURES.boards, WINDOW_PICTURES.scenes.apple, windowFire(12)]);
     expect(root.props).toMatchObject({ clickAction: 'OPEN_URI', clickActionData: { uri: 'hevalo://app/learn/next' }, accessibilityLabel: `12 days. ${view.line}` });
   });
 
   it('paints the sign green once today is done', () => {
-    const sign = (left: typeof day) => draw({ left }).pieces.find((p) => p.props.style?.height === 28)?.props.style?.backgroundColor;
+    const sign = (left: typeof day) => draw({ left }).pieces.find((p) => p.props.style?.height === 32)?.props.style?.backgroundColor;
     expect(sign(done)).not.toBe(sign(day));
     expect(draw({ left: done }).pictures).toContain(WINDOW_PICTURES.scenes.pleased);
   });
@@ -85,5 +88,14 @@ describe('Hevalo’s window on Android', () => {
     const { texts, pieces, view } = draw({ left: { ...done, counts: false } });
     expect(texts).toEqual([view.line]);
     expect(pieces.some((p) => p.name === 'Svg')).toBe(true);
+  });
+
+  it('leaves a picture of their own whole, and puts the boards under it for words of their own', () => {
+    const alone = draw({ own: { pictures: ['a.jpg'] } });
+    expect(alone.pictures).toEqual([WINDOW_PICTURES.boards, OWN, windowFire(12)]);
+    expect(alone.texts).toEqual(['12']);
+    const spoken = draw({ own: { pictures: ['a.jpg'], words: 'For my grandmother' } });
+    expect(spoken.texts).toEqual(['12', 'For my grandmother']);
+    expect(draw({ own: { pictures: ['a.jpg'] }, width: 330, height: 160 }).texts).toEqual(['12', 'days', alone.view.line]);
   });
 });

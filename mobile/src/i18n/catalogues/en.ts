@@ -6075,4 +6075,13 @@ export const en: Catalog = {
   'notifications.voice.approvedBody': 'Others can hear it now.',
   'notifications.voice.upheldTitle': 'A person listened to your recording.',
   'voice.name': 'Voice',
+  'windowWidget.own': 'Make it yours',
+  'windowWidget.own.pictures': 'Your pictures',
+  'windowWidget.own.add': 'Add a picture',
+  'windowWidget.own.remove': 'Remove this picture',
+  'windowWidget.own.turns': 'Up to five. They take turns, one a day.',
+  'windowWidget.own.words': 'Your words',
+  'windowWidget.own.example': 'For my grandmother',
+  'windowWidget.own.private': 'Your pictures and words stay on this phone.',
+  'windowWidget.own.failed': 'That picture couldn’t be added. Choose another one.',
 };

@@ -2,17 +2,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRE_STAGES, FIRE_STAGE_DAYS } from '@kurda/shared';
 import rawAppJson from '../../app.json';
 import { WIDGET_LOCALES, WIDGET_STRINGS, type WidgetLocale, type WidgetStringKey } from './strings';
-import { WINDOW_KEYS, WINDOW_KIND, WINDOW_SCENES, readWindowDay, windowCount, windowLabel, windowLink, windowView, type WindowDay } from './window';
+import {
+  NOTHING_OWN,
+  WINDOW_KEYS,
+  WINDOW_KIND,
+  WINDOW_SCENES,
+  readWindowDay,
+  readWindowOwn,
+  windowCount,
+  windowLabel,
+  windowLink,
+  windowView,
+  withPicture,
+  type WindowDay,
+  type WindowOwn,
+} from './window';
 
 /*
  * "Hevalo's window" on the home screen: what it shows at each hour of a learner's day, what the app leaves it, and that
  * the iPhone's Swift, which nothing compiles here, keeps to the same rules and finds the same pictures.
  */
 
-const phone = vi.hoisted(() => ({ group: new Map<string, string>(), reloads: [] as string[] }));
+const phone = vi.hoisted(() => ({ group: new Map<string, string>(), reloads: [] as string[], dropped: [] as string[] }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('./android/task', () => ({ reloadAndroidWidget: async () => undefined, reloadAndroidWindow: async () => undefined }));
+vi.mock('./ownPictures', () => ({ dropOwnPictures: async (names: string[]) => void phone.dropped.push(...names) }));
 vi.mock('./appGroup', () => ({
   extensionStorage: () => ({
     get: (key: string) => phone.group.get(key) ?? null,
@@ -22,7 +37,7 @@ vi.mock('./appGroup', () => ({
   }),
 }));
 
-const { clearWindowDay, leaveWindowDay, leaveWindowLesson, leaveWindowLocale } = await import('./windowDay');
+const { clearWindowDay, leaveWindowDay, leaveWindowLesson, leaveWindowLocale, leaveWindowOwn } = await import('./windowDay');
 
 interface Files {
   readFileSync(path: string, encoding: 'utf8'): string;
@@ -129,6 +144,54 @@ describe('the window’s words', () => {
   });
 });
 
+describe('a window somebody makes their own', () => {
+  const own = (over: Partial<WindowOwn> = {}): WindowOwn => ({ ...NOTHING_OWN, ...over });
+
+  it('says their words instead of Hevalo’s, at every hour and once today is done', () => {
+    for (const hour of [7, 12, 18, 23]) {
+      const view = windowView(day(), at(hour), 'en', own({ words: 'For my grandmother' }));
+      expect(view).toMatchObject({ line: 'For my grandmother', ownWords: true, picture: null, count: 12 });
+    }
+    expect(windowView(day(), at(12), 'en', own())).toEqual(windowView(day(), at(12), 'en'));
+  });
+
+  it('shows their pictures in turn, one a day, with a line that points at nobody in Hevalo’s window', () => {
+    const pictures = ['a.jpg', 'b.jpg', 'c.jpg'];
+    const seen = [27, 28, 29, 30].map((date) => windowView(day({ activeOn: '2026-12-31', learnedOn: '2026-12-26' }), at(23, date), 'en', own({ pictures })));
+    expect(new Set(seen.slice(0, 3).map((v) => v.picture))).toEqual(new Set(pictures));
+    expect(seen[3]!.picture).toBe(seen[0]!.picture);
+    expect(new Set(seen.map((v) => keyOf(v.line)))).toEqual(new Set(['window.day.open.2']));
+  });
+
+  it('shows a picture on the day it is added, wherever the turns are', () => {
+    for (const date of [24, 25, 26, 27]) {
+      const pictures = withPicture(['a.jpg', 'b.jpg'], 'new.jpg', at(9, date));
+      expect(pictures).toHaveLength(3);
+      expect(windowView(day(), at(20, date), 'en', own({ pictures })).picture).toBe('new.jpg');
+    }
+  });
+
+  it('reads nothing into what it cannot read', () => {
+    for (const left of [null, '', '{', '[]', '7', '{"words":3,"pictures":"a"}', '{"words":"  ","pictures":[1,null]}']) expect(readWindowOwn(left), String(left)).toEqual(NOTHING_OWN);
+    expect(readWindowOwn('{"words":" Dayê ","pictures":["a.jpg",2]}')).toEqual({ words: 'Dayê', pictures: ['a.jpg'] });
+  });
+
+  it('is left for the widget with one reload, its dropped pictures deleted, and is gone after a sign-out', async () => {
+    await clearWindowDay();
+    phone.reloads = [];
+    phone.dropped = [];
+    await leaveWindowOwn({ words: 'Dayê', pictures: ['a.jpg', 'b.jpg'] });
+    await leaveWindowOwn({ words: 'Dayê', pictures: ['a.jpg', 'b.jpg'] });
+    expect(readWindowOwn(phone.group.get(WINDOW_KEYS.own) ?? null)).toEqual({ words: 'Dayê', pictures: ['a.jpg', 'b.jpg'] });
+    expect(phone.reloads).toEqual([WINDOW_KIND]);
+    await leaveWindowOwn({ words: null, pictures: ['b.jpg'] });
+    expect(phone.dropped).toEqual(['a.jpg']);
+    await clearWindowDay();
+    expect(phone.dropped).toEqual(['a.jpg', 'b.jpg']);
+    expect(readWindowOwn(phone.group.get(WINDOW_KEYS.own) ?? null)).toEqual(NOTHING_OWN);
+  });
+});
+
 describe('what the app leaves the window', () => {
   beforeEach(async () => {
     await clearWindowDay();
@@ -163,7 +226,7 @@ describe('the iPhone’s window', () => {
   it('is the kind the app reloads, reads what the app leaves, and is offered beside the letter widget', () => {
     expect(SWIFT).toContain(`let kind = "${WINDOW_KIND}"`);
     for (const key of Object.values(WINDOW_KEYS)) expect(SWIFT).toContain(`forKey: "${key}"`);
-    for (const field of ['streak: Int', 'counts: Bool', 'activeOn: String?', 'learnedOn: String?']) expect(SWIFT).toContain(`let ${field}`);
+    for (const field of ['streak: Int', 'counts: Bool', 'activeOn: String?', 'learnedOn: String?', 'words: String?', 'pictures: [String]']) expect(SWIFT).toContain(`let ${field}`);
     expect(readFileSync(`${TARGET}LetterWidget.swift`, 'utf8')).toMatch(/WindowWidget\(\)\s+LetterWidget\(\)/);
   });
 
@@ -179,7 +242,7 @@ describe('the iPhone’s window', () => {
   });
 
   it('finds every picture in its catalogue, where Android’s widget finds the same ones', () => {
-    const android = readFileSync(new URL('./android/windowPictures.android.ts', import.meta.url).pathname, 'utf8');
+    const android = ['android/windowPictures.android', 'windowFires'].map((name) => readFileSync(new URL(`./${name}.ts`, import.meta.url).pathname, 'utf8')).join();
     const names = ['window-boards', ...Object.values(WINDOW_SCENES).flatMap((s) => [`window-${s.open}`, `window-${s.done}`]), ...FIRE_STAGES.slice(1).map((s) => `fire-${s}`)];
     for (const name of names) {
       const file = `${name}.${name.startsWith('fire') ? 'png' : 'jpg'}`;
@@ -187,6 +250,12 @@ describe('the iPhone’s window', () => {
       expect(existsSync(`${TARGET}${set}/${file}`), file).toBe(true);
       expect(readFileSync(`${TARGET}${set}/Contents.json`, 'utf8')).toContain(`"filename": "${file}"`);
       expect(android).toContain(`targets/letter-widget/${set}/${file}'`);
+    }
+    // the flame on the Lock Screen, in whatever colour the phone gives it
+    for (const name of ['fire-mark', 'fire-line']) {
+      expect(readFileSync(`${TARGET}Window.xcassets/${name}.imageset/Contents.json`, 'utf8')).toContain('"template-rendering-intent": "template"');
+      expect(existsSync(`${TARGET}Window.xcassets/${name}.imageset/${name}.png`)).toBe(true);
+      expect(SWIFT).toContain(name);
     }
   });
 });

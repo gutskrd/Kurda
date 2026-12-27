@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { extensionStorage } from './appGroup';
 import { APP_GROUP, WIDGET_KEYS, type WidgetConfig } from './contract';
-import { WINDOW_KEYS, readWindowDay, type WindowDay } from './window';
+import { WINDOW_KEYS, readWindowDay, readWindowOwn, type WindowDay, type WindowOwn } from './window';
 
 /**
  * Where the app leaves the widget what it needs, and reads what the widget left. On iPhone that is the App Group
@@ -79,10 +79,10 @@ export async function clearWidgetConfig(): Promise<void> {
   await Promise.all([removeItem(WIDGET_KEYS.token), removeItem(WIDGET_KEYS.apiBase), removeItem(WIDGET_KEYS.rejected)]);
 }
 
-/** What "Hevalo's window" (window.ts) was last left: the learner's day, or null when nobody is signed in, and the app's language. */
-export async function readWindow(): Promise<{ day: WindowDay | null; locale: string | null }> {
-  const [day, locale] = await Promise.all([getItem(WINDOW_KEYS.day), getItem(WINDOW_KEYS.locale)]);
-  return { day: readWindowDay(day), locale };
+/** What "Hevalo's window" (window.ts) was last left: the learner's day, or null when nobody is signed in, the app's language, and what is their own. */
+export async function readWindow(): Promise<{ day: WindowDay | null; locale: string | null; own: WindowOwn }> {
+  const [day, locale, own] = await Promise.all([getItem(WINDOW_KEYS.day), getItem(WINDOW_KEYS.locale), getItem(WINDOW_KEYS.own)]);
+  return { day: readWindowDay(day), locale, own: readWindowOwn(own) };
 }
 
 export async function writeWindowDay(day: WindowDay | null): Promise<void> {
@@ -92,6 +92,11 @@ export async function writeWindowDay(day: WindowDay | null): Promise<void> {
 
 export async function writeWindowLocale(locale: string): Promise<void> {
   await setItem(WINDOW_KEYS.locale, locale);
+}
+
+export async function writeWindowOwn(own: WindowOwn): Promise<void> {
+  if (own.words || own.pictures.length > 0) await setItem(WINDOW_KEYS.own, JSON.stringify(own));
+  else await removeItem(WINDOW_KEYS.own);
 }
 
 /** Whether the widget found its token refused by the server since the app last made one. */

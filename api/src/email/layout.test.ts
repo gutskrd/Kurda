@@ -15,7 +15,7 @@ const design = (over: Partial<EmailDesign> = {}): EmailDesign => ({
 
 describe('the email layout', () => {
   it('is one table-built page with its styles on the elements, and colours for the night', () => {
-    const html = renderEmailHtml(design({ heading: 'A heading', picture: 'pigeon-key', preheader: 'Shown beside the subject' }));
+    const html = renderEmailHtml(design({ heading: 'A heading', picture: 'key', preheader: 'Shown beside the subject' }));
     expect(html).toMatch(/^<!doctype html><html lang="en" dir="ltr">/);
     expect(html).toContain('<meta name="color-scheme" content="light dark">');
     expect(html).toContain('@media (prefers-color-scheme:dark)');
@@ -26,8 +26,8 @@ describe('the email layout', () => {
     // every image says its size, so the page does not jump, and is decoration to a screen reader
     for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/width="\d+" height="\d+" alt=""/);
     // The picture moves; the still beside it is hidden unless reduced motion is asked for.
-    expect(html).toContain('<img class="loop" src="https://hevalo.app/email/pigeon-key.gif" width="480" height="347"');
-    expect(html).toMatch(/<img class="still" src="https:\/\/hevalo\.app\/email\/pigeon-key\.jpg" width="480" height="347" alt="" style="display:none;mso-hide:all;/);
+    expect(html).toContain('<img class="loop" src="https://hevalo.app/email/things/key.gif" width="200" height="200"');
+    expect(html).toMatch(/<img class="still" src="https:\/\/hevalo\.app\/email\/things\/key\.png" width="200" height="200" alt="" style="display:none;mso-hide:all;/);
     expect(html).toContain('@media (prefers-reduced-motion:reduce){.loop{display:none!important}.still{display:block!important}}');
   });
 

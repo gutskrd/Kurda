@@ -6089,4 +6089,13 @@ export const de: Catalog = {
   'notifications.voice.approvedBody': 'Andere können sie jetzt hören.',
   'notifications.voice.upheldTitle': 'Jemand aus unserem Team hat deine Aufnahme angehört.',
   'voice.name': 'Stimme',
+  'windowWidget.own': 'Mach es zu deinem',
+  'windowWidget.own.pictures': 'Deine Bilder',
+  'windowWidget.own.add': 'Bild hinzufügen',
+  'windowWidget.own.remove': 'Dieses Bild entfernen',
+  'windowWidget.own.turns': 'Bis zu fünf. Jeden Tag ist ein anderes dran.',
+  'windowWidget.own.words': 'Deine Worte',
+  'windowWidget.own.example': 'Für meine Oma',
+  'windowWidget.own.private': 'Deine Bilder und Worte bleiben auf diesem Handy.',
+  'windowWidget.own.failed': 'Das Bild konnte nicht hinzugefügt werden. Wähle ein anderes.',
 };

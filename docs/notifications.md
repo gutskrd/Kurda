@@ -27,26 +27,31 @@ makes the habit easier to keep. A minor's reminder never comes after 20:00.
 
 ### Wording
 
-Each situation has several wordings in every app language (`api/src/notifications/reminder-copy.ts`). They are
-invitations, never warnings: no loss, no guilt, and streak lines say "your streak is N days" rather than "N days of
-learning in a row". The send log records the wording each learner heard; none is used for them again within seven
-days while another is left. Among the rest, the pick mostly takes the wording most often followed by learning within
-two hours, and one time in ten any of them. That record (`reminder_templates`) is tallied once a day from the send
-log and holds counts only, no people.
+A reminder is read at a glance: a title of a few words and one short sentence, with one joke at most, told by Hevalo himself
+(`api/src/notifications/reminder-copy.ts`; the tests hold every language to 32 and 48 characters). Each situation has several
+wordings in every app language. They are invitations, never warnings: no loss, no guilt, and a streak is told as its length
+or as the day today's lesson makes it, not as "days of learning in a row". The send log records the wording each learner
+heard, by its name (`streak.tea`); none is used for them again within seven days while another is left. Among the rest, the
+pick mostly takes the wording most often followed by learning within two hours, and one time in ten any of them. That record
+(`reminder_templates`) is tallied once a day from the send log and holds counts only, no people. `count` and `hello` are
+plain, so the record can show whether the jokes help. A wording that is turned into another one gets a new name.
 
-The title says what happened; a joke, where there is one, is in the line below it. Bans, money, parental notices, messages
-and mentions stay plain, and some reminders stay plain too, so the send log can show whether the jokes help.
+Some lines are only true at a time of day and go out only then (`REMINDER_HOURS`): the rooster's in the morning, the
+sheep's in the evening. An adult whose streak's fire reaches its next size with today's lesson (3, 7, 14, 30, 100 or 365
+days) hears that instead, and Newroz, the Yelda night and Kurdish Language Day (`OCCASIONS`) each have a line of their own.
+
+Bans, money and parental notices stay plain.
 
 ### Pictures
 
 A reminder that is a joke about somebody shows them: the rooster, the hen, a glass of tea, Hevalo with your apple, the
-village at night (`REMINDER_PICTURES`), and a letter shows the pigeon that brought it. `api/src/push/pictures.ts` names
-the picture. The iPhone app carries them (`mobile/targets/push-picture`), so nothing is downloaded; Android fetches the
-email's picture of the same name. `node scripts/generate-window-pictures.mjs` paints them all.
+village at night, the streak's fire on the day it grows (`REMINDER_PICTURES`), and a letter shows the pigeon that
+brought it. `api/src/push/pictures.ts` names the picture. The iPhone app carries them (`mobile/targets/push-picture`), so nothing is downloaded; Android fetches
+them from the website (`web/public/email/<name>.jpg`). `node scripts/generate-window-pictures.mjs` paints them all.
 
 ## Hevalo's window, the home-screen widget
 
-The window from the letters page and the emails, on the learner's home screen: a rooster or a hen at dawn, Hevalo by day,
+The window from the letters page, on the learner's home screen: a rooster or a hen at dawn, Hevalo by day,
 tea and the pigeon in the evening, the village's lights at night, with the streak's own fire and number and one line that
 fits the hour. There are a small and a wide one on both phones, and three for the iPhone's Lock Screen.
 
@@ -55,6 +60,9 @@ fits the hour. There are a small and a wide one on both phones, and three for th
 - The sign turns green once today is done. A streak that has ended is taken down rather than counted at the learner, and
   nobody who is shown no day count in the app is shown one here.
 - Its lines are in `mobile/src/widget/widget-strings.json`, two for each hour and state, which take turns by the day.
+- People make it their own in Settings → Content and display → On your home screen: up to five pictures, one a day in turn,
+  and a line of their own (`WindowWidgetPage.tsx`). Both stay on the phone, in the folder the app shares with its widget, and
+  are deleted at sign-out. The fire is the app's own at each stage (`shared/src/fire-stages.ts`).
 
 ## A daily cap on Hevalo's own pushes
 

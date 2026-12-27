@@ -6083,4 +6083,13 @@ export const nl: Catalog = {
   'notifications.voice.approvedBody': 'Anderen kunnen hem nu horen.',
   'notifications.voice.upheldTitle': 'Een mens heeft naar je opname geluisterd.',
   'voice.name': 'Stem',
+  'windowWidget.own': 'Maak hem van jou',
+  'windowWidget.own.pictures': 'Jouw foto’s',
+  'windowWidget.own.add': 'Foto toevoegen',
+  'windowWidget.own.remove': 'Deze foto weghalen',
+  'windowWidget.own.turns': 'Maximaal vijf. Elke dag zie je een andere.',
+  'windowWidget.own.words': 'Jouw woorden',
+  'windowWidget.own.example': 'Voor mijn oma',
+  'windowWidget.own.private': 'Je foto’s en woorden blijven op deze telefoon.',
+  'windowWidget.own.failed': 'Die foto kon niet worden toegevoegd. Kies een andere.',
 };
