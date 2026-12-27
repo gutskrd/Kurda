@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from 'react';
 import { PICTURE_IMAGE_PATH } from '@kurda/shared';
 import { useApiImage } from '../apiImage';
 import { Icon, useDialogs } from '../ui';
+import { Recording } from './Recording';
 
 export interface Reveal {
   shown: boolean;
@@ -78,6 +79,7 @@ export function PictureFrame({
   alt,
   hint,
   sound = false,
+  voice = null,
 }: {
   reveal: Reveal;
   sensitive: boolean;
@@ -86,16 +88,23 @@ export function PictureFrame({
   hint?: string;
   /** It is a recording: played here, and heard once it has started. */
   sound?: boolean;
+  /** Its length and bars, when they are known. */
+  voice?: { seconds: number; bars: string } | null;
 }): React.JSX.Element {
+  if (sound) {
+    return (
+      <div className="media-frame pcheck-frame is-sound">
+        {sensitive && <span className="pcheck-hidden-warn">May be child sexual abuse material</span>}
+        <Recording source={{ src: reveal.url, busy: reveal.busy, error: reveal.error, show: reveal.show, failed: reveal.failed }} sound={voice} label={alt} onPlayed={reveal.loaded} />
+        {hint && !reveal.seen && <span className="pcheck-hidden-hint">{hint}</span>}
+      </div>
+    );
+  }
   return (
     <div className={`media-frame pcheck-frame${reveal.url ? ' is-shown' : ''}`}>
       {reveal.url ? (
         <>
-          {sound ? (
-            <audio src={reveal.url} aria-label={alt} controls controlsList="nodownload" onPlay={reveal.loaded} onError={reveal.failed} />
-          ) : (
-            <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
-          )}
+          <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
           <button type="button" className="pcheck-hide" onClick={reveal.hide}>
             <Icon name="eyeOff" size={18} />
             Hide
@@ -103,11 +112,11 @@ export function PictureFrame({
         </>
       ) : (
         <div className="pcheck-hidden">
-          <Icon name={sound ? 'speaker' : 'eyeOff'} size={24} className="pcheck-hidden-icon" />
+          <Icon name="eyeOff" size={24} className="pcheck-hidden-icon" />
           {sensitive && <span className="pcheck-hidden-warn">May be child sexual abuse material</span>}
           <button type="button" className="media-reveal" onClick={() => void reveal.show()} disabled={reveal.busy} aria-busy={reveal.busy || undefined}>
-            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name={sound ? 'play' : 'eye'} />}
-            {sound ? 'Listen' : 'Show picture'}
+            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="eye" />}
+            Show picture
           </button>
           {reveal.error ? (
             <span className="pcheck-hidden-error" role="alert">

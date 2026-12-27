@@ -78,12 +78,27 @@
 .snapshot-game li.is-reported { font-weight: 600; }
 .snapshot-extra { margin-top: 4px; }
 .evidence-media { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-top: 6px; }
+.evidence-media > .is-audio { grid-column: 1 / -1; max-width: 460px; }
 .media-item { margin: 0; display: grid; gap: 6px; min-width: 0; }
 .media-item.is-missing, .media-item.is-file {
   display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: var(--radius-sm);
   background: var(--control); color: var(--text-dim); font-size: var(--fs-sm); overflow-wrap: anywhere;
 }
-.media-item.is-audio audio { width: 100%; }
+.recording { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--control); }
+.recording-play {
+  flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 999px;
+  background: var(--primary); border-color: transparent; color: var(--primary-ink);
+}
+@media (hover: hover) { .recording-play:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, var(--text)); } }
+.recording-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+.recording-bars { display: flex; align-items: center; gap: 2px; height: 40px; cursor: pointer; border-radius: var(--radius-xs); }
+.recording-bars > span { flex: 1 1 0; min-width: 1px; border-radius: 999px; background: color-mix(in srgb, var(--text) 26%, transparent); }
+.recording-bars > span.is-heard { background: var(--accent-text); }
+.recording-bars[aria-disabled] { cursor: default; }
+.recording-foot { display: flex; align-items: center; gap: 2px; }
+.recording-time { margin-inline-end: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.recording-foot > button { min-height: 36px; min-width: 44px; padding: 4px 6px; white-space: nowrap; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .recording-foot > button { min-height: var(--target); } }
 .media-frame {
   position: relative; overflow: hidden; border-radius: var(--radius-sm);
   background: var(--control); aspect-ratio: 4 / 3; display: grid; place-items: center;
@@ -108,10 +123,41 @@
 
 /* The people. */
 .person-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs-lg); }
+.person-card { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.person-photo { flex: none; }
+.person-photo-button { display: grid; place-items: center; width: 72px; height: 72px; padding: 0; overflow: hidden; border-radius: 999px; background: var(--control); color: var(--text-2); }
+.person-photo-button img { width: 100%; height: 100%; object-fit: cover; }
+.person-words { min-width: 0; display: grid; gap: 4px; }
+.person-name { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.person-bio { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* What is on file about them: the same five figures in the same order everywhere. */
+.record-figures { margin: 0; border-radius: var(--radius-sm); background: var(--control); }
+.record-figure { display: grid; grid-template-columns: minmax(118px, 30%) minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 7px 12px; }
+.record-figure + .record-figure { border-top: 1px solid var(--hairline); }
+.record-figure dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 550; }
+.record-figure dd { margin: 0; display: grid; grid-template-columns: minmax(1.6em, auto) minmax(0, 1fr); gap: 0 8px; align-items: baseline; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.record-figure dd > strong { font-size: var(--fs-lg); line-height: 1.4; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .record-figure { grid-template-columns: minmax(0, 1fr) auto; }
+  .record-figure dd { display: contents; }
+  .record-figure dd > span { grid-column: 1 / -1; }
+}
+.record-figure.is-none dd > strong { color: var(--text-dim); font-weight: 500; }
+.record-figure.is-now dd > span { color: var(--bad); font-weight: 600; }
+.record-line { margin: 0; line-height: 1.5; font-size: var(--fs-sm); color: var(--text-2); }
+.record-lead { color: var(--text-dim); }
+.record-fact.is-now { color: var(--bad); font-weight: 600; }
+.case-facts + .record-line { margin: -10px 0 18px; }
+.queue-person { display: grid; gap: 2px; min-width: 0; }
+.record-links { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 550; }
 .person-more { margin-top: 10px; }
 .person-more > summary, .sanction-statement > summary, .report-capture > summary {
-  cursor: pointer; color: var(--text-2); font-weight: 550; min-height: 32px; display: flex; align-items: center;
+  cursor: pointer; color: var(--text-2); font-weight: 550; min-height: 32px; display: flex; align-items: center; gap: 10px;
 }
+.person-more > summary::after, .sanction-statement > summary::after, .report-capture > summary::after {
+  content: ''; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid var(--text-dim); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.person-more[open] > summary::after, .sanction-statement[open] > summary::after, .report-capture[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .sanction-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .sanction-line { position: relative; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--control); }
 .sanction-line-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-inline-end: 44px; }
@@ -223,7 +269,8 @@
 .pcheck-tile .media-frame { border-radius: 0; }
 /* The whole picture in the frame, never cropped: what is cut off is not seen before deciding. */
 .pcheck-frame img { position: absolute; inset: 0; }
-.pcheck-frame audio { width: calc(100% - 32px); min-width: 0; }
+.pcheck-frame.is-sound { aspect-ratio: auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; padding: 12px; text-align: center; }
+.pcheck-frame.is-sound .recording { background: var(--surface-strong); }
 /* Hidden is a quiet hatch, not a blurred copy: nothing of the picture is on this device until it is shown. */
 .pcheck-frame:not(.is-shown) {
   background-color: var(--control);
@@ -312,6 +359,7 @@
 
 /* A reported letter on its paper: the sheet drawn by the shared art, its notes set over it where they were placed. */
 .letter-sheet { margin: 0; display: grid; gap: 8px; max-width: 360px; }
+.letter-sheet.is-bare .letter-sheet-page { width: 148px; }
 .letter-sheet-page {
   position: relative; overflow: hidden; container-type: inline-size;
   border-radius: var(--radius-xs); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm);

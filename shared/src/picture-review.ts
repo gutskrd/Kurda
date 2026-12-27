@@ -1,4 +1,4 @@
-import type { CaseStatus, ReportCategory } from './reports.js';
+import type { CaseStatus, ReportCategory, SafetyRecord } from './reports.js';
 
 /**
  * How a picture someone shares is checked before anyone else sees it: the words the server, the website, the phone app
@@ -114,6 +114,10 @@ export interface PictureCaseItem {
   checkedBy: 'auto' | 'people_only' | 'checker_unavailable';
   createdAt: string;
   owner: { id: string; username: string; displayName: string | null; minor: boolean | null } | null;
+  /** the owner's record before this case; left out by an older API */
+  record?: SafetyRecord | null;
+  /** a recording's length and loudness, to draw it before it is fetched */
+  sound?: { seconds: number; bars: string } | null;
   context: { text: string | null; groupName: string | null };
   /** the owner's own words when they asked for a person to look */
   note: string | null;

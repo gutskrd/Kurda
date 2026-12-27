@@ -45,6 +45,7 @@ import {
   useLoad,
   useToast,
 } from '../ui';
+import { RecordLine } from './PersonRecord';
 import { PictureFrame, usePictureReveal, type Reveal } from './PictureReveal';
 
 /**
@@ -304,6 +305,7 @@ function PictureTile({
         reveal={reveal}
         sensitive={item.sensitive}
         sound={sound}
+        voice={item.sound}
         alt={`${sound ? 'Recording' : `${surface} picture`}${item.owner ? ` by @${item.owner.username}` : ''}`}
         hint={canDecide ? (sound ? 'Listen before you approve it.' : 'Look before you approve it.') : undefined}
       />
@@ -341,6 +343,7 @@ function PictureTile({
             </span>
           )}
         </p>
+        <RecordLine record={item.record} />
         {item.context.groupName && (
           <p className="pcheck-line">
             In the group <strong dir="auto">{item.context.groupName}</strong>

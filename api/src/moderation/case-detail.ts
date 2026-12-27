@@ -6,6 +6,7 @@
 import type pg from 'pg';
 import {
   reportCategoryFrom,
+  type AdminUserReport,
   type CaseAuditEntry,
   type CaseDetail,
   type CaseNote,
@@ -15,6 +16,7 @@ import {
   type EvidenceSnapshot,
   type ReportCategory,
   type ReportPriority,
+  type ReportTargetType,
 } from '@kurda/shared';
 import { copyrightCaseInfo } from '../copyright/service.js';
 import type { MediaStorage } from '../media/storage.js';
@@ -33,6 +35,7 @@ import {
   type CaseRow,
 } from './case-rows.js';
 import { mediaWhereabouts } from './quarantine.js';
+import { safetyRecords } from './record.js';
 import { toSanctionView, type SanctionRow } from './sanctions-service.js';
 import { legacyReports } from './sources.js';
 import type { Executor } from './tx.js';
@@ -169,13 +172,13 @@ async function reporters(pool: pg.Pool, ids: string[]): Promise<Map<string, NonN
 
 async function subjectView(deps: CaseDeps, userId: string, caseId: string): Promise<CaseDetail['subject']> {
   const { pool } = deps;
-  const u = await pool.query<{ id: string; username: string; created_at: Date; known: boolean; minor: boolean }>(
-    `SELECT u.id, u.username, u.created_at, u.birth_year IS NOT NULL AS known, ${minorSql('u')} AS minor FROM users u WHERE u.id = $1`,
+  const u = await pool.query<{ id: string; username: string; display_name: string | null; bio: string | null; photo: boolean; created_at: Date; known: boolean; minor: boolean }>(
+    `SELECT u.id, u.username, u.display_name, u.bio, u.profile_photo_key IS NOT NULL AS photo, u.created_at, u.birth_year IS NOT NULL AS known, ${minorSql('u')} AS minor FROM users u WHERE u.id = $1`,
     [userId],
   );
   const person = u.rows[0];
   if (!person) return null;
-  const [sanctions, prior, linked] = await Promise.all([
+  const [sanctions, prior, linked, records, reports] = await Promise.all([
     deps.sanctions.forUser(userId),
     pool.query<{ id: string; status: CaseStatus; category: ReportCategory | null; created_at: Date; resolved_at: Date | null }>(
       `SELECT id, status, category, created_at, resolved_at FROM moderation_cases
@@ -183,12 +186,30 @@ async function subjectView(deps: CaseDeps, userId: string, caseId: string): Prom
       [userId, caseId],
     ),
     linkedAccounts(pool, userId),
+    safetyRecords(pool, [{ userId, except: [caseId] }]),
+    pool.query<{ id: string; target_type: ReportTargetType; category: ReportCategory; status: AdminUserReport['status']; case_id: string | null; created_at: Date }>(
+      `SELECT id, target_type, category, status, case_id, created_at FROM reports
+        WHERE subject_user_id = $1 AND case_id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 30`,
+      [userId, caseId],
+    ),
   ]);
   return {
     id: person.id,
     username: person.username,
     age: ageBadge(person.known, person.minor),
     accountCreatedAt: person.created_at.toISOString(),
+    displayName: person.display_name,
+    bio: person.bio,
+    hasPhoto: person.photo,
+    record: records[0]!,
+    priorReports: reports.rows.map((x) => ({
+      id: x.id,
+      targetType: x.target_type,
+      category: x.category,
+      status: x.status,
+      caseId: x.case_id,
+      createdAt: x.created_at.toISOString(),
+    })),
     activeSanctions: sanctions.filter((s) => s.active || s.pendingApproval),
     pastSanctions: sanctions.filter((s) => !s.active && !s.pendingApproval),
     priorCases: prior.rows.map((p) => ({
@@ -259,7 +280,8 @@ async function signedMedia(pool: pg.Pool, storage: MediaStorage | null | undefin
     } else if (storage) {
       url = await storage.createDownloadUrl(key, 300).catch(() => null);
     }
-    out.push({ key, url, contentType: m?.contentType ?? null, quarantine: m?.quarantine ?? null });
+    const sound = m?.soundMs ? { sound: { seconds: Math.round(m.soundMs / 1000), bars: m.soundBars ?? '' } } : {};
+    out.push({ key, url, contentType: m?.contentType ?? null, quarantine: m?.quarantine ?? null, ...sound });
   }
   return out;
 }

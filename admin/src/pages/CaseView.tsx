@@ -24,6 +24,7 @@ import {
 import { Badge, Banner, Button, Drawer, ErrorState, Icon, Loading, PageHeader, Time, errorLine, shortcutBlocked, useLoad, useMediaQuery, useToast } from '../ui';
 import { CopyrightPanel, Evidence, EvidenceCaseId } from './CaseEvidence';
 import { ReportersPanel, SubjectPanel } from './CasePeople';
+import { RecordLine } from './PersonRecord';
 import { CaseSanctions, Escalations, History, LegalHold, Notes } from './CaseRecord';
 import { DecisionPanel } from './DecisionPanel';
 
@@ -280,6 +281,8 @@ export function CaseView({ caseId }: { caseId: string }): React.JSX.Element {
           </span>
         )}
       </p>
+
+      {subject && <RecordLine record={subject.record} lead={`@${subject.username} before this:`} />}
 
       {loaded.error != null && <ErrorState error={loaded.error} onRetry={() => void loaded.reload()} what="moderation" compact />}
       {detail.escalations.some((e) => e.status === 'open') && (

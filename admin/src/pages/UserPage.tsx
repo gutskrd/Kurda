@@ -44,7 +44,8 @@ import {
   type Column,
   type Tone,
 } from '../ui';
-import { AgeTag, SanctionLine } from './CasePeople';
+import { AccountAge, AgeTag, SanctionLine } from './CasePeople';
+import { PersonCard, RecordFigures } from './PersonRecord';
 import { PERSON_KINDS, SanctionFields, newSanctionDraft, sanctionDraftProblems, type SanctionDraft } from './SanctionParts';
 import { BanSummaryText, ContentChoiceFields, useContentSummary, type ContentChoiceValue } from './BanContent';
 import { NoteBoard } from './Notes';
@@ -164,6 +165,7 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
       />
       {loaded.error != null && <ErrorState error={loaded.error} onRetry={reload} what="people" compact />}
       <div role="tabpanel" id="user-panel" aria-labelledby={`user-tab-${current}`}>
+        {current === 'profile' && moderation && <PersonPanel user={u} />}
         {current === 'profile' && <ProfileTab user={u} />}
         {current === 'profile' && moderation && canModerate && <SamePersonPanel user={u} />}
         {current === 'profile' && manageTeam && <TeamRole user={u} onChanged={reload} />}
@@ -206,6 +208,25 @@ function standingBadge(u: UserDetail): React.JSX.Element {
   if (u.mutedPermanently || (u.mutedUntil && new Date(u.mutedUntil).getTime() > Date.now())) return <Badge tone="warn">Muted</Badge>;
   if (limitsInForce(u).length > 0) return <Badge tone="warn">Limited</Badge>;
   return <Badge tone="ok">Active</Badge>;
+}
+
+/** Who they are as others see them, and their record in figures; the tabs beside it hold every one of them. */
+function PersonPanel({ user: u }: { user: UserDetail }): React.JSX.Element | null {
+  if (!u.record) return null;
+  return (
+    <Section title="At a glance" className="person-panel">
+      <PersonCard person={u}>
+        <span>@{u.username}</span>
+        <AccountAge createdAt={u.createdAt} />
+      </PersonCard>
+      <h3 className="drawer-sub">On file</h3>
+      <RecordFigures record={u.record} />
+      <p className="record-links">
+        <a href={`#/users/${encodeURIComponent(u.id)}/standing`}>Warnings, mutes and bans</a>
+        <a href={`#/users/${encodeURIComponent(u.id)}/reports`}>Reports</a>
+      </p>
+    </Section>
+  );
 }
 
 function ProfileTab({ user: u }: { user: UserDetail }): React.JSX.Element {

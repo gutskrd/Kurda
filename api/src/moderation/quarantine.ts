@@ -88,6 +88,9 @@ export interface MediaWhereabouts {
   quarantine: QuarantineState | null;
   quarantineKey: string | null;
   cdnPurged: boolean | null;
+  /** a recording's length and loudness */
+  soundMs: number | null;
+  soundBars: string | null;
 }
 
 /** Where each of these files is now, for the case view and the CSAM filing task. */
@@ -95,14 +98,15 @@ export async function mediaWhereabouts(db: Executor, keys: string[]): Promise<Ma
   if (keys.length === 0) return new Map();
   const r = await db.query<{
     key: string; content_type: string; quarantine_state: QuarantineState | null; quarantine_key: string | null; cdn_purged: boolean | null;
+    sound_ms: number | null; sound_bars: string | null;
   }>(
-    `SELECT key, content_type, quarantine_state, quarantine_key, cdn_purged FROM media_uploads WHERE key = ANY($1::text[])`,
+    `SELECT key, content_type, quarantine_state, quarantine_key, cdn_purged, sound_ms, sound_bars FROM media_uploads WHERE key = ANY($1::text[])`,
     [keys],
   );
   return new Map(
     r.rows.map((m) => [
       m.key,
-      { contentType: m.content_type, quarantine: m.quarantine_state, quarantineKey: m.quarantine_key, cdnPurged: m.cdn_purged },
+      { contentType: m.content_type, quarantine: m.quarantine_state, quarantineKey: m.quarantine_key, cdnPurged: m.cdn_purged, soundMs: m.sound_ms, soundBars: m.sound_bars },
     ]),
   );
 }

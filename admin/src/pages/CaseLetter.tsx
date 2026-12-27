@@ -55,8 +55,10 @@ function LetterSheet({ decor, sensitive }: { decor: LetterDecor; sensitive: bool
     setShown(true);
   }
 
+  // An untouched paper is only the look they chose, so it stands small.
+  const bare = !drawn && decor.notes.length === 0;
   return (
-    <figure className="letter-sheet">
+    <figure className={`letter-sheet${bare ? ' is-bare' : ''}`}>
       <div className="letter-sheet-page" style={{ aspectRatio: `1000 / ${length}` }}>
         <img className="letter-sheet-art" src={src} alt={drawn && shown ? `${paperName(decor.paper)}, drawn on` : paperName(decor.paper)} draggable={false} />
         {decor.notes.map((n, i) => (

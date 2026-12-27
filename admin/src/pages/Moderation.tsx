@@ -28,6 +28,7 @@ import {
 } from '../moderation';
 import { Badge, Button, FilterFold, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, shortcutBlocked, useDebounced, useLoad, useToast, type Column } from '../ui';
 import { CaseView } from './CaseView';
+import { RecordLine } from './PersonRecord';
 
 /**
  * Moderation: the queue (#/moderation) and one case (#/moderation/<caseId>). Reports, automatic flags, bot scores and
@@ -233,6 +234,8 @@ function Queue(): React.JSX.Element {
   );
 }
 
+const unnamed = (c: CaseQueueItem): boolean => c.category === 'other' && !!c.summary;
+
 const COLUMNS: ReadonlyArray<Column<CaseQueueItem>> = [
   {
     key: 'case',
@@ -249,10 +252,11 @@ const COLUMNS: ReadonlyArray<Column<CaseQueueItem>> = [
           )}
         </span>
         <a href={`#/moderation/${c.id}`} className="table-link queue-link" data-case={c.id}>
-          <strong>{categoryName(c.category)}</strong>
-          <span className="subtle"> · {c.targetType ? targetName(c.targetType) : sourceName(c.source)}</span>
+          {/* "Something else" names nothing, so there the summary is the title. */}
+          <strong>{unnamed(c) ? c.summary : categoryName(c.category)}</strong>
+          {(c.targetType || !unnamed(c)) && <span className="subtle"> · {c.targetType ? targetName(c.targetType) : sourceName(c.source)}</span>}
         </a>
-        <span className="cell-sub">{c.summary}</span>
+        {!unnamed(c) && <span className="cell-sub">{c.summary}</span>}
         {c.degraded && <span className="cell-sub is-negative">Part of this case could not be read. Open it to see what is there.</span>}
       </div>
     ),
@@ -261,7 +265,14 @@ const COLUMNS: ReadonlyArray<Column<CaseQueueItem>> = [
     key: 'subject',
     header: 'Reported',
     cell: (c) =>
-      c.subject ? <UserLink user={c.subject} minor={c.subject.age === 'minor'} /> : <span className="subtle">No one named</span>,
+      c.subject ? (
+        <div className="queue-person">
+          <UserLink user={c.subject} minor={c.subject.age === 'minor'} />
+          <RecordLine record={c.record} />
+        </div>
+      ) : (
+        <span className="subtle">No one named</span>
+      ),
   },
   {
     key: 'reports',

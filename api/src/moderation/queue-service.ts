@@ -21,6 +21,7 @@ import { AppError } from '../plugins/errors.js';
 import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
+import { recordsByCase } from './record.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { CONTACT_MODEL, flagTarget, GAME_FLAG_CONTENT, ROJ_FLAG_CONTENT, ROJ_MEMORY_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
@@ -591,9 +592,10 @@ export class ModerationQueueService {
     );
     const rows = res.rows.slice(0, limit);
     const now = new Date();
+    const records = await recordsByCase(this.pool, rows.map((row) => ({ caseId: row.id, userId: row.subject_user_id })));
     const cases: CaseQueueItem[] = rows.map((row) => {
       try {
-        return toQueueItem(row, now);
+        return { ...toQueueItem(row, now), record: records.get(row.id) ?? null };
       } catch (err) {
         // one unreadable row is shown as such; it never takes the page down
         this.log?.warn({ err, caseId: row.id }, 'moderation queue could not read a case in full');

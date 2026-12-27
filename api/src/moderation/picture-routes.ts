@@ -93,6 +93,15 @@ export function registerPictureRoutes(
     },
   );
 
+  // Somebody's profile picture as it is now, for the case about them and their page.
+  app.get('/admin/users/:id/photo', { schema: { params: idParam }, preHandler: guard }, async (req, reply) => {
+    const file = await pictures.profilePhoto(req.params.id);
+    await audit
+      .record(app.db, { adminId: req.user!.id, action: 'GET /admin/users/:id/photo', targetType: 'user', targetId: req.params.id, requestId: String(req.id) })
+      .catch((err) => app.log.error({ err }, 'admin audit write failed'));
+    return sendStoredPicture(reply, file);
+  });
+
   app.post(
     '/me/picture-reviews/:id',
     {
