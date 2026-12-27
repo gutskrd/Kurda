@@ -4,6 +4,7 @@ import { isRTL } from '../../i18n/format';
 import { deviceLocale, getSavedLocale } from '../../i18n/localePref';
 import { LOCALES, type Locale } from '../../i18n/translations';
 import { WIDGET_KIND } from '../contract';
+import { ownPictureData } from '../ownPictures';
 import { readWindow } from '../storage';
 import { WINDOW_KIND, windowView } from '../window';
 import { LetterWidget } from './LetterWidget';
@@ -32,7 +33,9 @@ async function draw(info: WidgetInfo, fresh: boolean) {
 async function drawWindow({ width, height }: WidgetInfo) {
   const left = await readWindow();
   const locale = asLocale(left.locale) ?? (await getSavedLocale()) ?? deviceLocale();
-  return <WindowWidget view={windowView(left.day, new Date(), locale)} pictures={WINDOW_PICTURES} width={width} height={height} locale={locale} />;
+  const view = windowView(left.day, new Date(), locale, left.own);
+  const picture = view.picture ? await ownPictureData(view.picture) : null;
+  return <WindowWidget view={view} pictures={WINDOW_PICTURES} picture={picture} width={width} height={height} locale={locale} />;
 }
 
 /**

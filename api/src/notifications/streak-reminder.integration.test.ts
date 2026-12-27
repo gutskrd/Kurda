@@ -135,11 +135,10 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(calls - before).toBe(1);
     // a minor hears a gentle line with no streak in it, an adult hears their streak's length
     const german = sent.find((s) => s.userId === minorOptedIn);
-    expect(REMINDER_COPY.de.gentle.map((m) => m.title)).toContain(german?.notification.title);
+    expect(Object.values(REMINDER_COPY.de.gentle).map((m) => m.title)).toContain(german?.notification.title);
     expect(german?.notification.body).not.toContain('5');
     const english = sent.find((s) => s.userId === atRisk);
-    expect(REMINDER_COPY.en.streak.map((line) => line(5).title)).toContain(english?.notification.title);
-    expect(english?.notification.body).toContain('5 days');
+    expect(Object.values(REMINDER_COPY.en.streak).map((line) => line(5).title)).toContain(english?.notification.title);
     await pool.query(`UPDATE users SET locale = 'en' WHERE id = $1`, [minorOptedIn]);
   });
 
@@ -206,10 +205,10 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     await service.runHourly(new Date('2026-06-15T08:30:00Z'));
     const gentle = sent.filter((s) => s.userId === lapsed);
     expect(gentle).toHaveLength(1);
-    expect(REMINDER_COPY.en.gentle.map((m) => m.body)).toContain(gentle[0]!.notification.body);
+    expect(Object.values(REMINDER_COPY.en.gentle).map((m) => m.body)).toContain(gentle[0]!.notification.body);
     const held = sent.filter((s) => s.userId === frozen);
     expect(held).toHaveLength(1);
-    expect(held[0]!.notification.body).toContain('10 days');
+    expect(held[0]!.notification.title).toContain('10 days');
   });
 
   it('reminds nobody on their rest day or during a break, and counts those days as kept', async () => {
@@ -231,7 +230,7 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.some((s) => s.userId === away)).toBe(false);
     const mine = sent.filter((s) => s.userId === back);
     expect(mine).toHaveLength(1);
-    expect(mine[0]!.notification.body).toContain('10 days');
+    expect(mine[0]!.notification.title).toContain('10 days');
   });
 
   it('welcomes a new account that has not begun on its first days, never on the day it joined', async () => {
@@ -244,7 +243,9 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.some((s) => s.userId === fresh)).toBe(false);
     for (const day of ['02', '03', '04']) await service.runHourly(new Date(`2026-07-${day}T19:30:00Z`));
     const welcomes = sent.filter((s) => s.userId === fresh);
-    expect(welcomes.map((s) => s.notification.title)).toEqual(REMINDER_COPY.en.welcome.map((m) => m.title));
+    const titles = welcomes.map((s) => s.notification.title);
+    expect(new Set(titles).size).toBe(3);
+    expect(Object.values(REMINDER_COPY.en.welcome).map((m) => m.title)).toEqual(expect.arrayContaining(titles));
     // and then it is let be
     await service.runHourly(new Date('2026-07-05T19:30:00Z'));
     expect(sent.filter((s) => s.userId === fresh)).toHaveLength(3);
@@ -282,17 +283,17 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     await seed(quiet, 4, '2026-08-01');
     // the week after the lapse: one gentle line a day, which the quiet one never got
     await pool.query(
-      `INSERT INTO streak_reminders_sent (user_id, sent_on, kind, template) VALUES ($1, '2026-08-07', 'lapsed', 'gentle.0')`,
+      `INSERT INTO streak_reminders_sent (user_id, sent_on, kind, template) VALUES ($1, '2026-08-07', 'lapsed', 'gentle.hello')`,
       [reminded],
     );
     sent.length = 0;
     await service.runHourly(new Date('2026-08-09T08:30:00Z'));
-    expect(sent.filter((s) => s.userId === reminded).map((s) => s.notification.title)).toEqual([REMINDER_COPY.en.stop[0]!.title]);
+    expect(sent.filter((s) => s.userId === reminded).map((s) => s.notification.title)).toEqual([REMINDER_COPY.en.stop.quiet.title]);
     expect(sent.some((s) => s.userId === quiet)).toBe(false);
     await service.runHourly(new Date('2026-08-15T08:30:00Z'));
     expect(sent.filter((s) => s.userId === reminded).map((s) => s.notification.title)).toEqual([
-      REMINDER_COPY.en.stop[0]!.title,
-      REMINDER_COPY.en.saved[0]!.title,
+      REMINDER_COPY.en.stop.quiet.title,
+      REMINDER_COPY.en.saved.garden.title,
     ]);
   });
 
@@ -304,7 +305,7 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
       await service.runHourly(new Date(`2026-09-${day}T08:30:00Z`));
     }
     const log = await pool.query<{ template: string }>(`SELECT template FROM streak_reminders_sent WHERE user_id = $1 ORDER BY sent_on`, [daily]);
-    expect(log.rows.map((r) => r.template)).toEqual(['streak.0', 'streak.1', 'streak.2']);
+    expect(log.rows.map((r) => r.template)).toEqual(['streak.count', 'streak.rooster', 'streak.tea']);
   });
 
   it('adds each send to its words’ record once, with whether learning followed within two hours', async () => {

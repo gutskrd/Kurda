@@ -6087,4 +6087,13 @@ export const ckb: Catalog = {
   'notifications.voice.approvedBody': 'ئێستا خەڵکی تریش دەتوانن بیبیستن.',
   'notifications.voice.upheldTitle': 'کەسێک گوێی لە تۆمارەکەت گرت.',
   'voice.name': 'دەنگ',
+  'windowWidget.own': 'بیکە بە هی خۆت',
+  'windowWidget.own.pictures': 'وێنەکانت',
+  'windowWidget.own.add': 'وێنەیەک زیاد بکە',
+  'windowWidget.own.remove': 'ئەم وێنەیە لاببە',
+  'windowWidget.own.turns': 'تا پێنج وێنە. هەر ڕۆژێک یەکێکیان دەردەکەوێت.',
+  'windowWidget.own.words': 'قسەی خۆت',
+  'windowWidget.own.example': 'بۆ داپیرەم',
+  'windowWidget.own.private': 'وێنە و قسەکانت تەنیا لەسەر ئەم مۆبایلە دەمێننەوە.',
+  'windowWidget.own.failed': 'ئەو وێنەیە زیاد نەکرا. یەکێکی تر هەڵبژێرە.',
 };

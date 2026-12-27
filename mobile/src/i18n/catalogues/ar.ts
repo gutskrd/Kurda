@@ -6071,4 +6071,13 @@ export const ar: Catalog = {
   'notifications.voice.approvedBody': 'يمكن للآخرين سماعه الآن.',
   'notifications.voice.upheldTitle': 'استمع شخصٌ إلى تسجيلك.',
   'voice.name': 'صوت',
+  'windowWidget.own': 'اجعلها على ذوقك',
+  'windowWidget.own.pictures': 'صورك',
+  'windowWidget.own.add': 'أضف صورة',
+  'windowWidget.own.remove': 'أزل هذه الصورة',
+  'windowWidget.own.turns': 'حتى خمس صور. تظهر كل يوم واحدة منها.',
+  'windowWidget.own.words': 'كلماتك',
+  'windowWidget.own.example': 'من أجل جدتي',
+  'windowWidget.own.private': 'تبقى صورك وكلماتك على هذا الهاتف.',
+  'windowWidget.own.failed': 'تعذرت إضافة هذه الصورة. اختر صورة أخرى.',
 };

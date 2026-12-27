@@ -38,3 +38,4 @@ appId: app.hevalo.mobile
 - tapOn: Close
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { text: Close, optional: true }
+- extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }

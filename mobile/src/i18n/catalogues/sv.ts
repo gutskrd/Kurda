@@ -6083,4 +6083,13 @@ export const sv: Catalog = {
   'notifications.voice.approvedBody': 'Nu kan andra höra den.',
   'notifications.voice.upheldTitle': 'En person har lyssnat på din inspelning.',
   'voice.name': 'Röst',
+  'windowWidget.own': 'Gör det till ditt',
+  'windowWidget.own.pictures': 'Dina bilder',
+  'windowWidget.own.add': 'Lägg till en bild',
+  'windowWidget.own.remove': 'Ta bort den här bilden',
+  'windowWidget.own.turns': 'Upp till fem. De turas om, en om dagen.',
+  'windowWidget.own.words': 'Dina ord',
+  'windowWidget.own.example': 'För min mormor',
+  'windowWidget.own.private': 'Dina bilder och ord stannar på den här telefonen.',
+  'windowWidget.own.failed': 'Bilden kunde inte läggas till. Välj en annan.',
 };

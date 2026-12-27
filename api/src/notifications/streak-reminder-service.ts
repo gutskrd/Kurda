@@ -3,9 +3,8 @@ import { ROAD_WHEN_HOUR, isRoadWhen } from '@kurda/shared';
 import type { Notification } from '../push/service.js';
 import {
   dueReminder,
-  familyOf,
-  pickTemplate,
   reminderMessage,
+  reminderTemplate,
   REMINDER_PICTURES,
   REPEAT_AFTER_DAYS,
   SAVED_DAYS,
@@ -232,7 +231,8 @@ export class StreakReminderService {
       const mine = heard.get(row.user_id);
       // the note that reminders stop is honest only if they were being reminded: someone who had turned them on lately
       if (kind === 'stop' && !mine?.remindedOn.some((day) => dayDiff(day, row.local_today) < STOP_DAY)) return [];
-      const template = pickTemplate(familyOf(kind, row.adult), mine?.templates ?? new Map(), row.local_today, record, this.random);
+      const moment = { kind, adult: row.adult, streak: row.current_streak, today: row.local_today, hour: row.local_hour };
+      const template = reminderTemplate(moment, mine?.templates ?? new Map(), record, this.random);
       return [{ row, kind, template }];
     });
     const fresh = await this.markSent(sends.map(({ row, kind, template }) => ({ userId: row.user_id, localDate: row.local_today, kind, template })));

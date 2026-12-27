@@ -12,13 +12,16 @@ import { widgetText, type WidgetStringKey } from './strings';
  * two to each other).
  *
  * A streak that may have ended is never spoken of: the number is taken down, the window stays open.
+ *
+ * Whoever's phone it is can make the window their own: pictures that take turns by the day where Hevalo's view is, and a
+ * line of their own on the boards. Both stay on the phone (ownPictures.ts).
  */
 
 /** The widget's kind on iPhone and its name on Android. */
 export const WINDOW_KIND = 'WindowWidget';
 
 /** Where the app leaves what the window shows, beside the letter widget's own (contract.ts). */
-export const WINDOW_KEYS = { day: 'window.day', locale: 'window.locale' } as const;
+export const WINDOW_KEYS = { day: 'window.day', locale: 'window.locale', own: 'window.own' } as const;
 
 /** What the app leaves: the streak as it last stood. Days are 'YYYY-MM-DD'. */
 export interface WindowDay {
@@ -42,6 +45,29 @@ export function readWindowDay(left: string | null): WindowDay | null {
   }
 }
 
+/** What somebody has put on their own window. */
+export interface WindowOwn {
+  words: string | null;
+  /** File names in the window's folder (ownPictures.ts), in the order they were added. */
+  pictures: string[];
+}
+
+export const NOTHING_OWN: WindowOwn = { words: null, pictures: [] };
+/** Two lines of the smallest widget. */
+export const OWN_WORDS_MAX = 40;
+export const OWN_PICTURES_MAX = 5;
+
+export function readWindowOwn(left: string | null): WindowOwn {
+  try {
+    const v: unknown = left === null ? null : JSON.parse(left);
+    if (!isRecord(v)) return NOTHING_OWN;
+    const pictures = Array.isArray(v.pictures) ? v.pictures.filter((p): p is string => typeof p === 'string') : [];
+    return { words: typeof v.words === 'string' && v.words.trim() ? v.words.trim() : null, pictures };
+  } catch {
+    return NOTHING_OWN;
+  }
+}
+
 /** Who is at the window at each sky, before today's learning and after it. */
 export const WINDOW_SCENES = {
   dawn: { open: 'rooster', done: 'hen' },
@@ -54,11 +80,15 @@ export type WindowScene = (typeof WINDOW_SCENES)[WidgetSky]['open' | 'done'];
 
 export interface WindowView {
   scene: WindowScene;
+  /** Today's picture of their own, shown instead of the scene. */
+  picture: string | null;
   /** Today's learning is done. */
   done: boolean;
   /** The streak, or null where no number is shown. */
   count: number | null;
   line: string;
+  /** The line is their own, not Hevalo's. */
+  ownWords: boolean;
 }
 
 /** A day of the phone's own calendar, `back` days before `now`. */
@@ -67,29 +97,39 @@ function dayOf(now: Date, back = 0): string {
   return [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-/** Which of its two lines the window says today: they take turns, day by day. */
-function turnOf(now: Date): 1 | 2 {
-  return Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000) % 2 === 0 ? 1 : 2;
+/** The phone's day as a count of days, by which the lines and the pictures take turns. */
+const dayCount = (now: Date): number => Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+
+/** Their pictures with one more, put where today's is, so that the one just added is the one seen. */
+export function withPicture(pictures: readonly string[], name: string, now: Date): string[] {
+  const at = dayCount(now) % (pictures.length + 1);
+  return [...pictures.slice(0, at), name, ...pictures.slice(at)];
 }
 
-export function windowView(day: WindowDay | null, now: Date, locale: Locale): WindowView {
+export function windowView(day: WindowDay | null, now: Date, locale: Locale, own: WindowOwn = NOTHING_OWN): WindowView {
   const sky = widgetSkyAt(now.getHours());
-  const [today, yesterday, turn] = [dayOf(now), dayOf(now, 1), turnOf(now)];
+  const [today, yesterday, count] = [dayOf(now), dayOf(now, 1), dayCount(now)];
+  const picture = own.pictures[count % own.pictures.length] ?? null;
+  // Over a picture of their own Hevalo says only what does not point at his window: the day's second line.
+  const said = picture ? 'day' : sky;
+  const turn = picture || count % 2 !== 0 ? 2 : 1;
   // A phone behind the learner's own time zone may still be in yesterday, so a later day counts as today.
   const done = (day?.learnedOn ?? '') >= today;
   const running = (day?.activeOn ?? '') >= yesterday;
   const key: WidgetStringKey = done
-    ? `window.${sky}.done.${turn}`
+    ? `window.${said}.done.${turn}`
     : !day?.learnedOn
       ? 'window.hello'
       : running || day.learnedOn >= yesterday
-        ? `window.${sky}.open.${turn}`
+        ? `window.${said}.open.${turn}`
         : `window.away.${turn}`;
   return {
     scene: WINDOW_SCENES[sky][done ? 'done' : 'open'],
+    picture,
     done,
     count: day?.counts && running && day.streak > 0 ? day.streak : null,
-    line: directed(widgetText(locale, key), locale),
+    line: own.words ?? directed(widgetText(locale, key), locale),
+    ownWords: own.words !== null,
   };
 }
 

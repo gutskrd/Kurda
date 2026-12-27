@@ -155,16 +155,16 @@ function interpolate(template: string, vars: Record<string, string>, rtl = false
 // The designed email, read from the text.
 
 /**
- * The scene each email opens with; the words, the button's included, are each language's copy. A decision, a notice of
+ * The thing each email opens with; the words, the button's included, are each language's copy. A decision, a notice of
  * law or anything else that weighs on the reader comes without one: a picture there would play down what it says.
  */
 const PICTURE: Record<EmailTemplate, EmailPicture | null> = {
-  'verify-email': 'pigeon-letter',
-  'verify-email-code': 'pigeon-letter',
-  'password-reset': 'pigeon-key',
-  'password-changed': 'shutters',
-  'username-changed': 'pigeon-letter',
-  'oauth-no-password': 'pigeon-key',
+  'verify-email': 'letter',
+  'verify-email-code': 'letter',
+  'password-reset': 'key',
+  'password-changed': 'key',
+  'username-changed': 'letter',
+  'oauth-no-password': 'key',
   // there is time yet to come back
   'deletion-notice': 'tea',
   'moderation-urgent': null,
@@ -173,10 +173,10 @@ const PICTURE: Record<EmailTemplate, EmailPicture | null> = {
   'copyright-upheld': null,
   'copyright-kept': null,
   'copyright-counter-notice': null,
-  // one more light in the village: somebody has come in
-  'new-sign-in': 'village',
-  'sign-in-attempts': 'shutters',
-  'session-ended': 'shutters',
+  // he calls out when somebody comes to the gate
+  'new-sign-in': 'rooster',
+  'sign-in-attempts': 'rooster',
+  'session-ended': 'key',
   'security-alert': null,
   'account-suspended': null,
   'account-closed': null,

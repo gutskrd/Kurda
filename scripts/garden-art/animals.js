@@ -49,9 +49,12 @@ export function chick(g, x, y, k, flip, r) {
 }
 
 /** A village rooster crowing: green tail feathers arched over his back, a golden neck, his bill open. */
-export function rooster(g) {
+export function rooster(whole, part) {
   const r = rng(77);
+  const to = cut(whole, part);
+  let g = to('legs');
   leg(g, 1.15, -2.7, '#b87f2c', 0.3, 1.2);
+  g = to('body');
   // the tail, long feathers that rise and bow over, each with a sheen along its back
   const tail = [
     [[2.2, -5.6], [4.4, -6.6], [6.0, -5.6], [6.4, -3.0]], [[2.2, -5.9], [4.6, -7.9], [7.0, -7.2], [7.6, -4.2]], [[2.1, -6.2], [4.4, -9.4], [7.4, -9.2], [8.4, -5.8]],
@@ -81,7 +84,9 @@ export function rooster(g) {
   strands(34, [0.7, 2.6, 0.2], -6.6, -5.8, () => -0.5, 1.7);
   strands(110, [-3.0, -1.3, 0.5], -10.6, -6.6, (x) => (x + 2.0) * -0.3, 1.5);
   g.restore();
+  g = to('legs');
   leg(g, -0.45, -2.5, '#dfa23e', 0.34, 1.25);
+  g = to('body');
   const wing = P('M -1.2 -5.6 C 0.2 -6.2 2.0 -5.9 2.9 -5.0 C 3.3 -4.6 3.1 -3.9 2.6 -3.7 C 1.5 -3.2 0.2 -3.3 -0.7 -3.9 C -1.4 -4.35 -1.7 -5.2 -1.2 -5.6 Z');
   form(g, wing, [-1.6, -6.2, 3.3, -3.2], { base: '#a34e2a', light: '#dd8a4c', lightAt: [0.25, 0.2], shade: '#55231a', shadeFrom: [0.4, 0.3], shadeTo: [0.8, 1.1], edge: '#4a2017', edgeWidth: 0.08 });
   g.save();

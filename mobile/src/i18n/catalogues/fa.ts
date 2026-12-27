@@ -6071,4 +6071,13 @@ export const fa: Catalog = {
   'notifications.voice.approvedBody': 'حالا دیگران هم می‌توانند آن را بشنوند.',
   'notifications.voice.upheldTitle': 'یک نفر از ما به صدای ضبط‌شده‌تان گوش داد.',
   'voice.name': 'صدا',
+  'windowWidget.own': 'مال خودتان کنید',
+  'windowWidget.own.pictures': 'عکس‌های شما',
+  'windowWidget.own.add': 'افزودن عکس',
+  'windowWidget.own.remove': 'حذف این عکس',
+  'windowWidget.own.turns': 'تا پنج عکس. هر روز یکی از آن‌ها دیده می‌شود.',
+  'windowWidget.own.words': 'جملهٔ شما',
+  'windowWidget.own.example': 'برای مادربزرگم',
+  'windowWidget.own.private': 'عکس‌ها و جملهٔ شما فقط روی همین گوشی می‌ماند.',
+  'windowWidget.own.failed': 'این عکس اضافه نشد. عکس دیگری انتخاب کنید.',
 };

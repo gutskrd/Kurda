@@ -6082,4 +6082,13 @@ export const es: Catalog = {
   'notifications.voice.approvedBody': 'Los demás ya pueden oírla.',
   'notifications.voice.upheldTitle': 'Una persona ha escuchado tu grabación.',
   'voice.name': 'Voz',
+  'windowWidget.own': 'Hazlo tuyo',
+  'windowWidget.own.pictures': 'Tus fotos',
+  'windowWidget.own.add': 'Añadir una foto',
+  'windowWidget.own.remove': 'Quitar esta foto',
+  'windowWidget.own.turns': 'Hasta cinco. Cada día aparece una distinta.',
+  'windowWidget.own.words': 'Tus palabras',
+  'windowWidget.own.example': 'Por mi abuela',
+  'windowWidget.own.private': 'Tus fotos y palabras se quedan en este móvil.',
+  'windowWidget.own.failed': 'No se ha podido añadir esa foto. Elige otra.',
 };

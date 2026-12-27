@@ -6098,7 +6098,16 @@ export type TranslationKey =
   | 'notifications.voice.approvedTitle'
   | 'notifications.voice.approvedBody'
   | 'notifications.voice.upheldTitle'
-  | 'voice.name';
+  | 'voice.name'
+  | 'windowWidget.own'
+  | 'windowWidget.own.pictures'
+  | 'windowWidget.own.add'
+  | 'windowWidget.own.remove'
+  | 'windowWidget.own.turns'
+  | 'windowWidget.own.words'
+  | 'windowWidget.own.example'
+  | 'windowWidget.own.private'
+  | 'windowWidget.own.failed';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

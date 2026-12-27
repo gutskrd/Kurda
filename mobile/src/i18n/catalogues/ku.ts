@@ -6081,4 +6081,13 @@ export const ku: Catalog = {
   'notifications.voice.approvedBody': 'Niha kesên din jî dikarin wê bibihîzin.',
   'notifications.voice.upheldTitle': 'Kesekî guhdariya tomarkirina te kir.',
   'voice.name': 'Deng',
+  'windowWidget.own': 'Bike ya xwe',
+  'windowWidget.own.pictures': 'Wêneyên te',
+  'windowWidget.own.add': 'Wêneyekî lê zêde bike',
+  'windowWidget.own.remove': 'Vî wêneyî rake',
+  'windowWidget.own.turns': 'Heta pênc wêneyan. Her roj yek ji wan xuya dibe.',
+  'windowWidget.own.words': 'Gotina te',
+  'windowWidget.own.example': 'Ji bo dapîra min',
+  'windowWidget.own.private': 'Wêne û gotina te tenê li ser vê têlefonê dimînin.',
+  'windowWidget.own.failed': 'Ev wêne lê zêde nebû. Yekî din hilbijêre.',
 };

@@ -6,8 +6,8 @@ import { ACCENT, PAGE, PROVIDER } from '@kurda/shared';
  * answer. This file only draws; the words come from the plain text (templates.ts) or a support answer.
  *
  * Mail programs draw a small, old subset of HTML, so: tables with every style inline, since some drop stylesheets;
- * images at an address (no SVG), each sized so the page does not jump and on a colour of its own so a blocked image
- * leaves a quiet tile; and a still beside each moving picture for programs honouring reduced motion.
+ * images at an address (no SVG), each sized so the page does not jump; and a still beside each moving picture for programs
+ * honouring reduced motion.
  *
  * Filled-in text is always escaped. A button is drawn only for an http(s) address and an inline link only for one
  * on Hevalo itself; anything else stays text.
@@ -26,21 +26,13 @@ export const EMAIL_ASSET_ORIGIN = 'https://hevalo.app';
 export type Inline = string | { link: string } | { mailto: string };
 
 /**
- * The scenes a mail may open with (scripts/generate-window-pictures.mjs paints them), all seen from one window: the
- * pigeon bringing a letter or a key, the shutters closed, a light going on in the village, tea at dusk, a hen with her
- * chicks. Each has the colour that stands in for it until it loads.
+ * The things a mail may open with (scripts/generate-window-pictures.mjs paints them), each alone on the mail's own page: the
+ * pigeon bringing a letter or a key, the rooster calling out that somebody has come, a glass of tea, a hen with her chicks.
  */
-export const EMAIL_PICTURES = {
-  'pigeon-letter': '#8fc4dc',
-  'pigeon-key': '#c9c6dc',
-  shutters: '#a5744b',
-  village: '#26496f',
-  tea: '#8d7a92',
-  hen: '#c9c6dc',
-} as const;
-export type EmailPicture = keyof typeof EMAIL_PICTURES;
-/** The size a picture is shown at where there is room; on a phone it fills the column. */
-const PICTURE_SIZE = { width: 480, height: 347 } as const;
+export const EMAIL_PICTURES = ['letter', 'key', 'rooster', 'tea', 'hen'] as const;
+export type EmailPicture = (typeof EMAIL_PICTURES)[number];
+/** The side of the square a thing is shown in. */
+const PICTURE_SIDE = 200;
 
 export type EmailBlock =
   /** a paragraph; `quiet` for the small print under the thing to press */
@@ -217,15 +209,14 @@ export function renderEmailHtml(design: EmailDesign): string {
         `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:9px;font:700 20px/1 ${SANS};letter-spacing:-0.01em;color:${INK};">${brand.name}</span>`;
   rows.push(row(`<a href="${brand.home}" dir="ltr" style="text-decoration:none;">${mark}</a>`, 'center', '0 0 22px'));
   if (design.picture) {
-    const { width, height } = PICTURE_SIZE;
-    const look = `width:100%;max-width:${width}px;height:auto;border:0;border-radius:22px;background:${EMAIL_PICTURES[design.picture]};`;
-    const at = `${EMAIL_ASSET_ORIGIN}/email/${design.picture}`;
+    const side = `width="${PICTURE_SIDE}" height="${PICTURE_SIDE}" alt=""`;
+    const at = `${EMAIL_ASSET_ORIGIN}/email/things/${design.picture}`;
     rows.push(
       row(
-        `<img class="loop" src="${at}.gif" width="${width}" height="${height}" alt="" style="display:block;${look}">` +
-          `<img class="still" src="${at}.jpg" width="${width}" height="${height}" alt="" style="display:none;mso-hide:all;${look}">`,
+        `<img class="loop" src="${at}.gif" ${side} style="display:block;border:0;">` +
+          `<img class="still" src="${at}.png" ${side} style="display:none;mso-hide:all;border:0;">`,
         'center',
-        '0 0 26px',
+        '0 0 18px',
       ),
     );
   }
