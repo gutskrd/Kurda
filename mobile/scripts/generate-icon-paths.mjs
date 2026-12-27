@@ -221,6 +221,7 @@ const MAP = {
   package: { glyph: 'Package', note: 'web PackageIcon — the Shop’s offers' },
   'package-fill': { glyph: 'Package', weight: 'fill', note: 'the Shop’s offers, chosen' },
   'image-fill': { glyph: 'Image', weight: 'fill', note: 'the Shop’s backgrounds, chosen' },
+  'corners-out': { glyph: 'CornersOut', note: 'a post with nothing over it' },
   'frame-corners': { glyph: 'FrameCorners', note: 'web FrameCornersIcon — the Shop’s frames' },
   'frame-corners-fill': { glyph: 'FrameCorners', weight: 'fill', note: 'the Shop’s frames, chosen' },
   'tag-fill': { glyph: 'Tag', weight: 'fill', note: 'the Shop’s tags, chosen' },

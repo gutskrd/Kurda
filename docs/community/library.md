@@ -253,18 +253,21 @@ open to be tapped, as the "⋯" beside a post does. The round middle, Android's 
 
 | Ring | Clockwise from the top (the other way round in a right-to-left language) |
 | --- | --- |
-| Somebody else's post | React ›, Comment, Share ›, Save, Gift, Repost, Not for me ›, More |
-| One's own | React ›, Comment, Share ›, Save, Edit, Who can reply, Delete, More |
+| Somebody else's post | React ›, Comment, Share ›, Save, Gift, Repost, Clear view, Not for me ›, More |
+| One's own | React ›, Comment, Share ›, Save, Clear view, Edit, Who can reply, Delete, More |
 | React | the reader's six faces and "now" |
 | Share | the seven people and groups written with last, More (the share sheet) |
 | Not for me | Mute, Report, See less, Not interested; away from a wall, Report alone stands in its place |
 
 - A petal with "›" opens its ring in the first one's place, when the finger rests on it or lifts there. The middle then
   leads back.
-- The wheel adds nothing of its own: every petal does what a button beside the post or the "⋯" does, by the same code, so
+- Clear view stands there on Home only, and is not offered to a screen reader. It shows the post with nothing over it
+  (`mobile/src/feed/page/ClearView.tsx`): two fingers going apart on the post open it too, and a tap, two fingers coming
+  together or a swipe up or down bring everything back. Its pages are still turned there, and its voice plays on.
+- The wheel adds nothing else of its own: every other petal does what a button beside the post or the "⋯" does, by the same code, so
   whoever cannot hold a finger still, or uses a screen reader, misses nothing. Blocking, taking one's name out, the link
   and other apps stay behind More, which is the "⋯".
-- Petals keep their places, since the hand learns them; what a post does not offer is left out. A ring has at most eight.
+- Petals keep their places, since the hand learns them; what a post does not offer is left out. A ring has at most nine.
 - The words are sized for the whole ring at once (`mobile/src/theme/wheelWords.ts`), and a test holds every language to
   its petals on narrow phones and with large text.
 

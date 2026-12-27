@@ -89,6 +89,7 @@ export function PageLeaves({
   dots,
   front,
   onCut,
+  land,
   onShown,
   ...page
 }: LeafSetting & {
@@ -97,11 +98,13 @@ export function PageLeaves({
   mentions?: readonly Mention[];
   rail: number;
   mirrored: boolean;
-  /** Where the dots stand, from the top. */
-  dots: number;
+  /** Where the dots stand, from the top; null for none. */
+  dots: number | null;
   /** The post is the one on screen. */
   front: boolean;
   onCut: (cut: boolean) => void;
+  /** The one to go to at once, each time another is given. */
+  land?: { at: number } | null;
   /** Told which of them is shown. */
   onShown?: (index: number) => void;
 }): React.JSX.Element {
@@ -128,6 +131,7 @@ export function PageLeaves({
       look={look}
       front={front}
       changed={mentions}
+      land={land}
       onShown={onShown}
       testID="page-leaves"
     />

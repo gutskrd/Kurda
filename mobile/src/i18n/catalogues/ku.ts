@@ -6119,4 +6119,5 @@ export const ku: Catalog = {
   'settings.visibility.followersHint': 'Kesên ku te qebûl kirine',
   'roj.who.followers': 'Şopînerên te dikarin 24 saetan bibînin.',
   'roj.make.sharedFollowers': 'Şopînerên te niha dikarin bibînin.',
+  'post.wheel.clear': 'Dîmena zelal',
 };

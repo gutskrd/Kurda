@@ -6109,4 +6109,5 @@ export const ar: Catalog = {
   'settings.visibility.followersHint': 'من قبلتهم',
   'roj.who.followers': 'يمكن لمتابعيك رؤيته لمدة 24 ساعة.',
   'roj.make.sharedFollowers': 'يمكن لمتابعيك رؤيته الآن.',
+  'post.wheel.clear': 'عرض صافٍ',
 };

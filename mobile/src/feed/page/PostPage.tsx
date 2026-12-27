@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { albumPaper, paperColors, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
+import { useScreenReader } from '../../a11y/useScreenReader';
 import { useAccountGate } from '../../auth/AccountGate';
 import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
@@ -41,7 +42,9 @@ import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../Pap
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostWheel } from '../PostWheel';
 import { usePostEngagement, type Mine } from '../usePostEngagement';
-import { PagePictures } from './PagePictures';
+import { PagePictures, pictureBox } from './PagePictures';
+import { useClearView, type ClearRoom } from './ClearView';
+import { ClearWords } from './ClearWords';
 import { AskedOnPaper, settleAsk, useAsked, type AskedPage, type SettledAsk } from './asked';
 import { DrawnLeaf, PageLeaves, leavesOf, settleLeaves } from './leaves';
 import { usePageLetters } from './letters';
@@ -55,7 +58,7 @@ import { SealedName } from '../../social/SealedName';
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
  * wrote it at the foot, over that the friends who passed it on and a few of those who reacted, and what can be done with it at the side. Two taps react,
  * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
- * opens the post's round menu under it (PostWheel.tsx). Its writer's voice, where it has one, stands over their name, or
+ * opens the post's round menu under it (PostWheel.tsx), and two fingers going apart leave the post alone on the screen (ClearView.tsx). Its writer's voice, where it has one, stands over their name, or
  * large on the paper where it is the whole post. A post with two sides shows both, one small in a corner.
  */
 
@@ -81,6 +84,8 @@ const NAMES = 39;
 /** The largest words are set, as a share of the page's width, and the most on a wide screen. */
 const WORDS_MOST = 0.15;
 const WORDS_CAP = 72;
+/** Without its buttons a picture has the whole screen. */
+const BARE = { top: 0, bottom: 0 };
 /** How long a finger rests before the round menu opens under it. */
 const HOLD_MS = 380;
 /** The longest pause between the two taps of a reaction. One tap does nothing here, so nothing waits for it, and slow fingers are given time. */
@@ -126,6 +131,7 @@ export const PostPage = memo(function PostPage({
   const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0)
     + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
   const least = Math.round(WORDS_LEAST * letters);
+  const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   const { require: mayDo } = useAccountGate();
   const engage = usePostEngagement(item);
   const { answering, mine, shown } = engage;
@@ -183,12 +189,44 @@ export const PostPage = memo(function PostPage({
     flight.current?.fly(engage.twice, { x, y }, toButton(), engage.love);
   });
   const give = useSteady((mark: Mine['mark']) => answering.give(null, mark));
+  // With nothing over it: its large side alone, on the page being read.
+  const wordy = !pictured || (sides !== null && wordsLarge(sides, flipped));
+  const [landed, setLanded] = useState<{ at: number } | null>(null);
+  const [cleared, setCleared] = useState<{ at: number } | null>(null);
+  const reader = useScreenReader();
+  const drawClear = (screen: ClearRoom): React.JSX.Element =>
+    wordy ? (
+      <ClearWords title={item.title} text={text} paper={paper} leaves={leaves} screen={screen} most={most} least={least} land={cleared} onShown={onShown} />
+    ) : (
+      <>
+        <PictureBed paper={album} />
+        <PagePictures images={pictures} width={screen.width} height={screen.height} room={BARE} dots={null} near front under={album} rail={false} land={cleared} onShown={onShown} />
+      </>
+    );
+  const { spread, view, clear } = useClearView({
+    draw: alone ? null : drawClear,
+    light: !wordy || inkOver(paper) === PAGE_INK.light,
+    shift: (screen) => {
+      // Words stand in the middle of the room they have, here and there.
+      if (wordy) return (from + height - to) / 2 - screen.height / 2;
+      const image = pictures[Math.min(reading.current, pictures.length - 1)]!;
+      const [here, there] = [pictureBox(image, { width, height }, { top: head, bottom: pair ? pair.bed : room.bottom + foot }), pictureBox(image, screen, BARE)];
+      return here.top + here.height / 2 - (there.top + there.height / 2);
+    },
+    busy: onHold,
+    onOpen: () => setCleared(reading.current > 0 ? { at: reading.current } : null),
+    onGone: () => {
+      if (reading.current !== (cleared?.at ?? 0)) setLanded({ at: reading.current });
+    },
+    frame: (tell) => root.current?.measureInWindow((_x, y, _w, h) => tell(y, h)),
+  });
   const { hold, wheel, openAt } = usePostWheel(
     {
       item,
       menu,
       engage,
       deeds,
+      onClear: alone || reader ? undefined : clear,
       onReact: (given, from) => root.current?.measureInWindow((x, y) => flight.current?.fly(given, { x: from.x - x, y: from.y - y }, toButton(), () => give(given.mark))),
     },
     HOLD_MS,
@@ -196,6 +234,7 @@ export const PostPage = memo(function PostPage({
   const gesture = useMemo(
     () =>
       Gesture.Race(
+        spread,
         Gesture.Tap()
           .numberOfTaps(2)
           .maxDelay(TWICE_MS)
@@ -204,7 +243,7 @@ export const PostPage = memo(function PostPage({
           }),
         hold,
       ),
-    [twice, hold],
+    [spread, twice, hold],
   );
 
   const badgeKey = alone ? 'voice.name' : CARD_LABEL_KEY[item.kind];
@@ -214,7 +253,6 @@ export const PostPage = memo(function PostPage({
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
   const spoken = voice ? t('voice.label', { time: digits(clock(voice.ms / 1000)) }) : null;
   const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
-  const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
   const beside = besidePost(deeds);
@@ -400,6 +438,8 @@ export const PostPage = memo(function PostPage({
             front={front}
             shade={shade}
             onHold={onHold}
+            land={landed}
+            onShown={onShown}
             within={body}
           >
             {over}
@@ -411,12 +451,12 @@ export const PostPage = memo(function PostPage({
                 <>
                   <PictureBed paper={album} />
                   <View style={StyleSheet.absoluteFill}>
-                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} onShown={onShown} />
+                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} land={landed} onShown={onShown} />
                   </View>
                   {shade}
                 </>
               ) : paged ? (
-                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} onShown={onShown} />
+                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} land={landed} onShown={onShown} />
               ) : drawn ? (
                 <DrawnLeaf
                   paper={paper}
@@ -453,6 +493,7 @@ export const PostPage = memo(function PostPage({
         {sheets}
         {menu.sheet}
         {wheel}
+        {view}
       </View>
     </PaperMentions.Provider>
   );

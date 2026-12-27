@@ -16,9 +16,9 @@ type Key = TranslationKey;
 const OPENS: readonly Key[] = ['chat.reactions.pick', 'profile.share.short', 'post.wheel.notForMe'];
 const FIRST: readonly Key[] = ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short', 'feed.save'];
 const RINGS: Readonly<Record<string, readonly Key[]>> = {
-  others: [...FIRST, 'chat.preview.gift', 'repost.do', 'post.wheel.notForMe', 'stories.library.more'],
-  own: [...FIRST, 'profile.edit.short', 'post.wheel.replies', 'common.delete', 'stories.library.more'],
-  saved: ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short', 'feed.savedSnack', 'chat.preview.gift', 'repost.do', 'post.wheel.notForMe', 'stories.library.more'],
+  others: [...FIRST, 'chat.preview.gift', 'repost.do', 'post.wheel.clear', 'post.wheel.notForMe', 'stories.library.more'],
+  own: [...FIRST, 'post.wheel.clear', 'profile.edit.short', 'post.wheel.replies', 'common.delete', 'stories.library.more'],
+  saved: ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short', 'feed.savedSnack', 'chat.preview.gift', 'repost.do', 'post.wheel.clear', 'post.wheel.notForMe', 'stories.library.more'],
   'turned down': ['post.wheel.mute', 'moderation.report', 'post.wheel.less', 'feed.notInterested'],
 };
 /** The letters at the usual text size, and at the largest a box of fixed size takes. */

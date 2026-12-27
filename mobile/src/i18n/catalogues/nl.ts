@@ -6121,4 +6121,5 @@ export const nl: Catalog = {
   'settings.visibility.followersHint': 'Wie je hebt toegelaten',
   'roj.who.followers': 'Je volgers kunnen het 24 uur zien.',
   'roj.make.sharedFollowers': 'Je volgers kunnen het nu zien.',
+  'post.wheel.clear': 'Vrij beeld',
 };

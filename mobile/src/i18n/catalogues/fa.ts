@@ -6109,4 +6109,5 @@ export const fa: Catalog = {
   'settings.visibility.followersHint': 'کسانی که پذیرفته‌اید',
   'roj.who.followers': 'دنبال‌کننده‌هایتان تا ۲۴ ساعت آن را می‌بینند.',
   'roj.make.sharedFollowers': 'دنبال‌کننده‌هایتان حالا آن را می‌بینند.',
+  'post.wheel.clear': 'نمای ساده',
 };

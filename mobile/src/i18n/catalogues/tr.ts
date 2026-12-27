@@ -6114,4 +6114,5 @@ export const tr: Catalog = {
   'settings.visibility.followersHint': 'Kabul ettiklerin',
   'roj.who.followers': 'Takipçilerin 24 saat boyunca görebilir.',
   'roj.make.sharedFollowers': 'Takipçilerin artık görebilir.',
+  'post.wheel.clear': 'Sade görünüm',
 };

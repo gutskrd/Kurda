@@ -12,6 +12,7 @@ vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, mentionInk, type LetterDecor } from '@kurda/shared';
+import { AccessibilityInfo } from 'react-native';
 import { StackActions, navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../types';
@@ -29,6 +30,8 @@ import { PostPage, type PagePost } from './PostPage';
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
 beforeEach(() => {
+  // The browser says a screen reader is always on.
+  vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
   navigation.navigate.mockReset();
   testAuth.user = { ...signedIn, id: 'me' };
 });
@@ -151,7 +154,7 @@ describe('a post as a page', () => {
   it('has the rest in the round menu its ⋯ opens, for whoever does not hold a finger down', async () => {
     const { client } = open(page(), { 'POST /posts/library/p1/bookmark': ok({ on: true, engagement: { ...NO_ENGAGEMENT, bookmarked: true } }) });
     await openMore();
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'clear', 'turned-down', 'more']);
     choosePetal('save');
     await waitFor(() => expect(client.calls.map((call) => call.path)).toContain('/posts/library/p1/bookmark'));
     expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-menu']);

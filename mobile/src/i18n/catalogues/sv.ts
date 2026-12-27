@@ -6121,4 +6121,5 @@ export const sv: Catalog = {
   'settings.visibility.followersHint': 'De du har godkänt',
   'roj.who.followers': 'Dina följare kan se det i 24 timmar.',
   'roj.make.sharedFollowers': 'Dina följare kan se det nu.',
+  'post.wheel.clear': 'Ren vy',
 };
