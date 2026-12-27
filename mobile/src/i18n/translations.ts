@@ -6084,7 +6084,27 @@ export type TranslationKey =
   | 'chat.ground.checking'
   | 'chat.ground.checked'
   | 'chat.ground.by'
-  | 'chat.ground.report';
+  | 'chat.ground.report'
+  | 'book.title'
+  | 'book.about'
+  | 'book.start'
+  | 'book.aloud'
+  | 'book.notes'
+  | 'book.tale'
+  | 'book.page.previous'
+  | 'book.page.next'
+  | 'book.back'
+  | 'book.littleWords'
+  | 'book.members'
+  | 'book.empty'
+  | 'plus.perk.book'
+  | 'book.talk'
+  | 'book.subtitle'
+  | 'book.blurb'
+  | 'book.maker'
+  | 'book.meanings.hide'
+  | 'book.meanings.show'
+  | 'book.meanings.hidden';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

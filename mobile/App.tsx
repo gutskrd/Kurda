@@ -175,6 +175,8 @@ import { DevicesScreen } from './src/security/DevicesScreen';
 import { LibraryPostScreen } from './src/library/LibraryPostScreen';
 import { ComposeScreen, composePresentation } from './src/composer/ComposeScreen';
 import { StoriesScreen } from './src/stories/StoriesScreen';
+import { BookChapterScreen } from './src/book/BookChapterScreen';
+import { BookScreen } from './src/book/BookScreen';
 import { StoryReaderScreen } from './src/stories/StoryReaderScreen';
 import { StoryGameScreen } from './src/stories/StoryGameScreen';
 import { RiddlesScreen } from './src/lore/RiddlesScreen';
@@ -261,6 +263,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       Stories: inviteRoutePath('stories'),
       // A story's address; the website's `/app/learn/stories/:slug` is rewritten to it (navigation/tabs.ts).
       StoryReader: 'app/games/stories/:slug',
+      Book: 'app/book',
+      BookChapter: { path: 'app/book/:chapter', parse: { chapter: (c: string) => (c === 'back' ? c : Number(c)) } },
       // Riddles and proverbs at the website's addresses, so a shared one opens here.
       Riddles: 'app/learn/riddles',
       Proverbs: 'app/learn/proverbs',
@@ -469,6 +473,7 @@ function SignedInRoot() {
                 else if (place === 'host') navigation.navigate('Quiz');
                 else if (place === 'family') navigation.navigate('SettingsPage', { page: 'family' });
                 else if (place === 'box') navigation.navigate('Shop');
+                else if (place === 'book') navigation.navigate('Book');
                 else navigation.navigate('EditProfile');
               }}
             />
@@ -825,6 +830,12 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="StoryReader" options={card}>
         {({ route, navigation }) => <StoryReaderScreen slug={route.params.slug} onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      <RootStack.Screen name="Book" options={card}>
+        {({ navigation }) => <BookScreen onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      <RootStack.Screen name="BookChapter" options={card}>
+        {({ route, navigation }) => <BookChapterScreen chapter={route.params.chapter} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* A game must not be left by a swipe meant to scroll the story. */}
       <RootStack.Screen name="StoryGame" options={heldCard}>

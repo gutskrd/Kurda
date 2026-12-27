@@ -46,11 +46,13 @@ for number in "$@"; do
     # The tapping tool turns the phone's question for the microphone down before a walk can answer it.
     case "$name" in 28-*) limit 60 xcrun simctl privacy "$phone" grant microphone app.hevalo.mobile ;; esac
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1 ;; esac
+    # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
+    case "$name" in 30-*) limit 30 node "$look/book.mjs" && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"
     strip= left=
-    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps is running already (hand.sh). It keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 600 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {

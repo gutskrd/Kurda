@@ -6321,4 +6321,5 @@ export const nl: Catalogue = {
   'notify.letIn.title': '{name} laat je toe 🎉',
   'notify.letIn.body': 'Kom kijken.',
   'plus.perk.grounds': 'Je eigen achtergrond in maximaal {count} chats. Die blijft als je lidmaatschap stopt.',
+  'plus.perk.book': 'Lees het Hevalo-boek: jouw hele weg als één verhaal.',
 };

@@ -1818,13 +1818,19 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Ji wê rojê ve, her sal em jî agir çêdikin.",
+                    "say": "Ji wê rojê ve, her sal em jî agir vêdixin.",
                     "voice": "hamo",
-                    "prompt": "Ji wê rojê ve, her sal em jî agir çêdikin.",
+                    "prompt": "Ji wê rojê ve, her sal em jî agir vêdixin.",
                     "accepted": [
-                      "Since that day, every year, we make fires too.",
-                      "Since that day, we make fires every year too.",
-                      "Since that day, we too make fires every year."
+                      "Since that day, every year, we light fires too.",
+                      "Since that day, we light fires every year too.",
+                      "Since that day, we too light fires every year."
+                    ],
+                    "new": [
+                      {
+                        "ku": "vêxistin",
+                        "en": "to light, to switch on"
+                      }
                     ]
                   }
                 },
@@ -1843,13 +1849,13 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ji wê rojê ve, her sal em jî agir çêdikin.",
+                    "say": "Ji wê rojê ve, her sal em jî agir vêdixin.",
                     "voice": "hamo",
-                    "prompt": "Ji wê rojê ve, her sal em jî agir çêdikin.",
+                    "prompt": "Ji wê rojê ve, her sal em jî agir vêdixin.",
                     "options": [
-                      "Since that day, every year, we make fires too.",
+                      "Since that day, every year, we light fires too.",
                       "Since that day, every year, we eat bread on the mountains.",
-                      "Every year, Kawa makes fires on the mountains."
+                      "Every year, Kawa lights fires on the mountains."
                     ],
                     "correctIndex": 0
                   }
@@ -1877,10 +1883,10 @@
                   "payload": {
                     "ask": "choose-kurdish",
                     "voice": "hamo",
-                    "prompt": "Since that day, every year, we make fires too.",
+                    "prompt": "Since that day, every year, we light fires too.",
                     "options": [
-                      "Ji wê rojê ve, her sal em jî agir çêdikin.",
-                      "Ji wê rojê ve, her sal em jî agir çêdikim.",
+                      "Ji wê rojê ve, her sal em jî agir vêdixin.",
+                      "Ji wê rojê ve, her sal em jî agir vêdixim.",
                       "Ji wê rojê ve, her sal em jî êzing çêdikin."
                     ],
                     "correctIndex": 0
@@ -1908,9 +1914,9 @@
                   "payload": {
                     "ask": "to-kurdish",
                     "voice": "hamo",
-                    "prompt": "Kawa makes fires on the mountains, and spring comes back.",
+                    "prompt": "Kawa lights fires on the mountains, and spring comes back.",
                     "accepted": [
-                      "Kawa li ser çiyayan agir çêdike, û bihar vedigere."
+                      "Kawa li ser çiyayan agir vêdixe, û bihar vedigere."
                     ]
                   }
                 },
@@ -1952,8 +1958,8 @@
                       },
                       {
                         "speaker": 1,
-                        "text": "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
-                        "en": "Kawa makes fires on the mountains, and spring comes back."
+                        "text": "Kawa li ser çiyayan agir vêdixe, û bihar vedigere.",
+                        "en": "Kawa lights fires on the mountains, and spring comes back."
                       },
                       {
                         "speaker": 0,
@@ -1962,8 +1968,8 @@
                       },
                       {
                         "speaker": 1,
-                        "text": "Ji wê rojê ve, her sal em jî agir çêdikin.",
-                        "en": "Since that day, every year, we make fires too."
+                        "text": "Ji wê rojê ve, her sal em jî agir vêdixin.",
+                        "en": "Since that day, every year, we light fires too."
                       },
                       {
                         "speaker": 0,
@@ -1991,10 +1997,10 @@
                   "payload": {
                     "ask": "choose-kurdish",
                     "voice": "hamo",
-                    "prompt": "Kawa makes fires on the mountains, and spring comes back.",
+                    "prompt": "Kawa lights fires on the mountains, and spring comes back.",
                     "options": [
-                      "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
-                      "Kawa li ser çiyayan agir çêdikin, û bihar vedigere.",
+                      "Kawa li ser çiyayan agir vêdixe, û bihar vedigere.",
+                      "Kawa li ser çiyayan agir vêdixin, û bihar vedigere.",
                       "Gotara min li ser biharê, havînê, payîzê, zivistanê û bahozê ye!"
                     ],
                     "correctIndex": 0
@@ -2045,12 +2051,12 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
+                    "say": "Kawa li ser çiyayan agir vêdixe, û bihar vedigere.",
                     "voice": "hamo",
-                    "prompt": "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
+                    "prompt": "Kawa li ser çiyayan agir vêdixe, û bihar vedigere.",
                     "options": [
-                      "Kawa makes fires on the mountains, and spring comes back.",
-                      "Kawa makes fires in the village, and winter comes back.",
+                      "Kawa lights fires on the mountains, and spring comes back.",
+                      "Kawa lights fires in the village, and winter comes back.",
                       "Hevalo is by the window, looking at the mountains."
                     ],
                     "correctIndex": 0
@@ -2129,11 +2135,11 @@
                   "payload": {
                     "ask": "choose-kurdish",
                     "voice": "hamo",
-                    "prompt": "Kawa makes fires on the mountains, and spring comes back.",
+                    "prompt": "Kawa lights fires on the mountains, and spring comes back.",
                     "options": [
-                      "Kawa li ser çiyayan agir çêdike, û bihar vedigere.",
-                      "Kawa li ser çiyayan agir çêdikin, û bihar vedigere.",
-                      "Kawayê hesinkar li ser çiyayan agir çêdike, û zivistan vedigere."
+                      "Kawa li ser çiyayan agir vêdixe, û bihar vedigere.",
+                      "Kawa li ser çiyayan agir vêdixin, û bihar vedigere.",
+                      "Kawayê hesinkar li ser çiyayan agir vêdixe, û zivistan vedigere."
                     ],
                     "correctIndex": 0
                   }
@@ -2253,10 +2259,10 @@
                   "payload": {
                     "ask": "choose-kurdish",
                     "voice": "hamo",
-                    "prompt": "Since that day, every year, we make fires too.",
+                    "prompt": "Since that day, every year, we light fires too.",
                     "options": [
-                      "Ji wê rojê ve, her sal em jî agir çêdikin.",
-                      "Ji wê rojê ve, her sal em jî agir çêdike.",
+                      "Ji wê rojê ve, her sal em jî agir vêdixin.",
+                      "Ji wê rojê ve, her sal em jî agir vêdixe.",
                       "Tu hemû gotinên pêşiyan dizanî?"
                     ],
                     "correctIndex": 0
@@ -2648,9 +2654,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                    "say": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                     "voice": "hamo",
-                    "prompt": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                    "prompt": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                     "options": [
                       "Nazê is sewing me the traditional suit too, and a green sash.",
                       "Nazê is sewing me a new dress too, and green shoes.",
@@ -2700,11 +2706,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                    "say": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                     "voice": "hamo",
                     "prompt": "Nazê ji bo min jî şal û şapik û ___ kesk didirû.",
                     "options": [
-                      "piştênekî",
+                      "piştêneke",
                       "çok",
                       "serçopiyekî"
                     ],
@@ -2743,7 +2749,7 @@
                     "prompt": "Nazê is sewing a new dress for Hêvî.",
                     "options": [
                       "Nazê ji Hêviyê re kirasekî nû didirû.",
-                      "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                      "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                       "Nazê dê ji Hêviyê re kincên nû bidirû."
                     ],
                     "correctIndex": 0
@@ -2755,8 +2761,8 @@
                   "payload": {
                     "ask": "repeat",
                     "voice": "hamo",
-                    "prompt": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
-                    "reference": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû."
+                    "prompt": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
+                    "reference": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû."
                   }
                 },
                 {
@@ -3371,9 +3377,9 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                    "say": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                     "voice": "hamo",
-                    "prompt": "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû.",
+                    "prompt": "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû.",
                     "accepted": [
                       "Nazê is sewing me the traditional suit too, and a green sash."
                     ]
@@ -3506,10 +3512,6 @@
                     ],
                     "correctIndex": 0,
                     "new": [
-                      {
-                        "ku": "vêxistin",
-                        "en": "to light, to switch on"
-                      },
                       {
                         "ku": "dûman",
                         "en": "smoke"
@@ -4039,7 +4041,7 @@
                     "options": [
                       "Ez ji we re tenduristiyê û serkeftinê dixwazim.",
                       "Ev jiyan e, û jiyan berdewam dike.",
-                      "Nazê ji bo min jî şal û şapik û piştênekî kesk didirû."
+                      "Nazê ji bo min jî şal û şapik û piştêneke kesk didirû."
                     ],
                     "correctIndex": 0
                   }

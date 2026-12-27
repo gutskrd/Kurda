@@ -70,6 +70,7 @@ const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
   host: 'question',
   games: 'game',
   offline: 'download',
+  book: 'story',
   box: 'gift',
   royal: 'crown',
   grounds: 'image',
@@ -88,7 +89,7 @@ const BILLED: Readonly<Record<PlusPlan['months'], TranslationKey>> = { 1: 'plus.
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 /** Where a member's perks are used, so the page can lead a new member there (the routes are the app's). */
-export type PlusPlace = 'offline' | 'games' | 'host' | 'family' | 'box' | 'royal';
+export type PlusPlace = 'offline' | 'book' | 'games' | 'host' | 'family' | 'box' | 'royal';
 
 /** A plan's prices as the store gives them for this storefront, and its renewal terms in words. */
 export interface PlanPrices {
@@ -271,6 +272,7 @@ export function PlusScreen({
     host: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }),
     games: t('plus.perk.games'),
     offline: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }),
+    book: t('plus.perk.book'),
     box: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }),
     royal: t('plus.perk.royal'),
     grounds: t('plus.perk.grounds', { count: count(CHAT_BACKGROUNDS_MAX) }),
@@ -287,6 +289,7 @@ export function PlusScreen({
           host: { text: t('plus.use.host', { count: count(QUIZ_SEATS_PLUS) }), place: 'host' },
           ...(ownsFamily ? { family: { text: t('plus.use.family', { count: count(FAMILY.people) }), place: 'family' as const } } : {}),
           ...(box ? { box: { text: t('plus.use.boxReady'), place: 'box' as const } } : {}),
+          book: { text: t('plus.perk.book'), place: 'book' },
           royal: { text: t('plus.use.royal'), place: 'royal' },
         }
       : {};
@@ -295,6 +298,7 @@ export function PlusScreen({
     games: { label: t('plus.compare.games'), free: count(1), plus: 'all' },
     offline: { label: t('plus.compare.offline'), free: null, plus: count(OFFLINE_MAX_UNITS) },
     host: { label: t('plus.compare.host'), free: count(QUIZ_SEATS_FREE), plus: count(QUIZ_SEATS_PLUS) },
+    book: { label: t('book.title'), free: null, plus: 'yes' },
     box: { label: t('plus.compare.box'), free: null, plus: count(MEMBERS_BOX_ZER) },
     royal: { label: t('plus.compare.badge'), free: null, plus: 'yes' },
     grounds: { label: t('plus.compare.grounds'), free: null, plus: count(CHAT_BACKGROUNDS_MAX) },

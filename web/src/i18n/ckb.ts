@@ -6329,4 +6329,5 @@ export const ckb: Catalogue = {
   'notify.letIn.title': 'داواکەت لای {name} قبوڵ کرا 🎉',
   'notify.letIn.body': 'وەرە ببینە چی بڵاو دەکاتەوە.',
   'plus.perk.grounds': 'پاشبنەمای خۆت بۆ تا {count} گفتوگۆ. دوای کۆتایی ئەندامێتیشت دەمێنێتەوە.',
+  'plus.perk.book': 'کتێبی Hevalo بخوێنەوە: هەموو ڕێگاکەت وەک یەک چیرۆک.',
 };

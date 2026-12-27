@@ -6289,4 +6289,5 @@ export const ar: Catalogue = {
   'notify.letIn.title': 'تم قبول طلبك لدى {name} 🎉',
   'notify.letIn.body': 'يمكنك الآن رؤية المنشورات.',
   'plus.perk.grounds': 'خلفيتك الخاصة في ما يصل إلى {count} محادثات. وتبقى بعد انتهاء عضويتك.',
+  'plus.perk.book': 'اقرأ كتاب Hevalo: طريقك كله في قصة واحدة.',
 };

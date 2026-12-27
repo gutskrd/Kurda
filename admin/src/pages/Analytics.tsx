@@ -101,6 +101,7 @@ const PLUS_FROM_NAMES: Record<PlusFunnelRow['from'], string> = {
   settings: 'Settings',
   week: 'Note after a first week-long streak',
   chat: 'A chat’s background',
+  book: 'The Hevalo book',
   page: 'Opened plainly, or from an older app',
 };
 

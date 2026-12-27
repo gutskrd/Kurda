@@ -1,0 +1,18 @@
+# The Hevalo book: its contents, a page turned by its button and one by the finger.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/book
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: book-row-1 }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 30-contents
+- tapOn: { id: book-row-1 }
+- extendedWaitUntil: { visible: { id: book-count }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 30-chapter
+- tapOn: { id: book-next, retryTapIfNoChange: false }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 30-page
+- swipe: { start: "85%,50%", end: "15%,50%", duration: 900 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 30-turned

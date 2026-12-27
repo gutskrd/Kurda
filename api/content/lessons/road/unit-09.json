@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Duh çi bû?",
           "titleEn": "What happened yesterday?",
-          "grammarMd": "**Hevalo:** Yesterday’s news! Go, come, fall and sleep use their past form, with *-im* for I, *-î* for you, *-in* for more than one.\n\n- **Duh ez çû==m== çem.** Yesterday I went to the river.\n- **Par, roja sersalê, ez ket==im== çem û hefteyekê nexweş bû==m==.** Last year, on New Year’s Day, I fell into the river and was ill for a week.\n\n**Xezo:** For “he” or “she”, there’s no ending at all: *ew çû*, *ew hat*.\n\n- **Berê jî Bozo bi tenê ==hat== malê.** Bozo has come home alone before, too.\n- **Na. Ew rûnişt ku bihizire, lê ew ==raza==!** No. He sat down to think, but he fell asleep!\n\n**Hamo:** “Didn’t” is *ne-* on the front. Very handy for any story about Bozo.\n\n- **Baran li ser keviran çû, lê ==ne==gihîşt Bozo.** Baran went over the stones, but didn’t reach Bozo.",
+          "grammarMd": "**Hevalo:** Yesterday’s news! Go, come, fall and sleep use their past form, with *-im* for I, *-î* for you, *-in* for more than one.\n\n- **Duh ez çû==m== çem.** Yesterday I went to the river.\n- **Par, roja sersalê, ez ket==im== çem û hefteyekê nexweş bû==m==.** Last year, on New Year’s Day, I fell into the river and was ill for a week.\n\n**Xezo:** For “he” or “she”, there’s no ending at all: *ew çû*, *ew hat*.\n\n- **Berê jî Bozo bi tenê ==hat== malê.** Bozo came home alone before, too.\n- **Na. Ew rûnişt ku bihizire, lê ew ==raza==!** No. He sat down to think, but he fell asleep!\n\n**Hamo:** “Didn’t” is *ne-* on the front. Very handy for any story about Bozo.\n\n- **Baran li ser keviran çû, lê ==ne==gihîşt Bozo.** Baran went over the stones, but didn’t reach Bozo.",
           "lessons": [
             {
               "key": "u09s1l1",
@@ -62,7 +62,7 @@
                     "voice": "hamo",
                     "prompt": "Berê jî Bozo bi tenê hat malê.",
                     "options": [
-                      "Bozo has come home alone before, too.",
+                      "Bozo came home alone before, too.",
                       "Bozo has never come home alone.",
                       "Bozo is coming home alone now."
                     ],
@@ -132,7 +132,7 @@
                       "çû"
                     ],
                     "correctIndex": 0,
-                    "cue": "Bozo has come home alone before, too."
+                    "cue": "Bozo came home alone before, too."
                   }
                 },
                 {
@@ -259,7 +259,7 @@
                     "ask": "hear",
                     "voice": "hamo",
                     "accepted": [
-                      "Hêrs an şerm? Ez nizanim, lê hestekî min heye."
+                      "Hêrs an şerm? Ez nizanim, lê hesteke min heye."
                     ]
                   }
                 },
@@ -406,7 +406,7 @@
                     "prompt": "Bozo ber bi zinaran ve reviya! Wî bigire!",
                     "options": [
                       "Bozo ran off towards the cliffs! Catch him!",
-                      "Bozo has come home alone before, too.",
+                      "Bozo came home alone before, too.",
                       "Well done! Now Bozo is coming too."
                     ],
                     "correctIndex": 0,
@@ -968,7 +968,7 @@
                     "voice": "hamo",
                     "prompt": "Berê jî Bozo bi tenê hat malê.",
                     "options": [
-                      "Bozo has come home alone before, too.",
+                      "Bozo came home alone before, too.",
                       "Bozo has never come home alone.",
                       "Bozo is coming home alone now."
                     ],
@@ -2267,7 +2267,7 @@
           "position": 3,
           "titleKu": "Pêşî, paşê",
           "titleEn": "First, then",
-          "grammarMd": "**Hamo:** Tell it in order: *pêşî* first, *paşê* or *piştre* then, *di dawiyê de* in the end.\n\n- **==Pêşî== em çûn bazarê, ==paşê== em çûn çem, û ==di dawiyê de== em vegeriyan malê.** First we went to the market, then we went to the river, and in the end we came back home.\n- **Bêhnfireh be! ==Pêşî== çay, ==paşê== çîrok.** Be patient! First tea, then the story.\n\n**Xezo:** *Piştî ku*, after, takes the past. *Berî ku*, before, takes the *bi-* form.\n\n- **==Piştî ku== em gihîştin, em rûniştin.** After we arrived, we sat down.\n- **Divê em zû vegerin, ==berî ku== rê girtî ==be==.** We must go back early, before the road is closed.\n\n**Hevalo:** For a gripping story, add *ji nişka ve*, suddenly. With Bozo, something sudden always happens.\n\n- **Paşê, ==ji nişka ve==, Bozo li ser rê rûnişt!** Then, suddenly, Bozo sat down in the road!",
+          "grammarMd": "**Hamo:** Tell it in order: *pêşî* first, *paşê* or *piştre* then, *di dawiyê de* in the end.\n\n- **==Pêşî== em çûn bazarê, ==paşê== em çûn çem, û ==di dawiyê de== em vegeriyan malê.** First we went to the market, then we went to the river, and in the end we came back home.\n- **Bêhnfireh be! ==Pêşî== çay, ==paşê== çîrok.** Be patient! First tea, then the story.\n\n**Xezo:** *Piştî ku*, after, takes the past when it’s over, and the *bi-* form when it’s still to come. *Berî ku*, before, takes the *bi-* form.\n\n- **==Piştî ku== em gihîştin, em rûniştin.** After we arrived, we sat down.\n- **Divê em zû vegerin, ==berî ku== rê girtî ==be==.** We must go back early, before the road is closed.\n\n**Hevalo:** For a gripping story, add *ji nişka ve*, suddenly. With Bozo, something sudden always happens.\n\n- **Paşê, ==ji nişka ve==, Bozo li ser rê rûnişt!** Then, suddenly, Bozo sat down in the road!",
           "lessons": [
             {
               "key": "u09s3l1",
@@ -3401,7 +3401,7 @@
           "position": 4,
           "titleKu": "Wê rojê",
           "titleEn": "That day",
-          "grammarMd": "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and *nebû* “it wasn’t”. Late again? This sentence explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!",
+          "grammarMd": "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and “it wasn’t late” is *ne dereng bû*. On its own, *nebû* says “there wasn’t”, just like *tunebû*. Late again? The last line explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!",
           "lessons": [
             {
               "key": "u09s4l1",
@@ -3590,9 +3590,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Belê. Baran rastgo ye, û ez li wî tê digihîjim.",
+                    "say": "Belê. Baran rastgo ye, û ez ji wî tê digihîjim.",
                     "voice": "hamo",
-                    "prompt": "Belê. Baran rastgo ye, û ez li wî tê digihîjim.",
+                    "prompt": "Belê. Baran rastgo ye, û ez ji wî tê digihîjim.",
                     "options": [
                       "Yes. Baran is honest, and I understand him.",
                       "Yes. Baran is honest, but I don’t understand him.",

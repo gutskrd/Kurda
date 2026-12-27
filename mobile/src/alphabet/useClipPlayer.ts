@@ -6,6 +6,7 @@ export interface ClipPlayer {
   /** This phone can play a recording at all. */
   supported: boolean;
   play: (src: string) => void;
+  stop: () => void;
   /** Whether `src` is sounding now. */
   isPlaying: (src: string | null) => boolean;
   /** The player a speaking character follows for `src`, while `src` is the one loaded. */
@@ -30,10 +31,12 @@ export function useClipPlayer(): ClipPlayer {
   }, [asked, source, start]);
 
   const play = useCallback((src: string) => setAsked((was) => ({ src, n: (was?.n ?? 0) + 1 })), []);
+  const stop = useCallback(() => setAsked(null), []);
 
   return {
     supported: canPlayAudio(),
     play,
+    stop,
     isPlaying: (src) => !!src && audio.playing && audio.source === src,
     clockFor: (src) => (src && audio.source === src ? audio.clock : null),
   };

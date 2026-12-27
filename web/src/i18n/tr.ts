@@ -6313,4 +6313,5 @@ export const tr: Catalogue = {
   'notify.letIn.title': '{name} isteğini kabul etti 🎉',
   'notify.letIn.body': 'Gel, paylaşımlarına bak.',
   'plus.perk.grounds': 'En fazla {count} sohbette kendi arka planın. Üyeliğin bitince de kalır.',
+  'plus.perk.book': 'Hevalo kitabını oku: bütün yolun tek bir hikâyede.',
 };

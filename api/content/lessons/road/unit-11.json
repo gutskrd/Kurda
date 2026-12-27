@@ -1444,9 +1444,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "say": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "voice": "hamo",
-                    "prompt": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "prompt": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "options": [
                       "We made dough from flour, and the saj is on the fire.",
                       "We bought flour at the market, and the saj is on the fire.",
@@ -2120,7 +2120,7 @@
                     "options": [
                       "Ramaneke min heye. Îsal ez her tiştî diguherînim!",
                       "Ramaneke te heye. Îsal ez her tiştî diguherînim!",
-                      "Hêrs an şerm? Ez nizanim, lê hestekî min heye."
+                      "Hêrs an şerm? Ez nizanim, lê hesteke min heye."
                     ],
                     "correctIndex": 0
                   }

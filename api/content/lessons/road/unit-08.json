@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Serê min diêşe",
           "titleEn": "My head hurts",
-          "grammarMd": "**Hevalo:** Say what hurts and whose it is, then *diêşe*: it hurts.\n\n- **Wey, pişta min ==diêşe==!** Ow, my back hurts!\n- **Hemû laşê min ==diêşe==, û ez nikarim rabim!** My whole body hurts, and I can’t get up!\n\n**Xezo:** For more than one, it’s *diêşin*, and two different things count too.\n\n- **Lingên min ==diêşin==, û milê min jî.** My legs hurt, and my shoulder too.\n- **Diranê min û singê min ==diêşin==.** My tooth and my chest hurt.\n\n**Hamo:** At the doctor’s, you’ll hear *Li ku diêşe?*, where does it hurt? Then the news I always get:\n\n- **Li ku diêşe?** Where does it hurt?\n- **Ew dibêje ku ez sax im, û ez tenê gelek diaxivim!** He says I’m healthy, and I just talk a lot!",
+          "grammarMd": "**Hevalo:** Say what hurts and whose it is, then *diêşe*: it hurts.\n\n- **Wey, pişta min ==diêşe==!** Ow, my back hurts!\n- **Hemû laşê min ==diêşe==, û ez nikarim rabim!** My whole body hurts, and I can’t get up!\n\n**Xezo:** For more than one, it’s *diêşin*, and two different things count too.\n\n- **Lingên min ==diêşin==, û milê min jî.** My legs hurt, and my shoulder too.\n- **Diranê min û singê min ==diêşin==.** My tooth and my chest hurt.\n\n**Hamo:** At the doctor’s, you’ll hear *Ku dera te diêşe?*, where does it hurt? Then the news I always get:\n\n- **Ku dera te diêşe?** Where does it hurt?\n- **Ew dibêje ku ez sax im, û ez tenê gelek diaxivim!** He says I’m healthy, and I just talk a lot!",
           "lessons": [
             {
               "key": "u08s1l1",
@@ -795,7 +795,7 @@
                       },
                       {
                         "speaker": 1,
-                        "text": "Li ku diêşe?",
+                        "text": "Ku dera te diêşe?",
                         "en": "Where does it hurt?"
                       },
                       {
@@ -2285,7 +2285,7 @@
           "position": 3,
           "titleKu": "Mezintir, herî mezin",
           "titleEn": "Bigger, the biggest",
-          "grammarMd": "**Hevalo:** To compare, add *-tir* to the word, and put *ji* before the other one.\n\n- **Baran ==ji== Hêviyê mezin==tir== e.** Baran is older than Hêvî.\n- **Binêre, simbêlê Ferhad ==ji== yê te dirêj==tir== e!** Look, Ferhad’s moustache is longer than yours!\n\n**Hamo:** The very most is *herî*, right before the word. My moustache, for example.\n\n- **Bi destûra te, ez ==herî== jîr im, û simbêlê min ==herî== dirêj e!** If you’ll allow me, I’m the cleverest, and my moustache is the longest!\n- **Kîjan fêkî ==herî== şîrîn e?** Which fruit is the sweetest?\n\n**Xezo:** *Baş*, good, has its own word for better: *çêtir*.\n\n- **Ev ne hingiv e! Ev… derman e. Ez ==çêtir== im!** That’s not honey! It’s… medicine. I’m better!",
+          "grammarMd": "**Hevalo:** To compare, add *-tir* to the word, and put *ji* before the other one.\n\n- **Baran ==ji== Hêviyê mezin==tir== e.** Baran is older than Hêvî.\n- **Binêre, simbêlê Ferhad ==ji== yê te dirêj==tir== e!** Look, Ferhad’s moustache is longer than yours!\n\n**Hamo:** The very most is *herî*, right before the word. My moustache, for example.\n\n- **Bi destûra te, ez ==herî== jîr im, û simbêlê min ==herî== dirêj e!** If you’ll allow me, I’m the cleverest, and my moustache is the longest!\n- **Kîjan fêkî ==herî== şîrîn e?** Which fruit is the sweetest?\n\n**Xezo:** *Baş*, good, has its own word for better: *çêtir*. *Baştir* is fine too.\n\n- **Ev ne hingiv e! Ev… derman e. Ez ==çêtir== im!** That’s not honey! It’s… medicine. I’m better!",
           "lessons": [
             {
               "key": "u08s3l1",
@@ -2889,9 +2889,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ferhad, sala bê pêşbirk ya te ye!",
+                    "say": "Ferhad, sala bê, pêşbirk ya te ye!",
                     "voice": "hamo",
-                    "prompt": "Ferhad, sala bê pêşbirk ya te ye!",
+                    "prompt": "Ferhad, sala bê, pêşbirk ya te ye!",
                     "options": [
                       "Ferhad, next year the contest is yours!",
                       "The phone! It’s your mother.",
@@ -2955,9 +2955,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ferhad, sala bê pêşbirk ya te ye!",
+                    "say": "Ferhad, sala bê, pêşbirk ya te ye!",
                     "voice": "hamo",
-                    "prompt": "Ferhad, sala bê ___ ya te ye!",
+                    "prompt": "Ferhad, sala bê, ___ ya te ye!",
                     "options": [
                       "pêşbirk",
                       "pêşbirkên",
@@ -3096,7 +3096,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Ferhad, sala bê pêşbirk ya te ye!",
+                        "text": "Ferhad, sala bê, pêşbirk ya te ye!",
                         "en": "Ferhad, next year the contest is yours!"
                       },
                       {
@@ -3157,7 +3157,7 @@
                     "voice": "hamo",
                     "prompt": "Ferhad, next year the contest is yours!",
                     "accepted": [
-                      "Ferhad, sala bê pêşbirk ya te ye!"
+                      "Ferhad, sala bê, pêşbirk ya te ye!"
                     ]
                   }
                 },
@@ -3356,9 +3356,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ferhad, sala bê pêşbirk ya te ye!",
+                    "say": "Ferhad, sala bê, pêşbirk ya te ye!",
                     "voice": "hamo",
-                    "prompt": "Ferhad, sala bê pêşbirk ya te ye!",
+                    "prompt": "Ferhad, sala bê, pêşbirk ya te ye!",
                     "options": [
                       "Ferhad, next year the contest is yours!",
                       "The phone! It’s your mother.",
@@ -3436,7 +3436,7 @@
           "position": 4,
           "titleKu": "Ez ditirsim",
           "titleEn": "I’m afraid",
-          "grammarMd": "**Hamo:** In Kurdish, fear is something you do: *ez ditirsim*, I fear. It works just like *dixwim*.\n\n- **Ez diçim nexweşxaneyê, û ez gelek ==ditirsim==!** I’m going to the hospital, and I’m very scared!\n\n**Xezo:** Thinking and understanding work the same way: *dihizirim*, I think. *Tê digihîjim*, I understand, comes in two pieces.\n\n- **Ez aram im. Ez ==dihizirim== ku ew westiyayî ye.** I’m calm. I think he’s tired.\n- **Belê. Baran rastgo ye, û ez li wî ==tê digihîjim==.** Yes. Baran is honest, and I understand him.\n\n**Hevalo:** *Xwe* means “self”, whoever that is: you, me, or a runaway ram.\n\n- **Beran bi ==xwe== tê malê, bi kelecan!** The ram comes home by itself, full of excitement!\n- **Bêhna ==xwe== vede, dermanê ==xwe== bixwe, û sax bibe!** Rest, take your medicine, and get well!",
+          "grammarMd": "**Hamo:** In Kurdish, fear is something you do: *ez ditirsim*, I fear. It works just like *dixwim*.\n\n- **Ez diçim nexweşxaneyê, û ez gelek ==ditirsim==!** I’m going to the hospital, and I’m very scared!\n\n**Xezo:** Thinking and understanding work the same way: *dihizirim*, I think. *Tê digihîjim*, I understand, comes in two pieces.\n\n- **Ez aram im. Ez ==dihizirim== ku ew westiyayî ye.** I’m calm. I think he’s tired.\n- **Belê. Baran rastgo ye, û ez ji wî ==tê digihîjim==.** Yes. Baran is honest, and I understand him.\n\n**Hevalo:** *Xwe* means “self”, whoever that is: you, me, or a runaway ram.\n\n- **Beran bi ==xwe== tê malê, bi kelecan!** The ram comes home by itself, full of excitement!\n- **Bêhna ==xwe== vede, dermanê ==xwe== bixwe, û sax bibe!** Rest, take your medicine, and get well!",
           "lessons": [
             {
               "key": "u08s4l1",
@@ -3449,9 +3449,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "say": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "voice": "hamo",
-                    "prompt": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "prompt": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "options": [
                       "Anger or shame? I don’t know, but I have a feeling.",
                       "Anger or shame? I know: it’s anger.",
@@ -3495,11 +3495,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "say": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "voice": "hamo",
                     "prompt": "Hêrs an şerm? Ez nizanim, lê ___ min heye.",
                     "options": [
-                      "hestekî",
+                      "hesteke",
                       "hest",
                       "milekî"
                     ],
@@ -3604,7 +3604,7 @@
                     "options": [
                       "Hêvî matmayî ye. Ev cara yekem e ku birayê wê tiştekî nabêje!",
                       "Ez aram im. Ez dihizirim ku ew westiyayî ye.",
-                      "Hêrs an şerm? Ez nizanim, lê hestekî min heye."
+                      "Hêrs an şerm? Ez nizanim, lê hesteke min heye."
                     ],
                     "correctIndex": 0
                   }
@@ -3640,8 +3640,8 @@
                     "voice": "hamo",
                     "prompt": "Anger or shame? I don’t know, but I have a feeling.",
                     "accepted": [
-                      "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
-                      "Hêrs an şerm? Ez nizanim lê hestekî min heye."
+                      "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
+                      "Hêrs an şerm? Ez nizanim lê hesteke min heye."
                     ]
                   }
                 },
@@ -3877,9 +3877,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "say": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "voice": "hamo",
-                    "prompt": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "prompt": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "options": [
                       "Anger or shame? I don’t know, but I have a feeling.",
                       "Anger or shame? I know: it’s anger.",
@@ -4348,11 +4348,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Hêrs an şerm? Ez nizanim, lê hestekî min heye.",
+                    "say": "Hêrs an şerm? Ez nizanim, lê hesteke min heye.",
                     "voice": "hamo",
                     "prompt": "Hêrs an şerm? Ez nizanim, lê ___ min heye.",
                     "options": [
-                      "hestekî",
+                      "hesteke",
                       "hest",
                       "rastî"
                     ],
@@ -4498,7 +4498,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Belê. Baran rastgo ye, û ez li wî tê digihîjim.",
+                        "text": "Belê. Baran rastgo ye, û ez ji wî tê digihîjim.",
                         "en": "Yes. Baran is honest, and I understand him."
                       },
                       {
