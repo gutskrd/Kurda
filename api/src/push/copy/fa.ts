@@ -80,6 +80,8 @@ export const fa: PushLanguage = {
     usernameTicket: { title: 'هدیه‌ای از Hevalo 🎁', body: 'یک بار نام کاربری را رایگان عوض کنید.' },
     followed: { title: 'دنبال‌کنندهٔ تازه: {name} 👋', body: 'شما هم دنبالش کنید تا دوست شوید.' },
     friendsNow: { title: 'شما و {name} دوست شدید 🎉', body: 'یک سلام به او بگویید!' },
+    followRequest: { title: 'درخواست دنبال کردن از {name} 👋', body: 'می‌پذیرید؟' },
+    letIn: { title: 'درخواست شما به {name} پذیرفته شد 🎉', body: 'حالا پست‌هایش را می‌بینید.' },
     sharedPhoto: { title: 'عکس تازه از {name} 📷', body: 'بیایید ببینید.' },
     sharedPoll: { title: 'سؤالی از {name} 🤔', body: 'شما چه می‌گویید؟' },
     sharedVoice: { title: 'صدای {name} 🎧', body: 'پخش کنید و گوش بدهید.' },

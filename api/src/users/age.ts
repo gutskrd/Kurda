@@ -99,6 +99,22 @@ export function areFriendsSql(a: string, b: string): string {
        AND ((fr.user_lo = ${a} AND fr.user_hi = ${b}) OR (fr.user_lo = ${b} AND fr.user_hi = ${a})))`;
 }
 
+/** SQL: `a` follows `b`, friends included, since friends follow each other. A NULL on either side follows nobody. */
+export function followsSql(a: string, b: string): string {
+  return `EXISTS (
+    SELECT 1 FROM friendships fo
+     WHERE (fo.status = 'accepted' OR fo.requested_by = ${a})
+       AND ((fo.user_lo = ${a} AND fo.user_hi = ${b}) OR (fo.user_lo = ${b} AND fo.user_hi = ${a})))`;
+}
+
+/**
+ * SQL: following the user behind `alias` is asked for, since their account is private. Never said of a minor or an account
+ * without an age, whose own answer to being followed is to say nothing (friends/service.ts).
+ */
+export function asksFirstSql(alias: string): string {
+  return `(${alias}.private_account AND NOT ${notKnownAdultSql(alias)})`;
+}
+
 /**
  * SQL twin of the shared `socialRuleFor` for one part: the user behind `alias` is kept from `part` by the rule of the
  * country they last used Hevalo from (`seen_country`), or of its state (`seen_subdivision`), at their age or at any
@@ -135,13 +151,24 @@ export function shownToSql(alias: string, viewer: string): string {
 }
 
 /**
- * SQL: what `authorIdExpr` wrote may be shown to `viewer`: anyone's, unless the author is a minor, whose writing is for
+ * SQL: what `authorIdExpr` posted may be shown to `viewer`: what they may write to them at all (`commentedForSql`), and
+ * where the account is private only to the people it let in. The one to use for anything but a comment.
+ */
+export function writtenForSql(authorIdExpr: string, viewer: string): string {
+  return `(${commentedForSql(authorIdExpr, viewer)} AND NOT EXISTS (
+    SELECT 1 FROM users wp
+     WHERE wp.id = ${authorIdExpr} AND wp.private_account AND wp.id IS DISTINCT FROM ${viewer} AND NOT ${followsSql(viewer, 'wp.id')}))`;
+}
+
+/**
+ * SQL: what `authorIdExpr` wrote under somebody else's post may be shown to `viewer`, a private account's too, since
+ * whoever writes there writes to that post's readers: anyone's, unless the author is a minor, whose writing is for
  * them and their friends. Unlike `shownToSql` this asks "is a minor", or everything written before anyone was asked
  * would vanish; an account that has not answered cannot post anything new anyway. Where a country keeps posts from
  * someone's age (`closedHereSql`), what they wrote is shown to nobody else, and nobody else's writing to them but
  * Hevalo's own (the library's stories), while the rule holds; it comes back as it was once it no longer does.
  */
-export function writtenForSql(authorIdExpr: string, viewer: string): string {
+export function commentedForSql(authorIdExpr: string, viewer: string): string {
   return `(NOT EXISTS (
     SELECT 1 FROM users wa
      WHERE wa.id = ${authorIdExpr} AND wa.id IS DISTINCT FROM ${viewer}

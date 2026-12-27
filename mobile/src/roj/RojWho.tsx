@@ -27,12 +27,21 @@ import { radii, spacing, typography } from '../theme/tokens';
 type Someone = RojAudience | RojAnswers;
 const GLYPH: Record<Someone, IconName> = { friends: 'people', everyone: 'globe', nobody: 'block' };
 const WORD: Record<Someone, TranslationKey> = { friends: 'roj.who.friends', everyone: 'roj.who.everyone', nobody: 'roj.who.nobody' };
+/** To everybody, from a private account, means the people it let in. */
+const glyphOf = (one: Someone, closed: boolean): IconName => (closed && one === 'everyone' ? 'people-many' : GLYPH[one]);
+const wordOf = (one: Someone, closed: boolean): TranslationKey => (closed && one === 'everyone' ? 'follow.followers' : WORD[one]);
+
+/** Whether the reader's own account is private; under 18 days are for friends whatever it is. */
+export function useClosedAccount(): boolean {
+  const { user } = useAuth();
+  return user?.privateAccount === true && user.knownAdult === true;
+}
 
 /** The picture of who sees it, for a button on your own day. */
-export const whoGlyph = (who: RojWho): IconName => GLYPH[who.audience];
+export const whoGlyph = (who: RojWho, closed: boolean): IconName => glyphOf(who.audience, closed);
 
 /** Both questions with their answers, as a button with only pictures is read out. */
-export const whoSaid = (who: RojWho, t: Translate): string => `${t('roj.who.see')} ${t(WORD[who.audience])}. ${t('roj.who.react')} ${t(WORD[who.answers])}`;
+export const whoSaid = (who: RojWho, t: Translate, closed: boolean): string => `${t('roj.who.see')} ${t(wordOf(who.audience, closed))}. ${t('roj.who.react')} ${t(wordOf(who.answers, closed))}`;
 
 const lastKey = (userId: string): string => `roj.who:${userId}`;
 
@@ -68,22 +77,23 @@ export function useRojWho(start?: RojWho): { who: RojWho; choose: (who: RojWho) 
 export function WhoButton({ who, onPress }: { who: RojWho; onPress: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
+  const closed = useClosedAccount();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={whoSaid(who, t)}
+      accessibilityLabel={whoSaid(who, t, closed)}
       testID="roj-who"
       reachSize={{ height: BUTTON }}
       style={({ pressed }) => [styles.button, { flexDirection: dir.row }, pressed && heldDim]}
     >
-      <Icon name={GLYPH[who.audience]} size={20} color={ON_MEDIA.ink} />
+      <Icon name={glyphOf(who.audience, closed)} size={20} color={ON_MEDIA.ink} />
       <Text style={styles.buttonText} numberOfLines={1}>
-        {t(WORD[who.audience])}
+        {t(wordOf(who.audience, closed))}
       </Text>
       <View style={styles.rule} />
       <Icon name="smiley-fill" size={20} color={ON_MEDIA.ink} />
-      <Icon name={GLYPH[who.answers]} size={18} color={ON_MEDIA.ink} />
+      <Icon name={glyphOf(who.answers, closed)} size={18} color={ON_MEDIA.ink} />
       <Icon name="chevron-down" size={14} color={ON_MEDIA.ink} />
     </Pressable>
   );
@@ -94,6 +104,7 @@ function Question<T extends Someone>({ ask, of, value, onChange, testID }: { ask
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const closed = useClosedAccount();
   return (
     <View style={styles.question}>
       <Text style={[styles.ask, dir.text, { color: colors.textPrimary }]}>{ask}</Text>
@@ -113,16 +124,16 @@ function Question<T extends Someone>({ ask, of, value, onChange, testID }: { ask
                 haptic={false}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={t(WORD[one])}
+                accessibilityLabel={t(wordOf(one, closed))}
                 testID={`${testID}-${one}`}
                 style={({ pressed }) => [
                   styles.tile,
                   { backgroundColor: on ? colors.chosenFill : colors.controlTrack, borderColor: on ? colors.chosenEdge : 'transparent', opacity: pressed ? pressedDim : 1 },
                 ]}
               >
-                <Icon name={GLYPH[one]} size={32} color={ink} />
+                <Icon name={glyphOf(one, closed)} size={32} color={ink} />
                 <Text style={[styles.word, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {t(WORD[one])}
+                  {t(wordOf(one, closed))}
                 </Text>
               </Pressable>
             );
@@ -141,13 +152,14 @@ export function WhoSheet({ visible, who, onChange, onClose }: { visible: boolean
   const dir = useDirection();
   const adult = user?.knownAdult === true;
   const all = who.audience === 'everyone';
+  const closed = useClosedAccount();
   /** Opened to everyone, reactions open with it; whoever had closed them keeps them closed. */
   const see = (audience: RojAudience): void => onChange(settledRojWho({ audience, answers: audience === 'everyone' && who.answers === 'friends' ? 'everyone' : who.answers }, adult));
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('roj.mine')} testID="roj-who-sheet">
       <View style={styles.sheet}>
         {adult ? <Question ask={t('roj.who.see')} of={ROJ_AUDIENCES} value={who.audience} onChange={see} testID="roj-see" /> : null}
-        <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(all ? 'roj.who.all' : 'roj.make.who')}</Text>
+        <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(all ? (closed ? 'roj.who.followers' : 'roj.who.all') : 'roj.make.who')}</Text>
         <Question
           ask={t('roj.who.react')}
           of={all ? ROJ_ANSWERS : ROJ_ANSWERS.filter((a) => a !== 'everyone')}

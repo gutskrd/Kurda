@@ -27,7 +27,7 @@ import { MentionText } from './MentionText';
 import { useMentionsOf, useTakeOut } from './mentions';
 import { useFollow, type Followed } from './useFollow';
 import { knownTier } from '../leagues/format';
-import { badgesInOrder, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type Mention, type RojSign } from '@kurda/shared';
+import { badgesInOrder, doesFollow, hasAsked, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type Mention, type RojSign } from '@kurda/shared';
 import { DressedFace, wearsFrame } from '../profile/DressedFace';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
@@ -74,7 +74,9 @@ interface Profile {
   avatarUrl?: string | null;
   friendStatus: FriendStatus;
   private: boolean;
-  /** Their posts, followers and whom they follow; null for a private profile. */
+  /** Their account is private: following them is asked for. */
+  asks?: boolean;
+  /** Their posts, followers and whom they follow; null for a private profile, but for the front of a private account. */
   counts?: ProfileCounts | null;
   /** Their XP as older servers sent it; current ones send it inside `level`. */
   xp?: number;
@@ -177,7 +179,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
       [userId, setProfile, load],
     ),
   );
-  const person: Followed = { userId, name: profile?.displayName ?? profile?.username ?? '', status: profile?.friendStatus ?? 'none' };
+  const person: Followed = { userId, name: profile?.displayName ?? profile?.username ?? '', status: profile?.friendStatus ?? 'none', asks: profile?.asks };
   const status = following.standing(person);
   const endings = useEndings(person, following);
 
@@ -245,8 +247,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const page = useRef<ScrollView>(null);
   const postsAt = useRef(0);
   // The number moves with the button, before the server has answered.
-  const counts = profile?.private ? null : countsAfter(profile?.counts, person.status, status);
-  const facts = usePeopleFacts({ userId, name }, counts ?? null, () => page.current?.scrollTo({ y: postsAt.current, animated: true }));
+  const counts = profile?.private && !profile.asks ? null : countsAfter(profile?.counts, person.status, status);
+  const facts = usePeopleFacts({ userId, name }, counts ?? null, () => page.current?.scrollTo({ y: postsAt.current, animated: true }), profile?.private === true);
 
   if (notFound) {
     return (
@@ -347,11 +349,11 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                                   <ClayButton
                                     label={t(labelKey ?? 'profile.blocked')}
                                     icon={status === 'none' || status === 'follower' ? 'user-plus' : undefined}
-                                    // Following already: a tap stops it, which is no invitation, so it stays quiet.
-                                    tone={doesFollow(status) || !labelKey ? 'neutral' : 'primary'}
+                                    // Following or asked already: a tap stops it, which is no invitation, so it stays quiet.
+                                    tone={doesFollow(status) || hasAsked(status) || !labelKey ? 'neutral' : 'primary'}
                                     size="large"
                                     disabled={!labelKey}
-                                    onPress={() => (doesFollow(status) ? following.stop(person) : following.follow(person))}
+                                    onPress={() => (doesFollow(status) || hasAsked(status) ? following.stop(person) : following.follow(person))}
                                     testID="profile-follow"
                                   />
                                 </View>
@@ -371,8 +373,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         </Text>
                       ) : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
-                      {!profile.private && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
-                      {profile.private ? (
+                      {(!profile.private || profile.asks) && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
+                      {profile.private && !profile.asks ? (
                         <View style={[styles.private, { flexDirection: dir.row }]}>
                           <Icon name="lock" size={15} tone="secondary" />
                           <Text style={[styles.dim, dir.text, { color: colors.textSecondary }]}>{t('profile.private')}</Text>
@@ -380,6 +382,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {profile.private ? null : <ProfileFriends of={{ userId, name: shownName }} friends={circle.friends} total={circle.total} />}
                     </ProfileHead>
+                    {profile.private && profile.asks ? <ClosedAccount name={shownName} waiting={hasAsked(status)} /> : null}
                     {profile.private ? null : <MemoriesRow userId={profile.userId} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
 
                     {profile.private ? null : (
@@ -488,7 +491,25 @@ function FriendButton({ name, endings }: { name: string; endings: readonly Sheet
   );
 }
 
+/** Where the posts of a private account would stand, for somebody it has not let in: that it is private, and what to do. */
+function ClosedAccount({ name, waiting }: { name: string; waiting: boolean }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  return (
+    <View style={styles.closed} testID="profile-asks">
+      <View style={[styles.lock, { backgroundColor: colors.controlTrack }]}>
+        <Icon name="lock" size={32} color={colors.textPrimary} />
+      </View>
+      <Text style={[styles.closedTitle, { color: colors.textPrimary }]}>{t('profile.asks.title')}</Text>
+      <Text style={[styles.dim, { color: colors.textSecondary }]}>{waiting ? t('profile.asks.waiting') : t('profile.asks.body', { name })}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  closed: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xl },
+  lock: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, marginBottom: spacing.sm },
+  closedTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   screen: { flex: 1 },
   scroll: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xxl },
   // The tabs and the grid run to the screen's edges.

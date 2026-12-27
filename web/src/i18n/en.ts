@@ -4198,7 +4198,7 @@ export const en = {
     'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
   'privacy.collect.profile':
     'What you choose to add: a bio, a country, a profile picture and tags, and how you live with Kurdish, such as speaking it or just starting, which only your friends see. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
-  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
+  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken. We also keep who you follow, who follows you and who you have asked to follow.',
   'privacy.collect.home':
     'Which posts Home has shown you: kept for 30 days so you do not see them twice and, if you are 18 or over, counted to decide the order of Home; never how long you looked at them. If you are 18 or over, you also see a little more with the same tags as posts you react to, comment on, save or repost. Also the posts you mark as not interesting, and the people you mute or want to see less of: kept until you undo it or delete your account, so that you see fewer of them. Those people are never told.',
   'privacy.collect.learning':
@@ -4244,7 +4244,7 @@ export const en = {
   'privacy.visibility.profile':
     'You choose who sees your profile: anyone on the web, Hevalo learners, only friends, or nobody. For adults, Hevalo learners is the default. A learner under 18 starts with only friends and can never choose anyone on the web: under 16 the choice is only friends or nobody, and from 16 a teen can choose Hevalo learners after we explain what that means. Your friends see when you are online. Your friend code holds a link to your profile: whoever scans it sees your profile as your setting allows and can follow you. Two people who follow each other are friends. Whoever sees your profile also sees who follows you and whom you follow; people under 18 are shown there only to their own friends. You can remove a follower at any time, and they are not told.',
   'privacy.visibility.posts':
-    'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to. When you repost a post, your friends see your name with it, and it is on your profile until you take it back.',
+    'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. If your account is private, only the people you let in can read yours; everyone else sees your name, picture, bio and numbers. A comment you write under somebody else’s post can be read by whoever reads that post. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to. When you repost a post, your friends see your name with it, and it is on your profile until you take it back.',
   'privacy.visibility.mentions':
     'When somebody writes your @name in a profile, a post, a comment or a chat, it becomes a link to your profile. In Settings you choose who can do that: everyone, only friends, or nobody. You can also take your name out of a single profile, post or comment. Learners under 18 can be mentioned only by their friends, or by the people in a chat or group they are in.',
   'privacy.visibility.day': 'My day in the phone app is for your friends. They see it for 24 hours, and longer only if you keep it on your profile as a memory. From 18, you can choose to show it to everyone with an account for those 24 hours. You choose who may react to it. When you react to someone’s day with your face, only that person sees it. On a post, only its writer and your friends see your face; everyone else sees just the emoji and how many there are. In a chat or a group, everyone in it sees how you reacted, but only your friends see your face, and from 18 the other adults in it too. We never use face recognition.',
@@ -6406,6 +6406,9 @@ export const en = {
   'notify.reactedPost.body': 'To your post.',
   'notify.reactedDay.title': '{name} reacted {emoji}',
   'notify.reactedDay.body': 'To your day.',
+  'follow.requested': 'Requested',
+  'notify.letIn.title': '{name} let you in 🎉',
+  'notify.letIn.body': 'Come and see what they post.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -36,6 +36,7 @@ const BY_DATA: Record<string, NoteKind> = {
   league_promotion: 'league',
   league_trophy: 'league',
   garden_visit: 'friends',
+  let_in: 'friends',
   commented: 'friends',
   answered: 'friends',
   reacted: 'friends',

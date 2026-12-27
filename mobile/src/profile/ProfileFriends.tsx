@@ -8,7 +8,7 @@ import { Pressable } from '../theme/Pressable';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact } from '../i18n/format';
+import { countedWord, formatCompact } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 
@@ -35,7 +35,7 @@ export function ProfileFriends({ of, friends, total }: { of: { userId: string; n
   const dir = useDirection();
 
   if (friends.length === 0) return null;
-  const count = `${t('nav.friends')} · ${formatCompact(total, locale)}`;
+  const count = countedWord(t('nav.friends'), formatCompact(total, locale));
   const names = friends.slice(0, 2).map((f) => f.displayName || f.username).join(', ');
 
   return (

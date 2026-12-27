@@ -16,7 +16,7 @@ import { KeyboardSettingsList } from '../keyboard/KeyboardSettings';
 import { SUPPORT_EMAIL } from '../legal/links';
 import { useDirection } from '../reports/direction';
 import { CREDIT_LINES, splitCredit } from '../screens/credits';
-import { MENTION_LABEL, VISIBILITIES, VISIBILITY_HINT, VISIBILITY_LABEL, visibilityOffered, type Visibility } from '../social/format';
+import { MENTION_LABEL, VISIBILITIES, VISIBILITY_HINT, visibilityOffered, visibilityWord, type Visibility } from '../social/format';
 import { PREFERENCE_LABEL, THEME_PREFERENCES, type ThemePreference } from '../theme/appearance';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
@@ -297,7 +297,9 @@ function VisibilityList(): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const { visibility, minor, under16, failed, retry, changeVisibility } = useMyAccount();
+  const { visibility, privateAccount, minor, under16, failed, retry, changeVisibility } = useMyAccount();
+  // A private account shows its profile to the people it let in at most, so there is no wider choice.
+  const closed = privateAccount === true && !minor;
   const [asking, setAsking] = useState(false);
   const change = (next: Visibility): void => {
     if (next === 'members' && minor && !under16 && visibility !== 'members') setAsking(true);
@@ -311,10 +313,10 @@ function VisibilityList(): React.JSX.Element {
     <SettingsSection first>
       <SettingsChoice<Visibility>
         label={t('settings.privacy.title')}
-        options={VISIBILITIES}
-        value={visibility}
-        labelOf={(v) => t(VISIBILITY_LABEL[v])}
-        hintOf={(v) => t(VISIBILITY_HINT[v])}
+        options={closed ? VISIBILITIES.filter((v) => v !== 'everyone') : VISIBILITIES}
+        value={closed && visibility === 'everyone' ? 'members' : visibility}
+        labelOf={(v) => t(visibilityWord(v, closed))}
+        hintOf={(v) => t(closed && v === 'members' ? 'settings.visibility.followersHint' : VISIBILITY_HINT[v])}
         isDisabled={(v) => !visibilityOffered(v, minor, under16)}
         onChange={change}
       />

@@ -4,6 +4,7 @@ import {
   closedHere,
   handleName,
   toLeagueTier,
+  doesFollow,
   type FriendStatus,
   type KurdishSign,
   type LeagueTier,
@@ -25,6 +26,8 @@ import { escapeLike } from '../db/like.js';
 import { inLeaguesSql } from '../leagues/service.js';
 import { profileBadges } from '../badges/service.js';
 import {
+  asksFirstSql,
+  type BirthColumns,
   birthDateRequired,
   birthMonthOf,
   closedHereSql,
@@ -34,7 +37,6 @@ import {
   notKnownAdultSql,
   shownToSql,
   writtenForSql,
-  type BirthColumns,
 } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { unseenByOthersSql } from '../users/kind.js';
@@ -89,6 +91,10 @@ export interface PublicProfile {
   friendStatus: FriendStatus;
   /** true when privacy hides the details (still shows identity to allow a request). */
   private: boolean;
+  /** Their account is private, so following them is asked for (friends/service.ts). */
+  asks?: true;
+  /** It shows this reader who somebody is, but not what is behind: a private account that has not let them in. */
+  front?: true;
   bio?: string | null;
   /** Whom the bio mentions, as this reader may see them. */
   bioMentions?: Mention[];
@@ -281,6 +287,7 @@ export class SocialService {
       premium_until: Date | null;
       xp: number;
       profile_visibility: Visibility;
+      asks: boolean;
       birth_year: number | null;
       birth_month: number | null;
       guest: boolean;
@@ -326,7 +333,7 @@ export class SocialService {
       // favourite's author are named to the viewer only as allowed for minors (users/age.ts), and favourites across a
       // block are not shown.
       `SELECT u.username, u.display_name, u.bio, u.profile_photo_key, u.selected_avatar_key,
-              u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country, u.kurdish_sign,
+              u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, ${asksFirstSql('u')} AS asks, u.country, u.kurdish_sign,
               EXTRACT(YEAR FROM u.created_at)::int AS joined_year,
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
@@ -397,7 +404,7 @@ export class SocialService {
     );
     const found = row.rows[0];
     const isSelf = viewerId !== null && viewerId === targetId;
-    const { u, friendStatus, canSeeDetail } = standing(found, viewerId, targetId, await this.statusOf(found, viewerId, targetId));
+    const { u, friendStatus, canSeeDetail, front } = standing(found, viewerId, targetId, await this.statusOf(found, viewerId, targetId));
 
     const base: PublicProfile = {
       userId: targetId,
@@ -406,6 +413,8 @@ export class SocialService {
       friendStatus,
       private: !canSeeDetail,
       ...(u.day ? { day: u.day } : {}),
+      ...(u.asks ? { asks: true } : {}),
+      ...(front ? { front, bio: u.bio, profilePhotoKey: u.profile_photo_key, selectedAvatarKey: u.selected_avatar_key } : {}),
     };
     if (!canSeeDetail) return base;
     const background: EquippedItem | null = u.equipped_background_sku
@@ -481,7 +490,7 @@ export class SocialService {
    */
   async access(viewerId: string | null, targetId: string): Promise<{ private: boolean; sections: SectionVisibility }> {
     const row = await this.pool.query<GateRow & { profile_sections: unknown }>(
-      `SELECT profile_visibility, birth_year, birth_month, ${unseenByOthersSql('users')} AS guest, NOT ${availableSql('users')} AS unavailable,
+      `SELECT profile_visibility, ${asksFirstSql('users')} AS asks, birth_year, birth_month, ${unseenByOthersSql('users')} AS guest, NOT ${availableSql('users')} AS unavailable,
               ${closedHereSql('users', 'friends')} AS closed_here, profile_sections
          FROM users WHERE id = $1 AND deleted_at IS NULL`,
       [targetId],
@@ -501,6 +510,8 @@ export class SocialService {
 /** What deciding whether a profile shows takes from its owner's row. */
 interface GateRow {
   profile_visibility: Visibility;
+  /** a private account, whose detail is for the people it let in (users/age.ts `asksFirstSql`) */
+  asks: boolean;
   birth_year: number | null;
   birth_month: number | null;
   guest: boolean;
@@ -520,7 +531,7 @@ function standing<Row extends GateRow>(
   viewerId: string | null,
   targetId: string,
   status: FriendStatus | null,
-): { u: Row; friendStatus: FriendStatus; canSeeDetail: boolean } {
+): { u: Row; friendStatus: FriendStatus; canSeeDetail: boolean; front?: true } {
   if (!u) throw new AppError('USER_NOT_FOUND', 404, 'no such user');
   const isSelf = viewerId !== null && viewerId === targetId;
   if (u.guest && !isSelf) throw new AppError('USER_NOT_FOUND', 404, 'no such user');
@@ -532,10 +543,11 @@ function standing<Row extends GateRow>(
   // where a country keeps friends from someone's age, their profile is theirs alone, and others' are closed to them
   const viewer = currentRequest()?.user;
   const closedToViewer = viewer !== undefined && viewer.id === viewerId && closedHere(viewer.here, 'friends');
-  const canSeeDetail =
+  const shown =
     isSelf ||
     (!u.closed_here &&
       !closedToViewer &&
       (visibility === 'everyone' || (visibility === 'members' && viewerId !== null) || (visibility === 'friends' && friendStatus === 'friends')));
-  return { u, friendStatus, canSeeDetail };
+  const letIn = isSelf || !u.asks || doesFollow(friendStatus);
+  return { u, friendStatus, canSeeDetail: shown && letIn, ...(shown && !letIn ? { front: true } : {}) };
 }

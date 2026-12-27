@@ -388,6 +388,33 @@ describe('Settings pages', () => {
     expect(screen.getByRole('radio', { name: 'Nobody' }).getAttribute('aria-disabled')).not.toBe('true');
   });
 
+  it('makes the account private in one tap, and asks before it is opened, when whoever waits is let in', async () => {
+    const client = fakeClient({ 'GET /me': ME({ privateAccount: false }), 'PUT /me/privacy': ok({}) });
+    testAuth.client = client;
+    renderWithProviders(<SettingsPageScreen page="privacy" onExit={() => undefined} />);
+    const toggle = await screen.findByRole('switch', { name: new RegExp(`^${en['settings.private.title']}`) });
+    await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(client.calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ privateAccount: true }]));
+    expect(await screen.findByText(en['settings.private.stay'])).toBeTruthy();
+    // The people a wider profile is for are the ones let in.
+    expect(screen.getByRole('button', { name: 'Profile visibility, Followers' })).toBeTruthy();
+    const ask = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    fireEvent.click(toggle);
+    expect(ask.mock.calls[0]?.slice(0, 2)).toEqual([en['settings.private.openAsk'], en['settings.private.openBody']]);
+    expect(client.calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
+    await act(async () => ask.mock.calls[0]![2]!.at(-1)!.onPress!());
+    await waitFor(() => expect(client.calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ privateAccount: true }, { privateAccount: false }]));
+  });
+
+  it('is private under 18 whatever is stored, and says why the switch does not move', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ME({ privateAccount: true, minor: true }) });
+    renderWithProviders(<SettingsPageScreen page="privacy" onExit={() => undefined} />);
+    expect(await screen.findByText(en['settings.private.minor'])).toBeTruthy();
+    const toggle = screen.getByRole('switch', { name: new RegExp(`^${en['settings.private.title']}`) });
+    expect([toggle.getAttribute('aria-checked'), toggle.getAttribute('aria-disabled')]).toEqual(['true', 'true']);
+  });
+
   it('takes you out of the weekly leagues in one tap, and says what a league is', async () => {
     const client = fakeClient({ 'GET /me': ME(), 'PATCH /me': ok({}) });
     testAuth.client = client;

@@ -16,7 +16,7 @@ import { faceStateSql, openToSql } from '../roj/access.js';
 import { pictureKeys } from '../roj/pictures.js';
 import { namedReactorSql } from '../social/post-reactions.js';
 import { chatFaceSeenSql } from '../chat/reactions.js';
-import { writtenForSql } from '../users/age.js';
+import { commentedForSql, writtenForSql } from '../users/age.js';
 import type { Executor } from './tx.js';
 import { stickerWords } from '../chat/kinds.js';
 
@@ -219,7 +219,7 @@ const resolveLibraryComment: Resolver = async (db, targetId, ctx) => {
   }>(
     `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.sticker, c.audio_media_id, c.status,
             c.created_at, c.updated_at,
-            (c.status = 'visible' AND ${writtenForSql('c.author_id', '$2::uuid')}
+            (c.status = 'visible' AND ${commentedForSql('c.author_id', '$2::uuid')}
              AND EXISTS (SELECT 1 FROM library_posts lp WHERE lp.id = c.post_id AND ${writtenForSql('lp.author_id', '$2::uuid')})) AS visible
        FROM library_comments c LEFT JOIN users u ON u.id = c.author_id WHERE c.id = $1`,
     [targetId, ctx.reporterId],
@@ -371,7 +371,7 @@ const resolveImageComment: Resolver = async (db, targetId, ctx) => {
     body: string | null; sticker: string | null; status: string; created_at: Date; updated_at: Date; visible: boolean;
   }>(
     `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.sticker, c.status, c.created_at, c.updated_at,
-            (c.status = 'visible' AND ${writtenForSql('c.author_id', '$2::uuid')}
+            (c.status = 'visible' AND ${commentedForSql('c.author_id', '$2::uuid')}
              AND EXISTS (SELECT 1 FROM image_posts ip WHERE ip.id = c.post_id AND ${writtenForSql('ip.author_id', '$2::uuid')})) AS visible
        FROM image_comments c LEFT JOIN users u ON u.id = c.author_id WHERE c.id = $1`,
     [targetId, ctx.reporterId],

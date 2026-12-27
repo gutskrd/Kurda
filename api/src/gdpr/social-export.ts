@@ -48,6 +48,13 @@ export async function exportSocial(
          FROM friendships f JOIN users o ON o.id = CASE WHEN f.user_lo = $1 THEN f.user_hi ELSE f.user_lo END
         WHERE f.user_lo = $1 OR f.user_hi = $1 ORDER BY f.created_at`,
     ),
+    // Whom they asked to follow, and who asked them. That one was declined is said only to whoever declined it.
+    follow_requests: await q(
+      `SELECT q.from_id = $1 AS from_me, o.username AS handle, o.display_name, q.created_at,
+              CASE WHEN q.to_id = $1 THEN q.declined_at END AS declined_at, CASE WHEN q.from_id = $1 THEN q.withdrawn_at END AS withdrawn_at
+         FROM follow_requests q JOIN users o ON o.id = CASE WHEN q.from_id = $1 THEN q.to_id ELSE q.from_id END
+        WHERE q.from_id = $1 OR (q.to_id = $1 AND q.withdrawn_at IS NULL) ORDER BY q.created_at`,
+    ),
     blocked: await q(
       `SELECT o.username AS handle, o.display_name, b.created_at
          FROM blocks b JOIN users o ON o.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at`,

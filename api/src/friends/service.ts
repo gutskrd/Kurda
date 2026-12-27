@@ -1,12 +1,12 @@
 import type pg from 'pg';
-import { MAX_BLOCKS, MAX_FOLLOWING, type FriendStatus } from '@kurda/shared';
+import { MAX_BLOCKS, MAX_FOLLOWING, whenAsked, type FriendStatus } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { limitReached, lockPeopleFor, lockPersonFor } from '../limits/limits.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from '../social/presence.js';
 import { canonicalPair } from './pair.js';
-import { notKnownAdultSql, shownToSql } from '../users/age.js';
+import { asksFirstSql, birthDateRequired, birthMonthOf, isKnownAdultRow, notKnownAdultSql, shownToSql, type BirthColumns } from '../users/age.js';
 import { notBlockedSql } from './blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { parentalAllows } from '../parental/supervision.js';
@@ -16,7 +16,7 @@ export type FriendEdgeStatus = Exclude<FriendStatus, 'self'>;
 
 /** What following somebody came to: where the two stand now, and whether the other person learns of it. */
 export interface Followed {
-  status: 'following' | 'friends';
+  status: 'following' | 'friends' | 'requested' | 'requestedBack';
   told: boolean;
 }
 
@@ -84,10 +84,20 @@ interface EdgeRow {
   requested_by: string | null;
 }
 
+/** Somebody declined may ask again, and nothing says they were declined; it is put before the owner again only after this long. */
+const ASK_AGAIN = '30 days';
+
+/** How many who wait are let in when a private account opens; anyone beyond them follows by themselves. */
+const LET_IN_AT_ONCE = 200;
+
 /**
  * Following and friendship over one canonical row per pair (pair.ts): anyone follows anyone, and two people who follow each
  * other are friends. Stopping, or removing a follower, takes one half away and leaves the other standing. An absolute,
  * silent block takes both and hides the two from each other everywhere. A person follows at most MAX_FOLLOWING others.
+ *
+ * A private account (`users.private_account`) lets in who may follow it: following it is a row of `follow_requests` until its
+ * owner says yes. Declining is not told, and asking again soon after it is taken without being put before the owner again.
+ * Those who follow already stay when somebody goes private, and whoever waits is let in when they open up again.
  *
  * A minor, or an account whose age is not on record yet (users/age.ts `notKnownAdultSql`), follows whom they like but
  * never learns that somebody follows them, and is never suggested, so every friendship a minor has is one they began. The
@@ -160,6 +170,26 @@ export class FriendService {
       if (edge && edge.requested_by === from) return { status: 'following', told: false };
 
       await this.assertRoom(client, from);
+      const asks = await client.query<{ shielded: boolean }>(
+        `SELECT ${notKnownAdultSql('me')} AS shielded FROM users u JOIN users me ON me.id = $2 WHERE u.id = $1 AND ${asksFirstSql('u')}`,
+        [to, from],
+      );
+      if (asks.rows[0]) {
+        // Nobody not known to be an adult is told that the other follows them already.
+        const status = edge && !asks.rows[0].shielded ? 'requestedBack' : 'requested';
+        if (blocks.rows.length > 0) return { status, told: false };
+        const asked = await client.query(
+          `INSERT INTO follow_requests AS q (from_id, to_id) VALUES ($1, $2)
+           ON CONFLICT (from_id, to_id) DO UPDATE
+             SET withdrawn_at = NULL,
+                 created_at = CASE WHEN q.declined_at < now() - interval '${ASK_AGAIN}' THEN now() ELSE q.created_at END,
+                 declined_at = CASE WHEN q.declined_at < now() - interval '${ASK_AGAIN}' THEN NULL ELSE q.declined_at END
+             WHERE q.withdrawn_at IS NOT NULL OR q.declined_at < now() - interval '${ASK_AGAIN}'
+           RETURNING q.declined_at`,
+          [from, to],
+        );
+        return { status, told: asked.rows[0] !== undefined && asked.rows[0].declined_at === null };
+      }
       if (blocks.rows.length > 0) return { status: 'following', told: false };
       if (!edge) {
         await client.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`, [lo, hi, from]);
@@ -176,11 +206,69 @@ export class FriendService {
     });
   }
 
-  /** `user` stops following `other`, who keeps following them if they did; quiet when there was nothing to stop. */
+  /**
+   * `user` lets `asker` in, who follows them from then on, or are friends where `user` follows them already; 'gone' when
+   * nothing waits any more: taken back, or a parent has since switched making friends off for them.
+   */
+  async letIn(user: string, asker: string): Promise<'following' | 'friends' | 'gone'> {
+    return this.inTransaction(async (client) => {
+      await lockPeopleFor(client, 'friends', user, asker);
+      const waited = await client.query(
+        `DELETE FROM follow_requests WHERE from_id = $1 AND to_id = $2 AND declined_at IS NULL AND withdrawn_at IS NULL`,
+        [asker, user],
+      );
+      if (waited.rowCount === 0 || !(await parentalAllows(client, asker, 'friends'))) return 'gone';
+      const { lo, hi } = canonicalPair(user, asker);
+      const made = await client.query<{ status: string }>(
+        `INSERT INTO friendships AS f (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)
+         ON CONFLICT (user_lo, user_hi) DO UPDATE
+           SET status = CASE WHEN f.requested_by = $3 THEN f.status ELSE 'accepted' END,
+               responded_at = CASE WHEN f.requested_by = $3 THEN f.responded_at ELSE now() END
+         RETURNING f.status`,
+        [lo, hi, asker],
+      );
+      // Whoever was let in is no new follower to look at: every one of a private account's was seen on the way in.
+      await client.query(`UPDATE users SET followers_seen_at = now() WHERE id = $1`, [user]);
+      return made.rows[0]!.status === 'accepted' ? 'friends' : 'following';
+    });
+  }
+
+  /** `user` does not let `asker` in, who is not told and goes on seeing that they asked. */
+  async decline(user: string, asker: string): Promise<void> {
+    await this.pool.query(`UPDATE follow_requests SET declined_at = now() WHERE from_id = $1 AND to_id = $2 AND declined_at IS NULL`, [asker, user]);
+  }
+
+  /** Puts back whom `user` has just turned down. */
+  async waitAgain(user: string, asker: string): Promise<void> {
+    await this.pool.query(`UPDATE follow_requests SET declined_at = NULL WHERE from_id = $1 AND to_id = $2 AND declined_at > now() - interval '1 hour'`, [asker, user]);
+  }
+
+  /** Makes `user`'s account private or opens it, which lets in whoever waits, as nobody has to ask any more. */
+  async setPrivate(user: string, on: boolean): Promise<void> {
+    const waiting = await this.inTransaction(async (client) => {
+      const me = (await client.query<BirthColumns>(`SELECT birth_year, birth_month FROM users WHERE id = $1 FOR UPDATE`, [user])).rows[0];
+      if (!me) throw new AppError('USER_NOT_FOUND', 404, 'no such user');
+      if (!on && birthMonthOf(me) === null) throw birthDateRequired();
+      if (!on && !isKnownAdultRow(me)) throw new AppError('PRIVATE_UNDER_18', 403, 'an account under 18 stays private');
+      await client.query(`UPDATE users SET private_account = $2 WHERE id = $1`, [user, on]);
+      if (on) return [];
+      const asked = await client.query<{ from_id: string }>(
+        `SELECT from_id FROM follow_requests WHERE to_id = $1 AND declined_at IS NULL AND withdrawn_at IS NULL ORDER BY created_at LIMIT ${LET_IN_AT_ONCE}`,
+        [user],
+      );
+      return asked.rows.map((r) => r.from_id);
+    });
+    for (const asker of waiting) await this.letIn(user, asker);
+    if (!on) await this.pool.query(`DELETE FROM follow_requests WHERE to_id = $1`, [user]);
+  }
+
+  /** `user` stops following `other`, who keeps following them if they did, or takes back having asked; quiet when there was nothing to stop. */
   async unfollow(user: string, other: string): Promise<void> {
     const { lo, hi } = canonicalPair(user, other);
     const ended = await this.inTransaction(async (client) => {
       await lockPeopleFor(client, 'friends', user, other);
+      await client.query(`DELETE FROM follow_requests WHERE from_id = $1 AND to_id = $2 AND declined_at IS NULL`, [user, other]);
+      await client.query(`UPDATE follow_requests SET withdrawn_at = now() WHERE from_id = $1 AND to_id = $2`, [user, other]);
       await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2 AND status = 'pending' AND requested_by = $3`, [lo, hi, user]);
       // What is left of a friendship is the other's half, from when they began.
       const halved = await client.query(
@@ -205,11 +293,11 @@ export class FriendService {
     await this.unfollow(follower, user);
   }
 
-  /** Room for one more under `userId`'s limit, their friends counted, since friends follow each other. */
+  /** Room for one more under `userId`'s limit, their friends counted, since friends follow each other, and whom they asked. */
   private async assertRoom(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<void> {
     const r = await executor.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM friendships
-        WHERE (user_lo = $1 OR user_hi = $1) AND (status = 'accepted' OR requested_by = $1)`,
+      `SELECT (SELECT count(*) FROM friendships WHERE (user_lo = $1 OR user_hi = $1) AND (status = 'accepted' OR requested_by = $1))::int
+            + (SELECT count(*) FROM follow_requests WHERE from_id = $1 AND withdrawn_at IS NULL)::int AS n`,
       [userId],
     );
     if (r.rows[0]!.n >= MAX_FOLLOWING) throw limitReached('following', `you follow ${MAX_FOLLOWING} people, the most anyone can`);
@@ -250,6 +338,7 @@ export class FriendService {
       }
       await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [blocker, blocked]);
       await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
+      await client.query(`DELETE FROM follow_requests WHERE (from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)`, [blocker, blocked]);
     });
     for (const listener of this.blockListeners) {
       await Promise.resolve()
@@ -392,6 +481,7 @@ export class FriendService {
           -- a guest cannot be befriended, so is never suggested (auth/guest.ts)
           AND NOT u.guest
           AND u.id NOT IN (SELECT fid FROM my_friends)
+          AND NOT EXISTS (SELECT 1 FROM follow_requests q WHERE (q.from_id = $1 AND q.to_id = u.id) OR (q.from_id = u.id AND q.to_id = $1))
           AND NOT EXISTS (
             SELECT 1 FROM friendships fp
              WHERE fp.status = 'pending'
@@ -426,11 +516,12 @@ export class FriendService {
     const out = new Map<string, FriendEdgeStatus>();
     if (targets.length === 0) return out;
     const pairs = targets.map((t) => canonicalPair(viewer, t));
-    const rows = await this.pool.query<{ n: number; blocked: boolean; status: string | null; requested_by: string | null; shielded: boolean }>(
+    const rows = await this.pool.query<{ n: number; blocked: boolean; status: string | null; requested_by: string | null; asked: boolean; shielded: boolean }>(
       `SELECT t.n::int AS n,
               EXISTS (SELECT 1 FROM blocks b
                        WHERE (b.blocker_id = $1 AND b.blocked_id = t.target) OR (b.blocker_id = t.target AND b.blocked_id = $1)) AS blocked,
               f.status, f.requested_by,
+              EXISTS (SELECT 1 FROM follow_requests q WHERE q.from_id = $1 AND q.to_id = t.target AND q.withdrawn_at IS NULL) AS asked,
               COALESCE((SELECT ${notKnownAdultSql('u')} FROM users u WHERE u.id = $1), true) AS shielded
          FROM unnest($2::uuid[], $3::uuid[], $4::uuid[]) WITH ORDINALITY AS t(target, lo, hi, n)
          LEFT JOIN friendships f ON f.user_lo = t.lo AND f.user_hi = t.hi`,
@@ -444,7 +535,7 @@ export class FriendService {
       else if (r.status === 'accepted') status = 'friends';
       else if (r.requested_by === viewer) status = 'following';
       else status = r.shielded ? 'none' : 'follower';
-      out.set(target, status);
+      out.set(target, r.asked ? (whenAsked(status) as FriendEdgeStatus) : status);
     }
     return out;
   }

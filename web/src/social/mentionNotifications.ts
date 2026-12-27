@@ -9,19 +9,20 @@ const LINE: Record<string, MessageKey> = { post: 'notify.mention.post', comment:
 
 /** The words of a comment, an answer or a reaction, each a title and the line under it. */
 const ABOUT_POST: Record<string, readonly [MessageKey, MessageKey]> = {
+  let_in: ['notify.letIn.title', 'notify.letIn.body'],
   commented: ['notify.commented.title', 'notify.commented.body'],
   answered: ['notify.answered.title', 'notify.answered.body'],
   post: ['notify.reactedPost.title', 'notify.reactedPost.body'],
   day: ['notify.reactedDay.title', 'notify.reactedDay.body'],
 };
 
-/** A comment, an answer or a reaction, in the reader's language, opening the post; a reaction on a day opens nothing here. */
+/** Being let in, a comment, an answer or a reaction, in the reader's language, opening the person or the post; a reaction on a day opens nothing here. */
 export function postNotification(note: InboxNote, t: Translate): NoteView | null {
   const data = note.data;
   if (!data || typeof data !== 'object') return null;
   const name = str(data.fromName);
   const reacted = data.kind === 'reacted';
-  const about = data.kind === 'commented' || data.kind === 'answered' ? data.kind : reacted ? str(data.where) : null;
+  const about = data.kind === 'commented' || data.kind === 'answered' || data.kind === 'let_in' ? data.kind : reacted ? str(data.where) : null;
   const words = about ? ABOUT_POST[about] : undefined;
   const emoji = str(data.emoji);
   if (!name || !words || (reacted && !emoji)) return null;
@@ -29,7 +30,7 @@ export function postNotification(note: InboxNote, t: Translate): NoteView | null
   return {
     title: t(words[0], { name, ...(emoji ? { emoji: emoji === ROJ_NOW ? '🤳' : emoji } : {}) }),
     body: t(words[1]),
-    to: post ? `/app/${data.postType === 'image' ? 'dimen' : 'library'}/${post}` : undefined,
+    to: post ? `/app/${data.postType === 'image' ? 'dimen' : 'library'}/${post}` : about === 'let_in' ? `/app/users/${str(data.fromUserId) ?? ''}` : undefined,
   };
 }
 

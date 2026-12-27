@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
+import { front } from '../../modules/hevalo-front';
 import { useKeyboardHeight } from '../navigation/tabBarLayout';
 import { ReachReset } from './Pressable';
 import { ScrollView } from './Scroll';
@@ -11,7 +12,6 @@ import { leftAtOnce, sheetOnScreen, startLeaving, whenClear } from './sheetLeavi
 import { InSheet, useSheetFoot, useSlot } from './SheetSlot';
 import { useTheme } from './ThemeProvider';
 import { layout, spacing } from './tokens';
-import { UnderSheet, useCovering } from './UnderSheet';
 
 export type { SheetDetent } from './sheetMotion';
 
@@ -176,7 +176,6 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     if (dismissible) leave();
   });
   const away = stage === 'away';
-  useCovering(stage === 'here');
   useEffect(() => {
     standing.current = !away;
     return away ? undefined : sheetOnScreen(() => closedByPage());
@@ -191,6 +190,18 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   useEffect(() => {
     if (away && !slot.wanted) slot.gone();
   }, [away, slot]);
+
+  // Over a page that fills the screen, the phone's screen reader has to be told of the sheet, and that it has gone. One
+  // taken down with its page is still on its way out here, so it is asked for once more when it must have gone.
+  const risen = rise === 'shown' || rise === 'up';
+  useEffect(() => {
+    if (!risen) return;
+    void front?.settleAsync();
+    return () => {
+      void front?.settleAsync();
+      setTimeout(() => void front?.settleAsync(), LEAVE_LIMIT_MS);
+    };
+  }, [risen]);
 
   if (away) return null;
 
@@ -210,8 +221,6 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       : // It fits its content, and the system adds the home indicator's room below.
         { maxHeight: tallest - Math.max(insets.bottom, keyboard), paddingBottom: insets.bottom > 0 ? spacing.sm : spacing.md };
 
-  // A finger still on its way down from the page under it, as one that pulled a page with a draft, would take the sheet along.
-  const risen = rise === 'shown' || rise === 'up';
   const page = <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />;
   const stacks = [];
   // A stack whose sheet was dropped shows no other, and one taken off is handed to the next that asks. So each stays,
@@ -242,6 +251,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           headerConfig={HIDDEN}
           sheetAllowedDetents={fractions ?? 'fitToContents'}
           sheetGrabberVisible
+          // A finger still on its way down from the page under it, as one that pulled a page with a draft, would take the sheet along.
           gestureEnabled={dismissible && risen}
           onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
           onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
@@ -257,13 +267,13 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           <ReachReset>
             {/* The system's sheet stretches a scroll view it finds straight under it, or down its first children, over the
                 whole sheet, title and all. A body that stays a view of its own, with the grabber's room first, keeps it here. */}
-            <UnderSheet testID={testID} onAccessibilityEscape={() => dismissible && leave()} style={size}>
+            <View collapsable={false} testID={testID} onAccessibilityEscape={() => dismissible && leave()} style={size}>
               <View collapsable={false} style={styles.grabber} />
               {plain ? null : <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />}
               <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>
                 <InSheet foot={foot}>{children}</InSheet>
               </View>
-            </UnderSheet>
+            </View>
           </ReachReset>
         </ScreenStackItem>
       )}

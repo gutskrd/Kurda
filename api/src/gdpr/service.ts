@@ -509,7 +509,7 @@ export class GdprService {
     const user = await this.pool.query<{ profile_photo_key: string | null } & Record<string, unknown>>(
       `SELECT id, kind, email, username, display_name, bio, locale, lesson_locale, timezone, roles,
               email_verified_at, phone_verified_at, phone_masked,
-              selected_avatar_key, profile_photo_key, country, kurdish_sign, profile_visibility, mention_rule, birth_year, birth_month, daily_goal,
+              selected_avatar_key, profile_photo_key, country, kurdish_sign, profile_visibility, private_account, mention_rule, birth_year, birth_month, daily_goal,
               road_name, road_title, road_dialect, road_for, road_level, road_when, road_sealed_at, seen_country, seen_subdivision,
               consent_version, consented_at, analytics_consent,
               created_at, updated_at, deletion_requested_at
@@ -1066,6 +1066,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
 
   // the people they knew, and what reached them
   await q(`DELETE FROM friendships WHERE user_lo = $1 OR user_hi = $1`);
+  await q(`DELETE FROM follow_requests WHERE from_id = $1 OR to_id = $1`);
   // and the parents or teens they were connected to, which ends those links (parental/gdpr.ts)
   await eraseParental(executor, userId);
   await q(`DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1`);
@@ -1104,7 +1105,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
        profile_photo_key = NULL, pending_profile_photo_key = NULL, selected_avatar_key = NULL, country = NULL,
        favorite_poem_id = NULL, favorite_story_id = NULL, last_seen_at = NULL,
        consent_version = NULL, consented_at = NULL, analytics_consent = false,
-       profile_sections = '{}'::jsonb, leagues_enabled = NULL, home_today = true, kurdish_sign = NULL, mention_rule = 'everyone'
+       profile_sections = '{}'::jsonb, leagues_enabled = NULL, home_today = true, kurdish_sign = NULL, mention_rule = 'everyone', private_account = false
      WHERE id = $1`,
   );
 

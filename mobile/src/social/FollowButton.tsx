@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { doesFollow } from '@kurda/shared';
+import { doesFollow, hasAsked } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -14,8 +14,8 @@ import { ROOMY_ROW } from './PersonRow';
 import type { Followed, Following } from './useFollow';
 
 /**
- * The button at the end of somebody's row: filled while there is somebody to follow, quiet once you do, when a tap stops
- * it again. Nothing for yourself.
+ * The button at the end of somebody's row: filled while there is somebody to follow, quiet once you do or have asked a
+ * private account to, when a tap stops it again. Nothing for yourself.
  */
 export function FollowButton({ person, following }: { person: Followed; following: Following }): React.JSX.Element | null {
   const { colors } = useTheme();
@@ -25,7 +25,7 @@ export function FollowButton({ person, following }: { person: Followed; followin
   const status = following.standing(person);
   const key = followLabel(status, true);
   if (!key) return null;
-  const done = doesFollow(status);
+  const done = doesFollow(status) || hasAsked(status);
   const ink = done ? colors.textPrimary : colors.textOnPrimary;
   return (
     <PressableScale

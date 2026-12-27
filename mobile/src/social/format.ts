@@ -29,6 +29,9 @@ export function followLabel(status: FriendStatus, inRow = false): TranslationKey
       return 'follow.on';
     case 'friends':
       return 'follow.friends';
+    case 'requested':
+    case 'requestedBack':
+      return 'follow.requested';
     default:
       return null;
   }
@@ -64,6 +67,11 @@ export const VISIBILITY_LABEL: Record<Visibility, TranslationKey> = {
   friends: 'settings.visibility.friends',
   nobody: 'settings.visibility.nobody',
 };
+
+/** The same in a word; for a private account the wider two mean the people it let in. */
+export function visibilityWord(visibility: Visibility, closed: boolean): TranslationKey {
+  return closed && (visibility === 'everyone' || visibility === 'members') ? 'follow.followers' : VISIBILITY_LABEL[visibility];
+}
 
 /** "1 mutual friend", "3 mutual friends", "1.2K mutual friends": one key for one and one for the rest, as the shop's counts do. */
 export function mutualText(t: Translate, count: number, locale: string): string {

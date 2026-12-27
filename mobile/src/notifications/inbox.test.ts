@@ -141,7 +141,8 @@ describe('progress notifications', () => {
 
   it('opens where the news of people is: a profile, a day, or the post it is about', () => {
     const by = { fromUserId: 'u2', fromName: 'Berîvan' };
-    for (const kind of ['followed', 'friends_now']) expect(resolveDeepLink({ kind, ...by })).toEqual({ screen: 'Profile', params: { userId: 'u2' } });
+    expect(resolveDeepLink({ kind: 'follow_request', ...by })).toEqual({ screen: 'FollowRequests' });
+    for (const kind of ['followed', 'friends_now', 'let_in']) expect(resolveDeepLink({ kind, ...by })).toEqual({ screen: 'Profile', params: { userId: 'u2' } });
     expect(resolveDeepLink({ kind: 'friend_day', what: 'day', ...by })).toEqual({ screen: 'Roj', params: { userId: 'u2' } });
     expect(resolveDeepLink({ kind: 'reacted', where: 'day', rojId: 'r1', ...by })).toEqual({ screen: 'Roj' });
     for (const kind of ['friend_post', 'commented', 'answered', 'reacted']) {

@@ -588,7 +588,8 @@ export class AuthService {
       `UPDATE users SET consent_version = $2, consented_at = now(),
               birth_year = $3, birth_month = $4,
               -- a minor's profile starts private: friends only, chosen or not
-              profile_visibility = CASE WHEN $5 THEN 'friends' ELSE profile_visibility END
+              profile_visibility = CASE WHEN $5 THEN 'friends' ELSE profile_visibility END,
+              private_account = $5
        WHERE id = $1
        RETURNING *`,
       [user.id, CURRENT_POLICY_VERSION, birth.birth_year, birth.birth_month, isMinorRow(birth)],
@@ -643,6 +644,7 @@ export class AuthService {
                 consent_version = $8, consented_at = now(),
                 -- a minor's profile starts private, as at sign-up
                 profile_visibility = CASE WHEN $9 THEN 'friends' ELSE profile_visibility END,
+                private_account = $9,
                 guest = false, guest_device_hash = NULL, email_verified_at = NULL,
                 -- so that, never confirmed, the claim lapses and the learning is kept (gdpr endUnconfirmedSignup)
                 claimed_from_guest_at = now()

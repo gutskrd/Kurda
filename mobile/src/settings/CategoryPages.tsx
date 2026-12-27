@@ -14,7 +14,7 @@ import { ACCENT_LABEL } from '../keyboard/KeyboardSettings';
 import { useKeyboardPrefs } from '../keyboard/prefs';
 import { SUPPORT_EMAIL, contactSupport, useOpenLegal } from '../legal/links';
 import type { RootNavigation } from '../navigation/rootStack';
-import { MENTION_LABEL, VISIBILITY_LABEL } from '../social/format';
+import { MENTION_LABEL, visibilityWord } from '../social/format';
 import { PREFERENCE_LABEL } from '../theme/appearance';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMyAccount } from './account';
@@ -148,33 +148,55 @@ export function DisplayPage(): React.JSX.Element {
   );
 }
 
-/** Who can see your profile, who you have blocked, and whether you are ranked in the weekly leagues. */
+/** Whether people ask to follow you, who can see your profile, who you have blocked, and whether you are ranked in the weekly leagues. */
 export function PrivacyPage(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const onOff = useOnOff();
   const page = usePage();
   const account = useMyAccount();
+  const closed = account.privateAccount === true && !account.minor;
+  const change = (on: boolean): void => {
+    if (on) account.changePrivateAccount(true);
+    else
+      Alert.alert(t('settings.private.openAsk'), t('settings.private.openBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('settings.private.open'), onPress: () => account.changePrivateAccount(false) },
+      ]);
+  };
   return (
-    <SettingsSection first>
-      <SettingsRow
-        icon="eye"
-        title={t('settings.privacy.title')}
-        value={account.visibility ? t(VISIBILITY_LABEL[account.visibility]) : undefined}
-        onPress={page('visibility')}
-      />
-      <SettingsRow icon="at" title={t('settings.mentions.title')} value={account.mentions ? t(MENTION_LABEL[account.mentions]) : undefined} onPress={page('mentions')} />
-      {/* The only way to undo a block: a blocked person is a 404 to you, so no other screen can offer it. */}
-      <SettingsRow icon="block" title={t('settings.blocked.title')} onPress={() => navigation.navigate('BlockedUsers')} />
-      <SettingsRow icon="user-minus" title={t('settings.quieted.title')} onPress={() => navigation.navigate('QuietedUsers')} />
-      <SettingsRow icon="gift" title={t('settings.giftLimit.title')} onPress={page('giftLimit')} />
-      <SettingsRow
-        icon="trophy"
-        title={t('settings.leagues.title')}
-        value={account.leagues === null ? undefined : onOff(account.leagues)}
-        onPress={page('leagues')}
-      />
-    </SettingsSection>
+    <>
+      <SettingsSection first footer={closed ? t('settings.private.stay') : undefined}>
+        {/* Under 18 it is always so, whatever is stored: only friends see what they write (docs/privacy). */}
+        <SettingsSwitch
+          icon="lock"
+          title={t('settings.private.title')}
+          subtitle={t(account.minor ? 'settings.private.minor' : 'settings.private.help')}
+          value={account.minor || account.privateAccount === true}
+          onValueChange={change}
+          disabled={account.minor || account.privateAccount === null}
+        />
+      </SettingsSection>
+      <SettingsSection>
+        <SettingsRow
+          icon="eye"
+          title={t('settings.privacy.title')}
+          value={account.visibility ? t(visibilityWord(account.visibility, closed)) : undefined}
+          onPress={page('visibility')}
+        />
+        <SettingsRow icon="at" title={t('settings.mentions.title')} value={account.mentions ? t(MENTION_LABEL[account.mentions]) : undefined} onPress={page('mentions')} />
+        {/* The only way to undo a block: a blocked person is a 404 to you, so no other screen can offer it. */}
+        <SettingsRow icon="block" title={t('settings.blocked.title')} onPress={() => navigation.navigate('BlockedUsers')} />
+        <SettingsRow icon="user-minus" title={t('settings.quieted.title')} onPress={() => navigation.navigate('QuietedUsers')} />
+        <SettingsRow icon="gift" title={t('settings.giftLimit.title')} onPress={page('giftLimit')} />
+        <SettingsRow
+          icon="trophy"
+          title={t('settings.leagues.title')}
+          value={account.leagues === null ? undefined : onOff(account.leagues)}
+          onPress={page('leagues')}
+        />
+      </SettingsSection>
+    </>
   );
 }
 

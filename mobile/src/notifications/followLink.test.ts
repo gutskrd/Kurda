@@ -164,10 +164,11 @@ describe('a friend’s visit to your garden', () => {
 });
 
 describe('news about a post, in the reader’s language', () => {
-  it('names who commented, answered or reacted, and with what', () => {
+  it('names who let you in, commented, answered or reacted, and with what', () => {
     const news = (data: Record<string, unknown>) => ({ title: 'English', body: 'English.', data: { fromUserId: 'u2', fromName: 'Berîvan', ...data } });
     const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
     const of = (data: Record<string, unknown>) => notificationText(news(data), say, 'de').title;
+    expect(of({ kind: 'let_in' })).toBe(say('notifications.letIn.title', { name: 'Berîvan' }));
     expect(of({ kind: 'commented' })).toBe(say('notifications.commented.title', { name: 'Berîvan' }));
     expect(of({ kind: 'answered' })).toBe(say('notifications.answered.title', { name: 'Berîvan' }));
     expect(of({ kind: 'reacted', where: 'post', emoji: '😍' })).toContain('😍');

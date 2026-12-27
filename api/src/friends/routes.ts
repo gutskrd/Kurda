@@ -7,11 +7,13 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { requireParental } from '../parental/supervision.js';
-import { tellFollowed } from '../social/friend-news.js';
-import { followersSeen, newFollowers } from './follow-lists.js';
+import { AppError } from '../plugins/errors.js';
+import { tellAsked, tellFollowed, tellLetIn } from '../social/friend-news.js';
+import { followersSeen, followRequests, isFollowCursor, newPeople } from './follow-lists.js';
 import { BLOCKS_PAGE_MAX, FRIENDS_PAGE_MAX, type FriendService } from './service.js';
 
 const targetParam = z.object({ userId: lowerUuid() });
+const noBody = z.object({}).nullish();
 
 // Tighter than the global default: following somebody reaches them, and suggestions are expensive.
 const FOLLOW_LIMIT = { max: 30, windowMs: 60_000, per: 'user-or-ip' as const };
@@ -71,7 +73,7 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
       const { status, told } = await friends.follow(req.user!.id, to);
       if (told) {
         tell(to);
-        await tellFollowed(req.user!.id, to);
+        await (status === 'requested' || status === 'requestedBack' ? tellAsked : tellFollowed)(req.user!.id, to);
       }
       return { status };
     },
@@ -89,8 +91,45 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
     return { status: await friends.statusBetween(req.user!.id, req.params.userId) };
   });
 
-  /** Who began to follow the reader since they last looked at their followers. */
-  app.get('/me/followers/new', { preHandler: requireAccount }, async (req) => newFollowers(app.db, req.user!.id, publicUrl));
+  /** Who asked to follow the reader's private account and waits, the latest first. */
+  app.get(
+    '/me/follow-requests',
+    { schema: { querystring: z.object({ cursor: z.string().max(80).refine(isFollowCursor).optional() }) }, preHandler: requireAccount },
+    async (req) => followRequests(app.db, req.user!.id, { cursor: req.query.cursor, publicUrl }),
+  );
+
+  /** Lets somebody in, who hears of it. */
+  app.post(
+    '/me/follow-requests/:userId',
+    {
+      schema: { params: targetParam },
+      config: { skipValidation: true, rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireParental('friends')],
+    },
+    async (req) => {
+      const { userId } = req.params;
+      const now = await friends.letIn(req.user!.id, userId);
+      if (now === 'gone') throw new AppError('REQUEST_GONE', 404, 'nobody waits here any more');
+      tell(userId);
+      await tellLetIn(req.user!.id, userId);
+      return { status: await friends.statusBetween(req.user!.id, userId) };
+    },
+  );
+
+  /** Does not let somebody in, who is not told. */
+  app.delete('/me/follow-requests/:userId', { schema: { params: targetParam }, preHandler: requireAccount }, async (req) => {
+    await friends.decline(req.user!.id, req.params.userId);
+    return { ok: true };
+  });
+
+  /** Puts back somebody just turned down. */
+  app.put('/me/follow-requests/:userId', { schema: { params: targetParam, body: noBody }, preHandler: requireAccount }, async (req) => {
+    await friends.waitAgain(req.user!.id, req.params.userId);
+    return { ok: true };
+  });
+
+  /** Who began to follow the reader since they last looked at their followers, and the latest who asked to. */
+  app.get('/me/followers/new', { preHandler: requireAccount }, async (req) => newPeople(app.db, req.user!.id, publicUrl));
 
   app.post('/me/followers/seen', { config: { skipValidation: true }, preHandler: requireAccount }, async (req) => {
     await followersSeen(app.db, req.user!.id);

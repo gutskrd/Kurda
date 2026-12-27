@@ -7,10 +7,10 @@
  * neither the list nor its number says that the account is a minor's.
  */
 import type pg from 'pg';
-import type { FollowList, FollowPage, FollowPerson } from '@kurda/shared';
+import { whenAsked, type FollowList, type FollowPage, type FollowPerson, type FriendStatus } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { availableSql } from '../moderation/availability.js';
-import { notKnownAdultSql, shownToSql } from '../users/age.js';
+import { asksFirstSql, notKnownAdultSql, shownToSql } from '../users/age.js';
 import { notBlockedSql } from './blocked.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -49,19 +49,23 @@ interface PersonColumns {
   /** the row between the reader and this person */
   stands: string | null;
   began_by: string | null;
+  /** following them is asked for, and the reader did */
+  asks: boolean;
+  asked?: boolean;
 }
 
-const PERSON = `u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key`;
+const PERSON = `u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, ${asksFirstSql('u')} AS asks`;
 
 function toPerson(r: PersonColumns, viewer: string | null, shielded: boolean, publicUrl: PublicUrl): FollowPerson {
-  const status =
+  const stands: FriendStatus =
     r.id === viewer ? 'self' : r.stands === null ? 'none' : r.stands === 'accepted' ? 'friends' : r.began_by === viewer ? 'following' : shielded ? 'none' : 'follower';
   return {
     userId: r.id,
     username: r.username,
     displayName: r.display_name,
     avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
-    status,
+    status: r.asked ? whenAsked(stands) : stands,
+    ...(r.asks ? { asks: true as const } : {}),
   };
 }
 
@@ -94,6 +98,7 @@ export async function followPage(
      )
      SELECT p.*, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_key, n.total,
             m.status AS stands, m.requested_by AS began_by,
+            EXISTS (SELECT 1 FROM follow_requests q WHERE q.from_id = $2::uuid AND q.to_id = p.id AND q.withdrawn_at IS NULL) AS asked,
             COALESCE((SELECT ${notKnownAdultSql('me')} FROM users me WHERE me.id = $2::uuid), true) AS shielded
        FROM (SELECT count(*)::int AS total FROM listed) n LEFT JOIN page p ON true
        LEFT JOIN friendships m ON m.user_lo = LEAST(p.id, $2::uuid) AND m.user_hi = GREATEST(p.id, $2::uuid)
@@ -113,19 +118,73 @@ export async function followPage(
 /** As many new followers as are listed by name; the number says how many there are. */
 const NEW_LISTED = 20;
 
-/** Those who began to follow `user` since they last looked at their followers, the latest first. */
-export async function newFollowers(db: Executor, user: string, publicUrl: PublicUrl = () => null): Promise<{ people: FollowPerson[]; total: number }> {
-  const res = await db.query<PersonColumns & { total: number }>(
-    `SELECT * FROM (
-       SELECT ${PERSON}, f.status AS stands, f.requested_by AS began_by, ${beganSql('f', 'u.id')} AS at, count(*) OVER ()::int AS total
-       ${listSql('followers', '$1::uuid', '$1::uuid')}
-          AND ${beganSql('f', 'u.id')} > (SELECT me.followers_seen_at FROM users me WHERE me.id = $1::uuid)
-          -- somebody the reader followed first is news once they follow back; whom the reader followed back is not
-          AND (f.status = 'pending' OR f.requested_by = $1::uuid)
-     ) fresh ORDER BY at DESC LIMIT ${NEW_LISTED}`,
+/** Whoever waits to be let in by `user`: one row `q` of `follow_requests` and who they are, `u`. A suspended account waits unseen. */
+const waitingSql = (user: string): string => `FROM follow_requests q JOIN users u ON u.id = q.from_id
+        WHERE q.to_id = ${user} AND q.declined_at IS NULL AND q.withdrawn_at IS NULL
+          AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${notBlockedSql('u.id', user)}
+          AND EXISTS (SELECT 1 FROM users me WHERE me.id = ${user} AND ${asksFirstSql('me')})`;
+
+export interface NewPeople {
+  /** Who began to follow the reader since they last looked at their followers, the latest first, and how many. */
+  people: FollowPerson[];
+  total: number;
+  /** Who asked to follow the reader's private account and waits, likewise. */
+  asked: { people: FollowPerson[]; total: number };
+}
+
+/** Whom the rows of new people name, in one read: the apps poll it. */
+export async function newPeople(db: Executor, user: string, publicUrl: PublicUrl = () => null): Promise<NewPeople> {
+  const res = await db.query<PersonColumns & { waits: boolean; total: number }>(
+    `(SELECT * FROM (
+        SELECT ${PERSON}, false AS waits, f.status AS stands, f.requested_by AS began_by, ${beganSql('f', 'u.id')} AS at, count(*) OVER ()::int AS total
+        ${listSql('followers', '$1::uuid', '$1::uuid')}
+           AND ${beganSql('f', 'u.id')} > (SELECT me.followers_seen_at FROM users me WHERE me.id = $1::uuid)
+           -- somebody the reader followed first is news once they follow back; whom the reader followed back is not
+           AND (f.status = 'pending' OR f.requested_by = $1::uuid)
+      ) fresh ORDER BY at DESC LIMIT ${NEW_LISTED})
+     UNION ALL
+     (SELECT ${PERSON}, true, m.status, m.requested_by, w.at, w.total
+        FROM (SELECT u.id, q.created_at AS at, count(*) OVER ()::int AS total ${waitingSql('$1::uuid')} ORDER BY q.created_at DESC LIMIT ${NEW_LISTED}) w
+        JOIN users u ON u.id = w.id LEFT JOIN friendships m ON m.user_lo = LEAST(w.id, $1::uuid) AND m.user_hi = GREATEST(w.id, $1::uuid))
+     ORDER BY at DESC`,
     [user],
   );
-  return { people: res.rows.map((r) => toPerson(r, user, false, publicUrl)), total: res.rows[0]?.total ?? 0 };
+  const some = (waits: boolean): { people: FollowPerson[]; total: number } => {
+    const rows = res.rows.filter((r) => r.waits === waits);
+    return { people: rows.map((r) => toPerson(r, user, false, publicUrl)), total: rows[0]?.total ?? 0 };
+  };
+  return { ...some(false), asked: some(true) };
+}
+
+/** Those who wait to be let in by `user`, the latest first, a page at a time. */
+export async function followRequests(
+  db: Executor,
+  user: string,
+  opts: { cursor?: string | null; limit?: number; publicUrl?: PublicUrl } = {},
+): Promise<FollowPage> {
+  const limit = Math.min(Math.max(opts.limit ?? FOLLOW_PAGE_SIZE, 1), FOLLOW_PAGE_SIZE);
+  const at = CURSOR.exec(opts.cursor ?? '');
+  const res = await db.query<PersonColumns & { at_key: string; total: number }>(
+    `WITH waiting AS MATERIALIZED (
+       SELECT ${PERSON}, q.created_at AS at
+       ${waitingSql('$1::uuid')}
+     ), page AS (
+       SELECT * FROM waiting WHERE $2::timestamptz IS NULL OR (at, id) < ($2::timestamptz, $3::uuid) ORDER BY at DESC, id DESC LIMIT $4
+     )
+     SELECT p.*, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_key, n.total, m.status AS stands, m.requested_by AS began_by
+       FROM (SELECT count(*)::int AS total FROM waiting) n LEFT JOIN page p ON true
+       LEFT JOIN friendships m ON m.user_lo = LEAST(p.id, $1::uuid) AND m.user_hi = GREATEST(p.id, $1::uuid)
+      ORDER BY p.at DESC, p.id DESC`,
+    [user, at?.[1] ?? null, at?.[2] ?? null, limit + 1],
+  );
+  const rows = res.rows.filter((r) => r.id !== null);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    people: page.map((r) => toPerson(r, user, false, opts.publicUrl ?? (() => null))),
+    total: res.rows[0]?.total ?? 0,
+    next: rows.length > limit && last ? `${last.at_key}_${last.id}` : null,
+  };
 }
 
 /** `follower` as `user` finds them among their own followers, and whether the two are friends; null while they do not. */

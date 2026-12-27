@@ -50,7 +50,7 @@ function open(extra: Record<string, unknown> = {}) {
 describe('Friends', () => {
   it('puts who has just followed you first, on the way to all your followers', async () => {
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'New followers · 1, Rojîn' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New followers\u00A0·\u00A01, Rojîn' }));
     expect(navigation.navigate).toHaveBeenCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
   });
 

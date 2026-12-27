@@ -105,6 +105,8 @@ export const de: PushLanguage = {
     usernameTicket: { title: 'Ein Geschenk von Hevalo 🎁', body: 'Einmal gratis den Benutzernamen ändern.' },
     followed: { title: '{name} folgt dir 👋', body: 'Folge zurück und ihr seid befreundet.' },
     friendsNow: { title: 'Du und {name} seid befreundet 🎉', body: 'Sag mal silav!' },
+    followRequest: { title: '{name} möchte dir folgen 👋', body: 'Einverstanden?' },
+    letIn: { title: '{name} hat dich angenommen 🎉', body: 'Schau mal vorbei.' },
     sharedPhoto: { title: '{name} hat ein Foto gepostet 📷', body: 'Komm gucken.' },
     sharedPoll: { title: '{name} hat eine Frage 🤔', body: 'Was sagst du?' },
     sharedVoice: { title: '{name} hat etwas aufgenommen 🎧', body: 'Drück auf Play.' },

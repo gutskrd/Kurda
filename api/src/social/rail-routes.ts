@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAccount } from '../plugins/auth.js';
 import { parentalAllows } from '../parental/supervision.js';
-import { newFollowers } from '../friends/follow-lists.js';
+import { newPeople } from '../friends/follow-lists.js';
 import type { FriendService } from '../friends/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
@@ -31,10 +31,10 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
 
     // group chats are not listed while a parent has them switched off
     const chatOn = await parentalAllows(app.db, me, 'chat');
-    const [friends, followers, groups, unreadGroups, inbox] = await Promise.all([
+    const [friends, fresh, groups, unreadGroups, inbox] = await Promise.all([
       // the rail needs every friend: it asks who is live, over the whole list
       deps.friends.list(me, publicUrl).then((page) => page.friends),
-      newFollowers(app.db, me, publicUrl),
+      newPeople(app.db, me, publicUrl),
       chatOn ? deps.groups.myGroups(me, publicUrl) : [],
       chatOn ? deps.groupChat.unread(me) : [],
       // the recent tail and the unread count, in one read
@@ -58,7 +58,9 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
     return {
       you,
       friends: withActivity,
-      newFollowers: followers.people,
+      newFollowers: fresh.people,
+      // Who asked to follow a private account and waits.
+      followRequests: fresh.asked.people,
       // Friend challenges and requests are gone, but builds already on phones and in open tabs read both lists and their
       // counts without a default, so the fields stay, always empty.
       requests: [] as never[],
@@ -71,7 +73,8 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
         notifications: inbox.unread,
         gifts: unseenGifts,
         groups: unreadGroups.reduce((n, g) => n + g.unread, 0),
-        followers: followers.total,
+        followers: fresh.total,
+        followRequests: fresh.asked.total,
         requests: 0,
         challenges: 0,
       },

@@ -78,6 +78,8 @@ a friend's own words where there are some, never on a minor's lock screen.
 | What happened | Who hears | How often | Setting |
 | --- | --- | --- | --- |
 | Somebody follows you | A known adult. A minor never learns it (`friends/service.ts`). | Once a month per person, ten a day | Friend activity |
+| Somebody asks to follow your private account | You | Once a month per person, ten a day | Friend activity |
+| Somebody lets you follow their private account | You, also in the list | Each time | Friend activity |
 | Somebody you follow follows back: you are friends | Whoever followed first | Once a month per person | Friend activity |
 | A friend's new post or picture of their day | Friends who may open it, have not muted the writer or asked for less of them, once its pictures and voice are cleared | One per friend in 20 hours, and at most five a day with reactions | Friends' posts |
 | A comment on your post, an answer to your comment | The writer; a comment that mentions them is told once, as the mention | Ten a day per post | Friend activity |

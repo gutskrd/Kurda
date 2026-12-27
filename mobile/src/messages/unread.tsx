@@ -16,6 +16,8 @@ export interface UnreadCounts {
   groups: number;
   /** New followers not looked at yet. */
   followers: number;
+  /** People who asked to follow a private account and wait. */
+  requests: number;
   /** Notifications not yet opened (Activity, beside the conversations on Messages). */
   notifications: number;
   /** Gifts not yet unwrapped (the dot on Profile). */
@@ -38,7 +40,7 @@ interface UnreadValue {
 /** The counts this provider reads itself; the gift count is the shop badge's own. */
 type Counted = Omit<UnreadCounts, 'gifts'>;
 
-const EMPTY: UnreadCounts = { chats: 0, groups: 0, followers: 0, notifications: 0, gifts: 0 };
+const EMPTY: UnreadCounts = { chats: 0, groups: 0, followers: 0, requests: 0, notifications: 0, gifts: 0 };
 
 const UnreadContext = createContext<UnreadValue>({
   counts: EMPTY,
@@ -91,6 +93,7 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
         chats: chat.ok ? sum(chat.data.direct) : prev.chats,
         groups: chat.ok ? sum(chat.data.groups) : prev.groups,
         followers: fresh.ok ? fresh.data.total : prev.followers,
+        requests: fresh.ok ? (fresh.data.asked?.total ?? 0) : prev.requests,
         notifications: notifications.ok ? notifications.data.count : prev.notifications,
       }));
     });
@@ -155,7 +158,7 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
     const all = { ...counts, gifts };
     return {
       counts: all,
-      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], followers: all.followers, notifications: all.notifications }),
+      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], followers: all.followers + all.requests, notifications: all.notifications }),
       refresh,
       report,
     };

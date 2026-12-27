@@ -356,7 +356,7 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       expect(league.rowCount).toBe(0);
 
       // the stranger still follows them, unseen by them from now on; whom they follow themselves can still follow back
-      expect((await call(user, 'GET', '/me/followers/new')).json()).toEqual({ people: [], total: 0 });
+      expect((await call(user, 'GET', '/me/followers/new')).json()).toMatchObject({ people: [], total: 0 });
       expect((await call(user, 'GET', `/users/${user.id}/people/followers`)).json().total).toBe(0);
       expect((await call(asker, 'GET', `/users/${user.id}`)).json().friendStatus).toBe('following');
       expect((await call(asked, 'POST', `/users/${user.id}/follow`)).json().status).toBe('friends');

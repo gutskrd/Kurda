@@ -86,6 +86,7 @@ export function toPublicProfileDto(
     displayName: profile.displayName,
     friendStatus: profile.friendStatus,
     private: profile.private,
+    ...(profile.asks ? { asks: true as const } : {}),
     day: profile.day,
     bio: profile.bio,
     ...(profile.bioMentions ? { bioMentions: profile.bioMentions } : {}),
