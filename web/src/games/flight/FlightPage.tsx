@@ -24,7 +24,6 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { ErrorState, Loading } from '../../components/states';
-import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dialectName } from '../../learn/dialectName';
 import { haptic, type WebHapticEvent } from '../../lib/haptics';
@@ -99,7 +98,7 @@ export function FlightPage(): React.JSX.Element {
   useEffect(() => {
     const root = stage.current;
     if (!root || !difficulties || bird === null || asking || spent) return;
-    const texts = Object.fromEntries(FLIGHT_TEXT_KEYS.map((key) => [key, t(FLIGHT_TEXT_SOURCES[key] as MessageKey)])) as FlightTexts;
+    const texts = Object.fromEntries(FLIGHT_TEXT_KEYS.map((key) => [key, t(FLIGHT_TEXT_SOURCES[key])])) as FlightTexts;
     const config: FlightConfig = {
       texts,
       locale,

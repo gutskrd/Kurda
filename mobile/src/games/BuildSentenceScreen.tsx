@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
+  ACCENT,
   DIFFICULTY_RUNGS,
   GAME_DIFFICULTIES,
-  learnGame,
   meaningShown,
   rungAt,
   type GameDialect,
@@ -19,32 +19,45 @@ import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
-import { TONES, REST } from '../coursemap/path';
 import { useCourseDialect } from '../learn/courseDialect';
+import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { springTo } from '../theme/animate';
-import { Icon } from '../theme/Icon';
+import { display } from '../theme/fonts';
 import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
+import { SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
+import { PAPER_SOFT, PIECE, Piece } from './pieces';
+import { WOOD } from './pieceTones';
 import { useReader } from './reader';
 
 /**
- * Build a Sentence on the phone: the meaning on a card, a ruled line to lay the sentence on, and a tray of word tiles
+ * Build a Sentence on the phone: the meaning, a shelf to lay the sentence on, and a tray of word tiles
  * (the sentence's words and a few decoys). A tile tapped in the tray snaps onto the line and leaves a ghost behind so
  * nothing shuffles; one tapped on the line goes home. A wrong first try marks the first word out of place; a finished
  * item shows the sentence with each word's meaning where approved sources give one.
  *
- * Before a round, the ladder of six rungs. Soranî lines fill from the right; under Reduce Motion nothing travels. The
+ * Before a round, the six steps as stairs. Soranî lines fill from the right; under Reduce Motion nothing travels. The
  * website's games/BuildSentence.tsx stages the same round.
  */
 
 type Round = SoloRound<SentenceItemView, SentenceHint, SentenceCorrection>;
 
-const GAME = learnGame('build-sentence');
+/** A meaning this short is written large. */
+const SHORT = 40;
+/** The words' shelves: how thick one is, the room from one row of words to the next, and a tile's height until it is measured. */
+const SHELF = 12;
+const BETWEEN = SHELF + 12;
+const TILE = 52;
+/** The stairs before a round: the lowest stone, how much each next one is taller, and the face on the learner's own. */
+const LOWEST = 14;
+const RISE = 8;
+const FACE = 32;
 
 const RUNG_KEY: Record<SentenceRung, TranslationKey> = {
   short: 'games.sentence.rung.short',
@@ -71,7 +84,7 @@ export function difficultyForStep(step: number): GameDifficulty {
 }
 
 /** A tile that has just been laid: it arrives lifted and snaps down onto the line, or dips when the line settles. */
-function SnapTile({ children, settle, order }: { children: React.ReactNode; settle: boolean; order: number }): React.JSX.Element {
+function SnapTile({ children, settle, order, onTall }: { children: React.ReactNode; settle: boolean; order: number; onTall: (height: number) => void }): React.JSX.Element {
   const reduce = useReducedMotion();
   const lift = useRef(new Animated.Value(reduce ? 0 : 1)).current;
   const dip = useRef(new Animated.Value(0)).current;
@@ -92,16 +105,19 @@ function SnapTile({ children, settle, order }: { children: React.ReactNode; sett
     dip.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }),
   );
   const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
-  return <Animated.View style={{ transform: [{ translateY }, { scale }] }}>{children}</Animated.View>;
+  return (
+    <Animated.View style={{ transform: [{ translateY }, { scale }] }} onLayout={(e) => onTall(e.nativeEvent.layout.height)}>
+      {children}
+    </Animated.View>
+  );
 }
 
 function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const reader = useReader();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const tone = TONES[scheme][GAME.tone];
   const { item, result, busy, submit } = round;
   const rtl = dialect === 'ckb';
   const flow = rtl ? 'row-reverse' : 'row';
@@ -112,6 +128,10 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
   const done = result?.done === true;
   const locked = done || busy;
   const fill = useRef(new Animated.Value(0)).current;
+  // A shelf under every row the words fill: how tall a tile stands, and the rows together.
+  const [tall, setTall] = useState(TILE);
+  const [stack, setStack] = useState(TILE);
+  const rows = Math.max(1, Math.round((stack + BETWEEN) / (tall + BETWEEN)));
 
   useEffect(() => {
     setPlaced([]);
@@ -157,23 +177,58 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
   const correction = done ? result?.correction : null;
   const lineState = result?.correct ? 'right' : 'idle';
   const hint = !done && marked !== null ? (marked >= placed.length ? t('games.sentence.hintMissing') : t('games.sentence.hint')) : null;
-  const text = [dir.text, { color: colors.textPrimary }];
+
+  // The words to choose from and the button, at the thumb.
+  const hand = (
+    <>
+      <View style={[styles.tray, { flexDirection: flow }]} accessibilityLabel={t('games.sentence.tray')} testID="sentence-tray">
+        {item.tiles.map((word, i) =>
+          placed.includes(i) ? (
+            <View key={i} style={[styles.ghost, { backgroundColor: colors.controlTrack }]} aria-hidden>
+              <Text style={[styles.ghostText, rtl ? styles.rtl : null]}>{word}</Text>
+            </View>
+          ) : (
+            <Tile
+              key={i}
+              label={word}
+              state={locked ? 'disabled' : 'idle'}
+              disabled={locked}
+              onPress={() => place(i)}
+              accessibilityHint={t('lesson.tiles.addHint')}
+              textStyle={rtl ? styles.rtl : null}
+            />
+          ),
+        )}
+      </View>
+      <TileButton
+        label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
+        onPress={() => {
+          setTried(placed.join(','));
+          void submit({ order: placed });
+        }}
+        busy={busy}
+        disabled={locked || placed.length === 0 || tried === placed.join(',')}
+      />
+    </>
+  );
 
   return (
-    <View style={styles.board}>
-      <View style={[styles.meaning, dir.rtl ? styles.edgeRight : styles.edgeLeft, { backgroundColor: colors.surface, borderColor: tone.fill }]}>
-        <Text style={[styles.kicker, dir.text, { color: tone.text }]}>
-          {t('games.sentence.prompt')} · {t(RUNG_KEY[item.rung])}
-        </Text>
-        <Text style={[styles.meaningText, ...text]}>{meaning}</Text>
+    <SoloPage foot={hand} centred>
+      <View style={styles.meaning} accessible accessibilityLabel={`${t('games.sentence.prompt')}: ${meaning}`}>
+        <Text style={[styles.meaningText, { color: colors.textPrimary, writingDirection: dir.rtl ? 'rtl' : 'ltr' }, meaning.length <= SHORT ? styles.big : null]}>{meaning}</Text>
       </View>
 
       <View accessibilityLabel={t('games.sentence.line')} testID="sentence-line" style={styles.lineBox}>
-        <View style={[styles.line, { flexDirection: flow }]}>
+        {Array.from({ length: rows }, (_, row) => (
+          <View key={row} style={[styles.shelf, { top: tall + row * (tall + BETWEEN) }]}>
+            <Animated.View style={[styles.shelfDone, { transform: [{ scaleX: fill }] }, rtl ? styles.fromRight : styles.fromLeft]} />
+          </View>
+        ))}
+        <View style={[styles.line, { flexDirection: flow, minHeight: tall }]} onLayout={(e) => setStack(e.nativeEvent.layout.height)}>
           {placed.map((i, at) => {
             const astray = marked === at;
             return (
-              <SnapTile key={i} settle={result?.correct === true} order={at}>
+              <SnapTile key={i} settle={result?.correct === true} order={at} onTall={setTall}>
                 <Tile
                   label={item.tiles[i]}
                   state={astray ? 'wrong' : done && !result?.correct ? 'disabled' : lineState}
@@ -188,103 +243,48 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
           })}
           {!done && marked !== null && marked >= placed.length ? <View style={[styles.gapMark, { backgroundColor: colors.danger }]} /> : null}
         </View>
-        <View style={[styles.rule, { backgroundColor: REST[scheme].line }]} />
-        <Animated.View
-          style={[styles.rule, { backgroundColor: tone.fill, transform: [{ scaleX: fill }] }, rtl ? styles.fromRight : styles.fromLeft]}
-        />
       </View>
-      {hint ? <Text style={[...text, styles.hint]}>{hint}</Text> : null}
+      {hint ? <Text style={[styles.hint, { color: colors.textPrimary, writingDirection: dir.rtl ? 'rtl' : 'ltr' }]}>{hint}</Text> : null}
 
       {correction ? (
-        <View style={[styles.answer, { flexDirection: flow, backgroundColor: colors.surface }]} accessibilityLabel={t('games.solo.answerWas')}>
+        <Piece radius={radii.lg} faceStyle={[styles.answer, { flexDirection: flow }]}>
           {correction.words.map((w, i) => {
             const m = meaningShown(w.meanings, reader);
             return (
               // One thing to a screen reader: the word and its meaning, or that none is listed.
               <View key={i} style={styles.gloss} accessible accessibilityLabel={`${w.word}, ${m ?? t('games.sentence.noGloss')}`}>
-                <Text style={[styles.glossWord, { color: tone.text }, rtl ? styles.rtl : null]}>{w.word}</Text>
+                <Text style={[styles.glossWord, { color: PIECE.cream.ink }, rtl ? styles.rtl : null]}>{w.word}</Text>
                 {/* A word with no approved meaning has nothing under it: a dash under each read as a row of blanks. */}
-                {m ? <Text style={[styles.glossMeaning, { color: colors.textSecondary }]}>{m}</Text> : null}
+                {m ? <Text style={[styles.glossMeaning, { color: PAPER_SOFT }]}>{m}</Text> : null}
               </View>
             );
           })}
-        </View>
-      ) : (
-        <View style={[styles.tray, { flexDirection: flow }]} accessibilityLabel={t('games.sentence.tray')} testID="sentence-tray">
-          {item.tiles.map((word, i) =>
-            placed.includes(i) ? (
-              <View key={i} style={[styles.ghost, { backgroundColor: colors.controlTrack }]} aria-hidden>
-                <Text style={[styles.ghostText, rtl ? styles.rtl : null]}>{word}</Text>
-              </View>
-            ) : (
-              <Tile
-                key={i}
-                label={word}
-                state={locked ? 'disabled' : 'idle'}
-                disabled={locked}
-                onPress={() => place(i)}
-                accessibilityHint={t('lesson.tiles.addHint')}
-                textStyle={rtl ? styles.rtl : null}
-              />
-            ),
-          )}
-        </View>
-      )}
-
-      {!done ? (
-        <TileButton
-          label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
-          onPress={() => {
-            setTried(placed.join(','));
-            void submit({ order: placed });
-          }}
-          busy={busy}
-          disabled={locked || placed.length === 0 || tried === placed.join(',')}
-        />
+        </Piece>
       ) : null}
-    </View>
+    </SoloPage>
   );
 }
 
-/** The ladder as a path, bottom to top: the opened rungs in the game's colour, the learner's own ringed. */
-export function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): React.JSX.Element {
+/** The six steps as stairs: the opened ones green, with the learner standing on their own, whose name is under them. */
+export function SentenceStairs({ ladder }: { ladder: SentenceLadderView }): React.JSX.Element {
+  const { user } = useAuth();
   const { colors, scheme } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
-  const tone = TONES[scheme][GAME.tone];
-  const rest = REST[scheme];
+  const own = ladder.rungs[ladder.step - 1];
+  const name = own ? t(RUNG_KEY[own.rung]) : '';
+  const place = `${formatNumber(ladder.step, locale)}/${formatNumber(ladder.rungs.length, locale)}`;
   return (
-    <View style={styles.ladder}>
-      <Text style={[styles.ladderTitle, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-        {t('games.sentence.ladder')}
-      </Text>
-      <View style={styles.rungs}>
-        <View style={[styles.rail, dir.rtl ? { right: 19 } : { left: 19 }, { backgroundColor: rest.line }]} />
-        {ladder.rungs.map((r, i) => {
-          const here = i + 1 === ladder.step;
-          const meta = here ? t('games.sentence.ladder.here') : r.open ? t('games.sentence.ladder.count', { n: r.sentences }) : t('games.sentence.ladder.locked');
-          // Only the next rung to open says how; the ones above it keep their lock and say it to screen readers alone.
-          const below = ladder.rungs[i - 1];
-          const later = !r.open && below !== undefined && !below.open;
-          return (
-            <View key={r.rung} style={[styles.rung, { flexDirection: dir.row }]} accessibilityLabel={`${i + 1}. ${t(RUNG_KEY[r.rung])}, ${meta}`}>
-              <View
-                style={[
-                  styles.rungStep,
-                  { backgroundColor: r.open ? tone.fill : rest.fill },
-                  here && { borderWidth: 3, borderColor: colors.textPrimary },
-                ]}
-              >
-                {r.open ? <Text style={[styles.rungNumber, { color: tone.ink }]}>{i + 1}</Text> : <Icon name="lock" size={14} color={rest.ink} />}
-              </View>
-              <View style={styles.rungText}>
-                <Text style={[styles.rungName, dir.text, { color: r.open ? colors.textPrimary : colors.textSecondary }]}>{t(RUNG_KEY[r.rung])}</Text>
-                {later ? null : <Text style={[styles.rungMeta, dir.text, { color: here ? tone.text : colors.textSecondary }]}>{meta}</Text>}
-              </View>
-            </View>
-          );
-        })}
+    <View style={styles.stairs} accessible accessibilityLabel={`${t('games.sentence.ladder')}: ${place}, ${name}`} testID="sentence-stairs">
+      <View style={[styles.steps, { flexDirection: dir.row }]}>
+        {ladder.rungs.map((r, i) => (
+          <View key={r.rung} style={styles.step}>
+            {i + 1 === ladder.step ? <Avatar name={user?.displayName ?? ''} size={FACE} photoUrl={ownAvatarUrl(user)} /> : null}
+            <View style={[styles.stone, { height: LOWEST + i * RISE, backgroundColor: r.open ? ACCENT[scheme].fill : colors.controlTrack }]} />
+          </View>
+        ))}
       </View>
+      <Text style={[styles.stepName, { color: colors.textPrimary, writingDirection: dir.rtl ? 'rtl' : 'ltr' }]}>{name}</Text>
     </View>
   );
 }
@@ -292,7 +292,7 @@ export function SentenceLadder({ ladder }: { ladder: SentenceLadderView }): Reac
 export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { t } = useI18n();
-  const { scheme } = useTheme();
+  const { colors } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
   const standing = useStanding('build-sentence', dialect);
@@ -311,7 +311,6 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
 
   const game = availability?.games.find((g) => g.id === 'build-sentence');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
-  const tone = TONES[scheme][GAME.tone];
 
   return (
     <SoloGameShell<SentenceItemView, SentenceHint, SentenceCorrection>
@@ -319,7 +318,8 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
       dialect={dialect}
       title={t('games.sentence.name')}
       blurb={t('games.sentence.intro')}
-      intro={ladder ? <SentenceLadder ladder={ladder} /> : null}
+      line={t('learn.tools.sentenceHint')}
+      intro={ladder ? <SentenceStairs ladder={ladder} /> : null}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
       suggested={ladder ? difficultyForStep(ladder.step) : undefined}
@@ -332,48 +332,41 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
       }}
       resultsExtra={
         opened ? (
-          <Text style={[styles.opened, { color: tone.text }]}>{t('games.sentence.ladder.opened', { rung: t(RUNG_KEY[opened]) })}</Text>
+          <Text style={[styles.opened, { color: colors.accentText }]}>{t('games.sentence.ladder.opened', { rung: t(RUNG_KEY[opened]) })}</Text>
         ) : null
       }
       onExit={onExit}
-      tone={tone.fill}
+      tone={colors.success}
     />
   );
 }
 
+
 const styles = StyleSheet.create({
-  board: { gap: spacing.lg },
-  meaning: { borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: spacing.xs },
-  // The coloured edge on the side the reader's language starts from.
-  edgeLeft: { borderLeftWidth: 4 },
-  edgeRight: { borderRightWidth: 4 },
-  kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  meaningText: { fontSize: typography.sizes.text, lineHeight: 32 },
-  lineBox: { minHeight: 76, justifyContent: 'flex-end', paddingBottom: spacing.sm },
-  line: { flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.sm, minHeight: 56 },
-  rule: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: radii.pill },
+  meaning: { alignItems: 'center' },
+  meaningText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 26, textAlign: 'center' },
+  big: { ...display(typography.sizes.title), lineHeight: 36 },
+  lineBox: { paddingBottom: SHELF },
+  line: { flexWrap: 'wrap', alignItems: 'flex-end', columnGap: spacing.sm, rowGap: BETWEEN },
+  shelf: { position: 'absolute', left: 0, right: 0, height: SHELF, borderRadius: radii.xs, backgroundColor: WOOD.face, borderBottomWidth: 4, borderBottomColor: WOOD.lip, overflow: 'hidden' },
+  shelfDone: { flex: 1, backgroundColor: PIECE.green.face },
   // The fill grows from where the line starts reading.
   fromLeft: { transformOrigin: 'left center' },
   fromRight: { transformOrigin: 'right center' },
   gapMark: { width: 3, height: 40, borderRadius: radii.pill, marginBottom: 6 },
-  hint: { fontSize: typography.sizes.text, marginTop: -spacing.sm },
+  hint: { fontSize: typography.sizes.text, textAlign: 'center' },
   tray: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   ghost: { borderRadius: radii.lg, paddingHorizontal: spacing.md, minHeight: 48, justifyContent: 'center' },
   ghostText: { opacity: 0, fontSize: typography.sizes.text },
-  answer: { flexWrap: 'wrap', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md },
+  answer: { flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.md, rowGap: spacing.sm, padding: spacing.md },
   gloss: { alignItems: 'center', gap: 2 },
   glossWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   glossMeaning: { fontSize: typography.sizes.text },
   rtl: { writingDirection: 'rtl' },
-  ladder: { gap: spacing.sm },
-  ladderTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  rungs: { flexDirection: 'column-reverse', gap: spacing.sm },
-  rail: { position: 'absolute', top: 20, bottom: 20, width: 3, borderRadius: radii.pill },
-  rung: { alignItems: 'center', gap: spacing.sm, minHeight: 44 },
-  rungStep: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  rungNumber: { fontWeight: typography.weights.bold, fontSize: typography.sizes.text },
-  rungText: { flex: 1 },
-  rungName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  rungMeta: { fontSize: typography.sizes.text },
+  stairs: { alignItems: 'center', gap: spacing.sm },
+  steps: { alignItems: 'flex-end', gap: 6 },
+  step: { width: 40, alignItems: 'center', gap: spacing.xs },
+  stone: { alignSelf: 'stretch', borderRadius: radii.xs },
+  stepName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   opened: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

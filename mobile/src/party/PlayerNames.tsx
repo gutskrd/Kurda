@@ -3,11 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { Counter } from './Counter';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
-import { Text, TextInput } from '../theme/Text';
+import { TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 
@@ -66,10 +67,7 @@ export function PlayerNames({
           const below = rows[i + 1];
           return (
             <View key={row} style={[styles.nameRow, { flexDirection: dir.row }]}>
-              {/* The player's initial on a quiet disc, for contrast off the table. */}
-              <View style={[styles.nameN, { backgroundColor: colors.controlTrack }]}>
-                <Text style={[styles.nameNText, { color: colors.textPrimary }]}>{name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}</Text>
-              </View>
+              <Counter seat={i} name={name.trim() === '' ? placeholder : name} size={36} />
               <TextInput
                 ref={(box) => {
                   if (box) boxes.current.set(row, box);
@@ -110,8 +108,6 @@ export function PlayerNames({
 const styles = StyleSheet.create({
   names: { gap: spacing.sm },
   nameRow: { alignItems: 'center', gap: spacing.sm },
-  nameN: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  nameNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // A text field is as wide as its text unless allowed to shrink; without it the row runs off the card.
   nameInput: { flex: 1, minWidth: 0, minHeight: 48, fontSize: typography.sizes.text, borderRadius: radii.md, paddingHorizontal: 12 },
   nameRemove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },

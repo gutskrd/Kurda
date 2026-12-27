@@ -631,6 +631,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     dom.go.disabled = none;
     refreshDay();
     drawGoals(dom.goals);
+    dom.back.classList.add('is-on');
     dom.today.classList.add('is-on');
     dom.birdName.classList.add('is-on');
     sound.setWind(0);
@@ -694,6 +695,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     for (const star of dom.stars.children) star.classList.remove('is-on');
     dom.comboText.textContent = '';
     dom.combo.classList.remove('is-on');
+    dom.back.classList.remove('is-on');
     dom.today.classList.remove('is-on');
     dom.birdName.classList.remove('is-on');
     dom.word.textContent = '';
@@ -1348,6 +1350,15 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   const toLogical = (px: number): number => (px / Math.max(1, dom.stage.clientHeight)) * H;
   const holdY = (): number => clamp(toLogical(dom.intro.offsetTop) - 118, 150, H * 0.52);
 
+  /** Its name goes over it. On a short screen it keeps its room: first the name gives way, then the day's goals. */
+  function makeRoom(): void {
+    const name = Math.round((holdY() / H) * cssH - 80);
+    const goalsEnd = dom.today.offsetTop + dom.today.offsetHeight;
+    dom.birdName.style.top = `${name}px`;
+    dom.birdName.classList.toggle('is-tight', name - dom.birdName.offsetHeight / 2 < goalsEnd + 6);
+    dom.today.classList.toggle('is-tight', name + 36 < goalsEnd);
+  }
+
   function stoneTarget(): { x: number; y: number } {
     const s = dom.stage.getBoundingClientRect();
     const li = dom.stones.children[clamp(qi, 0, Math.max(0, dom.stones.children.length - 1))];
@@ -1395,7 +1406,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
 
     // the pigeon steers toward the finger, banks into the turn, beats its wings, and tucks them to dive into a cloud
     updateFilm(dt);
-    if (mode === 'intro') dom.birdName.style.top = `${Math.round((holdY() / H) * cssH - 104)}px`;
+    if (mode === 'intro') makeRoom();
     bird.scale += ((mode === 'intro' ? 1.4 : 1) - bird.scale) * Math.min(1, dt * 2.4);
     if (mode === 'result') bird.tx = W / 2 + (reduce ? 0 : Math.sin(clock * 0.3) * 70);
     else if (mode === 'intro' || mode === 'loading') bird.tx = W / 2;

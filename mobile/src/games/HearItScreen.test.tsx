@@ -112,11 +112,14 @@ async function start(): Promise<void> {
 }
 
 describe('HearItScreen', () => {
-  it('opens on the ladder a round climbs', async () => {
+  it('opens on its cover with one line, and says how it is played behind the question mark', async () => {
     testAuth.client = routes(session([item()]), []);
     renderWithProviders(<HearItScreen onExit={() => undefined} />);
-    expect(await screen.findByText('How a round climbs')).toBeTruthy();
-    for (const rung of ['Find the word', 'What does it mean?', 'Find the sentence', 'Type what you hear']) expect(screen.getByText(rung)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Hear It, Find It' })).toBeTruthy();
+    expect(screen.getByText('Find what you heard')).toBeTruthy();
+    expect(screen.queryByText(/Every clip is a person speaking/)).toBeNull();
+    fireEvent.click(screen.getByTestId('game-how'));
+    expect(await screen.findByText(/Every clip is a person speaking/)).toBeTruthy();
   });
 
   it('plays the clip from its round’s handle, and counts the replays down', async () => {
@@ -152,14 +155,15 @@ describe('HearItScreen', () => {
     expect(await screen.findByText('Not that one. Listen again and choose another.')).toBeTruthy();
     expect(await within(choices).findByRole('button', { name: 'dar, not this one' })).toBeTruthy();
     fireEvent.click(within(choices).getByRole('button', { name: 'bar' }));
-    expect(await screen.findByText('What was said')).toBeTruthy();
-    expect(screen.getByText('Bar')).toBeTruthy();
+    expect(await screen.findByLabelText('What was said: Bar')).toBeTruthy();
+    // Only the right answer and the pick stay, so what was said fits beside them.
+    expect(within(choices).queryByRole('button', { name: 'ber' })).toBeNull();
     expect(screen.getByText('load')).toBeTruthy();
     expect(screen.getByText('Listen as often as you like')).toBeTruthy();
     expect(screen.getByText(/differ by a single sound/)).toBeTruthy();
   });
 
-  it('takes a typed answer with the key bar, and marks the words right where they stand', async () => {
+  it('takes a typed answer, and marks the words right where they stand', async () => {
     const client = routes(session([item({ stage: 'type', options: null, replays: 1, level: 5 })]), [
       { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: { struck: null, right: [true, false] }, correction: null, why: null, xp: 0, repeat: false },
       done({ correction: { text: 'Ez diçim malê.', meanings: { en: 'I am going home.' }, verdict: 'typo', choice: null, speaker: null }, why: 'type' }),
@@ -194,7 +198,6 @@ describe('HearItScreen', () => {
     rememberCourseDialect('sorani');
     testAuth.client = routes(session([item({ options: ['ماڵ', 'باڵ', 'کاڵ', 'خاڵ'] })], 'ckb'), []);
     renderWithProviders(<HearItScreen onExit={() => undefined} />);
-    expect(await screen.findByText('In Soranî')).toBeTruthy();
     await start();
     expect(within(await screen.findByTestId('hear-choices')).getByRole('button', { name: 'ماڵ' })).toBeTruthy();
   });

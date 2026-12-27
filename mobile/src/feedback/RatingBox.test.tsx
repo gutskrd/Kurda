@@ -24,7 +24,8 @@ import { RatingBox } from './RatingBox';
 import { APP_FEEDBACK_DELAY_MS } from '@kurda/shared';
 import { GameFeedbackHost, STORE_PROMPT_DELAY_MS } from './GameFeedbackHost';
 import { FeedbackSettingsRows } from './FeedbackSettings';
-import { leftResults, reportGameFinished, setRatingBoxInset, useRatingBoxInset } from './gameFinished';
+import { fadeOut } from '../testing/sheets';
+import { leftResults, reportGameFinished } from './gameFinished';
 import { FeedbackSession } from './session';
 import { requestStoreReview } from './storeReview';
 import { APP_VERSION } from './appInfo';
@@ -157,15 +158,14 @@ describe('RatingBox after a first game', () => {
     expect(client.calls[0]).toMatchObject({ path: '/me/app-feedback', body: { stars: 4, source: 'first_game' } });
   });
 
-  it('thanks with the stars that were given, not more', async () => {
+  it('thanks for the stars, and asks nothing more', async () => {
     testAuth.client = fakeClient({ 'POST /me/app-feedback': ok({ id: 'f6' }) });
-    const { container } = renderWithProviders(<RatingBox source="first_game" onClose={() => undefined} />);
+    renderWithProviders(<RatingBox source="first_game" onClose={() => undefined} />);
     fireEvent.click(screen.getByRole('radio', { name: '1 star' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Thank you. We read every message.');
-    // The deer's board holds up one lit star.
-    const board = [...container.querySelectorAll('[data-markup]')].map((el) => el.getAttribute('data-markup')!).find((m) => m.includes('deer-star'))!;
-    expect(board.match(/deer-star is-on/g)).toHaveLength(1);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
   });
 
   it('says what went wrong when sending fails, and keeps what was written', async () => {
@@ -286,6 +286,7 @@ describe('GameFeedbackHost', () => {
     after(APP_FEEDBACK_DELAY_MS);
     expect(screen.getByText('How are you enjoying Hevalo?')).toBeTruthy();
     go('play-tab');
+    fadeOut('rating-box');
     expect(screen.queryByText('How are you enjoying Hevalo?')).toBeNull();
     // Unanswered, so the server is not told; this session does not offer it again.
     expect(session.boxShown).toBe(true);
@@ -307,26 +308,15 @@ describe('GameFeedbackHost', () => {
     expect(later.boxShown).toBe(false);
   });
 
-  it('closes when a new game starts on the same screen, and leaves no room under the results', async () => {
+  it('closes when a new game starts on the same screen', async () => {
     testAuth.client = fakeClient({ [STATE]: ok({ shouldPrompt: true, storeReviewEligible: false }) });
-    function Results() {
-      return <span data-testid="room">{useRatingBoxInset()}</span>;
-    }
-    renderWithProviders(
-      <>
-        <Results />
-        <GameFeedbackHost session={new FeedbackSession()} />
-      </>,
-    );
+    renderWithProviders(<GameFeedbackHost session={new FeedbackSession()} />);
     await finished({ moment: 'other' });
     after(APP_FEEDBACK_DELAY_MS);
     expect(screen.getByText('How are you enjoying Hevalo?')).toBeTruthy();
-    // The results make room for the box while it is there (its height comes from its layout).
-    act(() => setRatingBoxInset(240));
-    expect(screen.getByTestId('room').textContent).toBe('240');
     act(() => leftResults());
+    fadeOut('rating-box');
     expect(screen.queryByText('How are you enjoying Hevalo?')).toBeNull();
-    expect(screen.getByTestId('room').textContent).toBe('0');
   });
 
   it('never opens it after a game given up', async () => {

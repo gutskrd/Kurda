@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
 import {
-  HEAR_STAGES,
   characterName,
   hearItClipPath,
-  learnGame,
   meaningShown,
   type GameDialect,
   type HearItCorrection,
@@ -18,35 +16,37 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
-import { TONES } from '../coursemap/path';
 import { KurdishAnswerInput } from '../lesson/components/KurdishAnswerInput';
 import { useAudio } from '../lesson/useAudio';
 import { useCourseDialect } from '../learn/courseDialect';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
+import { display } from '../theme/fonts';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
+import { SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
+import { HOLLOW, PAPER_SOFT, PIECE, Piece } from './pieces';
 import { useReader } from './reader';
 
 /**
- * Hear It, Find It on the phone: a small radio (grille, play key, and wave bars that move while a voice plays), with a
- * dot for each replay left. The clip plays from its handle for this round (`hearItClipPath`), so its address never says
+ * Hear It, Find It on the phone: a card with a large play key under a voice's wave, which
+ * moves while it plays, and how many replays are left. The clip plays from its handle for this round (`hearItClipPath`), so its address never says
  * what is said; the first play starts once it loads, and a play that fails gives its count back.
  *
- * Then the rung's question: four tiles, or on the last rung a field with the key bar. A wrong first pick is greyed out;
+ * Then the rung's question: four tiles, or on the last rung a field. A wrong first pick is greyed out;
  * a wrong typed try marks the words where they stand. Soranî reads right to left; under Reduce Motion the bars stand
  * still. The website's games/HearIt.tsx stages the same round.
  */
 
 type Round = SoloRound<HearItItemView, HearItHint, HearItCorrection>;
 
-const GAME = learnGame('hear-it');
 
 const STAGE_KEY: Record<HearStage, TranslationKey> = {
   word: 'games.hear.stage.word',
@@ -61,6 +61,9 @@ const WHY_KEY: Record<HearStage, TranslationKey> = {
   sentence: 'games.hear.why.sentence',
   type: 'games.hear.why.type',
 };
+
+/** A screen lower than this is a short one. */
+const LOW = 700;
 
 /** The wave's bars and how tall each stands at its loudest, a little out of step with the next. */
 const BARS = [0.5, 0.8, 0.6, 1, 0.7, 0.9, 0.55, 0.75, 0.45];
@@ -85,10 +88,10 @@ function Bar({ peak, i, playing, awake, color }: { peak: number; i: number; play
 }
 
 function Radio({ item, url, done }: { item: HearItItemView; url: string; done: boolean }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const tone = TONES[scheme][GAME.tone];
+  // On a short screen the key stands beside the wave, so the answers under the card are in sight.
+  const low = useWindowDimensions().height < LOW;
   const audio = useAudio(url);
   // The wave moves only while the game is the screen in front.
   const awake = useScreenAwake();
@@ -117,61 +120,44 @@ function Radio({ item, url, done }: { item: HearItItemView; url: string; done: b
   };
 
   return (
-    <View style={[styles.radio, { backgroundColor: colors.surface, borderColor: tone.fill }]}>
-      <View style={[styles.top, { flexDirection: dir.row }]}>
-        <View style={styles.grille} aria-hidden>
-          {Array.from({ length: 24 }, (_, i) => (
-            <View key={i} style={[styles.hole, { backgroundColor: colors.textSecondary }]} />
+    <Piece radius={radii.xl} lip={6} faceStyle={[styles.radio, low && styles.radioLow]}>
+      {item.speaker || item.newVoice ? (
+        <View style={[styles.top, { flexDirection: dir.row }]}>
+          {item.speaker ? <Text style={[styles.tag, { backgroundColor: HOLLOW, color: PIECE.cream.ink }]}>{t('games.hear.speaker', { name: characterName(item.speaker, locale) })}</Text> : null}
+          {item.newVoice ? <Text style={[styles.tag, { backgroundColor: PIECE.gold.face, color: PIECE.gold.ink }]}>{t('games.hear.newVoice')}</Text> : null}
+        </View>
+      ) : null}
+      <View style={[styles.dial, low && styles.dialLow]}>
+        <View style={[styles.wave, low && styles.waveLow]} aria-hidden>
+          {BARS.map((peak, i) => (
+            <Bar key={i} peak={peak} i={i} playing={audio.playing} awake={awake} color={PIECE.green.face} />
           ))}
         </View>
-        {item.speaker ? <Text style={[styles.tag, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}>{t('games.hear.speaker', { name: characterName(item.speaker, locale) })}</Text> : null}
-        {item.newVoice ? <Text style={[styles.tag, { backgroundColor: tone.fill, color: tone.ink }]}>{t('games.hear.newVoice')}</Text> : null}
-      </View>
-      <View style={[styles.dial, { flexDirection: dir.row }]}>
         <PressableScale
           onPress={listen}
           disabled={!can}
           accessibilityRole="button"
           accessibilityLabel={plays === 0 ? t('games.hear.play') : t('games.hear.replay')}
           accessibilityState={{ disabled: !can }}
-          style={[styles.play, { backgroundColor: tone.fill, opacity: can ? 1 : 0.45 }]}
+          style={[styles.play, low && styles.playLow, can ? { backgroundColor: PIECE.green.face, borderBottomColor: PIECE.green.lip } : { backgroundColor: HOLLOW, borderBottomColor: PIECE.cream.lip }]}
         >
-          <Icon name="audio-play" size={30} color={tone.ink} />
+          <Icon name="audio-play" size={34} color={can ? PIECE.green.ink : PAPER_SOFT} />
         </PressableScale>
-        <View style={[styles.wave, { flexDirection: dir.row }]} aria-hidden>
-          {BARS.map((peak, i) => (
-            <Bar key={i} peak={peak} i={i} playing={audio.playing} awake={awake} color={tone.fill} />
-          ))}
-        </View>
       </View>
-      <View style={[styles.count, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-        {done ? (
-          <Text style={[styles.countText, { color: colors.textSecondary }]}>{t('games.hear.free')}</Text>
-        ) : (
-          <>
-            <View style={[styles.dots, { flexDirection: dir.row }]} aria-hidden>
-              {Array.from({ length: item.replays }, (_, i) => (
-                <View key={i} style={[styles.dot, { borderColor: tone.fill, backgroundColor: i < Math.min(left, item.replays) ? tone.fill : 'transparent' }]} />
-              ))}
-            </View>
-            <Text style={[styles.countText, { color: colors.textSecondary }]}>
-              {left > 0 ? t('games.hear.replaysLeft', { n: Math.min(left, item.replays) }) : t('games.hear.noReplays')}
-            </Text>
-          </>
-        )}
-      </View>
-      {audio.error ? <Text style={[dir.text, { color: colors.danger }]}>{t('games.hear.cantPlay')}</Text> : null}
-    </View>
+      <Text style={[styles.countText, { color: audio.error ? PIECE.red.face : PAPER_SOFT }]} accessibilityLiveRegion="polite">
+        {audio.error ? t('games.hear.cantPlay') : done ? t('games.hear.free') : left > 0 ? t('games.hear.replaysLeft', { n: formatNumber(Math.min(left, item.replays), locale) }) : t('games.hear.noReplays')}
+      </Text>
+    </Piece>
   );
 }
 
 function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const { client } = useAuth();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const reader = useReader();
   const dir = useDirection();
-  const tone = TONES[scheme][GAME.tone];
+  const reads = { writingDirection: dir.rtl ? 'rtl' : 'ltr' } as const;
   const { sessionId, item, result, busy, submit } = round;
   const rtl = dialect === 'ckb';
   const url = `${client.baseUrl}${hearItClipPath(sessionId, item.clip)}`;
@@ -215,14 +201,78 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const meaning = correction ? meaningShown(correction.meanings, reader) : null;
 
   return (
-    <View style={styles.board}>
-      <Text style={[styles.kicker, dir.text, { color: tone.text }]}>{t(STAGE_KEY[item.stage])}</Text>
-      <Radio item={item} url={url} done={done} />
+    <SoloPage
+      foot={
+        choices ? null : (
+          <>
+            <KurdishAnswerInput
+              key={item.index}
+              text={typed}
+              onChangeText={setTyped}
+              dialect={rtl ? 'sorani' : 'kurmanci'}
+              disabled={locked}
+              placeholder={t('games.hear.typeLabel')}
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={t('games.hear.typeLabel')}
+              verdict={verdict}
+              style={[styles.input, { color: colors.textPrimary, borderColor: colors.controlTrack }]}
+            />
+            <TileButton
+              label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
+              onPress={() => {
+                const text = typed.trim();
+                if (!text || tried === text) return;
+                setTried(text);
+                void submit({ text });
+              }}
+              busy={busy}
+              disabled={locked || typed.trim() === '' || tried === typed.trim()}
+            />
+          </>
+        )
+      }
+    >
+      <Text style={[styles.asks, reads, { color: colors.textPrimary }]} accessibilityRole="header">{t(STAGE_KEY[item.stage])}</Text>
+      <View style={styles.stage}>
+        <Radio item={item} url={url} done={done} />
+      </View>
 
+      {!done && result && !result.correct ? (
+        <Text style={[styles.hint, reads, { color: colors.textPrimary }]}>
+          {typeof result.hint?.struck === 'number' ? t('games.hear.hintStruck') : t('games.hear.hintTyped')}
+        </Text>
+      ) : null}
+      {marks && marks.length > 0 ? (
+        // One mark per typed word, running the way the words run.
+        <View style={[styles.marks, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityLabel={t('games.hear.hintTyped')}>
+          {marks.map((ok, i) => (
+            <View
+              key={i}
+              accessible
+              accessibilityLabel={ok ? t('games.solo.right') : t('games.hear.notThis')}
+              style={[styles.mark, { backgroundColor: ok ? colors.successFill : colors.dangerFill }]}
+            >
+              <Icon name={ok ? 'check' : 'close'} size={14} color={ok ? colors.success : colors.danger} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {correction ? (
+        <Piece radius={radii.lg} faceStyle={styles.said}>
+          <Text style={[styles.saidText, rtl ? styles.rtl : null]} accessibilityLanguage={rtl ? 'ckb' : 'ku'} accessibilityLabel={`${t('games.hear.said')}: ${correction.text}`}>
+            {correction.text}
+          </Text>
+          {meaning ? <Text style={[styles.saidMeaning, reads]}>{meaning}</Text> : null}
+          {correction.verdict === 'typo' ? <Text style={[styles.saidMeaning, reads]}>{t('games.hear.typo')}</Text> : null}
+        </Piece>
+      ) : null}
       {choices ? (
         <View style={styles.choices} accessibilityLabel={t('games.hear.options')} testID="hear-choices">
           {choices.map((c, i) => {
             const right = correction?.choice === i;
+            // Once it is over only what was said and what was picked are left, so all of it fits.
+            if (done && !right && picked !== i) return null;
             const state: TileState = done ? (right ? 'right' : picked === i ? 'wrong' : 'disabled') : struck.includes(i) ? 'spent' : picked === i ? 'picked' : 'idle';
             return (
               <Tile
@@ -237,100 +287,14 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
             );
           })}
         </View>
-      ) : (
-        <View style={styles.typed}>
-          <KurdishAnswerInput
-            key={item.index}
-            text={typed}
-            onChangeText={setTyped}
-            dialect={rtl ? 'sorani' : 'kurmanci'}
-            disabled={locked}
-            placeholder={t('games.hear.typeLabel')}
-            placeholderTextColor={colors.textSecondary}
-            accessibilityLabel={t('games.hear.typeLabel')}
-            verdict={verdict}
-            style={[styles.input, { color: colors.textPrimary, borderColor: colors.controlTrack }]}
-          />
-          {marks && marks.length > 0 ? (
-            // One mark per typed word, running the way the words run.
-            <View style={[styles.marks, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityLabel={t('games.hear.hintTyped')}>
-              {marks.map((ok, i) => (
-                <View
-                  key={i}
-                  accessible
-                  accessibilityLabel={ok ? t('games.solo.right') : t('games.hear.notThis')}
-                  style={[styles.mark, { backgroundColor: ok ? colors.successFill : colors.dangerFill }]}
-                >
-                  <Icon name={ok ? 'check' : 'close'} size={14} color={ok ? colors.success : colors.danger} />
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {!done ? (
-            <TileButton
-              label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
-              onPress={() => {
-                const text = typed.trim();
-                if (!text || tried === text) return;
-                setTried(text);
-                void submit({ text });
-              }}
-              busy={busy}
-              disabled={locked || typed.trim() === '' || tried === typed.trim()}
-            />
-          ) : null}
-        </View>
-      )}
-
-      {!done && result && !result.correct ? (
-        <Text style={[dir.text, styles.hint, { color: colors.textSecondary }]}>
-          {typeof result.hint?.struck === 'number' ? t('games.hear.hintStruck') : t('games.hear.hintTyped')}
-        </Text>
       ) : null}
-
-      {correction ? (
-        <View style={[styles.said, dir.rtl ? styles.edgeRight : styles.edgeLeft, { backgroundColor: colors.surface, borderColor: tone.fill }]} accessibilityLabel={t('games.hear.said')}>
-          <Text style={[styles.saidLabel, dir.text, { color: colors.textSecondary }]}>{t('games.hear.said')}</Text>
-          <Text style={[styles.saidText, { color: tone.text }, rtl ? styles.rtlText : null]} accessibilityLanguage={rtl ? 'ckb' : 'ku'}>
-            {correction.text}
-          </Text>
-          {meaning ? <Text style={[dir.text, styles.saidMeaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-          {correction.verdict === 'typo' ? <Text style={[dir.text, styles.note, { color: colors.textSecondary }]}>{t('games.hear.typo')}</Text> : null}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** The ladder a round climbs, for the intro: four rungs, the last for the advanced round only. */
-function HearLadder(): React.JSX.Element {
-  const { colors, scheme } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const tone = TONES[scheme][GAME.tone];
-  return (
-    <View style={styles.ladder}>
-      <Text style={[styles.ladderTitle, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-        {t('games.hear.ladder')}
-      </Text>
-      {HEAR_STAGES.map((stage, i) => (
-        <View key={stage} style={[styles.rung, { flexDirection: dir.row }]}>
-          <View style={[styles.rungN, { backgroundColor: tone.fill }]}>
-            <Text style={[styles.rungNText, { color: tone.ink }]}>{i + 1}</Text>
-          </View>
-          <Text style={[styles.rungName, { color: colors.textPrimary }]}>{t(STAGE_KEY[stage])}</Text>
-          {stage === 'type' ? (
-            <Text style={[styles.rungMeta, { backgroundColor: colors.controlTrack, color: colors.textSecondary }]}>{t('games.hear.ladder.advanced')}</Text>
-          ) : null}
-        </View>
-      ))}
-    </View>
+    </SoloPage>
   );
 }
 
 export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
-  const { scheme } = useTheme();
+  const { colors } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
   const standing = useStanding('hear-it', dialect);
@@ -342,55 +306,42 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       dialect={dialect}
       title={t('games.hear.name')}
       blurb={t('games.hear.intro')}
-      intro={<HearLadder />}
+      line={t('learn.tools.hearHint')}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
       standing={standing}
       renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
       onExit={onExit}
-      tone={TONES[scheme][GAME.tone].fill}
+      tone={colors.success}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  board: { gap: spacing.lg },
-  kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  radio: { borderRadius: radii.xl, borderWidth: 2, padding: spacing.md, gap: spacing.md },
-  top: { alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  grille: { flex: 1, minWidth: 96, flexDirection: 'row', flexWrap: 'wrap', gap: 6, height: 20, overflow: 'hidden' },
-  hole: { width: 4, height: 4, borderRadius: radii.pill, opacity: 0.5 },
-  tag: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2, overflow: 'hidden' },
-  dial: { alignItems: 'center', gap: spacing.lg },
-  play: { width: 72, height: 72, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  wave: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'space-between' },
-  bar: { width: 6, height: 56, borderRadius: radii.pill },
-  count: { alignItems: 'center', gap: spacing.sm, minHeight: 24 },
-  countText: { fontSize: typography.sizes.text },
-  dots: { gap: 6 },
-  dot: { width: 10, height: 10, borderRadius: radii.pill, borderWidth: 2 },
+  // The radio stands in the middle of what the answers leave.
+  stage: { flexGrow: 1, justifyContent: 'center' },
+  asks: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  radio: { alignItems: 'center', padding: spacing.lg, gap: spacing.md },
+  top: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  tag: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: 2, overflow: 'hidden' },
+  radioLow: { padding: spacing.md, gap: spacing.sm },
+  dial: { alignItems: 'center', gap: spacing.md },
+  dialLow: { flexDirection: 'row-reverse' },
+  waveLow: { columnGap: spacing.sm },
+  playLow: { width: 72, height: 72 },
+  play: { width: 88, height: 88, borderRadius: radii.pill, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center' },
+  // A sound reads left to right in every language.
+  wave: { flexDirection: 'row', height: 72, alignItems: 'center', columnGap: spacing.ms },
+  bar: { width: 8, height: 72, borderRadius: radii.pill },
+  countText: { fontSize: typography.sizes.text, textAlign: 'center' },
   choices: { gap: spacing.sm },
-  typed: { gap: spacing.sm },
   input: { borderWidth: 1, borderRadius: radii.md, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
-  marks: { flexWrap: 'wrap', gap: 6 },
+  marks: { flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   mark: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  hint: { fontSize: typography.sizes.text },
-  said: { borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: spacing.xs },
-  // The coloured edge on the side the reader's language starts from.
-  edgeLeft: { borderLeftWidth: 4 },
-  edgeRight: { borderRightWidth: 4 },
-  saidLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  saidText: { fontSize: typography.sizes.title, fontWeight: typography.weights.semibold },
-  saidMeaning: { fontSize: typography.sizes.text },
-  note: { fontSize: typography.sizes.text },
+  hint: { fontSize: typography.sizes.text, textAlign: 'center' },
+  said: { alignItems: 'center', padding: spacing.md, gap: spacing.xs },
+  saidText: { ...display(typography.sizes.title), color: PIECE.cream.ink, textAlign: 'center' },
+  saidMeaning: { fontSize: typography.sizes.text, color: PAPER_SOFT, textAlign: 'center' },
   rtl: { writingDirection: 'rtl' },
-  rtlText: { writingDirection: 'rtl', textAlign: 'right' },
-  ladder: { gap: spacing.sm },
-  ladderTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  rung: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
-  rungN: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  rungNText: { fontWeight: typography.weights.bold, fontSize: typography.sizes.text },
-  rungName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  rungMeta: { fontSize: typography.sizes.text, borderRadius: radii.pill, paddingHorizontal: spacing.sm, overflow: 'hidden' },
 });

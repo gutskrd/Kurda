@@ -24,11 +24,21 @@ by the account holder.
   descriptors, Shared Location and Dating and Relationships, are asked from
   16 November 2026 and must be answered for every app by 12 January 2027.
   The answers for Hevalo are in section 2.
-- In Texas (since 4 June 2026), Utah (6 May 2026) and Louisiana (1 July 2026)
-  a new Apple Account's age category is given to apps through Apple's age-range
-  framework, and the law there puts duties on the app as well as on the store:
-  read the age category, and ask a parent through the store before a
-  significant change for a minor. The app reads it (`expo-age-range`,
+- Some US states have the stores give a new account's age category to apps, and
+  put duties on the app as well as on the store: read the age category, and ask
+  a parent through the store before a significant change for a minor. Checked on
+  27 December 2026:
+
+  | State | Law | From |
+  |---|---|---|
+  | Texas | SB 2420 | 4 June 2026, while an appeal runs |
+  | California | AB 1043 (as amended by AB 1856) | 1 January 2027; the phone's system gives the age bracket |
+  | Alabama | HB 161 | 1 January 2027 on paper; not enforced before its rules are made |
+  | Utah | SB 142 | 6 May 2027, moved from 2026 |
+  | Louisiana | HB 570, moved by Act 185 of 2026 | 1 July 2027 |
+
+  Look at the dates again before the United States is opened. The app reads the
+  category (`expo-age-range`,
   `mobile/src/auth/storeAge.ts`): where the store shares it, the age step of
   sign-up, of a guest's account and of the birth month prompt asks for the
   account's range once and takes no age above it. Android does this as built.

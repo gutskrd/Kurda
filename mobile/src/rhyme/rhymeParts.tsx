@@ -1,45 +1,26 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, type NativeSyntheticEvent, type TextInputSelectionChangeEventData } from 'react-native';
-import { insertAtSelection, type Selection } from '@kurda/shared';
-import { Text } from '../theme/Text';
-import { typography } from '../theme/tokens';
-import { useI18n } from '../i18n/I18nContext';
-import { useDirection } from '../reports/direction';
+import { useState } from 'react';
+import type { NativeSyntheticEvent, TextInputSelectionChangeEventData } from 'react-native';
+import type { Selection } from '@kurda/shared';
+import type { Translate } from '../api/errors';
 import { shownMeaning, type WordMeanings } from '../wordle/WordAnswer';
 import { useReader } from '../games/reader';
 
 /**
- * The rhyme field's typing: a letter from the key bar goes in at the caret, and a refused word is chosen whole so the
- * next try replaces it. The caret is set once, right after, because a permanently controlled `selection` makes a
- * React Native caret jump while typing (lesson/components/KurdishAnswerInput.tsx does the same).
+ * The rhyme field's typing: a refused word is chosen whole, so the next try replaces it. The choice is set once, right
+ * after, because a permanently controlled `selection` makes a React Native caret jump while typing.
  */
-export function useRhymeTyping(
-  value: string,
-  onChange: (next: string) => void,
-): {
+export function useRhymeTyping(): {
   onSelectionChange: (e: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => void;
   selection: Selection | undefined;
-  typeKey: (letter: string) => void;
   chooseAll: (text: string) => void;
 } {
-  const selection = useRef<Selection>({ start: value.length, end: value.length });
   const [place, setPlace] = useState<Selection | undefined>(undefined);
   return {
     onSelectionChange: (e) => {
-      selection.current = e.nativeEvent.selection;
       if (place && e.nativeEvent.selection.start === place.start && e.nativeEvent.selection.end === place.end) setPlace(undefined);
     },
     selection: place,
-    typeKey: (letter) => {
-      const { text, caret } = insertAtSelection(value, selection.current, letter);
-      selection.current = { start: caret, end: caret };
-      onChange(text);
-      setPlace({ start: caret, end: caret });
-    },
-    chooseAll: (text) => {
-      selection.current = { start: 0, end: text.length };
-      setPlace({ start: 0, end: text.length });
-    },
+    chooseAll: (text) => setPlace({ start: 0, end: text.length }),
   };
 }
 
@@ -48,45 +29,15 @@ function isolated(text: string): string {
   return `⁨${text}⁩`;
 }
 
-/**
- * Under the word a round is about: what it means in the reader's language, and the ending a perfect rhyme shares. Both
- * come from the server and are absent from older ones, when nothing shows.
- */
-export function PromptHelp({
-  prompt,
-  meanings,
-  ending,
-  ink,
-  soft,
-}: {
-  prompt: string;
-  meanings?: WordMeanings | null;
-  ending?: string | null;
-  /** The meaning's colour, and the quieter one for the ending, for the surface the prompt is on. */
-  ink: string;
-  soft: string;
-}): React.JSX.Element | null {
-  const { t } = useI18n();
-  const reader = useReader();
-  const dir = useDirection();
-  const meaning = shownMeaning(meanings, reader, prompt);
-  if (!meaning && !ending) return null;
-  return (
-    <>
-      {meaning ? (
-        <Text style={[styles.meaning, dir.text, { color: ink }]} testID="rhyme-prompt-meaning">
-          {meaning}
-        </Text>
-      ) : null}
-      {ending ? <Text style={[styles.ending, dir.text, { color: soft }]}>{t('games.rhyme.endsIn', { ending: isolated(ending) })}</Text> : null}
-    </>
-  );
+/** What the word a round is about means in the reader's language; absent from older servers, when nothing shows. */
+export function usePromptMeaning(prompt: string, meanings: WordMeanings | null | undefined): string | null {
+  return shownMeaning(meanings, useReader(), prompt);
 }
 
-const styles = StyleSheet.create({
-  meaning: { fontSize: typography.sizes.text, lineHeight: 21 },
-  ending: { fontSize: typography.sizes.text, lineHeight: 21 },
-});
+/** The ending a perfect rhyme shares, as a sentence. The page shows it as letters in one colour, a screen reader says it. */
+export function promptHelp(ending: string | null | undefined, t: Translate): string | null {
+  return ending ? t('games.rhyme.endsIn', { ending: isolated(ending) }) : null;
+}
 
 /** A rhyme the player found: quality and points are known for those scored on this screen, not after a reopen. */
 export interface FoundRhyme {

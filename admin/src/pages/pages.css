@@ -686,7 +686,7 @@ button.cv-line-main {
 }
 .off-brand { font-weight: 700; letter-spacing: 0.02em; color: var(--text-2); font-size: var(--fs-sm); margin-bottom: 4px; }
 .off-picture { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; background: var(--control); }
-.off-picture.is-default { object-fit: contain; padding: 8px; }
+.off-picture.is-default { width: 112px; aspect-ratio: 1; margin: 0 auto; border-radius: 22.5%; background: none; }
 .off-title { font-size: var(--fs-xl); line-height: 1.25; margin-top: 6px; overflow-wrap: anywhere; }
 .off-message { margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .off-pill { padding: 5px 12px; border-radius: 999px; background: var(--control); font-size: var(--fs-xs); font-weight: 600; }

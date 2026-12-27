@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { PressableScale, heldDim } from '../../theme/MotionParts';
-import type { StoryDetail, StoryGameView, StoryGlossEntry } from '@kurda/shared';
+import type { StoryDetail, StoryDialect, StoryGameView, StoryGlossEntry } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { describeError } from '../../api/errors';
 import type { ApiError, ApiResult } from '../../api/types';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
+import { GamePage } from '../../games/GamePage';
+import { OnPaper, Piece } from '../../games/pieces';
 import { ClayButton } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
 import { Tile } from '../../theme/Tile';
@@ -160,115 +162,108 @@ export function Question({
 
   return (
     <>
-      <View style={[styles.head, { flexDirection: ui.row }]}>
-        <Text ref={titleRef} style={[styles.index, ui.text, { color: colors.textSecondary }]} accessibilityRole="header">
-          {t('stories.questionOf', { index: q.index + 1, total: q.total })}
-        </Text>
-        {view.settings.textDuring === 'visible' && story ? (
-          <PressableScale
-            onPress={() => setStoryOpen(true)}
-            accessibilityRole="button"
-            style={[styles.storyButton, { flexDirection: ui.row, backgroundColor: colors.controlTrack }]}
-          >
-            <Icon name="story" size={16} color={colors.primary} />
-            <Text style={[styles.storyButtonText, { color: colors.primary }]}>{t('stories.question.story')}</Text>
-          </PressableScale>
-        ) : null}
-      </View>
-      <QuestionSteps index={q.index} total={q.total} />
-
-      {timed && left !== null ? <TimerBar left={left} total={total} /> : null}
-
-      <Text {...storyTextProps(dialect)} style={[styles.prompt, { color: colors.textPrimary }, storyTextStyle(dialect)]}>
-        {q.prompt}
-      </Text>
-      {tr?.prompt && trSet && english ? (
-        <Text {...trSet.props} style={[styles.english, { color: colors.textSecondary }, trSet.style]}>
-          {tr.prompt}
-        </Text>
-      ) : null}
-      {tr?.prompt ? (
-        <Pressable
-          onPress={() => update({ englishUnder: !english })}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.toggle, ui.rtl && styles.toggleEnd, pressed && heldDim]}
-          hitSlop={8}
-        >
-          <Text style={[styles.toggleText, ui.text, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
-        </Pressable>
-      ) : null}
-
-      <View style={styles.options}>
-        {q.options.map((option, i) => {
-          const on = chosen === i;
-          return (
-            // A lesson's lipped answer tile: it sinks under the finger, takes the brand ink once chosen, and fades when another is.
-            <Tile
-              key={i}
-              state={on ? 'picked' : locked ? 'disabled' : 'idle'}
-              onPress={() => void answer(i)}
-              disabled={locked || sending?.state === 'sending'}
-              accessibilityLabel={`${i + 1}. ${option}`}
-              {...storyTextProps(dialect)}
-              selected={on}
-              faceStyle={[styles.option, { flexDirection: storyRowDirection(dialect) }]}
+      <GamePage turn={q.index} contentStyle={styles.page}>
+        <View style={styles.asked}>
+        <View style={[styles.head, { flexDirection: ui.row }]}>
+          <Text ref={titleRef} style={[styles.index, ui.text, { color: colors.textSecondary }]} accessibilityRole="header">
+            {t('stories.questionOf', { index: q.index + 1, total: q.total })}
+          </Text>
+          {view.settings.textDuring === 'visible' && story ? (
+            <PressableScale
+              onPress={() => setStoryOpen(true)}
+              accessibilityRole="button"
+              style={[styles.storyButton, { flexDirection: ui.row, backgroundColor: colors.controlTrack }]}
             >
-              {(ink) => (
-                <>
-                  <View style={[styles.badge, { backgroundColor: on ? colors.pickedFill : colors.controlTrack }]}>
-                    <Text style={[styles.badgeText, { color: on ? colors.pickedInk : colors.textPrimary }]}>{i + 1}</Text>
-                  </View>
-                  <View style={styles.optionMain}>
-                    <Text {...storyTextProps(dialect)} style={[styles.optionText, { color: ink }, storyTextStyle(dialect)]}>
-                      {option}
-                    </Text>
-                    {english && trSet && tr?.options?.[i] ? (
-                      <Text {...trSet.props} style={[styles.optionTranslation, { color: ink }, trSet.style]}>
-                        {tr.options[i]}
-                      </Text>
-                    ) : null}
-                  </View>
-                </>
-              )}
-            </Tile>
-          );
-        })}
-      </View>
-
-      {status ? (
-        <View style={[styles.statusRow, { flexDirection: ui.row }]}>
-          {/* Sent but not judged: ink, so no tick says "right" before the reveal. */}
-          {locked ? <Icon name="check" size={16} color={colors.primary} /> : null}
-          <Text style={[styles.status, { color: colors.textPrimary }]}>{status}</Text>
+              <Icon name="story" size={16} color={colors.primary} />
+              <Text style={[styles.storyButtonText, { color: colors.primary }]}>{t('stories.question.story')}</Text>
+            </PressableScale>
+          ) : null}
         </View>
-      ) : null}
-      {sending?.state === 'late' ? <Note tone="danger" icon="timer">{t('stories.question.tooLate')}</Note> : null}
-      {sending?.state === 'failed' ? (
-        <>
-          <Note tone="danger" icon="alert">{sending.error ?? t('common.tryAgain')}</Note>
-          <ClayButton label={t('stories.question.sendAgain')} tone="primary" onPress={() => void answer(sending.choice)} />
-        </>
-      ) : null}
-      {closesSoon(view, serverNow()) && !locked ? (
-        <Text style={[styles.soon, { color: colors.textSecondary }]}>{t('stories.question.closesSoon')}</Text>
-      ) : null}
+        <QuestionSteps index={q.index} total={q.total} />
 
-      {view.isHost && view.mode !== 'solo' && view.settings.timerSeconds === 0 ? (
-        <ClayButton
-          label={t('stories.question.revealNow')}
-          variant="outline"
-          busy={hostBusy}
-          onPress={() => {
-            setHostBusy(true);
-            void advanceGame(client, view.id, { status: 'question', index: q.index }).then((res) => {
-              setHostBusy(false);
-              apply(res);
-            });
-          }}
-        />
-      ) : null}
+        {timed && left !== null ? <TimerBar left={left} total={total} /> : null}
+        {/* In a room it was offered before; alone the questions can come straight away. */}
+        {view.mode === 'solo' && q.index === 0 && !locked ? <ExtraTimeSwitch view={view} apply={apply} /> : null}
 
-      <ExtraTimeSwitch view={view} apply={apply} />
+        </View>
+
+        <Piece radius={radii.xl} lip={6} faceStyle={styles.paper}>
+          <OnPaper>
+            <Asked prompt={q.prompt} dialect={dialect} translation={tr?.prompt ? { text: tr.prompt, lang: tr.lang } : null} shown={english} onToggle={() => update({ englishUnder: !english })} />
+          </OnPaper>
+        </Piece>
+
+        {/* What is said about an answer stands over the answers, so they never move under a finger. */}
+        <View style={styles.answers}>
+          {status ? (
+            <View style={[styles.statusRow, { flexDirection: ui.row }]}>
+              {/* Sent but not judged: ink, so no tick says "right" before the reveal. */}
+              {locked ? <Icon name="check" size={16} color={colors.primary} /> : null}
+              <Text style={[styles.status, { color: colors.textPrimary }]}>{status}</Text>
+            </View>
+          ) : null}
+          {sending?.state === 'late' ? <Note tone="danger" icon="timer">{t('stories.question.tooLate')}</Note> : null}
+          {sending?.state === 'failed' ? (
+            <>
+              <Note tone="danger" icon="alert">{sending.error ?? t('common.tryAgain')}</Note>
+              <ClayButton label={t('stories.question.sendAgain')} tone="primary" onPress={() => void answer(sending.choice)} />
+            </>
+          ) : null}
+          {closesSoon(view, serverNow()) && !locked ? (
+            <Text style={[styles.soon, { color: colors.textSecondary }]}>{t('stories.question.closesSoon')}</Text>
+          ) : null}
+          <View style={styles.options}>
+            {q.options.map((option, i) => {
+              const on = chosen === i;
+              return (
+                // A lesson's lipped answer tile: it sinks under the finger, takes the brand ink once chosen, and fades when another is.
+                <Tile
+                  key={i}
+                  state={on ? 'picked' : locked ? 'disabled' : 'idle'}
+                  onPress={() => void answer(i)}
+                  disabled={locked || sending?.state === 'sending'}
+                  accessibilityLabel={`${i + 1}. ${option}`}
+                  {...storyTextProps(dialect)}
+                  selected={on}
+                  faceStyle={[styles.option, { flexDirection: storyRowDirection(dialect) }]}
+                >
+                  {(ink) => (
+                    <>
+                      <View style={[styles.badge, { backgroundColor: on ? colors.pickedFill : colors.controlTrack }]}>
+                        <Text style={[styles.badgeText, { color: on ? colors.pickedInk : colors.textPrimary }]}>{i + 1}</Text>
+                      </View>
+                      <View style={styles.optionMain}>
+                        <Text {...storyTextProps(dialect)} style={[styles.optionText, { color: ink }, storyTextStyle(dialect)]}>
+                          {option}
+                        </Text>
+                        {english && trSet && tr?.options?.[i] ? (
+                          <Text {...trSet.props} style={[styles.optionTranslation, { color: ink }, trSet.style]}>
+                            {tr.options[i]}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </>
+                  )}
+                </Tile>
+              );
+            })}
+          </View>
+          {view.isHost && view.mode !== 'solo' && view.settings.timerSeconds === 0 ? (
+            <ClayButton
+              label={t('stories.question.revealNow')}
+              variant="outline"
+              busy={hostBusy}
+              onPress={() => {
+                setHostBusy(true);
+                void advanceGame(client, view.id, { status: 'question', index: q.index }).then((res) => {
+                  setHostBusy(false);
+                  apply(res);
+                });
+              }}
+            />
+          ) : null}
+        </View>
+      </GamePage>
 
       <SheetSlot>
         {storyOpen && story ? (
@@ -283,6 +278,36 @@ export function Question({
           </Sheet>
         ) : null}
       </SheetSlot>
+    </>
+  );
+}
+
+/** What is asked, on the paper: the question in the story's Kurdish, with its meaning under it on request. */
+function Asked({ prompt, dialect, translation, shown, onToggle }: {
+  prompt: string;
+  dialect: StoryDialect;
+  translation: { text: string; lang: Parameters<typeof translationToggle>[0] } | null;
+  shown: boolean;
+  onToggle: () => void;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const written = translation ? translatedText(translation.lang) : null;
+  return (
+    <>
+      <Text {...storyTextProps(dialect)} style={[styles.prompt, { color: colors.textPrimary }, storyTextStyle(dialect), styles.middle]}>
+        {prompt}
+      </Text>
+      {translation && written && shown ? (
+        <Text {...written.props} style={[styles.english, { color: colors.textSecondary }, written.style, styles.middle]}>
+          {translation.text}
+        </Text>
+      ) : null}
+      {translation ? (
+        <Pressable onPress={onToggle} accessibilityRole="button" style={({ pressed }) => [styles.toggle, pressed && heldDim]} hitSlop={8}>
+          <Text style={[styles.toggleText, { color: colors.primary }]}>{translationToggle(translation.lang, shown, t)}</Text>
+        </Pressable>
+      ) : null}
     </>
   );
 }
@@ -326,6 +351,9 @@ function TimerBar({ left, total, withText }: { left: number; total: number; with
 }
 
 const styles = StyleSheet.create({
+  page: { justifyContent: 'space-between' },
+  asked: { gap: spacing.md },
+  answers: { gap: spacing.md },
   steps: { flexDirection: 'row', gap: spacing.xs },
   step: { flex: 1, height: 4, borderRadius: radii.pill },
   timer: { gap: spacing.xs },
@@ -344,10 +372,12 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radii.pill },
   fillEnd: { alignSelf: 'flex-end' },
-  prompt: { ...display(typography.sizes.text), lineHeight: 32 },
+  // The question stands on its paper in the middle of what the answers leave.
+  paper: { minHeight: 148, justifyContent: 'center', gap: spacing.xs, paddingTop: spacing.lg, paddingBottom: spacing.sm, paddingHorizontal: spacing.md },
+  middle: { textAlign: 'center' },
+  prompt: { ...display(typography.sizes.title) },
   english: { fontSize: typography.sizes.text, lineHeight: 23 },
-  toggle: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  toggleEnd: { alignSelf: 'flex-end' },
+  toggle: { alignSelf: 'center', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   options: { gap: spacing.sm },
   // A full-width tile's face: the number, then the words from where the text starts.

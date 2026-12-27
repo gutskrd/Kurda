@@ -111,6 +111,19 @@ export function storyRugFor(slug: string): StoryRug {
   return STORY_RUGS[fnv1a(slug) % STORY_RUGS.length]!;
 }
 
+/** The colour a story's game is played in, by its cover's hue: the clear light ones of the games' own covers, since a dark weave softens to grey. */
+const PAGE: Readonly<Record<HueName, `#${string}`>> = {
+  red: '#f3a593',
+  orange: '#f7a35c',
+  gold: '#e6bd98',
+  green: '#8fd6a6',
+  teal: '#74bdb4',
+  blue: '#8fcdf0',
+  indigo: '#97c1e2',
+  violet: '#e9a7b0',
+  pink: '#f6a6c1',
+};
+
 /** What to draw as a story's cover, and what to draw under it. */
 export interface StoryCoverArt {
   /** the story's own cover, or the kilim it is given */
@@ -119,6 +132,8 @@ export interface StoryCoverArt {
   path: string;
   /** a plain colour for the cover's box, there while the picture loads and all there is if it fails */
   ground: string;
+  /** the colour a game of the story is played in */
+  page: `#${string}`;
 }
 
 /**
@@ -128,5 +143,5 @@ export interface StoryCoverArt {
 export function storyCoverFor(story: { slug: string; cover?: string | null }): StoryCoverArt {
   const given = storyRugFor(story.slug);
   const shown = storyCover(story.cover) ?? given;
-  return { cover: shown, path: `${STORY_COVER_DIR}/${shown.file}`, ground: (rugByKey.get(shown.key) ?? given).ground };
+  return { cover: shown, path: `${STORY_COVER_DIR}/${shown.file}`, ground: (rugByKey.get(shown.key) ?? given).ground, page: PAGE[shown.hue] };
 }

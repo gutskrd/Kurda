@@ -23,9 +23,6 @@
   "gifts/GiftSentNote.tsx": {
     "hitSlop": 1
   },
-  "impostor/ImpostorStart.tsx": {
-    "scroller": 1
-  },
   "impostor/parts.tsx": {
     "scroller": 1
   },
@@ -49,9 +46,6 @@
   },
   "letters/PaperTools.tsx": {
     "scroller": 1
-  },
-  "library/AudioPlayer.tsx": {
-    "hitSlop": 1
   },
   "lore/RiddlesScreen.tsx": {
     "hitSlop": 1

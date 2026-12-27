@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { haptic } from './haptics';
@@ -20,10 +20,10 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { HevaloDeer } from './HevaloDeer';
+import { HevaloIcon } from '../theme/HevaloIcon';
 import { dismissFeedback, sendFeedback } from './api';
 import { APP_VERSION, appPlatform } from './appInfo';
-import { heldDim } from '../theme/MotionParts';
+import { Pop, heldDim } from '../theme/MotionParts';
 import { useDirection } from '../reports/direction';
 
 const CATEGORY_LABEL: Record<AppFeedbackCategory, TranslationKey> = {
@@ -36,6 +36,9 @@ const CATEGORY_LABEL: Record<AppFeedbackCategory, TranslationKey> = {
   other: 'appFeedback.category.other',
 };
 
+/** The icon's size, as large as on the phone's own home screen and a little more. */
+const ICON = 88;
+
 const STAR_LABEL: Record<number, TranslationKey> = {
   1: 'appFeedback.stars.1',
   2: 'appFeedback.stars.2',
@@ -45,21 +48,24 @@ const STAR_LABEL: Record<number, TranslationKey> = {
 };
 
 /**
- * "How are you enjoying Hevalo?": the deer holds up a board of five stars.
+ * "How are you enjoying Hevalo?": the app's own icon, the question and five stars.
  *
  * After a first finished game (source `first_game`) it asks for stars first: under three, "what could be better?"
  * with chips and a box; three and up, a thank-you and an optional "what do you love?". From Settings (source
  * `settings`) it shows the whole form at once with stars optional.
  *
- * Every answer goes to the admin feedback inbox and ends in a thank-you from a happy deer. Nothing here links to
- * a store: sending only happy users to rate the app is review gating, which store and consumer rules forbid
- * (shared/src/feedback.ts). "Not now" closes it and counts as shown.
+ * Every answer goes to the admin feedback inbox and ends in a thank-you. Nothing here links to a store: sending only
+ * happy users to rate the app is review gating, which store and consumer rules forbid (shared/src/feedback.ts).
+ * "Not now" closes it and counts as shown.
  */
 export function RatingBox({
   source,
   onClose,
+  ref,
 }: {
   source: AppFeedbackSource;
+  /** For the sheet it stands in: pulled down, it is put away as by its own button. */
+  ref?: Ref<{ leave: () => void }>;
   /** `answered`: something was sent; `dismissed`: "Not now". */
   onClose: (how: 'answered' | 'dismissed') => void;
 }): React.JSX.Element {
@@ -119,55 +125,27 @@ export function RatingBox({
     onClose('dismissed');
   };
 
-  // Over a game's results, Android's back means "Not now", not a step back underneath. From Settings it sits in a
-  // sheet that handles back itself.
-  const notNowRef = useRef(notNow);
-  notNowRef.current = notNow;
-  const thanksRef = useRef<() => void>(() => onClose('answered'));
-  thanksRef.current = () => onClose('answered');
-  useEffect(() => {
-    if (settings || Platform.OS === 'web') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (sent) thanksRef.current();
-      else notNowRef.current();
-      return true;
-    });
-    return () => sub.remove();
-  }, [settings, sent]);
+  useImperativeHandle(ref, () => ({ leave: () => (sent ? onClose('answered') : notNow()) }));
 
   if (sent) {
     return (
       <View style={styles.box}>
-        {/* The stars they gave, never more (the smile is never sad); text without stars gets a heart. */}
-        <HevaloDeer size={settings ? 120 : 96} board={stars > 0 ? { kind: 'stars', stars } : { kind: 'letters', letters: '♥' }} />
+        <HevaloIcon size={ICON} />
         <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header" accessibilityLiveRegion="polite">
           {t('appFeedback.thanksRead')}
         </Text>
-        <ClayButton label={t('common.close')} tone="primary" onPress={() => onClose('answered')} style={styles.stretch} />
+        <ClayButton label={t('common.close')} tone="primary" size="large" onPress={() => onClose('answered')} style={[styles.stretch, styles.close]} />
       </View>
     );
   }
 
   return (
     <View style={styles.box}>
-      {settings ? (
-        <>
-          <HevaloDeer size={110} board={{ kind: 'stars', stars }} />
-          <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t('appFeedback.settingsTitle')}
-          </Text>
-          <Text style={[styles.lead, { color: colors.textSecondary }]}>{t('appFeedback.question')}</Text>
-        </>
-      ) : (
-        // Over a game's results it starts small (deer, question, stars, "Not now") so the results stay in sight,
-        // and grows only once a star is tapped.
-        <View style={[styles.head, { flexDirection: dir.row }]}>
-          <HevaloDeer size={72} board={{ kind: 'stars', stars }} />
-          <Text style={[styles.title, styles.headTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t('appFeedback.question')}
-          </Text>
-        </View>
-      )}
+      <HevaloIcon size={ICON} hop={stars} />
+      <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t(settings ? 'appFeedback.settingsTitle' : 'appFeedback.question')}
+      </Text>
+      {settings ? <Text style={[styles.lead, { color: colors.textSecondary }]}>{t('appFeedback.question')}</Text> : null}
 
       {/* The stars fill from the reading-start side, and chosen ones are ink like any choice; gold is kept for what is earned. */}
       <View style={[styles.stars, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('appFeedback.question')}>
@@ -185,7 +163,9 @@ export function RatingBox({
               accessibilityLabel={t(STAR_LABEL[n]!)}
               style={({ pressed }) => [styles.star, pressed && heldDim]}
             >
-              <Icon name={on ? 'star-fill' : 'star'} size={36} color={on ? colors.primary : colors.textSecondary} />
+              <Pop when={on}>
+                <Icon name={on ? 'star-fill' : 'star'} size={40} color={on ? colors.primary : colors.textSecondary} />
+              </Pop>
             </Pressable>
           );
         })}
@@ -270,13 +250,11 @@ export function RatingBox({
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', gap: spacing.sm },
-  title: { ...display(typography.sizes.text), textAlign: 'center' },
-  head: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  headTitle: { flex: 1, textAlign: 'auto' },
+  box: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  title: { ...display(typography.sizes.title), textAlign: 'center', marginTop: spacing.sm },
   lead: { fontSize: typography.sizes.text, textAlign: 'center' },
-  stars: { flexDirection: 'row', justifyContent: 'center', gap: 2 },
-  star: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
+  star: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   follow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
   chip: {
@@ -301,6 +279,7 @@ const styles = StyleSheet.create({
   inputMirrored: { textAlign: 'right' },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
+  close: { marginTop: spacing.md },
   notNow: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.md },
   notNowText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
 });

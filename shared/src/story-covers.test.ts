@@ -102,14 +102,15 @@ describe('the story covers', () => {
       cover: storyCover('gola-sin'),
       path: '/cosmetics/backgrounds/made-06-gola-sin.webp',
       ground: rug.ground,
+      page: expect.stringMatching(/^#[0-9a-f]{6}$/),
     });
     expect(storyCoverFor({ slug: 'kmr-mem-u-zin', cover: 'mem-u-zin' }).path).toBe('/cosmetics/backgrounds/story-mem-u-zin.webp');
     // a kilim an editor chose is drawn on its own colour, whatever the slug would have given
     const chosen = STORY_RUGS.find((r) => r.key !== rug.key)!;
-    expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: chosen.key })).toEqual({ cover: chosen, path: `/cosmetics/backgrounds/${chosen.file}`, ground: chosen.ground });
+    expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: chosen.key })).toEqual({ cover: chosen, path: `/cosmetics/backgrounds/${chosen.file}`, ground: chosen.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
     // none chosen, or a key from before a picture was taken out: the story’s rug
     for (const none of [null, undefined, '', 'hamo', 'made-06-gola-sin']) {
-      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: none })).toEqual({ cover: rug, path: `/cosmetics/backgrounds/${rug.file}`, ground: rug.ground });
+      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: none })).toEqual({ cover: rug, path: `/cosmetics/backgrounds/${rug.file}`, ground: rug.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
     }
     expect(storyCoverFor({ slug: 'kmr-reya-gund' }).cover).toBe(rug);
   });

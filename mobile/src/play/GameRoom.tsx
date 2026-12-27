@@ -8,15 +8,22 @@ import { haptic } from '../feedback/haptics';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
-import { ClayButton, ErrorRetry, GlassCard } from '../theme/glass';
+import { GamePage } from '../games/GamePage';
+import { EmptyNote } from '../theme/EmptyState';
+import { ClayButton, ErrorRetry } from '../theme/glass';
+import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useGameBack } from '../navigation/hardwareBack';
 import { askLeaveGame } from './backOut';
 import { LobbyShare } from './CodeTicket';
+import { EndCard, PlaceRow } from './EndCard';
 import { InviteSheet } from './InviteSheet';
 import { LobbyPeople } from './lobby';
+import { useFaces } from './Rivals';
+import { Avatar } from '../profile/Avatar';
+import { HevaloIcon } from '../theme/HevaloIcon';
 import { useQuietInvites } from './quietInvites';
 import { RematchPanel } from './RematchPanel';
 import { TeamPicker } from './TeamPicker';
@@ -34,6 +41,13 @@ export function multiSeatName(p: Pick<MultiSeat, 'seat' | 'name' | 'isMe' | 'bot
   return p.name ?? t('stories.player', { seat: p.seat });
 }
 
+/** What every game says of a player once it is over: their score, the XP they earned if any, and the flag to report them. */
+export interface ResultParts {
+  score: (result: MultiResult) => string;
+  xp: (result: MultiResult) => ReactNode;
+  flag: (seat: number) => ReactNode;
+}
+
 interface GameRoomProps<Board> {
   game: MultiGame;
   id: string;
@@ -49,6 +63,10 @@ interface GameRoomProps<Board> {
   playing: (view: MultiView<Board>) => ReactNode;
   /** The game's own word on how it ended. */
   ending?: (view: MultiView<Board>) => ReactNode;
+  /** What the game tells below the places, such as the words that were said. */
+  after?: (view: MultiView<Board>) => ReactNode;
+  /** The players on the end in the game's own rows, with what every game says of each of them; the plain list otherwise. */
+  results?: (view: MultiView<Board>, of: ResultParts) => ReactNode;
   /** The headline for the viewer when the game has its own ("You caught the impostor!"); otherwise won or over by place. */
   verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
   /** Whether the viewer beat their own best, which is celebrated as a win is. */
@@ -62,6 +80,9 @@ interface GameRoomProps<Board> {
    */
   child?: boolean;
 }
+
+/** First, with something to show for it: where nobody scored, everyone shares the first place and nobody won. */
+const cameFirst = (r: MultiResult | undefined): boolean => r?.place === 1 && r.score > 0;
 
 /**
  * The room around any multiplayer learning game, matching web/src/play/MultiRoom.tsx: the code ticket with Invite
@@ -81,6 +102,8 @@ export function GameRoom<Board>({
   lobbyNote,
   playing,
   ending,
+  after,
+  results,
   verdict,
   best,
   scoreOf,
@@ -88,11 +111,10 @@ export function GameRoom<Board>({
   child = false,
 }: GameRoomProps<Board>): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const { load } = room;
   const view = load.state === 'ready' ? load.view : null;
   useQuietInvites(view?.status === 'active');
@@ -106,9 +128,19 @@ export function GameRoom<Board>({
     const timer = setTimeout(() => setDwelt(true), REVEAL_DWELL_MS);
     return () => clearTimeout(timer);
   }, [finished]);
+  const faceOf = useFaces(view?.players);
   const navigation = useNavigation();
   // A game in play asks before Android's back leaves it and cannot be swiped away on iOS, as a battle does.
-  useGameBack(view?.status === 'active' && view.me ? () => askLeaveGame(t, () => navigation.goBack()) : null);
+  useGameBack(
+    view?.status === 'active' && view.me
+      ? () =>
+          askLeaveGame(t, () => {
+            // The others play on without waiting for this seat's turn to run out.
+            void room.act('leave');
+            navigation.goBack();
+          })
+      : null,
+  );
 
   // A game played to its end here counts as finished for the rating box; one opened already finished does not, nor one
   // the host only presented, whose screen is the room's.
@@ -119,8 +151,9 @@ export function GameRoom<Board>({
       played.current = false;
       const mine = view.results?.find((r) => r.seat === view.me?.seat);
       const own = verdict?.(playedView(view)) ?? null;
-      if (view.hostPlays || !view.isHost) reportGameFinished({ moment: (own ? own.won : mine?.place === 1) ? 'won' : 'other' });
-      AccessibilityInfo.announceForAccessibility?.(own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over')));
+      const won = own ? own.won : cameFirst(mine);
+      if (view.hostPlays || !view.isHost) reportGameFinished({ moment: won ? 'won' : 'other' });
+      AccessibilityInfo.announceForAccessibility?.(own?.label ?? (won ? t('games.youWon') : t('play.room.over')));
     }
   }, [view, verdict, t]);
   useEffect(() => () => leftResults(), [id]);
@@ -141,26 +174,18 @@ export function GameRoom<Board>({
     // Not found, not allowed and removed share one message, as the server gives one answer.
     const key = load.state === 'gone' && load.why === 'started' ? 'stories.join.started' : view?.status === 'cancelled' ? 'stories.game.cancelled' : 'play.card.unavailable';
     return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text accessibilityRole="header" style={[styles.verdict, { color: colors.textPrimary }]}>
-            {t(key)}
-          </Text>
-          <ClayButton label={newLabel} tone="primary" onPress={onNew} style={styles.stretch} />
-        </View>
-      </GlassCard>
+      <GamePage centred foot={<TileButton label={newLabel} onPress={onNew} />}>
+        <EmptyNote scene="hen">{t(key)}</EmptyNote>
+      </GamePage>
     );
   }
   if (load.state === 'error') {
-    // An answer without a code never came from the game: Hevalo was out of reach, which a retry may well mend.
-    if (!load.code) return <ErrorRetry onRetry={room.refresh} />;
     return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text style={[styles.error, { color: colors.danger }]}>{t('play.card.unavailable')}</Text>
-          <ClayButton label={t('common.retry')} tone="primary" onPress={room.refresh} style={styles.stretch} />
-        </View>
-      </GlassCard>
+      <GamePage centred>
+        {/* An answer without a code never came from the game: Hevalo was out of reach, which a retry may well mend. */}
+        {load.code ? <Text style={[styles.error, { color: colors.danger }]}>{t('play.card.unavailable')}</Text> : null}
+        <ErrorRetry onRetry={room.refresh} />
+      </GamePage>
     );
   }
   if (!view) return <Loading style={styles.loading} />;
@@ -174,7 +199,54 @@ export function GameRoom<Board>({
   if (view.status === 'lobby') {
     const enough = present.length >= view.minPlayers;
     return (
-      <>
+      <GamePage
+        foot={
+          <>
+            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
+            {view.me === null && !child ? (
+              <TileButton label={t('play.room.join')} accessibilityLabel={busy ? t('games.joining') : undefined} busy={busy} onPress={() => void control('join')} />
+            ) : view.isHost && enough ? (
+              <TileButton
+                label={t('play.room.start')}
+                accessibilityLabel={busy ? t('games.starting') : undefined}
+                busy={busy}
+                onPress={() => {
+                  haptic('tap');
+                  void control('start');
+                }}
+              />
+            ) : (
+              <Text style={[styles.waiting, { color: colors.textSecondary }]}>{view.isHost ? t('play.room.waiting') : t('play.room.waitingHost')}</Text>
+            )}
+            {view.me !== null ? <ClayButton label={t('stories.lobby.leave')} tone="neutral" size="large" onPress={() => void leave()} /> : null}
+          </>
+        }
+      >
+        <View style={styles.card}>
+          {/* The faces say who has come; whoever is not shown them reads how many. */}
+          {child || view.me === null ? (
+            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: playersAt(view, view.players).length })}</Text>
+          ) : null}
+          {child ? null : view.me !== null && view.teams > 0 ? (
+            <TeamPicker
+              players={view.players}
+              teams={view.teams}
+              isHost={view.isHost}
+              game={game}
+              lobbyId={id}
+              onTeam={(seat, team) => control('team', { seat, team })}
+            />
+          ) : view.me !== null ? (
+            <LobbyPeople
+              game={game}
+              lobbyId={id}
+              players={view.players.map((p) => ({ ...p, name: p.isMe ? p.name : p.bot ? t('play.room.hevalo') : p.name }))}
+              isHost={view.isHost}
+              hostPlays={!hostSitsOut(view)}
+            />
+          ) : null}
+          {lobbyNote?.(view)}
+        </View>
         {view.me !== null && !child ? (
           <LobbyShare
             game={game}
@@ -184,49 +256,7 @@ export function GameRoom<Board>({
             mode={view.maxPlayers === 2 ? 'duo' : 'group'}
           />
         ) : null}
-        <GlassCard>
-          <View style={styles.card}>
-            {lobbyNote?.(view)}
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lobbyWaiting', { count: playersAt(view, view.players).length })}</Text>
-            {child ? null : view.me !== null && view.teams > 0 ? (
-              <TeamPicker
-                players={view.players}
-                teams={view.teams}
-                isHost={view.isHost}
-                game={game}
-                lobbyId={id}
-                onTeam={(seat, team) => control('team', { seat, team })}
-              />
-            ) : view.me !== null ? (
-              <LobbyPeople
-                game={game}
-                lobbyId={id}
-                players={view.players.map((p) => ({ ...p, name: p.isMe ? p.name : p.bot ? t('play.room.hevalo') : p.name }))}
-                isHost={view.isHost}
-                hostPlays={!hostSitsOut(view)}
-              />
-            ) : null}
-            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-            {view.me === null && !child ? (
-              <ClayButton label={busy ? t('games.joining') : t('play.room.join')} tone="primary" busy={busy} onPress={() => void control('join')} style={styles.stretch} />
-            ) : view.isHost && enough ? (
-              <ClayButton
-                label={busy ? t('games.starting') : t('play.room.start')}
-                tone="primary"
-                busy={busy}
-                onPress={() => {
-                  haptic('tap');
-                  void control('start');
-                }}
-                style={styles.stretch}
-              />
-            ) : (
-              <Text style={[styles.waiting, { color: colors.textSecondary }]}>{view.isHost ? t('play.room.waiting') : t('play.room.waitingHost')}</Text>
-            )}
-            {view.me !== null ? <ClayButton label={t('stories.lobby.leave')} tone="neutral" variant="outline" onPress={() => void leave()} style={styles.stretch} /> : null}
-          </View>
-        </GlassCard>
-      </>
+      </GamePage>
     );
   }
 
@@ -243,15 +273,6 @@ export function GameRoom<Board>({
         ) : null}
         {hostNote && watchesAsHost(view) ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('play.room.watching')}</Text> : null}
         {playing(shown)}
-        {view.me !== null ? (
-          <ClayButton
-            label={leaving ? t('play.room.leaveGameConfirm') : t('play.room.leaveGame')}
-            tone={leaving ? 'danger' : 'neutral'}
-            variant="outline"
-            onPress={() => (leaving ? void leave() : setLeaving(true))}
-            style={styles.stretch}
-          />
-        ) : null}
       </>
     );
   }
@@ -260,84 +281,91 @@ export function GameRoom<Board>({
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const other = view.players.find((p) => !p.isMe && !p.bot);
   const own = verdict?.(shown) ?? null;
+  const won = own ? own.won : cameFirst(mine);
   const reportable = (seat: number): boolean => {
     const x = view.players.find((y) => y.seat === seat);
     return !child && !!x && !x.isMe && !x.bot;
   };
   const anyFlag = (view.results ?? []).some((r) => reportable(r.seat));
+  const of: ResultParts = {
+    score: (r) => scoreOf(r, view),
+    xp: (r) =>
+      r.xpAwarded ? (
+        <Text style={[styles.xp, { color: colors.goldText }]} numberOfLines={1}>
+          {digits(`+${r.xpAwarded}`)} XP
+        </Text>
+      ) : null,
+    flag: (seat) =>
+      reportable(seat) ? (
+        <PlayerReportButton game={game} gameId={id} seat={seat} name={view.players.find((p) => p.seat === seat)?.name ?? null} />
+      ) : anyFlag ? (
+        // a row without a flag keeps the flag's room, so the XP stays in one column
+        <View style={styles.flagRoom} />
+      ) : null,
+  };
   return (
-    <GlassCard>
+    <GamePage
+      foot={
+        <>
+          {view.me !== null && view.mode === 'group' && !child ? (
+            <RematchPanel game={game} lobbyId={id} isHost={view.canControl} other={other ? name(other.seat) : t('games.opponent')} onOpen={onOpen} />
+          ) : null}
+          {/* Played alone or as a child, the way on is a game of one's own; after one with friends it stands behind theirs. */}
+          {view.mode === 'solo' || child ? <TileButton label={newLabel} onPress={onNew} /> : <ClayButton label={newLabel} tone="neutral" size="large" onPress={onNew} />}
+        </>
+      }
+    >
       <View style={styles.card}>
-        <Verdict won={own ? own.won : mine?.place === 1} live={endedHere} best={best?.(shown) ?? false}>{own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))}</Verdict>
+        <Verdict won={won} live={endedHere} best={best?.(shown) ?? false}>{own?.label ?? (won ? t('games.youWon') : t('play.room.over'))}</Verdict>
         {ending?.(shown)}
-        <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>
-          {(view.results ?? []).map((r) => {
-            const p = view.players.find((x) => x.seat === r.seat);
-            return (
-              <View key={r.seat} style={styles.scoreLine} testID={`result-${r.seat}`}>
-                <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.place}</Text>
-                <View style={styles.scoreWho} testID={`result-${r.seat}-who`}>
-                  <Text style={[styles.scoreName, { color: p?.isMe ? colors.primary : colors.textPrimary }]} numberOfLines={1}>
-                    {name(r.seat)}
-                  </Text>
-                  <Text style={[styles.scoreValue, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {scoreOf(r, view)}
-                  </Text>
-                </View>
-                {r.xpAwarded ? (
-                  <Text style={[styles.xp, { color: colors.goldText }]} numberOfLines={1}>
-                    +{r.xpAwarded} XP
-                  </Text>
-                ) : null}
-                {p && reportable(r.seat) ? (
-                  <PlayerReportButton game={game} gameId={id} seat={r.seat} name={p.name} />
-                ) : anyFlag ? (
-                  // a row without a flag keeps the flag's room, so the XP stays in one column
-                  <View style={styles.flagRoom} />
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+        {results ? (
+          <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>
+            {results(shown, of)}
+          </View>
+        ) : (
+          <EndCard label={t('play.room.results')}>
+            {(view.results ?? []).map((r) => {
+              const p = view.players.find((x) => x.seat === r.seat);
+              return (
+                <PlaceRow
+                  key={r.seat}
+                  testID={`result-${r.seat}`}
+                  place={r.place}
+                  name={name(r.seat)}
+                  isMe={p?.isMe ?? false}
+                  face={!p || child ? null : p.bot ? <HevaloIcon size={FACE} round /> : <Avatar name={name(r.seat)} size={FACE} photoUrl={faceOf(p.userId, p.isMe)} />}
+                  line={of.score(r)}
+                  xp={of.xp(r)}
+                  flag={of.flag(r.seat)}
+                />
+              );
+            })}
+          </EndCard>
+        )}
+        {after?.(shown)}
         {view.mode === 'solo' ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text> : null}
         {view.me !== null && view.mode === 'group' && !child ? (
-          <View style={styles.stretch}>
-            <RematchPanel
-              game={game}
-              lobbyId={id}
-              isHost={view.canControl}
-              other={other ? name(other.seat) : t('games.opponent')}
-              onOpen={onOpen}
-              onInviteOthers={() => setInviting(true)}
-            />
-          </View>
+          <ClayButton label={t('play.rematch.inviteOthers')} icon="ticket" variant="outline" onPress={() => setInviting(true)} style={styles.stretch} />
         ) : null}
-        <ClayButton label={newLabel} tone="neutral" onPress={onNew} style={styles.stretch} />
         <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
       </View>
-    </GlassCard>
+    </GamePage>
   );
 }
 
 /** How long the end of a game is on screen before a badge may cover it. */
 export const REVEAL_DWELL_MS = 6000;
 
+const FACE = 40;
+
 const styles = StyleSheet.create({
-  // Content is laid out on an inner View: a GlassCard's own style dresses only its outside.
   card: { alignItems: 'center', gap: spacing.sm },
-  verdict: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   loading: { marginTop: spacing.xl },
   blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
-  waiting: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
+  waiting: { fontSize: typography.sizes.text, textAlign: 'center', paddingVertical: spacing.sm },
   error: { fontSize: typography.sizes.text, textAlign: 'center' },
-  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
-  rank: { width: 20, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // the score sits under the name, as on the website, so the name, the score and the XP each keep one line beside the flag
-  scoreWho: { flex: 1, minWidth: 0 },
-  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  scoreValue: { fontSize: typography.sizes.text },
   flagRoom: { width: MIN_TOUCH_TARGET },
   xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

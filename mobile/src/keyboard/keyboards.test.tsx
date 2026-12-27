@@ -21,7 +21,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'strict', keyBar: true, backtick: true, wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
+  keyboardPrefs.update({ accentMode: 'strict', backtick: true, wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
 });
 afterEach(cleanup);
 
@@ -87,19 +87,11 @@ function Answer({ dialect }: { dialect: string | null }) {
   );
 }
 
-describe('the lesson key bar', () => {
-  it('offers the Kurmancî letters on a Kurmancî course, and types one into the answer', () => {
-    renderWithProviders(<Answer dialect="kurmanci" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
-    expect((screen.getByLabelText('Your answer') as HTMLInputElement).value).toBe('ê');
-    // A lesson answer is not case-sensitive: no shift key.
-    expect(screen.queryByRole('button', { name: 'Capital letter' })).toBeNull();
-  });
-
-  it('offers the Soranî letters on a Soranî course', () => {
+describe('a lesson’s answer box', () => {
+  it('has no letter keys of its own: the phone’s keyboard types every letter', () => {
     renderWithProviders(<Answer dialect="sorani" />);
-    expect(screen.getByRole('button', { name: 'Type ڕ' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Type ê' })).toBeNull();
+    expect(screen.getByLabelText('Your answer')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
 
@@ -122,15 +114,14 @@ describe('KeyboardGuide', () => {
     expect(screen.getByText('Bijî! You’ve got all of them.')).toBeTruthy();
   });
 
-  it('offers the two ways out, and each one sets what it says', () => {
+  it('offers a race with accents forgiven to whoever has no time now, and only then', () => {
     const onClose = vi.fn();
-    keyboardPrefs.update({ keyBar: false, accentMode: 'strict' });
+    keyboardPrefs.update({ accentMode: 'strict' });
     renderWithProviders(<KeyboardGuide visible dialect="kurmanci" onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: 'Make accents forgiving' }));
     expect(keyboardPrefs.current.accentMode).toBe('forgiving');
-    fireEvent.click(screen.getByRole('button', { name: 'Use the on-screen keys' }));
-    expect(keyboardPrefs.current.keyBar).toBe(true);
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('No time now? You can race anyway:')).toBeNull();
   });
 
   it('is the Soranî guide for a Soranî racer', () => {
@@ -140,13 +131,11 @@ describe('KeyboardGuide', () => {
 });
 
 describe('KeyboardSettingsList', () => {
-  it('changes the accent mode, the key bar and the backtick shortcut on the device', () => {
+  it('changes the accent mode and the backtick shortcut on the device', () => {
     renderWithProviders(<KeyboardSettingsList />);
     fireEvent.click(screen.getByRole('radio', { name: /^Forgiving/ }));
     expect(keyboardPrefs.current.accentMode).toBe('forgiving');
     expect(screen.getByRole('radio', { name: /^Forgiving/ }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByLabelText('Kurdish letter keys'));
-    expect(keyboardPrefs.current.keyBar).toBe(false);
     fireEvent.click(screen.getByLabelText('Backtick shortcut'));
     expect(keyboardPrefs.current.backtick).toBe(false);
   });

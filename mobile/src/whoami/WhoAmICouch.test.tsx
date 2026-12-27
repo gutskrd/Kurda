@@ -9,6 +9,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { WhoAmICouchOffer, WhoAmIDeal, WhoAmIFactValue, WhoAmIIdentity } from '@kurda/shared';
+import { watchDialogs } from '../testing/dialogs';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -168,7 +169,7 @@ describe('the setup', () => {
     expect(screen.getByLabelText('1. Pick a question and read it out loud.')).toBeTruthy();
     expect(screen.getByLabelText('2. Turn the phone to your friends: they see your card and answer.')).toBeTruthy();
     expect(screen.getByLabelText('3. Say who you are when you know. Fewer questions, more points.')).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Intermediate' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Medium' }));
     await start();
     expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
     expect(asked(client)).toHaveLength(1);
@@ -280,7 +281,8 @@ describe('the first turn', () => {
     await take('Azad');
     expect(screen.getByText('An animal')).toBeTruthy();
     // Three misses are allowed in one room, where anything may be said.
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
 
     // A beginner sees the few he might be, his own among them, as notes and not keys: a guess is still said out loud.
@@ -297,13 +299,12 @@ describe('the first turn', () => {
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, Turn now')).toBeTruthy();
     expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 0')).toBeTruthy();
 
-    // The way to say who he is comes straight after the banner, before the questions.
-    const knows = screen.getByRole('button', { name: 'I know who I am!' });
-    const asking = screen.getByRole('heading', { name: 'Ask a question' });
-    expect(knows.compareDocumentPosition(asking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The way to say who he is stays in sight, under the questions that scroll.
+    expect(screen.getByRole('heading', { name: 'Ask a question' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'I know who I am!' })).toBeTruthy();
 
     // The questions worth asking, each with its meaning in sight and asked by one tap.
-    expect(screen.getByText('Suggested')).toBeTruthy();
+    expect(screen.getByTestId('who-am-i-suggested')).toBeTruthy();
     expect(screen.getByRole('button', { name: ASK_FLY })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ask: Çar lingên wê hene? (Does it walk on four legs?)' })).toBeTruthy();
     expect(screen.getByText('Can it fly?')).toBeTruthy();
@@ -328,7 +329,7 @@ describe('the first turn', () => {
     testAuth.client = dealing();
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
     await screen.findByRole('button', { name: 'Deal the cards' });
-    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Intermediate' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Medium' }));
     await start();
     await take('Azad');
     // above beginner, not even the tiles to think with
@@ -349,7 +350,7 @@ describe('the first turn', () => {
     await start(['Azad', 'Berfîn']);
     await take('Azad');
     expect(screen.getByText('No more suggestions. Pick from all the questions, or take a guess.')).toBeTruthy();
-    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(screen.queryByTestId('who-am-i-suggested')).toBeNull();
     expect(screen.getByRole('button', { name: 'All questions (1)' }).getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('Is it alive?')).toBeTruthy();
     // A question from the full list is read out like any other, and costs nothing until the friends answer.
@@ -377,7 +378,8 @@ describe('a question from the list', () => {
     // The way back spends nothing.
     press('Back to my questions');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, Turn now')).toBeTruthy();
 
     // Turned to the friends: his card on the forehead, word and meaning, with the question and the answers.
@@ -398,7 +400,8 @@ describe('a question from the list', () => {
     expect(outsideNotes('cat')).toHaveLength(0);
     expect(screen.getByText('Azad asks about their card:')).toBeTruthy();
     expect(screen.getByText('Your friends got it right: +1 for each of them.')).toBeTruthy();
-    expect(screen.getByText('Points if you guess now: 9 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 9')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
     // What he knows now: the question with its meaning and the card's answer.
     const known = screen.getByRole('heading', { name: 'What you know so far' }).parentElement!;
     expect(within(known).getByText('Ew dikare bifire?')).toBeTruthy();
@@ -445,7 +448,8 @@ describe('a question from the list', () => {
     visible.mockRestore();
     press('Back to my questions');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
   });
 
   it('says kindly when the friends were wrong, and never forces a guess once the list is asked', async () => {
@@ -466,7 +470,7 @@ describe('a question from the list', () => {
     // Back with him: the list has nothing left to ask, and the board says what is still open to him.
     await take('Azad');
     expect(screen.getByText('You have asked every question on the list. Ask one of your own, or say who you are.')).toBeTruthy();
-    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(screen.queryByTestId('who-am-i-suggested')).toBeNull();
     expect(screen.queryByRole('button', { name: /^All questions/ })).toBeNull();
     expect(screen.getByRole('heading', { name: 'What you know so far' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ask my own question' })).toBeTruthy();
@@ -608,7 +612,8 @@ describe('a question of one’s own', () => {
     // Changing his mind costs nothing.
     press('Back to my questions');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
 
     press('Ask my own question');
     // The friends see his card, are told to answer out loud in the dialect's words, and tap only that they have.
@@ -626,7 +631,8 @@ describe('a question of one’s own', () => {
     expectNoWords();
     expect(screen.queryByLabelText(/^The card says/)).toBeNull();
     expect(screen.queryByText(/^Your friends (got it right|said)/)).toBeNull();
-    expect(screen.getByText('Points if you guess now: 9 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 9')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
     expect(screen.getByText('Questions of your own: 1 (each takes 1 off your points)')).toBeTruthy();
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 1, Turn now')).toBeTruthy();
     // Nothing checked the answer, so nobody is paid for it.
@@ -662,7 +668,8 @@ describe('saying who you are', () => {
     expectNoWords();
     press('I’m not sure yet');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
 
     // Turned to the friends: his card, the question whether he got it, and the verdicts in the reader's own words.
     press('I know who I am!');
@@ -687,7 +694,8 @@ describe('saying who you are', () => {
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0')).toBeTruthy();
     press('Skip my turn');
     await take('Azad');
-    expect(screen.getByText('Points if you guess now: 7 · Guesses left: 2')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 7')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 2')).toBeTruthy();
     await sayWho('Azad', 'Yes, that’s it!');
     expect(await screen.findByRole('heading', { name: 'You are pisîk!' })).toBeTruthy();
     expect(screen.getByText('Your points: 7')).toBeTruthy();
@@ -719,7 +727,8 @@ describe('saying who you are', () => {
     await take('Berfîn');
     press('Skip my turn');
     await take('Azad');
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
   });
 
   it('takes the card off the friends’ screen when the app is no longer the one in front, and counts no guess', async () => {
@@ -740,7 +749,8 @@ describe('saying who you are', () => {
     visible.mockRestore();
     press('I’m not sure yet');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
-    expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
+    expect(screen.getByText('Points if you guess now: 10')).toBeTruthy();
+    expect(screen.getByText('Guesses left: 3')).toBeTruthy();
   });
 
   it('makes a card found the happiest moment, the flecks flying, and keeps them away for a phone that asks for less motion', async () => {
@@ -877,31 +887,25 @@ describe('the way out', () => {
     await start();
     await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' });
 
-    // Its own button, on every screen of the game.
-    press('End the game');
-    expect(await screen.findByRole('heading', { name: 'End this game?' })).toBeTruthy();
-    expect(screen.getByText('The cards and the points are not kept.')).toBeTruthy();
-    press('Keep playing');
-    expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
-
     // The header's way back and the phone's own ask the same thing.
+    const dialogs = watchDialogs();
     press('Back');
-    expect(await screen.findByRole('heading', { name: 'End this game?' })).toBeTruthy();
-    press('Keep playing');
+    expect(dialogs.title(0)).toBe('End this game?');
+    expect(dialogs.message(0)).toBe('The cards and the points are not kept.');
+    dialogs.press(0, 'Keep playing');
+    expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
     // With the friends holding the phone too, the game is still there after the question.
     await take('Azad');
     await toFriends('Azad');
-    expect(screen.getByRole('button', { name: 'End the game' })).toBeTruthy();
     act(() => backOut());
-    expect(await screen.findByRole('heading', { name: 'End this game?' })).toBeTruthy();
-    expect(document.body.textContent).not.toContain('pisîk');
+    expect(dialogs.count()).toBe(2);
     expect(onLeave).not.toHaveBeenCalled();
-    press('Keep playing');
+    dialogs.press(1, 'Keep playing');
     expect(await screen.findByRole('heading', { name: 'Azad is…' })).toBeTruthy();
 
     // Ended, the room is back at who is playing with the names kept; from there back leaves at once.
-    press('End the game');
-    press(await screen.findByRole('button', { name: 'End the game' }).then(() => 'End the game'));
+    press('Back');
+    dialogs.press(2, 'End the game');
     expect(await screen.findByRole('button', { name: 'Deal the cards' })).toBeTruthy();
     expect((screen.getByLabelText('Player 3') as HTMLInputElement).value).toBe('Ciwan');
     press('Back');

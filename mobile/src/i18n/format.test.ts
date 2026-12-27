@@ -12,6 +12,7 @@ import {
   isRTL,
   plainDigits,
   remainingUntil,
+  sideBySide,
 } from './format.js';
 
 describe('isRTL', () => {
@@ -156,6 +157,15 @@ describe('formatExpectedAt', () => {
 
   it('hands back what it could not read', () => {
     expect(formatExpectedAt('not-a-date', 'en', now)).toBe('not-a-date');
+  });
+});
+
+describe('facts told on one line', () => {
+  it('have a middle dot between them, and a comma where that dot is a zero', () => {
+    expect(sideBySide(['Short', null, '5 questions', false], 'en')).toBe('Short · 5 questions');
+    expect(sideBySide(['a', 'b'], 'ku')).toBe('a · b');
+    for (const locale of ['ckb', 'fa'] as const) expect(sideBySide(['a', 'b', 'c'], locale)).toBe('a، b، c');
+    expect(sideBySide(['a', undefined], 'ckb')).toBe('a');
   });
 });
 

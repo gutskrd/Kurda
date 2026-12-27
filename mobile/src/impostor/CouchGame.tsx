@@ -31,28 +31,28 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import type { DealRefusal } from '../games/DealRefused';
 import { useDailyRound, type DailyRound } from '../games/dailyRound';
+import { GamePage } from '../games/GamePage';
 import { useI18n } from '../i18n/I18nContext';
 import { useGameBack, useHardwareBack } from '../navigation/hardwareBack';
 import { askEndCouch } from '../play/backOut';
 import { useQuietInvites } from '../play/quietInvites';
 import { Note } from '../stories/ui';
-import { ScrollView } from '../theme/Scroll';
+import { EmptyNote } from '../theme/EmptyState';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { TileButton } from '../theme/Tile';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, EmblemArt } from './art';
-import { cardsLeft, freshSeed, leftFits, showsOutcome, UNDO_MS, writeKept, type CardsLeft, type Evening, type Take } from './couchEvening';
+import { cardsLeft, freshSeed, leftFits, showsOutcome, UNDO_MS, writeKept, type CardsLeft, type Evening, type Take, type Said } from './couchEvening';
 import { CouchReveal } from './CouchReveal';
 import { CouchSetup } from './CouchSetup';
-import { Clues, Guess, Held, OpenVote, PassTo, Progress, SecondVote, SecretVote, Talk, UndoBar } from './CouchSteps';
+import { Clues, CouchFrameScope, CouchStep, Guess, Held, OpenVote, PassTo, Progress, SecondVote, SecretVote, Talk, UndoBar } from './CouchSteps';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
-import type { CouchAsk } from './ImpostorStart';
-import { Card } from './parts';
 import { TABLE } from './table';
 import { useReader } from '../games/reader';
 
@@ -69,7 +69,7 @@ import { useReader } from '../games/reader';
  * leads to a short second vote. A card with no second word plays one round the plain way; fresh batches skip tonight's
  * words. Every way back asks before a round under way is ended, since its cards and points are kept nowhere.
  */
-export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAsk }): React.JSX.Element {
+export function CouchGame({ onLeave }: { onLeave: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const { client } = useAuth();
@@ -181,22 +181,23 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
       setOffersFailed(false);
       setOffersRound((n) => n + 1);
     };
-    return <ErrorRetry message={t('games.couch.failed')} onRetry={retry} />;
+    return (
+      <GamePage centred>
+        <ErrorRetry message={t('games.couch.failed')} onRetry={retry} />
+      </GamePage>
+    );
   }
   if (offers === null) return <Loading style={styles.loading} />;
   if (offers.length === 0) {
     return (
-      <View style={couchStyles.content}>
-        <Card style={styles.centered}>
-          <Icon name="people" size={40} tone="primary" />
-          <Text style={[couchStyles.blurb, { color: colors.textSecondary }]}>{t('games.impostor.notOffered')}</Text>
-        </Card>
-      </View>
+      <GamePage centred foot={<TileButton label={t('games.solo.backToGames')} onPress={onLeave} />}>
+        <EmptyNote scene="hen">{t('games.impostor.notOffered')}</EmptyNote>
+      </GamePage>
     );
   }
-  if (!evening) return <CouchSetup offers={offers} busy={busy} failed={failed} daily={daily} left={left} ask={ask} onStart={(...args) => void begin(...args)} />;
+  if (!evening) return <CouchSetup offers={offers} busy={busy} failed={failed} daily={daily} left={left} onStart={(...args) => void begin(...args)} />;
   /** A step of the round; with `undo`, one the room may take back for a moment (UNDO_MS), saying what was chosen. */
-  const play = (game: CouchState, undo?: { said: string }): void => {
+  const play = (game: CouchState, undo?: Said): void => {
     setResumed(false);
     if (!undo || game === evening.game) {
       setTake(null);
@@ -204,7 +205,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
       return;
     }
     const held = showsOutcome(evening.game, game);
-    setTake({ before: evening.game, after: game, held, said: undo.said, at: Date.now() });
+    setTake({ before: evening.game, after: game, held, said: undo.said, seat: undo.seat, at: Date.now() });
     if (!held) setEvening({ ...evening, game });
   };
   const undo = (): void => {
@@ -221,8 +222,8 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
     setEvening({ ...evening, game: couchSecondTimeUp(base) });
   };
   const game = evening.game;
-  return (
-    <ScrollView style={couchStyles.screen} contentContainerStyle={couchStyles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+  const top = (
+    <>
       <View style={[styles.countPill, { backgroundColor: colors.controlTrack }]}>
         <Text style={[styles.count, { color: colors.textSecondary }]}>{t('games.couch.game', { n: evening.played })}</Text>
       </View>
@@ -232,6 +233,10 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
           <Note icon="lightbulb">{t('games.couch.oddFallback')}</Note>
         </View>
       ) : null}
+    </>
+  );
+  return (
+    <CouchFrameScope value={{ top, undo: take && !take.held ? <UndoBar key={take.at} onUndo={undo} /> : null }}>
       <Round
         game={game}
         totals={evening.totals}
@@ -247,8 +252,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
         onChange={toSetup}
         onLeave={onLeave}
       />
-      {take && !take.held ? <UndoBar key={take.at} onUndo={undo} /> : null}
-    </ScrollView>
+    </CouchFrameScope>
   );
 }
 
@@ -279,7 +283,7 @@ function Round({
   held: Take | null;
   /** A vote was just taken back: the voter's own screen opens again at once. */
   resumed: boolean;
-  play: (next: CouchState, undo?: { said: string }) => void;
+  play: (next: CouchState, undo?: Said) => void;
   onUndo: () => void;
   onSecondTimeUp: () => void;
   onAnother: () => void;
@@ -297,12 +301,12 @@ function Round({
     const suspects = couchSuspects(game);
     const second = game.phase === 'second' ? game.second : null;
     const vote = held ? (
-      <Held key={held.at} said={held.said} onUndo={onUndo} />
+      <Held key={held.at} said={held.said} seat={held.seat} names={game.players} onUndo={onUndo} />
     ) : voter === null ? (
       <OpenVote
         names={game.players}
         suspects={suspects}
-        onPoint={(seat) => play(couchPoint(game, seat), { said: seat === null ? t('games.couch.point.none') : game.players[seat]! })}
+        onPoint={(seat) => play(couchPoint(game, seat), { said: seat === null ? t('games.couch.point.none') : game.players[seat]!, seat })}
       />
     ) : (
       <SecretVote
@@ -314,7 +318,7 @@ function Round({
         of={second ? second.voters.length : game.players.length}
         startOpen={resumed}
         onVote={(seat) =>
-          play(couchCastVote(game, seat), { said: seat === null ? t('games.couch.noChoice') : t('games.impostor.vote.cast', { name: game.players[seat]! }) })
+          play(couchCastVote(game, seat), { said: seat === null ? t('games.couch.noChoice') : t('games.impostor.vote.cast', { name: game.players[seat]! }), seat })
         }
       />
     );
@@ -345,14 +349,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
     return () => sub.remove();
   }, []);
 
-  if (!mine) {
-    return (
-      <>
-        <Progress done={game.dealt} of={game.players.length} />
-        <PassTo name={name} onMine={() => setMine(true)} />
-      </>
-    );
-  }
+  if (!mine) return <PassTo seat={seat} name={name} above={<Progress done={game.dealt} of={game.players.length} />} onMine={() => setMine(true)} />;
   const show = (): void => {
     if (!shown) haptic('tap');
     setShown(true);
@@ -361,9 +358,30 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
   const hide = (): void => setShown(false);
   const impostor = shown && hand.role === 'impostor';
   return (
-    <>
+    <CouchStep
+      foot={
+        <>
+          <Pressable
+            // The card turns the moment it is touched, with nothing scrolling under it.
+            pressDelay={0}
+            onPressIn={screenReader ? undefined : show}
+            onPressOut={screenReader ? undefined : hide}
+            // A screen reader user cannot press and hold, so a tap turns the card and another turns it back.
+            onPress={screenReader ? () => (shown ? hide() : show()) : undefined}
+            accessibilityRole="button"
+            accessibilityLabel={t('games.couch.hold')}
+            accessibilityState={{ selected: shown }}
+            style={[styles.hold, { backgroundColor: shown ? TABLE.go : `${TABLE.go}29`, borderColor: TABLE.go }]}
+          >
+            <Icon name="eye" size={22} color={shown ? TABLE.goInk : colors.accentText} />
+            <Text style={[styles.holdText, { color: shown ? TABLE.goInk : colors.accentText }]}>{t('games.couch.hold')}</Text>
+          </Pressable>
+          <ClayButton label={t('games.couch.seen')} tone="neutral" size="large" disabled={!seen || shown} onPress={onSeen} />
+        </>
+      }
+    >
       <Progress done={game.dealt} of={game.players.length} />
-      <View style={couchStyles.cardShadow}>
+      <View style={[couchStyles.cardShadow, styles.stage]}>
         <View
           accessible
           accessibilityLabel={t('games.couch.cardOf', { name })}
@@ -379,10 +397,10 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
                 <View style={styles.cardTop}>
                   <CategoryArt category={hand.hint.category ?? 'category'} size={40} />
                   <View style={styles.cardTopText}>
-                    <Text style={[couchStyles.cardLabel, { color: impostor ? TABLE.inkSoft : TABLE.paperSoft }]}>{t('games.impostor.category')}</Text>
-                    <Text style={[styles.cardHint, { color: impostor ? TABLE.ink : TABLE.paperInk }]}>
+                    <Text style={[couchStyles.cardLabel, { color: impostor ? TABLE.nightSoft : TABLE.paperSoft }]}>{t('games.impostor.category')}</Text>
+                    <Text style={[styles.cardHint, { color: impostor ? TABLE.nightInk : TABLE.paperInk }]}>
                       <Text style={{ writingDirection: script.writingDirection }}>{hand.hint.ku}</Text>
-                      <Text style={{ color: impostor ? TABLE.inkSoft : TABLE.paperSoft }}> · {meaningShown(hand.hint.meanings, reader)}</Text>
+                      <Text style={{ color: impostor ? TABLE.nightSoft : TABLE.paperSoft }}> · {meaningShown(hand.hint.meanings, reader)}</Text>
                     </Text>
                   </View>
                 </View>
@@ -400,7 +418,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
                   <>
                     <EmblemArt emblem="wolf" size={112} />
                     <Text style={styles.impostorText}>{t('games.impostor.youAreImpostor')}</Text>
-                    <Text style={[couchStyles.cardMeaning, { color: TABLE.inkSoft }]}>{t('games.impostor.blendIn')}</Text>
+                    <Text style={[couchStyles.cardMeaning, { color: TABLE.nightSoft }]}>{t('games.impostor.blendIn')}</Text>
                   </>
                 )}
               </View>
@@ -408,33 +426,17 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
           )}
         </View>
       </View>
-      <Pressable
-        // The card turns the moment it is touched, with nothing scrolling under it.
-        pressDelay={0}
-        onPressIn={screenReader ? undefined : show}
-        onPressOut={screenReader ? undefined : hide}
-        // A screen reader user cannot press and hold, so a tap turns the card and another turns it back.
-        onPress={screenReader ? () => (shown ? hide() : show()) : undefined}
-        accessibilityRole="button"
-        accessibilityLabel={t('games.couch.hold')}
-        accessibilityState={{ selected: shown }}
-        style={[styles.hold, { backgroundColor: shown ? TABLE.go : `${TABLE.go}29`, borderColor: TABLE.go }]}
-      >
-        <Icon name="eye" size={22} color={shown ? TABLE.goInk : colors.accentText} />
-        <Text style={[styles.holdText, { color: shown ? TABLE.goInk : colors.accentText }]}>{t('games.couch.hold')}</Text>
-      </Pressable>
       <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{t('games.couch.holdNote')}</Text>
-      <ClayButton label={t('games.couch.seen')} variant="outline" size="large" disabled={!seen || shown} onPress={onSeen} />
-    </>
+    </CouchStep>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xl },
-  centered: { alignItems: 'center', gap: spacing.sm },
   countPill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill },
-  count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
-  card: { minHeight: 360, padding: spacing.md, borderRadius: radii.xl, overflow: 'hidden' },
+  count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  stage: { flexGrow: 1, maxHeight: 460 },
+  card: { flexGrow: 1, minHeight: 280, padding: spacing.md, borderRadius: radii.xl, overflow: 'hidden' },
   cardBack: { flex: 1, margin: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: `${TABLE.go}8c`, borderRadius: radii.lg },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTopText: { flex: 1, gap: 2 },

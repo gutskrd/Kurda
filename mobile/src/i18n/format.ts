@@ -92,6 +92,11 @@ export function countedWord(word: string, count: string): string {
   return /[\u0660-\u0669\u06F0-\u06F9]/.test(count) ? `${word}\u00A0(${count})` : `${word}\u00A0·\u00A0${count}`;
 }
 
+/** Facts told on one line: "Short · 5 questions". The zero of Soranî and Persian is a dot itself, so there commas stand between them. */
+export function sideBySide(facts: readonly (string | null | undefined | false)[], locale: Locale): string {
+  return facts.filter(Boolean).join(locale === 'ckb' || locale === 'fa' ? '، ' : ' · ');
+}
+
 /**
  * A day named in full in the reader's language ("Thursday, 12 November"), in the device's time zone or an
  * explicit one, for saying which day something lasts through without a clock time or countdown.

@@ -89,8 +89,3 @@ export function applyTypingChange(
   }
   return { typed, pasted: false };
 }
-
-/** A letter from the key bar, typed at the end like any other key. */
-export function typeKey(before: string, key: string, options: { backtick?: boolean; maxLength?: number } = {}): string {
-  return applyTypingChange(before, before + key, options).typed;
-}

@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
 import { spacing, typography } from '../theme/tokens';
-import { sectionLabel, display } from '../theme/fonts';
-import { ClayButton, GlassCard, GradientBackground, Segmented } from '../theme/glass';
+import { display } from '../theme/fonts';
+import { ClayButton, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
@@ -18,6 +16,7 @@ import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../theme/Cele
 import { BURST } from '../theme/celebration';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import {
   backspace,
@@ -40,14 +39,12 @@ import { WordleKeyboard } from './WordleKeyboard';
 import { WordAnswer, wordLanguage, type WordCard } from './WordAnswer';
 import { useQuietInvites } from '../play/quietInvites';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
-import { leftResults, reportGameFinished } from '../feedback/gameFinished';
-import { Loading } from '../theme/Loading';
-import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
-import { Cloth, GoButton } from '../impostor/parts';
-import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
+import { leftResults, reportGameFinished } from '../feedback/gameFinished';
+import { GameFront } from '../games/GameFront';
+import { GamePage } from '../games/GamePage';
+import { TileButton } from '../theme/Tile';
+import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
 import { dialectNameKey } from '../i18n/dialectName';
 import { deviceStore } from '../keyboard/deviceStore';
@@ -122,7 +119,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const insets = useSafeAreaInsets();
+  const dir = useDirection();
   const reduce = useReducedMotion();
 
   // The difficulty last chosen here, once read; a choice made before the read is answered wins.
@@ -331,218 +328,156 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const board = game ? buildBoard(game.guesses, game.targetLength, draft, { finished }) : [];
   const cellSize = game ? cellSizeFor(game.targetLength) : 48;
 
-  return (
-    <GradientBackground>
-      <ScreenHeader title={t('games.wordle.name')} onBack={onExit} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  const record = stats && stats.played > 0 ? t('games.wordle.statsLine', { played: stats.played, percent: stats.winPercentage, streak: stats.currentStreak }) : null;
 
-        {!game ? (
+  if (!game) {
+    const waiting = starting || !looked;
+    const daily = dailyHere || !round.spent;
+    const practice = practiceHere || !round.spent;
+    return (
+      <GameFront
+        game="peyvok"
+        title={t('games.wordle.name')}
+        line={t('games.card.wordle')}
+        how={[t('games.wordle.rules')]}
+        onBack={onExit}
+        testID="game-front"
+        foot={
+          // A game begins only here: the day's word first, a practice word under it.
           <>
-            <Cloth style={styles.stage}>
-              <GameArt game="peyvok" size={132} moving />
-              <Text style={styles.stageName}>{t('games.wordle.name')}</Text>
-              <Text style={styles.stageLine}>{t('games.wordle.rules')}</Text>
-            </Cloth>
-            <Segmented<PeyvokDialect>
-              options={DIALECTS}
-              value={dialect}
-              onChange={setDialect}
-              labelOf={(d) => t(dialectNameKey(d))}
-              groupLabel={t('games.dialect')}
-            />
-            <Segmented<Difficulty> options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} labelOf={(d) => t(DIFFICULTY_KEY[d])} />
-            {starting || !looked ? (
-              <Loading style={{ marginTop: spacing.lg }} />
-            ) : (
-              // A game begins only here: the day's word in gold, a practice word beside it.
-              <View style={styles.startActions}>
-                {dailyHere || !round.spent ? <GoButton label={dailyLabel} icon="star" onPress={() => start('daily')} /> : null}
-                {practiceHere || !round.spent ? (
-                  <ClayButton label={practiceLabel} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
-                ) : null}
-                <RoundNote round={round} />
-                {round.spent ? (
-                  <RoundPlayed round={round}>
-                    {elsewhere && !dailyHere ? (
-                      <ClayButton
-                        label={t(elsewhere.status === 'playing' ? 'games.wordle.continueDaily' : 'games.wordle.seeDaily')}
-                        icon="star"
-                        tone="neutral"
-                        onPress={() => openElsewhere(elsewhere)}
-                      />
-                    ) : null}
-                  </RoundPlayed>
-                ) : null}
-              </View>
-            )}
-            {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
-            {stats && stats.played > 0 ? (
-              <Text style={[styles.startStats, { color: colors.textSecondary }]}>
-                {t('games.wordle.statsLine', {
-                  played: stats.played,
-                  percent: stats.winPercentage,
-                  streak: stats.currentStreak,
-                })}
-              </Text>
-            ) : null}
+            {daily ? <TileButton label={dailyLabel} onPress={() => start('daily')} busy={waiting} /> : null}
+            {practice ? <ClayButton label={practiceLabel} tone="neutral" size="large" disabled={waiting} onPress={() => start('practice')} /> : null}
           </>
-        ) : (
-          <>
-            {/* A new game is a new board: only a row scored while it is on screen turns over. */}
-            <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} dialect={game.dialect ?? 'kmr'} />
-
-            {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
-
-            {finished ? (
-              <ResultPanel
-                game={game}
-                // Once the last row has turned over, so the two do not play over each other.
-                celebrateAfterMs={wonNow ? turnMs(game.targetLength, reduce) : null}
-                save={
-                  game.word?.entryId
-                    ? { saved: wordSaved, onSave: saveWord, error: saveError }
-                    : undefined
-                }
-                difficulty={difficulty}
-                onDifficulty={setDifficulty}
-                onShare={shareResult}
-                // On the day's own results the day's word is this board, so there is nothing to open.
-                dailyLabel={dailyHere?.id === game.id || (round.spent && !dailyHere) ? null : dailyLabel}
-                onDaily={() => start('daily')}
-                practiceLabel={practiceLabel}
-                played={round.spent && !practiceHere ? round : null}
-                onPractice={() => start('practice')}
-                stats={stats}
+        }
+      >
+        <Segmented<PeyvokDialect>
+          options={DIALECTS}
+          value={dialect}
+          onChange={setDialect}
+          labelOf={(d) => t(dialectNameKey(d))}
+          groupLabel={t('games.dialect')}
+        />
+        <Segmented<Difficulty> options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} labelOf={(d) => t(DIFFICULTY_KEY[d])} groupLabel={t('games.difficulty')} />
+        {round.spent ? (
+          <RoundPlayed round={round} small>
+            {elsewhere && !dailyHere ? (
+              <ClayButton
+                label={t(elsewhere.status === 'playing' ? 'games.wordle.continueDaily' : 'games.wordle.seeDaily')}
+                tone="neutral"
+                onPress={() => openElsewhere(elsewhere)}
               />
             ) : null}
-          </>
-        )}
-      </ScrollView>
-      {/* The keyboard stays pinned edge to edge at the bottom while the board scrolls above it. */}
-      {game && !finished ? (
-        <View style={[styles.keyboardDock, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-          <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting} dialect={game.dialect ?? 'kmr'} />
-        </View>
+          </RoundPlayed>
+        ) : null}
+        {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
+        {record ? <Text style={[styles.line, { color: colors.textSecondary }]}>{record}</Text> : null}
+        <RoundNote round={round} />
+      </GameFront>
+    );
+  }
+
+  // On the day's own results the day's word is this board, so there is nothing to open.
+  const daily = dailyHere?.id === game?.id || (round.spent && !dailyHere) ? null : dailyLabel;
+  const over = round.spent && !practiceHere;
+  return (
+    <GameGround game="peyvok">
+      <ScreenHeader title={t('games.wordle.name')} onBack={onExit} />
+      {game ? (
+        <GamePage
+          centred
+          toEnd={finished}
+          foot={
+            finished ? (
+              <>
+                {over ? null : (
+                  <>
+                    {/* The next word's difficulty, as at the start: each difficulty's daily is its own word. */}
+                    <Segmented<Difficulty>
+                      options={DIFFICULTIES}
+                      value={difficulty}
+                      onChange={setDifficulty}
+                      labelOf={(d) => t(DIFFICULTY_KEY[d])}
+                      groupLabel={t('games.difficulty')}
+                    />
+                    <TileButton label={practiceLabel} onPress={() => start('practice')} />
+                  </>
+                )}
+                <View style={[styles.pair, { flexDirection: dir.row }]}>
+                  {daily ? <ClayButton label={daily} icon="star" tone="neutral" size="large" onPress={() => start('daily')} style={styles.half} /> : null}
+                  <ClayButton label={t('share.title')} icon="share" tone="neutral" size="large" onPress={shareResult} style={styles.half} />
+                </View>
+              </>
+            ) : (
+              <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting} dialect={game.dialect ?? 'kmr'} style={styles.keyboard} />
+            )
+          }
+        >
+          {/* A new game is a new board: only a row scored while it is on screen turns over. */}
+          <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} dialect={game.dialect ?? 'kmr'} />
+          {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
+          {finished ? (
+            <ResultPanel
+              game={game}
+              // Once the last row has turned over, so the two do not play over each other.
+              celebrateAfterMs={wonNow ? turnMs(game.targetLength, reduce) : null}
+              save={game.word?.entryId ? { saved: wordSaved, onSave: saveWord, error: saveError } : undefined}
+              record={record}
+              played={over ? round : null}
+            />
+          ) : null}
+        </GamePage>
       ) : null}
-    </GradientBackground>
+    </GameGround>
   );
 }
 
-/**
- * The win or loss result: the verdict, the no-XP note, the word with its meaning and Save, then the next word at
- * the chosen difficulty, the day's word and share.
- */
+/** How it went, under the board: the verdict, the word with its meaning and Save, and the player's record. */
 function ResultPanel({
   game,
   celebrateAfterMs,
   save,
-  difficulty,
-  onDifficulty,
-  onShare,
-  dailyLabel,
-  onDaily,
-  practiceLabel,
+  record,
   played,
-  onPractice,
-  stats,
 }: {
   game: WordleGameView;
   /** The word was just found: its moment plays this long after the panel appears; null for a result that is only shown. */
   celebrateAfterMs: number | null;
   /** Save to vocabulary, when the dictionary has the word to save it as. */
   save: React.ComponentProps<typeof WordAnswer>['save'];
-  /** The difficulty the next word is played at: each one has a daily of its own. */
-  difficulty: Difficulty;
-  onDifficulty: (d: Difficulty) => void;
-  onShare: () => void;
-  /** The day's word at the chosen difficulty: played, going on or not begun; null when it is the board shown. */
-  dailyLabel: string | null;
-  onDaily: () => void;
-  /** Another word: a new practice word, or the one still being played. */
-  practiceLabel: string;
+  record: string | null;
   /** The day's round, once it is played and no word is left under way: when the next one comes stands in the next word's place. */
   played: DailyRound | null;
-  onPractice: () => void;
-  stats: WordleStats | null;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, digits, locale } = useI18n();
-  const dir = useDirection();
+  const { t } = useI18n();
   const won = game.status === 'won';
+  const quiet = [styles.line, { color: colors.textSecondary }];
   return (
     <View style={styles.result}>
-      <GlassCard>
-        <View style={styles.resultCard}>
-          {/* A tick in the right-answer colour. */}
-          {won ? (
-            celebrateAfterMs !== null ? (
-              <WinMoment delayMs={celebrateAfterMs} seed={game.guesses.length} />
-            ) : (
-              <Icon name="check" size={28} color={colors.success} style={styles.resultMark} />
-            )
-          ) : null}
-          <Text style={[styles.resultTitle, { color: won ? colors.success : colors.danger }]}>
-            {won ? t('games.wordle.solved') : t('games.wordle.outOfTries')}
-          </Text>
-          {won ? (
-            <Text style={[styles.resultLine, { color: colors.textSecondary }]}>
-              {t('games.wordle.solvedIn', { count: game.guesses.length, max: MAX_ATTEMPTS })}
-            </Text>
-          ) : (
-            <Text style={[styles.resultLine, { color: colors.textSecondary }]}>
-              {t('games.wordle.theWordWas')}{' '}
-              <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage(game.dialect === 'ckb' ? 'sorani' : 'kurmanci')}>
-                {game.target ?? ''}
-              </Text>
-            </Text>
-          )}
-          <Text style={[styles.resultNote, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
-
-          {/* Found or not, the word is the lesson: what it means, and a way to keep it. */}
-          {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}
-
-          {played ? (
-            <View style={styles.nextDifficulty}>
-              <RoundPlayed round={played} />
-            </View>
-          ) : (
-            <>
-              {/* The next word's difficulty, as at the start: each difficulty's daily is its own word. */}
-              <View style={styles.nextDifficulty}>
-                <Segmented<Difficulty>
-                  options={DIFFICULTIES}
-                  value={difficulty}
-                  onChange={onDifficulty}
-                  labelOf={(d) => t(DIFFICULTY_KEY[d])}
-                  groupLabel={t('games.difficulty')}
-                />
-              </View>
-
-              {/* Another word is the main action, in the table's gold. The day's word and Share are the two quieter options, side by side at one height. */}
-              <GoButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
-            </>
-          )}
-          <View style={[styles.resultActions, { flexDirection: dir.row }]}>
-            {dailyLabel ? <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} /> : null}
-            <ClayButton label={t('share.title')} icon="share" tone="neutral" onPress={onShare} style={styles.half} />
-          </View>
-        </View>
-      </GlassCard>
-
-      {stats ? (
-        <GlassCard>
-          <View style={styles.statsCard}>
-            <Text style={[styles.statsTitle, { color: colors.textSecondary }]}>{t('games.wordle.statistics')}</Text>
-            <View style={[styles.statsGrid, { flexDirection: dir.row }]}>
-              <Stat label={t('games.wordle.stat.played')} value={digits(stats.played)} />
-              <Stat label={t('games.wordle.stat.winPct')} value={digits(stats.winPercentage)} />
-              <Stat label={t('games.wordle.stat.streak')} value={digits(stats.currentStreak)} />
-              <Stat label={t('games.wordle.stat.best')} value={digits(stats.longestStreak)} />
-              <Stat label={t('games.wordle.stat.average')} value={stats.averageGuesses ? formatNumber(stats.averageGuesses, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'} />
-            </View>
-          </View>
-        </GlassCard>
+      {/* A tick in the right-answer colour. */}
+      {won ? (
+        celebrateAfterMs !== null ? (
+          <WinMoment delayMs={celebrateAfterMs} seed={game.guesses.length} />
+        ) : (
+          <Icon name="check" size={28} color={colors.success} style={styles.resultMark} />
+        )
       ) : null}
+      <Text style={[styles.resultTitle, { color: won ? colors.success : colors.danger }]}>{won ? t('games.wordle.solved') : t('games.wordle.outOfTries')}</Text>
+      {won ? (
+        <Text style={quiet}>{t('games.wordle.solvedIn', { count: game.guesses.length, max: MAX_ATTEMPTS })}</Text>
+      ) : (
+        <Text style={quiet}>
+          {t('games.wordle.theWordWas')}{' '}
+          <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage(game.dialect === 'ckb' ? 'sorani' : 'kurmanci')}>
+            {game.target ?? ''}
+          </Text>
+        </Text>
+      )}
+      {/* Found or not, the word is the lesson: what it means, and a way to keep it. */}
+      {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}
+      {played ? <RoundPlayed round={played} small /> : null}
+      {record ? <Text style={quiet}>{record}</Text> : null}
+      <Text style={quiet}>{t('games.noXpAlone')}</Text>
     </View>
   );
 }
@@ -574,46 +509,16 @@ function WinMoment({ delayMs, seed }: { delayMs: number; seed: number }): React.
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.stat}>
-      {/* A figure, not a control, so it is in the page's ink rather than violet. */}
-      <Text style={[styles.statValue, { color: colors.textPrimary }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  keyboardDock: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, alignItems: 'center' },
-  // The night the game opens on: its emblem acting the game out, its name and how it is played.
-  stage: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  stageName: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center', marginTop: spacing.sm },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  startActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
-  startStats: { fontSize: typography.sizes.text, textAlign: 'center' },
+  // The keys reach a little past the page's edge line, so each is as wide as it can be.
+  keyboard: { marginHorizontal: -spacing.sm, width: 'auto' },
+  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  result: { gap: spacing.md, marginTop: spacing.md },
-  // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
-  resultCard: { gap: spacing.sm },
+  result: { gap: spacing.sm },
   resultMark: { alignSelf: 'center' },
   // The spark's own stage while it celebrates; the flecks may fly past its edges.
   winStage: { alignSelf: 'center', width: WIN_STAGE, height: WIN_STAGE / 2, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   resultTitle: { ...display(typography.sizes.title), textAlign: 'center' },
-  resultLine: { fontSize: typography.sizes.text, textAlign: 'center' },
-  resultNote: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
-  nextDifficulty: { marginTop: spacing.sm },
-  again: { marginTop: spacing.sm },
-  resultActions: { gap: spacing.sm },
+  pair: { gap: spacing.sm },
   half: { flex: 1 },
-  statsCard: { gap: spacing.sm },
-  statsTitle: { ...sectionLabel },
-  // Five figures, three and two, spaced evenly so the two under the three sit centred.
-  statsGrid: { flexWrap: 'wrap', justifyContent: 'space-evenly', rowGap: spacing.md },
-  stat: { width: '30%', alignItems: 'center' },
-  statValue: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
-  statLabel: { fontSize: typography.sizes.text, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
 });

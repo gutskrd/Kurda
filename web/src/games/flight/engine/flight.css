@@ -359,11 +359,30 @@
     visibility 0s;
 }
 
+/* the way out while no flight is on, in the corner the flight's own takes over */
+.kv .kv-back {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: calc(12px + max(var(--kv-top), env(safe-area-inset-top, 0px)));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s 0.4s;
+}
+.kv .kv-back.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s;
+}
+
 /* today's three goals: a ring waiting to be filled, then the accent check */
 .kv .kv-today {
   position: absolute;
   inset-inline: 12px;
-  top: calc(12px + max(var(--kv-top), env(safe-area-inset-top, 0px)));
+  top: calc(66px + max(var(--kv-top), env(safe-area-inset-top, 0px)));
   padding: 10px;
   border-radius: 20px;
   opacity: 0;
@@ -462,6 +481,11 @@
   transition:
     opacity 0.4s var(--ease-out) 0.3s,
     visibility 0s;
+}
+.kv .kv-today.is-tight,
+.kv .kv-bird-name.is-tight {
+  opacity: 0;
+  visibility: hidden;
 }
 .kv .kv-toast {
   position: absolute;
@@ -563,12 +587,8 @@
   line-height: 1.12;
   letter-spacing: 0;
 }
-/* the back button sits beside the title, so the meta line above it has the panel's whole width and stays on one line */
 .kv .kv-intro .kv-meta {
   text-wrap: balance;
-}
-.kv .kv-intro .kv-title {
-  padding-inline: 44px;
 }
 .kv .kv-meaning {
   margin: 2px 0 0;
@@ -580,14 +600,6 @@
   max-width: 34ch;
   color: var(--kv-ink-2);
   line-height: 1.45;
-}
-.kv .kv-back {
-  position: absolute;
-  inset-inline-start: -4px;
-  /* centred on the title's line: below the meta line (1.4 high) and the title's 4px margin */
-  top: calc(1.4em + 4px + (var(--text-title) * 1.12 - 44px) / 2);
-  background: rgba(18, 48, 63, 0.06);
-  border: 0;
 }
 .kv .kv-levels {
   border: 0;

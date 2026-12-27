@@ -25,7 +25,6 @@ import { haptic } from '../../feedback/haptics';
 import { soundsOn } from '../../feedback/soundPref';
 import { useI18n } from '../../i18n/I18nContext';
 import { dialectNameKey } from '../../i18n/dialectName';
-import type { TranslationKey } from '../../i18n/translations';
 import { deviceStore } from '../../keyboard/deviceStore';
 import { useCourseDialect } from '../../learn/courseDialect';
 import { useHardwareBack } from '../../navigation/hardwareBack';
@@ -39,7 +38,8 @@ import { RoundPlayed, useDailyRound } from '../dailyRound';
 import { useAvailability } from '../learnGames';
 import { useReader } from '../reader';
 import { FLIGHT_HAPTICS, FLIGHT_KEPT, answerPage, type PhoneFlightHost } from './host';
-import { flightUrl, fromFlightPage } from './page';
+import { flightSource, fromFlightPage } from './page';
+import { readFlightPage } from './pageFile';
 
 type LoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithRequest']>>[0];
 
@@ -47,7 +47,7 @@ type LoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithReq
 const inset = (px: number): number => Math.max(0, Math.min(200, Math.round(px)));
 
 /**
- * Kevok on the phone: the website's flight page (page.ts) in a web view that fills the screen, with the phone as its
+ * Kevok on the phone: the website's flight, carried in the app (page.ts), in a web view that fills the screen, with the phone as its
  * host (host.ts). The phone makes and grades rounds on the server, keeps the bests on the device and gives the haptics;
  * the page draws everything, its own way out included. Until the page has its config, and if it cannot load, the
  * screen shows its own loading and retry, with a way back. Once the day's round is played (games/dailyRound.tsx) the
@@ -69,6 +69,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // The page has its config and draws the flight; until then the screen's own loading covers it.
   const [flying, setFlying] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [html, setHtml] = useState<string | null>(null);
   // Between the page's start and finish of a run: Android's back then asks first, as every other game's does.
   const [inRun, setInRun] = useState(false);
   // Bumped to load the page afresh after it failed.
@@ -96,6 +97,17 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     };
   }, [client]);
 
+  useEffect(() => {
+    let live = true;
+    readFlightPage().then(
+      (page) => live && setHtml(page),
+      () => live && setBroken(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [loads]);
+
   const difficulties = useMemo(() => availability?.games.find((g) => g.id === FLIGHT_GAME)?.difficulties ?? null, [availability]);
   const top = inset(insets.top);
   const bottom = inset(insets.bottom);
@@ -103,7 +115,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const config = useMemo<FlightConfig | null>(() => {
     if (!difficulties || bird === null || !saved) return null;
     return {
-      texts: Object.fromEntries(FLIGHT_TEXT_KEYS.map((key) => [key, t(FLIGHT_TEXT_SOURCES[key] as TranslationKey)])) as FlightTexts,
+      texts: Object.fromEntries(FLIGHT_TEXT_KEYS.map((key) => [key, t(FLIGHT_TEXT_SOURCES[key])])) as FlightTexts,
       locale,
       dir: localeDir(locale),
       dialectName: t(dialectNameKey(dialect)),
@@ -166,6 +178,8 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     if (!availability) reload();
   };
 
+  // The same object while nothing in it changes, since a new one would load the page afresh.
+  const source = useMemo(() => (html === null ? null : flightSource(html, scheme === 'dark')), [html, scheme]);
   const unreachable = broken || (failed && !availability);
   // The flight is on the screen, or on its way there: not while it is asked whether there is one today, nor once it is played.
   const open = !asking && !spent;
@@ -175,11 +189,11 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="flight">
       {/* Out of the way while the flight fills the screen; the page keeps clear of the notch and home bar itself. */}
       <StatusBar hidden={open && flying && !unreachable} animated />
-      {unreachable || !open ? null : (
+      {unreachable || !open || !source ? null : (
         <WebView
           key={loads}
           ref={view}
-          source={{ uri: flightUrl(scheme === 'dark') }}
+          source={source}
           originWhitelist={['https://*']}
           javaScriptEnabled
           domStorageEnabled
@@ -203,7 +217,6 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             });
           }}
           onError={() => setBroken(true)}
-          onHttpError={() => setBroken(true)}
           style={[styles.page, { backgroundColor: colors.background }, flying ? null : styles.waiting]}
         />
       )}

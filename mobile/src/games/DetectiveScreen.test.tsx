@@ -142,7 +142,9 @@ describe('DetectiveScreen', () => {
     renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
     await ready();
     // Before the case: hints are few, and nothing says one costs XP or that the case pays any.
-    expect(screen.getByText(/Hints help, but a case has only a few\.$/)).toBeTruthy();
+    expect(screen.queryByText(/XP/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    expect(await screen.findByText(/a case has only a few\.$/)).toBeTruthy();
     expect(screen.queryByText(/XP/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(await screen.findByText('The empty jar', {}, { timeout: 15000 })).toBeTruthy();
@@ -150,10 +152,9 @@ describe('DetectiveScreen', () => {
     expect(screen.getByText('Baran îro ne li malê ye.')).toBeTruthy();
     // How many are left is the whole price of a hint.
     expect(screen.getByText('Hints left: 3')).toBeTruthy();
-    // the question is asked above the board and answered under the evidence
-    const ask = screen.getByTestId('detective-ask');
-    expect(within(ask).getByText('Read the case file, then answer just under it.')).toBeTruthy();
-    expect(ask.compareDocumentPosition(screen.getByText('Baran îro ne li malê ye.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The question stands at the foot with the way to its answers, which stay closed until they are asked for.
+    expect(within(screen.getByTestId('detective-ask')).getByRole('button', { name: 'Answer' })).toBeTruthy();
+    expect(screen.queryByTestId('detective-options')).toBeNull();
     expect(screen.getByText('Baran îro ne li malê ye.').compareDocumentPosition(screen.getByTestId('detective-notebook')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('A case has only a few hints, so use them where they help most.')).toBeTruthy();
     expect(screen.queryByText(/XP/)).toBeNull();
@@ -210,24 +211,27 @@ describe('DetectiveScreen', () => {
     renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    const options = await screen.findByTestId('detective-options', {}, { timeout: 15000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Answer' }, { timeout: 15000 }));
+    const options = await screen.findByTestId('detective-options', {}, SLOW);
     fireEvent.click(within(options).getByRole('button', { name: 'Honey at night' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByText('Written in your notebook.', {}, SLOW)).toBeTruthy();
+    expect(await screen.findByText('Right on the first try!', {}, SLOW)).toBeTruthy();
     expect(client.calls.find((c) => c.path.endsWith('/answers'))!.body).toEqual({ index: 0, answer: { choice: 1 }, attempt: 1 });
     expect(await within(screen.getByTestId('evidence-advice')).findByText('Honey at night is forbidden!', {}, SLOW)).toBeTruthy();
     expect(within(screen.getByTestId('detective-notebook')).getByText('Honey at night')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    // The answer sheet of the question before may still be fading as the last one is asked.
+    fireEvent.click(within(await screen.findByTestId('detective-ask', {}, SLOW)).getByRole('button', { name: 'Accuse' }));
     const suspects = await screen.findByTestId('detective-accused', {}, SLOW);
     fireEvent.click(within(suspects).getByRole('button', { name: 'Hamo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Accuse' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Accuse' }).at(-1)!);
     expect(await screen.findByText('It was Hamo.', {}, SLOW)).toBeTruthy();
     expect(screen.getByText('Hamo ate the honey.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'See how it went' }));
     expect(await screen.findByText('2 of 2 right', {}, SLOW)).toBeTruthy();
     expect(screen.getByText('Today counts for your streak.')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // No XP earned, none taken for hints, and no figure at all.
     expect(screen.queryByText(/\d+ XP/)).toBeNull();
     expect(screen.queryByText(/cost/)).toBeNull();
@@ -242,7 +246,8 @@ describe('DetectiveScreen', () => {
     );
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    const options = await screen.findByTestId('detective-options', {}, { timeout: 15000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Answer' }, { timeout: 15000 }));
+    const options = await screen.findByTestId('detective-options', {}, SLOW);
     fireEvent.click(within(options).getByRole('button', { name: 'Honey at night' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     const verdict = await screen.findByText('Right on the first try!', {}, SLOW);

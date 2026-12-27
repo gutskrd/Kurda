@@ -8,6 +8,7 @@ import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { Counter } from '../party/Counter';
 import { useDirection } from '../reports/direction';
 import { SectionLabel } from '../stories/ui';
 import { turnCard } from '../theme/animate';
@@ -15,6 +16,8 @@ import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { TileButton } from '../theme/Tile';
+import { CouchStep } from './CouchSteps';
 import { radii, spacing, typography } from '../theme/tokens';
 import { EmblemArt } from './art';
 import { couchStyles } from './couchStyles';
@@ -22,6 +25,21 @@ import { kurdishStyle } from './ImpostorBoard';
 import { Card, listed } from './parts';
 import { TABLE } from './table';
 import { useReader } from '../games/reader';
+
+/** One vote as a picture: the voter's counter, a pointer, and whom they named; an empty ring where they named nobody. */
+function Vote({ names, voter, suspect, label }: { names: readonly string[]; voter: number; suspect: number | null; label: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View accessible accessibilityLabel={label} style={[styles.vote, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
+      <Counter seat={voter} name={names[voter]!} size={32} />
+      <View style={dir.flip}>
+        <Icon name="chevron-right" size={16} color={colors.textSecondary} />
+      </View>
+      {suspect === null ? <View style={[styles.nobody, { borderColor: colors.textSecondary }]} /> : <Counter seat={suspect} name={names[suspect]!} size={32} />}
+    </View>
+  );
+}
 
 /** The round over: every card turned over, the word, who the impostors were and why it ended so, the votes and the score. */
 export function CouchReveal({
@@ -104,7 +122,18 @@ export function CouchReveal({
   // The turn goes a touch past flat before it settles, so the face is already there by then.
   const face = turn.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
   return (
-    <>
+    <CouchStep
+      foot={
+        <>
+          {failed && !ended ? <DealRefused refusal={failed} /> : null}
+          {ended ? <RoundPlayed round={ended} /> : <TileButton label={t('games.couch.nextRound')} busy={busy} onPress={onAnother} />}
+          <View style={[styles.pair, { flexDirection: dir.row }]}>
+            {ended ? null : <ClayButton label={t('games.couch.change')} tone="neutral" size="large" onPress={onChange} style={styles.grow} />}
+            <ClayButton label={t('games.couch.finish')} tone="neutral" size="large" onPress={onLeave} style={styles.grow} />
+          </View>
+        </>
+      }
+    >
       <View accessibilityLabel={t('games.impostor.table')} style={styles.flips}>
         {game.players.map((name, seat) => {
           const hidden = reveal.impostors.includes(seat);
@@ -116,12 +145,12 @@ export function CouchReveal({
                 style={[styles.flip, { borderColor: hidden ? colors.danger : 'transparent', backgroundColor: colors.glassFill, transform: [{ scaleX }] }]}
               >
                 <Animated.View style={[styles.flipFace, { opacity: face }]}>
-                  <EmblemArt emblem={hidden ? 'wolf' : 'deer'} size={38} />
-                  <Text style={[hidden ? styles.flipTag : styles.flipText, { color: hidden ? colors.danger : colors.textPrimary }]} numberOfLines={2}>
-                    {hidden ? t('games.impostor.impostorTag') : reveal.word}
-                  </Text>
+                  <EmblemArt emblem={hidden ? 'wolf' : 'deer'} size={52} />
                 </Animated.View>
               </Animated.View>
+              <View style={styles.flipSeat}>
+                <Counter seat={seat} name={name} size={32} />
+              </View>
               {/* A second line before an ellipsis: "Berfînê Xa…" is nobody's name. */}
               <Text style={[styles.flipName, { color: colors.textSecondary }]} numberOfLines={2}>
                 {name}
@@ -167,11 +196,9 @@ export function CouchReveal({
         <Card style={couchStyles.form}>
           <SectionLabel>{t('games.impostor.votes')}</SectionLabel>
           {reveal.votes.length > 0 ? (
-            <View style={styles.list}>
+            <View style={[styles.votes, { flexDirection: dir.row }]}>
               {reveal.votes.map((suspect, voter) => (
-                <Text key={voter} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
-                  {voteLine(voter, suspect)}
-                </Text>
+                <Vote key={voter} names={game.players} voter={voter} suspect={suspect} label={voteLine(voter, suspect)} />
               ))}
             </View>
           ) : null}
@@ -180,16 +207,14 @@ export function CouchReveal({
               <Text accessibilityRole="header" style={[styles.secondTitle, dir.text, { color: colors.textSecondary }]}>
                 {t('games.couch.secondVote.title')}
               </Text>
-              {secondVotes.map((v) => (
-                <Text key={v.seat} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
-                  {voteLine(v.seat, v.for)}
-                </Text>
-              ))}
-              {missed.map((seat) => (
-                <Text key={seat} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
-                  {t('games.impostor.noVote', { name: game.players[seat]! })}
-                </Text>
-              ))}
+              <View style={[styles.votes, { flexDirection: dir.row }]}>
+                {secondVotes.map((v) => (
+                  <Vote key={v.seat} names={game.players} voter={v.seat} suspect={v.for} label={voteLine(v.seat, v.for)} />
+                ))}
+                {missed.map((seat) => (
+                  <Vote key={seat} names={game.players} voter={seat} suspect={null} label={t('games.impostor.noVote', { name: game.players[seat]! })} />
+                ))}
+              </View>
             </View>
           ) : null}
         </Card>
@@ -211,7 +236,8 @@ export function CouchReveal({
             {/* The impostor is marked by the card's own sign, as on the cards above; red would read as "wrong" beside
                a green +3. */}
             <View style={[styles.scoreName, styles.scoreWho, { flexDirection: dir.row }]}>
-              {reveal.impostors.includes(row.seat) ? <Icon name="eye-off" size={16} color={colors.textSecondary} /> : null}
+              <Counter seat={row.seat} name={row.name} size={32} />
+              {reveal.impostors.includes(row.seat) ? <EmblemArt emblem="wolf" size={24} /> : null}
               <Text style={[styles.scoreText, styles.flexText, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
                 {row.name}
               </Text>
@@ -221,42 +247,35 @@ export function CouchReveal({
           </View>
         ))}
       </Card>
-
-      {ended ? (
-        <RoundPlayed round={ended} />
-      ) : (
-        <>
-          {failed ? <DealRefused refusal={failed} /> : null}
-          <ClayButton label={t('games.couch.nextRound')} tone="primary" size="large" busy={busy} onPress={onAnother} />
-          <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
-        </>
-      )}
-      <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
-    </>
+    </CouchStep>
   );
 }
 
 const styles = StyleSheet.create({
   paper: { alignItems: 'center', gap: 4, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radii.xl, backgroundColor: TABLE.paper },
   after: { alignItems: 'center', gap: spacing.xs },
-  list: { gap: spacing.xs },
+  pair: { gap: spacing.sm },
+  grow: { flex: 1 },
+  list: { gap: spacing.sm },
+  votes: { flexWrap: 'wrap', gap: spacing.sm },
+  vote: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.pill, padding: spacing.xs },
+  nobody: { width: 32, height: 32, borderRadius: radii.pill, borderWidth: 2, borderStyle: 'dashed' },
   secondTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   flips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   flipWrap: { width: 78, alignItems: 'center', gap: 4 },
-  flip: { width: 72, height: 92, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', padding: 4 },
-  flipFace: { alignItems: 'center', gap: 2 },
-  flipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  // The tag is longer than most cards' words in several languages, so a size down keeps it off the card's edge.
-  flipTag: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  flipName: { fontSize: typography.sizes.text },
+  flip: { width: 72, height: 88, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  flipFace: { alignItems: 'center' },
+  // The counter lies on the card's foot.
+  flipSeat: { marginTop: -20 },
+  flipName: { fontSize: typography.sizes.text, textAlign: 'center' },
   whoWas: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   // The score's rows sit against each other with a rule between, so the table reads as one thing.
   score: { gap: 0 },
-  scoreRow: { alignItems: 'center', gap: spacing.sm, minHeight: 40 },
+  scoreRow: { alignItems: 'center', gap: spacing.sm, minHeight: 48 },
   scoreRule: { borderTopWidth: StyleSheet.hairlineWidth },
-  scoreHead: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
+  scoreHead: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   scoreName: { flex: 1 },
-  scoreWho: { alignItems: 'center', gap: spacing.xs },
+  scoreWho: { alignItems: 'center', gap: spacing.sm },
   flexText: { flexShrink: 1 },
   scoreN: { width: 72, textAlign: 'center' },
   scoreText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

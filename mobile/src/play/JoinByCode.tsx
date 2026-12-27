@@ -403,6 +403,32 @@ export function JoinCodeCard({
   );
 }
 
+/** The same way in as one line of a game's first page: a game somebody else made, whichever game it is. */
+export function JoinCodeLine(): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const gate = useAccountGate();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <PressableScale
+        onPress={() => {
+          if (gate.require('play')) setOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t('stories.join.open')}
+        testID="join-with-code"
+        style={[styles.codeLine, { flexDirection: dir.row }]}
+      >
+        <Icon name="ticket" size={22} color={colors.textPrimary} />
+        <Text style={[styles.codeText, { color: colors.textPrimary }]}>{t('stories.join.open')}</Text>
+      </PressableScale>
+      <SheetSlot>{open ? <JoinCodeSheet onClose={() => setOpen(false)} /> : null}</SheetSlot>
+    </>
+  );
+}
+
 /**
  * Two tickets, one tucked behind the other, in the outline the website draws too: a stub, a notched tear line and
  * three tiles, cut from the games page's ink (theme/inkArt.ts) with the tiles in the card's colour, the one behind a
@@ -434,6 +460,8 @@ function TicketMotif({ size }: { size: number }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  codeLine: { minHeight: MIN_TOUCH_TARGET, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  codeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   hint: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   boxesWrap: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
   boxes: { direction: 'ltr', flexDirection: 'row' },

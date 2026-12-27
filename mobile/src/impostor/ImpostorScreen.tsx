@@ -4,20 +4,20 @@ import { Text } from '../theme/Text';
 import type { GameDialect, ImpostorBoard, ImpostorOutcome } from '@kurda/shared';
 import { IMPOSTOR_VERDICT_WON, impostorVerdict, type ImpostorVerdict } from '@kurda/shared';
 import { leftResults } from '../feedback/gameFinished';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { GameRoom } from '../play/GameRoom';
 import { useGameView } from '../play/useGameView';
-import { PARTY_LEVEL_KEY } from '../party/PartyStart';
-import { GradientBackground } from '../theme/glass';
+import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useTheme } from '../theme/ThemeProvider';
-import { KeyboardScrollView } from '../theme/KeyboardScrollView';
-import { spacing, typography } from '../theme/tokens';
+import { typography } from '../theme/tokens';
 import { categoriesAt, useImpostorCategories } from './categories';
 import { CouchGame } from './CouchGame';
-import { ImpostorBoardView, ImpostorReveal } from './ImpostorBoard';
-import { ImpostorStart, type CouchAsk } from './ImpostorStart';
+import { ImpostorBoardView, ImpostorReveal, ImpostorTold } from './ImpostorBoard';
+import { ImpostorStart } from './ImpostorStart';
 import { dialectNameKey } from '../i18n/dialectName';
 
 /**
@@ -28,33 +28,31 @@ import { dialectNameKey } from '../i18n/dialectName';
 export function ImpostorScreen({ id: initialId, onExit }: { id?: string; onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const [id, setId] = useState<string | null>(initialId ?? null);
-  // The game on one phone, and what was chosen on the way in (a way to play, a category).
-  const [couch, setCouch] = useState<CouchAsk | null>(null);
+  const [couch, setCouch] = useState(false);
   useEffect(() => {
     if (initialId) setId(initialId);
   }, [initialId]);
-  const onOnePhone = couch !== null && !id;
+  const onOnePhone = couch && !id;
   useEffect(() => () => leftResults(), [id]);
-  const toStart = useCallback(() => setCouch(null), []);
+  const toStart = useCallback(() => setCouch(false), []);
   const { back, hold } = useHeaderBack(onOnePhone ? toStart : onExit);
+  if (!id && !couch) return <ImpostorStart onCouch={() => setCouch(true)} onExit={onExit} />;
   return (
-    <GradientBackground>
+    <GameGround game="impostor">
       <ScreenHeader title={t(onOnePhone ? 'games.couch.title' : 'games.impostor.name')} onBack={back} />
       <HeaderBackScope value={hold}>
-        {onOnePhone ? (
+        {!id ? (
           // The game on one phone scrolls itself, so its button can stay under the list.
-          <CouchGame ask={couch} onLeave={toStart} />
+          <CouchGame onLeave={toStart} />
         ) : (
-          <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <ImpostorStart onCouch={(ask) => setCouch(ask ?? {})} />}
-          </KeyboardScrollView>
+          <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
         )}
       </HeaderBackScope>
-    </GradientBackground>
+    </GameGround>
   );
 }
 
-type LobbySettings = { difficulty?: keyof typeof PARTY_LEVEL_KEY; clueSeconds?: number; category?: string | null };
+type LobbySettings = { difficulty?: keyof typeof DIFFICULTY_KEY; clueSeconds?: number; category?: string | null };
 
 /**
  * What a lobby plays with, for those waiting in it: the variety, the level, the category the host chose (by its Kurdish
@@ -62,16 +60,16 @@ type LobbySettings = { difficulty?: keyof typeof PARTY_LEVEL_KEY; clueSeconds?: 
  */
 function LobbyNote({ dialect, settings }: { dialect: GameDialect; settings: LobbySettings }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const offer = useImpostorCategories(settings.category ? dialect : null);
   const category = categoriesAt(offer, settings.difficulty).find((c) => c.slug === settings.category);
-  const level = settings.difficulty && PARTY_LEVEL_KEY[settings.difficulty] ? ` · ${t(PARTY_LEVEL_KEY[settings.difficulty])}` : '';
+  const level = settings.difficulty ? DIFFICULTY_KEY[settings.difficulty] : undefined;
   return (
     <Text style={[styles.note, { color: colors.textSecondary }]}>
-      {t(dialectNameKey(dialect))}
-      {level}
-      {category ? ` · ${category.ku}` : ''}
-      {settings.clueSeconds ? ` · ${t('games.party.seconds', { count: settings.clueSeconds })}` : ''}
+      {sideBySide(
+        [t(dialectNameKey(dialect)), level && t(level), category?.ku, !!settings.clueSeconds && t('games.party.seconds', { count: settings.clueSeconds })],
+        locale,
+      )}
     </Text>
   );
 }
@@ -100,6 +98,7 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       lobbyNote={(v) => <LobbyNote dialect={v.dialect} settings={v.settings as LobbySettings} />}
       playing={(v) => <ImpostorBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <ImpostorReveal view={v} />}
+      results={(v, of) => <ImpostorTold view={v} of={of} />}
       verdict={(v) => {
         const mine = v.board ? impostorVerdict(v.board, v.me?.seat ?? null) : null;
         return mine ? { won: IMPOSTOR_VERDICT_WON[mine], label: t(VERDICT_KEY[mine]) } : null;
@@ -110,6 +109,5 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

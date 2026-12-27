@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import {
   PROVERB_ROUND_MODES,
@@ -18,24 +17,28 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { feelVerdict } from '../feedback/verdict';
-import { Stones, nextOpen } from '../games/SoloGameShell';
+import { GameFront } from '../games/GameFront';
+import { nextOpen } from '../games/SoloGameShell';
+import { GameGround } from '../games/GameGround';
+import { PIECE, Piece } from '../games/pieces';
+import { RoundMarks } from '../games/RoundMarks';
+import { SoloFrameScope, SoloPage, SoloProgress, marksOf, type Verdict } from '../games/SoloPage';
+import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
-import { COLUMN } from '../stories/ui';
 import { display } from '../theme/fonts';
-import { GradientBackground } from '../theme/glass';
+import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { answerProverbRound, finishProverbRound, getProverbRound, openProverbRound, startProverbRound, type ProverbRoundResult, type ProverbRoundView } from './api';
-import { PROVERBS_NAME, centred, collectionName, kurdishIn, textIn } from './labels';
-import { dialectNameKey } from '../i18n/dialectName';
+import { centred, kurdishIn, textIn } from './labels';
 
 const MODE_KEY: Record<ProverbRoundMode, { name: TranslationKey; line: TranslationKey; ask: TranslationKey }> = {
   meaning: { name: 'lore.round.meaning', line: 'lore.round.meaningLine', ask: 'lore.round.askMeaning' },
@@ -60,9 +63,7 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
-  // The collection's name, which Soranî readers get in Soranî.
-  const proverbs = collectionName(PROVERBS_NAME, t('lore.proverbs.name'), locale);
+  const num = (n: number): string => formatNumber(n, locale);
   const [phase, setPhase] = useState<Phase>('intro');
   const [mode, setMode] = useState<ProverbRoundMode>(asked ?? 'meaning');
   const [open, setOpen] = useState<string | null>(null);
@@ -180,68 +181,54 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     setStruck([]);
   };
 
-  const text = [dir.text, { color: colors.textPrimary }];
-  const muted = [dir.text, styles.muted, { color: colors.textSecondary }];
-  const variety = t('games.solo.variety', { variety: t(dialectNameKey(dialect)) });
-
-  let body: ReactNode;
+  const wrong = error ? <Text style={[styles.quiet, { color: colors.danger }]}>{error}</Text> : null;
+  const quiet = [styles.quiet, { color: colors.textSecondary }];
   if (phase === 'results' && results && session) {
-    body = (
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.title, ...text]} accessibilityRole="header">
-          {t('games.solo.results.title')}
+    return (
+      <GameFront
+        game="proverbs"
+        title={t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}
+        line={results.firstTry < results.correct ? t('games.solo.results.firstTry', { n: num(results.firstTry) }) : null}
+        onBack={onExit}
+        leading="close"
+        testID="game-end"
+        foot={
+          <>
+            <TileButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} />
+            <ClayButton label={t('common.done')} onPress={onExit} tone="neutral" size="large" />
+          </>
+        }
+      >
+        <RoundMarks marks={marksOf(session.states)} />
+        <Text style={[styles.quiet, { color: colors.textPrimary }]}>
+          {results.learningCounted ? t('games.solo.results.streak') : t('games.solo.results.notCounted', { needed: num(results.needed), correct: num(results.firstTry) })}
         </Text>
-        <Text style={[styles.score, ...text]}>{t('games.solo.results.score', { correct: results.correct, total: results.total })}</Text>
-        <Stones states={session.states} here={null} tone={colors.gold} />
-        <Text style={muted}>{t('games.solo.results.firstTry', { n: results.firstTry })}</Text>
-        {results.learningCounted ? (
-          <Text style={muted}>{t('games.solo.results.streak')}</Text>
-        ) : (
-          <Text style={[...text, styles.honest]}>{t('games.solo.results.notCounted', { needed: results.needed, correct: results.firstTry })}</Text>
-        )}
-        <Text style={muted}>{t('lore.round.noXp')}</Text>
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-        <View style={styles.actions}>
-          <TileButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} />
-          <TileButton label={t('common.done')} onPress={onExit} tone="success" />
-        </View>
-      </ScrollView>
+        <Text style={quiet}>{t('lore.round.noXp')}</Text>
+        {wrong}
+      </GameFront>
     );
-  } else if (phase === 'round' && session) {
-    const item = session.items[Math.min(index, session.items.length - 1)]!;
-    const total = session.items.length;
-    const last = session.states.every((s) => s.done || s.index === index);
-    body = (
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.bar, { flexDirection: dir.row }]}>
-          <Stones states={session.states} here={index} tone={colors.gold} />
-          <Text style={[styles.count, { color: colors.textSecondary }]}>{t('games.solo.progress', { n: index + 1, total })}</Text>
-        </View>
-        <RoundItem
-          item={item}
-          result={result}
-          picked={picked}
-          struck={struck}
-          busy={busy}
-          onChoose={(c) => void choose(c)}
-          onAbout={(slug) => navigation.navigate('Proverb', { slug })}
-          onNext={next}
-          last={last}
-        />
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-      </ScrollView>
-    );
-  } else {
-    body = (
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.kicker, ...muted]} accessibilityLanguage={proverbs.lang}>
-          {proverbs.name}
-        </Text>
-        <Text style={[styles.title, ...text]} accessibilityRole="header">
-          {t('lore.round.title')}
-        </Text>
-        <Text style={[...text, styles.blurb]}>{t('lore.round.blurb')}</Text>
-        <Text style={muted}>{variety}</Text>
+  }
+  if (phase === 'intro' || !session) {
+    return (
+      <GameFront
+        game="proverbs"
+        title={t('lore.round.title')}
+        line={t('lore.round.blurb')}
+        how={PROVERB_ROUND_MODES.map((m) => t(MODE_KEY[m].line))}
+        onBack={onExit}
+        testID="game-front"
+        foot={
+          // A round left part-way is most likely what brought the reader back.
+          open ? (
+            <>
+              <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} />
+              <ClayButton label={t('games.solo.startNew')} onPress={() => void start()} busy={busy} tone="neutral" size="large" testID="proverb-round-start" />
+            </>
+          ) : (
+            <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} testID="proverb-round-start" />
+          )
+        }
+      >
         <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel={t('lore.round.mode')}>
           {PROVERB_ROUND_MODES.map((m) => {
             const on = m === mode;
@@ -256,41 +243,46 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={t(MODE_KEY[m].name)}
                 accessibilityHint={t(MODE_KEY[m].line)}
-                style={({ pressed }) => [
-                  styles.mode,
-                  { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: on ? colors.primary : 'transparent' },
-                  pressed && heldDim,
-                ]}
+                style={({ pressed }) => [styles.mode, { backgroundColor: colors.controlTrack, borderColor: on ? colors.textPrimary : 'transparent' }, pressed && heldDim]}
               >
-                <View style={[styles.radio, { borderColor: on ? colors.primary : colors.textSecondary }]}>
-                  {on ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
-                </View>
-                <View style={styles.modeText}>
-                  <Text style={[styles.modeName, ...text]}>{t(MODE_KEY[m].name)}</Text>
-                  <Text style={[styles.modeLine, dir.text, { color: colors.textSecondary }]}>{t(MODE_KEY[m].line)}</Text>
-                </View>
+                <Text style={[styles.modeName, { color: colors.textPrimary }]}>{t(MODE_KEY[m].name)}</Text>
               </Pressable>
             );
           })}
         </View>
-        {open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} tone="success" /> : null}
-        <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} testID="proverb-round-start" />
-        <Text style={muted}>{t('lore.round.noXp')}</Text>
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-      </ScrollView>
+        {wrong}
+      </GameFront>
     );
   }
 
+  const item = session.items[Math.min(index, session.items.length - 1)]!;
+  const last = session.states.every((s) => s.done || s.index === index);
+  const verdict: Verdict | null = result
+    ? {
+        text: result.correct ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right') : t(result.done ? 'games.solo.answerWas' : 'lore.round.struck'),
+        correct: result.correct,
+        done: result.done,
+        next: t(last ? 'games.solo.seeResults' : 'games.solo.next'),
+        onNext: next,
+        busy,
+      }
+    : null;
   return (
-    <GradientBackground>
-      <ScreenHeader
-        title={t('lore.proverbs.name')}
-        onBack={onExit}
-        leading={phase === 'round' ? 'close' : 'back'}
-        backLabel={phase === 'round' ? t('games.solo.exit') : undefined}
-      />
-      {body}
-    </GradientBackground>
+    <GameGround game="proverbs">
+      <ScreenHeader title={t('lore.proverbs.name')} onBack={onExit} leading="close" backLabel={t('games.solo.exit')} />
+      <SoloProgress states={session.states} here={index} tone={colors.success} label={t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) })} />
+      <SoloFrameScope value={{ index, verdict, error }}>
+        <RoundItem
+          item={item}
+          result={result}
+          picked={picked}
+          struck={struck}
+          busy={busy}
+          onChoose={(c) => void choose(c)}
+          onAbout={(slug) => navigation.navigate('Proverb', { slug })}
+        />
+      </SoloFrameScope>
+    </GameGround>
   );
 }
 
@@ -306,8 +298,6 @@ function RoundItem({
   busy,
   onChoose,
   onAbout,
-  onNext,
-  last,
 }: {
   item: ProverbRoundItemView;
   result: ProverbRoundResult | null;
@@ -316,8 +306,6 @@ function RoundItem({
   busy: boolean;
   onChoose: (choice: number) => void;
   onAbout: (slug: string) => void;
-  onNext: () => void;
-  last: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -329,34 +317,22 @@ function RoundItem({
   // The choices are meanings in the round's language, or proverbs in their own Kurdish.
   const optionSet = item.mode === 'meaning' ? round : ku;
   const english = item.locale === 'en' && locale !== 'en' && locale !== originalLocale(item.dialect);
-  const verdict = result
-    ? result.correct
-      ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right')
-      : result.done
-        ? t('games.solo.answerWas')
-        : t('lore.round.struck')
-    : null;
-
   return (
-    <View style={styles.item}>
-      <Text style={[styles.ask, dir.text, { color: colors.textSecondary }]}>{t(MODE_KEY[item.mode].ask)}</Text>
-      {item.mode === 'meaning' ? (
-        <Text {...ku.props} style={[styles.proverb, { color: colors.textPrimary }, centred(ku.style)]} testID="proverb-round-prompt">
-          {item.proverb}
-        </Text>
-      ) : item.mode === 'complete' ? (
-        // The missing word stays a gap until it is found, then shows in its place.
-        <Text {...ku.props} style={[styles.proverb, { color: colors.textPrimary }, centred(ku.style)]} testID="proverb-round-prompt">
-          {`${item.before} ${correction ? item.options[correction.choice] : '…'}${item.after}`}
-        </Text>
-      ) : (
-        <View style={[styles.scene, { backgroundColor: colors.surface }]}>
-          <Text {...round.props} style={[styles.sceneText, { color: colors.textPrimary }, round.style]} testID="proverb-round-prompt">
-            {item.scene}
+    <SoloPage>
+      <View style={styles.stage}>
+        <Text style={[styles.ask, dir.text, { color: colors.textSecondary }]}>{t(MODE_KEY[item.mode].ask)}</Text>
+        <Piece radius={radii.xl} lip={6} faceStyle={styles.paper}>
+          <Text
+            {...(item.mode === 'situation' ? round.props : ku.props)}
+            style={[item.mode === 'situation' ? styles.sceneText : styles.proverb, styles.onPaper, item.mode === 'situation' ? round.style : centred(ku.style)]}
+            testID="proverb-round-prompt"
+          >
+            {/* The missing word stays a gap until it is found, then shows in its place. */}
+            {item.mode === 'meaning' ? item.proverb : item.mode === 'complete' ? `${item.before} ${correction ? item.options[correction.choice] : '…'}${item.after}` : item.scene}
           </Text>
-        </View>
-      )}
-      {english ? <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('lore.round.inEnglish')}</Text> : null}
+        </Piece>
+        {english ? <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('lore.round.inEnglish')}</Text> : null}
+      </View>
       <View style={styles.options} accessibilityLabel={t('lore.round.options')}>
         {item.options.map((o, i) => {
           const right = correction?.choice === i;
@@ -376,71 +352,46 @@ function RoundItem({
           );
         })}
       </View>
-      {verdict ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={[styles.feedback, { backgroundColor: result?.correct ? colors.successFill : result?.done ? colors.dangerFill : colors.controlTrack }]}
-        >
-          <View style={[styles.verdictRow, { flexDirection: dir.row }]}>
-            {result?.correct ? <Icon name="check" size={18} color={colors.success} /> : null}
-            <Text style={[styles.verdict, dir.text, { color: colors.textPrimary }]}>{verdict}</Text>
-          </View>
-          {correction ? (
-            <View style={styles.correction}>
-              <Text {...ku.props} style={[styles.correctionText, { color: colors.textPrimary }, ku.style]}>
-                {correction.text}
-              </Text>
-              <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textSecondary }, textIn(correction.locale).style]}>
-                {correction.translation}
-              </Text>
-              <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textPrimary }, textIn(correction.locale).style]}>
-                {correction.meaning}
-              </Text>
-              <Pressable
-                onPress={() => onAbout(correction.slug)}
-                accessibilityRole="link"
-                style={({ pressed }) => [styles.about, { flexDirection: dir.row }, pressed && heldDim]}
-              >
-                <Text style={[styles.aboutText, { color: colors.primary }]}>{t('lore.round.about')}</Text>
-                <Icon name="chevron-right" size={14} color={colors.primary} style={dir.flip ?? undefined} />
-              </Pressable>
-            </View>
-          ) : null}
-          {done ? <TileButton label={last ? t('games.solo.seeResults') : t('games.solo.next')} onPress={onNext} busy={busy} /> : null}
+      {correction ? (
+        <View style={[styles.correction, { backgroundColor: colors.surface }]}>
+          <Text {...ku.props} style={[styles.correctionText, { color: colors.textPrimary }, ku.style]}>
+            {correction.text}
+          </Text>
+          <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textSecondary }, textIn(correction.locale).style]}>
+            {correction.translation}
+          </Text>
+          <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textPrimary }, textIn(correction.locale).style]}>
+            {correction.meaning}
+          </Text>
+          <Pressable
+            onPress={() => onAbout(correction.slug)}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.about, { flexDirection: dir.row }, pressed && heldDim]}
+          >
+            <Text style={[styles.aboutText, { color: colors.primary }]}>{t('lore.round.about')}</Text>
+            <Icon name="chevron-right" size={14} color={colors.primary} style={dir.flip ?? undefined} />
+          </Pressable>
         </View>
       ) : null}
-    </View>
+    </SoloPage>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { ...COLUMN, paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl * 2, gap: spacing.md },
-  kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
-  title: { ...display(typography.sizes.title) },
-  blurb: { fontSize: typography.sizes.text, lineHeight: 26 },
+  quiet: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  // What is asked stands in the middle of what the answers leave.
+  stage: { flexGrow: 1, justifyContent: 'center', gap: spacing.md },
   muted: { fontSize: typography.sizes.text, lineHeight: 21 },
-  honest: { fontSize: typography.sizes.text, lineHeight: 26 },
-  score: { ...display(typography.sizes.title) },
-  modes: { gap: spacing.sm, marginTop: spacing.sm },
-  mode: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, borderWidth: 2, padding: spacing.md, minHeight: MIN_TOUCH_TARGET },
-  radio: { width: 22, height: 22, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 10, height: 10, borderRadius: radii.pill },
-  modeText: { flex: 1, gap: 2 },
-  modeName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  modeLine: { fontSize: typography.sizes.text, lineHeight: 21 },
-  actions: { gap: spacing.sm, marginTop: spacing.md },
-  bar: { alignItems: 'center', gap: spacing.sm },
-  count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  item: { gap: spacing.md },
+  modes: { alignSelf: 'stretch', gap: spacing.sm },
+  mode: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.lg, borderWidth: 2, paddingHorizontal: spacing.md, minHeight: 52 },
+  modeName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   ask: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   proverb: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.35), paddingVertical: spacing.sm },
-  scene: { borderRadius: radii.lg, padding: spacing.md },
+  paper: { minHeight: 132, justifyContent: 'center', paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
+  onPaper: { color: PIECE.cream.ink },
   sceneText: { fontSize: typography.sizes.text, lineHeight: 28 },
   options: { gap: spacing.sm },
-  feedback: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
-  verdictRow: { alignItems: 'center', gap: spacing.xs },
-  verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  correction: { gap: spacing.xs },
+  correction: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.xs },
   correctionText: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.3) },
   correctionLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   about: { alignItems: 'center', gap: 4, minHeight: MIN_TOUCH_TARGET, alignSelf: 'flex-start' },

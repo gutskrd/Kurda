@@ -56,6 +56,9 @@ vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles')
 /* Web views are native; every test gets a stand-in whose page a test can play (auth/challenge/testing/webview). */
 vi.mock('react-native-webview', () => import('../auth/challenge/testing/webview'));
 
+/* The game's page is a file the bundler puts in the app; every test gets an empty one. */
+vi.mock('../games/flight/pageFile', () => ({ readFlightPage: async () => '<html lang="en"></html>' }));
+
 /* Tests run without the human check, as the web build does; the check's own tests put the phone's view back. */
 vi.mock('../auth/challenge/ChallengeView', () => import('../auth/challenge/ChallengeView.web'));
 

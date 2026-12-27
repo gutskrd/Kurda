@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { JOIN_CODE_LENGTH, typedJoinCode, type PlayGame } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -10,13 +10,14 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { LastLetterRoom } from '../lastletter/LastLetterScreen';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
+import { GamePage } from '../games/GamePage';
 import { joinCodeError } from '../play/joinCode';
 import { QuizRoom } from '../quiz/QuizScreen';
 import { useDirection } from '../reports/direction';
 import { MatchRoom } from '../rhyme/RhymeMatchScreen';
 import { useErrorShake } from '../theme/animate';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { Text, TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -48,14 +49,18 @@ const stay = (): void => undefined;
 export function ChildCodeGamesScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const [table, setTable] = useState<{ game: ChildGame; id: string } | null>(null);
+  const { back, hold } = useHeaderBack(onExit);
   const another = (): void => setTable(null);
   return (
     <GradientBackground>
-      <ScreenHeader title={t(table ? CHILD_GAME_NAME[table.game] : 'child.codeGames.title')} onBack={onExit} />
-      {/* Last letter and rhyme match type under the board. */}
-      <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {table ? <ChildTable key={table.id} game={table.game} id={table.id} onAnother={another} onExit={onExit} /> : <JoinWithCode onJoined={setTable} />}
-      </KeyboardScrollView>
+      <ScreenHeader title={t(table ? CHILD_GAME_NAME[table.game] : 'child.codeGames.title')} onBack={back} />
+      {table ? (
+        <HeaderBackScope value={hold}>
+          <ChildTable key={table.id} game={table.game} id={table.id} onAnother={another} onExit={onExit} />
+        </HeaderBackScope>
+      ) : (
+        <JoinWithCode onJoined={setTable} />
+      )}
     </GradientBackground>
   );
 }
@@ -120,7 +125,20 @@ function JoinWithCode({ onJoined }: { onJoined: (table: { game: ChildGame; id: s
   };
 
   return (
-    <View style={styles.join}>
+    <GamePage
+      foot={
+        <ClayButton
+          label={t('child.codeGames.join')}
+          tone="primary"
+          size="large"
+          busy={busy}
+          disabled={!ready}
+          whyDisabled={t('press.why.codeFirst')}
+          onPress={() => void join()}
+          testID="child-code-games-join"
+        />
+      }
+    >
       <Text style={[styles.body, dir.text, { color: colors.textPrimary }]}>{t(open ? 'child.codeGames.introOpen' : 'child.codeGames.introFamily')}</Text>
       <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
         <TextInput
@@ -133,6 +151,7 @@ function JoinWithCode({ onJoined }: { onJoined: (table: { game: ChildGame; id: s
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"
+          autoFocus
           maxLength={JOIN_CODE_LENGTH * 2}
           accessibilityLabel={t('child.codeGames.code')}
           testID="child-code-games-code"
@@ -140,23 +159,11 @@ function JoinWithCode({ onJoined }: { onJoined: (table: { game: ChildGame; id: s
         />
       </Animated.View>
       {error ? <FormError text={error} testID="child-code-games-error" /> : null}
-      <ClayButton
-        label={t('child.codeGames.join')}
-        tone="primary"
-        size="large"
-        busy={busy}
-        disabled={!ready}
-        whyDisabled={t('press.why.codeFirst')}
-        onPress={() => void join()}
-        testID="child-code-games-join"
-      />
-    </View>
+    </GamePage>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  join: { gap: spacing.md },
   body: { fontSize: typography.sizes.text, lineHeight: 24 },
   field: {
     minHeight: MIN_TOUCH_TARGET + 20,

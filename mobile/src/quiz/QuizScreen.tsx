@@ -1,32 +1,33 @@
 import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { QUIZ_SEATS_PLUS, playerRoom, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { leftResults } from '../feedback/gameFinished';
-import { GameArt } from '../games/GameArt';
+import { GameFront } from '../games/GameFront';
 import { groupDialects, useMpAvailabilityRead } from '../games/mpAvailability';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { dialectNameKey } from '../i18n/dialectName';
 import type { RootNavigation } from '../navigation/rootStack';
+import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { GameRoom } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
-import { JoinCodeCard } from '../play/JoinByCode';
+import { JoinCodeLine } from '../play/JoinByCode';
 import { childTableBase, useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
-import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
+import { ClayButton, ErrorRetry } from '../theme/glass';
 import { heldDim } from '../theme/MotionParts';
-import { Icon } from '../theme/Icon';
-import { Loading } from '../theme/Loading';
+import { EmptyNote } from '../theme/EmptyState';
+import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { spacing, typography } from '../theme/tokens';
 import { SheetSlot } from '../theme/SheetSlot';
 import { QuizBoardView, QuizPodium, type QuizView } from './QuizBoard';
 
@@ -46,13 +47,14 @@ export function QuizScreen({ id: initialId, onExit }: { id?: string; onExit: () 
   }, [initialId]);
   useEffect(() => () => leftResults(), [id]);
   const { back, hold } = useHeaderBack(onExit);
+  if (!id) return <Start onExit={onExit} />;
   return (
-    <GradientBackground>
+    <GameGround game="quiz">
       <ScreenHeader title={t('games.quiz.name')} onBack={back} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <HeaderBackScope value={hold}>{id ? <QuizRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start />}</HeaderBackScope>
-      </ScrollView>
-    </GradientBackground>
+      <HeaderBackScope value={hold}>
+        <QuizRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+      </HeaderBackScope>
+    </GameGround>
   );
 }
 
@@ -78,67 +80,56 @@ export function PlusSeatsLine(): React.JSX.Element | null {
   );
 }
 
-function Start(): React.JSX.Element {
-  const { colors } = useTheme();
+function Start({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
-  const dir = useDirection();
   const { offers, failed, reload } = useMpAvailabilityRead('quiz');
   const [hosting, setHosting] = useState(false);
-  if (offers === null) return <Loading style={styles.loading} />;
-  // Unread is not the same as not offered: the night may well be there once Hevalo can be reached.
-  if (failed) return <ErrorRetry onRetry={reload} />;
-  if (groupDialects(offers).length === 0) {
-    return (
-      <GlassCard>
-        <View style={styles.none}>
-          <Icon name="trophy" size={40} tone="primary" />
-          <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.quiz.notOffered')}</Text>
-        </View>
-      </GlassCard>
-    );
-  }
+  const none = offers !== null && !failed && groupDialects(offers).length === 0;
   return (
-    <>
-      <View style={styles.hero}>
-        <GameArt game="quiz" size={160} moving />
-        <Text style={[styles.body, styles.centre, { color: colors.textPrimary }]}>{t('games.quiz.blurb')}</Text>
-      </View>
-      <GlassCard>
-        <View style={styles.how}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-            {t('games.party.howTitle')}
-          </Text>
-          {STEPS.map((key, i) => (
-            <View key={key} style={[styles.howStep, { flexDirection: dir.row }]}>
-              <View style={[styles.howN, { backgroundColor: colors.textPrimary }]}>
-                <Text style={[styles.howNText, { color: colors.background }]}>{i + 1}</Text>
-              </View>
-              <Text style={[styles.howText, dir.text, { color: colors.textPrimary }]}>{t(key)}</Text>
-            </View>
-          ))}
-        </View>
-      </GlassCard>
-      <ClayButton label={t('games.quiz.host')} icon="trophy" tone="primary" size="large" onPress={() => setHosting(true)} testID="quiz-host" />
-      <PlusSeatsLine />
-      {/* A night somebody else hosts: its code opens it. */}
-      <JoinCodeCard />
-      <SheetSlot>{hosting ? <InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => setHosting(false)} /> : null}</SheetSlot>
-    </>
+    <GameFront
+      game="quiz"
+      title={t('games.quiz.name')}
+      line={t('games.card.quiz')}
+      how={STEPS.map((key) => t(key))}
+      onBack={onExit}
+      testID="game-front"
+      foot={
+        none || failed ? (
+          <ClayButton label={t('games.solo.backToGames')} tone="neutral" size="large" onPress={onExit} />
+        ) : (
+          <TileButton label={t('games.quiz.host')} busy={offers === null} onPress={() => setHosting(true)} testID="quiz-host" />
+        )
+      }
+      sheets={<SheetSlot>{hosting ? <InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => setHosting(false)} /> : null}</SheetSlot>}
+    >
+      {/* Unread is not the same as not offered: the night may well be there once Hevalo can be reached. */}
+      {failed ? (
+        <ErrorRetry onRetry={reload} />
+      ) : none ? (
+        <EmptyNote scene="hen">{t('games.quiz.notOffered')}</EmptyNote>
+      ) : (
+        <>
+          <PlusSeatsLine />
+          <JoinCodeLine />
+        </>
+      )}
+    </GameFront>
   );
 }
 
 /** The room's settings for those waiting, how many players it seats, and to its host, when the room is not a member's, the one line about bigger rooms. */
 function LobbyNote({ view }: { view: QuizView }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const s = view.settings as { questions?: number };
   const players = playerRoom(view);
   return (
     <View style={styles.note}>
       <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>
-        {t(dialectNameKey(view.dialect))}
-        {s.questions ? ` · ${t('stories.questionsCount', { count: s.questions })}` : ''}
-        {` · ${t('games.quiz.seats', { count: players })}`}
+        {sideBySide(
+          [t(dialectNameKey(view.dialect)), !!s.questions && t('stories.questionsCount', { count: s.questions }), t('games.quiz.seats', { count: players })],
+          locale,
+        )}
       </Text>
       {view.isHost && players < QUIZ_SEATS_PLUS ? <PlusSeatsLine /> : null}
     </View>
@@ -171,18 +162,8 @@ export function QuizRoom({ id, onNew, onOpen, child = false }: { id: string; onN
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  loading: { marginTop: spacing.xl },
-  none: { alignItems: 'center', gap: spacing.sm },
   centre: { textAlign: 'center' },
   body: { fontSize: typography.sizes.text, lineHeight: 24 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  hero: { alignItems: 'center', gap: spacing.sm },
-  how: { gap: spacing.sm },
-  howStep: { alignItems: 'flex-start', gap: spacing.sm },
-  howN: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  howNText: { fontWeight: typography.weights.bold },
-  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   note: { gap: spacing.sm },
   plusLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
   plusText: { flexShrink: 1 },

@@ -65,9 +65,9 @@ describe('RhymeTrainingScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'End round' }));
     // Over, whether the clock ran out or the round was ended early.
-    expect(await screen.findByRole('heading', { name: 'Round finished' })).toBeTruthy();
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
     expect(screen.getByText('7 pts · 3 found')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
   });
@@ -80,13 +80,13 @@ describe('RhymeTrainingScreen', () => {
     });
     renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
-    expect(await screen.findByText('Goal: 3200')).toBeTruthy();
+    expect(await screen.findByLabelText(/Goal: 3200$/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Your rhyme'), { target: { value: 'kar' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Personal best!')).toBeTruthy();
-    expect(screen.queryByText(/^Goal/)).toBeNull();
+    expect(await screen.findByLabelText(/Personal best!$/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Goal/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'End round' }));
-    expect(await screen.findByRole('heading', { name: 'Round finished' })).toBeTruthy();
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
     expect(screen.getByText('Personal best!')).toBeTruthy();
     expect(reportGameFinished).toHaveBeenCalledWith({ moment: 'personal_best', gaveUp: true });
   });
@@ -98,7 +98,7 @@ describe('RhymeTrainingScreen', () => {
     });
     renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
-    expect(await screen.findByText('Goal: 1000')).toBeTruthy();
+    expect(await screen.findByLabelText(/Goal: 1000$/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'End round' }));
     expect(await screen.findByText('Your best: 4100')).toBeTruthy();
     expect(screen.queryByText('Personal best!')).toBeNull();
@@ -112,14 +112,14 @@ describe('RhymeTrainingScreen', () => {
     });
     renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
-    expect(await screen.findByText('Points: 0')).toBeTruthy();
+    expect(await screen.findByLabelText('You, 0')).toBeTruthy();
     // The field says what it is for, to a screen reader too.
     const field = screen.getByLabelText('Your rhyme');
     fireEvent.change(field, { target: { value: 'kar' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('kar')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'End round' }));
-    expect(await screen.findByRole('heading', { name: 'Round finished' })).toBeTruthy();
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
     expect(screen.getByText('kar')).toBeTruthy();
     expect(screen.getByLabelText('Rhymes you found')).toBeTruthy();
   });
@@ -230,7 +230,7 @@ describe('Rhyme training, once a round is over', () => {
     renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'End round' }));
-    expect(await screen.findByRole('heading', { name: 'Round finished' })).toBeTruthy();
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
     expect(screen.queryByText('Rhymes you missed')).toBeNull();
   });
 
@@ -255,18 +255,7 @@ describe('Rhyme training while a round runs', () => {
     renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
     expect(await screen.findByText('tree, wood')).toBeTruthy();
-    expect(screen.getByText('Find words that end in “⁨ar⁩”.')).toBeTruthy();
-  });
-
-  it('types ç ê î ş û from the key bar into the field', async () => {
-    testAuth.client = fakeClient({ 'POST /rhyme/training': ok(round()) });
-    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
-    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
-    for (const letter of ['ç', 'ê', 'î', 'ş', 'û']) expect(screen.getByRole('button', { name: `Type ${letter}` })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Type ş' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
-    expect(field.value).toBe('şê');
+    expect(screen.getByLabelText(/Find words that end in “⁨ar⁩”\.$/)).toBeTruthy();
   });
 
   it('keeps a refused word in the field, chosen whole, so the next try replaces it', async () => {

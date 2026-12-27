@@ -44,11 +44,12 @@ export function GlassCard({
   /** 'tight' trims the vertical padding for dense row lists (Settings). */
   padding?: 'regular' | 'tight';
 }): React.JSX.Element {
-  const { colors } = useTheme();
+  // On a game's coloured ground a card lets nothing through.
+  const { colors, ground } = useTheme();
   return (
     <View style={[styles.shadow, { shadowColor: colors.softShadow }, style]}>
       <View style={styles.clip}>
-        <View style={[styles.glassFace, padding === 'tight' && styles.glassFaceTight, { backgroundColor: colors.glassFill }, contentStyle]}>
+        <View style={[styles.glassFace, padding === 'tight' && styles.glassFaceTight, { backgroundColor: ground ? colors.panel : colors.glassFill }, contentStyle]}>
           {children}
         </View>
         {colors.scheme === 'dark' ? <View pointerEvents="none" style={[styles.rim, { backgroundColor: colors.cardRim }]} /> : null}

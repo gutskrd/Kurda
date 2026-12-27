@@ -21,9 +21,12 @@ import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import { multiSeatName } from '../play/GameRoom';
+import { useFaces } from '../play/Rivals';
+import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
-import { PartyTimer, waitLeft } from '../party/Composer';
-import { useServerNow } from '../impostor/ImpostorBoard';
+import { TurnBar } from '../games/GameClock';
+import { GamePage } from '../games/GamePage';
+import { PAPER_SOFT, PIECE, Piece, type PieceTone } from '../games/pieces';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
@@ -60,6 +63,12 @@ function useSeatName(view: QuizView): (seat: number) => string {
   };
 }
 
+/** The picture of whoever sits at `seat`. */
+function faceAt(view: QuizView, faceOf: ReturnType<typeof useFaces>, seat: number): string | null {
+  const p = view.players.find((x) => x.seat === seat);
+  return p ? faceOf(p.userId, p.isMe) : null;
+}
+
 export function QuizBoardView({ view, skew, move }: { view: QuizView; skew: number; move: Move }): React.JSX.Element | null {
   const board = view.board;
   if (!board || board.phase === 'done') return null;
@@ -72,15 +81,13 @@ function QuestionHead({ board, skew }: { board: QuizBoard; skew: number }): Reac
   const { t } = useI18n();
   const dir = useDirection();
   const open = board.phase === 'question';
-  const now = useServerNow(skew, open);
-  const left = waitLeft(board.opensAt, board.endsAt, now);
   return (
     <View style={styles.head}>
       <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{t('games.quiz.questionOf', { n: board.index + 1, total: board.total })}</Text>
       {board.times > 1 ? <Text style={[styles.label, styles.centre, { color: colors.goldText }]}>{t('games.quiz.double')}</Text> : null}
       {/* the clock keeps its place once the question closes, so the options stay where they were tapped */}
       <View style={open ? null : styles.over} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} aria-hidden={!open}>
-        <PartyTimer key={board.index} share={left.share} low={left.seconds <= 5} label={t('games.party.timeLeft', { count: left.seconds })} />
+        <TurnBar key={board.index} startedAt={board.opensAt} endsAt={board.endsAt} skew={skew} urgent label={(count) => t('games.party.timeLeft', { count })} />
       </View>
     </View>
   );
@@ -101,21 +108,21 @@ function Question({ view, question, answer }: { view: QuizView; question: QuizQu
         {t(ASK[question.kind])}
       </Text>
       {question.kind === 'odd' ? null : (
-        <View style={[styles.word, { backgroundColor: colors.glassFill }]}>
+        <Piece radius={radii.xl} lip={6} faceStyle={styles.word}>
           {question.line ? (
-            <Text style={[styles.lineText, { color: colors.textPrimary }, kurdish.style]} accessibilityLanguage={kurdish.accessibilityLanguage}>
+            <Text style={[styles.lineText, { color: PIECE.cream.ink }, kurdish.style]} accessibilityLanguage={kurdish.accessibilityLanguage}>
               {`${question.line.before} `}
-              <Text style={{ color: missing ? colors.success : colors.textSecondary }}>{missing ?? '…'}</Text>
+              <Text style={{ color: missing ? PIECE.green.face : PAPER_SOFT }}>{missing ?? '…'}</Text>
               {question.line.after}
             </Text>
           ) : question.kind === 'word' ? (
-            <Text style={[styles.wordText, dir.free, { color: colors.textPrimary }]}>{meaning}</Text>
+            <Text style={[styles.wordText, dir.free, { color: PIECE.cream.ink }]}>{meaning}</Text>
           ) : (
-            <Text style={[styles.wordText, { color: colors.textPrimary }, kurdish.style]} accessibilityLanguage={kurdish.accessibilityLanguage}>
+            <Text style={[styles.wordText, { color: PIECE.cream.ink }, kurdish.style]} accessibilityLanguage={kurdish.accessibilityLanguage}>
               {question.ku}
             </Text>
           )}
-        </View>
+        </Piece>
       )}
       {question.line && missing && meaning ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{meaning}</Text> : null}
     </View>
@@ -127,36 +134,46 @@ function said(option: QuizOptionText, more: ReadonlyArray<string | null>): strin
   return [option.text, option.other, ...more].filter((x) => x !== null).join(', ');
 }
 
+/** One of the four answers, a tile as on the game's cover: green once it is the right one, red under a wrong pick. */
+function AnswerTile({ tone, option, count = null }: { tone: PieceTone; option: QuizOptionText; count?: number | null }): React.JSX.Element {
+  const { digits } = useI18n();
+  const dir = useDirection();
+  const ink = { color: PIECE[tone].ink };
+  return (
+    <Piece tone={tone} radius={radii.lg} style={styles.grow} faceStyle={styles.answer}>
+      <Text style={[styles.choiceText, dir.free, ink]}>{option.text}</Text>
+      {option.other !== null ? <Text style={[styles.body, styles.centre, dir.free, tone === 'cream' ? styles.soft : ink]}>{option.other}</Text> : null}
+      {count !== null ? <Text style={[styles.tally, ink]}>{digits(String(count))}</Text> : null}
+    </Piece>
+  );
+}
+
 function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; skew: number }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const name = useSeatName(view);
+  const faceOf = useFaces(view.players);
   const revealed = board.phase === 'reveal';
   return (
-    <View style={styles.board}>
+    <GamePage>
       {board.role === 'host' ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.quiz.hosting')}</Text> : null}
       <QuestionHead board={board} skew={skew} />
       {board.question ? <Question view={view} question={board.question} answer={board.answer} /> : null}
-      <View style={styles.options}>
+      {/* The same four tiles, in the same places, as on every player's phone. */}
+      <View style={[styles.choices, { flexDirection: dir.row }]}>
         {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => {
           const right = revealed && board.answer === i;
+          const count = revealed && board.tally ? (board.tally[i] ?? 0) : null;
           return (
             <View
               key={i}
               testID={`quiz-option-${i}`}
               accessible
-              accessibilityLabel={said(option, [right ? t('games.quiz.rightAnswer') : null, revealed && board.tally ? String(board.tally[i] ?? 0) : null])}
-              style={[
-                styles.option,
-                { flexDirection: dir.row, borderColor: right ? colors.success : colors.glassBorder, backgroundColor: right ? colors.successFill : colors.glassFill },
-              ]}
+              accessibilityLabel={said(option, [right ? t('games.quiz.rightAnswer') : null, count === null ? null : String(count)])}
+              style={[styles.choice, revealed && !right ? styles.passed : null]}
             >
-              <View style={styles.grow}>
-                <Text style={[styles.body, dir.free, { color: colors.textPrimary }]}>{option.text}</Text>
-                {option.other !== null ? <Text style={[styles.body, dir.free, { color: colors.textSecondary }]}>{option.other}</Text> : null}
-              </View>
-              {revealed && board.tally ? <Text style={[styles.tally, { color: colors.textPrimary }]}>{board.tally[i] ?? 0}</Text> : null}
+              <AnswerTile tone={right ? 'green' : 'cream'} option={option} count={count} />
             </View>
           );
         })}
@@ -172,7 +189,8 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
         </Text>
         {board.standings.slice(0, SHOWN_STANDINGS).map((s, i) => (
           <View key={s.seat} style={[styles.standing, { flexDirection: dir.row }]}>
-            <Text style={[styles.body, styles.rank, dir.text, { color: colors.textSecondary }]}>{i + 1}</Text>
+            <Text style={[styles.body, styles.rank, dir.text, { color: colors.textSecondary }]}>{digits(String(i + 1))}</Text>
+            <Avatar name={name(s.seat)} size={FACE} photoUrl={faceAt(view, faceOf, s.seat)} />
             <Text style={[styles.body, styles.grow, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
               {name(s.seat)}
             </Text>
@@ -180,7 +198,7 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
           </View>
         ))}
       </View>
-    </View>
+    </GamePage>
   );
 }
 
@@ -221,59 +239,57 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   const me = board.standings.find((s) => s.seat === view.me?.seat);
 
   return (
-    <View style={styles.board}>
+    <GamePage
+      foot={
+        // The answers stand where the thumbs are, the same place for every question.
+        <>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[styles.verdict, { color: wasRight ? colors.success : revealed && chosen !== null ? colors.danger : verdict ? colors.textPrimary : colors.textSecondary }]}
+          >
+            {verdict ?? (me ? t('games.party.points', { count: me.score }) : '')}
+          </Text>
+          <View style={[styles.choices, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t(ASK[board.question?.kind ?? 'meaning'])}>
+            {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => {
+              const right = revealed && board.answer === i;
+              const picked = chosen === i;
+              // a wrong pick, once the answer is shown, reads as wrong rather than as still chosen
+              const wrong = revealed && picked && !right;
+              return (
+                <Pressable
+                  key={i}
+                  onPress={() => void answer(i)}
+                  disabled={!open || busy}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: picked, disabled: !open || busy }}
+                  aria-checked={picked}
+                  aria-disabled={!open || busy}
+                  accessibilityLabel={said(option, [right ? t('games.quiz.rightAnswer') : null])}
+                  testID={`quiz-choice-${i}`}
+                  style={({ pressed }) => [styles.choice, pressed ? styles.pressed : !open && !right && !picked ? styles.passed : null]}
+                >
+                  <AnswerTile tone={right ? 'green' : wrong ? 'red' : picked ? 'night' : 'cream'} option={option} />
+                </Pressable>
+              );
+            })}
+          </View>
+          {notice ? <Text style={[styles.body, styles.centre, { color: colors.danger }]}>{notice}</Text> : null}
+        </>
+      }
+    >
       <QuestionHead board={board} skew={skew} />
-      {board.question ? <Question view={view} question={board.question} answer={board.answer} /> : null}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[styles.verdict, { color: wasRight ? colors.success : revealed && chosen !== null ? colors.danger : colors.textPrimary }]}
-      >
-        {verdict}
-      </Text>
-      <View style={[styles.choices, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t(ASK[board.question?.kind ?? 'meaning'])}>
-        {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => {
-          const right = revealed && board.answer === i;
-          const picked = chosen === i;
-          // a wrong pick, once the answer is shown, reads as wrong rather than as still chosen
-          const wrong = revealed && picked && !right;
-          return (
-            <Pressable
-              key={i}
-              onPress={() => void answer(i)}
-              disabled={!open || busy}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: picked, disabled: !open || busy }}
-              aria-checked={picked}
-              aria-disabled={!open || busy}
-              accessibilityLabel={said(option, [right ? t('games.quiz.rightAnswer') : null])}
-              testID={`quiz-choice-${i}`}
-              style={({ pressed }) => [
-                styles.choice,
-                {
-                  borderColor: right ? colors.success : wrong ? colors.danger : picked ? colors.primary : colors.glassBorder,
-                  backgroundColor: right ? colors.successFill : wrong ? colors.dangerFill : picked ? colors.pickedFill : colors.glassFill,
-                  opacity: pressed ? pressedDim : !open && !revealed && !picked ? 0.6 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.choiceText, dir.free, { color: wrong ? colors.danger : picked && !right ? colors.pickedInk : colors.textPrimary }]}>{option.text}</Text>
-              {option.other !== null ? <Text style={[styles.body, styles.centre, dir.free, { color: wrong ? colors.danger : colors.textSecondary }]}>{option.other}</Text> : null}
-            </Pressable>
-          );
-        })}
-      </View>
-      {notice ? <Text style={[styles.body, styles.centre, { color: colors.danger }]}>{notice}</Text> : null}
-      {me ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.party.points', { count: me.score })}</Text> : null}
-    </View>
+      <View style={styles.asked}>{board.question ? <Question view={view} question={board.question} answer={board.answer} /> : null}</View>
+    </GamePage>
   );
 }
 
 /** The night's end: the winner named, then its first three rising onto a podium, the first tallest in the middle. */
 export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const name = useSeatName(view);
+  const faceOf = useFaces(view.players);
   const reduce = useReducedMotion();
   // third, second, then the first rise in turn; under Reduce Motion they simply stand
   const rise = useRef([0, 1, 2].map(() => new Animated.Value(reduce ? 1 : 0))).current;
@@ -284,7 +300,8 @@ export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | nu
     return () => run.stop();
   }, [reduce, rise]);
   const top = (view.results ?? []).filter((r) => r.place <= 3).slice(0, 3);
-  if (top.length === 0) return null;
+  // Nobody wins a night nobody scored in.
+  if (!top.some((r) => r.score > 0)) return null;
   const firsts = top.filter((r) => r.place === 1);
   // The room's headline already says "You won!" to the winner, so the podium names the winner to everyone else.
   const headline =
@@ -295,35 +312,40 @@ export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | nu
     <View style={styles.podiumWrap}>
       {headline ? <Text style={[styles.winner, { color: colors.goldText }]}>{headline}</Text> : null}
       <View accessibilityLabel={t('games.quiz.podium')} style={[styles.podium, { flexDirection: dir.row }]}>
-        {order.map((r) => (
-          <Animated.View
-            key={r.seat}
-            testID={`quiz-step-${r.place}`}
-            style={[
-              styles.step,
-              { minHeight: STEP_HEIGHT[r.place] ?? STEP_HEIGHT[3], backgroundColor: r.place === 1 ? colors.gold : colors.glassFill },
-              { opacity: rise[Math.min(r.place, 3) - 1], transform: [{ translateY: rise[Math.min(r.place, 3) - 1]!.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] },
-            ]}
-          >
-            <Text style={[styles.stepPlace, { color: r.place === 1 ? colors.textOnGold : colors.textPrimary }]}>{r.place}</Text>
-            <Text style={[styles.body, styles.centre, { color: r.place === 1 ? colors.textOnGold : colors.textPrimary }]} numberOfLines={2}>
-              {name(r.seat)}
-            </Text>
-            <Text style={[styles.body, styles.centre, { color: r.place === 1 ? colors.textOnGold : colors.textSecondary }]}>
-              {t('games.party.points', { count: r.score })}
-            </Text>
-          </Animated.View>
-        ))}
+        {order.map((r) => {
+          const tone = r.place === 1 ? 'gold' : 'cream';
+          const up = rise[Math.min(r.place, 3) - 1]!;
+          return (
+            <Animated.View
+              key={r.seat}
+              testID={`quiz-step-${r.place}`}
+              style={[styles.stand, { opacity: up, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}
+            >
+              <Avatar name={name(r.seat)} size={r.place === 1 ? 72 : 56} photoUrl={faceAt(view, faceOf, r.seat)} />
+              <Text style={[styles.choiceText, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                {name(r.seat)}
+              </Text>
+              <Piece tone={tone} radius={radii.lg} style={styles.stretch} faceStyle={[styles.step, { minHeight: STEP_HEIGHT[r.place] ?? STEP_HEIGHT[3] }]}>
+                <Text style={[styles.stepPlace, { color: PIECE[tone].ink }]}>{digits(String(r.place))}</Text>
+                <Text style={[styles.body, styles.centre, { color: tone === 'gold' ? PIECE.gold.ink : PAPER_SOFT }]}>{t('games.party.points', { count: r.score })}</Text>
+              </Piece>
+            </Animated.View>
+          );
+        })}
       </View>
     </View>
   );
 }
 
 /** How tall each place's step stands. */
-const STEP_HEIGHT: Record<number, number> = { 1: 150, 2: 120, 3: 96 };
+const STEP_HEIGHT: Record<number, number> = { 1: 132, 2: 104, 3: 80 };
+
+/** A face beside a score. */
+const FACE = 40;
 
 const styles = StyleSheet.create({
-  board: { gap: spacing.md },
+  // The question stands in the middle of the room the answers leave.
+  asked: { flexGrow: 1, justifyContent: 'center' },
   head: { gap: spacing.sm },
   body: { fontSize: typography.sizes.text },
   centre: { textAlign: 'center' },
@@ -331,19 +353,8 @@ const styles = StyleSheet.create({
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   question: { gap: spacing.sm },
   lineText: { fontSize: typography.sizes.title, lineHeight: typography.sizes.title * 1.5, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  word: { paddingVertical: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radii.xl, alignItems: 'center' },
+  word: { minHeight: 132, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
   wordText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
-  options: { gap: spacing.sm },
-  option: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-  },
   tally: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   standings: { gap: spacing.xs },
   standing: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
@@ -351,20 +362,17 @@ const styles = StyleSheet.create({
   over: { opacity: 0 },
   verdict: { minHeight: typography.sizes.text * 1.4, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   choices: { flexWrap: 'wrap', gap: spacing.sm },
-  choice: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-  },
+  choice: { flexBasis: '47%', flexGrow: 1, minHeight: 92 },
+  answer: { alignItems: 'center', justifyContent: 'center', padding: spacing.sm },
+  soft: { color: PAPER_SOFT },
+  pressed: { opacity: pressedDim },
+  passed: { opacity: 0.55 },
   choiceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   podiumWrap: { gap: spacing.md },
   winner: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   podium: { alignItems: 'flex-end', gap: spacing.sm },
-  step: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: spacing.xs, padding: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
+  stand: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  stretch: { alignSelf: 'stretch' },
+  step: { alignItems: 'center', gap: spacing.xs, padding: spacing.sm },
   stepPlace: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
 });

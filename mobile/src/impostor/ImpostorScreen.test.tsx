@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
-import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
+import { resetCourseDialect } from '../learn/courseDialect';
 import { forgetPartyOffers } from '../party/offer';
 import { forgetImpostorCategories } from './categories';
 import { ImpostorScreen } from './ImpostorScreen';
@@ -123,16 +123,16 @@ describe('ImpostorScreen', () => {
     forgetPartyOffers();
     testAuth.client = fakeClient({ ...quiet, ...offered(true) });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
-    expect(await screen.findByText('How to play')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'How to play' }));
     // the seats each way of playing takes
-    expect(screen.getByText('Party game · 3 to 8 online · up to 10 on one phone')).toBeTruthy();
+    expect(await screen.findByText('Party game · 3 to 8 online · up to 10 on one phone')).toBeTruthy();
     expect(screen.getByText('Vote for the impostor. A tie still catches them if they’re among the most voted. Once caught, they get one guess at the word.')).toBeTruthy();
   });
 
   it('shows the lobby with its settings, and Start waiting for a third player', async () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/impostor/g1': ok(room({ players: [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { name: 'Rojda' })] })) });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
-    expect(await screen.findByText('Kurmancî · Beginner · 30 s')).toBeTruthy();
+    expect(await screen.findByText('Kurmancî · Easy · 30 s')).toBeTruthy();
     expect(screen.getByText('Waiting for more players…')).toBeTruthy();
   });
 
@@ -146,7 +146,7 @@ describe('ImpostorScreen', () => {
       }),
     });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
-    expect(await screen.findByText('Kurmancî · Beginner · heywan · 60 s')).toBeTruthy();
+    expect(await screen.findByText('Kurmancî · Easy · heywan · 60 s')).toBeTruthy();
   });
 
   it('puts the speaker in the light, shows your card and the clues, and checks your clue before sending it', async () => {
@@ -161,7 +161,7 @@ describe('ImpostorScreen', () => {
     expect(screen.getByText('pisîk')).toBeTruthy();
     expect(screen.getByText('cat')).toBeTruthy();
     expect(screen.getByLabelText('You, speaking')).toBeTruthy();
-    expect(screen.getByText('nerm')).toBeTruthy();
+    expect(screen.getAllByText('nerm')).toHaveLength(1);
     expect(screen.getByRole('timer', { name: /seconds left/ })).toBeTruthy();
 
     const input = screen.getByLabelText('Your clue');
@@ -232,6 +232,17 @@ describe('ImpostorScreen', () => {
     expect(screen.queryByRole('button', { name: /^Vote for/ })).toBeNull();
   });
 
+  it('lays each player’s clues under their face, and says who gave none', async () => {
+    testAuth.client = fakeClient({
+      ...quiet,
+      'GET /mp/impostor/g1': ok(active({ clues: [{ round: 1, seat: 2, text: 'nerm' }, { round: 1, seat: 3, text: null }, { round: 2, seat: 2, text: 'spî' }] })),
+    });
+    renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
+    expect(await screen.findByLabelText('Rojda, nerm, spî')).toBeTruthy();
+    expect(screen.getByLabelText('Baran, no clue')).toBeTruthy();
+    expect(screen.queryByText('Votes')).toBeNull();
+  });
+
   it('lets the caught impostor guess from four words', async () => {
     const guessing = active({
       phase: 'guess',
@@ -260,7 +271,8 @@ describe('ImpostorScreen', () => {
           players,
           results: [
             { seat: 1, place: 1, score: 3, xpAwarded: 60 },
-            { seat: 2, place: 4, score: 0, xpAwarded: 15 },
+            { seat: 3, place: 2, score: 0, xpAwarded: 15 },
+            { seat: 2, place: 2, score: 0, xpAwarded: 15 },
           ],
           board: board({
             phase: 'reveal',
@@ -274,12 +286,12 @@ describe('ImpostorScreen', () => {
       ),
     });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
-    expect(await screen.findByText('The impostor was Rojda')).toBeTruthy();
+    expect(await screen.findByLabelText('The impostor was Rojda')).toBeTruthy();
+    expect(screen.getByLabelText('The word was pisîk, cat')).toBeTruthy();
     expect(screen.getByText('The impostor slipped away.')).toBeTruthy();
-    expect(screen.getByLabelText('Rojda: Impostor')).toBeTruthy();
-    expect(screen.getByLabelText('Baran: pisîk')).toBeTruthy();
-    // The viewer's own vote reads with their name, as everyone else's does.
-    expect(screen.getByText('rojda voted for Baran')).toBeTruthy();
+    // One row a player: the clues, and who voted for them. The viewer's own vote reads with their name, as everyone else's does.
+    expect(screen.getByLabelText('Rojda, Impostor, Points: 0, nerm')).toBeTruthy();
+    expect(screen.getByLabelText('Baran, Points: 0, no clue, rojda voted for Baran')).toBeTruthy();
     expect(screen.getByText('Points: 3')).toBeTruthy();
   });
 
@@ -304,10 +316,10 @@ describe('ImpostorScreen', () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/impostor/g1': escaped({ seat: 3, votes: 2 }, 'wrong-out', [{ seat: 1, for: 3 }, { seat: 2, for: 3 }, { seat: 3, for: 0 }, { seat: 4, for: null }]) });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
     expect(await screen.findByText('The players voted out Baran, but they weren’t the impostor.')).toBeTruthy();
-    expect(screen.getByText('The impostor slipped away.')).toBeTruthy();
+    // Why they got away is the one line; that they did is the headline.
+    expect(screen.queryByText('The impostor slipped away.')).toBeNull();
     // A vote of "not sure" is said as one, and a vote never cast as that.
-    expect(screen.getByText('Baran wasn’t sure')).toBeTruthy();
-    expect(screen.getByText('Player 4 didn’t vote')).toBeTruthy();
+    expect(screen.getByLabelText('Baran wasn’t sure, Player 4 didn’t vote')).toBeTruthy();
     cleanup();
 
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/impostor/g1': escaped(null, 'tie', [{ seat: 1, for: 3 }, { seat: 3, for: 1 }]) });
@@ -339,25 +351,5 @@ describe('ImpostorScreen', () => {
     });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'You fooled them!' })).toBeTruthy();
-  });
-
-  it('shows the categories of the learner’s own Kurdish on the start, where the game is offered in it', async () => {
-    rememberCourseDialect('ckb');
-    testAuth.client = fakeClient({
-      ...quiet,
-      'GET /games/availability?dialect=kmr': ok({ dialect: 'kmr', games: [{ id: 'impostor', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 12 }] }),
-      'GET /games/availability?dialect=ckb': ok({ dialect: 'ckb', games: [{ id: 'impostor', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 12 }] }),
-      'GET /games/impostor/couch?dialect=kmr': ok({
-        dialect: 'kmr',
-        difficulties: [{ difficulty: 'beginner', cards: 16, categories: [{ slug: 'animals', ku: 'heywan', meanings: { en: 'animal' }, cards: 8 }] }],
-      }),
-      'GET /games/impostor/couch?dialect=ckb': ok({
-        dialect: 'ckb',
-        difficulties: [{ difficulty: 'beginner', cards: 16, categories: [{ slug: 'animals', ku: 'ئاژەڵ', meanings: { en: 'animal' }, cards: 8 }] }],
-      }),
-    });
-    renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'ئاژەڵ · animal' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'heywan · animal' })).toBeNull();
   });
 });

@@ -1,32 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../theme/Text';
+import { StyleSheet } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
-import { ClayButton, ErrorRetry, GlassCard, Segmented } from '../theme/glass';
-import { radii, spacing, typography } from '../theme/tokens';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { Segmented } from '../theme/glass';
+import { spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useGameBack } from '../navigation/hardwareBack';
-import { CHILD_POLL_MS, LobbyPeople, useLobbyRefresh } from '../play/lobby';
-import { FriendPicker, togglePick, useFriendsToAsk } from '../play/FriendPicker';
-import { inviteFriends } from '../play/api';
-import { showNotice } from '../theme/notice';
+import { CHILD_POLL_MS, useLobbyRefresh } from '../play/lobby';
 import { askLeaveGame, useLeaveLobbyOnBack } from '../play/backOut';
 import { useQuietInvites } from '../play/quietInvites';
-import { InviteSheet } from '../play/InviteSheet';
-import { LobbyShare } from '../play/CodeTicket';
-import { JoinCodeCard } from '../play/JoinByCode';
-import { RematchPanel } from '../play/RematchPanel';
+import { OpenRoom } from '../play/OpenRoom';
 import { Verdict } from '../play/Verdict';
 import { useEndedHere } from '../play/useEndedHere';
-import { PlayerReportButton } from '../reports/PlayerReportButton';
 import {
   createMatch,
   getMatch,
@@ -43,18 +35,18 @@ import {
   type RhymeReject,
 } from './matchApi';
 import { Loading } from '../theme/Loading';
-import { SheetSlot } from '../theme/SheetSlot';
-import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
-import { useDirection } from '../reports/direction';
+import { useDailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
-import { MissedRhymes, wordDirection, wordLanguage } from '../wordle/WordAnswer';
-import { KeyBar } from '../keyboard/KeyBar';
-import { PromptHelp, foundRhymes, useRhymeTyping, type FoundRhyme } from './rhymeParts';
+import { MissedRhymes } from '../wordle/WordAnswer';
+import { foundRhymes, useRhymeTyping, type FoundRhyme } from './rhymeParts';
+import { RhymeHand, RhymePlay } from './RhymeRound';
+import { RhymeStage } from './RhymeStage';
+import { CountdownBar } from '../games/GameClock';
+import { Rivals, useFaces } from '../play/Rivals';
+import { RoomFailed, RoomGone, RoomLobby, RoomOver } from '../play/RoomPages';
 import { Shell } from '../wordle/WordleBattleScreen';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import { dialectNameKey } from '../i18n/dialectName';
-import { MAX_INVITEES_PER_REQUEST } from '@kurda/shared';
 
 const REJECT_KEY: Record<RhymeReject, TranslationKey> = {
   'not-a-word': 'games.rhyme.reject.notAWord',
@@ -68,8 +60,8 @@ const REJECT_KEY: Record<RhymeReject, TranslationKey> = {
 };
 
 
-/** How often the local clock ticks between polls, so the timer does not jump. */
-const TICK_MS = 200;
+/** First, on a rhyme of one's own: where nobody found any, everyone shares the first place. */
+const first = (r: MatchResults['ranking'][number]): boolean => r.rank === 1 && r.accepted > 0;
 
 /**
  * Rhyme Match: out-rhyme a friend against the clock. Built like Peyvok Battle on the poll-safe REST endpoints, so
@@ -97,22 +89,19 @@ export function RhymeMatchScreen({ id: initialId, onExit }: { id?: string; onExi
   // them (feedback/gameFinished).
   useEffect(() => () => leftResults(), [id]);
 
+  if (!id) return <CreateMatch onEnter={setId} onExit={onExit} />;
   return (
-    <Shell title={t('games.rhymeMatch.name')} onExit={onExit}>
-      {id ? <MatchRoom key={id} id={id} onLeave={() => setId(null)} onOpen={setId} onExit={onExit} /> : <CreateMatch onEnter={setId} />}
+    <Shell game="rhyme" title={t('games.rhymeMatch.name')} onExit={onExit}>
+      <MatchRoom key={id} id={id} onLeave={() => setId(null)} onOpen={setId} onExit={onExit} />
     </Shell>
   );
 }
 
-/**
- * Pick a dialect and friends to ask, and open a room — or join one with the code a friend gave you. As on the
- * website, asking nobody is fine. Games are played for fun, so every match is friendly.
- */
-function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.Element {
+/** Pick a variety and friends to ask, and open a room. Games are played for fun, so every match is friendly. */
+function CreateMatch({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const offered = useRhymeOffered();
   const course = useCourseDialect();
   // The learner's own variety where matches are offered in it, until the host picks one.
@@ -122,97 +111,30 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
   const canCreate = isRhymeOffered(offered, dialect);
   const choices = offeredRhymeDialects(offered);
   const round = useDailyRound('rhyme');
-  const { friends, recentIds, failed: friendsFailed, retry: retryFriends } = useFriendsToAsk();
-  const [asked, setAsked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const create = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    const res = await createMatch(client, dialect);
-    if (res.ok && asked.length > 0) {
-      // The room exists whatever happens to the invites; one that did not go is said, and the room can ask again.
-      const sent = await inviteFriends(client, 'rhyme-match', res.data.id, asked);
-      if (!sent.ok) showNotice(describeError(sent.error, t));
-    }
-    setBusy(false);
-    if (res.ok) onEnter(res.data.id);
-    else if (!round.refused(res.error)) setError(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
-  };
-
   return (
-    <>
-      <GlassCard>
-        <View style={styles.card}>
-          {/* The game's own cover, as its stamp and the solo round show it. */}
-          <GameArt game="rhyme" size={72} />
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.rhymeMatch.intro')}</Text>
-          {round.spent ? null : (
-            <>
-              {choices.length > 1 ? (
-                <>
-                  <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('games.dialect')}</Text>
-                  <View style={styles.stretch}>
-                    <Segmented<Dialect>
-                      options={choices}
-                      value={dialect}
-                      onChange={(d) => {
-                        setPicked(d);
-                        setError(null);
-                      }}
-                      labelOf={(d) => t(dialectNameKey(d))}
-                      groupLabel={t('games.dialect')}
-                      wrap
-                    />
-                  </View>
-                </>
-              ) : null}
-              {/* Who to ask, in the same step, as the website's page has it. */}
-              {canCreate ? (
-                <View style={[styles.stretch, styles.who]}>
-                  <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                    {t('play.invite.friends')}
-                  </Text>
-                  <FriendPicker
-                    friends={friends}
-                    failed={friendsFailed}
-                    onRetry={retryFriends}
-                    recentIds={recentIds}
-                    picked={asked}
-                    onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
-                    limit={MAX_INVITEES_PER_REQUEST}
-                  />
-                </View>
-              ) : null}
-              {/* A variety with no matches yet says so where Create would be. */}
-              {canCreate ? (
-                <ClayButton
-                  label={t('games.rhymeMatch.create')}
-                  // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
-                  accessibilityLabel={busy ? t('games.creating') : undefined}
-                  busy={busy}
-                  icon="game"
-                  tone="primary"
-                  onPress={() => void create()}
-                  style={styles.stretch}
-                />
-              ) : (
-                <Text style={[styles.blurb, styles.stretch, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-                  {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
-                </Text>
-              )}
-              {canCreate ? <RoundNote round={round} hosting /> : null}
-              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-            </>
-          )}
-        </View>
-      </GlassCard>
-      {round.spent ? <RoundPlayed round={round} /> : null}
-
-      {/* A match somebody else made: its code opens it, whichever game it turns out to be. */}
-      <JoinCodeCard />
-    </>
+    <OpenRoom
+      kind="rhyme-match"
+      emblem="rhyme"
+      title={t('games.rhymeMatch.name')}
+      line={t('games.rhymeMatch.intro')}
+      label={t('games.rhymeMatch.create')}
+      round={round}
+      offered={canCreate}
+      open={() => createMatch(client, dialect)}
+      emptyCode="EMPTY_LEXICON"
+      onEnter={onEnter}
+      onExit={onExit}
+    >
+      {choices.length > 1 ? (
+        <Segmented<Dialect> options={choices} value={dialect} onChange={setPicked} labelOf={(d) => t(dialectNameKey(d))} groupLabel={t('games.dialect')} wrap />
+      ) : null}
+      {/* A variety with no matches yet says so where the friends to ask would be. */}
+      {canCreate ? null : (
+        <Text style={[styles.told, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+          {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
+        </Text>
+      )}
+    </OpenRoom>
   );
 }
 
@@ -235,9 +157,10 @@ export function MatchRoom({
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
-  const { t, digits } = useI18n();
+  const { t } = useI18n();
 
   const [match, setMatch] = useState<MatchState | null>(null);
+  const faceOf = useFaces(match?.players);
   const [results, setResults] = useState<MatchResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -245,14 +168,13 @@ export function MatchRoom({
   const [busy, setBusy] = useState(false);
   // When the round ends by this phone's clock, set afresh from every view of the match the server sends.
   const [endsAt, setEndsAt] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  // The round's time has run out here; the server closes it on its next read.
+  const [over, setOver] = useState(false);
   // Rhymes scored on this screen, with their points; the words themselves come back with every view of the match.
   const [scored, setScored] = useState<FoundRhyme[]>([]);
   const found = useMemo(() => foundRhymes(match?.me?.usedWords, scored), [match?.me?.usedWords, scored]);
-  const typing = useRhymeTyping(word, setWord);
+  const typing = useRhymeTyping();
   const loadedOnce = useRef(false);
-  // Results: "Invite someone else" opens the invite sheet for this game.
-  const [inviting, setInviting] = useState(false);
   // The server has no match here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
   const base = child ? MATCH_BASE.child : MATCH_BASE.everyone;
@@ -260,10 +182,9 @@ export function MatchRoom({
 
   /** Takes the server's view of the match, and its time left with it. */
   const take = useCallback((view: MatchState) => {
-    const at = Date.now();
     setMatch(view);
-    setNow(at);
-    setEndsAt(at + view.remainingMs);
+    setEndsAt(Date.now() + view.remainingMs);
+    setOver(view.remainingMs <= 0);
   }, []);
 
   const load = useCallback(async () => {
@@ -310,19 +231,10 @@ export function MatchRoom({
     if (!results || !played.current) return;
     played.current = false;
     const mine = results.ranking.find((r) => r.userId === user?.id);
-    if (mine) reportGameFinished({ moment: mine.rank === 1 ? 'won' : 'other' });
+    if (mine) reportGameFinished({ moment: first(mine) ? 'won' : 'other' });
   }, [results, user?.id]);
 
-  /* The clock runs locally between polls and resyncs on each, so it neither stutters in whole seconds nor drifts. */
-  const remaining = Math.max(0, endsAt - now);
-  const ticking = match?.status === 'active' && remaining > 0;
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [ticking]);
-
-  const active = match?.status === 'active' && match.me != null && remaining > 0;
+  const active = match?.status === 'active' && match.me != null && !over;
   // An invite waits while a match is on (the banner would sit over the clock).
   useQuietInvites(match?.status === 'active');
   const isHost = match ? (match.isHost ?? match.createdBy === user?.id) : false;
@@ -365,319 +277,112 @@ export function MatchRoom({
     else setNotice(describeError(res.error, t));
   };
 
-  // Cancelled by the host, or gone for this viewer: said plainly, with a new match one tap away.
-  if (gone || match?.status === 'cancelled') {
-    return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text style={[styles.blurb, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {gone ? t('stories.game.unavailable') : t('stories.game.cancelled')}
-          </Text>
-          <ClayButton label={child ? t('child.codeGames.another') : t('games.rhymeMatch.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
-        </View>
-      </GlassCard>
-    );
-  }
-  if (error && !match) {
-    return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-          <ClayButton label={t('common.retry')} tone="primary" onPress={() => void load()} style={styles.stretch} />
-        </View>
-      </GlassCard>
-    );
-  }
+  const newLabel = child ? t('child.codeGames.another') : t('games.rhymeMatch.new');
+  if (gone || match?.status === 'cancelled') return <RoomGone gone={gone} newLabel={newLabel} onNew={onLeave} />;
+  if (error && !match) return <RoomFailed message={error} onRetry={() => void load()} />;
   if (!match) return <Loading style={styles.loading} />;
 
-  const playerCount = match.scoreboard.length || (match.me ? 1 : 0);
-  const seconds = Math.ceil(remaining / 1000);
-
-  // ---- lobby -----------------------------------------------------------------
   if (match.status === 'lobby') {
     return (
-      <>
-        {/* The code to tell people, with Invite friends beside it: for whoever is in the lobby. */}
-        {match.me != null && !child ? (
-          <LobbyShare
-            game="rhyme-match"
-            lobbyId={id}
-            code={match.code}
-            canInvite={isHost && playerCount < match.maxPlayers}
-            mode={match.maxPlayers === 2 ? 'duo' : 'group'}
-          />
-        ) : null}
-        <GlassCard>
-          <View style={styles.card}>
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-              {t('games.lobbyWaiting', { count: playerCount })}
-            </Text>
-            {match.me != null && !child ? (
-              <LobbyPeople
-                game="rhyme-match"
-                lobbyId={id}
-                players={match.players ?? []}
-                isHost={isHost}
-                onRemove={isHost ? (seat) => void act(() => removeFromMatch(client, id, seat)) : undefined}
-              />
-            ) : null}
-            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-            {match.me == null ? (
-              <ClayButton
-                label={t('games.rhymeMatch.join')}
-                accessibilityLabel={busy ? t('games.joining') : undefined}
-                busy={busy}
-                tone="primary"
-                onPress={() => void act(() => joinMatch(client, id))}
-                style={styles.stretch}
-              />
-            ) : isHost && playerCount >= 2 ? (
-              <ClayButton
-                label={t('games.rhymeMatch.start')}
-                accessibilityLabel={busy ? t('games.starting') : undefined}
-                busy={busy}
-                tone="primary"
-                onPress={() => {
-                  haptic('tap');
-                  void act(() => startMatch(client, id));
-                }}
-                style={styles.stretch}
-              />
-            ) : (
-              <Text style={[styles.waiting, { color: colors.textSecondary }]}>
-                {isHost ? t('games.waitingForPlayer') : t('games.waitingForHost')}
-              </Text>
-            )}
-            {/* The lobby's own way out is the screen's back, which asks and then leaves (play/backOut). */}
-            {match.me != null ? (
-              <ClayButton
-                label={isHost ? t('stories.lobby.cancelGame') : t('stories.lobby.leave')}
-                tone="danger"
-                variant="outline"
-                onPress={child ? () => void leaveMatch(client, id, base).finally(onLeave) : onExit}
-                style={styles.stretch}
-              />
-            ) : null}
-          </View>
-        </GlassCard>
-      </>
+      <RoomLobby
+        game="rhyme-match"
+        id={id}
+        code={match.code}
+        inside={match.me != null}
+        isHost={isHost}
+        count={match.scoreboard.length || (match.me ? 1 : 0)}
+        maxPlayers={match.maxPlayers}
+        players={match.players ?? []}
+        child={child}
+        notice={notice}
+        busy={busy}
+        joinLabel={t('games.rhymeMatch.join')}
+        startLabel={t('games.rhymeMatch.start')}
+        onJoin={() => void act(() => joinMatch(client, id))}
+        onStart={() => void act(() => startMatch(client, id))}
+        onRemove={(seat) => void act(() => removeFromMatch(client, id, seat))}
+        // The screen's back asks and then leaves (play/backOut).
+        onLeave={child ? () => void leaveMatch(client, id, base).finally(onLeave) : onExit}
+      />
     );
   }
 
-  // ---- scoreboard ------------------------------------------------------------
   if (match.status === 'finished') {
     const mine = results?.ranking.find((r) => r.userId === user?.id);
+    const won = mine !== undefined && first(mine);
     return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Verdict won={mine?.rank === 1} live={endedHere && results !== null}>{mine?.rank === 1 ? t('games.youWon') : t('games.rhymeMatch.over')}</Verdict>
-          {/* What this game did to your rank, with its one plain reason — before the table. */}
-          {results ? (
-            <>
-              <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-                {t('games.rhymeMatch.promptWas', { word: results.prompt })}
-              </Text>
-              <View style={styles.stretch}>
-                {results.ranking.map((r) => (
-                  <View key={r.userId} style={styles.scoreLine}>
-                    <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.rank}</Text>
-                    {/* The name has the row's width; the score sits under it, so neither is cut short on a small phone. */}
-                    <View style={styles.scoreWho}>
-                      <Text style={[styles.scoreName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
-                      </Text>
-                      <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>
-                        {r.accepted === 1
-                          ? t('games.rhymeMatch.playerScore.one', { score: r.score })
-                          : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
-                      </Text>
-                    </View>
-                    {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>{digits(`+${r.xpAwarded}`)} XP</Text> : null}
-                    {/* Anyone else in the game can be reported, by seat. */}
-                    {r.userId !== user?.id && r.seat !== undefined && !child ? (
-                      <PlayerReportButton game="rhyme-match" gameId={results.id} seat={r.seat} name={r.name ?? null} />
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-              {/* What nobody at the table found, each with its meaning: the next match goes better for it. */}
-              <MissedRhymes hints={results.missed} dialect={results.dialect} tone="card" />
-            </>
-          ) : resultsFailed ? (
-            <ErrorRetry onRetry={() => setResultsAsk((n) => n + 1)} />
-          ) : (
-            <Loading />
-          )}
-          {/* Play again with the same people: a rematch for two, the host's next round for more. */}
-          {child ? null : (
-            <View style={styles.stretch}>
-              <RematchPanel
-                game="rhyme-match"
-                lobbyId={id}
-                isHost={isHost}
-                other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
-                onOpen={onOpen}
-                onInviteOthers={() => setInviting(true)}
-              />
-            </View>
-          )}
-          <ClayButton label={child ? t('child.codeGames.another') : t('games.rhymeMatch.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
-          <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'rhyme-match' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
-        </View>
-      </GlassCard>
+      <RoomOver
+        game="rhyme-match"
+        id={id}
+        isHost={isHost}
+        child={child}
+        // What nobody at the table found, each with its meaning: the next match goes better for it.
+        after={results ? <MissedRhymes hints={results.missed} dialect={results.dialect} /> : null}
+        headline={
+          <Verdict won={won} live={endedHere && results !== null}>
+            {won ? t('games.youWon') : t('games.rhymeMatch.over')}
+          </Verdict>
+        }
+        places={
+          results?.ranking.map((r) => {
+            const isMe = r.isMe ?? r.userId === user?.id;
+            const line =
+              r.accepted === 1 ? t('games.rhymeMatch.playerScore.one', { score: r.score }) : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted });
+            return { userId: r.userId, rank: r.rank, shown: isMe ? t('games.you') : (r.name ?? t('games.opponent')), name: r.name ?? null, photo: faceOf(r.userId, isMe), isMe, seat: r.seat, line, xp: r.xpAwarded };
+          }) ?? null
+        }
+        failed={resultsFailed}
+        onRetry={() => setResultsAsk((n) => n + 1)}
+        other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
+        newLabel={newLabel}
+        onNew={onLeave}
+        onOpen={onOpen}
+      >
+        {results ? <Text style={[styles.told, { color: colors.textSecondary }]}>{t('games.rhymeMatch.promptWas', { word: results.prompt })}</Text> : null}
+      </RoomOver>
     );
   }
 
-  // ---- the timed round -------------------------------------------------------
   return (
-    <>
-      <View style={styles.stage}>
-        <View>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.rhyme.rhymeWith')}</Text>
-          <Text style={[styles.prompt, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
-            {match.prompt}
-          </Text>
-          <PromptHelp prompt={match.prompt ?? ''} meanings={match.promptMeanings} ending={match.promptEnding} ink={colors.textPrimary} soft={colors.textSecondary} />
-        </View>
-        <Text
-          accessibilityLabel={t('games.timeLeft')}
-          style={[styles.timer, { color: seconds <= 5 && active ? colors.danger : colors.textPrimary }]}
-        >
-          {t('games.party.seconds', { count: seconds })}
-        </Text>
-      </View>
-
-      <View style={[styles.board, { backgroundColor: colors.controlTrack }]}>
-        {match.scoreboard.map((s) => (
-          <Text
-            key={s.userId}
-            style={[styles.boardEntry, { color: s.userId === user?.id ? colors.primary : colors.textSecondary }]}
-          >
-            {s.userId === user?.id ? t('games.you') : (s.name ?? t('games.opponent'))}: {s.score}
-          </Text>
-        ))}
-      </View>
-
-      {active ? (
-        <View style={styles.compose}>
-          <TextInput
+    <RhymePlay
+      head={
+        <Rivals
+          clock={<CountdownBar stacked={match.scoreboard.length === 2} endsAt={endsAt} total={match.windowMs} running={!over} onOver={() => setOver(true)} testID="rhyme-clock" />}
+          people={[...match.scoreboard]
+            // The reader's own side is always the same one.
+            .sort((a, b) => Number(b.userId === user?.id) - Number(a.userId === user?.id))
+            .map((s) => {
+              const isMe = s.userId === user?.id;
+              return { key: s.userId, name: isMe ? t('games.you') : (s.name ?? t('games.opponent')), photo: faceOf(s.userId, isMe), score: s.score };
+            })}
+        />
+      }
+      stage={<RhymeStage prompt={match.prompt ?? ''} dialect={match.dialect} meanings={match.promptMeanings} ending={match.promptEnding} last={found[0]} />}
+      found={found}
+      dialect={match.dialect}
+      hand={
+        active ? (
+          <RhymeHand
+            dialect={match.dialect}
             value={word}
-            onChangeText={(v) => {
-              setWord(v);
+            onChange={(next) => {
+              setWord(next);
               setNotice(null);
             }}
-            onSelectionChange={typing.onSelectionChange}
-            selection={typing.selection}
-            onSubmitEditing={() => void submit()}
-            returnKeyType="send"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={64}
-            editable={!busy}
-            placeholder={t('games.rhyme.placeholder', { word: match.prompt ?? '' })}
-            placeholderTextColor={colors.textSecondary}
-            accessibilityLabel={t('games.rhyme.yourRhyme')}
-            style={[
-              styles.input,
-              styles.composeInput,
-              { backgroundColor: colors.controlTrack, color: colors.textPrimary },
-            ]}
+            typing={typing}
+            note={notice}
+            busy={busy}
+            onSend={() => void submit()}
           />
-          <ClayButton label={t('games.submit')} tone="primary" onPress={() => void submit()} style={styles.send} />
-        </View>
-      ) : (
-        <Text style={[styles.waiting, { color: colors.textSecondary }]}>{t('games.rhymeMatch.timeUpFinishing')}</Text>
-      )}
-
-      {active ? (
-        // The letters a phone's own keyboard lacks: ç ê î ş û, or the Soranî set.
-        <KeyBar
-          dialect={match.dialect}
-          withShift={false}
-          onKey={(letter) => {
-            typing.typeKey(letter);
-            setNotice(null);
-          }}
-          disabled={busy}
-        />
-      ) : null}
-
-      {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-
-      {found.length > 0 ? (
-        <View style={styles.found} accessibilityLabel={t('games.rhyme.foundList')}>
-          {found.map((f, i) => (
-            <View key={`${f.word}-${i}`} style={[styles.foundRow, { backgroundColor: colors.controlTrack }]}>
-              <Text style={[styles.foundWord, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
-                {f.word}
-              </Text>
-              {/* A rhyme found before the match was reopened has its word only; its points are in the score. */}
-              {f.quality ? (
-                <View style={styles.foundMeta}>
-                  <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.goldText }]}>
-                    {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}
-                  </Text>
-                  <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>{digits(`+${f.points}`)}</Text>
-                </View>
-              ) : null}
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </>
+        ) : (
+          <Text style={[styles.told, { color: colors.textSecondary }]}>{t('games.rhymeMatch.timeUpFinishing')}</Text>
+        )
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
-  card: { alignItems: 'center', gap: spacing.sm },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
-  // A field's label sits at the start of the line above its control, not centred in the card.
-  label: { alignSelf: 'stretch', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
-  who: { gap: spacing.xs },
-  input: {
-    minHeight: MIN_TOUCH_TARGET,
-    alignSelf: 'stretch',
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: typography.sizes.text,
-  },
-  error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  waiting: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   loading: { marginTop: spacing.xxl },
-  scoreLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-
-    paddingVertical: spacing.sm,
-  },
-  rank: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, width: 20 },
-  scoreWho: { flex: 1, minWidth: 0 },
-  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  scoreValue: { fontSize: typography.sizes.text },
-  xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  stage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  prompt: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
-  timer: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  board: { flexDirection: 'row', justifyContent: 'space-around', borderRadius: radii.md, padding: spacing.sm },
-  boardEntry: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  compose: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  composeInput: { flex: 1, alignSelf: 'auto' },
-  send: { marginTop: 0 },
-  found: { gap: spacing.xs },
-  foundRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  foundWord: { fontSize: typography.sizes.text },
-  foundMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  foundQuality: { fontSize: typography.sizes.text, fontStyle: 'italic' },
-  foundPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  told: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
 });

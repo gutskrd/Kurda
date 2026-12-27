@@ -190,7 +190,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
         key: 'keyboard',
         icon: 'keyboard',
         title: t('keyboard.settings.title'),
-        terms: [t('keyboard.accent.title'), t('keyboard.keyBar.title'), t('keyboard.backtick.title'), t('keyboard.wordle.title'), t('keyboard.help')],
+        terms: [t('keyboard.accent.title'), t('keyboard.backtick.title'), t('keyboard.wordle.title'), t('keyboard.help')],
         open: page('keyboard'),
       },
       // The day's row is an account's: a guest has no streak or quests on Home.

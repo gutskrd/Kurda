@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
 import { badgeSvg, gameEmblemSvg, leagueEmblemSvg, letterEnvelopeSvg, plusGiftSvg, type NoticePicture, type PlusGiftId } from '@kurda/shared';
-import MASCOT from '../../assets/mascot-deer.png';
+import { HevaloIcon } from '../theme/HevaloIcon';
 import { PressableScale, Rise } from '../theme/MotionParts';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
@@ -271,12 +271,10 @@ function Face({ actor, kind, ring, mirrored }: { actor: NoticeActor | null; kind
       {actor ? (
         <Avatar name={actor.name} size={NOTICE.avatar} photoUrl={actor.photoUrl} />
       ) : (
-        <View style={[styles.hevalo, { backgroundColor: colors.surface }]} testID="notice-from-hevalo">
-          <Image source={MASCOT} style={styles.deer} resizeMode="contain" />
-        </View>
+        <HevaloIcon size={NOTICE.avatar} round testID="notice-from-hevalo" />
       )}
-      {/* Ringed in whatever the row is drawn on, so it sits on the face rather than cutting into it. */}
-      <View style={[styles.badge, mirrored ? styles.badgeLeft : styles.badgeRight, { backgroundColor: colors.primary, borderColor: ring }]}>
+      {/* Ringed in whatever the row is drawn on, so it sits on the face rather than cutting into it. Hevalo's nose is at the right. */}
+      <View style={[styles.badge, mirrored || !actor ? styles.badgeLeft : styles.badgeRight, { backgroundColor: colors.primary, borderColor: ring }]}>
         <Icon name={kind.icon} size={11} color={colors.textOnPrimary} />
       </View>
     </View>
@@ -402,8 +400,6 @@ const styles = StyleSheet.create({
   dotLeft: { left: (NOTICE.padH - NOTICE.dot) / 2 },
   dotRight: { right: (NOTICE.padH - NOTICE.dot) / 2 },
   face: { width: NOTICE.avatar, height: NOTICE.avatar },
-  hevalo: { width: NOTICE.avatar, height: NOTICE.avatar, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  deer: { width: NOTICE.avatar * 0.8, height: NOTICE.avatar * 0.8 },
   badge: {
     position: 'absolute',
     bottom: -3,

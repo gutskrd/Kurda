@@ -133,7 +133,7 @@ export default defineConfig(({ command }) => ({
     outDir: 'dist',
     sourcemap: false,
     rollupOptions: {
-      // The app, and Kevok's page that the phone app shows in a web view (src/games/flight/embed.ts).
+      // The app, and Kevok's page for phone apps that do not carry it themselves (src/games/flight/embed.ts).
       input: { index: join(WEB, 'index.html'), flight: join(WEB, 'flight.html') },
       output: {
         manualChunks: (id: string) => (VENDOR.test(id) ? 'vendor' : undefined),

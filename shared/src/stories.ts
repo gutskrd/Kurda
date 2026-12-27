@@ -914,6 +914,8 @@ export interface StoryGameSettings {
   storyId: string;
   storyTitle: string;
   storySlug: string;
+  /** The story's own cover (`STORY_COVERS`); null or left out, it wears the kilim its slug gives it. */
+  storyCover?: string | null;
   dialect: StoryDialect;
   level: StoryLevel;
   length: StoryLength;

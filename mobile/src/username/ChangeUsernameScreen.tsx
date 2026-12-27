@@ -13,7 +13,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { checkUsername, usernameIssueWhileTyping, USERNAME_MAX } from './validate';
-import { UsernameKeys, useUsernameTyping } from './typing';
+import { usernameAsTyped } from './typing';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import type { ApiError } from '../api/types';
@@ -46,7 +46,7 @@ const CHECK_AFTER_MS = 450;
  * are shown in the reader's language under the field they concern, with anything unexpected as a plain "couldn't
  * update". The button names the price and sends it, so nobody pays one they did not see.
  *
- * The name is lowercased as typed, with the Kurdish letters as keys under the field (./typing.tsx). While typing,
+ * The name is lowercased as typed (./typing.ts). While typing,
  * only problems more typing cannot fix are shown; "too short" and a trailing dot wait until the field is left or
  * Save is pressed. The field has no length limit of its own, so an overlong name is reported rather than
  * truncated.
@@ -74,12 +74,12 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   const [verdict, setVerdict] = useState<Verdict>(null);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const typing = useUsernameTyping(input, (next) => {
-    setInput(next);
+  const onTyped = (text: string): void => {
+    setInput(usernameAsTyped(text));
     setSettled(false);
     setEmptyTried(false);
     setServerError(null);
-  });
+  };
   const [passwordError, setPasswordError] = useState<string | null>(null);
   // A limit on the account (a new name is shown to others) — said with a way to Account standing.
   const [limit, setLimit] = useState<ApiError | null>(null);
@@ -220,9 +220,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                       <TextInput
                         style={[styles.input, dir.free, { color: colors.textPrimary }]}
                         value={input}
-                        onChangeText={typing.onChangeText}
-                        selection={typing.selection}
-                        onSelectionChange={typing.onSelectionChange}
+                        onChangeText={onTyped}
                         onBlur={() => setSettled(true)}
                         autoCapitalize="none"
                         autoCorrect={false}
@@ -235,7 +233,6 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                       />
                       {said?.free === true && !serverError ? <Icon name="check" size={18} color={colors.success} /> : null}
                     </View>
-                    <UsernameKeys onKey={typing.typeKey} disabled={saving || done} />
 
                     {hint ? (
                       <Text style={[styles.hint, dir.text, { color: hint.tone === 'error' ? colors.danger : colors.success }]} accessibilityLiveRegion="polite">

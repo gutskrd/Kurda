@@ -4,8 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
+import { PIECE } from '../games/pieceTones';
 import { LastLetterScreen } from './LastLetterScreen';
 import { forgetLastLetterAvailability } from './availability';
+
+const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -135,7 +138,9 @@ describe('LastLetterScreen', () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(room({ hostPlays: false, minPlayers: 3, maxPlayers: 7, players: people.slice(0, 2) })) });
     renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
     expect(await screen.findByText('not playing')).toBeTruthy();
-    expect(screen.getByText('Waiting for players. Joined so far: 1')).toBeTruthy();
+    // The faces say who has come, so nobody has to read how many.
+    expect(screen.getByText('Rojda')).toBeTruthy();
+    expect(screen.queryByText(/Joined so far/)).toBeNull();
     cleanup();
 
     const turn = { seat: 2, n: 3, startedAt: new Date().toISOString(), endsAt: new Date(Date.now() + 20_000).toISOString() };
@@ -177,6 +182,17 @@ describe('LastLetterScreen', () => {
     fireEvent.change(input, { target: { value: 'vexwarin' } });
     fireEvent.click(screen.getByRole('button', { name: 'Play the word' }));
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path.endsWith('/moves'))?.body).toEqual({ word: 'vexwarin' }));
+  });
+
+  it('marks the letter the next word begins with in gold, where it stands and where it goes', async () => {
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(active()) });
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    const said = await screen.findByLabelText('lêv, Rojda');
+    const gold = rgb(PIECE.gold.face);
+    const golden = (row: HTMLElement): (string | null)[] =>
+      [...row.children].filter((tile) => [...tile.querySelectorAll('*')].some((part) => getComputedStyle(part).backgroundColor === gold)).map((tile) => tile.textContent);
+    expect(golden(said)).toEqual(['v']);
+    expect(golden(screen.getByLabelText('Starts with v'))).toEqual(['v']);
   });
 
   it('keeps a game under way from being swiped away, and lets the lobby be', async () => {
@@ -228,7 +244,7 @@ describe('LastLetterScreen', () => {
     // The end reads the whole chain again, each word with what it means and who played it.
     expect(screen.getByRole('heading', { name: 'The words of this game' })).toBeTruthy();
     expect(screen.getByLabelText('mal, house, You')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
   });
@@ -281,7 +297,7 @@ describe('LastLetterScreen', () => {
     expect(screen.getByText('+16 XP')).toBeTruthy();
     // Whoever earned none has no figure beside them: never "+0 XP".
     expect(screen.getAllByText(/\+\d+ XP/)).toHaveLength(1);
-    expect(screen.queryByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeNull();
+    expect(screen.queryByText('In games, XP comes from playing with friends.')).toBeNull();
   });
 
   it('says a game that is not this person’s to see is unavailable', async () => {
@@ -312,7 +328,7 @@ describe('LastLetterScreen', () => {
     });
     testAuth.client = client;
     renderWithProviders(<LastLetterScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Against Hevalo' }));
     await waitFor(() => expect(client.calls.find((c) => c.path === '/mp/last-letter/solo')?.body).toEqual({ dialect: 'kmr', turnSeconds: 30 }));
     expect(await screen.findByText('Your turn')).toBeTruthy();
   });

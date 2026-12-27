@@ -62,7 +62,6 @@ export function RematchPanel({
   other,
   isHost = false,
   onOpen,
-  onInviteOthers,
 }: {
   game: PlayGame;
   lobbyId: string;
@@ -71,8 +70,6 @@ export function RematchPanel({
   isHost?: boolean;
   /** Goes to the next game, which exists and this player is in or may join. */
   onOpen: (nextLobbyId: string) => void;
-  /** "Invite someone else": the invite sheet for this game. */
-  onInviteOthers?: () => void;
 }): React.JSX.Element | null {
   const { client } = useAuth();
   const { colors } = useTheme();
@@ -224,7 +221,6 @@ export function RematchPanel({
       {view.kind === 'next' ? (
         <ClayButton label={t('play.rematch.openNext')} tone="primary" size="large" onPress={() => onOpen(view.lobbyId)} />
       ) : null}
-      {onInviteOthers ? <ClayButton label={t('play.rematch.inviteOthers')} icon="ticket" variant="outline" onPress={onInviteOthers} /> : null}
       {error ? <Text style={[styles.line, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );

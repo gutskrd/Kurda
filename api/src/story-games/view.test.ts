@@ -103,7 +103,7 @@ describe('renderView', () => {
         const answers: ViewAnswer[] = players.map((p) => ({ user_id: p.user_id, question_index: 0, choice: 1, correct: true }));
         for (const viewer of players.filter((p) => !p.removed)) {
           const json = JSON.stringify(
-            renderView({ game, storyTitle: 't', storySlug: 's', players, viewerId: viewer.user_id, answers, now: T }),
+            renderView({ game, storyTitle: 't', storySlug: 's', storyCover: null, players, viewerId: viewer.user_id, answers, now: T }),
           );
           for (const other of players) {
             if (other.user_id !== viewer.user_id) expect(json, `${status}/${access}`).not.toContain(other.user_id);
@@ -123,7 +123,7 @@ describe('renderView', () => {
     const v = renderView({
       game: gameRow({ status: 'reading' }),
       storyTitle: 't',
-      storySlug: 's',
+      storySlug: 's', storyCover: null,
       players,
       viewerId: players[2]!.user_id,
       answers: [],
@@ -144,7 +144,7 @@ describe('renderView', () => {
     const v = renderView({
       game: gameRow({ status: 'question', current_index: 1 }),
       storyTitle: 't',
-      storySlug: 's',
+      storySlug: 's', storyCover: null,
       players,
       viewerId: players[0]!.user_id,
       answers,
@@ -168,7 +168,7 @@ describe('renderView', () => {
     const v = renderView({
       game: gameRow({ status: 'reveal', phase_ends_at: at(15) }),
       storyTitle: 't',
-      storySlug: 's',
+      storySlug: 's', storyCover: null,
       players,
       viewerId: players[1]!.user_id,
       answers,
@@ -192,7 +192,7 @@ describe('renderView', () => {
     const players = [playerRow(1), playerRow(2, { extra_time: true })];
     const game = gameRow({ status: 'question' });
     const view = (i: number, g = game) =>
-      renderView({ game: g, storyTitle: 't', storySlug: 's', players, viewerId: players[i]!.user_id, answers: [], now: T });
+      renderView({ game: g, storyTitle: 't', storySlug: 's', storyCover: null, players, viewerId: players[i]!.user_id, answers: [], now: T });
     expect(view(0).phaseEndsAt).toBe(at(30).toISOString());
     expect(view(1).phaseEndsAt).toBe(at(60).toISOString());
     expect(view(1).extraTime).toBe(true);
@@ -207,7 +207,7 @@ describe('renderView', () => {
       renderView({
         game: gameRow({ status, mode }),
         storyTitle: 't',
-        storySlug: 's',
+        storySlug: 's', storyCover: null,
         players,
         viewerId: players[0]!.user_id,
         answers: [],
@@ -225,7 +225,7 @@ describe('renderView', () => {
       renderView({
         game: gameRow({ current_index: 2, ...over }),
         storyTitle: 't',
-        storySlug: 's',
+        storySlug: 's', storyCover: null,
         players,
         viewerId: players[0]!.user_id,
         answers: [],
@@ -251,7 +251,7 @@ describe('renderView', () => {
     const players = [host, playerRow(2), playerRow(3)];
     const game = gameRow({ host_id: host.user_id });
     const asSeat = (i: number) =>
-      renderView({ game, storyTitle: 't', storySlug: 's', players, viewerId: players[i]!.user_id, answers: [], now: T });
+      renderView({ game, storyTitle: 't', storySlug: 's', storyCover: null, players, viewerId: players[i]!.user_id, answers: [], now: T });
     expect(asSeat(1).isHost).toBe(true);
     expect(asSeat(2).isHost).toBe(false);
     expect(asSeat(0).isHost).toBe(false);

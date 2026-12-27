@@ -6,10 +6,10 @@ import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { sectionLabel } from '../theme/fonts';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useReader } from '../games/reader';
+import { EndCard, WordRow } from '../play/EndCard';
 
 /**
  * What a word game teaches at its end: the word with its meaning, and the rhymes a round left unfound. The web
@@ -132,46 +132,16 @@ export function WordMeaningLine({ word, meanings }: { word: string; meanings: Wo
  * The rhymes a round did not find, each with its meaning, under their own heading, so the next round goes better.
  * Up to ten come from the server, those with meanings first; with none there is no list.
  */
-export function MissedRhymes({
-  hints,
-  dialect,
-  tone = 'page',
-}: {
-  hints: readonly RhymeHint[] | null | undefined;
-  dialect: WordGameDialect;
-  /** `page` on the screen's own ground; `card` inside a card, where rows need no ground of their own. */
-  tone?: 'page' | 'card';
-}): React.JSX.Element | null {
-  const { colors } = useTheme();
+export function MissedRhymes({ hints, dialect }: { hints: readonly RhymeHint[] | null | undefined; dialect: WordGameDialect }): React.JSX.Element | null {
   const { t } = useI18n();
   const reader = useReader();
-  const dir = useDirection();
   if (!hints || hints.length === 0) return null;
-  const title = t('games.rhyme.missed');
   return (
-    <View style={styles.missed} accessibilityLabel={title} testID="missed-rhymes">
-      <Text style={[styles.missedTitle, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-        {title}
-      </Text>
-      {hints.map((h) => {
-        const meaning = shownMeaning(h.meanings, reader, h.word);
-        return (
-          <View
-            key={h.word}
-            style={[styles.missedRow, { flexDirection: dir.row }, tone === 'page' ? { backgroundColor: colors.controlTrack } : styles.missedRowCard]}
-          >
-            <Text style={[styles.missedWord, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
-              {h.word}
-            </Text>
-            {meaning ? (
-              <Text style={[styles.missedMeaning, dir.free, { color: colors.textSecondary }]} numberOfLines={2}>
-                {meaning}
-              </Text>
-            ) : null}
-          </View>
-        );
-      })}
-    </View>
+    <EndCard title={t('games.rhyme.missed')} testID="missed-rhymes">
+      {hints.map((h) => (
+        <WordRow key={h.word} word={h.word} script={wordDirection(dialect)} language={wordLanguage(dialect)} meaning={shownMeaning(h.meanings, reader, h.word)} />
+      ))}
+    </EndCard>
   );
 }
 
@@ -187,11 +157,5 @@ const styles = StyleSheet.create({
   saveText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   error: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   meaningLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
-  missed: { gap: spacing.xs, alignSelf: 'stretch', marginTop: spacing.sm },
-  missedTitle: { ...sectionLabel, marginBottom: spacing.xs },
-  missedRow: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   // Inside a card the rows are its lines, the card's own ground showing through.
-  missedRowCard: { paddingHorizontal: 0 },
-  missedWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  missedMeaning: { flexShrink: 1, fontSize: typography.sizes.text },
 });

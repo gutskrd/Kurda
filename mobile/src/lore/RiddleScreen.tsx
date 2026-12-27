@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   hints: { gap: spacing.sm },
   hint: { borderRadius: radii.md, padding: spacing.md, gap: spacing.xs },
   hintHead: { alignItems: 'center', gap: spacing.xs },
-  hintLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  hintLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   hintText: { fontSize: typography.sizes.text, lineHeight: 26 },
   hintTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
   guess: { gap: spacing.sm },

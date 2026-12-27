@@ -74,7 +74,7 @@ function Chunk({
   children,
 }: {
   tone: TileTone;
-  translateY: Animated.AnimatedInterpolation<number>;
+  translateY: Animated.AnimatedInterpolation<number> | number;
   faceStyle?: StyleProp<ViewStyle>;
   onFaceLayout?: (e: LayoutChangeEvent) => void;
   children: ReactNode;
@@ -91,6 +91,19 @@ function Chunk({
         {children}
       </Animated.View>
     </>
+  );
+}
+
+/** A tile nobody can press any more, so its words are read one by one: the choices again, once the answer is told. */
+export function StillTile({ state, faceStyle, children }: { state: TileState; faceStyle?: StyleProp<ViewStyle>; children: (ink: string) => ReactNode }): React.JSX.Element {
+  const { colors } = useTheme();
+  const tone = tileTone(colors, state);
+  return (
+    <View style={[styles.tile, state === 'disabled' && styles.faded]}>
+      <Chunk tone={tone} translateY={0} faceStyle={faceStyle}>
+        {children(tone.ink)}
+      </Chunk>
+    </View>
   );
 }
 

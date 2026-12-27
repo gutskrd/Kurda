@@ -6,16 +6,15 @@ import { DEFAULT_KEYBOARD_PREFS, KEYBOARD_PREFS_KEY, KeyboardPrefsStore, parseKe
 describe('parseKeyboardPrefs', () => {
   it('starts forgiving, with the key bar and the backtick shortcut on', () => {
     expect(parseKeyboardPrefs(null)).toEqual(DEFAULT_KEYBOARD_PREFS);
-    expect(DEFAULT_KEYBOARD_PREFS).toMatchObject({ accentMode: 'forgiving', keyBar: true, backtick: true, wordleLayout: 'qwerty' });
+    expect(DEFAULT_KEYBOARD_PREFS).toMatchObject({ accentMode: 'forgiving', backtick: true, wordleLayout: 'qwerty' });
   });
 
   it('keeps what it recognises and defaults the rest, one field at a time', () => {
     const prefs = parseKeyboardPrefs(
-      JSON.stringify({ accentMode: 'strict', keyBar: 'yes', backtick: false, wordleLayout: 'dvorak', raceDialect: 'sorani' }),
+      JSON.stringify({ accentMode: 'strict', backtick: false, wordleLayout: 'dvorak', raceDialect: 'sorani' }),
     );
     expect(prefs).toEqual({
       accentMode: 'strict',
-      keyBar: true,
       backtick: false,
       wordleLayout: 'qwerty',
       raceDialect: 'sorani',
@@ -44,9 +43,9 @@ describe('KeyboardPrefsStore', () => {
   it('saves a change on the device, whole', async () => {
     const store = memoryStore();
     const prefs = new KeyboardPrefsStore(store);
-    prefs.update({ keyBar: false, wordleLayout: 'alphabet' });
+    prefs.update({ wordleLayout: 'alphabet' });
     await Promise.resolve();
-    expect(JSON.parse(store.data.get(KEYBOARD_PREFS_KEY)!)).toMatchObject({ keyBar: false, wordleLayout: 'alphabet', accentMode: 'forgiving' });
+    expect(JSON.parse(store.data.get(KEYBOARD_PREFS_KEY)!)).toMatchObject({ wordleLayout: 'alphabet', accentMode: 'forgiving' });
   });
 
   it('does not let a slow first read undo a change made meanwhile', async () => {

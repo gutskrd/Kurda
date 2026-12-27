@@ -253,16 +253,4 @@ describe('changing the username', () => {
     fireEvent.change(field, { target: { value: 'r' } });
     expect(screen.queryByText(/^At least \d+ characters\.$/)).toBeNull();
   });
-
-  it('types a Kurdish letter from the keys under the field', async () => {
-    testAuth.client = fakeClient({ 'GET /me/username': ok(STATUS) });
-    renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
-    expect(await screen.findByText('rojda')).toBeTruthy();
-    const field = screen.getByLabelText('New username') as HTMLInputElement;
-    fireEvent.change(field, { target: { value: 'srn' } });
-    field.setSelectionRange(1, 1);
-    fireEvent.select(field);
-    fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
-    expect(field.value).toBe('sêrn');
-  });
 });

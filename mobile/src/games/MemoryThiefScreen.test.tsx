@@ -93,7 +93,7 @@ async function playToResults(): Promise<void> {
   fireEvent.click(within(tray).getByRole('button', { name: 'çiya' }));
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
   fireEvent.click(await screen.findByRole('button', { name: 'See how it went' }));
-  await screen.findByText('Round finished');
+  await screen.findByTestId('game-end');
 }
 
 const correction = (verdicts: Array<'right' | 'typo' | 'wrong'>, given: string[]) => ({
@@ -125,13 +125,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('MemoryThiefScreen', () => {
-  it('opens on its three steps, and promises no XP for a game played alone', async () => {
+  it('keeps its three steps behind one button, and promises no XP for a game played alone', async () => {
     testAuth.client = routes(session([item()]), []);
     renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    await ready();
+    expect(screen.queryByText('Study the passage')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
     expect(await screen.findByText('Study the passage')).toBeTruthy();
     expect(screen.getByText('Words vanish')).toBeTruthy();
     expect(screen.getByText('Give them back')).toBeTruthy();
-    await ready();
     expect(screen.queryByText(/XP/)).toBeNull();
   });
 
@@ -175,7 +177,7 @@ describe('MemoryThiefScreen', () => {
     await playToResults();
     expect(screen.getByText('1 of 1 right')).toBeTruthy();
     expect(screen.getByText('Today counts for your streak.')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero, and nothing explains XP that was never on offer.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
     expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
@@ -189,8 +191,7 @@ describe('MemoryThiefScreen', () => {
     });
     renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
     expect(await screen.findByText('Today’s round: the same for everyone')).toBeTruthy();
-    expect(screen.getByText('Your best: 4/5')).toBeTruthy();
-    expect(screen.getByText('Perfect rounds: 2')).toBeTruthy();
+    expect(screen.getByText('Your best: 4/5 · Perfect rounds: 2')).toBeTruthy();
     expect(screen.queryByText('Your best: 1/5')).toBeNull();
   });
 
@@ -244,20 +245,18 @@ describe('MemoryThiefScreen', () => {
       streak: 3,
     });
     await playToResults();
-    expect(screen.getByText('Get at least 1 right on the first try for today to count. This time: 0.')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('Get 1 right first try and today counts.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     expect(screen.queryByText(/earn XP and count today/)).toBeNull();
     expect(screen.queryByText('Today counts for your streak.')).toBeNull();
   });
 
-  it('opens on the night with its emblem, its name once as the heading, and one way in', async () => {
+  it('opens on its own page, its name once as the heading, and one way in', async () => {
     testAuth.client = routes(session([item()]), []);
-    const { container } = renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
-    await waitFor(() => expect(container.querySelectorAll('svg[data-xml="drawn"]').length).toBeGreaterThan(0));
-    // The screen's header is the heading; the name under the emblem is a caption, not a second heading.
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByTestId('game-front')).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Dizê Bîrê' })).toBeTruthy();
-    expect(screen.getAllByText('Dizê Bîrê')).toHaveLength(2);
-    expect(screen.getByText('In Kurmancî')).toBeTruthy();
+    expect(screen.getAllByText('Dizê Bîrê')).toHaveLength(1);
     expect(await screen.findByRole('button', { name: 'Start' })).toBeTruthy();
   });
 

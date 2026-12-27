@@ -3,6 +3,7 @@ import { StyleSheet, View, type NativeSyntheticEvent, type TextInputSelectionCha
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
+import { Icon } from '../theme/Icon';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import {
   BACKTICK_WAIT_MS,
@@ -18,31 +19,33 @@ import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
-import { ClayButton, GlassCard, GlassRow, GradientBackground, Segmented } from '../theme/glass';
-import { GameArt } from '../games/GameArt';
+import { ClayButton, Segmented } from '../theme/glass';
+import { TileButton } from '../theme/Tile';
+import { Stopwatch } from '../games/GameClock';
+import { GameFront } from '../games/GameFront';
 import { PersonalBest } from '../games/PersonalBest';
-import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
-import { Cloth, GoButton } from '../impostor/parts';
-import { TABLE } from '../impostor/table';
+import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { radii, spacing, typography } from '../theme/tokens';
+import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { GameGround } from '../games/GameGround';
+import { OnPaper, Piece } from '../games/pieces';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderButton } from '../navigation/HeaderButton';
-import { KeyBar } from '../keyboard/KeyBar';
 import { KeyboardGuide } from '../keyboard/KeyboardGuide';
-import { ACCENT_LABEL, KeyboardSettingsSheet } from '../keyboard/KeyboardSettings';
-import { GUIDE_AFTER_MISSES, tryLetters } from '../keyboard/guide';
+import { KeyboardSettingsSheet } from '../keyboard/KeyboardSettings';
+import { GUIDE_AFTER_MISSES } from '../keyboard/guide';
 import { keyboardPrefs, useKeyboardPrefs } from '../keyboard/prefs';
-import { HevaloDeer } from '../feedback/HevaloDeer';
-import { leftResults, reportGameFinished, useRatingBoxInset } from '../feedback/gameFinished';
-import { applyTypingChange, typeKey } from './input';
+import { useDirection } from '../reports/direction';
+import { leftResults, reportGameFinished } from '../feedback/gameFinished';
+import { applyTypingChange } from './input';
 import { RaceSource } from './RaceSource';
 import { RaceText } from './RaceText';
 import { finishRace, startRace, type RaceGame, type RaceResult } from './raceApi';
 import { dialectNameKey } from '../i18n/dialectName';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useQuietInvites } from '../play/quietInvites';
 
 const LENGTHS: readonly RaceLength[] = [1, 2, 3];
@@ -54,9 +57,6 @@ const LENGTH_KEY: Record<RaceLength, TranslationKey> = {
 };
 
 const DIALECTS: readonly TypingDialect[] = ['kurmanci', 'sorani'];
-
-/** How often the on-screen clock ticks. The score is timed server-side. */
-const TICK_MS = 100;
 
 /** Tenths, as the clock and the results show speed and time, with the reader's own decimal mark. */
 const TENTHS: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
@@ -85,8 +85,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const { t, locale } = useI18n();
   const reduceMotion = useReducedMotion();
   const [prefs, setPrefs, prefsReady] = useKeyboardPrefs();
-  // Room under the results for the rating box, so Race again and the keyboard nudge scroll clear of it.
-  const boxInset = useRatingBoxInset();
 
   const [game, setGame] = useState<RaceGame | null>(null);
   const [length, setLength] = useState<RaceLength>(1);
@@ -98,10 +96,10 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const [finishing, setFinishing] = useState(false);
   // The server says this race is already over: it cannot be finished again, only raced anew.
   const [over, setOver] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  /** When the text appeared here, by this phone's clock. */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const startedAt = useRef<number | null>(null);
   const inputRef = useRef<TextInput>(null);
   const scrollRef = useRef<ScrollView>(null);
   const typeAreaY = useRef(0);
@@ -156,8 +154,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     setResult(null);
     setOver(false);
     setTyped('');
-    setElapsed(0);
-    startedAt.current = null;
+    setStartedAt(null);
     finishingRef.current = false;
     // The current mode, not this render's: "Make accents forgiving" in the guide changes it and starts the race
     // in one tap.
@@ -165,7 +162,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     setStarting(false);
     if (res.ok) {
       setGame(res.data);
-      startedAt.current = Date.now();
+      setStartedAt(Date.now());
     } else if (!refused(res.error)) {
       setError(res.error.code === 'EMPTY_RACE_POOL' ? t('games.race.emptyPool') : describeError(res.error, t));
     }
@@ -192,15 +189,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       void start();
     } else refocus();
   };
-
-  // A running clock, for the racer; the score is timed server-side.
-  useEffect(() => {
-    if (!game || result) return;
-    const timer = setInterval(() => {
-      if (startedAt.current) setElapsed(Date.now() - startedAt.current);
-    }, TICK_MS);
-    return () => clearInterval(timer);
-  }, [game, result]);
 
   const finish = useCallback(
     async (gaveUp: boolean) => {
@@ -261,12 +249,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     if (s !== typed.length || end !== typed.length) inputRef.current?.setSelection?.(typed.length, typed.length);
   };
 
-  const onKey = (letter: string) => {
-    if (!game || result) return;
-    setTyped((prev) => typeKey(prev, letter, { backtick: prefs.backtick, maxLength: maxTyped }));
-    inputRef.current?.focus();
-  };
-
   // Keep the line being typed in sight above the keyboard.
   const onCaretLine = useCallback(
     (y: number) => {
@@ -277,72 +259,112 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
   const accentTrouble = !!result && result.accentMisses >= GUIDE_AFTER_MISSES;
 
+  const sheets = (
+    <>
+      <KeyboardSettingsSheet
+        visible={settingsOpen}
+        dialect={raceDialect}
+        midRace={!!game && !result}
+        onClose={() => {
+          setSettingsOpen(false);
+          refocus();
+        }}
+      />
+      <KeyboardGuide visible={guideOpen} dialect={raceDialect} onClose={closeGuide} />
+    </>
+  );
+  const keys = <HeaderButton icon="keyboard" label={t('keyboard.settings.title')} onPress={() => setSettingsOpen(true)} />;
+
+  if (!game) {
+    return (
+      <GameFront
+        game="race"
+        title={t('games.race.name')}
+        line={t('games.card.race')}
+        how={[t('games.race.intro')]}
+        action={keys}
+        onBack={onExit}
+        testID="game-front"
+        foot={round.spent ? null : <TileButton label={t('games.race.start')} busy={starting} onPress={() => void start()} />}
+        sheets={sheets}
+      >
+        {round.spent ? (
+          <RoundPlayed round={round} />
+        ) : (
+          <>
+            <Segmented<TypingDialect>
+              options={DIALECTS}
+              value={dialect}
+              onChange={(d) => setPrefs({ raceDialect: d })}
+              labelOf={(d) => t(dialectNameKey(d))}
+              groupLabel={t('games.race.textIn')}
+            />
+            <Segmented<string>
+              options={LENGTHS.map(String)}
+              value={String(length)}
+              onChange={(v) => setLength(Number(v) as RaceLength)}
+              labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
+              groupLabel={t('games.race.length')}
+            />
+            <RoundNote round={round} />
+          </>
+        )}
+        {error ? (
+          <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+      </GameFront>
+    );
+  }
+
+  if (result) {
+    return (
+      <GameFront
+        game="race"
+        title={t(result.implausible ? 'games.race.notScored' : result.perfect ? 'games.race.perfect' : 'games.race.finished')}
+        // Said out loud rather than a silent zero: whoever meets this has probably got round the typing box, and a bare 0 looks broken.
+        line={result.implausible ? t('games.race.refused') : null}
+        onBack={onExit}
+        leading="close"
+        testID="game-end"
+        foot={
+          <>
+            {round.spent ? null : <TileButton label={t('games.race.again')} busy={starting} onPress={() => void start()} />}
+            <ClayButton label={t('common.done')} tone="neutral" size="large" onPress={onExit} />
+          </>
+        }
+        sheets={sheets}
+      >
+        <Result result={result} dialect={raceDialect} accentTrouble={accentTrouble} onGuide={() => setGuideOpen(true)} />
+        {round.spent ? <RoundPlayed round={round} small /> : null}
+        {/* What was typed, with what was missed in it. */}
+        <Piece radius={radii.lg} faceStyle={styles.typedArea}>
+          <OnPaper>
+            <RaceText text={shown} dialect={raceDialect} comparison={comparison} finished />
+          </OnPaper>
+        </Piece>
+      </GameFront>
+    );
+  }
+
   return (
-    <GradientBackground>
+    <GameGround game="race">
       <KeyboardFollow>
         <ScreenHeader
-          title={t('games.race.name')}
+          leading="close"
           onBack={onExit}
           right={
-            <HeaderButton icon="keyboard" label={t('keyboard.settings.title')} onPress={() => setSettingsOpen(true)} />
+            <View style={styles.bar}>
+              <HeaderButton icon="keyboard" label={t('keyboard.settings.title')} onPress={() => setSettingsOpen(true)} />
+              {over || comparison?.done ? null : <HeaderButton icon="check" label={t('games.race.giveUp')} onPress={() => void finish(true)} />}
+            </View>
           }
         />
 
-        {!game ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            {/* The night every game opens on: the emblem acting the race out, and what the race is. */}
-            <Cloth style={styles.stage}>
-              <GameArt game="race" size={132} moving />
-              <Text style={styles.stageLine}>{t('games.race.intro')}</Text>
-            </Cloth>
-            {round.spent ? (
-              <RoundPlayed round={round} />
-            ) : (
-              <GlassCard>
-                {/* The card's style dresses its outside; what is in it is laid out here. */}
-                <View style={styles.card}>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.textIn')}</Text>
-                  <View style={styles.full}>
-                    <Segmented<TypingDialect>
-                      options={DIALECTS}
-                      value={dialect}
-                      onChange={(d) => setPrefs({ raceDialect: d })}
-                      labelOf={(d) => t(dialectNameKey(d))}
-                    />
-                  </View>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.length')}</Text>
-                  <View style={styles.full}>
-                    <Segmented<string>
-                      options={LENGTHS.map(String)}
-                      value={String(length)}
-                      onChange={(v) => setLength(Number(v) as RaceLength)}
-                      labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
-                    />
-                  </View>
-                  <GoButton label={t('games.race.start')} icon="game" busy={starting} onPress={() => void start()} style={styles.stretch} />
-                  <RoundNote round={round} />
-                  {error ? (
-                    <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
-                      {error}
-                    </Text>
-                  ) : null}
-                </View>
-              </GlassCard>
-            )}
-            <GlassCard padding="tight">
-              {/* The accent mode under the name, not beside it: side by side, a phone cut both short. */}
-              <GlassRow
-                icon="keyboard"
-                title={t('keyboard.settings.title')}
-                subtitle={t(ACCENT_LABEL[prefs.accentMode])}
-                onPress={() => setSettingsOpen(true)}
-              />
-            </GlassCard>
-          </ScrollView>
-        ) : (
           <View style={styles.flex}>
             <View style={styles.stats}>
-              <Text style={[styles.timer, { color: colors.textPrimary }]}>{t('games.party.seconds', { count: formatNumber(elapsed / 1000, locale, TENTHS) })}</Text>
+              <Stopwatch since={startedAt} />
               <View
                 style={[styles.track, { backgroundColor: colors.controlTrack }]}
                 accessibilityRole="progressbar"
@@ -355,7 +377,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
             <ScrollView
               ref={scrollRef}
-              contentContainerStyle={[styles.raceContent, result && boxInset > 0 ? { paddingBottom: spacing.xl + boxInset } : null]}
+              contentContainerStyle={styles.raceContent}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -365,44 +387,47 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                 onLayout={(e) => {
                   typeAreaY.current = e.nativeEvent.layout.y;
                 }}
-                accessible={!result}
                 accessibilityRole="button"
                 accessibilityLabel={t('games.race.tapToType')}
                 focusable={false}
-                style={({ pressed }) => [styles.typeArea, { backgroundColor: colors.controlTrack }, pressed && heldDim]}
+                style={({ pressed }) => pressed && heldDim}
               >
-                <RaceText
-                  text={shown}
-                  dialect={raceDialect}
-                  comparison={comparison}
-                  finished={!!result}
-                  onCaretLine={onCaretLine}
-                />
+                <Piece radius={radii.xl} lip={6} faceStyle={styles.typeArea}>
+                  <OnPaper>
+                    <RaceText
+                      text={shown}
+                      dialect={raceDialect}
+                      comparison={comparison}
+                      finished={false}
+                      onCaretLine={onCaretLine}
+                    />
 
-                {/*
-                  The invisible field the keyboard types into. It takes no touches (the area does, and focuses
-                  it), and its cursor is pinned to the end for gestures that move it without a tap.
-                */}
-                <TextInput
-                  ref={inputRef}
-                  value={typed}
-                  onChangeText={onChangeText}
-                  selection={{ start: typed.length, end: typed.length }}
-                  onSelectionChange={onSelectionChange}
-                  editable={!result && !finishing}
-                  contextMenuHidden
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  spellCheck={false}
-                  importantForAutofill="no"
-                  textContentType="none"
-                  submitBehavior="submit"
-                  caretHidden
-                  accessibilityLabel={t('games.race.typeTheText')}
-                  pointerEvents="none"
-                  style={[styles.capture, raceDialect === 'sorani' && styles.captureRtl]}
-                />
+                    {/*
+                      The invisible field the keyboard types into. It takes no touches (the area does, and focuses
+                      it), and its cursor is pinned to the end for gestures that move it without a tap.
+                    */}
+                    <TextInput
+                      ref={inputRef}
+                      value={typed}
+                      onChangeText={onChangeText}
+                      selection={{ start: typed.length, end: typed.length }}
+                      onSelectionChange={onSelectionChange}
+                      editable={!finishing}
+                      contextMenuHidden
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      spellCheck={false}
+                      importantForAutofill="no"
+                      textContentType="none"
+                      submitBehavior="submit"
+                      caretHidden
+                      accessibilityLabel={t('games.race.typeTheText')}
+                      pointerEvents="none"
+                      style={[styles.capture, raceDialect === 'sorani' && styles.captureRtl]}
+                    />
+                  </OnPaper>
+                </Piece>
               </Pressable>
 
               {notice ? (
@@ -416,147 +441,70 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                 </Text>
               ) : null}
 
-              {!result && over && round.spent ? (
+              {over && round.spent ? (
                 <RoundPlayed round={round} />
-              ) : !result && over ? (
-                <ClayButton
-                  label={t('games.race.again')}
-                  tone="primary"
-                  busy={starting}
-                  onPress={() => void start()}
-                  style={styles.stretch}
-                />
-              ) : !result && comparison?.done ? (
-                // The text is all typed: scoring it, or retrying when that failed. Never "Give up" for a finished race.
-                <ClayButton
-                  label={error ? t('common.retry') : t('games.race.scoring')}
-                  tone="primary"
-                  busy={finishing}
-                  onPress={() => void finish(false)}
-                  style={styles.stretch}
-                />
-              ) : !result ? (
-                <ClayButton
-                  label={t('games.race.giveUp')}
-                  tone="neutral"
-                  busy={finishing}
-                  onPress={() => void finish(true)}
-                  style={styles.stretch}
-                />
-              ) : (
-                <Result
-                  result={result}
-                  round={round}
-                  dialect={raceDialect}
-                  starting={starting}
-                  accentTrouble={accentTrouble}
-                  onAgain={() => void start()}
-                  onGuide={() => setGuideOpen(true)}
-                />
-              )}
+              ) : over ? (
+                <TileButton label={t('games.race.again')} busy={starting} onPress={() => void start()} />
+              ) : comparison?.done ? (
+                // The text is all typed: scoring it, or retrying when that failed.
+                <TileButton label={error ? t('common.retry') : t('games.race.scoring')} busy={finishing} onPress={() => void finish(false)} />
+              ) : null}
             </ScrollView>
-
-            {prefs.keyBar && !result ? (
-              <View style={[styles.keyBarWrap, { backgroundColor: colors.background, borderTopColor: colors.separator }]}>
-                <KeyBar dialect={raceDialect} onKey={onKey} disabled={finishing} />
-              </View>
-            ) : null}
           </View>
-        )}
       </KeyboardFollow>
 
-      <KeyboardSettingsSheet
-        visible={settingsOpen}
-        dialect={raceDialect}
-        midRace={!!game && !result}
-        onClose={() => {
-          setSettingsOpen(false);
-          refocus();
-        }}
-      />
-      <KeyboardGuide visible={guideOpen} dialect={raceDialect} onClose={closeGuide} />
-    </GradientBackground>
+      {sheets}
+    </GameGround>
   );
 }
 
+/** What the race came to: the three figures, the player's own best, and the letters it was missed on. */
 function Result({
   result,
-  round,
   dialect,
-  starting,
   accentTrouble,
-  onAgain,
   onGuide,
 }: {
   result: RaceResult;
-  /** The day's round of the game: once it is played, when the next one comes stands in the place of another race. */
-  round: DailyRound;
   dialect: TypingDialect;
-  starting: boolean;
   accentTrouble: boolean;
-  onAgain: () => void;
   onGuide: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const dir = useDirection();
+  const keyboardTitle = dialect === 'sorani' ? 'keyboard.guide.titleSorani' : 'keyboard.guide.title';
   // The run to beat, shown after a race that did not beat it.
   const toBeat = result.personalBest || result.implausible ? null : result.best;
   return (
     <>
-      <GlassCard>
-        {/* The card's style dresses its outside; what is in it is laid out here. */}
-        <View style={styles.card}>
-          <Text
-            // The result heading is plain ink: a heading, not something to press.
-            style={[styles.verdict, { color: result.implausible ? colors.danger : colors.textPrimary }]}
-            accessibilityRole="header"
-            accessibilityLiveRegion="polite"
-          >
-            {result.implausible
-              ? t('games.race.notScored')
-              : result.perfect
-                ? t('games.race.perfect')
-                : t('games.race.finished')}
-          </Text>
-          {/* Said out loud rather than a silent zero: whoever hits this has probably bypassed the typing box, and a bare 0 looks broken. */}
-          {result.implausible ? (
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.race.refused')}</Text>
-          ) : null}
-          {result.personalBest && !result.implausible ? <PersonalBest /> : null}
-          <View style={styles.figures}>
-            <Figure value={formatNumber(result.wpm, locale, TENTHS)} label={t('games.race.wpm')} />
-            <Figure value={formatNumber(result.accuracy, locale, PERCENT)} label={t('games.race.accuracy')} />
-            <Figure value={t('games.party.seconds', { count: formatNumber(result.elapsedMs / 1000, locale, TENTHS) })} label={t('games.race.time')} />
-          </View>
-          {toBeat ? (
-            <Text style={[styles.accents, { color: colors.textSecondary }]}>
-              {t('games.best', { score: `${formatNumber(toBeat.wpm, locale, TENTHS)} · ${formatNumber(toBeat.accuracy, locale, PERCENT)}` })}
-            </Text>
-          ) : null}
-          {result.accented > 0 && result.accentMode !== 'hidden' ? (
-            <Text style={[styles.accents, { color: colors.textSecondary }]}>
-              {t('games.race.accents', { right: result.accented - result.accentMisses, total: result.accented })}
-            </Text>
-          ) : null}
-          <Text style={[styles.accents, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
-          {round.spent ? null : <GoButton label={t('games.race.again')} busy={starting} onPress={onAgain} style={styles.stretch} />}
-        </View>
-      </GlassCard>
-      {round.spent ? <RoundPlayed round={round} /> : null}
-
+      {result.personalBest && !result.implausible ? <PersonalBest /> : null}
+      <View style={[styles.figures, { flexDirection: dir.row }]}>
+        <Figure value={formatNumber(result.wpm, locale, TENTHS)} label={t('games.race.wpm')} />
+        <Figure value={formatNumber(result.accuracy, locale, PERCENT)} label={t('games.race.accuracy')} />
+        <Figure value={t('games.party.seconds', { count: formatNumber(result.elapsedMs / 1000, locale, TENTHS) })} label={t('games.race.time')} />
+      </View>
+      {toBeat ? (
+        <Text style={[styles.accents, { color: colors.textSecondary }]}>
+          {t('games.best', { score: sideBySide([formatNumber(toBeat.wpm, locale, TENTHS), formatNumber(toBeat.accuracy, locale, PERCENT)], locale) })}
+        </Text>
+      ) : null}
+      {result.accented > 0 && result.accentMode !== 'hidden' ? (
+        <Text style={[styles.accents, { color: colors.textSecondary }]}>
+          {t('games.race.accents', { right: result.accented - result.accentMisses, total: result.accented })}
+        </Text>
+      ) : null}
+      <Text style={[styles.accents, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
       {accentTrouble ? (
         <PressableScale
           onPress={onGuide}
           accessibilityRole="button"
-          accessibilityLabel={`${t('games.race.accentNudge')} ${t('games.race.accentNudgeAction')}`}
-          style={[styles.nudge, { backgroundColor: colors.glassFill }]}
+          accessibilityLabel={t(keyboardTitle)}
+          style={[styles.nudge, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}
         >
-          {/* The letters this race's variety is missed on: Kurmancî's ç ê î, Soranî's own letters. */}
-          <HevaloDeer size={84} board={{ kind: 'letters', letters: tryLetters(dialect).slice(0, 3).join(' ') }} />
-          <View style={styles.nudgeText}>
-            <Text style={[styles.nudgeTitle, { color: colors.textPrimary }]}>{t('games.race.accentNudge')}</Text>
-            <Text style={[styles.nudgeAction, { color: colors.primary }]}>{t('games.race.accentNudgeAction')}</Text>
-          </View>
+          <Icon name="keyboard" size={24} color={colors.textPrimary} />
+          <Text style={[styles.nudgeText, dir.text, { color: colors.textPrimary }]}>{t(keyboardTitle)}</Text>
+          <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
         </PressableScale>
       ) : null}
     </>
@@ -575,37 +523,26 @@ function Figure({ value, label }: { value: string; label: string }): React.JSX.E
 }
 
 const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   raceContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  card: { alignItems: 'center', gap: spacing.sm },
-  stage: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  full: { alignSelf: 'stretch' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
-  label: { alignSelf: 'stretch', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   notice: { fontSize: typography.sizes.text, textAlign: 'center' },
   stats: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  timer: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'], minWidth: 64 },
   track: { flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: radii.pill },
-  typeArea: { borderRadius: radii.md, padding: spacing.md, minHeight: 160 },
+  typeArea: { padding: spacing.md, minHeight: 160 },
+  // What was typed, on the page that ends the race, is as tall as it is.
+  typedArea: { padding: spacing.md },
   // Full-bleed and invisible: it takes the keystrokes, the text above is read.
   capture: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: 'transparent', minHeight: MIN_TOUCH_TARGET },
   captureRtl: { writingDirection: 'rtl' },
-  keyBarWrap: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  verdict: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
-  // Three figures, two and one: centred, so the one under the two sits in the middle.
-  figures: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignSelf: 'stretch', rowGap: spacing.md, marginTop: spacing.sm },
-  // Two across, not three: labels like PEYV/XULEK or Wörter/Minute collide three to a phone's width.
-  figure: { width: '50%', alignItems: 'center' },
-  figureValue: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  figureLabel: { fontSize: typography.sizes.text, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2, textAlign: 'center' },
-  accents: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
-  nudge: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md },
-  nudgeText: { flex: 1, gap: spacing.xs },
-  nudgeTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
-  nudgeAction: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  figures: { alignSelf: 'stretch', gap: spacing.sm },
+  // Three across; a long label takes a second line.
+  figure: { flex: 1, alignItems: 'center' },
+  figureValue: { ...display(typography.sizes.title) },
+  figureLabel: { fontSize: typography.sizes.text, marginTop: 2, textAlign: 'center' },
+  accents: { fontSize: typography.sizes.text, textAlign: 'center' },
+  nudge: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md },
+  nudgeText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
 });

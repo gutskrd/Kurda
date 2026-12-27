@@ -183,8 +183,10 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
   const toastText = h('span');
   const toast = h('div', { class: 'kv-toast kv-glass', attrs: { role: 'status', 'aria-live': 'polite' } }, icon(ICONS.check), toastText);
 
+  // the way out while no flight is on, in the corner where the flight has its own
+  const back = button('kv-icon kv-glass kv-back', t.leaveGame, icon(ICONS.back));
+
   // the first panel: the game's name, the difficulty and the one green button
-  const back = button('kv-icon kv-back', t.leaveGame, icon(ICONS.back));
   const levels = new Map<GameDifficulty, HTMLButtonElement>();
   const chips = h('div', { class: 'kv-chips' });
   for (const d of DIFFICULTIES) {
@@ -205,7 +207,6 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     h(
       'div',
       { class: 'kv-head' },
-      back,
       h('p', { class: 'kv-meta', text: fill(t.meta, { dialect: config.dialectName }) }),
       h('h1', { class: 'kv-title', text: t.title, attrs: { id: id('title') } }),
       meaning,
@@ -263,6 +264,7 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     fx,
     help,
     sound,
+    back,
     today,
     birdName,
     toast,

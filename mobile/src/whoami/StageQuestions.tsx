@@ -5,9 +5,11 @@ import { askedVerdict, meaningShown, type GameDialect, type WhoAmIAsked, type Wh
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { PIECE } from '../games/pieces';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
+import { TileButton } from '../theme/Tile';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
@@ -36,11 +38,9 @@ export function SuggestedQuestions({
 }): React.JSX.Element {
   const { t } = useI18n();
   const reader = useReader();
-  const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <View style={styles.section}>
-      <Text style={[styles.group, dir.text, { color: colors.textSecondary }]}>{t('games.whoAmI.suggested')}</Text>
+    <View style={styles.section} testID="who-am-i-suggested">
       {questions.map((q) => {
         const meaning = meaningShown(q.meanings, reader) ?? q.meanings.en;
         return (
@@ -75,8 +75,7 @@ export function SuggestedQuestions({
 
 /**
  * A player's questions as a list: those asked first, each with the card's answer stamped on it, then those still to
- * ask, each with Ask where allowed. `suggested` ones go to the top under their own label, so the eye lands where to
- * begin.
+ * ask, each with Ask where allowed. `suggested` ones go to the top, so the eye lands where to begin.
  */
 export function QuestionDeck({
   dialect,
@@ -93,7 +92,7 @@ export function QuestionDeck({
   title?: string;
   questions: readonly WhoAmIQuestion[];
   asked: readonly WhoAmIAsked[];
-  /** The questions worth asking next, put first under their own label; those already asked stay where they are. */
+  /** The questions worth asking next, put first; those already asked stay where they are. */
   suggested?: readonly string[];
   /** Each question's meaning is under it with no tap: the beginner's list. */
   meanings?: boolean;
@@ -160,11 +159,7 @@ export function QuestionDeck({
         </Text>
       ) : null}
       {meanings ? null : <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('games.whoAmI.tapToSee')}</Text>}
-      {first.length > 0 ? <Text style={[styles.group, dir.text, { color: colors.textSecondary }]}>{t('games.whoAmI.suggested')}</Text> : null}
       {first.map(row)}
-      {first.length > 0 && rest.length > 0 ? (
-        <Text style={[styles.group, dir.text, { color: colors.textSecondary }]}>{t('games.whoAmI.otherQuestions')}</Text>
-      ) : null}
       {rest.map(row)}
     </View>
   );
@@ -191,17 +186,12 @@ export function GuessTiles({
 }): React.JSX.Element {
   const { t } = useI18n();
   const reader = useReader();
-  const { colors } = useTheme();
   const dir = useDirection();
   const [picked, setPicked] = useState<string | null>(null);
   const can = picked !== null && !crossed.includes(picked) && !busy;
-  const heading = t('games.whoAmI.oneOfThese');
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.title, dir.text, { color: colors.textPrimary }]}>
-        {heading}
-      </Text>
-      <View style={[styles.tiles, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={heading}>
+      <View style={[styles.tiles, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('games.whoAmI.oneOfThese')}>
         {tiles.map((tile) => {
           const out = crossed.includes(tile.id);
           const on = picked === tile.id;
@@ -229,7 +219,7 @@ export function GuessTiles({
           );
         })}
       </View>
-      <ClayButton label={t('games.whoAmI.guess')} tone="primary" size="large" disabled={!can} onPress={() => (picked ? onGuess(picked) : undefined)} />
+      <TileButton label={t('games.whoAmI.guess')} disabled={!can} onPress={() => (picked ? onGuess(picked) : undefined)} />
     </View>
   );
 }
@@ -319,9 +309,9 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   muted: { fontSize: typography.sizes.text },
   // What a group of questions is, said small over it.
-  group: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase' },
+  group: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // A suggested question stands on its own edge and presses down onto it under the thumb.
-  suggestEdge: { borderRadius: radii.lg, backgroundColor: TABLE.nightDeep, paddingBottom: 4 },
+  suggestEdge: { borderRadius: radii.lg, backgroundColor: PIECE.cream.lip, paddingBottom: 4 },
   suggestFace: {
     minHeight: 64,
     alignItems: 'center',
@@ -329,11 +319,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: TABLE.nightLight,
+    backgroundColor: TABLE.paper,
   },
   suggestText: { flex: 1, gap: 2 },
-  suggestKu: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.ink },
-  suggestMeaning: { fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.inkSoft },
+  suggestKu: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.paperInk },
+  suggestMeaning: { fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.paperSoft },
   question: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, padding: 6 },
   questionText: { flex: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 6 },
   questionKu: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

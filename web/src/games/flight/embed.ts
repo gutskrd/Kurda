@@ -1,5 +1,6 @@
 /**
- * Kevok's page for the phone app (web/flight.html). The phone shows it in a web view and is its host: this file says
+ * Kevok's page for the phone app (web/flight.html, which the app carries whole: mobile/scripts/generate-flight-page.mjs).
+ * The phone shows it in a web view and is its host: this file says
  * it is ready, mounts the flight with the config the phone sends, and turns each host call into a message whose reply
  * comes back with the same id. Every message is read through the shared bridge, so anything out of shape is dropped.
  */
@@ -50,9 +51,10 @@ const host: FlightHost = {
   exit: () => tell({ type: 'exit' }),
 };
 
-// The phone's scheme, from the address it opened, so the page's own ground matches the screen around it.
+// The phone's scheme, written on the page it carries or in the address it opened, so the page's own ground matches the
+// screen around it.
 const root = document.documentElement;
-const scheme = new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark';
+const scheme = (root.getAttribute('data-theme') ?? new URLSearchParams(location.search).get('theme')) === 'light' ? 'light' : 'dark';
 root.setAttribute('data-theme', scheme);
 root.style.colorScheme = scheme;
 

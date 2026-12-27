@@ -3,14 +3,12 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { GlassCard } from '../theme/glass';
-import { Icon, type IconName } from '../theme/Icon';
+import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { TABLE, TABLE_CLOTH } from './table';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
 
@@ -22,13 +20,9 @@ import { FadeEdges } from '../theme/FadeEdges';
 
 // ───────────────────────────────────────────────────────────── the table
 
-/** The table's cloth: night blue, lighter under the lamp. What is on it is laid out by `style`. */
+/** The middle of the table: what the round is about, straight on the game's ground. What is in it is laid out by `style`. */
 export function Cloth({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
-  return (
-    <LinearGradient colors={[...TABLE_CLOTH]} locations={[0, 0.55, 1]} style={[styles.cloth, style]}>
-      {children}
-    </LinearGradient>
-  );
+  return <View style={style}>{children}</View>;
 }
 
 /** A glass card whose contents are laid out by `style`: the glass card's own style places the frame, not what is inside. */
@@ -49,56 +43,6 @@ export function listed(names: readonly string[], locale: string): string {
     // An older engine has no list format; the commas below are enough.
   }
   return names.join(', ');
-}
-
-/**
- * The one thing to press: the app's green, standing off the screen on its own edge and pressing down under the thumb. Nothing else
- * on a screen has this colour and weight.
- */
-export function GoButton({
-  label,
-  icon,
-  onPress,
-  busy = false,
-  disabled = false,
-  felt = true,
-  style,
-  testID,
-}: {
-  label: string;
-  icon?: IconName;
-  onPress: () => void;
-  testID?: string;
-  /** Working on it: the press is disabled, and a screen reader is told. */
-  busy?: boolean;
-  disabled?: boolean;
-  /** Off where the press's own work buzzes for what came of it, so one press is felt once. */
-  felt?: boolean;
-  style?: StyleProp<ViewStyle>;
-}): React.JSX.Element {
-  const off = busy || disabled;
-  return (
-    <Pressable
-      onPress={() => {
-        if (felt) haptic('tap');
-        onPress();
-      }}
-      disabled={off}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: off, busy }}
-      aria-disabled={off}
-      testID={testID}
-      style={[styles.goEdge, { opacity: off ? 0.6 : 1 }, style]}
-    >
-      {({ pressed }) => (
-        <View style={[styles.goFace, pressed ? styles.goDown : null]}>
-          {icon ? <Icon name={icon} size={20} color={TABLE.goInk} weight="bold" /> : null}
-          <Text style={styles.goText}>{label}</Text>
-        </View>
-      )}
-    </Pressable>
-  );
 }
 
 /**
@@ -276,20 +220,6 @@ export function PictureTiles<T extends string>({
 const LONG = 9;
 
 const styles = StyleSheet.create({
-  cloth: { borderRadius: radii.xl, overflow: 'hidden' },
-  goEdge: { borderRadius: radii.pill, backgroundColor: TABLE.goEdge, paddingBottom: 5 },
-  goFace: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
-    backgroundColor: TABLE.go,
-  },
-  goDown: { transform: [{ translateY: 3 }] },
-  goText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goInk },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stepN: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

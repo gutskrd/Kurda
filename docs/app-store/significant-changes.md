@@ -1,6 +1,6 @@
 # Significant changes: a parent's yes through the store
 
-Where the law has the app stores ask (Texas, Utah and Louisiana so far, and others as their laws start), a supervised
+Where the law has the app stores ask (some US states; the dates are in [`launch.md`](launch.md)), a supervised
 minor may use a significant change to an app only once a parent says yes. The store asks the parent; the app keeps the
 new part closed until the answer is yes. The code is in `mobile/src/storeConsent/`, the list of changes in
 `mobile/src/storeConsent/changes.ts`, and the iPhone part in `mobile/modules/hevalo-parent-ask/`.

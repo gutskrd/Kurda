@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TABLE, TABLE_CLOTH } from '../impostor/table';
+import { TABLE } from '../impostor/table';
 import { EVENT_THEME_PACKS } from './eventThemes';
 
 /** Violet to magenta: the colours the app no longer wears, in `#rrggbb` or `rgba(r, g, b, a)`. */
@@ -19,8 +19,8 @@ describe('the app’s game table and event themes', () => {
     expect(['#32d46b', '#1f3840', 'rgba(238, 245, 247, 0.72)'].some(isViolet)).toBe(false);
   });
 
-  it('lay the night table in slate and the one green, never violet', () => {
-    expect([...Object.values(TABLE), ...TABLE_CLOTH].filter(isViolet)).toEqual([]);
+  it('lay the games’ table in paper, night and the one green, never violet', () => {
+    expect(Object.values(TABLE).filter(isViolet)).toEqual([]);
   });
 
   it('dress no event in violet', () => {

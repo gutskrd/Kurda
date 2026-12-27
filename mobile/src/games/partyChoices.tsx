@@ -16,9 +16,9 @@ import type { MpDialectOffer } from './mpAvailability';
  */
 
 export const DIFFICULTY_KEY: Record<GameDifficulty, TranslationKey> = {
-  beginner: 'games.solo.difficulty.beginner',
-  intermediate: 'games.solo.difficulty.intermediate',
-  advanced: 'games.solo.difficulty.advanced',
+  beginner: 'games.difficulty.easy',
+  intermediate: 'games.difficulty.medium',
+  advanced: 'games.difficulty.hard',
 };
 
 export function TableChoices({

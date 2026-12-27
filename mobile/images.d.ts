@@ -42,6 +42,12 @@ declare module '*.m4a' {
   export default asset;
 }
 
+/** Kevok's page, read as a file. */
+declare module '*.html' {
+  const asset: number;
+  export default asset;
+}
+
 /**
  * A bundled face (assets/fonts), for the web preview, which loads the faces the
  * phone has built in (src/writing/faceFiles.web.ts): an asset id, as for a sound.

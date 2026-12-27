@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Image, Platform, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { HevaloIcon } from '../theme/HevaloIcon';
 import { Picture } from '../theme/Picture';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAINTENANCE_POLL_SECONDS, type MaintenanceNotice } from '@kurda/shared';
-import MASCOT from '../../assets/mascot-deer.png';
 import type { ApiClient } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -133,17 +133,19 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
           ]}
         >
           <Animated.View style={[styles.column, { opacity: enter }]}>
-            <View
-              style={[styles.picture, { backgroundColor: colors.controlTrack }]}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {picture ? (
+            {picture ? (
+              <View
+                style={[styles.picture, { backgroundColor: colors.controlTrack }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
                 <Picture uri={picture} style={styles.fill} onError={() => setBrokenPicture(picture)} />
-              ) : (
-                <Image source={MASCOT} style={styles.deer} resizeMode="contain" />
-              )}
-            </View>
+              </View>
+            ) : (
+              <View style={styles.hevalo}>
+                <HevaloIcon size={HEVALO} />
+              </View>
+            )}
 
             <Text
               style={[styles.title, titleDir, styles.center, { color: colors.textPrimary }]}
@@ -174,6 +176,9 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
   );
 }
 
+/** Hevalo's own size, where the team chose no picture. */
+const HEVALO = 112;
+
 const styles = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   column: { width: '100%', maxWidth: 480, alignItems: 'center', gap: spacing.md },
@@ -188,7 +193,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   fill: { width: '100%', height: '100%' },
-  deer: { height: '78%', aspectRatio: 512 / 480 },
+  hevalo: { alignItems: 'center' },
   title: { ...display(24) },
   message: { fontSize: typography.sizes.text, lineHeight: 24 },
   center: { textAlign: 'center' },
