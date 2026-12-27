@@ -87,6 +87,11 @@ export function formatCompact(value: number, locale: Locale, cut?: CompactCut): 
   return compactCount(value, locale, cut);
 }
 
+/** What is counted and how many: "Friends · 3". The zero of Soranî and Persian is a dot itself, so there the number stands in brackets. It never wraps away from its word. */
+export function countedWord(word: string, count: string): string {
+  return /[\u0660-\u0669\u06F0-\u06F9]/.test(count) ? `${word}\u00A0(${count})` : `${word}\u00A0·\u00A0${count}`;
+}
+
 /**
  * A day named in full in the reader's language ("Thursday, 12 November"), in the device's time zone or an
  * explicit one, for saying which day something lasts through without a clock time or countdown.

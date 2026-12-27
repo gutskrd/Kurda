@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   countdownParts,
+  countedWord,
   formatCompact,
   formatCountdown,
   formatDay,
@@ -20,6 +21,14 @@ describe('isRTL', () => {
     expect(isRTL('ku')).toBe(false); // Kurmancî — Latin script.
     expect(isRTL('en')).toBe(false);
     expect(isRTL('fr')).toBe(false);
+  });
+});
+
+describe('countedWord', () => {
+  it('sets the number apart so that no dot beside it reads as a zero', () => {
+    expect(countedWord('Friends', '3')).toBe('Friends\u00A0·\u00A03');
+    expect(countedWord('هاوڕێیان', '٣')).toBe('هاوڕێیان\u00A0(٣)');
+    expect(countedWord('دوستان', '۳')).toBe('دوستان\u00A0(۳)');
   });
 });
 

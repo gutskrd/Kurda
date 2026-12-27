@@ -93,6 +93,8 @@ export const ar: PushLanguage = {
     usernameTicket: { title: 'هدية من Hevalo 🎁', body: 'غيّر اسم المستخدم مرة مجانًا.' },
     followed: { title: 'متابع جديد: {name} 👋', body: 'ردّ المتابعة لتصبحا صديقين.' },
     friendsNow: { title: 'أنت و{name} صديقان 🎉', body: 'قل \u2068silav!\u2069' },
+    followRequest: { title: 'طلب متابعة من {name} 👋', body: 'هل يناسبك ذلك؟' },
+    letIn: { title: 'تم قبول طلبك لدى {name} 🎉', body: 'يمكنك الآن رؤية المنشورات.' },
     sharedPhoto: { title: 'صورة جديدة من {name} 📷', body: 'تعال وانظر.' },
     sharedPoll: { title: 'سؤال من {name} 🤔', body: 'ما رأيك؟' },
     sharedVoice: { title: 'تسجيل من {name} 🎧', body: 'اضغط واستمع.' },

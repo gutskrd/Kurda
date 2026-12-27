@@ -139,6 +139,7 @@ interface MeRow {
   skip_speaking: boolean;
   profile_visibility: Visibility;
   mention_rule: MentionRule;
+  private_account: boolean;
   profile_photo_key: string | null;
   pending_profile_photo_key: string | null;
   selected_avatar_key: string | null;
@@ -217,6 +218,8 @@ function toMe(row: MeRow) {
     skipSpeaking: row.skip_speaking,
     /** as others see it now: below 16 or with no age on record, friends only, whatever was stored (social/service.ts) */
     profileVisibility: visibilityNow(row),
+    /** Following them is asked for; under 18, or with no age on record, only friends see what they write in any case. */
+    privateAccount: row.private_account,
     /** Who may mention them, as it holds now: for somebody under 18, or of unknown age, friends at most (social/mentions.ts). */
     mentionRule: mentionRuleNow(row),
     createdAt: new Date(row.created_at).toISOString(),

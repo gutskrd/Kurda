@@ -82,6 +82,8 @@ export type RootStackParamList = {
   UserProfile: { userId: string };
   /** Somebody's followers, whom they follow and their friends, opened on one of the three; the title is their name. */
   People: { userId: string; name: string; list: FollowList };
+  /** Who asked to follow the reader's private account. */
+  FollowRequests: undefined;
   /**
    * `openGift`: a gift to unwrap as soon as the thread is open. `username` may be '' when the way in only knew the id;
    * the thread then names them from the messages.

@@ -36,6 +36,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
+import { en } from '../i18n/catalogues/en';
 import { MessagesScreen } from './MessagesScreen';
 import { listTime, type DirectConversation } from './list';
 import { resetRoj } from '../roj/store';
@@ -85,12 +86,12 @@ function open(
   more: Parameters<typeof fakeClient>[0] = {},
 ) {
   const client = fakeClient({
-    ...more,
     'GET /chat/conversations': ok({ conversations: chats }),
     'GET /me/groups': ok({ groups }),
     'GET /me/groups/unread': ok({ unread: [{ groupId: 'g1', unread: 3 }, { groupId: 'g2', unread: 0 }] }),
     'GET /me/followers/new': ok({ people: followers, total: followers.length }),
     'GET /me/notifications': ok({ notifications: [] }),
+    ...more,
   });
   testAuth.client = client;
   renderWithProviders(<MessagesScreen />);
@@ -106,10 +107,19 @@ describe('Messages', () => {
   /* People, not messages, so they cannot sink under the chats. */
   it('puts the new followers in a row of their own above the conversations', async () => {
     open();
-    const row = await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' });
+    const row = await screen.findByRole('button', { name: 'New followers\u00A0·\u00A02, Dilan, baran' });
     expect(screen.getByText('Dilan, baran')).toBeTruthy();
     fireEvent.click(row);
     expect(navigation.navigate).toHaveBeenCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
+  });
+
+  it('puts whoever asked to follow a private account above them, opening where they are let in', async () => {
+    const asked = { people: [{ userId: 'u-zin', username: 'zin', displayName: 'Zîn', avatarUrl: null, status: 'none' }], total: 1 };
+    open({}, { 'GET /me/followers/new': ok({ people: FOLLOWERS, total: 2, asked }) });
+    const row = await screen.findByRole('button', { name: `${en['follow.requests']}\u00A0·\u00A01, Zîn` });
+    expect(screen.getByRole('button', { name: 'New followers\u00A0·\u00A02, Dilan, baran' })).toBeTruthy();
+    fireEvent.click(row);
+    expect(navigation.navigate).toHaveBeenCalledWith('FollowRequests');
   });
 
   /* A bird at your window waits on you before anything else in letters. */
@@ -330,15 +340,15 @@ describe('The row of days above the chats', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: 'Azad' });
     const follows = (a: HTMLElement, b: HTMLElement): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(screen.getByLabelText('Search conversations'), screen.getByTestId('roj-row'))).toBe(true);
-    expect(follows(screen.getByTestId('roj-row'), await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' }))).toBe(true);
+    expect(follows(screen.getByTestId('roj-row'), await screen.findByRole('button', { name: 'New followers\u00A0·\u00A02, Dilan, baran' }))).toBe(true);
   });
 
   it('steps aside, with the new followers, while somebody is looked for', async () => {
     withDays();
-    await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' });
+    await screen.findByRole('button', { name: 'New followers\u00A0·\u00A02, Dilan, baran' });
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'azad' } });
     expect(screen.queryByTestId('roj-row')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'New followers · 2, Dilan, baran' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New followers\u00A0·\u00A02, Dilan, baran' })).toBeNull();
     expect(rowNames()).toEqual(['dm:u-azad']);
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: '' } });
     expect(screen.getByTestId('roj-row')).toBeTruthy();

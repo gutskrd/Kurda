@@ -101,6 +101,8 @@ export const nl: PushLanguage = {
     usernameTicket: { title: 'Een cadeau van Hevalo 🎁', body: 'Eén gratis nieuwe gebruikersnaam.' },
     followed: { title: '{name} volgt je 👋', body: 'Volg terug en jullie zijn vrienden.' },
     friendsNow: { title: 'Jij en {name} zijn vrienden 🎉', body: 'Zeg eens silav!' },
+    followRequest: { title: '{name} wil je volgen 👋', body: 'Vind je dat goed?' },
+    letIn: { title: '{name} laat je toe 🎉', body: 'Kom kijken.' },
     sharedPhoto: { title: '{name} plaatste een foto 📷', body: 'Kom kijken.' },
     sharedPoll: { title: '{name} heeft een vraag 🤔', body: 'Wat zeg jij?' },
     sharedVoice: { title: '{name} nam iets op 🎧', body: 'Druk op play.' },

@@ -8,9 +8,10 @@ import type { ProfileFact } from './ProfileFacts';
 
 /**
  * The three figures beside a face, on every profile: what they posted, who follows them and whom they follow. The first
- * goes down to the posts, the others open the people. `counts` is null while it loads.
+ * goes down to the posts, the others open the people. `counts` is null while it loads. `closed`: a private account
+ * shows the figures to somebody it has not let in, and nothing behind them.
  */
-export function usePeopleFacts(person: { userId: string; name: string }, counts: ProfileCounts | null, onPosts: () => void): ProfileFact[] {
+export function usePeopleFacts(person: { userId: string; name: string }, counts: ProfileCounts | null, onPosts: () => void, closed = false): ProfileFact[] {
   const { t, locale } = useI18n();
   const own = useAuth().user?.id === person.userId;
   const navigation = useNavigation<RootNavigation>();
@@ -23,8 +24,8 @@ export function usePeopleFacts(person: { userId: string; name: string }, counts:
   };
   const people = (list: FollowList) => () => navigation.navigate('People', { ...person, list });
   return [
-    { key: 'posts', label: t('profile.tab.posts'), ...figure(counts?.posts), onPress: counts && counts.posts > 0 ? onPosts : undefined },
-    { key: 'followers', label: t('follow.followers'), ...figure(counts?.followers), onPress: counts ? people('followers') : undefined },
-    { key: 'following', label: t(own ? 'follow.mine' : 'follow.following'), ...figure(counts?.following), onPress: counts ? people('following') : undefined },
+    { key: 'posts', label: t('profile.tab.posts'), ...figure(counts?.posts), onPress: !closed && counts && counts.posts > 0 ? onPosts : undefined },
+    { key: 'followers', label: t('follow.followers'), ...figure(counts?.followers), onPress: counts && !closed ? people('followers') : undefined },
+    { key: 'following', label: t(own ? 'follow.mine' : 'follow.following'), ...figure(counts?.following), onPress: counts && !closed ? people('following') : undefined },
   ];
 }

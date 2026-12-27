@@ -213,8 +213,7 @@ async function applyMinorDefaults(
   now: Date,
 ): Promise<void> {
   await executor.query(
-    `UPDATE users SET profile_visibility = 'friends'
-      WHERE id = $1 AND profile_visibility IN ('everyone', 'members')`,
+    `UPDATE users SET private_account = true, profile_visibility = CASE WHEN profile_visibility = 'nobody' THEN 'nobody' ELSE 'friends' END WHERE id = $1`,
     [userId],
   );
   await executor.query(`UPDATE notification_prefs SET streak = NULL, updated_at = now() WHERE user_id = $1`, [

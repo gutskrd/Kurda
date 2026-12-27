@@ -33,7 +33,7 @@ import { Reacted } from './Reacted';
 import { MemoryDelete, MemoryRename } from './MemoryChanges';
 import { RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useAnswering } from './useAnswering';
-import { useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
+import { useClosedAccount, useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
 import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
 
 /**
@@ -549,6 +549,7 @@ function Head({
   onMore?: () => void;
   onClose: () => void;
 }): React.JSX.Element {
+  const closed = useClosedAccount();
   const { t } = useI18n();
   const dir = useDirection();
   const name = title ?? nameOf(person);
@@ -580,7 +581,7 @@ function Head({
       ) : (
         <View style={[styles.person, { flexDirection: dir.row }]}>{words}</View>
       )}
-      {who && onWho ? <MediaGlassButton icon={whoGlyph(who)} label={whoSaid(who, t)} onPress={onWho} testID="roj-who" /> : null}
+      {who && onWho ? <MediaGlassButton icon={whoGlyph(who, closed)} label={whoSaid(who, t, closed)} onPress={onWho} testID="roj-who" /> : null}
       {onMore ? <MediaGlassButton icon="more" label={t('composer.menu')} onPress={onMore} testID="roj-options" /> : null}
       <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID="roj-close" />
     </View>

@@ -199,6 +199,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       { key: 'calmGarden', icon: 'plant', title: t('settings.calmGarden.title'), terms: [t('settings.calmGarden.help'), t('garden.eyebrow')], open: at('display') },
     ]),
     ...on('privacy', [
+      { key: 'private', icon: 'lock', title: t('settings.private.title'), terms: [t('settings.private.help'), t('follow.requests')], open: at('privacy') },
       { key: 'visibility', icon: 'eye', title: t('settings.privacy.title'), terms: [], open: page('visibility') },
       { key: 'mentions', icon: 'at', title: t('settings.mentions.title'), terms: [t('settings.mentions.help')], open: page('mentions') },
       // The only way to undo a block: a blocked person is a 404 to you, so no other screen can offer it.

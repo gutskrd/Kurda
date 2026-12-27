@@ -19,7 +19,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Avatar } from '../profile/Avatar';
 import { GroupAvatar } from '../groups/GroupAvatar';
-import { formatCompact } from '../i18n/format';
+import { countedWord, formatCompact } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { bucket, type RailFriend, type SocialRailData } from './rail';
@@ -102,12 +102,16 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   );
 
   const friends = data?.friends ?? [];
-  const fresh: FreshFollowers = { people: data?.newFollowers ?? [], total: data?.unread.followers ?? 0 };
+  const fresh: FreshFollowers = {
+    people: data?.newFollowers ?? [],
+    total: data?.unread.followers ?? 0,
+    asked: { people: data?.followRequests ?? [], total: data?.unread.followRequests ?? 0 },
+  };
   const { playing, online, offline } = bucket(friends);
 
   const heading = (key: TranslationKey, count?: number) => (
     <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]}>
-      {count === undefined ? t(key) : `${t(key)} · ${digits(count)}`}
+      {count === undefined ? t(key) : countedWord(t(key), digits(count))}
     </Text>
   );
 
@@ -161,7 +165,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const people = (of: RailFriend[], detail: (f: RailFriend) => string) => of.map((f) => ({ key: f.userId, draw: () => person(f, detail(f)) }));
   const nobodyAbout = friends.length > 0 && playing.length === 0 && online.length === 0;
   const rows: SlideRow[] = [
-    ...(fresh.total > 0 ? [{ key: 'followers', starts: true, draw: () => <NewFollowersRow fresh={fresh} onOpen={onClose} /> }] : []),
+    ...(fresh.total > 0 || fresh.asked!.total > 0 ? [{ key: 'followers', starts: true, draw: () => <NewFollowersRow fresh={fresh} onOpen={onClose} /> }] : []),
     ...section('playing', heading('rail.inAGame', playing.length), people(playing, (f) => elapsed(f.activity!.since, t))),
     // Friends, none of them about: said where they would be, not under the ones who are away.
     ...(nobodyAbout

@@ -382,8 +382,8 @@ function AccountProfile() {
         action={
           <HeaderButton
             icon="menu"
-            label={counts.gifts > 0 ? t('nav.menuWaiting') : counts.followers > 0 ? t('nav.tabWaiting', { tab: t('nav.menu') }) : t('nav.menu')}
-            dot={counts.gifts > 0 || counts.followers > 0}
+            label={counts.gifts > 0 ? t('nav.menuWaiting') : counts.followers + counts.requests > 0 ? t('nav.tabWaiting', { tab: t('nav.menu') }) : t('nav.menu')}
+            dot={counts.gifts > 0 || counts.followers + counts.requests > 0}
             onPress={openMenu}
             testID="profile-menu"
           />

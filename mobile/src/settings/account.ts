@@ -6,6 +6,7 @@ import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { MentionRule } from '@kurda/shared';
+import { useUnread } from '../messages/unread';
 import { visibilityOffered, type Visibility } from '../social/format';
 
 /**
@@ -23,6 +24,8 @@ export interface MyAccount {
   mentions: MentionRule | null;
   leagues: boolean | null;
   homeToday: boolean | null;
+  /** Whether people ask before they follow this account. */
+  privateAccount: boolean | null;
   minor: boolean;
   /** Known to be below 16: the profile is for friends only. */
   under16: boolean;
@@ -33,6 +36,7 @@ export interface MyAccount {
   changeMentions: (next: MentionRule) => void;
   changeLeagues: (on: boolean) => void;
   changeHomeToday: (on: boolean) => void;
+  changePrivateAccount: (on: boolean) => void;
 }
 
 interface Me {
@@ -44,6 +48,7 @@ interface Me {
     restrictedMode?: boolean;
     leaguesEnabled?: boolean;
     homeToday?: boolean;
+    privateAccount?: boolean;
     birthYear?: number | null;
     birthMonth?: number | null;
   };
@@ -51,6 +56,7 @@ interface Me {
 
 export function useMyAccount(): MyAccount {
   const { client, refreshUser } = useAuth();
+  const { report } = useUnread();
   const { t } = useI18n();
   const [username, setUsername] = useState<string | null>(null);
   const [birth, setBirth] = useState<MyAccount['birth']>(null);
@@ -58,6 +64,7 @@ export function useMyAccount(): MyAccount {
   const [mentions, setMentions] = useState<MentionRule | null>(null);
   const [leagues, setLeagues] = useState<boolean | null>(null);
   const [homeToday, setHomeToday] = useState<boolean | null>(null);
+  const [privateAccount, setPrivateAccount] = useState<boolean | null>(null);
   const [minor, setMinor] = useState(false);
   const [under16, setUnder16] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -81,6 +88,7 @@ export function useMyAccount(): MyAccount {
           setUnder16(res.data.user.restrictedMode === true);
           setLeagues(res.data.user.leaguesEnabled !== false);
           setHomeToday(res.data.user.homeToday !== false);
+          setPrivateAccount(res.data.user.privateAccount ?? null);
         });
       },
       [client, t],
@@ -160,6 +168,29 @@ export function useMyAccount(): MyAccount {
       },
     },
   );
+  // Private or open; the words for who sees a day follow it, so the account is read again.
+  const closing = useIntents<'private', boolean>(
+    async (_key, on) => {
+      const res = await client.put('/me/privacy', { privateAccount: on });
+      if (res.ok) {
+        setPrivateAccount(on);
+        void refreshUser();
+        // Whoever waited is let in when it opens.
+        if (!on) report({ requests: 0 });
+      }
+      return res;
+    },
+    {
+      failed: (error) => {
+        if (!isMaintenance(error)) Alert.alert(t('settings.private.title'), describeError(error, t));
+      },
+    },
+  );
+  const shownPrivate = privateAccount === null ? null : closing.shown('private', privateAccount);
+  const changePrivateAccount = (on: boolean): void => {
+    if (privateAccount !== null) closing.want('private', on, privateAccount);
+  };
+
   const shownHomeToday = homeToday === null ? null : showing.shown('homeToday', homeToday);
   const changeHomeToday = (on: boolean): void => {
     if (homeToday !== null) showing.want('homeToday', on, homeToday);
@@ -172,6 +203,7 @@ export function useMyAccount(): MyAccount {
     mentions: shownMentions,
     leagues: shownLeagues,
     homeToday: shownHomeToday,
+    privateAccount: shownPrivate,
     minor,
     under16,
     failed,
@@ -179,6 +211,7 @@ export function useMyAccount(): MyAccount {
     changeVisibility,
     changeLeagues,
     changeHomeToday,
+    changePrivateAccount,
     changeMentions,
   };
 }

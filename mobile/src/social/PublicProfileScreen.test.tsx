@@ -122,7 +122,7 @@ describe('who somebody is', () => {
       'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Friends · 7, lorin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Friends\u00A0·\u00A07, lorin' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('People', { userId: 'u2', name: 'Baran Şêx', list: 'friends' });
   });
 
@@ -268,6 +268,35 @@ describe('the menu about somebody', () => {
 });
 
 /** Baran's profile, as a stranger sees it, before anything is said of the two of you. */
+describe('a private account', () => {
+  const FRONT = { userId: 'u2', username: 'baran', displayName: 'Baran', private: true, asks: true, bio: 'Ez ji çîrokan hez dikim.', counts: COUNTS };
+
+  it('shows who they are and that following is asked for, and takes the asking back with the same button', async () => {
+    let friendStatus = 'none';
+    const answer = (status: string) => () => ok({ status: (friendStatus = status) });
+    const client = fakeClient({
+      'GET /users/u2': () => ok({ ...FRONT, friendStatus }),
+      'POST /users/u2/follow': answer('requested'),
+      'DELETE /users/u2/follow': answer('none'),
+    });
+    testAuth.client = client;
+    renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
+    expect(await screen.findByText(en['profile.asks.title'])).toBeTruthy();
+    expect(screen.getByText('Ez ji çîrokan hez dikim.')).toBeTruthy();
+    // The figures are read, and open nothing.
+    expect(screen.queryByRole('button', { name: /Followers/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en['follow.do'] }));
+    expect(screen.getByText(en['profile.asks.waiting'])).toBeTruthy();
+    // Being let in changes the number, asking does not.
+    expect(screen.getByLabelText(/410/)).toBeTruthy();
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/users/u2/follow')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: en['follow.requested'] }));
+    expect(screen.getByRole('button', { name: en['follow.do'] })).toBeTruthy();
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/users/u2/follow')).toBe(true));
+    expect(client.calls.some((c) => c.path.includes('/activity'))).toBe(false);
+  });
+});
+
 const BARAN = { userId: 'u2', username: 'baran', displayName: 'Baran', private: false, xp: 10, streak: 0, achievements: 0, counts: COUNTS };
 
 describe('following somebody', () => {

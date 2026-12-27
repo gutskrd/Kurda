@@ -83,6 +83,8 @@ export const PUSH_LINES = [
   'usernameTicket',
   'followed',
   'friendsNow',
+  'followRequest',
+  'letIn',
   'sharedPhoto',
   'sharedPoll',
   'sharedVoice',
@@ -359,6 +361,10 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('followed', { name: named(data.fromName) });
     case 'friends_now':
       return say('friendsNow', { name: named(data.fromName) });
+    case 'follow_request':
+      return say('followRequest', { name: named(data.fromName) });
+    case 'let_in':
+      return say('letIn', { name: named(data.fromName) });
     case 'friend_post':
     case 'friend_day': {
       const line = SHARED_LINES.get(data.what);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { doesFollow, isFollowedBy, whenFollowed, whenUnfollowed, type FriendStatus } from '@kurda/shared';
+import { doesFollow, hasAsked, isFollowedBy, whenFollowed, whenUnfollowed, type FriendStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
@@ -11,10 +11,13 @@ import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { useRail } from './RailProvider';
 
 /** The button's word for each standing (shared follow.ts); yourself and somebody blocked have no button. */
-const WORD: Partial<Record<FriendStatus, MessageKey>> = { none: 'follow.do', follower: 'follow.back', following: 'follow.on', friends: 'follow.friends' };
+const WORD: Partial<Record<FriendStatus, MessageKey>> = { none: 'follow.do', follower: 'follow.back', following: 'follow.on', friends: 'follow.friends', requested: 'follow.requested', requestedBack: 'follow.requested' };
+
+/** Followed, or asked for where the account is private: a press takes either back. */
+const reached = (status: FriendStatus): boolean => doesFollow(status) || hasAsked(status);
 
 /**
- * Follows somebody, or says that you do: then it is quiet, and a second press unfollows. The change shows at once and
+ * Follows somebody, or says that you do or have asked to: then it is quiet, and a second press unfollows. The change shows at once and
  * goes back if the server refuses it (lib/optimistic.ts).
  */
 export function FollowButton({
@@ -41,7 +44,7 @@ export function FollowButton({
   const [said, setSaid] = useState('');
   const [state, want] = useOptimistic<FriendStatus, { status: FriendStatus }>(
     status,
-    (next) => (doesFollow(next) ? client.post(`/users/${userId}/follow`) : client.delete(`/users/${userId}/follow`)),
+    (next) => (reached(next) ? client.post(`/users/${userId}/follow`) : client.delete(`/users/${userId}/follow`)),
     {
       fromAnswer: (data) => data.status,
       onSaved: (data) => {
@@ -59,21 +62,21 @@ export function FollowButton({
   const word = WORD[state];
   if (!word) return null;
   // Closed to this reader, they see why in its place; somebody already followed can still be unfollowed.
-  if (off && !doesFollow(state)) return <ParentalNote control="friends" compact />;
+  if (off && !reached(state)) return <ParentalNote control="friends" compact />;
 
   function press(change: (now: FriendStatus) => FriendStatus): void {
     const next = change(state);
     onError?.(null);
     want(next);
-    setSaid(doesFollow(next) ? t(WORD[next]!) : '');
+    setSaid(reached(next) ? t(WORD[next]!) : '');
   }
 
   return (
     <>
-      {doesFollow(state) ? (
+      {reached(state) ? (
         <ConfirmButton className="btn btn-secondary btn-sm" label={t(word)} title={t('follow.stopAsk', { name })} onConfirm={() => press(whenUnfollowed)} />
       ) : (
-        <Button size="sm" onClick={() => press(whenFollowed)}>
+        <Button size="sm" onClick={() => press((now) => whenFollowed(now))}>
           {t(word)}
         </Button>
       )}

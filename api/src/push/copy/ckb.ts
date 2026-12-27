@@ -106,6 +106,8 @@ export const ckb: PushLanguage = {
     usernameTicket: { title: 'دیارییەک لە Hevalo 🎁', body: 'جارێک بەخۆڕایی ناوی بەکارهێنەرت بگۆڕە.' },
     followed: { title: 'شوێنکەوتووی نوێ: {name} 👋', body: 'تۆش شوێنی بکەوە، دەبنە هاوڕێ.' },
     friendsNow: { title: 'هاوڕێی نوێ: {name} 🎉', body: 'سڵاوێکی لێ بکە!' },
+    followRequest: { title: 'داواکاری شوێنکەوتن: {name} 👋', body: 'قبوڵی دەکەیت؟' },
+    letIn: { title: 'داواکەت لای {name} قبوڵ کرا 🎉', body: 'وەرە ببینە چی بڵاو دەکاتەوە.' },
     sharedPhoto: { title: 'وێنەیەکی نوێ لە {name} 📷', body: 'وەرە سەیری بکە.' },
     sharedPoll: { title: 'پرسیارێک لە {name} 🤔', body: 'تۆ چی دەڵێیت؟' },
     sharedVoice: { title: 'تۆمارێکی نوێ لە {name} 🎧', body: 'وەرە گوێی لێ بگرە.' },

@@ -58,22 +58,23 @@ export function registerSocialRoutes(
     }),
   );
 
-  /** Set who can see your profile ('everyone' is refused under 18), and who may mention you. */
+  /** Set who can see your profile ('everyone' is refused under 18), who may mention you, and whether your account is private. */
   app.put(
     '/me/privacy',
     {
       schema: {
         body: z
-          .object({ visibility: z.enum(VISIBILITIES).optional(), mentions: z.enum(MENTION_RULES).optional() })
-          .refine((b) => b.visibility !== undefined || b.mentions !== undefined, 'say what to set'),
+          .object({ visibility: z.enum(VISIBILITIES).optional(), mentions: z.enum(MENTION_RULES).optional(), privateAccount: z.boolean().optional() })
+          .refine((b) => b.visibility !== undefined || b.mentions !== undefined || b.privateAccount !== undefined, 'say what to set'),
       },
       preHandler: requireAccount,
     },
     async (req) => {
-      const { visibility, mentions } = req.body;
+      const { visibility, mentions, privateAccount } = req.body;
       if (visibility !== undefined) await social.setVisibility(req.user!.id, visibility);
       if (mentions !== undefined) await social.setMentionRule(req.user!.id, mentions);
-      return { visibility, mentions };
+      if (privateAccount !== undefined) await friends.setPrivate(req.user!.id, privateAccount);
+      return { visibility, mentions, privateAccount };
     },
   );
 
@@ -351,11 +352,11 @@ export function registerSocialRoutes(
       // field. Clients load media directly; the API never proxies images.
       const dto = toPublicProfileDto(profile, app.storage);
       // The sections this profile shows, so the client renders the right tabs, and the garden and the numbers, which a
-      // private profile keeps to itself.
+      // private profile keeps to itself; a private account that has not let the reader in shows the numbers alone.
       const [sections, garden, found] = profile.private
-        ? [null, null, null]
+        ? [null, null, profile.front ? await profileCounts(app.db, id, req.user?.id ?? null) : null]
         : await Promise.all([activity.sections(id), deps.gardens?.glimpse(id) ?? null, profileCounts(app.db, id, req.user?.id ?? null)]);
-      const counts = found && !sections.posts && req.user?.id !== id ? { ...found, posts: 0 } : found;
+      const counts = found && sections && !sections.posts && req.user?.id !== id ? { ...found, posts: 0 } : found;
       // your own profile shows you the new photo a person is still checking, through a link only you get
       if (req.user?.id === id && app.hasDecorator('pictures')) {
         const pending = await app.db.query<{ k: string | null }>(`SELECT pending_profile_photo_key AS k FROM users WHERE id = $1`, [id]);

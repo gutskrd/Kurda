@@ -7,7 +7,7 @@ import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { befriend } from '../test/social.js';
 import { FOLLOW_LISTS, type FollowList } from '@kurda/shared';
-import { followersSeen, followPage, newFollowers } from './follow-lists.js';
+import { followersSeen, followPage, newPeople } from './follow-lists.js';
 import { FriendService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -118,16 +118,16 @@ describe.skipIf(!DATABASE_URL)('following and friends (integration)', () => {
     const [me, first, back, mine] = await Promise.all(['nw_me', 'nw_1', 'nw_2', 'nw_3'].map((tag, i) => register(tag, `10.81.6.${i + 1}`)));
     await friends.follow(first!, me!);
     await friends.follow(back!, me!);
-    expect(await newFollowers(pool, me!)).toMatchObject({ total: 2, people: [{ userId: back, status: 'follower' }, { userId: first }] });
+    expect(await newPeople(pool, me!)).toMatchObject({ total: 2, people: [{ userId: back, status: 'follower' }, { userId: first }] });
     await friends.follow(me!, back!);
-    expect((await newFollowers(pool, me!)).people.map((p) => p.userId)).toEqual([first]);
+    expect((await newPeople(pool, me!)).people.map((p) => p.userId)).toEqual([first]);
     await followersSeen(pool, me!);
-    expect(await newFollowers(pool, me!)).toEqual({ people: [], total: 0 });
+    expect(await newPeople(pool, me!)).toMatchObject({ people: [], total: 0 });
     // somebody they followed first is news once they follow back
     await friends.follow(me!, mine!);
-    expect((await newFollowers(pool, me!)).total).toBe(0);
+    expect((await newPeople(pool, me!)).total).toBe(0);
     await friends.follow(mine!, me!);
-    expect(await newFollowers(pool, me!)).toMatchObject({ total: 1, people: [{ userId: mine, status: 'friends' }] });
+    expect(await newPeople(pool, me!)).toMatchObject({ total: 1, people: [{ userId: mine, status: 'friends' }] });
   });
 
   it('reads a long list a page at a time, latest first, and finds a name in it', async () => {

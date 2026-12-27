@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Alert } from 'react-native';
-import { doesFollow, isFollowedBy, whenFollowed, whenRemoved, whenUnfollowed, type FriendStatus } from '@kurda/shared';
+import { doesFollow, hasAsked, isFollowedBy, whenFollowed, whenRemoved, whenUnfollowed, type FriendStatus } from '@kurda/shared';
 import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -13,17 +13,22 @@ export interface Followed {
   userId: string;
   name: string;
   status: FriendStatus;
+  /** Their account is private: they are asked, and followed once they say yes. */
+  asks?: boolean;
 }
 
 export interface Following {
   /** Where the reader stands with somebody, a change still on its way included. */
   standing: (person: Pick<Followed, 'userId' | 'status'>) => FriendStatus;
   follow: (person: Followed) => void;
-  /** Stop following: at once for somebody who does not follow back, after a yes for a friend. */
+  /** Stop following, or take back having asked: at once for somebody who does not follow back, after a yes for a friend. */
   stop: (person: Followed) => void;
   /** Take somebody off the reader's followers, after a yes. */
   remove: (person: Followed) => void;
 }
+
+/** Whether the reader follows them or asked to: what the follow button turns on and off. */
+const reached = (status: FriendStatus): boolean => doesFollow(status) || hasAsked(status);
 
 const listeners = new Set<(userId: string, status: FriendStatus) => void>();
 
@@ -51,9 +56,9 @@ export function useFollow(onStanding: (userId: string, status: FriendStatus) => 
     async (userId, wanted, confirmed) => {
       const id = encodeURIComponent(userId);
       const res =
-        doesFollow(wanted) === doesFollow(confirmed)
+        reached(wanted) === reached(confirmed)
           ? await client.delete<{ status: FriendStatus }>(`/me/followers/${id}`)
-          : doesFollow(wanted)
+          : reached(wanted)
             ? await client.post<{ status: FriendStatus }>(`/users/${id}/follow`)
             : await client.delete<{ status: FriendStatus }>(`/users/${id}/follow`);
       if (res.ok) {
@@ -81,7 +86,7 @@ export function useFollow(onStanding: (userId: string, status: FriendStatus) => 
         const now = standing(person);
         const go = (): void => {
           haptic('tap');
-          standings.want(person.userId, whenFollowed(now), person.status);
+          standings.want(person.userId, whenFollowed(now, person.asks), person.status);
         };
         // Following back is what lets somebody write to them, so a young reader is told so each time.
         if (user?.knownAdult === true) go();

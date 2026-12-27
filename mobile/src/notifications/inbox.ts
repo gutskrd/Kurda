@@ -20,6 +20,8 @@ export type DeepLink =
   | { screen: 'EventQuests' }
   | { screen: 'Notifications' }
   | { screen: 'Profile'; params: { userId: string } }
+  /** Who asked to follow the reader's private account. */
+  | { screen: 'FollowRequests' }
   | { screen: 'Chat'; params: { userId: string; username: string } }
   /** An invite to play: accepted on the way, into the game's lobby. */
   | { screen: 'PlayInvite'; params: { inviteId: string; game: PlayGame; lobbyId: string } }
@@ -160,8 +162,9 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
   if (isTogetherNotice(data)) return { screen: 'Together' };
-  // Somebody who follows you, or a friend made: their profile, where one follows back.
-  if (data.kind === 'followed' || data.kind === 'friends_now') {
+  // Somebody who asked to follow you: where you let them in. Who follows you, a friend made, or who let you in: their profile, where one follows back.
+  if (data.kind === 'follow_request') return { screen: 'FollowRequests' };
+  if (data.kind === 'followed' || data.kind === 'friends_now' || data.kind === 'let_in') {
     const userId = str(data.fromUserId);
     return userId ? { screen: 'Profile', params: { userId } } : null;
   }
@@ -319,6 +322,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'chat', reward: false };
     case 'reacted':
       return { icon: 'heart', reward: false };
+    case 'let_in':
+      return { icon: 'user-plus', reward: false };
     case 'report_outcome':
       return { icon: 'flag', reward: false };
     case 'sanction':
@@ -383,7 +388,7 @@ export interface NoticeFriend {
 }
 
 /** Kinds that name somebody by id. */
-const NAMED: ReadonlySet<unknown> = new Set(['gift', 'post_gift', 'letter', 'mention', 'commented', 'answered', 'reacted']);
+const NAMED: ReadonlySet<unknown> = new Set(['gift', 'post_gift', 'letter', 'mention', 'commented', 'answered', 'reacted', 'let_in']);
 
 /**
  * Who a notification is from, where the app can know it. An invite names its host while it can still be answered (from

@@ -242,10 +242,11 @@ function togetherText(data: Record<string, unknown>, t: Translate): { title: str
     : { title: t('notifications.togetherCheered.title'), body: t('notifications.togetherCheered.body', { name }) };
 }
 
-/** A comment, an answer or a reaction, naming who it is from; without the name the server's line stays. */
+/** Being let in, a comment, an answer or a reaction, naming who it is from; without the name the server's line stays. */
 function postText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
   const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
   if (!name) return null;
+  if (data.kind === 'let_in') return { title: t('notifications.letIn.title', { name }), body: t('notifications.letIn.body') };
   if (data.kind === 'commented') return { title: t('notifications.commented.title', { name }), body: t('notifications.commented.body') };
   if (data.kind === 'answered') return { title: t('notifications.answered.title', { name }), body: t('notifications.answered.body') };
   if (data.kind !== 'reacted' || typeof data.emoji !== 'string') return null;

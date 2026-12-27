@@ -4,7 +4,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import type { CounterRedis } from '../limits/counters.js';
 import { lockPersonFor, takeDailyOrRefuse } from '../limits/limits.js';
 import { AppError } from '../plugins/errors.js';
-import { writtenForSql } from '../users/age.js';
+import { commentedForSql, writtenForSql } from '../users/age.js';
 
 /**
  * Hearts on comments, under stories and poems or under pictures. A heart is set rather than toggled, so an app that
@@ -92,7 +92,7 @@ export class CommentLikeService {
     const res = await this.pool.query(
       `SELECT 1 FROM ${comments} c JOIN ${posts} p ON p.id = c.post_id
         WHERE c.id = $1 AND c.status = 'visible' AND p.status = 'published'
-          AND ${writtenForSql('c.author_id', '$2::uuid')} AND ${notBlockedSql('c.author_id', '$2::uuid')}
+          AND ${commentedForSql('c.author_id', '$2::uuid')} AND ${notBlockedSql('c.author_id', '$2::uuid')}
           AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}`,
       [commentId, userId],
     );

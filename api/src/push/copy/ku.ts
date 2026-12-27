@@ -108,6 +108,8 @@ export const ku: PushLanguage = {
     usernameTicket: { title: 'Diyariyek ji Hevalo 🎁', body: 'Navê bikarhêner carekê bêpere biguherîne.' },
     followed: { title: '{name} te dişopîne 👋', body: 'Tu jî bişopîne, hûn bibin heval.' },
     friendsNow: { title: 'Tu û {name} êdî heval in 🎉', body: 'Silavekê lê bike!' },
+    followRequest: { title: '{name} dixwaze te bişopîne 👋', body: 'Qebûl dikî?' },
+    letIn: { title: '{name} daxwaza te qebûl kir 🎉', body: 'Were bibîne ka çi parve dike.' },
     sharedPhoto: { title: '{name} wêneyek parve kir 📷', body: 'Were binêre.' },
     sharedPoll: { title: '{name} pirsekê dike 🤔', body: 'Tu çi dibêjî?' },
     sharedVoice: { title: '{name} dengê xwe tomar kir 🎧', body: 'Were guhdarî bike.' },

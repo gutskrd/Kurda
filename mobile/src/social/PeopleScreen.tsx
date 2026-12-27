@@ -31,7 +31,7 @@ import { usePeople } from './usePeople';
 const LABEL = { followers: 'follow.followers', following: 'follow.following', friends: 'follow.friends' } as const;
 const NONE = { followers: 'follow.none.followers', following: 'follow.none.following', friends: 'follow.none.friends' } as const;
 
-const asked = (p: FollowPerson): Followed => ({ userId: p.userId, name: shownName(p), status: p.status });
+const asked = (p: FollowPerson): Followed => ({ userId: p.userId, name: shownName(p), status: p.status, asks: p.asks });
 
 /**
  * Who follows somebody, whom they follow and who their friends are, behind the numbers of their profile: one list at a

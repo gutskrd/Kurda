@@ -106,7 +106,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       if (!r.ok) return;
       setFresh(r.data);
       // The badge counts the same people, so it is told rather than asked again.
-      report({ followers: r.data.total });
+      report({ followers: r.data.total, requests: r.data.asked?.total ?? 0 });
     });
     return Promise.all([lists, followers]);
   }, [client, report, setFriends, setFresh]);

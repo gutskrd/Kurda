@@ -144,7 +144,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     const followed = client.get<FreshFollowers>('/me/followers/new').then((r) => {
       if (!r.ok) return;
       setFresh(r.data);
-      report({ followers: r.data.total });
+      report({ followers: r.data.total, requests: r.data.asked?.total ?? 0 });
     });
     const cared = client.get<{ notifications: InboxItem[] }>('/me/notifications').then((n) => {
       if (n.ok) setCaringItems(n.data.notifications.filter((i) => !i.readAt && resolveDeepLink(i.data)?.screen === 'CaringMessage'));
@@ -282,7 +282,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const nothingAtAll = shownChats !== null && shownChats.length === 0 && shownGroups.length === 0;
   const typed = query.trim().length > 0;
   // Nothing to look through yet.
-  const quiet = nothingAtAll && fresh.total === 0;
+  const quiet = nothingAtAll && fresh.total === 0 && (fresh.asked?.total ?? 0) === 0;
 
   const header = (
     <View style={styles.listHead}>

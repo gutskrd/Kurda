@@ -1,6 +1,6 @@
 # Following, followers and friends
 
-Anyone follows anyone, with one tap and no answer to wait for. Two people who follow each other are friends. A profile
+Anyone follows anyone, with one tap and no answer to wait for, unless their account is private. Two people who follow each other are friends. A profile
 shows three numbers beside the face: posts, followers and following; the last two open the lists of people.
 
 ## What each act does
@@ -8,6 +8,7 @@ shows three numbers beside the face: posts, followers and following; the last tw
 | Act | What is left |
 | --- | --- |
 | Follow somebody | You follow them; if they follow you already, you are friends |
+| Follow a private account | They are asked. You follow them once they say yes |
 | Unfollow a friend | They still follow you, and you are no longer friends |
 | Remove a follower | They no longer follow you. They are not told |
 | Block | Neither follows the other, and neither finds the other. They are not told |
@@ -28,10 +29,29 @@ their numbers in `api/src/friends/follow-lists.ts`.
   began. The follower is not told why: they see what they would see with an adult who has not followed back.
 - Before they follow somebody, the phone asks once more and says what friends can do.
 
+## Private accounts
+
+A known adult makes their account private in Settings, Privacy and social (`users.private_account`). From then on:
+
+- Following it is asked for: a row in `follow_requests`, answered on a page of its own. Letting somebody in makes them a
+  follower, or a friend where the owner follows them already. This holds for somebody the owner follows too: their account
+  stays private until they answer.
+- Whoever was turned down is not told and goes on reading "Requested"; asking again within 30 days is taken quietly. A slip
+  can be put right within the hour.
+- Its posts, days, highlights, lists and the rest of its profile are for its followers. Everybody who may see the profile
+  finds its front: name, picture, own words and the three numbers. In lists of posts this is `writtenForSql`
+  (`api/src/users/age.ts`).
+- Its comments under somebody else's post are read by that post's readers (`commentedForSql`).
+- Who follows already stays, and can be removed. Opening the account lets in whoever waits, up to 200 of the latest.
+- A request counts among the 1,000 somebody may follow, and a block ends it both ways.
+
+Under 18 only friends see what somebody posts, whatever is stored. Their accounts are stored as private all the same, so one
+stays private on the day its owner turns 18, until they open it.
+
 ## New followers
 
 They stand together in one row at the top of Messages and of the friends page until the list has been opened
-(`users.followers_seen_at`). There is no push and no notification for each of them.
+(`users.followers_seen_at`). Who hears of a new follower at once is in `docs/notifications.md`.
 
 ## Limits
 

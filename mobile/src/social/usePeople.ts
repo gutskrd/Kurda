@@ -35,10 +35,10 @@ export interface PeopleRead {
 }
 
 /**
- * One of somebody's lists of people, a page at a time, narrowed by `query` once typing pauses. A list seen before shows
+ * One of somebody's lists of people, or whoever asked to follow the reader, a page at a time, narrowed by `query` once typing pauses. A list seen before shows
  * what it last held while it is read again.
  */
-export function usePeople(userId: string, list: FollowList, query: string): PeopleRead {
+export function usePeople(userId: string, list: FollowList | 'requests', query: string): PeopleRead {
   const { client } = useAuth();
   const [typed, setTyped] = useState(query);
   useEffect(() => {
@@ -63,7 +63,7 @@ export function usePeople(userId: string, list: FollowList, query: string): Peop
       asking.current = true;
       setFoot(cursor === null ? 'more' : 'loading');
       const params = [typed && `q=${encodeURIComponent(typed)}`, cursor && `cursor=${encodeURIComponent(cursor)}`].filter(Boolean).join('&');
-      const res = await client.get<FollowPage>(`/users/${encodeURIComponent(userId)}/people/${list}${params ? `?${params}` : ''}`);
+      const res = await client.get<FollowPage>(`${list === 'requests' ? '/me/follow-requests' : `/users/${encodeURIComponent(userId)}/people/${list}`}${params ? `?${params}` : ''}`);
       if (mine !== read.current) return;
       asking.current = false;
       if (!res.ok) {

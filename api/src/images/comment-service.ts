@@ -2,7 +2,7 @@ import type pg from 'pg';
 import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
-import { writtenForSql } from '../users/age.js';
+import { commentedForSql, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
 
@@ -83,7 +83,7 @@ export class ImageCommentService {
         const parent = await client.query<{ depth: number }>(
           `SELECT depth FROM image_comments
             WHERE id = $1 AND post_id = $2 AND status = 'visible'
-              AND ${writtenForSql('image_comments.author_id', '$3::uuid')}
+              AND ${commentedForSql('image_comments.author_id', '$3::uuid')}
               AND ${notBlockedSql('image_comments.author_id', '$3::uuid')}
             FOR UPDATE`,
           [input.parentId, postId, authorId],
@@ -119,7 +119,7 @@ export class ImageCommentService {
   async replies(parentId: string, page: Page = {}, viewerId: string | null = null): Promise<Comment[]> {
     const parent = await this.pool.query<{ post_id: string }>(
       `SELECT post_id FROM image_comments
-        WHERE id = $1 AND ${writtenForSql('image_comments.author_id', '$2::uuid')}
+        WHERE id = $1 AND ${commentedForSql('image_comments.author_id', '$2::uuid')}
           AND ${notBlockedSql('image_comments.author_id', '$2::uuid')}`,
       [parentId, viewerId],
     );
@@ -150,7 +150,7 @@ export class ImageCommentService {
     const res = await this.pool.query<Row>(
       `SELECT * FROM image_comments
        WHERE post_id = $1 AND parent_comment_id ${parentId === null ? 'IS NULL' : '= $5'}
-         AND ${writtenForSql('image_comments.author_id', '$4::uuid')}
+         AND ${commentedForSql('image_comments.author_id', '$4::uuid')}
          AND ${notBlockedSql('image_comments.author_id', '$4::uuid')}
          AND EXISTS (
            SELECT 1 FROM image_posts ip

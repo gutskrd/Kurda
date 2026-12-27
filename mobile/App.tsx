@@ -102,6 +102,7 @@ import { TogetherScreen } from './src/together/TogetherScreen';
 import { GardenScreen } from './src/garden/GardenScreen';
 import { BadgeCelebrationHost } from './src/badges/BadgeCelebrationHost';
 import { PeopleScreen } from './src/social/PeopleScreen';
+import { FollowRequestsScreen } from './src/social/FollowRequestsScreen';
 import { SocialScreen } from './src/social/SocialScreen';
 import { SearchScreen } from './src/search/SearchScreen';
 import { MessagesScreen } from './src/messages/MessagesScreen';
@@ -571,6 +572,9 @@ function SignedInRoot() {
       {/* One page per person, as per conversation (rootStack.userProfileRouteId). */}
       <RootStack.Screen name="People" options={card} getId={userProfileRouteId}>
         {({ route, navigation }) => <PeopleScreen userId={route.params.userId} name={route.params.name} list={route.params.list} onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      <RootStack.Screen name="FollowRequests" options={card}>
+        {({ navigation }) => <FollowRequestsScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="UserProfile" options={card} getId={userProfileRouteId}>
         {({ route, navigation }) => (

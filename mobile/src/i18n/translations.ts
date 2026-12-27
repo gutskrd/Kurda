@@ -6116,7 +6116,27 @@ export type TranslationKey =
   | 'notifications.reactedPost.body'
   | 'notifications.reactedDay.title'
   | 'notifications.reactedDay.body'
-  | 'notifications.pref.posts';
+  | 'notifications.pref.posts'
+  | 'notifications.letIn.title'
+  | 'notifications.letIn.body'
+  | 'follow.requested'
+  | 'follow.requests'
+  | 'follow.accept'
+  | 'follow.none.requests'
+  | 'follow.declined'
+  | 'profile.asks.title'
+  | 'profile.asks.body'
+  | 'profile.asks.waiting'
+  | 'settings.private.title'
+  | 'settings.private.help'
+  | 'settings.private.minor'
+  | 'settings.private.stay'
+  | 'settings.private.openAsk'
+  | 'settings.private.openBody'
+  | 'settings.private.open'
+  | 'settings.visibility.followersHint'
+  | 'roj.who.followers'
+  | 'roj.make.sharedFollowers';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

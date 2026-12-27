@@ -2,7 +2,7 @@ import type pg from 'pg';
 import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from './service.js';
-import { writtenForSql } from '../users/age.js';
+import { commentedForSql, writtenForSql } from '../users/age.js';
 import { linkedGrownUpsSql } from './meetups.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
@@ -115,7 +115,7 @@ export class LibraryCommentService {
       if (input.parentId) {
         const parent = await client.query<{ depth: number }>(
           `SELECT depth FROM library_comments
-            WHERE id = $1 AND post_id = $2 AND ${writtenForSql('library_comments.author_id', '$3::uuid')}
+            WHERE id = $1 AND post_id = $2 AND ${commentedForSql('library_comments.author_id', '$3::uuid')}
               AND ${notBlockedSql('library_comments.author_id', '$3::uuid')}
             FOR UPDATE`,
           [input.parentId, postId, authorId],
@@ -163,7 +163,7 @@ export class LibraryCommentService {
     // the replies under a comment the viewer may not read are not theirs either
     const parent = await this.pool.query<{ post_id: string }>(
       `SELECT post_id FROM library_comments
-        WHERE id = $1 AND ${writtenForSql('library_comments.author_id', '$2::uuid')}
+        WHERE id = $1 AND ${commentedForSql('library_comments.author_id', '$2::uuid')}
           AND ${notBlockedSql('library_comments.author_id', '$2::uuid')}`,
       [parentId, viewerId],
     );
@@ -183,7 +183,7 @@ export class LibraryCommentService {
     const res = await this.pool.query<Row>(
       `SELECT * FROM library_comments
        WHERE post_id = $1 AND parent_comment_id ${parentId === null ? 'IS NULL' : '= $5'}
-         AND ${writtenForSql('library_comments.author_id', '$4::uuid')}
+         AND ${commentedForSql('library_comments.author_id', '$4::uuid')}
          AND ${notBlockedSql('library_comments.author_id', '$4::uuid')}
          AND EXISTS (
            SELECT 1 FROM library_posts lp

@@ -1,5 +1,5 @@
 /**
- * News of people: somebody follows you or follows you back, a friend shares a post or a day, somebody comments on your
+ * News of people: somebody follows you or follows you back, asks to or lets you in, a friend shares a post or a day, somebody comments on your
  * post, answers your comment or reacts. Each is told once it can really be opened, only to somebody who may see it, never
  * past a block or from somebody they muted, and never as often as it happens (the limits below): it is a tap on the
  * shoulder, not a feed.
@@ -8,8 +8,8 @@
  * friends' posts and of reactions only once they turn that on (notifications/prefs.ts). Words are sent only from a friend,
  * and never to a minor's lock screen (push/texts.ts).
  *
- * Comments, answers and reactions stand in the notification list too, without their words. Followers have a list of their
- * own and friends' posts are on Home, so those are only pushed.
+ * Comments, answers and reactions stand in the notification list too, without their words, and so does being let in.
+ * Followers and whoever asks to be one have lists of their own and friends' posts are on Home, so those are only pushed.
  */
 import type { Redis } from 'ioredis';
 import type pg from 'pg';
@@ -17,7 +17,7 @@ import { pushExcerpt } from '../chat/message-push.js';
 import { friendIdsSql } from '../feed/wallSql.js';
 import { LESS_REST_DAYS, notQuietedSql } from '../feed/quiet.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { followerSeen } from '../friends/follow-lists.js';
+import { followerSeen, followRequests } from '../friends/follow-lists.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
 import type { JobQueue } from '../jobs/queue.js';
 import { grownUpsSql } from '../library/meetups.js';
@@ -27,7 +27,7 @@ import type { InboxService } from '../notifications/inbox-service.js';
 import type { Notification, PushService } from '../push/service.js';
 import { noticeText } from '../push/texts.js';
 import { namedToSql, openToSql, reactedJoinSql } from '../roj/access.js';
-import { areFriendsSql, writtenForSql } from '../users/age.js';
+import { areFriendsSql, commentedForSql, followsSql, writtenForSql } from '../users/age.js';
 import type { TargetType } from './engagement-service.js';
 import { markSql, namedReactorSql } from './post-reactions.js';
 
@@ -152,6 +152,29 @@ export function tellFollowed(from: string, to: string): Promise<void> {
   });
 }
 
+/** `from` asked to follow `to`, whose account is private. */
+export function tellAsked(from: string, to: string): Promise<void> {
+  return tell('asked', async ({ pool, told, push }) => {
+    const who = (await followRequests(pool, to)).people.find((p) => p.userId === from);
+    if (!who || !(await told.first(`asked:${from}:${to}`, FOLLOW_AGAIN_MS)) || !(await told.within(`followers:${to}`, FOLLOWERS_TOLD_PER_DAY))) return;
+    await push([{ userId: to, notification: notice('friends', { kind: 'follow_request', fromUserId: from, fromName: who.displayName?.trim() || who.username }) }]);
+  });
+}
+
+/** `owner` let `asker` in, who hears of it from them alone. */
+export function tellLetIn(owner: string, asker: string): Promise<void> {
+  return tell('let in', async ({ pool, record, push }) => {
+    const r = await pool.query<Named>(
+      `SELECT u.id, u.username, u.display_name FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${followsSql('$2::uuid', 'u.id')}`,
+      [owner, asker],
+    );
+    if (!r.rows[0]) return;
+    const notification = notice('friends', { kind: 'let_in', ...by(r.rows[0]) });
+    await record(asker, notification);
+    await push([{ userId: asker, notification }]);
+  });
+}
+
 type Shared = 'photo' | 'poll' | 'voice' | 'words' | 'day';
 
 /** What a post says: its title or its words, without the marks its writer set them with. */
@@ -225,7 +248,7 @@ export function tellCommented(type: TargetType, id: string): Promise<void> {
          LEFT JOIN ${comments} a ON a.id = c.parent_comment_id
          JOIN users u ON u.id IN (p.author_id, a.author_id) AND u.id <> c.author_id
         WHERE c.id = $1 AND c.status = 'visible' AND p.status = 'published' AND w.deleted_at IS NULL AND ${availableSql('w')}
-          AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${writtenForSql('p.author_id', 'u.id')} AND ${writtenForSql('w.id', 'u.id')}
+          AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${writtenForSql('p.author_id', 'u.id')} AND ${commentedForSql('w.id', 'u.id')}
           AND ${notBlockedSql('w.id', 'u.id')} AND ${notBlockedSql('p.author_id', 'u.id')} AND NOT ${keptQuietSql('u.id', 'w.id')}
           ${type === 'library' ? `AND ${grownUpsSql('p', 'u.id')}` : ''}
           AND NOT EXISTS (SELECT 1 FROM mentions m WHERE m.${names} = c.id AND m.user_id = u.id AND m.told_at IS NOT NULL)`,

@@ -61,6 +61,8 @@ export interface Sender {
   userId: string;
   t: Translate;
   locale: string;
+  /** The account is private, so what is for everyone is for its followers. */
+  closed?: boolean;
 }
 
 const KEY = 'hevalo_roj_sending_v1';
@@ -148,7 +150,7 @@ async function go(sender: Sender): Promise<void> {
 function arrived(sender: Sender, item: RojItem | null): void {
   if (item) noteShared(sender.userId, item);
   else void readRoj(sender.client, sender.userId);
-  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? 'roj.make.sharedAll' : 'roj.make.shared'), icon: 'check' });
+  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? (sender.closed ? 'roj.make.sharedFollowers' : 'roj.make.sharedAll') : 'roj.make.shared'), icon: 'check' });
 }
 
 export function sendRoj(sender: Sender, made: Made): void {
@@ -217,7 +219,8 @@ export function useSender(): Sender | null {
   const { client, user } = useAuth();
   const { t, locale } = useI18n();
   const userId = user && !user.guest ? user.id : null;
-  return useMemo(() => (userId ? { client, userId, t, locale } : null), [client, userId, t, locale]);
+  const closed = user?.privateAccount === true && user.knownAdult === true;
+  return useMemo(() => (userId ? { client, userId, t, locale, closed } : null), [client, userId, t, locale, closed]);
 }
 
 /** The reader's own days on their way, the oldest first. */

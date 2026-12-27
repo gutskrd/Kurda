@@ -55,6 +55,8 @@ export interface SessionUser {
   leaguesEnabled?: boolean;
   /** Keeps the day's row on Home (/me only); absent on an older server, which reads as shown. */
   homeToday?: boolean;
+  /** Whether people ask before they follow this account; absent on an older server. */
+  privateAccount?: boolean;
   /**
    * A guest: an account made by "Try Hevalo first" with a generated username and no email, which learns like anyone but
    * is refused the social, public and purchasable routes until claimed (POST /auth/claim). Absent on an older server,

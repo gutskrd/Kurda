@@ -36,8 +36,10 @@ export interface SocialRailData {
   friends: RailFriend[];
   /** The latest few of those who followed since the reader last looked, and in `unread` how many there are. */
   newFollowers: FollowPerson[];
+  /** A few of those who asked to follow a private account; how many there are is in `unread`. */
+  followRequests?: FollowPerson[];
   groups: RailGroup[];
-  unread: { notifications: number; groups: number; followers: number };
+  unread: { notifications: number; groups: number; followers: number; followRequests?: number };
 }
 
 /** Friends split the way you look for them. */
