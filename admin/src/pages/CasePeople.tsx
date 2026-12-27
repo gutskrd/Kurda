@@ -1,7 +1,9 @@
 import type { AgeBadge, CaseDetail, CaseReportView, CaseSanctionView, CaseSubjectView } from '@kurda/shared';
-import { categoryName, isSnapshot, sanctionName, sanctionPeriod, statusName, statusTone } from '../moderation';
+import { categoryName, isSnapshot, sanctionName, sanctionPeriod, statusName, statusTone, targetName } from '../moderation';
+import { sanctionLength } from '../safetyRecord';
 import { Badge, Button, Section, Time, UserLink, absoluteTime, duration } from '../ui';
 import { Snapshot } from './CaseEvidence';
+import { PersonCard, RecordFigures } from './PersonRecord';
 
 /** "Minor", "Adult", "Age not given" — whether a child is involved changes what may be done. */
 export function AgeTag({ age }: { age: AgeBadge }): React.JSX.Element {
@@ -62,16 +64,18 @@ export function SanctionLine({
         {s.zeroTolerance && <Badge tone="bad">Zero tolerance</Badge>}
         {s.pendingApproval && <Badge tone="warn">Waiting for a second admin</Badge>}
         {s.singleApproved && <Badge title="Only one moderator could act; nobody else confirmed it">Single-approved</Badge>}
-        {s.active && !s.pendingApproval && <Badge tone="bad">In force</Badge>}
+        {s.active && !s.pendingApproval && lasts(s) && <Badge tone="bad">In force</Badge>}
       </div>
       <div className="cell-sub">
         {/* A warning or a removal happens once: its day is the whole story. */}
-        {(s.kind === 'warning' || s.kind === 'content_removal') && !s.revokedAt ? (
+        {!lasts(s) && !s.revokedAt ? (
           <>
             Given <Time value={s.createdAt} />
           </>
         ) : (
           <>
+            {sanctionLength(s) && <strong>{sanctionLength(s)}</strong>}
+            {sanctionLength(s) && ' · '}
             {sanctionPeriod(s)} · given <Time value={s.createdAt} />
           </>
         )}
@@ -88,7 +92,18 @@ export function SanctionLine({
   );
 }
 
-/** The reported person: age, account age, earlier sanctions and cases, and accounts sharing a device or network. */
+/** A warning or a removal is over once given; the others hold for a time. */
+const lasts = (s: CaseSanctionView): boolean => s.kind !== 'warning' && s.kind !== 'content_removal';
+
+/** Up to this many earlier sanctions stand open; a longer list is opened by its line. */
+const FEW = 3;
+
+const REPORT_OUTCOME: Readonly<Record<string, string>> = { open: 'Waiting', actioned: 'Led to action', no_violation: 'No rule broken' };
+
+/**
+ * The reported person: their picture, name and words, their record in figures, what is in force, everything before, and
+ * the accounts that share a device or a network with theirs.
+ */
 export function SubjectPanel({
   subject,
   onSanction,
@@ -101,6 +116,8 @@ export function SubjectPanel({
   /** Someone who may hurt themselves gets a caring message, never a sanction. */
   selfHarm?: boolean;
 }): React.JSX.Element {
+  const now = subject.activeSanctions.filter(lasts);
+  const before = [...subject.activeSanctions.filter((s) => !lasts(s)), ...subject.pastSanctions].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <Section
       title="Reported person"
@@ -113,39 +130,59 @@ export function SubjectPanel({
         ) : undefined
       }
     >
-      <div className="person-head">
+      <PersonCard person={subject}>
         <UserLink user={subject} minor={subject.age === 'minor'} />
         {subject.age !== 'minor' && <AgeTag age={subject.age} />}
         <AccountAge createdAt={subject.accountCreatedAt} />
-      </div>
+      </PersonCard>
 
-      <h3 className="drawer-sub">In force now</h3>
-      {subject.activeSanctions.length === 0 ? (
-        <p className="subtle">Nothing.</p>
-      ) : (
-        <ul className="sanction-list">
-          {subject.activeSanctions.map((s) => (
-            <SanctionLine key={s.id} s={s} />
-          ))}
-        </ul>
+      <h3 className="drawer-sub">Before this case</h3>
+      <RecordFigures record={subject.record} />
+
+      {now.length > 0 && (
+        <>
+          <h3 className="drawer-sub">In force now</h3>
+          <ul className="sanction-list">
+            {now.map((s) => (
+              <SanctionLine key={s.id} s={s} link={s.caseId ? <a href={`#/moderation/${s.caseId}`}>Open the case</a> : undefined} />
+            ))}
+          </ul>
+        </>
       )}
 
-      {subject.pastSanctions.length > 0 && (
+      {before.length > 0 && (
+        <details className="person-more" open={before.length <= FEW}>
+          <summary>Earlier warnings, removals, mutes and bans ({before.length})</summary>
+          <ul className="sanction-list">
+            {before.map((s) => (
+              <SanctionLine key={s.id} s={s} link={s.caseId ? <a href={`#/moderation/${s.caseId}`}>Open the case</a> : undefined} />
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {subject.priorReports.length > 0 && (
         <details className="person-more">
           <summary>
-            {subject.pastSanctions.length} earlier {subject.pastSanctions.length === 1 ? 'sanction' : 'sanctions'}
+            Earlier reports about them ({subject.priorReports.length}
+            {subject.record.reports > subject.priorReports.length ? ` of ${subject.record.reports}` : ''})
           </summary>
-          <ul className="sanction-list">
-            {subject.pastSanctions.map((s) => (
-              <SanctionLine key={s.id} s={s} />
+          <ul className="link-list">
+            {subject.priorReports.map((r) => (
+              <li key={r.id}>
+                {r.caseId ? <a href={`#/moderation/${r.caseId}`}>{categoryName(r.category)}</a> : <strong>{categoryName(r.category)}</strong>}
+                <span className="subtle">{targetName(r.targetType)}</span>
+                <Badge tone={r.status === 'actioned' ? 'warn' : 'neutral'}>{REPORT_OUTCOME[r.status] ?? r.status}</Badge>
+                <Time value={r.createdAt} />
+              </li>
             ))}
           </ul>
         </details>
       )}
 
       {subject.priorCases.length > 0 && (
-        <>
-          <h3 className="drawer-sub">Earlier cases about them</h3>
+        <details className="person-more">
+          <summary>Earlier cases about them ({subject.priorCases.length})</summary>
           <ul className="link-list">
             {subject.priorCases.map((c) => (
               <li key={c.id}>
@@ -155,7 +192,7 @@ export function SubjectPanel({
               </li>
             ))}
           </ul>
-        </>
+        </details>
       )}
 
       {subject.linkedAccounts.length > 0 && (

@@ -21,6 +21,7 @@ import { AppError } from '../plugins/errors.js';
 import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
+import { recordsByCase } from './record.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { CONTACT_MODEL, flagTarget, GAME_FLAG_CONTENT, ROJ_FLAG_CONTENT, ROJ_MEMORY_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
@@ -66,7 +67,7 @@ export interface QueueFilters extends CaseQueueQuery {
 export const QUEUE_PAGE_SIZE = 50;
 
 /** Letters, private messages and what friends share: what a flag shows of them is the flagged one alone. */
-const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
+const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face', 'chat_background']);
 
 /** What a word-filter case says it is about. */
 const FLAGGED_WHAT: Readonly<Record<string, string>> = {
@@ -591,9 +592,10 @@ export class ModerationQueueService {
     );
     const rows = res.rows.slice(0, limit);
     const now = new Date();
+    const records = await recordsByCase(this.pool, rows.map((row) => ({ caseId: row.id, userId: row.subject_user_id })));
     const cases: CaseQueueItem[] = rows.map((row) => {
       try {
-        return toQueueItem(row, now);
+        return { ...toQueueItem(row, now), record: records.get(row.id) ?? null };
       } catch (err) {
         // one unreadable row is shown as such; it never takes the page down
         this.log?.warn({ err, caseId: row.id }, 'moderation queue could not read a case in full');
@@ -806,6 +808,7 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
                  AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = m.key)))`,
     [released.rows.map((r) => r.key)],

@@ -9,6 +9,7 @@ import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Bubble, RUN_FACE } from './Bubble';
+import { usePlate } from './ground/ChatGround';
 import { typingLabel } from './typing';
 
 /** One turn of the dots: they drop in one after another, rest, and go. */
@@ -46,6 +47,7 @@ interface Writing {
 
 function WritingBubble({ names, face, named = false }: Writing): React.JSX.Element {
   const { colors } = useTheme();
+  const plate = usePlate();
   const { t } = useI18n();
   const dir = useDirection();
   const alive = useMotionAlive();
@@ -78,7 +80,7 @@ function WritingBubble({ names, face, named = false }: Writing): React.JSX.Eleme
       )}
       <View style={mirrored ? styles.alignRight : styles.alignLeft}>
         {named ? (
-          <Text style={[styles.who, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+          <Text style={[styles.who, plate, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
             {label}
           </Text>
         ) : null}

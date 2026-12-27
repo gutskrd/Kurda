@@ -25,6 +25,7 @@ import {
   type Tone,
 } from '../ui';
 import { SanctionLine } from './CasePeople';
+import { RecordLine } from './PersonRecord';
 import { PictureReveal } from './PictureReveal';
 import { SanctionFields, newSanctionDraft, sanctionDraftProblems, type SanctionDraft } from './SanctionParts';
 
@@ -122,6 +123,7 @@ function AppealCard({ appeal: a, mine, onAnswer }: { appeal: AdminAppealItem; mi
           asked <Time value={a.createdAt} />
         </span>
       </div>
+      <RecordLine record={a.record} lead="Besides this:" />
       {a.sanction ? (
         <ul className="sanction-list">
           <SanctionLine s={a.sanction} />

@@ -472,8 +472,12 @@ export const SCENES = {
       // the crag beside us, the sun beyond it: its face in its own shadow, buttress after buttress of rock falling
       // sheer to the slope below, its brink lit along the top
       // (a spur: its back rising from the right to the point it ends in, the face under the point stepping down)
+      // its end is level for as far as the stag stands, so that all four of his hooves are on it
       const crag = (x) => {
-        if (x >= 900) return 336 + ((x - 900) / 400) ** 1.3 * 96 + 4 * Math.sin(x / 37) + 3 * Math.sin(x / 13);
+        if (x >= 900) {
+          const past = Math.max(0, x - 1012);
+          return 336 + (past / 288) ** 1.3 * 96 + Math.min(1, 0.2 + past / 60) * (4 * Math.sin(x / 37) + 3 * Math.sin(x / 13));
+        }
         if (x >= 790) {
           const t = (900 - x) / 110;
           return 336 + 300 * t ** 1.5 + 34 * Math.max(0, Math.sin(t * 9)) * t + 4 * Math.sin(x / 7);
@@ -485,10 +489,12 @@ export const SCENES = {
         rough(cv, rockFace(rnd, { line: crag, x0: 786, x1: 1300, bottom: 740, tones: ['#1c2128', '#2e343c', '#3a4048', '#444850'], lip: '#7a7868', grass: '#3a4a2e' }), { scale: 5, freq: 0.07, seed: s.seed() });
       });
       // the grass along its top, and the stag on its brink
-      const brink = [912, crag(912)];
+      const brink = [956, crag(956)];
       s.layer({ blur: 0.3, rim }, (cv) => {
         for (let x = 892; x < 1300; x += 30) cv.add(grass(rnd, { x0: x, x1: x + 30, y: crag(x + 15) + 3, count: 16, height: 14, colours: ['#2a3a22', '#34482a', '#3e522e'], wind: 0.3, width: 1.6 }));
-        cv.add(deer({ x: brink[0], y: brink[1] + 3, size: 104, colour: '#16140f', facing: -1 }));
+        cv.add(deer({ x: brink[0], y: brink[1] + 5, size: 104, colour: '#16140f', facing: -1 }));
+        // short grass before his hooves, so that he stands in it
+        cv.add(grass(random(11), { x0: 902, x1: 1016, y: brink[1] + 6, count: 46, height: 9, colours: ['#2a3a22', '#34482a', '#3e522e'], wind: 0.3, width: 1.6 }));
       });
       // our own pasture, in flower out to its edge, beyond which the land falls away
       const edge = (x) => 620 - (x / 1280) * 30 + 5 * Math.sin(x / 110);

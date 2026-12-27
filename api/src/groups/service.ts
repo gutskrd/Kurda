@@ -29,6 +29,8 @@ import {
 } from '@kurda/shared';
 import { limitReached, lockPersonFor } from '../limits/limits.js';
 import { unconfirmIfUnused } from '../media/groupPhoto.js';
+import { letGoOfPictures } from '../roj/pictures.js';
+import { inTransaction } from '../moderation/tx.js';
 import { filterText } from '../moderation/filter.js';
 import { recordNotifications } from '../notifications/inbox-service.js';
 import { parentalAllows } from '../parental/supervision.js';
@@ -460,9 +462,13 @@ export class GroupService {
   async deleteGroup(ownerId: string, groupId: string): Promise<void> {
     const role = await this.roleOf(this.pool, groupId, ownerId);
     if (role !== 'owner') throw new AppError('FORBIDDEN', 403, 'only the owner can delete the group');
-    const gone = await this.pool.query<{ photo_key: string | null }>(`DELETE FROM groups WHERE id = $1 RETURNING photo_key`, [groupId]);
-    // its picture goes to the orphan job, unless another group shows the same one
-    await unconfirmIfUnused(this.pool, gone.rows[0]?.photo_key ?? null);
+    await inTransaction(this.pool, async (client) => {
+      const behind = await client.query<{ k: string }>(`SELECT photo_key AS k FROM chat_backgrounds WHERE group_id = $1 AND photo_key IS NOT NULL`, [groupId]);
+      const gone = await client.query<{ photo_key: string | null }>(`DELETE FROM groups WHERE id = $1 RETURNING photo_key`, [groupId]);
+      // its pictures go to the orphan job, the photo of the group unless another group shows the same one
+      await unconfirmIfUnused(client, gone.rows[0]?.photo_key ?? null);
+      await letGoOfPictures(client, behind.rows.map((b) => b.k));
+    });
   }
 
   /**

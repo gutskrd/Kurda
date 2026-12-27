@@ -42,6 +42,23 @@ GET  /admin/moderation/sla              → median time-to-resolution
 
 All admin-guarded (`requireRoles('admin')`).
 
+## What a decision is weighed with
+
+Whatever is needed to decide stands on the page where it is decided:
+
+- **What was reported**, as it was at that moment: the words, the paper, the pictures and the recording. Pictures and
+  recordings are fetched only on a press, through the API with the moderator's session, and each look is on the audit log.
+- **Who it is about**: their picture (`GET /admin/users/:id/photo`, on a press, audited), name, bio, age group and how old
+  the account is.
+- **Their record** (`moderation/record.ts`): how often they were reported and by how many people, how many of those
+  reports led to action or broke no rule, and how often they were warned, had something taken down, were muted and were
+  banned, with how long it really lasted. A mute lifted early counts until it was lifted. A ban still waiting for a
+  second admin does not count. The case being decided is never part of "before".
+
+The queue, the case, the picture checks, the appeals and the person's own page all carry the same record. It is one
+statement for a whole page of people, on the indexes the reports and sanctions already have. It needs
+`moderation.act`, as every other part of the case does.
+
 ## Notes / follow-ups
 
 - The queue is the review surface the automated tiers promised: resolving a

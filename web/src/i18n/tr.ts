@@ -6312,4 +6312,5 @@ export const tr: Catalogue = {
   'follow.requested': 'İstek gönderildi',
   'notify.letIn.title': '{name} isteğini kabul etti 🎉',
   'notify.letIn.body': 'Gel, paylaşımlarına bak.',
+  'plus.perk.grounds': 'En fazla {count} sohbette kendi arka planın. Üyeliğin bitince de kalır.',
 };

@@ -1,9 +1,11 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { CaseDetail, CaseMediaItem, CopyrightCaseInfo, CopyrightNoticeView, EvidenceMessage, EvidenceSnapshot } from '@kurda/shared';
 import { caseEvidenceImagePath, useApiImage } from '../apiImage';
+import { GAME_DIALECT_NAME } from '../gameContent';
 import { isSnapshot, mediaKind, noticeFields, noticeStatusName, noticeStatusTone, noticeTargetText, notifierRoleName, targetName } from '../moderation';
-import { Badge, Banner, Icon, Section, Time, UserLink, useDialogs } from '../ui';
+import { Badge, Banner, Button, Icon, Section, Time, UserLink, useDialogs } from '../ui';
 import { LetterPaperEvidence } from './CaseLetter';
+import { Recording } from './Recording';
 
 /**
  * What was reported, as the server froze it at the report: the post or message with its pictures, the chat around it,
@@ -77,7 +79,7 @@ function automatedFacts(evidence: Record<string, unknown>): Array<{ label: strin
 }
 
 /** Letters, private messages and what friends share, which only someone it reached or an automatic check brings to a case. */
-const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
+const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face', 'chat_background']);
 
 /**
  * One captured thing: who, when, what it said, its pictures, and what was around it. An automatic flag on a letter or
@@ -96,8 +98,18 @@ export function Snapshot({
 }): React.JSX.Element {
   const byKey = new Map(media.map((m) => [m.key, m]));
   const pictures = s.pictures ?? s.mediaKeys.map((k) => ({ mediaKey: k, altText: null }));
-  // A plain text message says nothing by being one.
-  const extra = s.extra ? noticeFields(s.extra).filter((f) => !(f.label === 'Kind' && f.value === 'text')) : [];
+  // What was sent besides its pictures: the voice on a post.
+  const others = s.pictures ? s.mediaKeys.filter((k) => !pictures.some((p) => p.mediaKey === k)) : [];
+  // A plain text message says nothing by being one, nor a post by being neither a story nor a meme.
+  const extra = (s.extra ? noticeFields(s.extra) : [])
+    .filter((f) => f.value !== 'No' && !(f.label === 'Kind' && f.value === 'text') && !(f.label === 'Post type' && f.value === 'gotin'))
+    .map((f) => (f.label === 'Language' ? { ...f, value: GAME_DIALECT_NAME[f.value as keyof typeof GAME_DIALECT_NAME] ?? f.value } : f));
+  const [all, setAll] = useState<boolean | null>(null);
+  const show = (key: string, alt: string | null): React.JSX.Element => (
+    <MediaItem key={key} item={byKey.get(key) ?? { key, url: null, contentType: null, quarantine: null }} alt={alt} sensitive={sensitive} open={all} />
+  );
+  // What may be the worst there is stays one deliberate look at a time.
+  const together = pictures.length > 1 && !sensitive && !pictures.some((p) => byKey.get(p.mediaKey)?.quarantine);
   return (
     <div className="snapshot">
       <div className="snapshot-head">
@@ -138,6 +150,7 @@ export function Snapshot({
           {s.text}
         </blockquote>
       )}
+      {others.length > 0 && <div className="evidence-media">{others.map((k) => show(k, null))}</div>}
       {/* A letter is its words and the paper they are on: its drawing and its notes are part of what was reported. */}
       {s.targetType === 'letter' && 'decor' in s && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
       {/* So is a post's, whose words stand on paper unless it has pictures. */}
@@ -148,14 +161,12 @@ export function Snapshot({
           {s.caption}
         </p>
       )}
-      {pictures.length > 0 && (
-        <div className="evidence-media">
-          {pictures.map((p) => {
-            const item = byKey.get(p.mediaKey) ?? { key: p.mediaKey, url: null, contentType: null, quarantine: null };
-            return <MediaItem key={p.mediaKey} item={item} alt={p.altText} sensitive={sensitive} />;
-          })}
-        </div>
+      {together && (
+        <Button icon={all ? 'eyeOff' : 'eye'} onClick={() => setAll(!all)}>
+          {all ? 'Hide them all' : `Show all ${pictures.length} pictures`}
+        </Button>
       )}
+      {pictures.length > 0 && <div className="evidence-media">{pictures.map((p) => show(p.mediaKey, p.altText))}</div>}
       {s.context && s.context.length > 0 && <ChatContext messages={s.context} letters={s.targetType === 'letter'} />}
       {flagged && PRIVATE_TARGETS.has(s.targetType) && (!s.context || s.context.length === 0) && (
         <p className="note">
@@ -247,16 +258,34 @@ function ChatContext({ messages, letters }: { messages: EvidenceMessage[]; lette
 export const EvidenceCaseId = createContext<string | null>(null);
 
 /** A picture hidden and not downloaded until revealed, a voice clip, or a gone file; links are signed for five minutes. */
-export function MediaItem({ item, alt, sensitive }: { item: CaseMediaItem; alt: string | null; sensitive: boolean }): React.JSX.Element {
+export function MediaItem({
+  item,
+  alt,
+  sensitive,
+  open = null,
+}: {
+  item: CaseMediaItem;
+  alt: string | null;
+  sensitive: boolean;
+  /** Shown or hidden together with the others; null leaves each picture to its own button. */
+  open?: boolean | null;
+}): React.JSX.Element {
   const [shown, setShown] = useState(false);
   const dialogs = useDialogs();
   const kind = mediaKind(item);
   const quarantined = item.quarantine !== null;
   const caseId = useContext(EvidenceCaseId);
   // Through the API once it serves case pictures: a local copy, never a storage address the image policy would refuse.
-  const apiPath = kind === 'image' && caseId ? caseEvidenceImagePath(caseId, item.key) : null;
+  const apiPath = (kind === 'image' || kind === 'audio') && caseId ? caseEvidenceImagePath(caseId, item.key) : null;
   const image = useApiImage(apiPath, 'moderation');
   const src = apiPath ? image.src : shown ? item.url : null;
+  const { show: fetchIt, hide: putAway } = image;
+  useEffect(() => {
+    if (open === null || kind !== 'image') return;
+    setShown(open);
+    if (open) void fetchIt();
+    else putAway();
+  }, [open, kind, fetchIt, putAway]);
 
   if (!item.url && !apiPath) {
     return (
@@ -272,9 +301,17 @@ export function MediaItem({ item, alt, sensitive }: { item: CaseMediaItem; alt: 
   if (kind === 'audio') {
     return (
       <div className="media-item is-audio">
-        <audio controls preload="none" src={item.url ?? undefined}>
-          <a href={item.url ?? undefined}>Play the recording</a>
-        </audio>
+        <Recording
+          source={{
+            src: apiPath ? image.src : item.url,
+            busy: image.busy,
+            error: image.error,
+            show: image.show,
+            failed: () => image.failed('It didn’t load. Press play to fetch it once more.'),
+          }}
+          sound={item.sound}
+          label="The reported recording"
+        />
       </div>
     );
   }

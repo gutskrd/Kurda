@@ -7,6 +7,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { usePlate } from './ground/ChatGround';
 
 /**
  * Under a message or comment the server was not reached for, as on the website: "Not sent", then Try again and
@@ -16,6 +17,7 @@ export function UnsentNote({ onRetry, onDiscard, style }: { onRetry: () => void;
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const plate = usePlate();
   const link = (label: string, onPress: () => void, testID: string) => (
     <Pressable
       onPress={onPress}
@@ -28,7 +30,7 @@ export function UnsentNote({ onRetry, onDiscard, style }: { onRetry: () => void;
     </Pressable>
   );
   return (
-    <View style={[styles.row, { flexDirection: dir.row }, style]} accessibilityLiveRegion="polite">
+    <View style={[styles.row, plate, { flexDirection: dir.row }, style]} accessibilityLiveRegion="polite">
       <View style={[styles.said, { flexDirection: dir.row }]}>
         <Icon name="alert" size={13} color={colors.danger} />
         <Text style={[styles.text, { color: colors.danger }]}>{t('chat.notSent')}</Text>

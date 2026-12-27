@@ -26,8 +26,8 @@ Raw image bytes in, a stored WebP out: sniffed, resized, compressed, scanned
 it is shown. `?use=roj` is a picture for a Roj, kept up to
 `MEDIA_ROJ_MAX_DIMENSION` on the long side, and `?use=face` a face to react to
 one with, cut to its middle square and kept small (`MEDIA_FACE_MAX_DIMENSION`).
-Each of the three has its own hourly limit per person, so faces never use up
-what is left for posts. Answers `{ imageMediaId, url, width, height }`.
+`?use=chat` is a photo to put behind a chat. Each of the four has its own hourly
+limit per person, so faces never use up what is left for posts. Answers `{ imageMediaId, url, width, height }`.
 
 A post's picture gets a **small copy** beside it (`media/small-picture.ts`,
 key `…-small.webp`), 560 pixels on its shorter side and under half the weight.

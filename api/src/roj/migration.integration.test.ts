@@ -21,6 +21,8 @@ const CARDS = '1751001280000_roj-cards';
 const WHO = '1751001310000_roj-who';
 const ON_POSTS = '1751001340000_post-reactions';
 const ON_MESSAGES = '1751001450000_message-answers';
+/** Widens what a report can be about once more, so it goes down before these and comes back after them. */
+const CHAT_BACKGROUNDS = '1751001620000_chat-backgrounds';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -74,6 +76,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasColumn('audience'))) await migrate('up', WHO);
     if (!(await hasColumn('face_id', 'post_engagements'))) await migrate('up', ON_POSTS);
     if (!(await hasColumn('face_id', 'dm_message_reactions'))) await migrate('up', ON_MESSAGES);
+    if (!(await hasColumn('look', 'chat_backgrounds'))) await migrate('up', CHAT_BACKGROUNDS);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -89,6 +92,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
     await migrate('down', ON_POSTS);
     await migrate('down', WHO);
@@ -106,6 +110,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', WHO);
     await migrate('up', ON_POSTS);
     await migrate('up', ON_MESSAGES);
+    await migrate('up', CHAT_BACKGROUNDS);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -129,6 +134,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
       return r.rows.map((x) => x.reaction);
     };
 
+    await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
     await migrate('down', ON_POSTS);
     await migrate('down', FACES);
@@ -142,6 +148,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', FACES);
     await migrate('up', ON_POSTS);
     await migrate('up', ON_MESSAGES);
+    await migrate('up', CHAT_BACKGROUNDS);
     expect(await reactions()).toEqual(['😍', null]);
     const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
     expect(at.rows).toEqual([{ same: true }]);

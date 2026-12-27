@@ -14,6 +14,7 @@ import { unavailableSql } from '../moderation/availability.js';
 import { AppError } from '../plugins/errors.js';
 import { escapeLike } from '../db/like.js';
 import { CasesService, DEFAULT_STATEMENTS, linkedAccounts } from '../moderation/cases-service.js';
+import { safetyRecords } from '../moderation/record.js';
 import { IN_FORCE_SQL, SanctionsService, toAppealView, type AppealRow } from '../moderation/sanctions-service.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -290,7 +291,7 @@ export class UserAdminService {
       caseId: r.case_id,
       createdAt: r.created_at.toISOString(),
     });
-    const [against, filed, sanctions, appeals, cases, linked, offenses, muted] = await Promise.all([
+    const [against, filed, sanctions, appeals, cases, linked, offenses, muted, [record]] = await Promise.all([
       this.pool.query<ReportRow>(
         `SELECT id, target_type, category, status, case_id, created_at FROM reports
           WHERE subject_user_id = $1 ORDER BY created_at DESC LIMIT 50`,
@@ -314,10 +315,17 @@ export class UserAdminService {
         `SELECT offense_count, muted_until, perm_muted FROM chat_offenses WHERE user_id = $1`,
         [userId],
       ),
-      this.pool.query<{ forever: boolean }>(`SELECT COALESCE(muted_until = 'infinity', false) AS forever FROM users WHERE id = $1`, [userId]),
+      this.pool.query<{ forever: boolean; bio: string | null; photo: boolean }>(
+        `SELECT COALESCE(muted_until = 'infinity', false) AS forever, bio, profile_photo_key IS NOT NULL AS photo FROM users WHERE id = $1`,
+        [userId],
+      ),
+      safetyRecords(this.pool, [{ userId }]),
     ]);
     const o = offenses.rows[0];
     return {
+      bio: muted.rows[0]?.bio ?? null,
+      hasPhoto: muted.rows[0]?.photo === true,
+      record: record!,
       reportsAgainst: against.rows.map(toReport),
       reportsFiled: filed.rows.map(toReport),
       sanctions,

@@ -6283,4 +6283,5 @@ export const fa: Catalogue = {
   'follow.requested': 'درخواست شد',
   'notify.letIn.title': 'درخواست شما به {name} پذیرفته شد 🎉',
   'notify.letIn.body': 'حالا پست‌هایش را می‌بینید.',
+  'plus.perk.grounds': 'پس‌زمینهٔ خودتان برای حداکثر {count} گفت‌وگو. پس از پایان عضویت هم می‌ماند.',
 };

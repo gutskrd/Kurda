@@ -6332,4 +6332,5 @@ export const de: Catalogue = {
   'follow.requested': 'Angefragt',
   'notify.letIn.title': '{name} hat dich angenommen 🎉',
   'notify.letIn.body': 'Schau mal vorbei.',
+  'plus.perk.grounds': 'Dein eigener Hintergrund in bis zu {count} Chats. Er bleibt, auch wenn deine Mitgliedschaft endet.',
 };

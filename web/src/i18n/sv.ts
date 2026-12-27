@@ -6320,4 +6320,5 @@ export const sv: Catalogue = {
   'follow.requested': 'Väntar',
   'notify.letIn.title': '{name} godkände dig 🎉',
   'notify.letIn.body': 'Kom och titta.',
+  'plus.perk.grounds': 'Din egen bakgrund i upp till {count} chattar. Den blir kvar när medlemskapet tar slut.',
 };

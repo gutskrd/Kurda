@@ -137,6 +137,7 @@ export const REPORT_TARGET_TYPES = [
   'letter',
   'roj',
   'roj_face',
+  'chat_background',
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 
@@ -445,6 +446,33 @@ export interface CasePerson {
   accountCreatedAt: string;
 }
 
+/** Mutes or bans before: how many, how long in all, how many were lifted, and whether one is in force. */
+export interface RecordSpan {
+  times: number;
+  /** the time they really lasted, up to now, together */
+  seconds: number;
+  /** ended by a person before their time, among them the ones an appeal overturned */
+  lifted: number;
+  now: boolean;
+  /** one without an end is in force */
+  forever: boolean;
+}
+
+/** What the team has on file about somebody, in numbers, without the case being looked at. */
+export interface SafetyRecord {
+  /** reports about them, and by how many different people */
+  reports: number;
+  reporters: number;
+  /** of those, how many led to action, and how many broke no rule */
+  upheld: number;
+  cleared: number;
+  lastReportAt: string | null;
+  warnings: number;
+  removals: number;
+  mutes: RecordSpan;
+  bans: RecordSpan;
+}
+
 /** One row of `GET /admin/moderation/queue`. */
 export interface CaseQueueItem {
   id: string;
@@ -456,6 +484,8 @@ export interface CaseQueueItem {
   status: CaseStatus;
   summary: string;
   subject: CasePerson | null;
+  /** the reported person's record before this case; left out by an older API */
+  record?: SafetyRecord | null;
   reportCount: number;
   reporterCount: number;
   minorInvolved: boolean;
@@ -615,6 +645,13 @@ export interface CaseSanctionView {
 }
 
 export interface CaseSubjectView extends CasePerson {
+  /** their name, their words about themselves and whether they have a picture, as they are now */
+  displayName: string | null;
+  bio: string | null;
+  hasPhoto: boolean;
+  record: SafetyRecord;
+  /** the latest reports about them from other cases, newest first */
+  priorReports: AdminUserReport[];
   activeSanctions: CaseSanctionView[];
   pastSanctions: CaseSanctionView[];
   priorCases: Array<{ id: string; status: CaseStatus; category: ReportCategory | null; createdAt: string; resolvedAt: string | null }>;
@@ -685,6 +722,8 @@ export interface CaseMediaItem {
   url: string | null;
   contentType: string | null;
   quarantine: QuarantineState | null;
+  /** a recording's length and loudness, to draw it before it is fetched */
+  sound?: { seconds: number; bars: string };
 }
 
 /** `GET /admin/moderation/cases/:id` */
@@ -804,6 +843,10 @@ export interface AdminUserReport {
 
 /** What `GET /admin/users/:id` adds for moderation, only for a reader with `moderation.act`; support staff get the page without it. */
 export interface AdminUserModeration {
+  /** their words about themselves, whether they have a picture, and their record; left out by an older API */
+  bio?: string | null;
+  hasPhoto?: boolean;
+  record?: SafetyRecord;
   reportsAgainst: AdminUserReport[];
   reportsFiled: AdminUserReport[];
   sanctions: CaseSanctionView[];
@@ -819,6 +862,8 @@ export interface AdminUserModeration {
 /** An appeal in the admin's list. */
 export interface AdminAppealItem extends AppealView {
   user: { id: string; username: string } | null;
+  /** their record without the case being appealed; left out by an older API */
+  record?: SafetyRecord | null;
   sanction: CaseSanctionView | null;
   /** who made the decision being appealed; another admin should review it */
   originalDeciderId: string | null;

@@ -44,6 +44,11 @@ export function imagePostLimits(config: AppConfig): MediaLimits {
   };
 }
 
+/** Limits for a photo behind a chat: a Roj's size, as it fills a phone too, and an hourly count of its own. */
+export function chatPictureLimits(config: AppConfig): MediaLimits {
+  return { ...rojPictureLimits(config), uploadRateMax: config.MEDIA_FACE_UPLOAD_RATE_MAX };
+}
+
 /** Limits for a Roj's pictures: a post's, with room for one that fills a phone's screen, and their own hourly count. */
 export function rojPictureLimits(config: AppConfig): MediaLimits {
   return {

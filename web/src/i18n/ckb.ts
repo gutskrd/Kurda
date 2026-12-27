@@ -6328,4 +6328,5 @@ export const ckb: Catalogue = {
   'follow.requested': 'داواکراوە',
   'notify.letIn.title': 'داواکەت لای {name} قبوڵ کرا 🎉',
   'notify.letIn.body': 'وەرە ببینە چی بڵاو دەکاتەوە.',
+  'plus.perk.grounds': 'پاشبنەمای خۆت بۆ تا {count} گفتوگۆ. دوای کۆتایی ئەندامێتیشت دەمێنێتەوە.',
 };

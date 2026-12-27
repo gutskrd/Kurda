@@ -15,6 +15,7 @@ import { restoreContent, type RemovalRecord } from './content-removal.js';
 import { appealDecidedNotice } from './notices.js';
 import { appealPictures } from './pictures-service.js';
 import { userHash } from './pseudonym.js';
+import { recordsByCase } from './record.js';
 import {
   deliverNotice,
   logAdminAction,
@@ -114,10 +115,14 @@ export class AppealsService {
       ? await this.pool.query<SanctionRow>(`SELECT * FROM sanctions WHERE id = ANY($1::uuid[])`, [sanctionIds])
       : { rows: [] as SanctionRow[] };
     const byId = new Map(sanctions.rows.map((s) => [s.id, toSanctionView(s)]));
-    const pictures = await appealPictures(this.pool, sanctionIds);
+    const [pictures, records] = await Promise.all([
+      appealPictures(this.pool, sanctionIds),
+      recordsByCase(this.pool, r.rows.map((a) => ({ caseId: a.id, userId: a.user_id, reportCaseId: a.sanction_id ? byId.get(a.sanction_id)?.caseId : a.case_id }))),
+    ]);
     return r.rows.map((a) => ({
       ...toAppealView(a),
       user: a.user_id && a.username ? { id: a.user_id, username: a.username } : null,
+      record: records.get(a.id) ?? null,
       sanction: a.sanction_id ? byId.get(a.sanction_id) ?? null : null,
       originalDeciderId: a.decider,
       picture: a.sanction_id ? pictures.get(a.sanction_id) ?? null : null,

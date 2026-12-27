@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { Redis } from 'ioredis';
+import { PLUS_FROM } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -131,7 +132,7 @@ describe.skipIf(!DATABASE_URL)('the members’ funnel (integration)', () => {
       await countPlusStart(pool, 'family', true, day);
       await countPlusStart(pool, 'page', false, day);
       const rows = await plusFunnel(pool, '2001-03-04', '2001-03-05');
-      expect(rows.map((r) => r.from)).toEqual(['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'page']);
+      expect(rows.map((r) => r.from)).toEqual([...PLUS_FROM, 'page']);
       expect(rows.find((r) => r.from === 'family')).toEqual({ from: 'family', views: { ios: 1, android: 1, web: 0 }, starts: 1, trials: 1 });
       expect(rows.find((r) => r.from === 'page')).toEqual({ from: 'page', views: { ios: 0, android: 0, web: 0 }, starts: 1, trials: 0 });
     });
@@ -150,7 +151,7 @@ describe.skipIf(!DATABASE_URL)('the members’ funnel (integration)', () => {
       await pass2fa(app, token, ip);
       const res = await app.inject({ method: 'GET', url: '/admin/analytics/plus?from=2001-03-04&to=2001-03-05', headers: { authorization: `Bearer ${token}` }, remoteAddress: ip });
       expect(res.statusCode).toBe(200);
-      expect(res.json().rows).toHaveLength(12);
+      expect(res.json().rows).toHaveLength(PLUS_FROM.length + 1);
       // staff pages are hidden from everyone else
       expect((await call(await learner(), 'GET', '/admin/analytics/plus')).statusCode).toBe(404);
     });

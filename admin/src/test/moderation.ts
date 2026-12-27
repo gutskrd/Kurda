@@ -2,7 +2,7 @@
  * Moderation cases for the tests: a queue row, and a full case (a reported group message with its chat, two reporters
  * one of them a child, a reported person with an earlier mute, and a picture).
  */
-import type { CaseDetail, CaseQueueItem, CaseReportView, CaseSanctionView, DecideResult } from '@kurda/shared';
+import type { CaseDetail, CaseQueueItem, CaseReportView, CaseSanctionView, DecideResult, SafetyRecord } from '@kurda/shared';
 
 export const CASE_ID = '5b0e2a1c-1111-4c2d-9e3f-000000000001';
 export const SUBJECT_ID = '7d1c2c1e-0000-4000-8000-0000000000aa';
@@ -97,6 +97,12 @@ function report(id: string, reporterId: string, username: string, over: Partial<
   };
 }
 
+/** Somebody's record; nothing on file unless said. */
+export function safetyRecord(over: Partial<SafetyRecord> = {}): SafetyRecord {
+  const none = { times: 0, seconds: 0, lifted: 0, now: false, forever: false };
+  return { reports: 0, reporters: 0, upheld: 0, cleared: 0, lastReportAt: null, warnings: 0, removals: 0, mutes: none, bans: none, ...over };
+}
+
 export function caseDetail(over: { case?: Partial<CaseDetail['case']> } & Partial<Omit<CaseDetail, 'case'>> = {}): CaseDetail {
   const { case: caseOver, ...rest } = over;
   return {
@@ -123,6 +129,11 @@ export function caseDetail(over: { case?: Partial<CaseDetail['case']> } & Partia
       username: 'baran',
       age: 'adult',
       accountCreatedAt: ago(24 * 90),
+      displayName: 'Baran',
+      bio: 'Ez ji Amedê me.',
+      hasPhoto: true,
+      record: safetyRecord({ reports: 3, reporters: 2, upheld: 1, cleared: 2, warnings: 1 }),
+      priorReports: [{ id: 'rep-old', targetType: 'dm_message', category: 'harassment', status: 'actioned', caseId: 'c-old', createdAt: ago(24 * 40) }],
       activeSanctions: [],
       pastSanctions: [sanction()],
       priorCases: [{ id: 'c-old', status: 'actioned', category: 'harassment', createdAt: ago(24 * 40), resolvedAt: ago(24 * 40) }],

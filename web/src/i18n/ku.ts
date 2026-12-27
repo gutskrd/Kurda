@@ -6336,4 +6336,5 @@ export const ku: Catalogue = {
   'follow.requested': 'Li bendê ye',
   'notify.letIn.title': '{name} daxwaza te qebûl kir 🎉',
   'notify.letIn.body': 'Were bibîne ka çi parve dike.',
+  'plus.perk.grounds': 'Paşxaneya te ji bo heta {count} axaftinan. Piştî ku endamtiya te biqede jî ew dimîne.',
 };

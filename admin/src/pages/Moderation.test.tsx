@@ -13,7 +13,7 @@ import { rememberQueueOrder } from '../moderation';
 import { SessionProvider, type AdminSession } from '../session';
 import { bytes, failure, fakeApi, json, on, type Call, type Route } from '../test/fetch';
 import { CASE_ID, ME_ID, REPORTER_A, SUBJECT_ID, caseDetail, preview, queueItem } from '../test/moderation';
-import { renderUi } from '../test/render';
+import { cleanupRendered, renderUi } from '../test/render';
 import { Moderation } from './Moderation';
 
 const posts = (calls: Call[], path: string | RegExp): Call[] =>
@@ -166,7 +166,13 @@ describe('a case', () => {
     // The child reporter is marked as one.
     const zana = screen.getAllByRole('link', { name: '@zana' })[0]!.closest('.user-link')!;
     expect(within(zana as HTMLElement).getByText('Minor')).toBeInTheDocument();
-    expect(screen.getByText('1 earlier sanction')).toBeInTheDocument();
+    // What is on file is said before anything else, and stands in figures with the person.
+    expect(screen.getByText('@baran before this:').closest('p')).toHaveTextContent('Reported 3 times (1 led to action), warned once');
+    const reports = screen.getByText('Reported', { selector: 'dt' }).closest('div')!;
+    expect(reports).toHaveTextContent(/3.*by 2 people.*1 led to action.*2 broke no rule/);
+    expect(screen.getByText('Banned', { selector: 'dt' }).closest('div')).toHaveClass('is-none');
+    expect(screen.getByText('Earlier warnings, removals, mutes and bans (1)')).toBeInTheDocument();
+    expect(screen.getByText('Ez ji Amedê me.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '@baran2' })).toBeInTheDocument();
     expect(screen.getByText('same device')).toBeInTheDocument();
     expect(screen.getByText('same network · 4 days')).toHaveAttribute('title', expect.stringMatching(/within 48 hours/));
@@ -180,6 +186,40 @@ describe('a case', () => {
     expect(await screen.findByRole('heading', { name: 'Bullying or harassment' })).toBeInTheDocument();
     expect(screen.queryByText('What the automatic check recorded')).not.toBeInTheDocument();
     expect(screen.queryByText('Context 1 › Id')).not.toBeInTheDocument();
+  });
+
+  it('has the voice of a reported post beside its words, fetched only on a press', async () => {
+    const full = caseDetail();
+    const post = { targetType: 'library_post' as const, targetId: 'p-1', capturedAt: full.reports[0]!.createdAt, text: 'Hear this', mediaKeys: ['voice-note/a.m4a'], pictures: [], extra: { meme: false, language: 'kmr' } };
+    const media = [{ key: 'voice-note/a.m4a', url: 'https://cdn.test/a.m4a', contentType: 'audio/mp4', quarantine: null, sound: { seconds: 9, bars: '5'.repeat(40) } }];
+    const { calls } = show(at, detailRoute({ ...full, case: { ...full.case, targetType: 'library_post' }, reports: [{ ...full.reports[0]!, evidence: post }], media }));
+    expect(await screen.findByRole('button', { name: 'Listen' })).toBeInTheDocument();
+    expect(screen.getByText('0:00 / 0:09')).toBeInTheDocument();
+    expect(calls.some((c) => c.path.includes('/media?key='))).toBe(false);
+    // what a post is not says nothing
+    expect(screen.queryByText('Meme')).not.toBeInTheDocument();
+    expect(screen.getByText('Language')).toBeInTheDocument();
+  });
+
+  it('shows all the pictures of a post at one press, but never when a child may be at risk', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:evidence');
+    URL.revokeObjectURL = vi.fn();
+    const full = caseDetail();
+    const keys = ['library/a.webp', 'library/b.webp'];
+    const post = { targetType: 'library_post' as const, targetId: 'p-1', capturedAt: full.reports[0]!.createdAt, mediaKeys: keys, pictures: keys.map((mediaKey) => ({ mediaKey, altText: null })) };
+    const media = keys.map((key) => ({ key, url: `https://cdn.test/${key}`, contentType: 'image/webp', quarantine: null }));
+    const detail = (category: 'harassment' | 'child_safety') => caseDetail({ case: { category, targetType: 'library_post' }, reports: [{ ...full.reports[0]!, evidence: post }], media });
+    const files = on('GET', /\/media\?key=/, bytes(new Uint8Array([1]), 'image/webp'));
+    show(at, detailRoute(detail('harassment')), files);
+    await user.click(await screen.findByRole('button', { name: 'Show all 2 pictures' }));
+    expect(await screen.findAllByRole('img', { name: 'The reported picture' })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Hide them all' }));
+    expect(screen.queryByRole('img', { name: 'The reported picture' })).not.toBeInTheDocument();
+    cleanupRendered();
+    show(at, detailRoute(detail('child_safety')), files);
+    expect(await screen.findAllByRole('button', { name: 'Show picture' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
   });
 
   it('does not even fetch a picture until asked, and asks first when a child may be at risk', async () => {

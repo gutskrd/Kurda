@@ -48,6 +48,7 @@ export const TARGET_LABEL: Readonly<Record<ReportTargetType, MessageKey>> = {
   letter: 'reports.target.letter',
   roj: 'reports.target.libraryPost',
   roj_face: 'reports.target.imagePost',
+  chat_background: 'reports.target.imagePost',
 };
 
 /** A sanction as its subject reads it, not the admin's term. */

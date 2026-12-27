@@ -328,11 +328,13 @@ describe('deciding', () => {
 
   it('plays a recording, and approves it only once it was started', async () => {
     const user = userEvent.setup();
-    const { calls } = show('#/picture-checks', on('GET', '/admin/pictures?view=waiting', json(page([picture({ surface: 'voice', levels: {} })]))));
+    const { calls } = show('#/picture-checks', on('GET', '/admin/pictures?view=waiting', json(page([picture({ surface: 'voice', levels: {}, sound: { seconds: 34, bars: '3'.repeat(40) } })]))));
     const at = await screen.findByRole('article', { name: 'Recording' });
+    expect(within(at).getByText('0:00 / 0:34')).toBeInTheDocument();
+    expect(fetched(calls)).toHaveLength(0);
     await user.click(within(at).getByRole('button', { name: 'Listen' }));
-    const player = await within(at).findByLabelText('Recording by @baran');
-    expect(player.tagName).toBe('AUDIO');
+    const player = within(at).getByRole('group', { name: 'Recording by @baran' }).querySelector('audio')!;
+    await waitFor(() => expect(player).toHaveAttribute('src'));
     expect(within(at).queryByRole('img')).not.toBeInTheDocument();
     expect(within(at).getByRole('button', { name: 'Approve' })).toBeDisabled();
     fireEvent.play(player);

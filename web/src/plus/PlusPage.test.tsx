@@ -26,6 +26,7 @@ describe('the Hevalo+ page', () => {
       'Host quiz nights for up to 50 players. Everyone joins free.',
       'Every month: a seasonal look to keep, a bouquet of roses to give and 100 Zêr (worth €1.00) for looks and gifts',
       'Stand out as a member: a gold badge by your name, a crown ring, velvet and a golden pigeon, worn while you’re with us',
+      'Your own background in up to 3 chats. It stays when your membership ends.',
       'Your lessons earn Zêr for looks and gifts',
       'A busy week won’t break your streak: two freezes and a free restore each month',
       'One plan for up to 6 of you, wherever they live: about €0.76 each a month',

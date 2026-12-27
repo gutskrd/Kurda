@@ -77,7 +77,7 @@ describe.skipIf(!DATABASE_URL)('direct messages (integration)', () => {
     expect(msg.body).toBe('Silav, çawa yî?'); // trimmed
     expect(notifier.to(id.b!, 'dm')).toBe(true);
 
-    const hist = await chat.history(id.b!, id.a!);
+    const { messages: hist } = await chat.history(id.b!, id.a!);
     expect(hist.map((m) => m.body)).toContain('Silav, çawa yî?');
     expect(hist[hist.length - 1]!.senderId).toBe(id.a);
   });
@@ -108,7 +108,7 @@ describe.skipIf(!DATABASE_URL)('direct messages (integration)', () => {
     const msg = await chat.send(id.a!, id.d!, 'are you there?');
     expect(msg.body).toBe('are you there?'); // sender sees it as sent
     expect(notifier.to(id.d!, 'dm')).toBe(false); // but nothing was pushed
-    expect(await chat.history(id.a!, id.d!)).toHaveLength(0); // and nothing stored
+    expect((await chat.history(id.a!, id.d!)).messages).toHaveLength(0); // and nothing stored
   });
 
   it('tells the badges of a message written to a friend, and of none that was dropped', async () => {

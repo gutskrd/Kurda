@@ -1,4 +1,3 @@
-import type pg from 'pg';
 import {
   closedQuote,
   GROUP_UNREAD_CAP,
@@ -12,6 +11,8 @@ import {
   type MessageReactor,
   type StickerKind,
 } from '@kurda/shared';
+import type pg from 'pg';
+import { chatBackgroundSql, type ChatBackgroundRow } from '../chat/backgrounds.js';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import type { FlaggedMessage } from '../moderation/service.js';
@@ -113,18 +114,25 @@ export class GroupChatService {
   /**
    * `requireMember` in one read: the membership, whether they are muted in the group (asked only when posting), and
    * what they have cleared (used only by history). A non-member is told GROUP_BANNED with its end when that is why, so
-   * a thread left open can say so, and NOT_A_MEMBER otherwise, also for a group that does not exist.
+   * a thread left open can say so, and NOT_A_MEMBER otherwise, also for a group that does not exist. With `opening`,
+   * the chat's background comes along.
    */
-  private async member(groupId: string, userId: string): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared }> {
+  private async member(
+    groupId: string,
+    userId: string,
+    opening = false,
+  ): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared; background: ChatBackgroundRow | null }> {
     const r = await this.pool.query<{
       role: string | null; muted: boolean; username: string;
       banned: boolean; until: Date | null; group_cleared_at: Date | null; group_cleared_by: string | null; my_cleared_at: Date | null;
+      background: ChatBackgroundRow | null;
     }>(
       `SELECT me.role, u.username,
               EXISTS (SELECT 1 FROM group_mutes gm WHERE gm.group_id = g.id AND gm.user_id = u.id
                          AND (gm.muted_until IS NULL OR gm.muted_until > now())) AS muted,
               b.user_id IS NOT NULL AS banned, b.until,
-              g.chat_cleared_at AS group_cleared_at, c.username AS group_cleared_by, me.chat_cleared_at AS my_cleared_at
+              g.chat_cleared_at AS group_cleared_at, c.username AS group_cleared_by, me.chat_cleared_at AS my_cleared_at,
+              ${opening ? chatBackgroundSql('group', '$2::uuid', '$1::uuid') : 'NULL'} AS background
          FROM groups g
          JOIN users u ON u.id = $2
          LEFT JOIN group_members me ON me.group_id = g.id AND me.user_id = u.id
@@ -142,7 +150,7 @@ export class GroupChatService {
       forEveryone: row.group_cleared_at ? { at: row.group_cleared_at.toISOString(), by: row.group_cleared_by } : null,
       forMe: row.my_cleared_at ? row.my_cleared_at.toISOString() : null,
     };
-    return { role: row.role, muted: row.muted, username: row.username, cleared };
+    return { role: row.role, muted: row.muted, username: row.username, cleared, background: row.background };
   }
 
   /**
@@ -365,8 +373,8 @@ export class GroupChatService {
     before?: string,
     limit = 30,
     publicUrl: PublicUrl = () => null,
-  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared }> {
-    const { cleared } = await this.member(groupId, userId);
+  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared; background: ChatBackgroundRow | null }> {
+    const { cleared, background } = await this.member(groupId, userId, !before);
     // grant this member access to the live room for the WS join
     await this.hub.invite(room(groupId), userId, ROOM_TTL).catch(() => undefined);
     // Every member reads what every other member wrote, whatever their ages, except across a block (friends/blocked.ts).
@@ -426,7 +434,7 @@ export class GroupChatService {
         };
       })
       .reverse();
-    return { messages, cleared };
+    return { messages, cleared, background };
   }
 
   /**

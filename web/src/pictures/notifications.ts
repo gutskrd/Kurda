@@ -36,6 +36,7 @@ function placeOf(target: PictureReviewTarget): string | null {
       return `/app/letters/${target.id}`;
     case 'roj':
     case 'roj_face':
+    case 'chat_background':
       return null;
   }
 }

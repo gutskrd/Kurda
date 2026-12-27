@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { MenuIn } from '../theme/MotionParts';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { usePlate } from './ground/ChatGround';
 
 /**
  * The small non-message parts of a thread: a day's name over its first message, the line over what had not been read,
@@ -19,9 +20,10 @@ import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 /** "Today", "Yesterday", "Tuesday", "3 March": a small centred pill over the day's first message. */
 export function DayPill({ label }: { label: string }): React.JSX.Element {
   const { colors } = useTheme();
+  const plate = usePlate();
   return (
     <View style={styles.day}>
-      <Text style={[styles.dayText, { color: colors.textSecondary, backgroundColor: colors.controlTrack }]} accessibilityRole="header">
+      <Text style={[styles.dayText, { color: colors.textSecondary, backgroundColor: plate?.backgroundColor ?? colors.controlTrack }]} accessibilityRole="header">
         {label}
       </Text>
     </View>
@@ -32,10 +34,11 @@ export function DayPill({ label }: { label: string }): React.JSX.Element {
 export function UnreadLine(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const plate = usePlate();
   return (
     <View style={styles.unread} testID="unread-line">
       <View style={[styles.rule, { backgroundColor: colors.accentText }]} />
-      <Text style={[styles.unreadText, { color: colors.accentText }]} accessibilityRole="header">
+      <Text style={[styles.unreadText, plate, { color: colors.accentText }]} accessibilityRole="header">
         {t('chat.unread')}
       </Text>
       <View style={[styles.rule, { backgroundColor: colors.accentText }]} />

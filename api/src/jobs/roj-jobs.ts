@@ -1,10 +1,11 @@
 import type pg from 'pg';
 import { z } from 'zod';
 import type { MediaStorage } from '../media/storage.js';
+import { deleteClosedBackgrounds } from '../chat/backgrounds.js';
 import { deleteEndedRoj } from '../roj/cleanup.js';
 import { defineJob, type JobDefinition } from './registry.js';
 
-/** Every six hours, Roj whose thirty days are over go with their pictures, unless a memory or an open report keeps them (roj/cleanup.ts). */
+/** Every six hours, Roj whose thirty days are over go with their pictures, unless a memory or an open report keeps them (roj/cleanup.ts), and so do the backgrounds of chats that are closed (chat/backgrounds.ts). */
 
 export const ROJ_CLEANUP_JOB_NAME = 'roj-cleanup';
 export const ROJ_CLEANUP_INTERVAL_MS = 6 * 3_600_000;
@@ -15,7 +16,8 @@ export function makeRojCleanupJob(pool: pg.Pool, storage: MediaStorage | null): 
     schema: z.object({}),
     handler: async (_payload, ctx) => {
       const deleted = await deleteEndedRoj(pool, storage, { log: ctx.log });
-      ctx.log.info({ deleted }, 'ended Roj deleted');
+      const closed = await deleteClosedBackgrounds(pool, storage, ctx.log);
+      ctx.log.info({ deleted, closed }, 'ended Roj and backgrounds of closed chats deleted');
     },
   });
 }

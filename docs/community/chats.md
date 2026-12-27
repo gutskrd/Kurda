@@ -1,4 +1,4 @@
-# Reactions and answers in chats
+# Reactions, answers and backgrounds in chats
 
 Direct chats and group chats share both: the marks and their rules are in `shared/src/chat-reactions.ts`, the quote of an
 answer in `shared/src/chat-cards.ts`, and the server's half in `api/src/chat/{reactions,quotes}.ts`, with each chat's own
@@ -40,6 +40,25 @@ A message can carry the id of one it answers (`replyTo` when it is sent). Only a
 id is left out and the message goes without it. Readers get a small copy of the original: who wrote it, its first 200
 characters, or its sticker. Once the original is unsent, removed, or from somebody the reader has blocked, the quote only says
 that it is gone.
+
+## Backgrounds
+
+A chat with one person or a group can have a background (`shared/src/chat-backgrounds.ts`, `api/src/chat/backgrounds.ts`,
+`mobile/src/chat/ground/`), one at a time and the same for everybody in it: one of the shop's profile backgrounds made as tall
+as a phone, a story's cover, or somebody's own photo. An open chat is told of a change and reads it again.
+
+- A Hevalo+ member puts it there, in a chat with a friend or in a group they may write in. Another one takes its place. Each
+  person has at most three chats with one of theirs; on a fourth, the app shows the three and moves on by itself once one is
+  taken off. A chat that is no longer open to whoever put it there (they left the group, a block, a closed account) shows none
+  and does not count.
+- It stays when the membership ends. Once taken off, only a member can put one there again.
+- In a chat of two either person can take it off; in a group, whoever put it there and the group's owner and admins.
+- A photo is uploaded with `POST /images/upload?use=chat` and checked as any picture is; while it waits for a person, only its
+  owner sees it. It passes only between people known to be adults: a younger person in the chat sees the plain page, and nobody
+  is told so. It can be reported, and one report hides it from the others until somebody has looked. The file goes with the
+  background, and with the account.
+- The ready-made pictures lie on the website (`/cosmetics/chat/`, small ones to choose from in `small/`), so they cost nothing to
+  send and new ones need no app update. `node scripts/generate-chat-grounds.mjs` makes them.
 
 ## Limits
 

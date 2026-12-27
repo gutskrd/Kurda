@@ -38,6 +38,7 @@ import { REUSED_SUFFIX, secondsToUtcMidnight, type CheckedBy, type ImageModerati
 import { pictureReviewNotice } from './notices.js';
 import { ownerPictureUrl, ownerPictureUrls, readStoredPicture, releasePicture, runHoldMoves, runPicturePublishing, type StoredPicture } from './picture-release.js';
 import { evidenceObjectKey } from './pseudonym.js';
+import { recordsByCase } from './record.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { deliverNotice, logAdminAction } from './sanctions-service.js';
 import { inTransaction, type Executor } from './tx.js';
@@ -446,7 +447,9 @@ export class PictureReviewService {
           ? `${thing} hidden after reports (${input.surface})`
           : input.origin === 'child_safety'
             ? `${thing} refused: possible child-safety hit (${input.surface})`
-            : `${thing} waiting for a person (${input.surface})`;
+            : input.surface === 'voice'
+              ? 'Recording waiting to be listened to'
+              : `${thing} waiting for a person (${input.surface})`;
     const severity = child ? 100 : input.origin === 'reported' ? 80 : input.origin === 'asked' ? 60 : 70;
     const r = await db.query<{ id: string }>(
       `INSERT INTO moderation_cases (source, source_ref, subject_user_id, severity, summary, evidence, source_created_at, priority,
@@ -656,7 +659,7 @@ export class PictureReviewService {
       `SELECT c.id, c.status, c.resolution, c.category, c.subject_user_id, c.evidence, c.removed_content, c.report_count,
               c.first_reported_at, c.resolved_at, c.resolved_by, ${at} AS at,
               u.username, u.display_name, u.birth_year IS NOT NULL AS owner_known, ${minorSql('u')} AS owner_minor,
-              d.username AS decider,
+              d.username AS decider, m.sound_ms, m.sound_bars,
               -- the rule its reporters chose most often
               (SELECT r.category FROM reports r
                 WHERE c.evidence->>'origin' = 'reported' AND r.case_id::text = c.evidence->>'reportCaseId'
@@ -664,6 +667,7 @@ export class PictureReviewService {
          FROM moderation_cases c
          LEFT JOIN users u ON u.id = c.subject_user_id
          LEFT JOIN users d ON d.id = c.resolved_by
+         LEFT JOIN media_uploads m ON m.key = c.evidence->>'mediaKey'
         WHERE ${where.join(' AND ')}
         ORDER BY ${at} ${view === 'decided' ? 'DESC' : 'ASC'}, c.id ${view === 'decided' ? 'DESC' : 'ASC'}
         LIMIT $${params.length}`,
@@ -678,8 +682,9 @@ export class PictureReviewService {
       [viewerId ?? null],
     );
     const n = (origins: string[]) => counts.rows.filter((c) => origins.includes(c.origin)).reduce((sum, c) => sum + c.n, 0);
+    const records = await recordsByCase(this.pool, rows.map((c) => ({ caseId: c.id, userId: c.subject_user_id, reportCaseId: c.evidence.reportCaseId })));
     return {
-      items: rows.map((c) => toItem(c)),
+      items: rows.map((c) => ({ ...toItem(c), record: records.get(c.id) ?? null })),
       nextCursor: r.rows.length > PAGE && last ? encodeCursor(last.at, last.id) : null,
       counts: { waiting: n(['held', 'child_safety']), asked: n(['asked']), reported: n(['reported']) },
     };
@@ -697,6 +702,15 @@ export class PictureReviewService {
     const key = pictureKeyOf(c.evidence, c.removed_content);
     const picture = key ? await readStoredPicture(this.pool, this.storage, key) : null;
     if (!picture) throw new AppError('NOT_FOUND', 404, 'this picture is not kept any more');
+    return picture;
+  }
+
+  /** Somebody's profile picture as it is now. */
+  async profilePhoto(userId: string): Promise<StoredPicture> {
+    const r = await this.pool.query<{ key: string | null }>(`SELECT profile_photo_key AS key FROM users WHERE id = $1`, [userId]);
+    const key = r.rows[0]?.key;
+    const picture = key ? await readStoredPicture(this.pool, this.storage, key) : null;
+    if (!picture) throw new AppError('NOT_FOUND', 404, 'they have no picture');
     return picture;
   }
 
@@ -882,7 +896,8 @@ export class PictureReviewService {
       [input.targetType, input.targetId],
     );
     const { reporters, reports } = counted.rows[0] ?? { reporters: 0, reports: 0 };
-    if (!urgent && reporters < (this.opts.reportThreshold ?? 3)) return;
+    // the few people in a chat could never be enough
+    if (!urgent && input.targetType !== 'chat_background' && reporters < (this.opts.reportThreshold ?? 3)) return;
 
     const opened = await inTransaction(this.pool, async (client) => {
       const out: string[] = [];
@@ -1021,6 +1036,11 @@ export class PictureReviewService {
         );
         const f = r.rows[0];
         return f ? { keys: [f.k], ownerId: f.user_id } : { keys: [], ownerId: null };
+      }
+      case 'chat_background': {
+        const r = await this.pool.query<{ k: string; set_by: string }>(`SELECT photo_key AS k, set_by FROM chat_backgrounds WHERE id = $1::uuid AND photo_key IS NOT NULL`, [targetId]);
+        const b = r.rows[0];
+        return b ? { keys: [b.k], ownerId: b.set_by } : { keys: [], ownerId: null };
       }
       case 'user': {
         const r = await this.pool.query<{ k: string | null }>(`SELECT profile_photo_key AS k FROM users WHERE id = $1::uuid`, [targetId]);
@@ -1311,6 +1331,8 @@ type ListRow = CaseRowLite & {
   owner_known: boolean | null;
   decider: string | null;
   report_category: ReportCategory | null;
+  sound_ms: number | null;
+  sound_bars: string | null;
 };
 
 function toItem(c: ListRow): PictureCaseItem {
@@ -1328,6 +1350,7 @@ function toItem(c: ListRow): PictureCaseItem {
       c.subject_user_id && c.username
         ? { id: c.subject_user_id, username: c.username, displayName: c.display_name, minor: c.owner_known ? c.owner_minor === true : null }
         : null,
+    sound: c.sound_ms ? { seconds: Math.round(c.sound_ms / 1000), bars: c.sound_bars ?? '' } : null,
     context: { text: ev.context?.text ?? null, groupName: ev.context?.groupName ?? null },
     note: ev.note ?? null,
     reportCount: c.report_count,
