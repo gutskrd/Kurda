@@ -138,7 +138,6 @@ export {
   type GameEmblemLayer,
   type GamePose,
 } from './games.js';
-export { EMAIL_PICTURES, emailPictureLoopMs, emailPictureStill, emailPictureSvg, emailPictureTone, type EmailArtOptions, type EmailPicture } from './email.js';
 export {
   PODIUM_ART_BLOCKS,
   PODIUM_ART_NUMERAL,

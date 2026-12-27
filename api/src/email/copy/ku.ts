@@ -5,12 +5,12 @@ export const ku: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'E-nameya xwe piştrast bike',
-      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina tomara xwe biqedînî, navnîşana e-nameya xwe piştrast bike: {link}\n\nEv girêdan ji bo 24 demjimêran derbasdar e. Heke te tomareke Hevalo çênekiribe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
+      text: 'Bi xêr hatî Hevalo! Kevok dixwaze bizanibe ka wê pencereya rast dîtiye.\n\nJi bo ku sazkirina tomara xwe biqedînî, navnîşana e-nameya xwe piştrast bike: {link}\n\nEv girêdan ji bo 24 demjimêran derbasdar e. Heke te tomareke Hevalo çênekiribe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
       button: 'E-nameya xwe piştrast bike',
     },
     'verify-email-code': {
       subject: 'Koda piştrastkirinê ya Hevalo',
-      text: 'Bi xêr hatî Hevalo!\n\nJi bo ku sazkirina tomara xwe biqedînî, vê kodê binivîse:\n\n{code}\n\nEv kod ji bo 15 xulekan derbasdar e.\n\nHeke te ev kod nexwestibe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
+      text: 'Bi xêr hatî Hevalo! Kevokê koda te anî.\n\nJi bo ku sazkirina tomara xwe biqedînî, vê kodê binivîse:\n\n{code}\n\nEv kod ji bo 15 xulekan derbasdar e.\n\nHeke te ev kod nexwestibe, tu dikarî vê e-nameyê paşguh bikî.\n\nTîma Hevalo',
     },
     'password-reset': {
       subject: 'Şîfreya xwe ji nû ve saz bike',

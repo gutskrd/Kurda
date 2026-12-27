@@ -5,12 +5,12 @@ export const en: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'Confirm your email',
-      text: 'Welcome to Hevalo!\n\nConfirm your email address to finish setting up your account: {link}\n\nThe link works for 24 hours. If you didn’t create a Hevalo account, you can ignore this email.\n\nThe Hevalo team',
+      text: 'Welcome to Hevalo! The pigeon just wants to know it found the right window.\n\nConfirm your email address to finish setting up your account: {link}\n\nThe link works for 24 hours. If you didn’t create a Hevalo account, you can ignore this email.\n\nThe Hevalo team',
       button: 'Confirm your email',
     },
     'verify-email-code': {
       subject: 'Your Hevalo verification code',
-      text: 'Welcome to Hevalo!\n\nTo finish setting up your account, enter this code:\n\n{code}\n\nThis code is valid for 15 minutes.\n\nIf you didn’t ask for this code, you can ignore this email.\n\nThe Hevalo team',
+      text: 'Welcome to Hevalo! The pigeon has brought your code.\n\nTo finish setting up your account, enter this code:\n\n{code}\n\nThis code is valid for 15 minutes.\n\nIf you didn’t ask for this code, you can ignore this email.\n\nThe Hevalo team',
     },
     'password-reset': {
       subject: 'Reset your password',

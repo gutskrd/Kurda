@@ -1,8 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { EMAIL_PICTURES, localeDir } from '@kurda/shared';
+import { localeDir } from '@kurda/shared';
 import { STORE_SUBSCRIPTIONS_URL } from '../iap/reminders.js';
+import { EMAIL_PICTURES } from './layout.js';
 import { EMAIL_LOCALES, EMAIL_TEMPLATES, renderEmail, emailLocaleFor } from './templates.js';
 
 /** A Persian email writes its numbers in Persian digits; read back as 0-9, one check fits every language. */
@@ -213,7 +214,13 @@ describe('the email to a parent whose teen asked to stop supervision', () => {
   });
 });
 
-/** Every email is designed from its own text: the same words, one picture, and one link or code to act on. */
+/** The emails that weigh on the reader, which come without a picture. */
+const PLAIN: ReadonlySet<(typeof EMAIL_TEMPLATES)[number]> = new Set([
+  'moderation-urgent', 'security-alert', 'account-suspended', 'account-closed', 'parental-ended',
+  'copyright-received', 'copyright-removed', 'copyright-upheld', 'copyright-kept', 'copyright-counter-notice',
+]);
+
+/** Every email is designed from its own text: the same words, one picture at most, and one link or code to act on. */
 describe('every email, designed', () => {
   const VARS = {
     username: 'rojda',
@@ -264,8 +271,12 @@ describe('every email, designed', () => {
         const r = renderEmail(template, locale, VARS);
         const where = `${template} ${locale}`;
         expect(r.html, where).toMatch(new RegExp(`^<!doctype html><html lang="${locale}" dir="${localeDir(locale)}">`));
-        // its picture as a loop, and the moment it rests on for a reader who wants less motion
-        expect(r.html, where).toMatch(/<img class="loop" src="https:\/\/hevalo\.app\/email\/([a-z]+)\.gif" width="168" height="168" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/\1\.png" width="168" height="168" alt="" style="display:none;/);
+        // its picture moving, and at rest for a reader who wants less motion
+        if (!PLAIN.has(template)) {
+          expect(r.html, where).toMatch(
+            /<img class="loop" src="https:\/\/hevalo\.app\/email\/([a-z-]+)\.gif" width="480" height="347" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/\1\.jpg" width="480" height="347" alt="" style="display:none;/,
+          );
+        }
         expect(r.html, where).toContain('<h1 ');
         expect(r.html, where).not.toMatch(/\{[a-zA-Z]+\}/);
         // the page asks nothing of the reader's program but to draw it
@@ -296,7 +307,7 @@ describe('every email, designed', () => {
         const r = renderEmail(template, locale, VARS);
         const signature = r.text.split(/\n{2,}/).at(-1)!;
         expect(signature, `${template} ${locale}`).toMatch(/^[^—–\-\n.!?:]*Hevalo[^\n.!?:]*$/);
-        expect(r.html, `${template} ${locale}`).toMatch(new RegExp(`class="ink2"[^>]*>${signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`));
+        expect(r.html, `${template} ${locale}`).toMatch(new RegExp(`class="ink"[^>]*>${signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`));
       }
     }
   });
@@ -348,33 +359,40 @@ describe('every email, designed', () => {
   });
 
   it('sets a short email in the middle and a long one from the edge', () => {
-    expect(renderEmail('verify-email-code', 'en', VARS).html).toMatch(/<td align="center" style="padding:0 0 14px;"><p class="ink2"/);
-    expect(renderEmail('copyright-counter-notice', 'en', VARS).html).toMatch(/<td align="left" style="padding:0 0 14px;"><p class="ink2"/);
+    expect(renderEmail('verify-email-code', 'en', VARS).html).toMatch(/<td align="center" style="padding:0 0 14px;"><p class="ink"/);
+    expect(renderEmail('copyright-counter-notice', 'en', VARS).html).toMatch(/<td align="left" style="padding:0 0 14px;"><p class="ink"/);
   });
 
   it('has a loop and a still in the website’s public folder for every picture an email shows', () => {
     const folder = fileURLToPath(new URL('../../../web/public/email/', import.meta.url));
-    for (const picture of EMAIL_PICTURES) {
-      for (const kind of ['gif', 'png']) expect(existsSync(`${folder}${picture}.${kind}`), `${picture}.${kind}: run npm run email:art --workspace api`).toBe(true);
+    for (const picture of Object.keys(EMAIL_PICTURES)) {
+      for (const [kind, most] of [['gif', 300], ['jpg', 80]] as const) {
+        const file = `${folder}${picture}.${kind}`;
+        expect(existsSync(file), `${picture}.${kind}: run node scripts/generate-email-pictures.mjs`).toBe(true);
+        expect(statSync(file).size, `${picture}.${kind} opens at once on a slow phone`).toBeLessThan(most * 1024);
+      }
     }
   });
 
   it('gives each email the picture of what it is about', () => {
-    const shown = (template: (typeof EMAIL_TEMPLATES)[number]) => /\/email\/([a-z]+)\.gif/.exec(renderEmail(template, 'en', VARS).html)?.[1];
-    expect(shown('verify-email')).toBe('letter');
-    expect(shown('verify-email-code')).toBe('code');
-    expect(shown('password-reset')).toBe('key');
-    expect(shown('password-changed')).toBe('lock');
-    expect(shown('username-changed')).toBe('badge');
-    expect(shown('new-sign-in')).toBe('device');
-    expect(shown('sign-in-attempts')).toBe('shield');
-    expect(shown('security-alert')).toBe('bell');
-    expect(shown('deletion-notice')).toBe('hourglass');
-    expect(shown('moderation-urgent')).toBe('flag');
-    expect(shown('copyright-received')).toBe('document');
-    expect(shown('copyright-kept')).toBe('scales');
-    expect(shown('plus-trial-ends')).toBe('hourglass');
-    expect(shown('plus-renews')).toBe('bell');
+    const shown = (template: (typeof EMAIL_TEMPLATES)[number]) => /\/email\/([a-z-]+)\.gif/.exec(renderEmail(template, 'en', VARS).html)?.[1];
+    expect(shown('verify-email')).toBe('pigeon-letter');
+    expect(shown('verify-email-code')).toBe('pigeon-letter');
+    expect(shown('password-reset')).toBe('pigeon-key');
+    expect(shown('password-changed')).toBe('shutters');
+    expect(shown('new-sign-in')).toBe('village');
+    expect(shown('sign-in-attempts')).toBe('shutters');
+    expect(shown('deletion-notice')).toBe('tea');
+    expect(shown('family-child-added')).toBe('hen');
+    expect(shown('plus-trial-ends')).toBe('tea');
+  });
+
+  it('opens a decision or a notice of law with no picture, which would play it down', () => {
+    for (const template of PLAIN) {
+      const { html } = renderEmail(template, 'en', VARS);
+      expect(html.match(/<img /g), template).toHaveLength(1);
+      expect(html, template).toContain('src="https://hevalo.app/logo.png"');
+    }
   });
 });
 
@@ -418,7 +436,7 @@ describe('every email in every language', () => {
       const en = renderEmail(template, 'en', VARS).html;
       for (const locale of EMAIL_LOCALES) {
         const html = renderEmail(template, locale, VARS).html;
-        for (const mark of ['class="btn"', 'letter-spacing:8px', 'class="panel ink2"']) {
+        for (const mark of ['class="btn"', 'letter-spacing:8px', 'class="panel ink"']) {
           expect(count(html, mark), `${template} ${locale}: ${mark}`).toBe(count(en, mark));
         }
       }

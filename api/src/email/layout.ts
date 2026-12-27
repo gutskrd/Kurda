@@ -1,14 +1,13 @@
-import { PROVIDER, emailPictureTone, type EmailPicture } from '@kurda/shared';
+import { ACCENT, PAGE, PROVIDER } from '@kurda/shared';
 
 /**
- * How every email from Hevalo and Zagrosian looks: the sender's mark, one looping picture on a tile, a large
+ * How every email from Hevalo and Zagrosian looks: the sender's mark, for a friendly mail one moving picture, a large
  * heading, a few short lines, one thing to press or a code to type, and a footer saying who wrote and where to
  * answer. This file only draws; the words come from the plain text (templates.ts) or a support answer.
  *
  * Mail programs draw a small, old subset of HTML, so: tables with every style inline, since some drop stylesheets;
- * images at an address (no SVG), each sized so the page does not jump and on a coloured tile so a blocked image
- * leaves a tile; a still frame beside each loop for programs honouring reduced motion; and tiles behind the mark and
- * picture because dark mode leaves images alone.
+ * images at an address (no SVG), each sized so the page does not jump and on a colour of its own so a blocked image
+ * leaves a quiet tile; and a still beside each moving picture for programs honouring reduced motion.
  *
  * Filled-in text is always escaped. A button is drawn only for an http(s) address and an inline link only for one
  * on Hevalo itself; anything else stays text.
@@ -25,6 +24,23 @@ export const EMAIL_ASSET_ORIGIN = 'https://hevalo.app';
 
 /** A piece of a sentence: words, an address to link, or an email address to write to. */
 export type Inline = string | { link: string } | { mailto: string };
+
+/**
+ * The scenes a mail may open with (scripts/generate-email-pictures.mjs paints them), all seen from one window: the
+ * pigeon bringing a letter or a key, the shutters closed, a light going on in the village, tea at dusk, a hen with her
+ * chicks. Each has the colour that stands in for it until it loads.
+ */
+export const EMAIL_PICTURES = {
+  'pigeon-letter': '#8fc4dc',
+  'pigeon-key': '#c9c6dc',
+  shutters: '#a5744b',
+  village: '#26496f',
+  tea: '#8d7a92',
+  hen: '#c9c6dc',
+} as const;
+export type EmailPicture = keyof typeof EMAIL_PICTURES;
+/** The size a picture is shown at where there is room; on a phone it fills the column. */
+const PICTURE_SIZE = { width: 480, height: 347 } as const;
 
 export type EmailBlock =
   /** a paragraph; `quiet` for the small print under the thing to press */
@@ -61,7 +77,7 @@ export interface EmailDesign {
   fallback?: string;
 }
 
-/** Zagrosian's wordmark on its tile, as api/scripts/generate-email-art.ts draws it: shown size, and capital height. */
+/** Zagrosian's wordmark on its tile, as scripts/generate-email-pictures.mjs draws it: shown size, and capital height. */
 export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 48, cap: 16 } as const;
 
 interface Brand {
@@ -69,33 +85,26 @@ interface Brand {
   home: string;
   /** the mark on its own tile, set beside the name; or a wordmark, the mark and the name in one picture, set alone */
   mark: { tile: string } | { wordmark: string; width: number; height: number };
-  /** the faces the name and the headings are set in */
-  display: string;
-  /** letter-spacing of the name beside the mark */
-  tracking: string;
 }
 
 const SANS = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
-const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
 
 const BRANDS: Readonly<Record<EmailBrand, Brand>> = {
-  hevalo: { name: 'Hevalo', home: 'https://hevalo.app', mark: { tile: `${EMAIL_ASSET_ORIGIN}/logo.png` }, display: SERIF, tracking: '0' },
+  hevalo: { name: 'Hevalo', home: 'https://hevalo.app', mark: { tile: `${EMAIL_ASSET_ORIGIN}/logo.png` } },
   zagrosian: {
     name: 'Zagrosian',
     home: 'https://zagrosian.com',
     mark: { wordmark: `${EMAIL_ASSET_ORIGIN}/email/${ZAGROSIAN_EMAIL_WORDMARK.file}`, width: ZAGROSIAN_EMAIL_WORDMARK.width, height: ZAGROSIAN_EMAIL_WORDMARK.height },
-    display: SANS,
-    tracking: '-0.03em',
   },
 };
 
 /** Day colours; the stylesheet below gives the night ones to programs that ask. */
-const INK = '#111111';
-const INK_2 = '#2f3033';
-const INK_3 = '#5e6066';
+const INK = PAGE.light.ink;
+const INK_3 = PAGE.light.inkSoft;
 const PAPER = '#ffffff';
-const PANEL = '#f3f3f1';
-const RULE = '#e6e6e3';
+const PANEL = PAGE.light.surface;
+const RULE = PAGE.light.raised;
+const NIGHT = PAGE.dark;
 
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -155,16 +164,16 @@ function block(b: EmailBlock, align: 'center' | Side, start: Side): string {
       return row(
         b.quiet
           ? `<p class="ink3" style="margin:0;font:400 14px/1.55 ${SANS};color:${INK_3};">${inline(b.parts)}</p>`
-          : `<p class="ink2" style="margin:0;font:400 17px/1.55 ${SANS};color:${INK_2};">${inline(b.parts)}</p>`,
+          : `<p class="ink" style="margin:0;font:400 16px/1.55 ${SANS};color:${INK};">${inline(b.parts)}</p>`,
         align,
         b.quiet ? '0 0 10px' : '0 0 14px',
       );
     case 'button': {
       const href = safeHref(b.href);
       // An address a button may not open is shown as text, so nothing is lost and nothing can be pressed.
-      if (!href) return row(`<p class="ink2" style="margin:0;font:400 15px/1.5 ${SANS};color:${INK_2};word-break:break-all;">${escapeHtml(b.href)}</p>`, align, '0 0 14px');
+      if (!href) return row(`<p class="ink" style="margin:0;font:400 15px/1.5 ${SANS};color:${INK};word-break:break-all;">${escapeHtml(b.href)}</p>`, align, '0 0 14px');
       return row(
-        `<a href="${escapeHtml(href)}" class="btn" style="display:inline-block;background:${INK};color:${PAPER};font:600 17px/1 ${SANS};text-decoration:none;padding:17px 34px;border-radius:999px;">${escapeHtml(b.label)}</a>`,
+        `<a href="${escapeHtml(href)}" class="btn" style="display:inline-block;background:${ACCENT.light.fill};border-bottom:4px solid ${ACCENT.light.lip};color:${ACCENT.light.ink};font:700 17px/1.2 ${SANS};text-decoration:none;padding:15px 34px 13px;border-radius:16px;">${escapeHtml(b.label)}</a>`,
         'center',
         '10px 0 24px',
       );
@@ -177,7 +186,7 @@ function block(b: EmailBlock, align: 'center' | Side, start: Side): string {
       );
     case 'details':
       return row(
-        `<div class="panel ink2" style="background:${PANEL};color:${INK_2};font:400 15px/1.6 ${SANS};padding:16px 18px;border-radius:14px;text-align:${start};">${b.lines.map(lines).join('<br>')}</div>`,
+        `<div class="panel ink" style="background:${PANEL};color:${INK};font:400 15px/1.6 ${SANS};padding:16px 18px;border-radius:14px;text-align:${start};">${b.lines.map(lines).join('<br>')}</div>`,
         start,
         '2px 0 16px',
       );
@@ -204,29 +213,30 @@ export function renderEmailHtml(design: EmailDesign): string {
   const mark =
     'wordmark' in brand.mark
       ? `<img src="${brand.mark.wordmark}" width="${brand.mark.width}" height="${brand.mark.height}" alt="${brand.name}" style="display:inline-block;vertical-align:middle;border:0;">`
-      : `<img src="${brand.mark.tile}" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;">` +
-        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:10px;font:700 23px/1 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${brand.name}</span>`;
-  rows.push(row(`<a href="${brand.home}" dir="ltr" style="text-decoration:none;">${mark}</a>`, 'center', '0 0 30px'));
+      : `<img src="${brand.mark.tile}" width="34" height="34" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:10px;">` +
+        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:9px;font:700 20px/1 ${SANS};letter-spacing:-0.01em;color:${INK};">${brand.name}</span>`;
+  rows.push(row(`<a href="${brand.home}" dir="ltr" style="text-decoration:none;">${mark}</a>`, 'center', '0 0 22px'));
   if (design.picture) {
-    const tile = `border:0;border-radius:40px;background:${emailPictureTone(design.picture)};`;
+    const { width, height } = PICTURE_SIZE;
+    const look = `width:100%;max-width:${width}px;height:auto;border:0;border-radius:22px;background:${EMAIL_PICTURES[design.picture]};`;
     const at = `${EMAIL_ASSET_ORIGIN}/email/${design.picture}`;
     rows.push(
       row(
-        `<img class="loop" src="${at}.gif" width="168" height="168" alt="" style="display:block;${tile}">` +
-          `<img class="still" src="${at}.png" width="168" height="168" alt="" style="display:none;mso-hide:all;${tile}">`,
+        `<img class="loop" src="${at}.gif" width="${width}" height="${height}" alt="" style="display:block;${look}">` +
+          `<img class="still" src="${at}.jpg" width="${width}" height="${height}" alt="" style="display:none;mso-hide:all;${look}">`,
         'center',
-        '0 0 28px',
+        '0 0 26px',
       ),
     );
   }
   if (design.heading) {
-    rows.push(row(`<h1 class="h1 ink" style="margin:0;font:700 31px/1.18 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${escapeHtml(design.heading)}</h1>`, 'center', '0 0 16px'));
+    rows.push(row(`<h1 class="h1 ink" style="margin:0;font:700 28px/1.22 ${SANS};letter-spacing:-0.02em;color:${INK};">${escapeHtml(design.heading)}</h1>`, design.picture ? 'center' : align, '0 0 14px'));
   }
   for (const b of design.blocks) rows.push(block(b, align, start));
 
   // under a line: who signs it, where to write, and who the sender is
   const foot: string[] = [];
-  if (design.signoff) foot.push(`<p class="ink2" style="margin:0 0 10px;font:600 14px/1.5 ${SANS};color:${INK_2};">${escapeHtml(design.signoff)}</p>`);
+  if (design.signoff) foot.push(`<p class="ink" style="margin:0 0 10px;font:600 14px/1.5 ${SANS};color:${INK};">${escapeHtml(design.signoff)}</p>`);
   if (design.fallback) {
     const button = design.blocks.find((b): b is Extract<EmailBlock, { kind: 'button' }> => b.kind === 'button');
     const href = button ? safeHref(button.href) : null;
@@ -245,7 +255,7 @@ export function renderEmailHtml(design: EmailDesign): string {
       design.brand === 'hevalo' ? `${PROVIDER.brand} · ${PROVIDER.legalName}, ${PROVIDER.address} · KvK ${PROVIDER.kvk}` : `${PROVIDER.legalName}, ${PROVIDER.address} · KvK ${PROVIDER.kvk}`,
     )}</p>`,
   );
-  rows.push(`<tr><td align="center" class="rule" style="padding:22px 0 0;border-top:1px solid ${RULE};">${foot.join('')}</td></tr>`);
+  rows.push(`<tr><td style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr><tr><td align="center" class="rule" style="padding:22px 0 0;border-top:1px solid ${RULE};">${foot.join('')}</td></tr>`);
 
   const lang = escapeHtml(design.lang);
   const preheader = design.preheader
@@ -255,10 +265,10 @@ export function renderEmailHtml(design: EmailDesign): string {
     `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">` +
     `<title>${escapeHtml(design.title)}</title><style>` +
-    `@media (prefers-color-scheme:dark){.bg{background:#0f1012!important}.ink{color:#ffffff!important}.ink2{color:#d9dadc!important}.ink3{color:#a0a2a8!important}` +
-    `.btn{background:#f2f2f0!important;color:#111111!important}.panel{background:#1c1e22!important}.rule{border-color:#2b2d33!important}}` +
+    `@media (prefers-color-scheme:dark){.bg{background:${NIGHT.page}!important}.ink{color:${NIGHT.ink}!important}.ink3{color:${NIGHT.inkSoft}!important}` +
+    `.btn{background:${ACCENT.dark.fill}!important;border-color:${ACCENT.dark.lip}!important;color:${ACCENT.dark.ink}!important}.panel{background:${NIGHT.surface}!important}.rule{border-color:${NIGHT.high}!important}}` +
     `@media (prefers-reduced-motion:reduce){.loop{display:none!important}.still{display:block!important}}` +
-    `@media (max-width:480px){.h1{font-size:27px!important}.wrap{padding:28px 20px 32px!important}}` +
+    `@media (max-width:480px){.h1{font-size:25px!important}.wrap{padding:28px 20px 32px!important}}` +
     `</style></head><body class="bg" style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%;">${preheader}` +
     `<table role="presentation" class="bg" lang="${lang}" dir="${dir}" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAPER};"><tr><td class="wrap" align="center" style="padding:40px 24px 44px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">${rows.join('')}</table>` +

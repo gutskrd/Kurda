@@ -174,7 +174,7 @@ function valley(g) {
 }
 
 /** Planed wood along x or y, its grain running the long way. */
-function wood(g, path, [x0, y0, x1, y1], seed, o) {
+export function wood(g, path, [x0, y0, x1, y1], seed, o) {
   form(g, path, [x0, y0, x1, y1], { base: o.base, light: o.light, lightAt: o.lightAt ?? [0.3, 0.1], lightSize: 0.9, shade: o.shade, shadeFrom: o.from ?? [0.3, 0.2], shadeTo: o.to ?? [1, 1] });
   const r = rng(seed);
   const n = noise2(seed);
@@ -195,7 +195,7 @@ function wood(g, path, [x0, y0, x1, y1], seed, o) {
   g.restore();
 }
 
-function geranium(g, x, y) {
+export function geranium(g, x, y) {
   soft(g, x + 2, y - 0.2, 12, 1.8, '#2b1a10', 0.42, 1.2);
   const r = rng(8);
   const pot = outline([[x - 8.4, y - 14.6], [x + 8.4, y - 14.6], [x + 7.4, y - 7], [x + 5.8, y - 0.4], [x, y + 0.5], [x - 5.8, y - 0.4], [x - 7.4, y - 7]]);
@@ -269,7 +269,7 @@ function frame(g) {
 }
 
 /** Paints a layer on a sheet of its own and lays it down in the light of the hour, `veil` being its colour and strength. */
-function washed(g, veil, paint) {
+export function washed(g, veil, paint) {
   const own = document.createElement('canvas');
   own.width = g.canvas.width;
   own.height = g.canvas.height;
@@ -293,15 +293,16 @@ function washed(g, veil, paint) {
 }
 
 /** Everything that stands still, in one picture: the sky, the mountains, the valley and the window round them. */
-function scene(g, light) {
+function scene(g, light, lit = {}) {
   back(g, light);
   const windows = washed(g, light.wash, valley);
   if (light.lamps) {
     windows.forEach(([x, y], i) => {
-      if (i % 4 === 3) return;
-      soft(g, x, y, 3.6, 3.2, '#ffb84d', 0.4 * light.lamps, 1.2);
+      const glow = lit[i] ?? (i % 4 === 3 ? 0 : light.lamps);
+      if (!glow) return;
+      soft(g, x, y, 3.6, 3.2, '#ffb84d', 0.4 * glow, 1.2);
       g.fillStyle = '#ffd27a';
-      g.globalAlpha = light.lamps;
+      g.globalAlpha = glow;
       g.fillRect(x - 0.8, y - 1.05, 1.6, 2.1);
       g.globalAlpha = 1;
     });
@@ -311,7 +312,7 @@ function scene(g, light) {
 
 const PAINT = { scene, clouds };
 
-/** Paints one layer of the view at one hour onto `g`, whose units are the picture's. */
-export function paintView(g, part, hour) {
-  PAINT[part](g, LIGHT[hour]);
+/** Paints one layer of the view at one hour onto `g`, whose units are the picture's; `lit` sets single house windows' lamps, 0 to 1, by number. */
+export function paintView(g, part, hour, lit) {
+  PAINT[part](g, LIGHT[hour], lit);
 }

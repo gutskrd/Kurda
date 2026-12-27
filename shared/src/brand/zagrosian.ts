@@ -2,7 +2,7 @@
  * The Zagrosian wordmark for the maker's credit, as the company draws it: the Z with two hands, then AGROSIAN in
  * capitals, each A a bare peak, and a robin standing on the I. It is inline SVG data so it costs no request and needs no
  * `img-src` exception in the published dictionary. The website's footer, the dictionary's generated one and the emails'
- * header picture (api/scripts/generate-email-art.ts) read it from here; it stays out of the package's index so the
+ * header picture (scripts/generate-email-pictures.mjs) read it from here; it stays out of the package's index so the
  * phone app does not carry it.
  */
 

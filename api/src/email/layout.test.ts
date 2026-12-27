@@ -15,7 +15,7 @@ const design = (over: Partial<EmailDesign> = {}): EmailDesign => ({
 
 describe('the email layout', () => {
   it('is one table-built page with its styles on the elements, and colours for the night', () => {
-    const html = renderEmailHtml(design({ heading: 'A heading', picture: 'key', preheader: 'Shown beside the subject' }));
+    const html = renderEmailHtml(design({ heading: 'A heading', picture: 'pigeon-key', preheader: 'Shown beside the subject' }));
     expect(html).toMatch(/^<!doctype html><html lang="en" dir="ltr">/);
     expect(html).toContain('<meta name="color-scheme" content="light dark">');
     expect(html).toContain('@media (prefers-color-scheme:dark)');
@@ -25,9 +25,9 @@ describe('the email layout', () => {
     expect(html).toMatch(/<div style="display:none;[^"]*">Shown beside the subject<\/div>/);
     // every image says its size, so the page does not jump, and is decoration to a screen reader
     for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/width="\d+" height="\d+" alt=""/);
-    // The picture is its loop; the still frame beside it is hidden unless reduced motion is asked for.
-    expect(html).toContain('<img class="loop" src="https://hevalo.app/email/key.gif" width="168" height="168"');
-    expect(html).toMatch(/<img class="still" src="https:\/\/hevalo\.app\/email\/key\.png" width="168" height="168" alt="" style="display:none;mso-hide:all;/);
+    // The picture moves; the still beside it is hidden unless reduced motion is asked for.
+    expect(html).toContain('<img class="loop" src="https://hevalo.app/email/pigeon-key.gif" width="480" height="347"');
+    expect(html).toMatch(/<img class="still" src="https:\/\/hevalo\.app\/email\/pigeon-key\.jpg" width="480" height="347" alt="" style="display:none;mso-hide:all;/);
     expect(html).toContain('@media (prefers-reduced-motion:reduce){.loop{display:none!important}.still{display:block!important}}');
   });
 
@@ -109,8 +109,8 @@ describe('the email layout', () => {
     // said again on the outer table, for programs that drop the page's own attributes
     expect(html).toContain('<table role="presentation" class="bg" lang="ar" dir="rtl"');
     // a long email is read from the right edge, its panels and quotes too
-    expect(html).toContain('<td align="right" style="padding:0 0 14px;"><p class="ink2"');
-    expect(html).toMatch(/<td align="right" style="padding:2px 0 16px;"><div class="panel ink2" style="[^"]*text-align:right;/);
+    expect(html).toContain('<td align="right" style="padding:0 0 14px;"><p class="ink"');
+    expect(html).toMatch(/<td align="right" style="padding:2px 0 16px;"><div class="panel ink" style="[^"]*text-align:right;/);
     expect(html).toMatch(/<div class="rule" style="border-right:3px solid [^;]+;padding:2px 0;padding-right:14px;text-align:right;">/);
     expect(html).not.toMatch(/align="left"|text-align:left|border-left|padding-left:14px/);
     // what is not words in Arabic keeps its own direction
@@ -141,7 +141,7 @@ describe('an answer from the support inbox, designed', () => {
 
   it('keeps the paragraphs and line breaks of what was written, and quotes the mail it answers', () => {
     const html = answerHtml({ brand: 'hevalo', subject: 'Re: My streak', body: 'Hello Rojda,\n\nIt is back.\nNothing else changed.\n\nRojhat', quoted });
-    expect(html.match(/<p class="ink2"/g)).toHaveLength(3);
+    expect(html.match(/<p class="ink"/g)).toHaveLength(3);
     expect(html).toContain('It is back.<br>Nothing else changed.');
     expect(html).toContain('On Wed, 11 Nov 2026, Rojda &lt;rojda@example.org&gt; wrote:');
     expect(html).toContain('My streak is gone.<br>&lt;b&gt;Help&lt;/b&gt;');

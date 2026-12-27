@@ -15,7 +15,6 @@ import { badgeSvg } from './badges.js';
 import { CHEST_TINTS, chestDrawing, type ChestTier } from './chest.js';
 import { coinSvg, gemSvg } from './currency.js';
 import { dictionarySvg } from './dictionary.js';
-import { EMAIL_PICTURES, emailPictureStill, emailPictureSvg } from './email.js';
 import { GAME_EMBLEMS, gameEmblemLayers, gameEmblemSvg } from './games.js';
 import { GIFT_ART_IDS, giftArtSvg, giftLoopParts } from './gift-art.js';
 import { giftBoxDrawing } from './gift-box.js';
@@ -226,7 +225,7 @@ describe('Hevalo’s art without sparkles', () => {
     ]);
   });
 
-  it('draws none on the covers, the emails, the pigeons, the companion’s signs or the emblems', () => {
+  it('draws none on the covers, the pigeons, the companion’s signs or the emblems', () => {
     const perched = (kind: string): unknown => {
       const dr = new Drawing('p');
       pigeon(dr, kind);
@@ -236,7 +235,6 @@ describe('Hevalo’s art without sparkles', () => {
       ...GAME_EMBLEMS.map((game) => pic(`game ${game}`, () => [gameEmblemSvg({ game }), gameEmblemLayers({ game })])),
       ...IMPOSTOR_EMBLEMS_DRAWN.map((emblem) => pic(`impostor ${emblem}`, () => impostorEmblemSvg({ emblem }))),
       ...IMPOSTOR_WAYS_DRAWN.map((way) => pic(`impostor way ${way}`, () => impostorWaySvg({ way }))),
-      ...EMAIL_PICTURES.map((picture) => pic(`email ${picture}`, () => [0, 0.3, 0.6, emailPictureStill(picture)].map((at) => emailPictureSvg({ picture, at })))),
       ...Object.keys(PIGEON_KINDS).map((kind) => pic(`pigeon ${kind}`, () => perched(kind))),
       pic('companion', () => companionSvg({ prefix: 'c' })),
       ...LEAGUE_TIERS.flatMap((tier) => [40, 256].map((size) => pic(`league ${tier} ${size}`, () => leagueEmblemSvg({ tier, size })))),

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { EMAIL_PICTURES, emailPictureSvg, emailPictureTone } from './email.js';
 import { GAME_EMBLEMS, gameEmblemSvg, gameEmblemTone } from './games.js';
 import { IMPOSTOR_EMBLEMS_DRAWN, IMPOSTOR_WAYS_DRAWN, impostorEmblemSvg, impostorWaySvg, impostorWayTone } from './impostor.js';
 import { PATH_STOP_TONES } from './path-land.js';
@@ -34,13 +33,6 @@ describe('Hevalo’s game and email pictures', () => {
     for (const way of IMPOSTOR_WAYS_DRAWN) {
       expect(violetIn(impostorWaySvg({ way })), way).toEqual([]);
       expect(isViolet(impostorWayTone(way)), way).toBe(false);
-    }
-  });
-
-  it('send no email picture in violet', () => {
-    for (const picture of EMAIL_PICTURES) {
-      expect(violetIn(emailPictureSvg({ picture })), picture).toEqual([]);
-      expect(isViolet(emailPictureTone(picture)), picture).toBe(false);
     }
   });
 
