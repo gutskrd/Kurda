@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { MultiGame, MultiMoveAnswer, MultiView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { ownAvatarUrl } from '../profile/Avatar';
 import type { ApiResult } from '../api/types';
 import { useRealtimeReconnect, useRealtimeState } from '../realtime/RealtimeProvider';
 import { useUserEvents } from '../realtime/useUserEvents';
@@ -71,7 +72,9 @@ export function useGameView<Board, Outcome = unknown>(
   id: string,
   opts: { deadlineOf?: (view: MultiView<Board>) => string | null; base?: string } = {},
 ): GameViewHandle<Board, Outcome> {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
+  const myPhoto = useRef<string | null>(null);
+  myPhoto.current = ownAvatarUrl(user);
   const connection = useRealtimeState();
   const [load, setLoad] = useState<GameViewLoad<Board>>({ state: 'loading' });
   const [skew, setSkew] = useState(0);
@@ -97,7 +100,9 @@ export function useGameView<Board, Outcome = unknown>(
     viewRef.current = view;
     const offset = Date.parse(view.serverNow) - Date.now();
     if (Number.isFinite(offset)) setSkew(offset);
-    setLoad({ state: 'ready', view });
+    // The server leaves the reader's own seat bare; the session holds their picture.
+    const players = view.players.map((p) => (p.isMe ? { ...p, avatarUrl: myPhoto.current } : p));
+    setLoad({ state: 'ready', view: { ...view, players } });
   }, []);
 
   const fail = useCallback((status: number | undefined, code: string | undefined) => {

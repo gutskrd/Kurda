@@ -12,6 +12,7 @@ import { useRealtimeListener, useRealtimeReconnect } from '../realtime/RealtimeP
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { lobbyCard } from './api';
 import { GAME_ICON, GAME_NAME_KEY, summaryParts } from './labels';
@@ -132,7 +133,7 @@ export function ChatGameCard({
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const report = useReportAction(onReport);
   const [card, setCard] = useState<LobbyCard | null>(null);
@@ -159,7 +160,7 @@ export function ChatGameCard({
   };
 
   const name = t(GAME_NAME_KEY[game]);
-  const details = card ? summaryParts(card.summary, t).join(' · ') : '';
+  const details = card ? sideBySide(summaryParts(card.summary, t), locale) : '';
   const state = card ? cardStateText(card, t) : '';
   const offer = cardAction(card);
   const action = offer ? (offer.kind === 'enter' ? t('play.card.open') : t('play.card.join')) : null;

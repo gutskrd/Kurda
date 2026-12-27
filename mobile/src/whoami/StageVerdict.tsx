@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   verdict: { alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radii.xl },
   verdictHeading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   verdictSays: { alignItems: 'center', gap: 2 },
-  verdictLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
+  verdictLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   verdictWord: { fontSize: typography.sizes.title, lineHeight: 54, fontWeight: typography.weights.bold, textAlign: 'center' },
   verdictNote: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   // What "could be" means, straight under the card's word.

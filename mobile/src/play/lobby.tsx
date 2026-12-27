@@ -4,16 +4,18 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { PlayGame } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { Avatar } from '../profile/Avatar';
+import { useAuth } from '../auth/AuthContext';
+import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useRealtimeReconnect } from '../realtime/RealtimeProvider';
 import { useUserEvents } from '../realtime/useUserEvents';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
+import { useDirection } from '../reports/direction';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { LobbyInvites } from './LobbyInvites';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
-import { heldDim } from '../theme/MotionParts';
+import { heldDim, Rise } from '../theme/MotionParts';
 
 /** How often a battle or match polls when nothing has prompted it; `play_changed` events drive the screen otherwise. */
 const FALLBACK_POLL_MS = 10_000;
@@ -58,6 +60,8 @@ interface LobbySeat {
   isMe: boolean;
   isHost: boolean;
   gone?: boolean;
+  /** Not heard from for a while; the game does not wait for them. */
+  away?: boolean;
 }
 
 /**
@@ -85,6 +89,8 @@ export function LobbyPeople({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const { user } = useAuth();
+  const dir = useDirection();
   return (
     <View style={styles.wrap}>
       {players.length > 0 ? (
@@ -99,27 +105,43 @@ export function LobbyPeople({
                   { text: t('common.remove'), style: 'destructive', onPress: () => onRemove?.(p.seat) },
                 ]);
               return (
-                <View key={p.seat} style={styles.player}>
-                  <Avatar name={p.name ?? String(p.seat)} size={32} photoUrl={p.avatarUrl} />
-                  <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  {/* The host's crown in the quiet detail ink; gold is for what is earned. */}
-                  {p.isHost ? <Icon name="crown" size={14} color={colors.textSecondary} /> : null}
-                  {p.isHost && !hostPlays ? <Text style={[styles.out, { color: colors.textSecondary }]}>{t('play.room.notPlaying')}</Text> : null}
-                  {/* Anyone else in the lobby can be reported, by seat. */}
-                  {!p.isMe ? <PlayerReportButton game={game} gameId={lobbyId} seat={p.seat} name={p.name ?? null} /> : null}
-                  {onRemove && isHost && !p.isMe && !p.isHost ? (
-                    <Pressable
-                      onPress={remove}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('stories.lobby.removeWho', { name })}
-                      style={({ pressed }) => [styles.remove, pressed && heldDim]}
-                    >
-                      <Icon name="close" size={18} color={colors.textSecondary} />
-                    </Pressable>
+                // Someone who comes in later rises into their place.
+                <Rise key={p.seat} delay={0} style={styles.seat}>
+                  <View style={p.away && styles.away}>
+                    <Avatar name={p.name ?? String(p.seat)} size={FACE} photoUrl={p.isMe ? ownAvatarUrl(user) : p.avatarUrl} />
+                    {p.isHost ? (
+                      <View style={[styles.crown, { backgroundColor: colors.textPrimary }]}>
+                        <Icon name="crown" size={16} color={colors.background} />
+                      </View>
+                    ) : null}
+                    {onRemove && isHost && !p.isMe && !p.isHost ? (
+                      <Pressable
+                        onPress={remove}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('stories.lobby.removeWho', { name })}
+                        style={({ pressed }) => [styles.remove, pressed && heldDim]}
+                      >
+                        <View style={[styles.removeDisc, { backgroundColor: colors.textPrimary }]}>
+                          <Icon name="close" size={14} color={colors.background} />
+                        </View>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <View style={[styles.named, { flexDirection: dir.row }]}>
+                    <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {name}
+                    </Text>
+                    {/* Anyone else in the lobby can be reported, by seat. */}
+                    {!p.isMe ? (
+                      <View style={styles.flag}>
+                        <PlayerReportButton game={game} gameId={lobbyId} seat={p.seat} name={p.name ?? null} />
+                      </View>
+                    ) : null}
+                  </View>
+                  {(p.isHost && !hostPlays) || p.away ? (
+                    <Text style={[styles.out, { color: colors.textSecondary }]}>{t(p.away ? 'stories.lobby.away' : 'play.room.notPlaying')}</Text>
                   ) : null}
-                </View>
+                </Rise>
               );
             })}
         </View>
@@ -129,11 +151,20 @@ export function LobbyPeople({
   );
 }
 
+/** A player's picture in the lobby: big, since who is there is what a lobby is about. */
+const FACE = 80;
+
 const styles = StyleSheet.create({
-  wrap: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
-  players: { gap: spacing.xs },
-  player: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
-  name: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  out: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
-  remove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
+  wrap: { alignSelf: 'stretch', gap: spacing.md },
+  players: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.sm, rowGap: spacing.sm },
+  seat: { width: 112, alignItems: 'center' },
+  away: { opacity: 0.5 },
+  crown: { position: 'absolute', bottom: 0, right: -4, width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  // A small mark on the face's edge in a target a finger can hit.
+  remove: { position: 'absolute', top: -14, right: -18, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
+  removeDisc: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  named: { alignItems: 'center', justifyContent: 'center', maxWidth: 112, minHeight: MIN_TOUCH_TARGET },
+  name: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  flag: { marginHorizontal: -spacing.sm },
+  out: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

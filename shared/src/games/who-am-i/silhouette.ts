@@ -15,6 +15,8 @@ export function deerSilhouetteSvg(colour: string, width = 240, title = 'Hevalo')
   const safe = /^#[0-9a-fA-F]{3,8}$|^[a-zA-Z]+$/.test(colour) ? colour : '#000000';
   return characterSvg('hevalo', { crop: 'bust', width, title, idPrefix: 'whoami' })
     .replace(/<defs>[\s\S]*?<\/defs>/g, '')
+    // A plain box is shade meant for inside a clip: without the clip it would square off his shoulders.
+    .replace(/<path d="M[\d.,-]+H[\d.-]+V[\d.-]+H[\d.-]+z"[^>]*\/>/g, '')
     .replace(/ clip-path="[^"]*"/g, '')
     .replace(/ (fill|stroke)-opacity="[^"]*"/g, '')
     .replace(/ fill="(?!none")[^"]*"/g, ` fill="${safe}"`)

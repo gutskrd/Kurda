@@ -167,11 +167,12 @@ export class Drawing {
   }
 
   /** The finished SVG. `title` is the drawing's accessible label, which the apps also pass alongside. */
-  svg(size: number, title: string): string {
+  /** The whole drawing as a file, with `bleed` canvas units more of it on every side, for one that goes on past its square. */
+  svg(size: number, title: string, bleed = 0): string {
     const t = `${this.prefix}t`;
     const defs = this.defs.length > 0 ? `<defs>${this.defs.join('')}</defs>` : '';
     return (
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${n2(size)}" height="${n2(size)}" viewBox="0 0 ${CANVAS} ${CANVAS}" role="img" aria-labelledby="${t}">` +
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${n2(size)}" height="${n2(size)}" viewBox="${bleed ? `${n2(-bleed)} ${n2(-bleed)} ${n2(CANVAS + 2 * bleed)} ${n2(CANVAS + 2 * bleed)}` : `0 0 ${CANVAS} ${CANVAS}`}" role="img" aria-labelledby="${t}">` +
       `<title id="${t}">${escapeXml(title)}</title>${defs}${this.body.join('')}</svg>`
     );
   }

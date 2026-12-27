@@ -266,11 +266,10 @@ describe('RhymeMatchScreen', () => {
       });
       renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
       expect(await screen.findByText('rain')).toBeTruthy();
-      expect(screen.getByText('Find words that end in “⁨an⁩”.')).toBeTruthy();
-      const words = ['ziman', 'nan'].map((w) => screen.getByText(w));
-      expect(words[0]!.compareDocumentPosition(words[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
-      expect((screen.getByLabelText('Your rhyme') as HTMLInputElement).value).toBe('ê');
+      expect(screen.getByLabelText(/Find words that end in “⁨an⁩”\.$/)).toBeTruthy();
+      // The bird sings the newest, and the ones before it lie on the bough’s tags.
+      expect(screen.getByLabelText('ziman')).toBeTruthy();
+      expect(screen.getByLabelText('Rhymes you found').textContent).toBe('nan');
     });
 
     it('says one rhyme as one on the results', async () => {
@@ -285,6 +284,24 @@ describe('RhymeMatchScreen', () => {
       expect(screen.getByText('0 pts · 0 rhymes')).toBeTruthy();
     });
 
+    it('names a winner only where somebody found a rhyme', async () => {
+      const none = { ...me, score: 0, accepted: 0, xpAwarded: 0, usedWords: [] };
+      for (const [ranking, headline] of [
+        [[me, rojda], 'You won!'],
+        [[none, { ...rojda, rank: 1 }], 'Match over.'],
+      ] as const) {
+        testAuth.client = fakeClient({
+          'GET /rhyme/matches/m1': ok(lobby({ status: 'finished', code: null, prompt: 'baran' })),
+          'GET /rhyme/matches/m1/results': ok({ id: 'm1', prompt: 'baran', dialect: 'kurmanci', ranking, missed: [] }),
+          'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+          'GET /play/rhyme-match/m1/rematch': ok({ state: 'none' }),
+        });
+        renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
+        expect(await screen.findByRole('heading', { name: headline })).toBeTruthy();
+        cleanup();
+      }
+    });
+
     it('turns away a word whose ending does all the rhyming, in general words, and writes a Soranî prompt right to left', async () => {
       const baran = lobby({ status: 'active', code: null, prompt: 'baran', remainingMs: 45_000 });
       testAuth.client = fakeClient({
@@ -293,7 +310,7 @@ describe('RhymeMatchScreen', () => {
       });
       renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
       fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'malan' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
       expect(await screen.findByText('Not accepted. Try another.')).toBeTruthy();
       cleanup();
 

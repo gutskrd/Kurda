@@ -71,13 +71,17 @@ export function leftFits(left: CardsLeft | null, dialect: GameDialect, difficult
 }
 
 /** A tap the room may take back for a moment: the round before it and after it. */
-export interface Take {
+/** What a tap chose: the words for it, and the player it was about, if one. */
+export interface Said {
+  said: string;
+  seat?: number | null;
+}
+
+export interface Take extends Said {
   before: CouchState;
   after: CouchState;
   /** The tap shows something new, so it waits out the moment before it is played. */
   held: boolean;
-  /** What was chosen, said while a held tap waits. */
-  said: string;
   /** When it was made, so a second tap starts its own moment. */
   at: number;
 }

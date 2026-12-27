@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
+import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
@@ -14,22 +13,25 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { leftResults } from '../feedback/gameFinished';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
-import { GameRoom, multiSeatName } from '../play/GameRoom';
+import { GameRoom } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
-import { JoinCodeCard } from '../play/JoinByCode';
+import { JoinCodeLine } from '../play/JoinByCode';
 import { childTableBase, useGameView } from '../play/useGameView';
-import { ClayButton, GlassCard, GradientBackground, Segmented } from '../theme/glass';
-import { KeyboardFollow } from '../theme/KeyboardFollow';
+import { ClayButton, Segmented } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
-import { spacing, typography } from '../theme/tokens';
+import { typography } from '../theme/tokens';
 import { ChainReview, LastLetterBoardView } from './LastLetterBoard';
 import { offeredDialects, useLastLetterAvailability } from './availability';
-import { Loading } from '../theme/Loading';
+import { LAST_LETTER_CARD } from './learnCard';
+import { EmptyNote } from '../theme/EmptyState';
+import { TileButton } from '../theme/Tile';
 import { SheetSlot } from '../theme/SheetSlot';
-import { GameArt } from '../games/GameArt';
+import { GameFront } from '../games/GameFront';
 import { PersonalBest } from '../games/PersonalBest';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -51,21 +53,14 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
   }, [initialId]);
   useEffect(() => () => leftResults(), [id]);
   const { back, hold } = useHeaderBack(onExit);
+  if (!id) return <Start onEnter={setId} onExit={onExit} />;
   return (
-    <GradientBackground>
+    <GameGround game="last-letter">
       <ScreenHeader title={t('games.lastLetter.name')} onBack={back} />
-      <KeyboardFollow>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <HeaderBackScope value={hold}>
-            {id ? <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
-          </HeaderBackScope>
-        </ScrollView>
-      </KeyboardFollow>
-    </GradientBackground>
+      <HeaderBackScope value={hold}>
+        <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+      </HeaderBackScope>
+    </GameGround>
   );
 }
 
@@ -84,19 +79,6 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
   // One round a day covers both ways, so once it is played one notice stands in the place of both.
   const round = useDailyRound('last-letter');
 
-  if (answer === null) return <Loading style={styles.loading} />;
-  if (group.length === 0) {
-    return (
-      <GlassCard>
-        <View style={styles.card}>
-          <GameArt game="last-letter" size={72} />
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.notOffered')}</Text>
-          {/* Not a dead end: the way back to the other games, as the website offers. */}
-          <ClayButton label={t('games.solo.backToGames')} variant="outline" tone="primary" onPress={onExit} />
-        </View>
-      </GlassCard>
-    );
-  }
   const soloDialect = solo.includes(dialect) ? dialect : (solo[0] ?? null);
 
   const againstHevalo = async (): Promise<void> => {
@@ -109,66 +91,54 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
     else if (!res.ok && !round.refused(res.error)) setError(describeError(res.error, t));
   };
 
+  const page = { game: 'last-letter', title: t('games.lastLetter.name'), line: t(LAST_LETTER_CARD.lineKey), onBack: onExit, testID: 'game-front' } as const;
+  if (answer !== null && group.length === 0) {
+    return (
+      <GameFront {...page} foot={<ClayButton label={t('games.solo.backToGames')} tone="neutral" size="large" onPress={onExit} />}>
+        <EmptyNote scene="hen">{t('games.lastLetter.notOffered')}</EmptyNote>
+      </GameFront>
+    );
+  }
   return (
-    <>
-      <GlassCard>
-        <View style={styles.card}>
-          {/* The game's own cover, as its stamp shows it. */}
-          <GameArt game="last-letter" size={72} />
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.intro')}</Text>
-          <Text style={[styles.note, { color: colors.textSecondary }]}>{t('games.lastLetter.softRule')}</Text>
-        </View>
-      </GlassCard>
+    <GameFront
+      {...page}
+      how={[t('games.lastLetter.intro'), t('games.lastLetter.softRule'), t('games.lastLetter.withFriendsBlurb'), t('games.lastLetter.againstHevaloBlurb')]}
+      foot={
+        round.spent ? null : (
+          <>
+            {soloDialect || answer === null ? (
+              <TileButton label={t('games.lastLetter.againstHevalo')} busy={busy || answer === null} onPress={() => void againstHevalo()} />
+            ) : null}
+            {answer !== null && !soloDialect ? (
+              <TileButton label={t('games.lastLetter.withFriends')} onPress={() => setInviting(true)} />
+            ) : (
+              <ClayButton label={t('games.lastLetter.withFriends')} icon="people" tone="neutral" size="large" disabled={answer === null} onPress={() => setInviting(true)} />
+            )}
+          </>
+        )
+      }
+      sheets={<SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} round={round} onClose={() => setInviting(false)} /> : null}</SheetSlot>}
+    >
       {round.spent ? (
         <RoundPlayed round={round} />
-      ) : (
+      ) : soloDialect ? (
         <>
-          <GlassCard>
-            <View style={styles.card}>
-              <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-                {t('games.lastLetter.withFriends')}
-              </Text>
-              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.withFriendsBlurb')}</Text>
-              <ClayButton label={t('games.lastLetter.withFriends')} icon="people" tone="primary" onPress={() => setInviting(true)} style={styles.stretch} />
-            </View>
-          </GlassCard>
-          {soloDialect ? (
-            <GlassCard>
-              <View style={styles.card}>
-                <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-                  {t('games.lastLetter.againstHevalo')}
-                </Text>
-                <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.againstHevaloBlurb')}</Text>
-                {solo.length > 1 ? (
-                  <View style={styles.stretch}>
-                    <Segmented<LetterDialect> groupLabel={t('games.lastLetter.kurdish')} options={solo} value={soloDialect} onChange={setDialect} labelOf={(d) => t(dialectNameKey(d))} />
-                  </View>
-                ) : (
-                  // With one dialect there is nothing to choose, but which one it is is still said.
-                  <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(soloDialect)) })}</Text>
-                )}
-                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.lastLetter.turnTime')}</Text>
-                <View style={styles.stretch}>
-                  <Segmented<string>
-                    groupLabel={t('games.lastLetter.turnTime')}
-                    options={LAST_LETTER_TURN_SECONDS.map(String)}
-                    value={turn}
-                    onChange={setTurn}
-                    labelOf={(s) => t('games.lastLetter.seconds', { count: Number(s) })}
-                  />
-                </View>
-                {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-                <ClayButton label={busy ? t('games.starting') : t('games.play')} icon="game" tone="primary" busy={busy} onPress={() => void againstHevalo()} style={styles.stretch} />
-                <RoundNote round={round} />
-              </View>
-            </GlassCard>
+          {solo.length > 1 ? (
+            <Segmented<LetterDialect> groupLabel={t('games.lastLetter.kurdish')} options={solo} value={soloDialect} onChange={setDialect} labelOf={(d) => t(dialectNameKey(d))} />
           ) : null}
+          <Segmented<string>
+            groupLabel={t('games.lastLetter.turnTime')}
+            options={LAST_LETTER_TURN_SECONDS.map(String)}
+            value={turn}
+            onChange={setTurn}
+            labelOf={(s) => t('games.lastLetter.seconds', { count: Number(s) })}
+          />
+          <RoundNote round={round} />
         </>
-      )}
-      {/* A game somebody else made: its code opens it, whichever game it turns out to be. */}
-      <JoinCodeCard />
-      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} round={round} onClose={() => setInviting(false)} /> : null}</SheetSlot>
-    </>
+      ) : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      <JoinCodeLine />
+    </GameFront>
   );
 }
 
@@ -180,7 +150,7 @@ function isNewBest(view: MultiView<LastLetterBoard | null>): boolean {
 /** One game's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
 export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const room = useGameView<LastLetterBoard | null, LastLetterOutcome>('last-letter', id, {
     base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => v.board?.turn?.endsAt ?? null,
@@ -198,19 +168,13 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
         const s = v.settings as { turnSeconds?: number };
         return (
           <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t(dialectNameKey(v.dialect))}
-            {s.turnSeconds ? ` · ${t('games.lastLetter.seconds', { count: s.turnSeconds })}` : ''}
+            {sideBySide([t(dialectNameKey(v.dialect)), !!s.turnSeconds && t('games.lastLetter.seconds', { count: s.turnSeconds })], locale)}
           </Text>
         );
       }}
       best={isNewBest}
       playing={(v) => <LastLetterBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => {
-        const name = (seat: number): string => {
-          const p = v.players.find((x) => x.seat === seat);
-          return p ? multiSeatName(p, t) : t('stories.player', { seat });
-        };
-        const review = v.board ? <ChainReview board={v.board} name={name} /> : null;
         const winner = v.results?.[0];
         const text =
           v.board?.endedBy === 'chain-full'
@@ -221,30 +185,22 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
                 ? t('games.lastLetter.lastStanding')
                 : null;
         const best = isNewBest(v) ? <PersonalBest /> : v.best ? <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.best', { score: v.best })}</Text> : null;
-        if (!text && !review && !best) return null;
+        if (!text && !best) return null;
         return (
           <>
             {text ? <Text style={[styles.blurb, { color: colors.textSecondary }]}>{text}</Text> : null}
             {best}
-            {review}
           </>
         );
       }}
+      after={(v) => (v.board ? <ChainReview board={v.board} players={v.players} /> : null)}
       scoreOf={(r) => t('games.lastLetter.words', { count: r.score })}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
-  card: { alignItems: 'center', gap: spacing.sm },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  loading: { marginTop: spacing.xl },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
-  label: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   error: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

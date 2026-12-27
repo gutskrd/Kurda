@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { MAINTENANCE_LIMITS, MAINTENANCE_MAX_LEAD_DAYS, type MaintenancePhase, type MaintenanceSettings } from '@kurda/shared';
 import { api } from '../api';
 import { ArtPicker } from '../shop/ArtPicker';
-import { artSrc } from '../shop/art';
 import {
   Badge,
   Banner,
@@ -39,7 +38,7 @@ interface OfflineState {
 export const APP_TITLE = 'Hevalo is taking a short break';
 export const APP_MESSAGE = 'We’re working on Hevalo and will be back soon. Your progress, streak and coins are safe.';
 /** The apps' own picture when none is chosen. */
-const APP_PICTURE = '/mascot-deer.png';
+const APP_PICTURE = '/brand/hevalo-288.webp';
 
 interface Form {
   title: string;
@@ -98,7 +97,7 @@ function Preview({ form }: { form: Form }): React.JSX.Element {
     <figure className="off-preview" aria-label="What people see">
       <div className="off-phone">
         <span className="off-brand">Hevalo</span>
-        <img className={`off-picture${form.picture ? '' : ' is-default'}`} src={form.picture?.url ?? artSrc(APP_PICTURE) ?? ''} alt="" />
+        <img className={`off-picture${form.picture ? '' : ' is-default'}`} src={form.picture?.url ?? APP_PICTURE} alt="" />
         <strong className="off-title">{form.title.trim() || APP_TITLE}</strong>
         <p className="off-message">{form.message.trim() || APP_MESSAGE}</p>
         {back && <span className="off-pill">Back by {absoluteTime(new Date(back))}</span>}

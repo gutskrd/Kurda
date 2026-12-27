@@ -14,9 +14,8 @@ import { Share } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { LIGHT } from '../theme/palette';
-import { tileTone } from '../theme/tileTones';
-import { buildBoard } from './board';
+import { PIECE } from '../games/pieceTones';
+import { buildBoard, type Feedback } from './board';
 import { TURN_MS, TURN_STAGGER_MS, WordleBoard, turnMs } from './WordleBoard';
 import { WordleScreen } from './WordleScreen';
 
@@ -73,16 +72,12 @@ describe('Peyvok’s result', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
     expect(await screen.findByText('Solved it!')).toBeTruthy();
     expect(screen.getByText('Solved in 2/6')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
 
-    // The statistics are games played and won, with no XP figure among them.
-    const stats = screen.getByText('Statistics').parentElement!;
-    for (const label of ['Played', 'Win %', 'Streak', 'Best', 'Avg']) expect(within(stats).getByText(label)).toBeTruthy();
-    expect(within(stats).getByText('3.4')).toBeTruthy();
-    expect(within(stats).queryByText('XP')).toBeNull();
-    expect(within(stats).queryByText('180')).toBeNull();
+    // The record in one line: played, won and the streak.
+    expect(screen.getByText(/played · .*% won · streak/)).toBeTruthy();
   });
 
   it('says the same after a practice word that was not found', async () => {
@@ -93,7 +88,7 @@ describe('Peyvok’s result', () => {
     // The word as it is written, in lower case as the board writes it.
     expect(screen.getAllByText('dar').length).toBeGreaterThan(0);
     expect(screen.queryByText(/DAR/)).toBeNull();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
   });
 });
@@ -200,16 +195,15 @@ const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.s
 
 describe('Peyvok’s board', () => {
   // The squares have a visible edge on the day's pale page, so an empty board shows.
-  it('edges an empty square so it shows on the day’s page, as a tile waiting to be chosen is edged', async () => {
-    localStorage.setItem('kurda_theme_pref_v1', 'light');
-    try {
-      renderWithProviders(<WordleBoard board={buildBoard([], 5, [])} cellSize={40} />);
-      const edge = rgb(tileTone(LIGHT, 'idle').edge);
-      await waitFor(() => expect(getComputedStyle(screen.getAllByLabelText('empty')[0]!).borderTopColor).toBe(edge));
-      expect(screen.getAllByLabelText('empty')).toHaveLength(30);
-    } finally {
-      localStorage.removeItem('kurda_theme_pref_v1');
-    }
+  it('lays the letters as the cover’s tiles: cream while typed, and the colour of their score after', () => {
+    const scored = [{ letters: [...'dayik'], feedback: ['green', 'yellow', 'gray', 'gray', 'gray'] satisfies Feedback[] }];
+    renderWithProviders(<WordleBoard board={buildBoard(scored, 5, ['s'])} cellSize={40} />);
+    const face = (label: string): string => getComputedStyle(screen.getByLabelText(label).firstElementChild!.firstElementChild!).backgroundColor;
+    expect(face('d, in the right place')).toBe(rgb(PIECE.green.face));
+    expect(face('a, in the word, in another place')).toBe(rgb(PIECE.gold.face));
+    expect(face('y, not in the word')).toBe(rgb(PIECE.steel.face));
+    expect(face('s')).toBe(rgb(PIECE.cream.face));
+    expect(screen.getAllByLabelText('empty')).toHaveLength(24);
   });
 });
 

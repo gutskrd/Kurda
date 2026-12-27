@@ -175,7 +175,7 @@ describe('ChildCodeGamesScreen', () => {
       renderWithProviders(<ChildCodeGamesScreen onExit={() => undefined} />);
       join();
       fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'malan' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
       await waitFor(() => expect(client.calls.find((c) => c.path === '/me/code-games/rhyme/m1/submissions')?.body).toEqual({ word: 'malan' }));
       await act(async () => undefined);
       expect(onlyChildRoutes(client)).toBe(true);

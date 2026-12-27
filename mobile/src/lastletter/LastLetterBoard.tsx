@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
-import Svg, { Circle } from 'react-native-svg';
 import {
   lastLetterSlip,
   letterDirection,
@@ -15,21 +14,30 @@ import {
   type MultiMoveAnswer,
   type MultiView,
   type Reader,
+  type MultiSeat,
 } from '@kurda/shared';
 import type { ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
-import { KeyBar } from '../keyboard/KeyBar';
 import type { TranslationKey } from '../i18n/translations';
 import { dialectNameKey } from '../i18n/dialectName';
 import { multiSeatName } from '../play/GameRoom';
+import { TurnRing } from '../games/GameClock';
+import { GamePage } from '../games/GamePage';
+import { HOLLOW, PIECE, Piece } from '../games/pieces';
+import { EndCard, WordRow } from '../play/EndCard';
+import { useFaces } from '../play/Rivals';
+import { Avatar } from '../profile/Avatar';
+import { useDirection } from '../reports/direction';
 import { useShake } from '../theme/animate';
+import { HevaloIcon } from '../theme/HevaloIcon';
+import { Icon } from '../theme/Icon';
+import { Rise } from '../theme/MotionParts';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { useReader } from '../games/reader';
 
 export type LastLetterView = MultiView<LastLetterBoard | null>;
@@ -44,18 +52,6 @@ export const REASON_KEY: Record<LastLetterStrikeReason, TranslationKey> = {
   time: 'games.lastLetter.reason.time',
   gone: 'games.lastLetter.reason.gone',
 };
-
-/** The server's time, ticking every half second while `on`. */
-function useServerNow(skew: number, on: boolean): number {
-  const [now, setNow] = useState(() => Date.now() + skew);
-  useEffect(() => {
-    setNow(Date.now() + skew);
-    if (!on) return;
-    const timer = setInterval(() => setNow(Date.now() + skew), 500);
-    return () => clearInterval(timer);
-  }, [skew, on]);
-  return now;
-}
 
 /** How a Soranî word is laid out: right to left, aligned to its own start. */
 function scriptStyle(dialect: LetterDialect): { writingDirection: 'rtl' | 'ltr'; textAlign: 'right' | 'left' } {
@@ -90,13 +86,15 @@ export function LastLetterBoardView({
   const { colors } = useTheme();
   const { t } = useI18n();
   const reader = useReader();
+  const dir = useDirection();
   const reduce = useReducedMotion();
   const board = view.board;
-  const now = useServerNow(skew, view.status === 'active');
   // The shake every wrong answer in the app has, which is still under Reduce Motion by itself.
   const { translateX: shake, run: runShake } = useShake();
   const [struck, setStruck] = useState<number | null>(null);
   const chain = useRef<ScrollView>(null);
+  const faceOf = useFaces(view.players);
+  const width = useWindowDimensions().width - 2 * layout.gutter;
   const lastStrike = board?.strikes.at(-1) ?? null;
   const strikeKey = lastStrike ? `${lastStrike.seat}:${lastStrike.turn}:${lastStrike.reason}` : null;
   const seenStrike = useRef(strikeKey);
@@ -128,43 +126,92 @@ export function LastLetterBoardView({
     return p ? multiSeatName(p, t) : t('stories.player', { seat });
   };
   const turn = board.turn;
-  const remaining = turn ? Math.max(0, Date.parse(turn.endsAt) - now) : 0;
-  const total = turn ? Math.max(1, Date.parse(turn.endsAt) - Date.parse(turn.startedAt)) : 1;
-  const seconds = Math.ceil(remaining / 1000);
-  const low = seconds <= 5 && board.yourTurn;
+  const mySeat = board.seats.find((s) => s.seat === view.me?.seat) ?? null;
   const rtl = letterDirection(board.dialect) === 'rtl';
-  const words = rtl ? [...board.chain].reverse() : board.chain;
+  const last = board.chain.at(-1) ?? null;
+  const before = board.chain.slice(0, -1);
+  const words = rtl ? before.reverse() : before;
+  const letters = [...(last?.word ?? '')];
+  // The letter the next word begins with, where it stands in the last one; a soft ending passes it to the letter before.
+  const goldAt = Math.max(...[board.required ?? '', ...board.requiredSpellings].map((x) => (x ? letters.lastIndexOf(x) : -1)));
 
   return (
-    <View style={styles.board}>
-      <View style={styles.turn} accessibilityLiveRegion="polite">
-        <TurnRing share={Math.min(1, remaining / total)} low={low} label={t('games.lastLetter.timeLeft', { count: seconds })}>
-          <Text style={[styles.letter, { color: board.required ? colors.goldText : colors.textSecondary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
-            {board.requiredSpellings[0] ?? board.required ?? '✱'}
-          </Text>
-        </TurnRing>
-        <View style={styles.turnText}>
-          <Text style={[styles.starts, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(board.dialect)) })}</Text>
-          <Text style={[styles.whose, { color: board.yourTurn ? colors.primary : colors.textPrimary }]}>
-            {board.yourTurn ? t('games.lastLetter.yourTurn') : turn ? t('games.lastLetter.theirTurn', { name: name(turn.seat) }) : ''}
-          </Text>
-          <Text style={[styles.starts, { color: colors.textSecondary }]}>
-            {board.required
-              ? `${t('games.lastLetter.startsWith')} ${board.requiredSpellings.join(' · ')}`
-              : board.openLetter
-                ? t('games.lastLetter.openLetter', { letter: board.openLetter })
-                : t('games.lastLetter.firstWord')}
-          </Text>
-          {/* A soft ending passes on the letter before it; said once under the letter so the ring never looks wrong. */}
-          {board.required && board.requiredFrom ? (
-            <Text style={[styles.starts, { color: colors.textSecondary }]}>
-              {t('games.lastLetter.softEnding', { word: board.requiredFrom.word, vowel: board.requiredFrom.vowel, letter: board.required })}
+    <GamePage
+      foot={
+        <>
+          {lastStrike ? (
+            <Text accessibilityLiveRegion="polite" style={[styles.announce, { color: colors.danger }]}>
+              {t('games.lastLetter.strikeLine', { name: name(lastStrike.seat), reason: t(REASON_KEY[lastStrike.reason]) })}
             </Text>
           ) : null}
-        </View>
+          {mySeat && !mySeat.out ? <WordBox board={board} move={move} /> : null}
+        </>
+      }
+      contentStyle={styles.board}
+    >
+      <View style={[styles.seats, { flexDirection: dir.row }]}>
+        {board.seats.map((s) => {
+          const p = view.players.find((x) => x.seat === s.seat);
+          const theirs = turn?.seat === s.seat;
+          const face = p?.bot ? <HevaloIcon size={FACE} round /> : <Avatar name={name(s.seat)} size={FACE} photoUrl={p ? faceOf(p.userId, p.isMe) : null} />;
+          return (
+            <Animated.View key={s.seat} style={[styles.seat, { opacity: s.out ? 0.5 : 1, transform: struck === s.seat && !reduce ? [{ translateX: shake }] : [] }]}>
+              {/* The clock runs round the face of whoever is to play. */}
+              {turn && theirs ? (
+                <TurnRing size={FACE + 16} startedAt={turn.startedAt} endsAt={turn.endsAt} skew={skew} urgent={board.yourTurn} label={(count) => t('games.lastLetter.timeLeft', { count })}>
+                  {face}
+                </TurnRing>
+              ) : (
+                <View style={styles.faceRoom}>{face}</View>
+              )}
+              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1}>
+                {name(s.seat)}
+              </Text>
+              {s.out || (p?.away && !p.isMe) ? (
+                <Text style={[styles.tag, { color: colors.textSecondary }]}>{t(!s.out ? 'play.room.away' : s.left ? 'games.lastLetter.reason.gone' : 'games.lastLetter.out')}</Text>
+              ) : (
+                <View accessible accessibilityRole="image" accessibilityLabel={t('games.lastLetter.strikes', { count: s.strikes, max: board.maxStrikes })} style={styles.strikes}>
+                  {Array.from({ length: board.maxStrikes }, (_, i) => (
+                    <Icon key={i} name="close" size={16} color={i < s.strikes ? colors.danger : colors.controlTrack} />
+                  ))}
+                </View>
+              )}
+            </Animated.View>
+          );
+        })}
       </View>
 
-      {board.chain.length === 0 ? null : (
+      <View style={styles.turn} accessibilityLiveRegion="polite">
+        {last ? (
+          <Rise key={last.n} delay={0} style={styles.said}>
+            <WordTiles letters={letters} dialect={board.dialect} gold={goldAt} width={width} label={[last.word, meaningOf(last, reader), name(last.seat)].filter(Boolean).join(', ')} />
+            {meaningOf(last, reader) ? <Text style={[styles.starts, { color: colors.textSecondary }]}>{meaningOf(last, reader)}</Text> : null}
+          </Rise>
+        ) : null}
+        <WordTiles
+          letters={[board.requiredSpellings[0] ?? board.required ?? '', '', '', '']}
+          dialect={board.dialect}
+          gold={board.required ? 0 : null}
+          width={width}
+          label={board.required ? `${t('games.lastLetter.startsWith')} ${board.requiredSpellings.join(' · ')}` : t('games.lastLetter.placeholderAny')}
+        />
+        <Text style={[styles.whose, { color: colors.textPrimary }]}>
+          {board.yourTurn ? t('games.lastLetter.yourTurn') : turn ? t('games.lastLetter.theirTurn', { name: name(turn.seat) }) : ''}
+        </Text>
+        {/* The golden letter says what the word begins with; only what it cannot say is written. */}
+        {board.required ? null : (
+          <Text style={[styles.starts, { color: colors.textSecondary }]}>
+            {board.openLetter ? t('games.lastLetter.openLetter', { letter: board.openLetter }) : t('games.lastLetter.firstWord')}
+          </Text>
+        )}
+        {board.required && board.requiredFrom ? (
+          <Text style={[styles.starts, { color: colors.textSecondary }]}>
+            {t('games.lastLetter.softEnding', { word: board.requiredFrom.word, vowel: board.requiredFrom.vowel, letter: board.required })}
+          </Text>
+        ) : null}
+      </View>
+
+      {words.length === 0 ? null : (
         <ScrollView
           ref={chain}
           horizontal
@@ -172,135 +219,73 @@ export function LastLetterBoardView({
           // The word field stays up all game, so a tap on the list reaches its items instead of only closing the keyboard.
           keyboardShouldPersistTaps="handled"
           accessibilityLabel={t('games.lastLetter.chain')}
+          style={styles.chainRoom}
           contentContainerStyle={styles.chain}
         >
-          {words.map((w, i) => {
-            const meaning = meaningOf(w, reader);
-            return (
-            <View key={w.n} style={styles.cardRow}>
-              {i > 0 ? <View style={[styles.link, { backgroundColor: colors.gold }]} /> : null}
-              <View
-                accessible
-                accessibilityLabel={[w.word, meaning, name(w.seat)].filter(Boolean).join(', ')}
-                style={[styles.card, { borderColor: w.seat === view.me?.seat ? colors.primary : colors.clayBorder, backgroundColor: colors.glassFill }]}
-              >
-                <Text style={[styles.word, scriptStyle(board.dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
-                  {w.word}
-                </Text>
-                {meaning ? <Text style={[styles.meaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-                <Text style={[styles.by, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {name(w.seat)}
-                </Text>
-              </View>
+          {words.map((w) => (
+            <View key={w.n} accessible accessibilityLabel={[w.word, meaningOf(w, reader), name(w.seat)].filter(Boolean).join(', ')} style={styles.card}>
+              <Text style={[styles.word, scriptStyle(board.dialect)]} accessibilityLanguage={scriptLanguage(board.dialect)}>
+                {w.word}
+              </Text>
             </View>
-            );
-          })}
+          ))}
         </ScrollView>
       )}
+    </GamePage>
+  );
+}
 
-      <View style={styles.seats}>
-        {board.seats.map((s) => {
-          const p = view.players.find((x) => x.seat === s.seat);
-          const moving = struck === s.seat && !reduce;
-          return (
-            <Animated.View
-              key={s.seat}
-              style={[
-                styles.seat,
-                {
-                  borderColor: struck === s.seat ? colors.danger : turn?.seat === s.seat ? colors.primary : colors.clayBorder,
-                  opacity: s.out ? 0.55 : 1,
-                  transform: moving ? [{ translateX: shake }] : [],
-                },
-              ]}
-            >
-              <Text style={[styles.seatName, { color: colors.textPrimary }]}>{name(s.seat)}</Text>
-              <View
-                accessible
-                accessibilityRole="image"
-                accessibilityLabel={t('games.lastLetter.strikes', { count: s.strikes, max: board.maxStrikes })}
-                style={styles.strikes}
-              >
-                {Array.from({ length: board.maxStrikes }, (_, i) => (
-                  <View key={i} style={[styles.strike, { borderColor: colors.danger, backgroundColor: i < s.strikes ? colors.danger : 'transparent' }]} />
-                ))}
-              </View>
-              {s.out ? (
-                <Text style={[styles.tag, { color: colors.textSecondary }]}>{s.left ? t('games.lastLetter.reason.gone') : t('games.lastLetter.out')}</Text>
-              ) : p?.away ? (
-                <Text style={[styles.tag, { color: colors.textSecondary }]}>{t('play.room.away')}</Text>
-              ) : null}
-            </Animated.View>
-          );
-        })}
-      </View>
-
-      {lastStrike ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.announce, { color: colors.danger }]}>
-          {t('games.lastLetter.strikeLine', { name: name(lastStrike.seat), reason: t(REASON_KEY[lastStrike.reason]) })}
-        </Text>
-      ) : null}
-
-      {board.yourTurn ? <WordBox board={board} move={move} /> : null}
+/** A word laid out in letter tiles, as on the game's cover; an empty letter is a hollow still to fill. */
+function WordTiles({ letters, dialect, gold, width, label }: { letters: readonly string[]; dialect: LetterDialect; gold: number | null; width: number; label: string }): React.JSX.Element {
+  const size = Math.min(TILE_MOST, Math.floor((width - TILE_GAP * (letters.length - 1)) / letters.length));
+  const box = { width: size, height: size };
+  return (
+    <View accessible accessibilityLabel={label} accessibilityLanguage={scriptLanguage(dialect)} style={[styles.tiles, { flexDirection: letterDirection(dialect) === 'rtl' ? 'row-reverse' : 'row' }]}>
+      {letters.map((letter, i) =>
+        letter ? (
+          <Piece key={i} tone={i === gold ? 'gold' : 'cream'} radius={radii.md} style={box} faceStyle={styles.tileFace}>
+            <Text style={[styles.letter, size < 40 ? styles.small : null]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+              {letter}
+            </Text>
+          </Piece>
+        ) : (
+          <View key={i} style={[styles.hollow, box]} />
+        ),
+      )}
     </View>
   );
 }
 
 /** Every word of a finished game in play order, with who played it and what it means. */
-export function ChainReview({ board, name }: { board: LastLetterBoard; name: (seat: number) => string }): React.JSX.Element | null {
+export function ChainReview({ board, players }: { board: LastLetterBoard; players: readonly MultiSeat[] }): React.JSX.Element | null {
   const { t } = useI18n();
   const reader = useReader();
-  const { colors } = useTheme();
+  const faceOf = useFaces(players);
   if (board.chain.length === 0) return null;
   return (
-    <View style={styles.review}>
-      <Text accessibilityRole="header" style={[styles.reviewTitle, { color: colors.textPrimary }]}>
-        {t('games.lastLetter.review')}
-      </Text>
+    <EndCard title={t('games.lastLetter.review')}>
       {board.chain.map((w) => {
-        const meaning = meaningOf(w, reader);
+        const p = players.find((x) => x.seat === w.seat);
+        const name = p ? multiSeatName(p, t) : t('stories.player', { seat: w.seat });
         return (
-          <View key={w.n} accessible accessibilityLabel={[w.word, meaning, name(w.seat)].filter(Boolean).join(', ')} style={[styles.reviewRow, { borderBottomColor: colors.separator }]}>
-            <Text style={[styles.reviewWord, scriptStyle(board.dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
-              {w.word}
-            </Text>
-            {meaning ? <Text style={[styles.meaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-            <Text style={[styles.by, { color: colors.textSecondary }]}>{name(w.seat)}</Text>
-          </View>
+          <WordRow
+            key={w.n}
+            word={w.word}
+            script={scriptStyle(board.dialect)}
+            language={scriptLanguage(board.dialect)}
+            meaning={meaningOf(w, reader)}
+            by={{ name, face: p?.bot ? <HevaloIcon size={28} round /> : <Avatar name={name} size={28} photoUrl={p ? faceOf(p.userId, p.isMe) : null} /> }}
+          />
         );
       })}
-    </View>
+    </EndCard>
   );
 }
 
-/** The ring around the next letter: full at the start of a turn, empty when its time is up. */
-export function TurnRing({ share, low, label, children }: { share: number; low: boolean; label: string; children: React.ReactNode }): React.JSX.Element {
-  const { colors } = useTheme();
-  const r = 34;
-  const length = 2 * Math.PI * r;
-  return (
-    <View accessible accessibilityRole="timer" accessibilityLabel={label} style={styles.ring}>
-      <Svg width={80} height={80} viewBox="0 0 80 80">
-        <Circle cx={40} cy={40} r={r} stroke={colors.controlTrack} strokeWidth={6} fill="none" />
-        <Circle
-          cx={40}
-          cy={40}
-          r={r}
-          stroke={low ? colors.danger : colors.primary}
-          strokeWidth={6}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${length}`}
-          strokeDashoffset={length * (1 - share)}
-          transform="rotate(-90 40 40)"
-        />
-      </Svg>
-      <View style={styles.ringInner}>{children}</View>
-    </View>
-  );
-}
-
-/** The word box on your turn, which says a slip it can see before the word is sent. */
+/**
+ * The word box, which says a slip it can see before the word is sent. It stays through the others' turns, so the
+ * keyboard does not come and go and a word can be ready when the turn comes back.
+ */
 function WordBox({
   board,
   move,
@@ -310,12 +295,13 @@ function WordBox({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The server took the word for a mistyped mark: no strike, and the likely intended word is offered instead.
   const [didYouMean, setDidYouMean] = useState<string | null>(null);
-  const slip = lastLetterSlip(board, word);
+  const slip = board.yourTurn ? lastLetterSlip(board, word) : null;
   const hint = !slip
     ? null
     : slip.kind === 'script'
@@ -325,7 +311,7 @@ function WordBox({
         : t('games.lastLetter.hintUsed');
 
   const send = async (): Promise<void> => {
-    if (!word.trim() || slip || busy) return;
+    if (!board.yourTurn || !word.trim() || slip || busy) return;
     setBusy(true);
     setError(null);
     const res = await move({ word });
@@ -341,32 +327,6 @@ function WordBox({
 
   return (
     <View style={styles.compose}>
-      <TextInput
-        value={word}
-        onChangeText={(text) => {
-          setWord(text);
-          setDidYouMean(null);
-        }}
-        onSubmitEditing={() => void send()}
-        placeholder={
-          !board.required
-            ? t('games.lastLetter.placeholderAny')
-            : letterDirection(board.dialect) === 'rtl'
-              ? `${board.requiredSpellings[0] ?? board.required}…`
-              : t('games.lastLetter.placeholder', { letter: board.requiredSpellings[0] ?? board.required })
-        }
-        placeholderTextColor={colors.textSecondary}
-        accessibilityLabel={t('games.lastLetter.yourWord')}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus
-        maxLength={40}
-        returnKeyType="send"
-        style={[styles.input, scriptStyle(board.dialect), { color: colors.textPrimary, borderColor: slip ? colors.danger : colors.clayBorder }]}
-      />
-      <ClayButton label={busy ? '…' : t('games.lastLetter.send')} tone="primary" busy={busy} disabled={!word.trim() || slip !== null} onPress={() => void send()} />
-      {/* The letters a keyboard may not have, typed at the end of the word. */}
-      <KeyBar dialect={board.dialect === 'ckb' ? 'sorani' : 'kurmanci'} onKey={(letter) => setWord((w) => w + letter)} disabled={busy} />
       {(error ?? hint) ? (
         <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.danger }]}>
           {error ?? hint}
@@ -376,46 +336,61 @@ function WordBox({
           {t('games.lastLetter.didYouMean', { word: didYouMean })}
         </Text>
       ) : null}
+      <View style={[styles.wordRow, { flexDirection: dir.row }]}>
+        <TextInput
+          value={word}
+          onChangeText={(text) => {
+            setWord(text);
+            setDidYouMean(null);
+          }}
+          onSubmitEditing={() => void send()}
+          submitBehavior="submit"
+          placeholder={board.required ? `${board.requiredSpellings[0] ?? board.required}…` : t('games.lastLetter.yourWord')}
+          placeholderTextColor={colors.textSecondary}
+          accessibilityLabel={t('games.lastLetter.yourWord')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoFocus
+          maxLength={40}
+          returnKeyType="send"
+          style={[styles.input, scriptStyle(board.dialect), { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: slip ? colors.danger : 'transparent' }]}
+        />
+        <ClayButton label={t('games.lastLetter.send')} tone="primary" busy={busy} disabled={!board.yourTurn || !word.trim() || slip !== null} onPress={() => void send()} />
+      </View>
     </View>
   );
 }
 
+const FACE = 52;
+const TILE_MOST = 52;
+const TILE_GAP = 5;
+
 const styles = StyleSheet.create({
-  board: { gap: spacing.md },
-  turn: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  turnText: { flex: 1, gap: 2 },
+  board: { justifyContent: 'space-between' },
+  turn: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.ms },
+  said: { alignItems: 'center', gap: spacing.xs },
+  tiles: { gap: TILE_GAP },
+  tileFace: { alignItems: 'center', justifyContent: 'center' },
+  hollow: { borderRadius: radii.md, backgroundColor: HOLLOW },
+  letter: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, color: PIECE.cream.ink },
+  small: { fontSize: typography.sizes.text, lineHeight: 22 },
   whose: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  starts: { fontSize: typography.sizes.text },
-  ring: { width: 80, height: 80 },
-  ringInner: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  letter: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
-  chain: { alignItems: 'center', paddingVertical: spacing.xs },
-  cardRow: { flexDirection: 'row', alignItems: 'center' },
-  link: { width: 10, height: 3, borderRadius: radii.pill },
-  card: { minWidth: 92, maxWidth: 170, paddingVertical: spacing.sm, paddingHorizontal: 12, borderWidth: 1, borderRadius: radii.md, gap: 2 },
-  word: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  meaning: { fontSize: typography.sizes.text },
-  by: { fontSize: typography.sizes.text },
-  seats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  seat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderRadius: radii.pill,
-  },
-  seatName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  strikes: { flexDirection: 'row', gap: 4 },
-  strike: { width: 9, height: 9, borderRadius: radii.pill, borderWidth: 1.5 },
-  tag: { fontSize: typography.sizes.text },
-  announce: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  starts: { fontSize: typography.sizes.text, textAlign: 'center' },
+  // The chain runs off both sides of the screen, as something longer than it.
+  chainRoom: { flexGrow: 0, marginHorizontal: -layout.gutter },
+  chain: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.xs, paddingHorizontal: layout.gutter },
+  card: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.ms, borderRadius: radii.pill, backgroundColor: PIECE.cream.face },
+  word: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: PIECE.cream.ink },
+  seats: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
+  seat: { alignItems: 'center', width: 92 },
+  faceRoom: { width: FACE + 16, height: FACE + 16, alignItems: 'center', justifyContent: 'center' },
+  seatName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  strikes: { flexDirection: 'row', gap: 2 },
+  tag: { fontSize: typography.sizes.text, textAlign: 'center' },
+  announce: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   compose: { gap: spacing.sm },
-  input: { minHeight: 48, fontSize: typography.sizes.text, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12 },
+  wordRow: { alignItems: 'center', gap: spacing.sm },
+  // minWidth: a text field will not shrink below its own idea of a width, and pushed the button off the screen.
+  input: { flex: 1, minWidth: 0, minHeight: 54, fontSize: typography.sizes.text, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12 },
   hint: { fontSize: typography.sizes.text },
-  review: { alignSelf: 'stretch', gap: spacing.xs, marginTop: spacing.sm },
-  reviewTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  reviewRow: { gap: 2, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  reviewWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

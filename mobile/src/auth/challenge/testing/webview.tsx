@@ -23,16 +23,20 @@ export function pageHeard(): unknown[] {
 
 /** The address of the page the newest view shows, or null with none open. */
 export function pageShown(): string | null {
-  const last = [...open].at(-1);
-  const source = last?.source as { uri?: string } | undefined;
-  return source?.uri ?? null;
+  const source = pageSource();
+  return source?.uri ?? source?.baseUrl ?? null;
+}
+
+/** What the newest view was given to show: an address, or a page of the app's own. */
+export function pageSource(): { uri?: string; html?: string; baseUrl?: string } | undefined {
+  return [...open].at(-1)?.source as { uri?: string; html?: string; baseUrl?: string } | undefined;
 }
 
 /** The newest view's page sends `message`, from `url` (its own page unless given). */
 export function pageSays(message: unknown, url?: string): void {
   const last = [...open].at(-1);
   if (!last) throw new Error('no web view is open');
-  const from = url ?? (last.source as { uri: string }).uri;
+  const from = url ?? pageShown() ?? undefined;
   last.onMessage?.({ nativeEvent: { data: JSON.stringify(message), url: from } } as never);
 }
 

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GameEmblem } from '@kurda/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
@@ -6,29 +7,25 @@ import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
-import { ClayButton, ErrorRetry, GlassCard, GradientBackground, Segmented } from '../theme/glass';
-import { KeyboardScrollView } from '../theme/KeyboardScrollView';
+import { Segmented } from '../theme/glass';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { clockText } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useGameBack } from '../navigation/hardwareBack';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
-import { CHILD_POLL_MS, LobbyPeople, useLobbyRefresh } from '../play/lobby';
-import { FriendPicker, togglePick, useFriendsToAsk } from '../play/FriendPicker';
-import { inviteFriends } from '../play/api';
-import { showNotice } from '../theme/notice';
+import { CHILD_POLL_MS, useLobbyRefresh } from '../play/lobby';
 import { askLeaveGame, useLeaveLobbyOnBack } from '../play/backOut';
 import { useQuietInvites } from '../play/quietInvites';
-import { InviteSheet } from '../play/InviteSheet';
-import { LobbyShare } from '../play/CodeTicket';
-import { JoinCodeCard } from '../play/JoinByCode';
-import { RematchPanel } from '../play/RematchPanel';
+import { OpenRoom } from '../play/OpenRoom';
+import { useFaces } from '../play/Rivals';
+import { RoomFailed, RoomGone, RoomLobby, RoomOver } from '../play/RoomPages';
+import { CountdownBar } from '../games/GameClock';
+import { GameGround } from '../games/GameGround';
+import { GamePage } from '../games/GamePage';
 import { Verdict } from '../play/Verdict';
 import { useEndedHere } from '../play/useEndedHere';
-import { PlayerReportButton } from '../reports/PlayerReportButton';
 import { backspace, buildBoard, DEL, DIFFICULTIES, DIFFICULTY_KEY, ENTER, typeLetter } from './board';
 import { WordleBoard, cellSizeFor } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';
@@ -49,11 +46,9 @@ import {
   type Difficulty,
 } from './battleApi';
 import { Loading } from '../theme/Loading';
-import { SheetSlot } from '../theme/SheetSlot';
-import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
+import { useDailyRound } from '../games/dailyRound';
+import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
-import { MAX_INVITEES_PER_REQUEST } from '@kurda/shared';
 
 
 /**
@@ -78,97 +73,35 @@ export function WordleBattleScreen({ id: initialId, onExit }: { id?: string; onE
   // them (feedback/gameFinished).
   useEffect(() => () => leftResults(), [id]);
 
+  if (!id) return <CreateBattle onEnter={setId} onExit={onExit} />;
   return (
-    <Shell title={t('games.battle.name')} onExit={onExit}>
-      {id ? <BattleRoom key={id} id={id} onLeave={() => setId(null)} onOpen={setId} onExit={onExit} /> : <CreateBattle onEnter={setId} />}
+    <Shell game="peyvok" title={t('games.battle.name')} onExit={onExit}>
+      <BattleRoom key={id} id={id} onLeave={() => setId(null)} onOpen={setId} onExit={onExit} />
     </Shell>
   );
 }
 
-/**
- * Pick a difficulty and friends to ask, and open a room — or join one with the code a friend gave you. As on the
- * website, asking nobody is fine: the room has a code to hand out. Games are played for fun, so every battle is
- * friendly.
- */
-function CreateBattle({ onEnter }: { onEnter: (id: string) => void }): React.JSX.Element {
+/** Pick a difficulty and friends to ask, and open a room. Games are played for fun, so every battle is friendly. */
+function CreateBattle({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
-  const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const round = useDailyRound('peyvok');
-  const { friends, recentIds, failed: friendsFailed, retry: retryFriends } = useFriendsToAsk();
-  const [asked, setAsked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const create = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    const res = await createBattle(client, difficulty);
-    if (res.ok && asked.length > 0) {
-      // The room exists whatever happens to the invites; one that did not go is said, and the room can ask again.
-      const sent = await inviteFriends(client, 'wordle-battle', res.data.id, asked);
-      if (!sent.ok) showNotice(describeError(sent.error, t));
-    }
-    setBusy(false);
-    if (res.ok) onEnter(res.data.id);
-    else if (!round.refused(res.error)) setError(res.error.code === 'EMPTY_POOL' ? t('games.emptyPool') : describeError(res.error, t));
-  };
-
   return (
-    <>
-      <GlassCard>
-        <View style={styles.card}>
-          {/* The game's own cover, as its stamp and the solo game show it. */}
-          <GameArt game="peyvok" size={72} />
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.battle.intro')}</Text>
-          {round.spent ? null : (
-            <>
-              <View style={styles.stretch}>
-                <Segmented<Difficulty>
-                  options={DIFFICULTIES}
-                  value={difficulty}
-                  onChange={setDifficulty}
-                  labelOf={(d) => t(DIFFICULTY_KEY[d])}
-                />
-              </View>
-              {/* Who to ask, in the same step, as the website's page has it. */}
-              <View style={[styles.stretch, styles.who]}>
-                <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                  {t('play.invite.friends')}
-                </Text>
-                <FriendPicker
-                  friends={friends}
-                  failed={friendsFailed}
-                  onRetry={retryFriends}
-                  recentIds={recentIds}
-                  picked={asked}
-                  onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
-                  limit={MAX_INVITEES_PER_REQUEST}
-                />
-              </View>
-              <ClayButton
-                label={t('games.battle.create')}
-                // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
-                accessibilityLabel={busy ? t('games.creating') : undefined}
-                busy={busy}
-                icon="game"
-                tone="primary"
-                onPress={() => void create()}
-                style={styles.stretch}
-              />
-              <RoundNote round={round} hosting />
-              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-            </>
-          )}
-        </View>
-      </GlassCard>
-      {round.spent ? <RoundPlayed round={round} /> : null}
-
-      {/* A battle somebody else made: its code opens it, whichever game it turns out to be. */}
-      <JoinCodeCard />
-    </>
+    <OpenRoom
+      kind="wordle-battle"
+      emblem="peyvok"
+      title={t('games.battle.name')}
+      line={t('games.battle.intro')}
+      label={t('games.battle.create')}
+      round={round}
+      open={() => createBattle(client, difficulty)}
+      emptyCode="EMPTY_POOL"
+      onEnter={onEnter}
+      onExit={onExit}
+    >
+      <Segmented<Difficulty> options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} labelOf={(d) => t(DIFFICULTY_KEY[d])} groupLabel={t('games.difficulty')} />
+    </OpenRoom>
   );
 }
 
@@ -191,18 +124,17 @@ export function BattleRoom({
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
-  const { t, digits } = useI18n();
+  const { t } = useI18n();
   const dir = useDirection();
 
   const [battle, setBattle] = useState<BattleState | null>(null);
+  const faceOf = useFaces(battle?.players);
   const [results, setResults] = useState<BattleResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const loadedOnce = useRef(false);
-  // Results: "Invite someone else" opens the invite sheet for this game.
-  const [inviting, setInviting] = useState(false);
   // The server has no battle here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
   const base = child ? BATTLE_BASE.child : BATTLE_BASE.everyone;
@@ -259,25 +191,18 @@ export function BattleRoom({
   }, [results, user?.id]);
 
   // The battle's clock, set afresh from each view the server sends and counted on this phone's wall clock between them.
-  const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
+  const endsAt = useMemo(() => {
     const left = battle?.status === 'active' ? battle.remainingMs : null;
-    const at = Date.now();
-    setNow(at);
-    setEndsAt(typeof left === 'number' ? at + left : null);
+    return typeof left === 'number' ? Date.now() + left : null;
   }, [battle]);
-  useEffect(() => {
-    if (endsAt === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-  const leftMs = endsAt === null ? null : Math.max(0, endsAt - now);
   // At zero the server ends the battle on its next read, so it is asked once rather than left to the slow poll.
-  const timeUp = leftMs === 0 && battle?.status === 'active';
+  const [timeUp, setTimeUp] = useState(false);
   useEffect(() => {
     if (!timeUp) return;
-    const timer = setTimeout(() => void load(), 1500);
+    const timer = setTimeout(() => {
+      setTimeUp(false);
+      void load();
+    }, 1500);
     return () => clearTimeout(timer);
   }, [timeUp, load]);
 
@@ -334,229 +259,119 @@ export function BattleRoom({
     else setNotice(describeError(res.error, t));
   };
 
-  // Cancelled by the host, or gone for this viewer: said plainly, with a new battle one tap away.
-  if (gone || battle?.status === 'cancelled') {
-    return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text style={[styles.blurb, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {gone ? t('stories.game.unavailable') : t('stories.game.cancelled')}
-          </Text>
-          <ClayButton label={child ? t('child.codeGames.another') : t('games.battle.new')} tone="primary" onPress={onLeave} style={styles.stretch} />
-        </View>
-      </GlassCard>
-    );
-  }
-  if (error && !battle) {
-    return (
-      <GlassCard>
-        <View style={styles.card}>
-          <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-          <ClayButton label={t('common.retry')} tone="primary" onPress={() => void load()} style={styles.stretch} />
-        </View>
-      </GlassCard>
-    );
-  }
+  const newLabel = child ? t('child.codeGames.another') : t('games.battle.new');
+  if (gone || battle?.status === 'cancelled') return <RoomGone gone={gone} newLabel={newLabel} onNew={onLeave} />;
+  if (error && !battle) return <RoomFailed message={error} onRetry={() => void load()} />;
   if (!battle) return <Loading style={styles.loading} />;
 
-  const playerCount = (battle.me ? 1 : 0) + battle.opponents.length;
-
-  // ---- lobby -----------------------------------------------------------------
   if (battle.status === 'lobby') {
     return (
-      <>
-        {/* The code to tell people, with Invite friends beside it: for whoever is in the lobby. */}
-        {battle.me != null && !child ? (
-          <LobbyShare
-            game="wordle-battle"
-            lobbyId={id}
-            code={battle.code}
-            canInvite={isHost && playerCount < battle.maxPlayers}
-            mode={battle.maxPlayers === 2 ? 'duo' : 'group'}
-          />
-        ) : null}
-        <GlassCard>
-          <View style={styles.card}>
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-              {t('games.lobbyWaiting', { count: playerCount })}
-            </Text>
-            {battle.me != null && !child ? (
-              <LobbyPeople
-                game="wordle-battle"
-                lobbyId={id}
-                players={battle.players ?? []}
-                isHost={isHost}
-                onRemove={isHost ? (seat) => void act(() => removeFromBattle(client, id, seat)) : undefined}
-              />
-            ) : null}
-            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-            {battle.me == null ? (
-              <ClayButton
-                label={t('games.battle.join')}
-                accessibilityLabel={busy ? t('games.joining') : undefined}
-                busy={busy}
-                tone="primary"
-                onPress={() => void act(() => joinBattle(client, id))}
-                style={styles.stretch}
-              />
-            ) : isHost && playerCount >= 2 ? (
-              <ClayButton
-                label={t('games.battle.start')}
-                accessibilityLabel={busy ? t('games.starting') : undefined}
-                busy={busy}
-                tone="primary"
-                onPress={() => {
-                  haptic('tap');
-                  void act(() => startBattle(client, id));
-                }}
-                style={styles.stretch}
-              />
-            ) : (
-              <Text style={[styles.waiting, { color: colors.textSecondary }]}>
-                {isHost ? t('games.waitingForPlayer') : t('games.waitingForHost')}
-              </Text>
-            )}
-            {/* The lobby's own way out is the screen's back, which asks and then leaves (play/backOut). */}
-            {battle.me != null ? (
-              <ClayButton
-                label={isHost ? t('stories.lobby.cancelGame') : t('stories.lobby.leave')}
-                tone="danger"
-                variant="outline"
-                onPress={child ? () => void leaveBattle(client, id, base).finally(onLeave) : onExit}
-                style={styles.stretch}
-              />
-            ) : null}
-          </View>
-        </GlassCard>
-      </>
+      <RoomLobby
+        game="wordle-battle"
+        id={id}
+        code={battle.code}
+        inside={battle.me != null}
+        isHost={isHost}
+        count={(battle.me ? 1 : 0) + battle.opponents.length}
+        maxPlayers={battle.maxPlayers}
+        players={battle.players ?? []}
+        child={child}
+        notice={notice}
+        busy={busy}
+        joinLabel={t('games.battle.join')}
+        startLabel={t('games.battle.start')}
+        onJoin={() => void act(() => joinBattle(client, id))}
+        onStart={() => void act(() => startBattle(client, id))}
+        onRemove={(seat) => void act(() => removeFromBattle(client, id, seat))}
+        // The screen's back asks and then leaves (play/backOut).
+        onLeave={child ? () => void leaveBattle(client, id, base).finally(onLeave) : onExit}
+      />
     );
   }
 
-  // ---- scoreboard ------------------------------------------------------------
   if (battle.status === 'finished') {
     const mine = results?.ranking.find((r) => r.userId === user?.id);
     // "You won" only for finding the word first; first place without it is the closest guess, unless shared.
     const closest = mine?.rank === 1 && !mine.solved && !results?.ranking.some((r) => r.rank === 1 && r.userId !== user?.id);
+    const headline =
+      mine?.rank === 1 && mine.solved ? t('games.youWon') : closest ? t('games.battle.closest') : mine?.solved ? t('games.battle.solvedIt') : t('games.battle.over');
     return (
-      <GlassCard>
-        <View style={styles.card}>
+      <RoomOver
+        game="wordle-battle"
+        id={id}
+        isHost={isHost}
+        child={child}
+        headline={
           <Verdict won={mine?.rank === 1 && !!mine.solved} live={endedHere && results !== null}>
-            {mine?.rank === 1 && mine.solved
-              ? t('games.youWon')
-              : closest
-                ? t('games.battle.closest')
-                : mine?.solved
-                  ? t('games.battle.solvedIt')
-                  : t('games.battle.over')}
+            {headline}
           </Verdict>
-          {/* What this game did to your rank, with its one plain reason — before the table. */}
-          {results ? (
-            <>
-              <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-                {t('games.wordle.theWordWas')} {results.target}
-              </Text>
-              {/* The word everyone raced for, and what it means: the one thing a battle teaches. */}
-              <WordMeaningLine word={results.target} meanings={results.meanings} />
-              <View style={styles.stretch}>
-                {results.ranking.map((r) => (
-                  <View key={r.userId} style={[styles.scoreLine, { flexDirection: dir.row }]}>
-                    <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.rank}</Text>
-                    {/* The name has the row's width; how they did sits under it, so neither is cut short on a small phone. */}
-                    <View style={styles.scoreWho}>
-                      <Text style={[styles.scoreName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
-                      </Text>
-                      <Text style={[styles.scoreValue, dir.text, { color: colors.textSecondary }]}>
-                        {r.solved
-                          ? t('games.battle.solvedIn', { count: r.guessCount })
-                          : t('games.battle.lettersProgress', { done: r.progress, total: results.target.length })}
-                      </Text>
-                    </View>
-                    {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>{digits(`+${r.xpAwarded}`)} XP</Text> : null}
-                    {/* Anyone else in the game can be reported, by seat. */}
-                    {r.userId !== user?.id && r.seat !== undefined && !child ? (
-                      <PlayerReportButton game="wordle-battle" gameId={results.id} seat={r.seat} name={r.name ?? null} />
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-            </>
-          ) : resultsFailed ? (
-            <ErrorRetry onRetry={() => setResultsAsk((n) => n + 1)} />
-          ) : (
-            <Loading />
-          )}
-          {/* Play again with the same people: a rematch for two, the host's next round for more. */}
-          {child ? null : (
-            <View style={styles.stretch}>
-              <RematchPanel
-                game="wordle-battle"
-                lobbyId={id}
-                isHost={isHost}
-                other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
-                onOpen={onOpen}
-                onInviteOthers={() => setInviting(true)}
-              />
-            </View>
-          )}
-          <ClayButton label={child ? t('child.codeGames.another') : t('games.battle.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
-          <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
-        </View>
-      </GlassCard>
+        }
+        places={
+          results?.ranking.map((r) => {
+            const isMe = r.isMe ?? r.userId === user?.id;
+            const line = r.solved ? t('games.battle.solvedIn', { count: r.guessCount }) : t('games.battle.lettersProgress', { done: r.progress, total: results.target.length });
+            return { userId: r.userId, rank: r.rank, shown: isMe ? t('games.you') : (r.name ?? t('games.opponent')), name: r.name ?? null, photo: faceOf(r.userId, isMe), isMe, seat: r.seat, line, xp: r.xpAwarded };
+          }) ?? null
+        }
+        failed={resultsFailed}
+        onRetry={() => setResultsAsk((n) => n + 1)}
+        other={results?.ranking.find((r) => !(r.isMe ?? r.userId === user?.id))?.name ?? t('games.opponent')}
+        newLabel={newLabel}
+        onNew={onLeave}
+        onOpen={onOpen}
+      >
+        {results ? (
+          // The word everyone raced for, and what it means: the one thing a battle teaches.
+          <View style={styles.told}>
+            <Text style={[styles.blurb, { color: colors.textSecondary }]}>
+              {t('games.wordle.theWordWas')} {results.target}
+            </Text>
+            <WordMeaningLine word={results.target} meanings={results.meanings} />
+          </View>
+        ) : null}
+      </RoomOver>
     );
   }
 
-  // ---- play ------------------------------------------------------------------
-  const low = leftMs !== null && leftMs <= LAST_MINUTE_MS;
   return (
-    <>
-      {leftMs !== null ? (
-        // The ten minutes, so a battle never ends without warning; the last minute is in the danger colour.
-        <View
-          style={[styles.clock, { backgroundColor: low ? colors.dangerFill : colors.controlTrack }]}
-          accessibilityRole="timer"
-          accessibilityLabel={`${t('games.timeLeft')}: ${digits(clockText(leftMs))}`}
-          testID="battle-clock"
-        >
-          <Text style={[styles.clockText, { color: low ? colors.danger : colors.textPrimary }]}>{digits(clockText(leftMs))}</Text>
-        </View>
-      ) : null}
-      {battle.opponents.length > 0 ? (
-        <View style={styles.opponents}>
-          {battle.opponents.map((o, i) => (
-            <View key={o.userId} style={[styles.opponent, { flexDirection: dir.row }]}>
+    <GamePage
+      foot={
+        me ? (
+          <>
+            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
+            {active ? (
+              <WordleKeyboard keyboard={me.keyboard} onKey={press} checking={busy} style={styles.keyboard} />
+            ) : (
+              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{me.solved ? t('games.battle.youSolvedWaiting') : t('games.battle.noTriesWaiting')}</Text>
+            )}
+          </>
+        ) : null
+      }
+    >
+      {endsAt !== null ? <CountdownBar endsAt={endsAt} total={BATTLE_MS} onOver={() => setTimeUp(true)} testID="battle-clock" /> : null}
+      {battle.opponents.map((o, i) => (
+        <View key={o.userId} style={[styles.opponent, { flexDirection: dir.row }]}>
+          <Avatar name={o.name ?? String(i + 1)} size={FACE} photoUrl={faceOf(o.userId, false)} />
+          <View style={styles.opponentHow}>
+            <View style={[styles.opponentLine, { flexDirection: dir.row }]}>
               {/* One line: a long name is cut short rather than broken in the middle of a word. */}
-              <Text style={[styles.opponentName, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.opponentName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
                 {o.name ?? (battle.opponents.length > 1 ? t('games.battle.opponentNumbered', { n: i + 1 }) : t('games.opponent'))}
               </Text>
-              <View
-                accessibilityLabel={t('games.battle.opponentProgress')}
-                style={[styles.track, { backgroundColor: colors.controlTrack }]}
-              >
-                <View
-                  style={[
-                    styles.trackFill,
-                    {
-                      backgroundColor: o.solved ? colors.success : colors.primary,
-                      width: `${Math.round((o.progress / battle.targetLength) * 100)}%`,
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={[styles.opponentState, { textAlign: dir.rtl ? 'left' : 'right', color: o.solved ? colors.success : colors.textSecondary }]}>
-                {o.solved
-                  ? t('games.battle.opponentSolved')
-                  : o.finished
-                    ? t('games.battle.opponentDone')
-                    : t('games.battle.opponentGuesses', { count: o.guessCount })}
+              <Text style={[styles.opponentState, { color: o.solved ? colors.success : colors.textSecondary }]}>
+                {o.solved ? t('games.battle.opponentSolved') : o.finished ? t('games.battle.opponentDone') : t('games.battle.opponentGuesses', { count: o.guessCount })}
               </Text>
             </View>
-          ))}
+            <View accessibilityLabel={t('games.battle.opponentProgress')} style={[styles.track, { backgroundColor: colors.controlTrack }]}>
+              <View
+                style={[styles.trackFill, { backgroundColor: o.solved ? colors.success : colors.primary, width: `${Math.round((o.progress / battle.targetLength) * 100)}%` }]}
+              />
+            </View>
+          </View>
         </View>
-      ) : null}
-
+      ))}
       {me ? (
-        <>
+        <View style={styles.board}>
           <WordleBoard
             board={buildBoard(me.guesses, battle.targetLength, draft, {
               finished: !active,
@@ -564,21 +379,17 @@ export function BattleRoom({
             })}
             cellSize={cellSizeFor(battle.targetLength)}
           />
-          {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-          {!active ? (
-            <Text style={[styles.waiting, { color: colors.textSecondary }]}>
-              {me.solved ? t('games.battle.youSolvedWaiting') : t('games.battle.noTriesWaiting')}
-            </Text>
-          ) : null}
-          <WordleKeyboard keyboard={me.keyboard} onKey={press} disabled={!active} checking={busy} style={styles.keyboardBleed} />
-        </>
+        </View>
       ) : null}
-    </>
+    </GamePage>
   );
 }
 
-/** The last minute, when the clock turns to the danger colour. */
-const LAST_MINUTE_MS = 60_000;
+/** How long the server lets a battle run (api/src/games), which the full bar stands for. */
+const BATTLE_MS = 10 * 60_000;
+
+/** An opponent's face beside how far along they are. */
+const FACE = 40;
 
 /**
  * Why a guess was refused: the two deliberate server rejections get the catalogue's wording; anything else is
@@ -590,52 +401,30 @@ function guessMessage(error: ApiError, t: (key: TranslationKey) => string): stri
   return describeError(error, t);
 }
 
-/** A match screen's frame: back, title, and a scroller that clears the notch. Rhyme Match uses it too. */
-export function Shell({
-  title,
-  onExit,
-  children,
-}: {
-  title: string;
-  onExit: () => void;
-  children: React.ReactNode;
-}): React.JSX.Element {
+/** A match screen's frame: the game's own ground and the header, whose back the game may hold. Rhyme Match uses it too. */
+export function Shell({ game, title, onExit, children }: { game: GameEmblem; title: string; onExit: () => void; children: React.ReactNode }): React.JSX.Element {
   const { back, hold } = useHeaderBack(onExit);
   return (
-    <GradientBackground>
+    <GameGround game={game}>
       <ScreenHeader title={title} onBack={back} />
-      <KeyboardScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeaderBackScope value={hold}>{children}</HeaderBackScope>
-      </KeyboardScrollView>
-    </GradientBackground>
+      <HeaderBackScope value={hold}>{children}</HeaderBackScope>
+    </GameGround>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  // The keyboard reaches nearer the edges than the rest of the screen: wide keys.
-  keyboardBleed: { marginHorizontal: -spacing.md, width: 'auto' },
-  // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
-  card: { alignItems: 'center', gap: spacing.sm },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  who: { gap: spacing.xs },
-  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  waiting: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   loading: { marginTop: spacing.xxl },
-  scoreLine: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  rank: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, width: 20 },
-  scoreWho: { flex: 1, minWidth: 0 },
-  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  scoreValue: { fontSize: typography.sizes.text },
-  xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  clock: { alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.pill },
-  clockText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  opponents: { gap: spacing.sm },
+  told: { gap: spacing.xs, alignItems: 'center' },
+  board: { flexGrow: 1, justifyContent: 'center' },
+  // The keys reach nearer the edges than the rest of the page, so each is as wide as it can be.
+  keyboard: { marginHorizontal: -spacing.sm, width: 'auto' },
   opponent: { alignItems: 'center', gap: spacing.sm },
-  opponentName: { fontSize: typography.sizes.text, width: 84 },
-  track: { flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
+  opponentHow: { flex: 1, minWidth: 0, gap: spacing.xs },
+  opponentLine: { alignItems: 'baseline', gap: spacing.sm },
+  opponentName: { flex: 1, minWidth: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: radii.pill },
-  opponentState: { fontSize: typography.sizes.text, minWidth: 72 },
+  opponentState: { flexShrink: 0, fontSize: typography.sizes.text },
 });

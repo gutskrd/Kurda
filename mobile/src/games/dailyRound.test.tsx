@@ -10,7 +10,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-vi.mock('../feedback/gameFinished', () => ({ reportGameFinished: vi.fn(), leftResults: vi.fn(), useRatingBoxInset: () => 0 }));
+vi.mock('../feedback/gameFinished', () => ({ reportGameFinished: vi.fn(), leftResults: vi.fn() }));
 vi.mock('../realtime/useUserEvents', () => ({ useUserEvents: () => undefined }));
 vi.mock('../realtime/RealtimeProvider', () => ({
   useRealtimeState: () => 'open',

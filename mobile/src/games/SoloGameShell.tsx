@@ -1,14 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
+import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   DIFFICULTY_LEVELS,
-  GAME_DIFFICULTIES,
   difficultyAfterRound,
   isDailyPlayGame,
-  isGameEmblem,
-  learnGame,
   paysAlone,
   roundXpCeiling,
   type GameDialect,
@@ -25,28 +21,23 @@ import { describeError } from '../api/errors';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { playSound } from '../feedback/sounds';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
-import { Cloth, GoButton } from '../impostor/parts';
-import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { useDirection } from '../reports/direction';
 import { ShareWin } from '../share/ShareWin';
 import { roundShare } from '../share/winText';
-import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
-import { Icon } from '../theme/Icon';
-import { KeyboardScrollView } from '../theme/KeyboardScrollView';
-import { PressableScale } from '../theme/MotionParts';
+import { ClayButton, ErrorRetry, Segmented } from '../theme/glass';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
-import { GameArt } from './GameArt';
+import { typography } from '../theme/tokens';
+import { GameFront } from './GameFront';
+import { GameGround } from './GameGround';
 import { PersonalBest } from './PersonalBest';
+import { SoloFrameScope, SoloProgress, marksOf, type Verdict } from './SoloPage';
+import { RoundMarks } from './RoundMarks';
 import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
 import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { DIFFICULTY_KEY } from './partyChoices';
-import { dialectNameKey } from '../i18n/dialectName';
 import { useQuietInvites } from '../play/quietInvites';
 import { EmptyNote } from '../theme/EmptyState';
 
@@ -70,11 +61,6 @@ export interface SoloRound<Item, H, C, B = unknown> {
   sessionId: string;
   /** What the whole round shares, as sent (Detective's case board); null for a game without one. */
   board: B | null;
-  /**
-   * The verdict, explanation and way on, for a game that places them beside its question (`feedbackInRound`). Null for
-   * the others, which have them underneath.
-   */
-  feedback: ReactNode;
   item: Item;
   index: number;
   total: number;
@@ -94,6 +80,10 @@ interface Props<Item, H, C, B> {
   dialect: GameDialect;
   title: string;
   blurb: string;
+  /** What you do in it, in one line, on its first page; its steps are behind that page's question mark. */
+  line?: string;
+  how?: readonly string[];
+  /** What the first page shows over the choices. */
   intro?: ReactNode;
   difficulties: GameDifficulty[] | null;
   /** Asks again for what can be played, given while that could not be read: no difficulty would ever come to choose. */
@@ -105,8 +95,6 @@ interface Props<Item, H, C, B> {
   explain: (why: string) => string | null;
   onFinished?: (results: SoloResults) => void;
   resultsExtra?: ReactNode;
-  /** The game puts the verdict and the way on in its own round (`SoloRound.feedback`), next to what was answered. */
-  feedbackInRound?: boolean;
   onExit: () => void;
   /** Items in one round when it is not SOLO_ROUND_ITEMS: what "up to N XP" counts, for a round that pays. */
   roundItems?: number;
@@ -120,70 +108,13 @@ export function nextOpen(states: readonly SoloItemState[]): number {
   return at < 0 ? states.length : at;
 }
 
-/** A stone per item: the one you are on raised, the ones done filled by how they went (the proverbs' round draws them too). */
-export function Stones({ states, here, tone, night = false }: { states: readonly SoloItemState[]; here: number | null; tone: string; night?: boolean }): React.JSX.Element {
-  const { colors } = useTheme();
-  const dir = useDirection();
-  // On the night the stones are told apart by the green and the cloth's veil, whatever the theme.
-  const track = night ? TABLE.veil : colors.controlTrack;
-  return (
-    <View style={[styles.stones, night && styles.stonesNight, { flexDirection: dir.row }]} aria-hidden>
-      {states.map((s) => {
-        const fill = s.done ? (s.correct ? tone : 'transparent') : track;
-        return (
-          <View
-            key={s.index}
-            style={[
-              styles.stone,
-              night && styles.stoneNight,
-              { backgroundColor: fill, opacity: s.done && s.correct && !s.firstTry ? 0.55 : 1 },
-              s.done && !s.correct && { borderWidth: 2, borderColor: track },
-              s.index === here && styles.stoneHere,
-              s.index === here && !s.done && { backgroundColor: colors.textSecondary },
-            ]}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-/** The verdict panel; it reads the theme where it is drawn, so a round that sets its own palette (the detective's paper) colours it. */
-function SoloFeedback({ verdict, why, correct, done, next, onNext, busy }: {
-  verdict: string;
-  why: string | null;
-  correct: boolean;
-  done: boolean;
-  next: string | null;
-  onNext: () => void;
-  busy: boolean;
-}): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const text = [dir.text, { color: colors.textPrimary }];
-  return (
-    <View accessibilityLiveRegion="polite" style={[styles.feedback, { backgroundColor: correct ? colors.successFill : done ? colors.dangerFill : colors.controlTrack }]}>
-      <View style={[styles.verdictRow, { flexDirection: dir.row }]}>
-        {correct ? <Icon name="check" size={18} color={colors.success} /> : null}
-        <Text style={[styles.verdict, ...text]}>{verdict}</Text>
-      </View>
-      {why ? (
-        <Text style={[...text, styles.why]}>
-          <Text style={styles.whyLabel}>{t('games.solo.why')} </Text>
-          {why}
-        </Text>
-      ) : null}
-      {next ? <TileButton label={next} onPress={onNext} busy={busy} /> : null}
-    </View>
-  );
-}
-
 export function SoloGameShell<Item, H, C, B = unknown>({
   game,
   dialect,
   title,
   blurb,
+  line,
+  how,
   intro,
   difficulties,
   unread,
@@ -193,7 +124,6 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   explain,
   onFinished,
   resultsExtra,
-  feedbackInRound = false,
   onExit,
   tone,
   roundItems,
@@ -204,15 +134,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const open = standing?.id ?? null;
   // Counts in the reader's own digits (Soranî's and Arabic's), as everywhere else in the app.
   const num = (n: number): string => formatNumber(n, locale);
-  // An exercise of the lessons' practice rather than a game: its results speak of practice.
-  const exercise = learnGame(game).place === 'lessons';
   // Whether a round earns XP at all: a game played alone does not, and nothing here may say it does.
   const pays = paysAlone(game);
-  // A game's own picture, for its start and its result; an exercise has none.
-  const emblem = !exercise && isGameEmblem(game) ? game : null;
-  const dir = useDirection();
   const [phase, setPhase] = useState<Phase>('intro');
-  const daily = useDailyRound(!exercise && isDailyPlayGame(game) ? game : null, { over: phase === 'results' });
+  const daily = useDailyRound(isDailyPlayGame(game) ? game : null, { over: phase === 'results' });
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
   const [session, setSession] = useState<SoloSessionView<Item, B> | null>(null);
   const [index, setIndex] = useState(0);
@@ -324,238 +249,131 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setResult(null);
   };
 
-  const text = [dir.text, { color: colors.textPrimary }];
-  const muted = [dir.text, styles.muted, { color: colors.textSecondary }];
+  const quiet = [styles.centred, { color: colors.textSecondary }];
+  const wrong = error ? <Text style={[styles.centred, { color: colors.danger }]}>{error}</Text> : null;
+  const step = results && session ? difficultyAfterRound(session.difficulty, offered, results) : null;
+  const score = results ? t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) }) : '';
 
-  let body: ReactNode;
-  if (phase === 'results' && results && session) {
-    const best = isNewBest(results) ? <PersonalBest style={styles.best} /> : null;
-    const step = difficultyAfterRound(session.difficulty, offered, results);
-    body = (
-      <ScrollView contentContainerStyle={styles.content}>
-        {exercise ? (
-          <>
-            <Text style={[styles.title, ...text]} accessibilityRole="header">
-              {t('games.solo.results.title')}
-            </Text>
-            <Text style={[styles.score, ...text]}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
-            <Stones states={session.states} here={null} tone={tone} />
-            {best}
-          </>
-        ) : (
-          <Cloth style={styles.hero}>
-            {emblem ? <GameArt game={emblem} size={96} /> : null}
-            <Text style={styles.heroKicker} accessibilityRole="header">
-              {t('games.solo.results.title')}
-            </Text>
-            <Text style={styles.heroScore}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
-            <Stones states={session.states} here={null} tone={TABLE.go} night />
-            {best}
-          </Cloth>
-        )}
-        <Text style={muted}>{t('games.solo.results.firstTry', { n: num(results.firstTry) })}</Text>
-        <RecordFacts game={game} results={results} />
-        {results.learningCounted ? (
-          <>
-            {pays ? <Text style={[dir.text, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
-            <Text style={muted}>{t('games.solo.results.streak')}</Text>
-            {pays && results.items.some((i) => i.correct && i.repeat) ? <Text style={muted}>{t('games.solo.results.repeat')}</Text> : null}
-          </>
-        ) : (
-          <Text style={[...text, styles.honest]}>
-            {t(pays ? 'games.solo.results.noXp' : 'games.solo.results.notCounted', { needed: results.needed, correct: results.firstTry })}
-          </Text>
-        )}
-        {/* Said once, quietly, so nobody waits for XP that is not coming. */}
-        {pays ? null : <Text style={muted}>{t('games.noXpAlone')}</Text>}
-        {resultsExtra}
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-        {daily.spent ? <RoundPlayed round={daily} /> : null}
-        <View style={styles.actions}>
-          {daily.spent ? null : exercise ? (
-            <TileButton label={t('practice.exercise.again')} onPress={() => void start()} busy={busy} disabled={!chosen} />
-          ) : (
-            <GoButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
-          )}
-          {step && !daily.spent ? (
-            <ClayButton
-              label={t('games.solo.toLevel', { level: t(DIFFICULTY_KEY[step]) })}
-              onPress={() => void start(step)}
-              disabled={busy}
-              tone="neutral"
-              variant="outline"
-              size="large"
-            />
-          ) : null}
-          {results.day ? <ShareWin text={roundShare(t, { title, score: digits(`${results.correct}/${results.total}`), items: results.items })} style={styles.share} /> : null}
-          {/* The quieter way out: green is for a right answer, and this is no answer. */}
-          <ClayButton label={t(exercise ? 'common.done' : 'games.solo.backToGames')} onPress={onExit} tone="neutral" size="large" />
-        </View>
-      </ScrollView>
-    );
-  } else if (phase === 'round' && session) {
-    const item = session.items[Math.min(index, session.items.length - 1)]!;
-    const state = session.states[Math.min(index, session.states.length - 1)]!;
-    const last = session.states.every((s) => s.done || s.index === index);
-    const why = result?.done && result.why ? explain(result.why) : null;
-    const verdict = result
-      ? result.correct
-        ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right')
-        : result.done
-          ? t('games.solo.answerWas')
-          : t('games.solo.notYet')
-      : null;
-    const feedback = verdict ? (
-      <SoloFeedback
-        verdict={verdict}
-        why={why}
-        correct={result?.correct ?? false}
-        done={result?.done ?? false}
-        next={result?.done ? (last ? t('games.solo.seeResults') : t('games.solo.next')) : null}
-        onNext={next}
-        busy={busy}
+  // None of the difficulties can be chosen: "try another one" would point to a choice that is not there.
+  const none = difficulties !== null && offered.length === 0 && !daily.spent;
+  const levels =
+    chosen && offered.length > 1 ? (
+      <Segmented<GameDifficulty>
+        options={offered}
+        value={chosen}
+        onChange={setDifficulty}
+        labelOf={(d) => t(DIFFICULTY_KEY[d])}
+        groupLabel={t('games.solo.difficulty')}
       />
     ) : null;
-    const round = { sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem };
-    const progress = t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) });
-    body = (
-      <KeyboardScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.bar, { flexDirection: dir.row }]}>
-          <Stones states={session.states} here={index} tone={tone} />
-          <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLabel={progress}>
-            {progress}
-          </Text>
-        </View>
-        {renderRound({ ...round, feedback: feedbackInRound ? feedback : null })}
-        {feedbackInRound ? null : feedback}
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-      </KeyboardScrollView>
+  // A round left part-way is most likely what brought the player back, so it is the one main button.
+  const goOn = open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} /> : null;
+  const starts =
+    daily.spent || unread || none ? (
+      goOn
+    ) : open ? (
+      <>
+        {goOn}
+        <ClayButton label={t('games.solo.startNew')} onPress={() => void start()} busy={busy} disabled={!chosen} tone="neutral" size="large" />
+      </>
+    ) : (
+      <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
     );
-  } else {
-    body = (
-      <ScrollView contentContainerStyle={styles.content}>
-        {exercise ? (
+  // What stands in the way of playing, in place of the choices.
+  const stopped = daily.spent ? (
+    <RoundPlayed round={daily} />
+  ) : unread ? (
+    <ErrorRetry onRetry={unread} />
+  ) : none ? (
+    <EmptyNote scene="hen">{t('games.solo.noneYet')}</EmptyNote>
+  ) : null;
+
+  if (phase === 'intro') {
+    return (
+      <GameFront game={game} title={title} line={line ?? blurb} how={how ?? [blurb]} onBack={onExit} testID="game-front" foot={starts}>
+        {stopped ?? (
           <>
-            <Text style={[styles.title, ...text]} accessibilityRole="header">
-              {title}
-            </Text>
-            <Text style={[...text, styles.blurb]}>{blurb}</Text>
-            <Text style={muted}>{t('games.solo.variety', { variety: t(dialectNameKey(dialect)) })}</Text>
-          </>
-        ) : (
-          <Cloth style={styles.hero}>
-            {emblem ? <GameArt game={emblem} size={132} moving /> : null}
-            <Text style={styles.heroKicker}>{t('games.solo.variety', { variety: t(dialectNameKey(dialect)) })}</Text>
-            {/* The header already has the game's name as the heading; here it is the picture's caption. */}
-            <Text style={styles.heroName}>{title}</Text>
-            <Text style={styles.heroLine}>{blurb}</Text>
-          </Cloth>
-        )}
-        {intro}
-        {/* A round left part-way is most likely what brought the learner back, so it is offered first. */}
-        {open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} /> : null}
-        {/* What can be played could not be read: no difficulty would ever come to choose, so the way to ask again stands in their place. */}
-        {daily.spent ? (
-          <RoundPlayed round={daily} />
-        ) : unread ? (
-          <ErrorRetry onRetry={unread} />
-        ) : (
-          <>
-            <Text style={[styles.legend, ...text]}>{t('games.solo.difficulty')}</Text>
-            <View style={[styles.chips, { flexDirection: dir.row }]} accessibilityRole="radiogroup">
-              {GAME_DIFFICULTIES.map((d) => {
-                const can = offered.includes(d);
-                const on = chosen === d;
-                return (
-                  <PressableScale
-                    key={d}
-                    onPress={() => (can ? setDifficulty(d) : undefined)}
-                    disabled={!can}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: !can }}
-                    accessibilityLabel={t(DIFFICULTY_KEY[d])}
-                    // The chosen one is marked as every chosen chip and segment is: solid violet.
-                    style={[styles.chip, { backgroundColor: on ? colors.pickedFill : colors.controlTrack, opacity: can ? 1 : 0.5 }]}
-                  >
-                    <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary, fontWeight: on ? typography.weights.semibold : typography.weights.regular }]}>
-                      {t(DIFFICULTY_KEY[d])}
-                    </Text>
-                  </PressableScale>
-                );
-              })}
-            </View>
+            {intro}
+            {levels}
             {chosen ? <StandingLines game={game} standing={standing} difficulty={chosen} /> : null}
-            {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: num(roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems)) })}</Text> : null}
-            {/* With a round left open, Continue is the one main button and a new round is the quieter choice beside the levels. */}
-            {open && !exercise ? (
-              <ClayButton
-                label={t('games.solo.startNew')}
-                onPress={() => void start()}
-                busy={busy}
-                disabled={!chosen}
-                tone="neutral"
-                variant="outline"
-                size="large"
-              />
-            ) : exercise ? (
-              <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
-            ) : (
-              <GoButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
-            )}
+            {chosen && pays ? <Text style={quiet}>{t('games.solo.upToXp', { xp: num(roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems)) })}</Text> : null}
             {chosen ? <RoundNote round={daily} /> : null}
           </>
         )}
-        {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}
-        {difficulties !== null && offered.length === 0 && !daily.spent ? <EmptyNote scene="hen">{t('games.solo.noneYet')}</EmptyNote> : null}
-        {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-      </ScrollView>
+        {wrong}
+      </GameFront>
     );
   }
 
-  return (
-    <GradientBackground>
-      {/* An exercise's first page is headed by its own large title, as on the website, so the bar does not say it twice. */}
-      <ScreenHeader
-        title={exercise && phase === 'intro' ? undefined : title}
+  if (phase === 'results' && results && session) {
+    return (
+      <GameFront
+        game={game}
+        title={score}
+        // Said only where it differs from the score.
+        line={results.firstTry < results.correct ? t('games.solo.results.firstTry', { n: num(results.firstTry) }) : null}
         onBack={onExit}
-        leading={phase === 'round' ? 'close' : 'back'}
-        backLabel={phase === 'round' ? t('games.solo.exit') : undefined}
-      />
-      {body}
-    </GradientBackground>
+        leading="close"
+        testID="game-end"
+        foot={
+          <>
+            {daily.spent ? null : <TileButton label={t(pays ? 'practice.exercise.again' : 'games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />}
+            {step && !daily.spent ? (
+              <ClayButton label={t('games.solo.toLevel', { level: t(DIFFICULTY_KEY[step]) })} onPress={() => void start(step)} disabled={busy} tone="neutral" size="large" />
+            ) : null}
+            <ClayButton label={t(pays ? 'common.done' : 'games.solo.backToGames')} onPress={onExit} tone="neutral" size="large" />
+          </>
+        }
+      >
+        <RoundMarks marks={marksOf(session.states)} />
+        {isNewBest(results) ? <PersonalBest style={styles.best} /> : null}
+        {daily.spent ? <RoundPlayed round={daily} small /> : null}
+        <RecordFacts game={game} results={results} />
+        {pays && results.learningCounted ? <Text style={[styles.centred, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
+        <Text style={[styles.centred, { color: colors.textPrimary }]}>
+          {results.learningCounted
+            ? t('games.solo.results.streak')
+            : t(pays ? 'games.solo.results.noXp' : 'games.solo.results.notCounted', { needed: num(results.needed), correct: num(results.firstTry) })}
+        </Text>
+        {pays && results.learningCounted && results.items.some((i) => i.correct && i.repeat) ? <Text style={quiet}>{t('games.solo.results.repeat')}</Text> : null}
+        {/* Said once, quietly, so nobody waits for XP that is not coming. */}
+        {pays ? null : <Text style={quiet}>{t('games.noXpAlone')}</Text>}
+        {resultsExtra}
+        {results.day ? <ShareWin text={roundShare(t, { title, score: digits(`${results.correct}/${results.total}`), items: results.items })} style={styles.share} /> : null}
+        {wrong}
+      </GameFront>
+    );
+  }
+
+  if (!session) throw new Error('a round is played without its session');
+  const item = session.items[Math.min(index, session.items.length - 1)]!;
+  const state = session.states[Math.min(index, session.states.length - 1)]!;
+  const last = session.states.every((s) => s.done || s.index === index);
+  const verdict: Verdict | null = result
+    ? {
+        text: result.correct ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right') : t(result.done ? 'games.solo.answerWas' : 'games.solo.notYet'),
+        why: result.done && result.why ? explain(result.why) : null,
+        correct: result.correct,
+        done: result.done,
+        next: t(last ? 'games.solo.seeResults' : 'games.solo.next'),
+        onNext: next,
+        busy,
+      }
+    : null;
+  return (
+    <GameGround game={game}>
+      <ScreenHeader title={title} onBack={onExit} leading="close" backLabel={t('games.solo.exit')} />
+      <SoloProgress states={session.states} here={index} tone={tone} label={t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) })} />
+      <SoloFrameScope value={{ index, verdict, error }}>
+        {renderRound({ sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem })}
+      </SoloFrameScope>
+    </GameGround>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl * 2, gap: spacing.md },
-  title: { fontSize: typography.sizes.title, fontWeight: typography.displayWeight },
-  blurb: { fontSize: typography.sizes.text, lineHeight: 26 },
-  muted: { fontSize: typography.sizes.text },
-  legend: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
-  chips: { flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
-  chipText: { fontSize: typography.sizes.text },
-  bar: { alignItems: 'center', gap: spacing.sm },
-  stones: { flex: 1, gap: 6 },
-  stonesNight: { flex: 0, alignSelf: 'stretch', justifyContent: 'center', marginTop: spacing.sm },
-  stone: { flex: 1, maxWidth: 44, height: 8, borderRadius: radii.pill },
-  stoneNight: { height: 10 },
-  hero: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  heroKicker: { marginTop: spacing.sm, color: TABLE.meta, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
-  heroName: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
-  heroLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  heroScore: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
-  best: { marginTop: spacing.sm },
+  best: { alignSelf: 'center' },
   share: { alignSelf: 'stretch' },
-  stoneHere: { transform: [{ scaleY: 1.5 }] },
-  count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  feedback: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
-  verdictRow: { alignItems: 'center', gap: spacing.xs },
-  verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  why: { fontSize: typography.sizes.text, lineHeight: 22 },
-  whyLabel: { fontWeight: typography.weights.semibold },
-  score: { fontSize: typography.sizes.title, fontWeight: typography.displayWeight },
-  xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  honest: { fontSize: typography.sizes.text, lineHeight: 26 },
-  actions: { gap: spacing.sm, marginTop: spacing.md },
+  xp: { fontWeight: typography.weights.semibold },
+  centred: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
 });

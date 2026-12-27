@@ -13,6 +13,7 @@ vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 
 const question = (over: Partial<StoryGameQuestion> = {}): StoryGameQuestion => ({
   index: 0,

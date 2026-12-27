@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
-import { glossFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
+import { glossFor, storyCoverFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useQuietInvites } from '../play/quietInvites';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { askLeaveGame } from '../play/backOut';
-import { ClayButton, GradientBackground } from '../theme/glass';
+import { GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { display } from '../theme/fonts';
 import { spacing, typography } from '../theme/tokens';
@@ -22,7 +21,11 @@ import { Reading } from './game/Reading';
 import { Results } from './game/Results';
 import { Reveal } from './game/Reveal';
 import { ENGLISH_TEXT_PROPS, ENGLISH_TEXT_STYLE, storyTextProps, storyTextStyle } from './storyText';
-import { COLUMN, Note, Sheet, useAnnouncer } from './ui';
+import { Sheet, useAnnouncer } from './ui';
+import { GameGround } from '../games/GameGround';
+import { GamePage } from '../games/GamePage';
+import { EmptyNote } from '../theme/EmptyState';
+import { TileButton } from '../theme/Tile';
 import { useStoryGame } from './useStoryGame';
 import { Loading } from '../theme/Loading';
 
@@ -30,11 +33,10 @@ import { Loading } from '../theme/Loading';
  * A story game in any mode (contract §A1): lobby, reading, questions and reveals, and results, following the game's
  * status via the long-poll in `useStoryGame`. Opening a game you are not in joins it if allowed. One live region
  * serves the whole game (iOS is told directly), so announcements are said once without moving the reader's place.
- * iOS swiping is disabled (App.tsx); Android's back asks "Leave this game?" while the story is being played.
+ * iOS swiping is disabled (App.tsx); the header's back and Android's ask "Leave this game?" while the story is being played.
  */
 export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
   const { t } = useI18n();
   const game = useStoryGame(id);
   const view = game.view;
@@ -53,21 +55,19 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
   let body: React.ReactNode;
   if (game.gone) {
     body = (
-      <>
-        <Note icon="story">
+      <GamePage centred foot={<TileButton label={t('stories.results.back')} onPress={toStories} />}>
+        <EmptyNote scene="hen">
           {game.gone === 'started' ? t('stories.join.started') : game.gone === 'full' ? t('stories.join.full') : t('stories.game.unavailable')}
-        </Note>
-        <ClayButton label={t('stories.results.back')} tone="primary" onPress={toStories} />
-      </>
+        </EmptyNote>
+      </GamePage>
     );
   } else if (!view) {
     body = <Loading style={styles.loading} />;
   } else if (view.status === 'cancelled') {
     body = (
-      <>
-        <Note icon="story">{t('stories.game.cancelled')}</Note>
-        <ClayButton label={t('stories.results.back')} tone="primary" onPress={toStories} />
-      </>
+      <GamePage centred foot={<TileButton label={t('stories.results.back')} onPress={toStories} />}>
+        <EmptyNote scene="hen">{t('stories.game.cancelled')}</EmptyNote>
+      </GamePage>
     );
   } else if (view.status === 'lobby') {
     body = <Lobby view={view} apply={game.apply} onLeft={onExit} />;
@@ -86,7 +86,7 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
       />
     );
   } else if (view.status === 'reveal') {
-    body = <Reveal view={view} story={story} apply={game.apply} announce={announce} contentStyle={styles.content} />;
+    body = <Reveal view={view} story={story} apply={game.apply} announce={announce} />;
   } else {
     body = (
       <Results
@@ -96,30 +96,47 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
         // Back to the reader this game was opened from if it is still underneath, else a new reader for the story.
         onRead={(slug) => navigation.popTo('StoryReader', { slug })}
         onBack={toStories}
+        onExit={onExit}
       />
     );
   }
 
-  return (
-    <GradientBackground>
+  // The last page has its own picture up to the screen's top, and its own way out over it.
+  if (view?.status === 'finished' && !game.gone) {
+    return (
+      <>
+        {body}
+        {region}
+      </>
+    );
+  }
+
+  const page = (
+    <>
       {/* The story's title is in the body in its own script; the bar only says where you are, as the reader's does. */}
-      <ScreenHeader title={t('stories.title')} onBack={onExit} />
-      {game.trouble ? (
-        <Text style={[styles.trouble, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-          {t('stories.game.reconnecting')}
-        </Text>
-      ) : null}
-      {/* The reveal scrolls its answer itself and pins its way on below it. */}
-      {view?.status === 'reveal' ? (
-        body
-      ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {body}
-        </ScrollView>
-      )}
+      <ScreenHeader title={t('stories.title')} onBack={playing ? () => askLeaveGame(t, onExit) : onExit} />
+      {game.trouble ? <Trouble /> : null}
+      {body}
       {region}
       {gloss && view ? <GlossMeaning entry={gloss} dialect={view.settings.dialect} onClose={() => setGloss(null)} /> : null}
-    </GradientBackground>
+    </>
+  );
+  // A game is played in the colour of its story's cover, as every game is in its own.
+  return view ? (
+    <GameGround colour={storyCoverFor({ slug: view.settings.storySlug, cover: view.settings.storyCover }).page}>{page}</GameGround>
+  ) : (
+    <GradientBackground>{page}</GradientBackground>
+  );
+}
+
+/** Said while the server is out of reach; a piece of its own, so it is written in the page's ink. */
+function Trouble(): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  return (
+    <Text style={[styles.trouble, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+      {t('stories.game.reconnecting')}
+    </Text>
   );
 }
 
@@ -168,7 +185,6 @@ function GlossMeaning({ entry, dialect, onClose }: { entry: StoryGlossEntry; dia
 }
 
 const styles = StyleSheet.create({
-  content: { ...COLUMN, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   loading: { marginTop: spacing.xxl },
   trouble: { fontSize: typography.sizes.text, textAlign: 'center', paddingBottom: spacing.xs },
   gloss: { gap: spacing.sm },

@@ -7,7 +7,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-vi.mock('../feedback/gameFinished', () => ({ reportGameFinished: vi.fn(), leftResults: vi.fn(), useRatingBoxInset: () => 0 }));
+vi.mock('../feedback/gameFinished', () => ({ reportGameFinished: vi.fn(), leftResults: vi.fn() }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { RaceGameView, RaceResultView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -77,7 +77,7 @@ async function startRaceWith(routes: Parameters<typeof fakeClient>[0]) {
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'forgiving', keyBar: true, backtick: true, guideShown: true, raceDialect: 'kurmanci' });
+  keyboardPrefs.update({ accentMode: 'forgiving', backtick: true, guideShown: true, raceDialect: 'kurmanci' });
   vi.mocked(reportGameFinished).mockClear();
 });
 afterEach(cleanup);
@@ -118,22 +118,6 @@ describe('RaceScreen', () => {
     expect(screen.getByText('Pasting is off in a race. Type it out.')).toBeTruthy();
   });
 
-  it('types the key bar’s letters at the end, and capitals after shift', async () => {
-    await startRaceWith({ 'POST /race': ok(game()) });
-    typeKeys('ez');
-    fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
-    expect(field().value).toBe('ezê');
-    fireEvent.click(screen.getByRole('button', { name: 'Capital letter' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Type Ş' }));
-    expect(field().value).toBe('ezêŞ');
-  });
-
-  it('hides the key bar when it is switched off', async () => {
-    keyboardPrefs.update({ keyBar: false });
-    await startRaceWith({ 'POST /race': ok(game()) });
-    expect(screen.queryByRole('button', { name: 'Type ê' })).toBeNull();
-  });
-
   it('finishes by itself at the end of the text, once, and reports the finished game', async () => {
     const client = await startRaceWith({ 'POST /race': ok(game()), [FINISH]: ok(result({ personalBest: true })) });
     typeKeys('ez ji welat');
@@ -158,7 +142,7 @@ describe('RaceScreen', () => {
     expect(screen.getByText('42.3')).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('3.1 s')).toBeTruthy();
-    expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
+    expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText('XP')).toBeNull();
     expect(screen.queryByText(/^\+\d/)).toBeNull();
@@ -293,9 +277,7 @@ describe('RaceScreen', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Give up and score' }));
     expect(await screen.findByText('Accents: 2 of 5 typed with their accent')).toBeTruthy();
-    // The deer holds up the letters of the race's own variety.
-    expect(screen.getByText('ç ê î')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Accents giving you trouble/ }));
-    expect(await screen.findByText('Get the Kurmancî keyboard')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Get the Kurmancî keyboard' }));
+    expect(await screen.findByRole('heading', { name: 'Get the Kurmancî keyboard' })).toBeTruthy();
   });
 });

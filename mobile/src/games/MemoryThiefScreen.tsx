@@ -33,6 +33,8 @@ import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
+import { HOLLOW, OnPaper, PAPER_SOFT, PIECE, Piece } from './pieces';
+import { SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import { heldDim } from '../theme/MotionParts';
 import { useReader } from './reader';
@@ -364,143 +366,147 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   // what the whole passage says, folded under the words; a passage with no translation has none
   const passageMeaning = done ? meaningShown(result?.correction?.passage, reader) : null;
   const text = [dir.text, { color: colors.textPrimary }];
-  const wordStyle = [styles.word, { color: colors.textPrimary }, rtl ? styles.rtl : null, null];
+  const wordStyle = [styles.word, { color: PIECE.cream.ink }, rtl ? styles.rtl : null, null];
   // The page is Kurdish, read by a screen reader as Kurdish rather than spelled out.
   const lang = rtl ? 'ckb' : 'ku';
 
+  const hand =
+    phase === 'study' ? (
+      <>
+        <Text style={[styles.centred, { color: colors.textSecondary }]} accessibilityRole="timer" accessibilityLabel={t('games.memory.timeLeft', { n: left })}>
+          {t('games.memory.timeLeft', { n: left })}
+        </Text>
+        <TileButton label={t('games.memory.ready')} onPress={() => void endStudy()} busy={leaving} disabled={leaving} />
+      </>
+    ) : phase === 'vanish' ? (
+      <Text style={[styles.centred, { color: colors.textSecondary }]}>{t('games.memory.vanishing')}</Text>
+    ) : (
+      <>
+        {wrong.size > 0 ? <Text style={[dir.text, styles.hint, { color: colors.danger }]}>{t('games.memory.hint')}</Text> : null}
+        {typed ? (
+          <View style={styles.typed}>
+            <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('games.memory.typeHint')}</Text>
+            <View style={[styles.chips, { flexDirection: dir.row }]}>
+              {given.map((w, i) => (
+                <Pressable
+                  key={i}
+                  onPress={() => setSelected(i)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selected === i }}
+                  accessibilityLabel={t('games.memory.gapLabel', { n: i + 1 })}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    { borderColor: wrong.has(i) ? colors.danger : selected === i ? tone.fill : colors.controlTrack, backgroundColor: w ? colors.controlTrack : 'transparent' },
+                    pressed && heldDim,
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: colors.textPrimary }]}>{i + 1}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <KurdishAnswerInput
+              key={`${item.index}-${selected}`}
+              text={given[selected] ?? ''}
+              onChangeText={(v) => setGiven((g) => g.map((w, i) => (i === selected ? v : w)))}
+              dialect={rtl ? 'sorani' : 'kurmanci'}
+              disabled={busy}
+              placeholder={t('games.memory.gapLabel', { n: selected + 1 })}
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={t('games.memory.gapLabel', { n: selected + 1 })}
+              style={[styles.input, { color: colors.textPrimary, borderColor: colors.controlTrack }]}
+            />
+          </View>
+        ) : (
+          <View style={[styles.tray, { flexDirection: flow }]} accessibilityLabel={t('games.memory.tiles')} testID="memory-tray">
+            {(item.tiles ?? []).map((word, i) =>
+              used.includes(i) ? (
+                <View key={i} style={[styles.ghost, { backgroundColor: colors.controlTrack }]} aria-hidden>
+                  <Text style={[styles.ghostText, rtl ? styles.rtl : null]}>{word}</Text>
+                </View>
+              ) : (
+                <Tile key={i} label={word} state={locked ? 'disabled' : 'idle'} disabled={locked} onPress={() => pickTile(i)} textStyle={rtl ? styles.rtl : null} />
+              ),
+            )}
+          </View>
+        )}
+        <TileButton
+          label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
+          onPress={check}
+          busy={busy}
+          disabled={locked || !complete || unchanged}
+        />
+      </>
+    );
+
   return (
-    <View style={styles.board}>
-      <View style={[styles.desk, { backgroundColor: tone.lip + '33' }]}>
-        <View style={[styles.page, { backgroundColor: colors.surface, borderColor: colors.controlTrack }]} accessibilityLabel={t('games.memory.page')} testID="memory-page">
+    <SoloPage foot={hand}>
+      {/* The book the thief is after, open at its page. */}
+      <Piece tone="red" radius={radii.xl} lip={6} faceStyle={styles.book}>
+        <View style={styles.page} accessibilityLabel={t('games.memory.page')} testID="memory-page">
+          <OnPaper>
           {phase === 'study' ? <StudyRibbon seconds={item.studySeconds} color={tone.fill} rtl={rtl} /> : null}
-          <Text style={[styles.kicker, dir.text, { color: tone.text }]}>
-            {t(item.kind === 'conversation' ? 'games.memory.kind.conversation' : 'games.memory.kind.story')}
-          </Text>
-          {item.title ? (
-            <Text style={[styles.title, { color: colors.textPrimary }, rtl ? styles.rtl : null]} accessibilityLanguage={lang}>
-              {item.title}
+            <Text style={[styles.kicker, dir.text, { color: PAPER_SOFT }]}>
+              {t(item.kind === 'conversation' ? 'games.memory.kind.conversation' : 'games.memory.kind.story')}
             </Text>
-          ) : null}
-          {lines.map((pieces, li) => {
-            const speaker = item.speakers[li] ?? null;
-            return (
-              <View key={li} style={[styles.line, { flexDirection: flow }]}>
-                {speaker ? (
-                  <Text style={[styles.speaker, { backgroundColor: colors.controlTrack, color: colors.textSecondary }]}>{characterName(speaker, locale)}</Text>
-                ) : null}
-                {memoryTokens(pieces).map((tok, ti) => {
-                  const key = `${li}-${ti}`;
-                  if (!('gap' in tok)) {
+            {item.title ? (
+              <Text style={[styles.title, { color: PIECE.cream.ink }, rtl ? styles.rtl : null]} accessibilityLanguage={lang}>
+                {item.title}
+              </Text>
+            ) : null}
+            {lines.map((pieces, li) => {
+              const speaker = item.speakers[li] ?? null;
+              return (
+                <View key={li} style={[styles.line, { flexDirection: flow }]}>
+                  {speaker ? (
+                    <Text style={[styles.speaker, { backgroundColor: HOLLOW, color: PAPER_SOFT }]}>{characterName(speaker, locale)}</Text>
+                  ) : null}
+                  {memoryTokens(pieces).map((tok, ti) => {
+                    const key = `${li}-${ti}`;
+                    if (!('gap' in tok)) {
+                      return (
+                        <Text key={key} style={wordStyle} accessibilityLanguage={lang}>
+                          {tok.word}
+                        </Text>
+                      );
+                    }
+                    if (phase !== 'restore') {
+                      return <InkWord key={key} text={`${tok.before}${tok.word}${tok.after}`} lifting={phase === 'vanish'} order={tok.gap} style={wordStyle} />;
+                    }
+                    const back = words?.[tok.gap];
+                    const shown = back ? back.term : (given[tok.gap] ?? '');
+                    const look = back
+                      ? back.verdict
+                      : wrong.has(tok.gap)
+                        ? 'again'
+                        : result && !result.correct
+                          ? 'kept'
+                          : shown
+                            ? 'filled'
+                            : 'empty';
                     return (
-                      <Text key={key} style={wordStyle} accessibilityLanguage={lang}>
-                        {tok.word}
-                      </Text>
+                      <GapSlot
+                        key={key}
+                        n={tok.gap}
+                        shown={shown}
+                        look={look}
+                        selected={!done && selected === tok.gap}
+                        onPress={() => pressGap(tok.gap)}
+                        disabled={done}
+                        label={shown ? t('games.memory.gapFilled', { n: tok.gap + 1, word: shown }) : t('games.memory.gapEmpty', { n: tok.gap + 1 })}
+                        before={tok.before}
+                        after={tok.after}
+                        rtl={rtl}
+                      />
                     );
-                  }
-                  if (phase !== 'restore') {
-                    return <InkWord key={key} text={`${tok.before}${tok.word}${tok.after}`} lifting={phase === 'vanish'} order={tok.gap} style={wordStyle} />;
-                  }
-                  const back = words?.[tok.gap];
-                  const shown = back ? back.term : (given[tok.gap] ?? '');
-                  const look = back
-                    ? back.verdict
-                    : wrong.has(tok.gap)
-                      ? 'again'
-                      : result && !result.correct
-                        ? 'kept'
-                        : shown
-                          ? 'filled'
-                          : 'empty';
-                  return (
-                    <GapSlot
-                      key={key}
-                      n={tok.gap}
-                      shown={shown}
-                      look={look}
-                      selected={!done && selected === tok.gap}
-                      onPress={() => pressGap(tok.gap)}
-                      disabled={done}
-                      label={shown ? t('games.memory.gapFilled', { n: tok.gap + 1, word: shown }) : t('games.memory.gapEmpty', { n: tok.gap + 1 })}
-                      before={tok.before}
-                      after={tok.after}
-                      rtl={rtl}
-                    />
-                  );
-                })}
-              </View>
-            );
-          })}
+                  })}
+                </View>
+              );
+            })}
+          </OnPaper>
         </View>
-      </View>
+      </Piece>
 
-      {phase === 'study' ? (
-        <View style={styles.study}>
-          <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]} accessibilityRole="timer" accessibilityLabel={t('games.memory.timeLeft', { n: left })}>
-            {t('games.memory.timeLeft', { n: left })}
-          </Text>
-          <TileButton label={t('games.memory.ready')} onPress={() => void endStudy()} busy={leaving} disabled={leaving} />
-        </View>
-      ) : null}
-      {phase === 'vanish' ? <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('games.memory.vanishing')}</Text> : null}
-
-      {phase === 'restore' && !done ? (
-        <View style={styles.restore}>
-          {wrong.size > 0 ? <Text style={[dir.text, styles.hint, { color: colors.danger }]}>{t('games.memory.hint')}</Text> : null}
-          {typed ? (
-            <View style={styles.typed}>
-              <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('games.memory.typeHint')}</Text>
-              <View style={[styles.chips, { flexDirection: dir.row }]}>
-                {given.map((w, i) => (
-                  <Pressable
-                    key={i}
-                    onPress={() => setSelected(i)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: selected === i }}
-                    accessibilityLabel={t('games.memory.gapLabel', { n: i + 1 })}
-                    style={({ pressed }) => [
-                      styles.chip,
-                      { borderColor: wrong.has(i) ? colors.danger : selected === i ? tone.fill : colors.controlTrack, backgroundColor: w ? colors.controlTrack : 'transparent' },
-                      pressed && heldDim,
-                    ]}
-                  >
-                    <Text style={[styles.chipText, { color: colors.textPrimary }]}>{i + 1}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <KurdishAnswerInput
-                key={`${item.index}-${selected}`}
-                text={given[selected] ?? ''}
-                onChangeText={(v) => setGiven((g) => g.map((w, i) => (i === selected ? v : w)))}
-                dialect={rtl ? 'sorani' : 'kurmanci'}
-                disabled={busy}
-                placeholder={t('games.memory.gapLabel', { n: selected + 1 })}
-                placeholderTextColor={colors.textSecondary}
-                accessibilityLabel={t('games.memory.gapLabel', { n: selected + 1 })}
-                style={[styles.input, { color: colors.textPrimary, borderColor: colors.controlTrack }]}
-              />
-            </View>
-          ) : (
-            <View style={[styles.tray, { flexDirection: flow }]} accessibilityLabel={t('games.memory.tiles')} testID="memory-tray">
-              {(item.tiles ?? []).map((word, i) =>
-                used.includes(i) ? (
-                  <View key={i} style={[styles.ghost, { backgroundColor: colors.controlTrack }]} aria-hidden>
-                    <Text style={[styles.ghostText, rtl ? styles.rtl : null]}>{word}</Text>
-                  </View>
-                ) : (
-                  <Tile key={i} label={word} state={locked ? 'disabled' : 'idle'} disabled={locked} onPress={() => pickTile(i)} textStyle={rtl ? styles.rtl : null} />
-                ),
-              )}
-            </View>
-          )}
-          <TileButton
-            label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
-            onPress={check}
-            busy={busy}
-            disabled={locked || !complete || unchanged}
-          />
-          {!typed ? <Text style={[styles.muted, dir.text, { color: colors.textSecondary }]}>{t('games.memory.tilesHint')}</Text> : null}
-        </View>
-      ) : null}
+      {phase === 'restore' && !done && !typed ? <Text style={[styles.centred, { color: colors.textSecondary }]}>{t('games.memory.tilesHint')}</Text> : null}
 
       {words ? (
         <View style={[styles.reveal, { backgroundColor: colors.surface }]}>
@@ -533,7 +539,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
           {passageMeaning ? <PassageMeaning text={passageMeaning} /> : null}
         </View>
       ) : null}
-    </View>
+    </SoloPage>
   );
 }
 
@@ -562,26 +568,6 @@ function PassageMeaning({ text }: { text: string }): React.JSX.Element {
   );
 }
 
-/** The game in three steps, for the intro: study, the words vanish, give them back. */
-function MemorySteps(): React.JSX.Element {
-  const { colors, scheme } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const tone = TONES[scheme][GAME.tone];
-  return (
-    <View style={[styles.steps, { flexDirection: dir.row }]}>
-      {(['games.memory.step.study', 'games.memory.step.vanish', 'games.memory.step.restore'] as const).map((key, i) => (
-        <View key={key} style={[styles.step, { flexDirection: dir.row, borderColor: colors.controlTrack }]}>
-          <View style={[styles.stepN, { backgroundColor: tone.fill }]}>
-            <Text style={[styles.stepNText, { color: tone.ink }]}>{i + 1}</Text>
-          </View>
-          <Text style={[styles.stepText, { color: colors.textPrimary }]}>{t(key)}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { scheme } = useTheme();
@@ -596,7 +582,8 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
       dialect={dialect}
       title={t('games.memory.name')}
       blurb={t('games.memory.intro')}
-      intro={<MemorySteps />}
+      line={t('games.card.memory')}
+      how={[t('games.memory.step.study'), t('games.memory.step.vanish'), t('games.memory.step.restore')]}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
       standing={standing}
@@ -610,9 +597,8 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
 }
 
 const styles = StyleSheet.create({
-  board: { gap: spacing.lg },
-  desk: { borderRadius: radii.xl, padding: spacing.md },
-  page: { borderRadius: radii.md, borderWidth: 1, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs, overflow: 'hidden' },
+  book: { padding: 8 },
+  page: { borderRadius: radii.md, backgroundColor: PIECE.cream.face, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs, overflow: 'hidden' },
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 5 },
   // The ribbon runs down toward the side the line starts from.
   fromLeft: { transformOrigin: 'left center' },
@@ -638,9 +624,8 @@ const styles = StyleSheet.create({
   gapN: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, alignSelf: 'flex-start', marginTop: 6 },
   gapWord: { fontWeight: typography.weights.semibold },
   rtl: { writingDirection: 'rtl' },
-  study: { gap: spacing.sm },
   muted: { fontSize: typography.sizes.text },
-  restore: { gap: spacing.md },
+  centred: { fontSize: typography.sizes.text, textAlign: 'center' },
   hint: { fontSize: typography.sizes.text },
   typed: { gap: spacing.sm },
   chips: { flexWrap: 'wrap', gap: spacing.sm },
@@ -662,9 +647,4 @@ const styles = StyleSheet.create({
   meaningTitle: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   meaningText: { fontSize: typography.sizes.text, lineHeight: 24 },
   turned: { transform: [{ rotate: '180deg' }] },
-  steps: { flexWrap: 'wrap', gap: spacing.sm },
-  step: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
-  stepN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  stepNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  stepText: { fontSize: typography.sizes.text },
 });

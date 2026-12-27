@@ -42,6 +42,7 @@ import {
   impostorWayTone,
 } from './impostor.js';
 import {
+  EXERCISE_COVERS,
   GAME_EMBLEMS,
   GAME_EMBLEM_SAMPLES,
   PLAY_GAME_EMBLEM,
@@ -52,6 +53,7 @@ import {
   gameEmblemTone,
   isGameEmblem,
   playGameHue,
+  type CoverName,
 } from './games.js';
 import { isHueName } from '../hues.js';
 import { PLAY_GAMES } from '../play.js';
@@ -1015,28 +1017,30 @@ describe('the word sets’ pictures', () => {
 });
 
 describe('the games’ emblems', () => {
+  // the games, and the lesson practice's exercises, which open on a cover too
+  const COVERED: readonly CoverName[] = [...GAME_EMBLEMS, ...EXERCISE_COVERS];
   // every game Learn's Games page can list: the three with pages of their own, and the registry's games
   const LISTED = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz', 'cloud-flight'];
 
   it('draws a valid, self-contained emblem for every game, small and large', () => {
-    for (const size of [40, 84, 148]) for (const game of GAME_EMBLEMS) checkSvg(gameEmblemSvg({ game, size }), size);
+    for (const size of [40, 84, 148]) for (const game of COVERED) checkSvg(gameEmblemSvg({ game, size }), size);
   });
 
   it('has an emblem of its own for every game on the page, and no two alike', () => {
     expect([...GAME_EMBLEMS].sort()).toEqual([...LISTED].sort());
     const strip = (svg: string): string => svg.replace(/hv[0-9a-z]+/g, 'id').replace(/<title[^>]*>[^<]*<\/title>/, '');
-    const all = GAME_EMBLEMS.map((game) => strip(gameEmblemSvg({ game })));
+    const all = COVERED.map((game) => strip(gameEmblemSvg({ game })));
     expect(new Set(all).size).toBe(all.length);
   });
 
   it('sets no type in a picture: what a cover says is written by hand, the same marks on the phone and in the browser', () => {
-    for (const game of GAME_EMBLEMS) expect(gameEmblemSvg({ game })).not.toMatch(/<text\b/);
+    for (const game of COVERED) expect(gameEmblemSvg({ game })).not.toMatch(/<text\b/);
   });
 
   it('fills its square: every cover begins with a ground of its own colour, and no two grounds are alike', () => {
-    const grounds = GAME_EMBLEMS.map((game) => /<\/title>(?:<defs>.*?<\/defs>)?<path d="M0 0H120V120H0Z" fill="(#[0-9a-f]{6})"\/>/.exec(gameEmblemSvg({ game }))?.[1]);
+    const grounds = COVERED.map((game) => /<\/title>(?:<defs>.*?<\/defs>)?<path d="M-30 -30H150V150H-30Z" fill="(#[0-9a-f]{6})"\/>/.exec(gameEmblemSvg({ game }))?.[1]);
     for (const hex of grounds) expect(hex).toBeDefined();
-    expect(new Set(grounds).size).toBe(GAME_EMBLEMS.length);
+    expect(new Set(grounds).size).toBe(COVERED.length);
   });
 
   it('writes only the letters it has been taught, each a clean line, and says so when asked for another', () => {
@@ -1053,7 +1057,7 @@ describe('the games’ emblems', () => {
 
   it('shows each word game as the game is: Peyvok five letters wide, and words from the first lessons', () => {
     // every letter drawn on a cover is a path of the letters' own; counting them counts what is written
-    const written = (game: (typeof GAME_EMBLEMS)[number]): number => gameEmblemSvg({ game }).split('stroke-linejoin="round" transform="translate(').length - 1;
+    const written = (game: CoverName): number => gameEmblemSvg({ game }).split('stroke-linejoin="round" transform="translate(').length - 1;
     // dayik, silav and heval on the board
     expect(written('peyvok')).toBe(15);
     // dar and kar
@@ -1065,10 +1069,10 @@ describe('the games’ emblems', () => {
   });
 
   describe('in motion', () => {
-    const layersOf = (game: (typeof GAME_EMBLEMS)[number]) => gameEmblemLayers({ game, size: 120 });
+    const layersOf = (game: CoverName) => gameEmblemLayers({ game, size: 120 });
 
     it('draws every emblem in layers, each a whole valid picture, with a pose for every moment of the loop', () => {
-      for (const game of GAME_EMBLEMS) {
+      for (const game of COVERED) {
         const layers = layersOf(game);
         expect(layers.length, game).toBeGreaterThanOrEqual(2);
         // something in every emblem acts: a picture that only sits there has no loop to speak of
@@ -1085,7 +1089,7 @@ describe('the games’ emblems', () => {
     });
 
     it('ends every loop where it began, so it goes round without a jump', () => {
-      for (const game of GAME_EMBLEMS) {
+      for (const game of COVERED) {
         for (const layer of layersOf(game)) {
           if (!layer.poses) continue;
           const [first, last] = [layer.poses[0]!, layer.poses[GAME_EMBLEM_SAMPLES]!];
@@ -1097,7 +1101,7 @@ describe('the games’ emblems', () => {
     });
 
     it('keeps every part inside the picture, at a size and an opacity a part can have', () => {
-      for (const game of GAME_EMBLEMS) {
+      for (const game of COVERED) {
         for (const layer of layersOf(game)) {
           for (const pose of layer.poses ?? []) {
             for (const value of Object.values(pose)) expect(Number.isFinite(value), game).toBe(true);
@@ -1110,7 +1114,7 @@ describe('the games’ emblems', () => {
     });
 
     it('is never an empty picture: at every moment something of the emblem is there to see', () => {
-      for (const game of GAME_EMBLEMS) {
+      for (const game of COVERED) {
         const layers = layersOf(game);
         for (let at = 0; at <= GAME_EMBLEM_SAMPLES; at++) {
           const seen = layers.some((l) => l.poses === null || (l.poses[at]!.o > 0.6 && l.poses[at]!.sx > 0.6 && l.poses[at]!.sy > 0.6));
@@ -1120,7 +1124,7 @@ describe('the games’ emblems', () => {
     });
 
     it('begins and ends as the still picture: every part is where it was drawn', () => {
-      for (const game of GAME_EMBLEMS) {
+      for (const game of COVERED) {
         for (const layer of layersOf(game)) {
           if (!layer.poses) continue;
           for (const pose of [layer.poses[0]!, layer.poses[GAME_EMBLEM_SAMPLES]!]) expect(pose, game).toEqual({ x: 0, y: 0, r: 0, sx: 1, sy: 1, o: 1 });
@@ -1129,7 +1133,7 @@ describe('the games’ emblems', () => {
     });
 
     it('rests: for a good part of every loop nothing in the emblem moves at all', () => {
-      for (const game of GAME_EMBLEMS.filter((g) => g !== 'race')) {
+      for (const game of COVERED.filter((g) => g !== 'race')) {
         const moving = layersOf(game).filter((l) => l.poses !== null);
         let still = 0;
         for (let at = 1; at <= GAME_EMBLEM_SAMPLES; at++) {
@@ -1142,7 +1146,7 @@ describe('the games’ emblems', () => {
     });
 
     it('is the same loop every time it is asked for', () => {
-      for (const game of GAME_EMBLEMS) expect(JSON.stringify(layersOf(game).map((l) => l.poses))).toBe(JSON.stringify(layersOf(game).map((l) => l.poses)));
+      for (const game of COVERED) expect(JSON.stringify(layersOf(game).map((l) => l.poses))).toBe(JSON.stringify(layersOf(game).map((l) => l.poses)));
     });
   });
 

@@ -1,4 +1,9 @@
 /* Kevok's own page for the phone app (flight.html): the stage fills the web view, which never scrolls or bounces. */
+/* Small headings as the app writes its own: in plain case. */
+.flight-embed .kv {
+  --label-case: none;
+  --tracking: 0;
+}
 html,
 body.flight-embed {
   height: 100%;
@@ -8,6 +13,10 @@ body.flight-embed {
   background: var(--app-bg);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+/* The app's other games open on their name and one line; which Kurdish it is was chosen before. */
+.flight-embed .kv-intro .kv-meta {
+  display: none;
 }
 .flight-embed__stage {
   position: fixed;

@@ -16,7 +16,6 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
-import { HevaloDeer } from '../feedback/HevaloDeer';
 import { guidePlatform, guideSteps, lettersTyped, stepParts, tryLetters } from './guide';
 import { useKeyboardPrefs } from './prefs';
 import { heldDim } from '../theme/MotionParts';
@@ -98,9 +97,6 @@ export function KeyboardGuide({
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <View style={styles.hero}>
-              <HevaloDeer size={150} board={{ kind: 'letters', letters: letters.join(' ') }} cheer={allIn} />
-            </View>
             <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
               {t(sorani ? 'keyboard.guide.titleSorani' : 'keyboard.guide.title')}
             </Text>
@@ -204,18 +200,9 @@ export function KeyboardGuide({
               </Text>
             </View>
 
-            <Text style={[styles.hatchLead, { color: colors.textSecondary }]}>{t('keyboard.guide.noTime')}</Text>
-            <View style={styles.hatches}>
-              <ClayButton
-                label={t('keyboard.guide.useKeys')}
-                icon="keyboard"
-                variant="outline"
-                onPress={() => {
-                  setPrefs({ keyBar: true });
-                  onClose();
-                }}
-              />
-              {prefs.accentMode !== 'forgiving' ? (
+            {prefs.accentMode !== 'forgiving' ? (
+              <>
+                <Text style={[styles.hatchLead, { color: colors.textSecondary }]}>{t('keyboard.guide.noTime')}</Text>
                 <ClayButton
                   label={t('keyboard.guide.forgiving')}
                   variant="outline"
@@ -224,8 +211,8 @@ export function KeyboardGuide({
                     onClose();
                   }}
                 />
-              ) : null}
-            </View>
+              </>
+            ) : null}
             <ClayButton label={t('common.done')} tone="primary" size="large" onPress={onClose} />
           </ScrollView>
         </SheetKeyboardRoom>
@@ -239,7 +226,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.md },
   close: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  hero: { alignItems: 'center' },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
   lead: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   platformRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
@@ -273,5 +259,4 @@ const styles = StyleSheet.create({
   tryInputRtl: { writingDirection: 'rtl' },
   tryResult: { fontSize: typography.sizes.text, textAlign: 'center', fontWeight: typography.weights.semibold },
   hatchLead: { fontSize: typography.sizes.text, textAlign: 'center' },
-  hatches: { gap: spacing.sm },
 });

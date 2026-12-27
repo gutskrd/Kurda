@@ -15,6 +15,9 @@ interface ThemeValue {
   contrast: boolean;
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
+  /** On a place's own ground (a game's page): the app's palette round it, and the ground's colour, for what is cut through to it. */
+  app?: ThemeValue;
+  ground?: string;
 }
 
 const ThemeContext = createContext<ThemeValue | null>(null);
@@ -83,23 +86,32 @@ export function useDarkColors(): Palette {
 /**
  * Draws its children in a palette of their own, in the app's current scheme or the one `scheme` names: a place with its
  * own look (a lesson's warm paper, the welcome's evening sky), so anything the app draws inside it, from a sheet to a
- * button, uses that place's colours.
+ * button, uses that place's colours. `ground` names the colour of a place that is only what the app's own parts stand
+ * on, such as a game's page: those take their colours back with `AppPalette`.
  */
 export function PaletteScope({
   palettes,
   scheme,
+  ground,
   children,
 }: {
   palettes: Record<ColorScheme, Palette>;
   scheme?: ColorScheme;
+  ground?: string;
   children: ReactNode;
 }): React.JSX.Element {
   const outer = useTheme();
   const value = useMemo<ThemeValue>(() => {
     const now = scheme ?? outer.scheme;
-    return { ...outer, scheme: now, colors: drawn(palettes[now], outer.contrast) };
-  }, [outer, palettes, scheme]);
+    return { ...outer, scheme: now, colors: drawn(palettes[now], outer.contrast), app: ground ? outer : undefined, ground };
+  }, [outer, palettes, scheme, ground]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** Gives what stands on a place's ground the app's own colours back; anywhere else it changes nothing. */
+export function AppPalette({ children }: { children: ReactNode }): React.JSX.Element {
+  const now = useTheme();
+  return <ThemeContext.Provider value={now.app ?? now}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeValue {

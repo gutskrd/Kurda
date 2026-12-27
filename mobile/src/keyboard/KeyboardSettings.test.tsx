@@ -22,7 +22,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'strict', keyBar: true, backtick: true, wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
+  keyboardPrefs.update({ accentMode: 'strict', backtick: true, wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
 });
 afterEach(() => {
   cleanup();
@@ -30,22 +30,19 @@ afterEach(() => {
 });
 
 describe('the race’s settings sheet', () => {
-  it('turns the key bar and the backtick shortcut from a tap on their words', () => {
+  it('turns the backtick shortcut from a tap on its words', () => {
     renderWithProviders(<KeyboardSettingsSheet visible dialect="kurmanci" midRace={false} onClose={() => undefined} />);
-    fireEvent.click(screen.getByText('Kurdish letter keys'));
-    expect(keyboardPrefs.current.keyBar).toBe(false);
     fireEvent.click(screen.getByText('Backtick shortcut'));
     expect(keyboardPrefs.current.backtick).toBe(false);
-    fireEvent.click(screen.getByText('Kurdish letter keys'));
-    expect(keyboardPrefs.current.keyBar).toBe(true);
+    fireEvent.click(screen.getByText('Backtick shortcut'));
+    expect(keyboardPrefs.current.backtick).toBe(true);
   });
 
   it('is one switch per setting to a screen reader, saying whether it is on', () => {
     renderWithProviders(<KeyboardSettingsSheet visible dialect="kurmanci" midRace={false} onClose={() => undefined} />);
-    const keys = screen.getAllByRole('switch', { name: 'Kurdish letter keys' });
-    expect(keys).toHaveLength(1);
-    expect(keys[0]!.getAttribute('aria-checked')).toBe('true');
-    expect(screen.getAllByRole('switch', { name: 'Backtick shortcut' })).toHaveLength(1);
+    const switches = screen.getAllByRole('switch', { name: 'Backtick shortcut' });
+    expect(switches).toHaveLength(1);
+    expect(switches[0]!.getAttribute('aria-checked')).toBe('true');
   });
 });
 

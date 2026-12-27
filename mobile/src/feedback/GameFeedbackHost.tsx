@@ -1,18 +1,12 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { NavigationContainerRefContext } from '@react-navigation/native';
-import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform } from 'react-native';
 import { APP_FEEDBACK_DELAY_MS } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { useReducedMotion } from '../a11y/useReducedMotion';
-import { ScrollView } from '../theme/Scroll';
-import { timing } from '../theme/animate';
-import { duration } from '../theme/motion';
-import { radii, spacing } from '../theme/tokens';
-import { useTheme } from '../theme/ThemeProvider';
+import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { getFeedbackState, storeReviewPrompted } from './api';
 import { APP_VERSION, appPlatform } from './appInfo';
-import { onGameFinished, onResultsLeft, setRatingBoxInset, type GameFinish } from './gameFinished';
+import { onGameFinished, onResultsLeft, type GameFinish } from './gameFinished';
 import { RatingBox } from './RatingBox';
 import { feedbackSession, type FeedbackSession } from './session';
 import { requestStoreReview } from './storeReview';
@@ -25,9 +19,8 @@ export const STORE_PROMPT_DELAY_MS = 1800;
  * `reportGameFinished` on entering its finished state; this asks the API whether the account is due and decides
  * once per session (session.ts):
  *
- * - the box: after the account's first finished game, about 1.2 s into the results, as a small card at the bottom
- *   with the results still usable above it and "Not now" one tap away. Leaving those results closes it, and it does
- *   not open once they are left;
+ * - the box: after the account's first finished game, about 1.2 s into the results, in a sheet over them. Leaving
+ *   those results closes it, and it does not open once they are left;
  * - or the system store prompt: after a win or personal best, when the API allows it for this phone (a few games
  *   over
  *   more than a day, an adult, once per version, months apart);
@@ -37,9 +30,6 @@ export const STORE_PROMPT_DELAY_MS = 1800;
  */
 export function GameFeedbackHost({ session = feedbackSession }: { session?: FeedbackSession }): React.JSX.Element | null {
   const { client, user } = useAuth();
-  const { colors, scheme } = useTheme();
-  const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
   // The app's navigation, to know which screen the results were on; null outside a NavigationContainer (tests, a
   // standalone screen).
   const nav = useContext(NavigationContainerRefContext);
@@ -50,7 +40,7 @@ export function GameFeedbackHost({ session = feedbackSession }: { session?: Feed
   /** Bumped when the results are left, so a box still waiting to appear does not. */
   const visit = useRef(0);
   const currentRoute = useCallback(() => (nav?.isReady() ? nav.getCurrentRoute()?.key : undefined), [nav]);
-  const enter = useRef(new Animated.Value(0)).current;
+  const box = useRef<{ leave: () => void }>(null);
 
   const later = (ms: number, fn: () => void) => {
     timers.current.push(setTimeout(fn, ms));
@@ -119,72 +109,11 @@ export function GameFeedbackHost({ session = feedbackSession }: { session?: Feed
     [],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    if (reduceMotion) {
-      enter.setValue(1);
-      return;
-    }
-    enter.setValue(0);
-    timing(enter, 1, duration.slow).start();
-  }, [open, reduceMotion, enter]);
-
-  // Nothing covers the results once it has gone.
-  useEffect(() => {
-    if (!open) setRatingBoxInset(0);
-  }, [open]);
-  useEffect(() => () => setRatingBoxInset(0), []);
-
-  if (!open) return null;
-
   return (
-    <KeyboardAvoidingView
-      style={StyleSheet.absoluteFill}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      pointerEvents="box-none"
-    >
-      <View style={styles.dock} pointerEvents="box-none">
-        <Animated.View
-          onLayout={(e) => setRatingBoxInset(e.nativeEvent.layout.height + Math.max(insets.bottom, spacing.md))}
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.background,
-              shadowColor: colors.softShadow,
-              // A shadow does not show on a dark screen: the edge does it there.
-              borderColor: scheme === 'dark' ? colors.glassBorder : colors.separator,
-              marginBottom: Math.max(insets.bottom, spacing.md),
-              opacity: enter,
-              transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
-            },
-          ]}
-        >
-          {/* Lifted a step above the screen behind it, as a raised surface is in the dark theme. */}
-          <View style={[styles.lift, scheme === 'dark' ? { backgroundColor: colors.glassFill } : null]}>
-            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" bounces={false}>
-              <RatingBox source="first_game" onClose={() => setOpen(false)} />
-            </ScrollView>
-          </View>
-        </Animated.View>
-      </View>
-    </KeyboardAvoidingView>
+    <BottomSheet visible={open} onClose={() => box.current?.leave()} plain testID="rating-box">
+      <SheetScrollView keyboardShouldPersistTaps="handled">
+        <RatingBox ref={box} source="first_game" onClose={() => setOpen(false)} />
+      </SheetScrollView>
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  dock: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: spacing.md },
-  card: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: '86%',
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.28,
-    shadowRadius: 28,
-    elevation: 12,
-  },
-  // The clipping sits inside, so iOS still draws the card's shadow.
-  lift: { flexShrink: 1, borderRadius: radii.xl, overflow: 'hidden' },
-  scroll: { padding: spacing.md },
-});

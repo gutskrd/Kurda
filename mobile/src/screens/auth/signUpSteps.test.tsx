@@ -177,18 +177,6 @@ describe('signing up', () => {
     expect(screen.getByTestId('step-error').textContent).toBe(en['username.rule.edge']);
   });
 
-  it('types a Kurdish letter from the keys under the field where the caret is', async () => {
-    renderRegister();
-    const field = screen.getByTestId('username') as HTMLInputElement;
-    fireEvent.change(field, { target: { value: 'sr' } });
-    field.setSelectionRange(1, 1);
-    fireEvent.select(field);
-    fireEvent.click(screen.getByRole('button', { name: en['keyboard.bar.type'].replace('{letter}', 'ê') }));
-    expect(field.value).toBe('sêr');
-    // The five extra letters a username may have, lowercase, with no shift key.
-    expect(screen.queryByRole('button', { name: en['keyboard.bar.shift'] })).toBeNull();
-  });
-
   it('does not go on from a name that breaks the rules, and says why under the field', async () => {
     renderRegister();
     fireEvent.change(screen.getByTestId('username'), { target: { value: 'ro' } });

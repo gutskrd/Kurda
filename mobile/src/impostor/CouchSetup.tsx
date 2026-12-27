@@ -30,7 +30,7 @@ import { dialectNameKey } from '../i18n/dialectName';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
-import { PARTY_LEVEL_KEY } from '../party/PartyStart';
+import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { PlayerNames } from '../party/PlayerNames';
 import { useDirection } from '../reports/direction';
 import { ChoiceChips, SectionLabel } from '../stories/ui';
@@ -41,13 +41,13 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { TileButton } from '../theme/Tile';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, WayArt } from './art';
 import { leftFits, readKept, type CardsLeft } from './couchEvening';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
-import type { CouchAsk } from './ImpostorStart';
-import { Card, GoButton, PictureCards, PictureTiles, StepTitle } from './parts';
+import { Card, PictureCards, PictureTiles, StepTitle } from './parts';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { useReader } from '../games/reader';
 
@@ -66,7 +66,6 @@ export function CouchSetup({
   failed,
   daily,
   left,
-  ask,
   onStart,
 }: {
   offers: readonly CouchOffer[];
@@ -76,8 +75,6 @@ export function CouchSetup({
   daily: DailyRound;
   /** Cards of an evening under way, which the setup opens on and a start goes on with. */
   left: CardsLeft | null;
-  /** A way to play or category chosen on the start; it wins over what this phone remembers. */
-  ask?: CouchAsk;
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -86,22 +83,21 @@ export function CouchSetup({
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: COUCH_MIN_PLAYERS + 1 }, () => ''));
-  const [settings, setSettings] = useState<CouchSettings>(() => ({ ...COUCH_DEFAULTS, ...(ask?.way ? { way: ask.way } : {}) }));
+  const [settings, setSettings] = useState<CouchSettings>(COUCH_DEFAULTS);
   // The learner's own Kurdish first, where the game is offered in it, until the room chooses another.
   const preferred = useCourseDialect();
   const [chosenDialect, setDialect] = useState<GameDialect | null>(left?.dialect ?? null);
   const dialect = chosenDialect ?? (offers.some((o) => o.dialect === preferred) ? preferred : offers[0]!.dialect);
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(left?.difficulty ?? null);
-  const [category, setCategory] = useState((left ? left.category : ask?.category) ?? ANY);
+  const [category, setCategory] = useState(left?.category ?? ANY);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [slip, setSlip] = useState<TranslationKey | null>(null);
   // What the phone kept arrives a moment after the screen: it fills the form only if nobody has started typing.
   const touched = useRef(false);
-  // The way asked for on the way in still wins over the phone's memory.
   const keptArrived = useEffectEvent((kept: CouchKept | null) => {
     if (!kept || touched.current) return;
     if (kept.names.length >= COUCH_MIN_PLAYERS) setNames(kept.names);
-    setSettings({ ...kept.settings, ...(ask?.way ? { way: ask.way } : {}) });
+    setSettings(kept.settings);
   });
   useEffect(() => {
     let alive = true;
@@ -199,7 +195,7 @@ export function CouchSetup({
                 options={offer.difficulties.map((d) => d.difficulty)}
                 value={level.difficulty}
                 onChange={setDifficulty}
-                labelOf={(d) => t(PARTY_LEVEL_KEY[d])}
+                labelOf={(d) => t(DIFFICULTY_KEY[d])}
               />
             </View>
           ) : null}
@@ -307,7 +303,7 @@ export function CouchSetup({
           <>
             {failed ? <DealRefused refusal={failed} /> : null}
             {/* The game starting is felt once it has (`begin`). */}
-            <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+            <TileButton label={t('games.couch.start')} busy={busy} onPress={start} />
             <RoundNote round={daily} />
           </>
         )}

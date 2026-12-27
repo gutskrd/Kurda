@@ -1,0 +1,34 @@
+# The games as they are played: a front with its steps, the word game's keys, the detective's answers in their sheet, and
+# the pigeon's flight from the page the app carries.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/games/who-am-i
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: "Play on this phone.*", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-front
+- tapOn: "How to play"
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-front-steps
+- openLink: hevalo://app/games/peyvok
+- extendedWaitUntil: { visible: "Play today.*", timeout: 60000 }
+- tapOn: "Play today.*"
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 15-peyvok
+- openLink: hevalo://app/games/detective
+- extendedWaitUntil: { visible: "Start", timeout: 60000 }
+- tapOn: "Start"
+- extendedWaitUntil: { visible: "Answer", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-detective
+- tapOn: "Answer"
+- extendedWaitUntil: { visible: { id: detective-options }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-detective-answers
+- openLink: hevalo://app/games/flight
+- extendedWaitUntil: { visible: { id: flight }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: 15-flight
+- tapOn: { text: "Start", optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-flight-on

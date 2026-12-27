@@ -9,6 +9,15 @@ import type { PlayGame } from '../play.js';
 export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz', 'cloud-flight'] as const;
 export type GameEmblem = (typeof GAME_EMBLEMS)[number];
 
+/** What opens and ends on a cover as the games do without being one: the lesson practice's exercises and the round of proverbs. Nobody is invited to them, so they have no stamp. */
+export const EXERCISE_COVERS = ['build-sentence', 'hear-it', 'proverbs'] as const;
+/** Whatever has a cover: a game or an exercise. */
+export type CoverName = GameEmblem | (typeof EXERCISE_COVERS)[number];
+
+export function hasCover(v: unknown): v is CoverName {
+  return isGameEmblem(v) || (EXERCISE_COVERS as readonly unknown[]).includes(v);
+}
+
 /**
  * Each game's stamp hue (shared `hues.ts`): the one nearest its page tint, so a game has one colour on its stamp and its
  * page. The cover must also stand out on the deep night paper, which rules out some pairs (the thief's night sky is lost

@@ -1,4 +1,4 @@
-import type { StoryGameMode, StoryGameReviewItem, StoryGameStanding } from '@kurda/shared';
+import type { StoryGameMode, StoryGameReviewItem, StoryGameStanding, StoryGameView } from '@kurda/shared';
 
 /**
  * How a finished game's standings are laid out: a podium only with four or more players, a duo as both scores and
@@ -21,6 +21,28 @@ export function duoTotals(standings: readonly StoryGameStanding[], total: number
 /** Seat order, for three players. */
 export function bySeat<T extends Pick<StoryGameStanding, 'seat'>>(standings: readonly T[]): T[] {
   return [...standings].sort((a, b) => a.seat - b.seat);
+}
+
+/** One person on the results: their standing, or none for somebody who left before the end. */
+export interface PlayerRowData {
+  seat: number;
+  name: string | null;
+  avatarUrl: string | null;
+  isMe: boolean;
+  standing: StoryGameStanding | null;
+}
+
+/** Everyone who played: you first in a duo, by seat with three, best first with more; whoever left stands last, still there to report. */
+export function rowsOf(view: Pick<StoryGameView, 'players' | 'results'>, layout: StandingsLayout): PlayerRowData[] {
+  const standings = view.results?.standings ?? [];
+  const ordered = layout === 'seats' ? bySeat(standings) : layout === 'duo' ? [...standings].sort((a, b) => Number(b.isMe) - Number(a.isMe)) : standings;
+  const left = bySeat(view.players.filter((p) => !standings.some((s) => s.seat === p.seat)));
+  return [...ordered.map((s) => ({ ...s, standing: s })), ...left.map((p) => ({ ...p, standing: null }))];
+}
+
+/** The questions as they were asked. */
+export function bySlot(review: readonly StoryGameReviewItem[]): StoryGameReviewItem[] {
+  return [...review].sort((a, b) => a.index - b.index);
 }
 
 /** Going over the questions: the ones you missed first, each group in question order. */

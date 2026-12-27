@@ -13,6 +13,7 @@ vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 
 const reveal = (over: Partial<StoryGameReveal> = {}): StoryGameReveal => ({
   index: 1,
@@ -77,7 +78,6 @@ describe('Reveal', () => {
     renderWithProviders(<Reveal view={revealView()} story={NANE_GERM} apply={() => null} announce={() => undefined} />);
     expect(screen.getByText('Nan germ e.')).toBeTruthy();
     expect(screen.getByText('3 of 4 got it')).toBeTruthy();
-    expect(screen.getByText('You’ll see every answer again at the end.')).toBeTruthy();
   });
 
   it('continues with the index it was shown, then waits for the others', async () => {

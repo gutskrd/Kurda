@@ -7,7 +7,7 @@ import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { USERNAME_RULE_VARS, usernameIssueWhileTyping } from './validate';
-import { UsernameKeys, useUsernameTyping } from './typing';
+import { usernameAsTyped } from './typing';
 
 /**
  * The username step of sign-up and of claiming a guest account: the field, lowercased as typed (./typing.tsx),
@@ -33,22 +33,18 @@ export function UsernameStepField({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const typing = useUsernameTyping(value, onChange);
   const live = tools.error ? null : usernameIssueWhileTyping(value);
   return (
     <View>
       <GuideField
         tools={tools}
         value={value}
-        onChangeText={typing.onChangeText}
-        selection={typing.selection}
-        onSelectionChange={typing.onSelectionChange}
+        onChangeText={(text) => onChange(usernameAsTyped(text))}
         label={label}
         complete="username"
         placeholder={placeholder}
         testID={testID}
       />
-      <UsernameKeys onKey={typing.typeKey} disabled={tools.busy} />
       {tools.error ? null : (
         <Text
           style={[styles.line, dir.text, { color: live && !live.ok ? colors.danger : colors.textSecondary }]}

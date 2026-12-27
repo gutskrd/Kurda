@@ -23,11 +23,13 @@ import { useDirection } from '../reports/direction';
 import { haptic } from '../feedback/haptics';
 import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
+import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
+import { SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import {
   AirmailEdge,
@@ -254,107 +256,108 @@ function IndexCard({ children, testID }: { children: React.ReactNode; testID?: s
   );
 }
 
-function Question({ round, board }: { round: Round; board: Board }): React.JSX.Element {
+/** The question at the foot, whatever card is being read; its answers are behind the button, so they never cover the case unasked. */
+function QuestionFoot({ round, board, onAnswer }: { round: Round; board: Board; onAnswer: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const reader = useReader();
   const dir = useDirection();
-  const { item, result, busy, submit, feedback } = round;
+  const { item, result } = round;
+  const accuse = item.kind === 'accuse';
+  return (
+    <View style={styles.ask} testID="detective-ask">
+      {result?.hint ? <Text style={[dir.text, styles.muted, { color: INK.ink3 }]}>{t('games.detective.look')}</Text> : null}
+      <View style={styles.asked}>
+        <Text style={[dir.text, styles.count, { color: INK.red }]}>{accuse ? t('games.detective.accuse') : t('games.detective.step', { n: item.index + 1, total: board.steps })}</Text>
+        <Text style={[dir.text, styles.question, { color: INK.ink }]}>{accuse ? t('games.detective.accuseHelp') : (meaningShown(item.prompt, reader) ?? item.prompt.en)}</Text>
+      </View>
+      <TileButton label={t(accuse ? 'games.detective.accuseButton' : 'games.detective.answer')} onPress={onAnswer} />
+    </View>
+  );
+}
+
+/** The answers, or the suspects at the end: one is picked, then sent. The pick is kept while the case is read again. */
+function AnswerSheet({ round, board, visible, onClose }: { round: Round; board: Board; visible: boolean; onClose: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const reader = useReader();
+  const dir = useDirection();
+  const { item, result, busy, submit } = round;
   const [picked, setPicked] = useState<number | null>(null);
   const [lineup, onLineup] = useWidth();
-  const done = result?.done === true;
-  const locked = done || busy;
   useEffect(() => setPicked(null), [item.index]);
   useEffect(() => {
     if (result && !result.correct && !result.done) setPicked(null);
   }, [result]);
-  const right = done ? (result?.correction?.correctIndex ?? -1) : -1;
-  const state = (i: number) => (done ? (i === right ? 'right' : i === picked ? 'wrong' : 'dim') : picked === i ? 'picked' : 'idle');
-  const text = [dir.text, { color: INK.ink }];
-  const muted = [dir.text, styles.muted, { color: INK.ink3 }];
-
-  if (item.kind === 'accuse') {
-    const correction = done ? result?.correction : null;
-    const culprit = board.suspects.find((s) => s.id === correction?.culprit);
-    // Two mugshots a row, each its button's width less the button's own padding and edge.
-    const photo = lineup ? Math.floor((lineup - spacing.sm) / 2) - 2 * spacing.sm - 3 : 112;
-    return (
-      <IndexCard>
-        <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-          <Icon name="gavel" size={22} color={INK.ink} />
-          <Text style={[...text, styles.question]} accessibilityRole="header">
-            {t('games.detective.accuse')}
-          </Text>
-        </View>
-        <Text style={muted}>{t('games.detective.accuseHelp')}</Text>
-        <View style={[styles.accused, { flexDirection: dir.row }]} accessibilityLabel={t('games.detective.suspects')} testID="detective-accused" onLayout={onLineup}>
-          {item.suspects.map((id, i) => {
-            const s = board.suspects.find((x) => x.id === id);
-            if (!s) return null;
-            return (
-              <View key={id} style={styles.accusedSlot}>
-                <Choice label={s.name} state={state(i)} onPress={() => setPicked(i)} disabled={locked}>
-                  <View style={styles.accuseFace}>
-                    <Portrait suspect={s} size={photo} />
-                    <Text style={[styles.accuseName, { color: INK.ink }]}>{s.name}</Text>
-                  </View>
-                </Choice>
-              </View>
-            );
-          })}
-        </View>
-        {!done ? (
-          <TileButton
-            label={result && !result.correct ? t('games.solo.tryAgain') : t('games.detective.accuseButton')}
-            onPress={() => picked !== null && void submit({ choice: picked })}
-            busy={busy}
-            disabled={locked || picked === null}
-          />
-        ) : null}
-        {feedback}
-        {correction ? (
-          <View style={[styles.solution, { borderTopColor: INK.rule }]}>
-            <Text style={[...text, styles.solutionTitle]}>{t('games.detective.solution')}</Text>
-            {culprit ? (
-              <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-                <Portrait suspect={culprit} size={64} />
-                <Text style={[...text, styles.solutionTitle, styles.shrink]}>{t('games.detective.culprit', { name: culprit.name })}</Text>
-              </View>
-            ) : null}
-            {correction.solution ? <Text style={[...text, styles.body]}>{meaningShown(correction.solution, reader) ?? correction.solution.en}</Text> : null}
-            {(correction.walk ?? []).map((w) => (
-              <View key={w.step} style={styles.note}>
-                <Text style={muted}>{meaningShown(w.prompt, reader) ?? w.prompt.en}</Text>
-                <Text style={[...text, styles.noteAnswer]}>{meaningShown(w.answer, reader) ?? w.answer.en}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </IndexCard>
-    );
-  }
-
+  const accuse = item.kind === 'accuse';
+  const state = (i: number) => (picked === i ? 'picked' : 'idle');
+  // Two mugshots a row, each its button's width less the button's own padding and edge.
+  const photo = lineup ? Math.floor((lineup - spacing.sm) / 2) - 2 * spacing.sm - 3 : 112;
+  const send = async (): Promise<void> => {
+    if (picked === null) return;
+    await submit({ choice: picked });
+    // What came of it is said at the page's foot, and marked on the cards.
+    onClose();
+  };
   return (
-    <IndexCard>
-      <Text style={[dir.text, styles.count, { color: INK.red }]}>{t('games.detective.step', { n: item.index + 1, total: board.steps })}</Text>
-      <Text style={[...text, styles.question]} accessibilityRole="header">
-        {meaningShown(item.prompt, reader) ?? item.prompt.en}
-      </Text>
-      <View style={styles.options} accessibilityLabel={t('games.detective.options')} testID="detective-options">
-        {item.options.map((o, i) => (
-          <Choice key={i} label={meaningShown(o, reader) ?? o.en} state={state(i)} onPress={() => setPicked(i)} disabled={locked} />
-        ))}
+    <BottomSheet visible={visible} onClose={onClose} title={accuse ? t('games.detective.accuse') : t('games.detective.step', { n: item.index + 1, total: board.steps })}>
+      <View style={styles.answers}>
+        {accuse ? (
+          <View style={[styles.accused, { flexDirection: dir.row }]} accessibilityLabel={t('games.detective.suspects')} testID="detective-accused" onLayout={onLineup}>
+            {item.suspects.map((id, i) => {
+              const s = board.suspects.find((x) => x.id === id);
+              if (!s) return null;
+              return (
+                <View key={id} style={styles.accusedSlot}>
+                  <Choice label={s.name} state={state(i)} onPress={() => setPicked(i)} disabled={busy}>
+                    <View style={styles.accuseFace}>
+                      <Portrait suspect={s} size={photo} />
+                      <Text style={[styles.accuseName, { color: INK.ink }]}>{s.name}</Text>
+                    </View>
+                  </Choice>
+                </View>
+              );
+            })}
+          </View>
+        ) : (
+          <>
+            <Text style={[dir.text, styles.question, { color: INK.ink }]}>{meaningShown(item.prompt, reader) ?? item.prompt.en}</Text>
+            <View style={styles.options} accessibilityLabel={t('games.detective.options')} testID="detective-options">
+              {item.options.map((o, i) => (
+                <Choice key={i} label={meaningShown(o, reader) ?? o.en} state={state(i)} onPress={() => setPicked(i)} disabled={busy} />
+              ))}
+            </View>
+          </>
+        )}
+        <TileButton label={t(accuse ? 'games.detective.accuseButton' : 'games.solo.check')} onPress={() => void send()} busy={busy} disabled={busy || picked === null} />
       </View>
-      {result?.hint && !done ? <Text style={muted}>{t('games.detective.look')}</Text> : null}
-      {!done ? (
-        <TileButton
-          label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
-          onPress={() => picked !== null && void submit({ choice: picked })}
-          busy={busy}
-          disabled={locked || picked === null}
-        />
+    </BottomSheet>
+  );
+}
+
+/** How the case went, on top of the file once the accusation is over. */
+function Solution({ correction, board }: { correction: DetectiveCorrection; board: Board }): React.JSX.Element {
+  const { t } = useI18n();
+  const reader = useReader();
+  const dir = useDirection();
+  const culprit = board.suspects.find((s) => s.id === correction.culprit);
+  const text = [dir.text, { color: INK.ink }];
+  return (
+    <IndexCard testID="detective-solution">
+      <Text style={[...text, styles.solutionTitle]} accessibilityRole="header">
+        {t('games.detective.solution')}
+      </Text>
+      {culprit ? (
+        <View style={[styles.titleRow, { flexDirection: dir.row }]}>
+          <Portrait suspect={culprit} size={64} />
+          <Text style={[...text, styles.solutionTitle, styles.shrink]}>{t('games.detective.culprit', { name: culprit.name })}</Text>
+        </View>
       ) : null}
-      {done && result?.correction?.entry ? <Text style={muted}>{t('games.detective.noted')}</Text> : null}
-      {feedback}
+      {correction.solution ? <Text style={[...text, styles.body]}>{meaningShown(correction.solution, reader) ?? correction.solution.en}</Text> : null}
+      {(correction.walk ?? []).map((w) => (
+        <View key={w.step} style={styles.note}>
+          <Text style={[dir.text, styles.muted, { color: INK.ink3 }]}>{meaningShown(w.prompt, reader) ?? w.prompt.en}</Text>
+          <Text style={[...text, styles.noteAnswer]}>{meaningShown(w.answer, reader) ?? w.answer.en}</Text>
+        </View>
+      ))}
     </IndexCard>
   );
 }
@@ -459,6 +462,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const { board, spend, spending, error } = useBoard(round);
   const [notes, setNotes] = useState<Record<string, SuspectNote | undefined>>({});
   const [wall, onWall] = useWidth();
+  const [answering, setAnswering] = useState(false);
   if (!board) return null;
   const look = round.result && !round.result.done ? (round.result.hint?.look ?? []) : [];
   const name = (id: string | null) => board.suspects.find((s) => s.id === id)?.name ?? null;
@@ -476,94 +480,98 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const rows: Suspect[][] = [];
   for (let i = 0; i < board.suspects.length; i += cols) rows.push(board.suspects.slice(i, i + cols));
 
+  const { item, result } = round;
+  const over = result?.done ? result.correction : null;
+  const solved = item.kind === 'accuse' ? over : null;
+  const right = item.kind === 'accuse' ? null : over?.correctIndex !== undefined ? item.options[over.correctIndex] : undefined;
+
   return (
-    <View style={styles.case}>
-      <CaseFile title={meaningShown(board.title, reader) ?? board.title.en} intro={meaningShown(board.intro, reader) ?? board.intro.en} />
+    <SoloPage
+      // The case stays where it is being read; only its solution is shown from the top.
+      keepEnd={false}
+      turn={solved ? 1 : 0}
+      told={right ? <Text style={[...text, styles.told]}>{meaningShown(right, reader) ?? right.en}</Text> : null}
+      foot={<QuestionFoot round={round} board={board} onAnswer={() => setAnswering(true)} />}
+    >
+      <View style={styles.case}>
+        {solved ? <Solution correction={solved} board={board} /> : null}
+        <CaseFile title={meaningShown(board.title, reader) ?? board.title.en} intro={meaningShown(board.intro, reader) ?? board.intro.en} />
 
-      {/* The question is asked above the board and answered just under it, beside the cards that answer it. */}
-      <IndexCard testID="detective-ask">
-        <Text style={[dir.text, styles.count, { color: INK.red }]}>
-          {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
-        </Text>
-        {round.item.kind !== 'accuse' ? <Text style={[...text, styles.caseTitle]}>{meaningShown(round.item.prompt, reader) ?? round.item.prompt.en}</Text> : null}
-        <Text style={muted}>{t('games.detective.answerBelow')}</Text>
-      </IndexCard>
+        <CorkBoard label={t('games.detective.board')}>
+          <Plate label={t('games.detective.board')} />
+          <TapeLabel label={t('games.detective.suspects')} start={start} />
+          <Text style={[dir.text, styles.body, { color: room.onCork }]}>{t('games.detective.notes.hint')}</Text>
+          <View style={styles.suspects} onLayout={onWall}>
+            {rows.map((row, r) => (
+              <View key={r} style={[styles.suspectRow, { flexDirection: dir.row }]}>
+                {row.map((s, c) => (
+                  <SuspectCard
+                    key={s.id}
+                    suspect={s}
+                    tilt={(((r * cols + c) % 3) - 1) * 1.2}
+                    photo={photo}
+                    note={notes[s.id]}
+                    onNote={(note) => setNotes((was) => ({ ...was, [s.id]: note }))}
+                  />
+                ))}
+                {Array.from({ length: cols - row.length }, (_, k) => (
+                  <View key={`empty-${k}`} style={styles.grow} />
+                ))}
+              </View>
+            ))}
+          </View>
+          <TapeLabel label={t('games.detective.evidence')} start={start} />
+          <View style={styles.evidence}>
+            {board.evidence.map((e, i) => (
+              <EvidenceCard
+                key={e.id}
+                card={e}
+                from={name(e.from)}
+                look={look.includes(e.id)}
+                canSpend={canSpend}
+                onTranslate={() => void spend(e.id)}
+                dialect={dialect}
+                tilt={((i % 3) - 1) * 0.8}
+              />
+            ))}
+          </View>
+        </CorkBoard>
 
-      <CorkBoard label={t('games.detective.board')}>
-        <Plate label={t('games.detective.board')} />
-        <TapeLabel label={t('games.detective.suspects')} start={start} />
-        <Text style={[dir.text, styles.body, { color: room.onCork }]}>{t('games.detective.notes.hint')}</Text>
-        <View style={styles.suspects} onLayout={onWall}>
-          {rows.map((row, r) => (
-            <View key={r} style={[styles.suspectRow, { flexDirection: dir.row }]}>
-              {row.map((s, c) => (
-                <SuspectCard
-                  key={s.id}
-                  suspect={s}
-                  tilt={(((r * cols + c) % 3) - 1) * 1.2}
-                  photo={photo}
-                  note={notes[s.id]}
-                  onNote={(note) => setNotes((was) => ({ ...was, [s.id]: note }))}
-                />
-              ))}
-              {Array.from({ length: cols - row.length }, (_, k) => (
-                <View key={`empty-${k}`} style={styles.grow} />
-              ))}
+        <PaperSheet style={styles.panel}>
+          <View style={[styles.titleRow, { flexDirection: dir.row }]}>
+            <Icon name="lightbulb" size={20} color={INK.ink} />
+            <Text style={[...text, styles.panelTitle]}>{t('games.detective.hintsLeft', { n: board.hintsLeft })}</Text>
+          </View>
+          <Text style={muted}>{t('games.detective.hintsFew')}</Text>
+          {board.hints.map((h, i) => (
+            <Text key={i} style={[...text, styles.hint, { backgroundColor: room.kraft }, mirror ? styles.hintEnd : styles.hintStart]}>
+              {meaningShown(h, reader) ?? h.en}
+            </Text>
+          ))}
+          {/* A quieter button than Check: green is for a right answer, and a hint is no answer. */}
+          <ClayButton label={t('games.detective.hint')} icon="lightbulb" tone="neutral" size="large" onPress={() => void spend()} busy={spending} disabled={!canSpend || !board.moreHints} />
+          {error ? <Text style={[dir.text, { color: INK.red }]}>{error}</Text> : null}
+        </PaperSheet>
+
+        <PaperSheet style={[styles.notebook, mirror ? styles.notebookEnd : styles.notebookStart]} label={t('games.detective.notebook')} testID="detective-notebook">
+          <SpiralHoles />
+          <MarginLine side={mirror ? 'right' : 'left'} at={18} />
+          <RuledLines top={NOTEBOOK_TOP} bottom={NOTEBOOK_BOTTOM} />
+          <View style={[styles.notebookTitle, { flexDirection: dir.row }]}>
+            <Icon name="notebook" size={20} color={INK.ink} />
+            <Text style={[...text, styles.panelTitle, styles.lined]}>{t('games.detective.notebook')}</Text>
+          </View>
+          {board.notebook.length === 0 ? <Text style={[...muted, styles.lined]}>{t('games.detective.notebookEmpty')}</Text> : null}
+          {board.notebook.map((n) => (
+            <View key={n.step}>
+              <Text style={[...muted, styles.lined]}>{meaningShown(n.prompt, reader) ?? n.prompt.en}</Text>
+              <Text style={[...text, styles.noteAnswer, styles.lined]}>{meaningShown(n.answer, reader) ?? n.answer.en}</Text>
             </View>
           ))}
-        </View>
-        <TapeLabel label={t('games.detective.evidence')} start={start} />
-        <View style={styles.evidence}>
-          {board.evidence.map((e, i) => (
-            <EvidenceCard
-              key={e.id}
-              card={e}
-              from={name(e.from)}
-              look={look.includes(e.id)}
-              canSpend={canSpend}
-              onTranslate={() => void spend(e.id)}
-              dialect={dialect}
-              tilt={((i % 3) - 1) * 0.8}
-            />
-          ))}
-        </View>
-      </CorkBoard>
-
-      <Question round={round} board={board} />
-
-      <PaperSheet style={styles.panel}>
-        <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-          <Icon name="lightbulb" size={20} color={INK.ink} />
-          <Text style={[...text, styles.panelTitle]}>{t('games.detective.hintsLeft', { n: board.hintsLeft })}</Text>
-        </View>
-        <Text style={muted}>{t('games.detective.hintsFew')}</Text>
-        {board.hints.map((h, i) => (
-          <Text key={i} style={[...text, styles.hint, { backgroundColor: room.kraft }, mirror ? styles.hintEnd : styles.hintStart]}>
-            {meaningShown(h, reader) ?? h.en}
-          </Text>
-        ))}
-        {/* A quieter button than Check: green is for a right answer, and a hint is no answer. */}
-        <ClayButton label={t('games.detective.hint')} icon="lightbulb" tone="neutral" size="large" onPress={() => void spend()} busy={spending} disabled={!canSpend || !board.moreHints} />
-        {error ? <Text style={[dir.text, { color: INK.red }]}>{error}</Text> : null}
-      </PaperSheet>
-
-      <PaperSheet style={[styles.notebook, mirror ? styles.notebookEnd : styles.notebookStart]} label={t('games.detective.notebook')} testID="detective-notebook">
-        <SpiralHoles />
-        <MarginLine side={mirror ? 'right' : 'left'} at={18} />
-        <RuledLines top={NOTEBOOK_TOP} bottom={NOTEBOOK_BOTTOM} />
-        <View style={[styles.notebookTitle, { flexDirection: dir.row }]}>
-          <Icon name="notebook" size={20} color={INK.ink} />
-          <Text style={[...text, styles.panelTitle, styles.lined]}>{t('games.detective.notebook')}</Text>
-        </View>
-        {board.notebook.length === 0 ? <Text style={[...muted, styles.lined]}>{t('games.detective.notebookEmpty')}</Text> : null}
-        {board.notebook.map((n) => (
-          <View key={n.step}>
-            <Text style={[...muted, styles.lined]}>{meaningShown(n.prompt, reader) ?? n.prompt.en}</Text>
-            <Text style={[...text, styles.noteAnswer, styles.lined]}>{meaningShown(n.answer, reader) ?? n.answer.en}</Text>
-          </View>
-        ))}
-      </PaperSheet>
-    </View>
+        </PaperSheet>
+      </View>
+      <AnswerSheet round={round} board={board} visible={answering} onClose={() => setAnswering(false)} />
+    </SoloPage>
   );
 }
 
@@ -588,6 +596,7 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
       dialect={dialect}
       title={t('games.detective.name')}
       blurb={t('games.detective.intro')}
+      line={t('games.card.detective')}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
       standing={standing}
@@ -596,7 +605,6 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
           <CaseRound round={round} dialect={dialect} />
         </DetectiveRoom>
       )}
-      feedbackInRound
       explain={(why) => (why === 'step' ? t('games.detective.why.step') : why === 'accuse' ? t('games.detective.why.accuse') : null)}
       onExit={onExit}
       tone={tone.fill}
@@ -606,6 +614,10 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
 
 const styles = StyleSheet.create({
   case: { gap: spacing.lg },
+  ask: { gap: spacing.ms },
+  asked: { gap: spacing.xs },
+  told: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  answers: { paddingBottom: spacing.md, gap: spacing.md },
   file: { paddingTop: 14 },
   fileTab: { position: 'absolute', top: 0, width: '38%', height: 16, borderTopLeftRadius: radii.xs, borderTopRightRadius: radii.xs },
   fileTabStart: { left: 0 },
@@ -667,7 +679,6 @@ const styles = StyleSheet.create({
   accusedSlot: { width: '48%', flexGrow: 1 },
   accuseFace: { alignItems: 'center', gap: 6, paddingVertical: 2 },
   accuseName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  solution: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1 },
   solutionTitle: { fontWeight: typography.weights.semibold },
   hint: { padding: spacing.sm, fontSize: typography.sizes.text, lineHeight: 22 },
   hintStart: { borderLeftWidth: 3, borderLeftColor: INK.red },

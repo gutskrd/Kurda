@@ -113,6 +113,7 @@ export interface ViewInput {
   /** the story's title and slug, from the snapshot or (before one) the story itself */
   storyTitle: string;
   storySlug: string;
+  storyCover: string | null;
   players: ViewPlayer[];
   viewerId: string;
   /** every answer to the current question, and every answer the viewer gave */
@@ -299,6 +300,7 @@ export function renderView(input: ViewInput): StoryGameView {
       storyId: game.story_id,
       storyTitle: input.storyTitle,
       storySlug: input.storySlug,
+      storyCover: input.storyCover,
       dialect: game.dialect,
       level: game.level,
       length: game.length,

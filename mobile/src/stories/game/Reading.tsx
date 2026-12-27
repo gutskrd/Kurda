@@ -5,17 +5,19 @@ import type { StoryDetail, StoryGameView, StoryGlossEntry } from '@kurda/shared'
 import { useAuth } from '../../auth/AuthContext';
 import { describeError } from '../../api/errors';
 import type { ApiError, ApiResult } from '../../api/types';
+import { GamePage } from '../../games/GamePage';
 import { ClayButton } from '../../theme/glass';
 import { SkeletonLines } from '../../theme/Skeleton';
+import { TileButton } from '../../theme/Tile';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
-import { spacing, typography } from '../../theme/tokens';
+import { typography } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
 import { advanceGame, doneReading } from '../api';
 import { useStoryPrefs } from '../prefs';
 import { STORY_BODY_SIZE, StoryText } from '../StoryText';
 import { storyTextProps, storyTextStyle } from '../storyText';
-import { Card, Note } from '../ui';
+import { Note } from '../ui';
 import { readingNote, useTicker } from './clock';
 import { ExtraTimeSwitch } from './ExtraTimeSwitch';
 
@@ -56,8 +58,44 @@ export function Reading({
   };
 
   return (
-    <>
+    <GamePage
+      foot={
+        <>
+          {!solo ? (
+            <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+              {t('stories.reading.finishedCount', { done: view.readingDoneCount, total: view.activeCount })}
+            </Text>
+          ) : null}
+          {note === 'host-may-start' ? <Text style={[styles.count, { color: colors.textSecondary }]}>{t('stories.reading.hostMayStart')}</Text> : null}
+          {note === 'starting-soon' ? (
+            <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+              {t('stories.reading.startingSoon')}
+            </Text>
+          ) : null}
+          {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
+          {view.meDoneReading && !solo ? (
+            <Text style={[styles.count, styles.waiting, { color: colors.textPrimary }]}>{t('stories.reading.waiting')}</Text>
+          ) : (
+            <TileButton
+              label={solo ? t('stories.reading.startQuestions') : t('stories.reading.done')}
+              busy={busy}
+              onPress={() => void run(() => doneReading(client, view.id))}
+            />
+          )}
+          {!solo && view.isHost && note !== null ? (
+            <ClayButton
+              label={t('stories.reading.hostStart')}
+              tone="neutral"
+              size="large"
+              busy={busy}
+              onPress={() => void run(() => advanceGame(client, view.id, { status: 'reading', index: 0 }))}
+            />
+          ) : null}
+        </>
+      }
+    >
       {view.settings.textDuring === 'hidden' ? <Note icon="eye-off">{t('stories.fromMemoryWarning')}</Note> : null}
+      <ExtraTimeSwitch view={view} apply={apply} />
       {story ? (
         <>
           <Text {...storyTextProps(story.dialect)} style={[styles.title, { color: colors.textPrimary }, storyTextStyle(story.dialect)]} accessibilityRole="header">
@@ -68,50 +106,12 @@ export function Reading({
       ) : (
         <SkeletonLines count={8} />
       )}
-
-      <Card style={styles.card}>
-        {!solo ? (
-          <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {t('stories.reading.finishedCount', { done: view.readingDoneCount, total: view.activeCount })}
-          </Text>
-        ) : null}
-        {note === 'host-may-start' ? <Text style={[styles.note, { color: colors.textSecondary }]}>{t('stories.reading.hostMayStart')}</Text> : null}
-        {note === 'starting-soon' ? (
-          <Text style={[styles.note, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {t('stories.reading.startingSoon')}
-          </Text>
-        ) : null}
-        {view.meDoneReading && !solo ? (
-          <Text style={[styles.waiting, { color: colors.textPrimary }]}>{t('stories.reading.waiting')}</Text>
-        ) : (
-          <ClayButton
-            label={solo ? t('stories.reading.startQuestions') : t('stories.reading.done')}
-            tone="primary"
-            size="large"
-            busy={busy}
-            onPress={() => void run(() => doneReading(client, view.id))}
-          />
-        )}
-        {!solo && view.isHost && note !== null ? (
-          <ClayButton
-            label={t('stories.reading.hostStart')}
-            variant="outline"
-            tone="primary"
-            busy={busy}
-            onPress={() => void run(() => advanceGame(client, view.id, { status: 'reading', index: 0 }))}
-          />
-        ) : null}
-        {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
-      </Card>
-      <ExtraTimeSwitch view={view} apply={apply} />
-    </>
+    </GamePage>
   );
 }
 
 const styles = StyleSheet.create({
   title: { ...display(typography.sizes.title) },
-  card: { gap: spacing.sm },
   count: { fontSize: typography.sizes.text, textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
-  waiting: { fontSize: typography.sizes.text, textAlign: 'center', fontWeight: typography.weights.semibold },
+  waiting: { fontWeight: typography.weights.semibold },
 });

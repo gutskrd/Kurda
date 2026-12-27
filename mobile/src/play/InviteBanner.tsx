@@ -24,6 +24,7 @@ import { duration } from '../theme/motion';
 import { blend } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useAnnouncer } from '../stories/ui';
 import { acceptInvite, declineInvite, listInvites } from './api';
@@ -186,7 +187,7 @@ function InviteCard({
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors, scheme } = useTheme();
-  const { t, rtl } = useI18n();
+  const { t, locale, rtl } = useI18n();
   const reduce = useReducedMotion();
   const { announce, region } = useAnnouncer();
   // Rows start on the line-start side, as the ticket's stub does.
@@ -246,7 +247,7 @@ function InviteCard({
     return () => clearTimeout(id);
   }, [reasons]);
 
-  const details = summaryParts(invite.summary, t).join(' · ');
+  const details = sideBySide(summaryParts(invite.summary, t), locale);
 
   const join = async (): Promise<void> => {
     setBusy(true);

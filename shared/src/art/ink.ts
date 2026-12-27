@@ -35,6 +35,7 @@ const GLYPHS: Readonly<Record<string, string>> = {
   J: 'M5.3 0V7C5.3 8.9 4.3 10 3 10C1.9 10 1.1 9.3 0.8 8.2',
   K: 'M1.1 0V10M6.2 0L1.1 5.7M3 3.9L6.5 10',
   L: 'M1.2 0V10H6.1',
+  M: 'M0.6 10V0L3.5 5.8L6.4 0V10',
   N: 'M1 10V0L6 10V0',
   O: 'M3.5 0C1.8 0 0.7 2 0.7 5C0.7 8 1.8 10 3.5 10C5.2 10 6.3 8 6.3 5C6.3 2 5.2 0 3.5 0Z',
   R: 'M1.1 10V0H3.7C5.2 0 6.2 1.1 6.2 2.7C6.2 4.3 5.2 5.4 3.7 5.4H1.1M3.7 5.4L6.4 10',
@@ -44,6 +45,7 @@ const GLYPHS: Readonly<Record<string, string>> = {
   Û: U + HAT,
   V: 'M0.5 0L3.5 10L6.5 0',
   Y: 'M0.5 0L3.5 5.1L6.5 0M3.5 5.1V10',
+  Z: 'M0.9 0H6.1L0.9 10H6.2',
   // The dot is a line so short that its round ends make it a dot.
   '?': 'M1.3 2.5C1.3 1 2.3 0 3.6 0C5 0 6 1 6 2.4C6 4.4 3.6 4.6 3.6 6.7M3.6 9.8V9.9',
 };

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import {
   WHO_AM_I_ANSWER_SECONDS,
@@ -27,39 +26,41 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { feelVerdict } from '../feedback/verdict';
 import { leftResults } from '../feedback/gameFinished';
+import { GameFront } from '../games/GameFront';
 import { useI18n } from '../i18n/I18nContext';
-import { clockText } from '../i18n/format';
+import { JoinCodeLine } from '../play/JoinByCode';
+import { EmptyNote } from '../theme/EmptyState';
+import { TileButton } from '../theme/Tile';
+import { clockText, sideBySide } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
+import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
-import { PartyTimer } from '../party/Composer';
 import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { childTableBase, useGameView } from '../play/useGameView';
-import { useDirection } from '../reports/direction';
-import { ClayButton, GradientBackground } from '../theme/glass';
-import { Icon } from '../theme/Icon';
-import { Loading } from '../theme/Loading';
+import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SheetSlot } from '../theme/SheetSlot';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
-import { useServerNow } from '../impostor/ImpostorBoard';
-import { Card, Cloth, GoButton, listed } from '../impostor/parts';
-import { TABLE } from '../impostor/table';
+import { TurnBar, TurnSeconds } from '../games/GameClock';
+import { BottomSheet } from '../theme/BottomSheet';
+import { GamePage } from '../games/GamePage';
+import { Cloth, listed } from '../impostor/parts';
 import { useAnswerReports, type AnswerReports } from './AnswerReport';
 import { WhoAmICouch, useCouchOffer } from './WhoAmICouch';
 import {
   AnswerButtons,
-  ForeheadCard,
   Foreheads,
   GuessTiles,
   QuestionCard,
   QuestionDeck,
   ScoringNote,
   VerdictCard,
+  WornCard,
   answerWord,
   kindOf,
   type TableSeat,
@@ -114,33 +115,24 @@ export function WhoAmIScreen({ id: initialId, way, onExit }: { id?: string; way?
   if (id) {
     return (
       <GuestWall reason="play" onBack={() => setId(null)}>
-        <GradientBackground>
+        <GameGround game="who-am-i">
           <ScreenHeader title={t('games.whoAmI.name')} onBack={back} />
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <HeaderBackScope value={hold}>
-              <WhoAmITableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
-            </HeaderBackScope>
-          </ScrollView>
-        </GradientBackground>
+          <HeaderBackScope value={hold}>
+            <WhoAmITableRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} />
+          </HeaderBackScope>
+        </GameGround>
       </GuestWall>
     );
   }
   if (onPhone && offer && offer.difficulties.length > 0) {
     return (
-      <GradientBackground>
+      <GameGround game="who-am-i">
         {/* The game on one phone keeps its own header, whose way back asks before a game is lost. */}
         <WhoAmICouch offer={offer} onLeave={() => setOnPhone(false)} />
-      </GradientBackground>
+      </GameGround>
     );
   }
-  return (
-    <GradientBackground>
-      <ScreenHeader title={t('games.whoAmI.name')} onBack={onExit} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Start offer={offer} inviting={inviting} onInviting={setInviting} onPhone={() => setOnPhone(true)} />
-      </ScrollView>
-    </GradientBackground>
-  );
+  return <Start offer={offer} inviting={inviting} onInviting={setInviting} onPhone={() => setOnPhone(true)} onExit={onExit} />;
 }
 
 // The start.
@@ -150,74 +142,63 @@ function Start({
   inviting,
   onInviting,
   onPhone,
+  onExit,
 }: {
   offer: WhoAmICouchOffer | null | undefined;
   /** The invite sheet is open, or was asked for on the way in. */
   inviting: boolean;
   onInviting: (open: boolean) => void;
   onPhone: () => void;
+  onExit: () => void;
 }): React.JSX.Element {
-  const { colors } = useTheme();
   const { t } = useI18n();
   const gate = useAccountGate();
   const dialect = useCourseDialect();
   // A guest is not told where the game is played online, and is offered an account at its door instead.
   const online = useMpAvailability('who-am-i', !gate.isGuest);
-  if (offer === undefined || (!gate.isGuest && online === null)) return <Loading style={styles.loading} />;
+  const asking = offer === undefined || (!gate.isGuest && online === null);
   const phone = (offer?.difficulties.length ?? 0) > 0;
   // The same approved identities fill both ways, so what one phone is offered a guest's account would be too.
   const together = gate.isGuest ? phone : groupDialects(online).length > 0;
-  if (!phone && !together) {
+  const page = { game: 'who-am-i', title: t('games.whoAmI.name'), line: t('games.card.whoAmI'), onBack: onExit, testID: 'game-front' } as const;
+  if (!asking && !phone && !together) {
     return (
-      <Card style={styles.way}>
-        <Icon name="question" size={40} tone="primary" />
-        <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.whoAmI.notOffered', { dialect: t(dialectNameKey(dialect)) })}</Text>
-      </Card>
+      <GameFront {...page} foot={<ClayButton label={t('games.solo.backToGames')} tone="neutral" size="large" onPress={onExit} />}>
+        <EmptyNote scene="hen">{t('games.whoAmI.notOffered', { dialect: t(dialectNameKey(dialect)) })}</EmptyNote>
+      </GameFront>
     );
   }
   const askFriends = (): void => {
     if (gate.require('play')) onInviting(true);
   };
   return (
-    <>
-      {/* The night every game opens on: the one who wears the card, and what the game is. */}
-      <Cloth style={styles.stage}>
-        <ForeheadCard dialect={dialect} category={null} identity={null} size={180} night />
-        <Text style={styles.stageLine}>{t('games.whoAmI.intro')}</Text>
-      </Cloth>
-      {phone ? (
-        <Card style={styles.way}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-            {t('games.whoAmI.onePhone')}
-          </Text>
-          <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-            {t('games.whoAmI.onePhoneBlurb', { min: WHO_AM_I_COUCH_MIN_PLAYERS, max: WHO_AM_I_COUCH_MAX_PLAYERS })}
-          </Text>
-          <GoButton label={t('games.couch.open')} icon="device-phone" onPress={onPhone} style={styles.stretch} />
-        </Card>
-      ) : null}
-      {together ? (
-        // Beneath the one-phone way this is the second way in, so it is quieter: smaller words and an outline button.
-        // It wears gold only where it is the only way.
-        <Card style={phone ? styles.quiet : styles.way}>
-          <Text accessibilityRole="header" style={[phone ? styles.quietTitle : styles.title, { color: colors.textPrimary }]}>
-            {t('games.whoAmI.online')}
-          </Text>
-          <Text style={[phone ? styles.note : styles.blurb, { color: colors.textSecondary }]}>
-            {t('games.whoAmI.onlineBlurb', { min: WHO_AM_I_TABLE_MIN_PLAYERS, max: WHO_AM_I_TABLE_MAX_PLAYERS })}
-          </Text>
-          {phone ? (
-            <ClayButton label={t('stories.lobby.invite')} icon="people" variant="outline" onPress={askFriends} style={styles.quietButton} />
+    <GameFront
+      {...page}
+      how={[
+        t('games.whoAmI.intro'),
+        t('games.whoAmI.onePhoneBlurb', { min: WHO_AM_I_COUCH_MIN_PLAYERS, max: WHO_AM_I_COUCH_MAX_PLAYERS }),
+        t('games.whoAmI.onlineBlurb', { min: WHO_AM_I_TABLE_MIN_PLAYERS, max: WHO_AM_I_TABLE_MAX_PLAYERS }),
+      ]}
+      foot={
+        <>
+          {phone || asking ? <TileButton label={t('games.couch.open')} busy={asking} onPress={onPhone} /> : null}
+          {phone || asking ? (
+            together || asking ? (
+              <ClayButton label={t('stories.lobby.invite')} icon="people" tone="neutral" size="large" disabled={asking} onPress={askFriends} />
+            ) : null
           ) : (
-            <GoButton label={t('stories.lobby.invite')} icon="people" onPress={askFriends} style={styles.stretch} />
+            <TileButton label={t('stories.lobby.invite')} onPress={askFriends} />
           )}
-        </Card>
-      ) : null}
-      <ScoringNote />
-      <SheetSlot>
-        {inviting && together && !gate.isGuest ? <InviteSheet target={{ kind: 'new', game: 'who-am-i' }} onClose={() => onInviting(false)} /> : null}
-      </SheetSlot>
-    </>
+        </>
+      }
+      sheets={
+        <SheetSlot>
+          {inviting && together && !gate.isGuest ? <InviteSheet target={{ kind: 'new', game: 'who-am-i' }} onClose={() => onInviting(false)} /> : null}
+        </SheetSlot>
+      }
+    >
+      <JoinCodeLine />
+    </GameFront>
   );
 }
 
@@ -231,7 +212,7 @@ function nextDeadline(board: WhoAmITableBoard): string {
 /** One table's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
 export function WhoAmITableRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const room = useGameView<WhoAmITableBoard | null, WhoAmITableOutcome>('who-am-i', id, {
     base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => (v.board ? nextDeadline(v.board) : null),
@@ -251,9 +232,10 @@ export function WhoAmITableRoom({ id, onNew, onOpen, child = false }: { id: stri
           const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
           return (
             <Text style={[styles.note, { color: colors.textSecondary }]}>
-              {t(dialectNameKey(v.dialect))}
-              {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : ''}
-              {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : ''}
+              {sideBySide(
+                [t(dialectNameKey(v.dialect)), s.difficulty && t(DIFFICULTY_KEY[s.difficulty]), !!s.minutes && t('games.whoAmI.minutesCount', { count: s.minutes })],
+                locale,
+              )}
             </Text>
           );
         }}
@@ -284,20 +266,22 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const reader = useReader();
-  const dir = useDirection();
-  const now = useServerNow(skew, view.status === 'active');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The tile of a wrong guess just made, said once under the tiles until the next move.
   const [missed, setMissed] = useState<string | null>(null);
-  // The moment at which the reader last said they know who they are: the tiles are open for that moment only.
+  // The moment at which the reader last opened the tiles, or put them away: either holds for that moment only.
   const [knowsAt, setKnowsAt] = useState<string | null>(null);
+  const [awayAt, setAwayAt] = useState<string | null>(null);
   const board = view.board;
   if (!board || board.turn === null) return null;
   const me = view.me?.seat ?? null;
   const mine = board.mine;
   const turn = board.turn;
   const { phase, pending, told, dialect } = board;
+  // A beginner sees what each question means without asking.
+  const beginner = board.difficulty === 'beginner';
+  const photo = (seat: number): string | null => view.players.find((p) => p.seat === seat)?.avatarUrl ?? null;
   const name = (seat: number): string => {
     const p = view.players.find((x) => x.seat === seat);
     return p ? multiSeatName(p, t) : t('stories.player', { seat });
@@ -309,13 +293,11 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const acting = myTurn && guessing && phase !== 'answer';
   // This wait of this turn, by name: saying "I know" opens the tiles for it, and the next wait starts with them closed.
   const moment = `${board.turns}:${phase}`;
-  // A turn that must be a guess has nothing else on it, so the tiles are there unasked.
-  const choosing = acting && (mine?.mustGuess === true || knowsAt === moment);
+  // A turn that must be a guess has nothing else on it, so the tiles open unasked.
+  const choosing = acting && (mine?.mustGuess ? awayAt !== moment : knowsAt === moment);
   const toAnswer = phase === 'answer' && pending !== null && me !== null && pending.waiting.includes(me);
   const answered = phase === 'answer' && pending !== null && me !== null && pending.answered.includes(me);
-  const left = Math.max(0, Math.ceil((Date.parse(board.phaseEndsAt) - now) / 1000));
-  // The game's own clock, the longest it may run: said quietly, so its end is no surprise.
-  const gameLeft = Math.max(0, Math.ceil((Date.parse(board.endsAt) - now) / 1000));
+  const wait = { startedAt: new Date(Date.parse(board.phaseEndsAt) - WAIT_SECONDS[phase] * 1000).toISOString(), endsAt: board.phaseEndsAt, skew };
 
   const act = async (body: WhoAmITableMove): Promise<void> => {
     setBusy(true);
@@ -338,7 +320,10 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const waitingFor =
     phase === 'ask'
       ? myTurn
-        ? t(mine?.mustGuess ? 'games.whoAmI.wait.mustGuess' : 'games.whoAmI.wait.ask.you')
+        ? // An open turn needs no line: the buttons say what may be done.
+          mine?.mustGuess
+          ? t('games.whoAmI.wait.mustGuess')
+          : null
         : t('games.whoAmI.wait.ask.them', { name: asker })
       : phase === 'answer'
         ? myTurn
@@ -355,6 +340,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const seats: TableSeat[] = board.seats.map((s) => ({
     seat: s.seat,
     name: name(s.seat),
+    photo: photo(s.seat),
     mine: s.seat === me,
     // The reader's own seat has no card on the board until it is off their forehead: the hidden mark is drawn for it.
     card: s.card,
@@ -369,25 +355,20 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   }));
   // The card the question is about, for those answering it; never the reader's own.
   const askerCard = pending && pending.seat !== me ? (board.seats.find((s) => s.seat === pending.seat)?.card ?? null) : null;
+  // The question to answer comes before the table, and on your own turn a full table stands below the questions.
+  const aside = (acting && seats.length > 3) || (toAnswer && !myTurn);
+  const table = <Foreheads dialect={dialect} seats={seats} label={t('games.whoAmI.table')} />;
   const askerCardSpoken = askerCard
     ? `${t('games.couch.cardOf', { name: asker })}: ${askerCard.word}, ${meaningShown(askerCard.meanings, reader) ?? askerCard.meanings.en}`
     : '';
   const crossed = mine?.guesses.filter((g) => !g.correct).map((g) => g.tile) ?? [];
   const missedWord = missed ? (mine?.tiles.find((x) => x.id === missed)?.word ?? null) : null;
 
-  const status =
-    mine && guessing ? (
-      <View style={styles.status}>
-        <Text style={[styles.line, { color: colors.textPrimary }]}>
-          {t('games.whoAmI.worth', { count: whoAmIPoints(mine.asked.length, crossed.length, true) })} · {t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}
-        </Text>
-        {missedWord ? (
-          <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.danger }]}>
-            {t('games.whoAmI.wrongGuess', { word: missedWord })}
-          </Text>
-        ) : null}
-      </View>
-    ) : null;
+  const wrong = missedWord ? (
+    <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.danger }]}>
+      {t('games.whoAmI.wrongGuess', { word: missedWord })}
+    </Text>
+  ) : null;
   const deck =
     mine && guessing ? (
       <QuestionDeck
@@ -396,20 +377,27 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         questions={mine.questions}
         asked={mine.asked}
         suggested={mine.suggested}
-        meanings={board.difficulty === 'beginner'}
+        meanings={beginner}
         busy={busy}
         onAsk={acting && phase === 'ask' ? (question) => void act({ kind: 'ask', question }) : null}
       />
     ) : null;
-  const tiles =
-    mine && choosing ? (
-      <>
-        <GuessTiles dialect={dialect} tiles={mine.tiles} crossed={crossed} busy={busy} onGuess={(tile) => void act({ kind: 'guess', tile })} />
-        {mine.mustGuess ? null : <ClayButton label={t('games.whoAmI.notYet')} variant="outline" disabled={busy} onPress={() => setKnowsAt(null)} />}
-      </>
-    ) : acting ? (
-      <ClayButton label={t('games.whoAmI.iKnow')} tone="primary" size="large" disabled={busy} onPress={() => setKnowsAt(moment)} />
-    ) : null;
+  const tiles = (
+    <BottomSheet visible={choosing} title={t('games.whoAmI.oneOfThese')} onClose={() => (setKnowsAt(null), setAwayAt(moment))} testID="who-am-i-tiles">
+      {mine ? (
+        <Text style={[styles.line, { color: colors.textSecondary }]}>
+          {sideBySide(
+            [
+              t('games.whoAmI.worth', { count: whoAmIPoints(mine.asked.length, crossed.length, true) }),
+              t('games.whoAmI.guessesLeft', { count: mine.guessesLeft }),
+            ],
+            locale,
+          )}
+        </Text>
+      ) : null}
+      {mine ? <GuessTiles key={moment} dialect={dialect} tiles={mine.tiles} crossed={crossed} busy={busy} onGuess={(tile) => void act({ kind: 'guess', tile })} /> : null}
+    </BottomSheet>
+  );
   // Only someone who could read the asker's card may report its answer, so the asker is asked only once their card is
   // off their forehead.
   const readsCard = !!told && me !== null && (told.seat !== me || mine?.identity != null);
@@ -423,36 +411,50 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         verdict={told.verdict}
         answers={told.answers.map((a) => ({ seat: a.seat, name: name(a.seat), says: a.says, mark: a.mark }))}
         quiet={quiet}
+        plain={beginner}
         report={readsCard ? { about: { game: view.id, seat: told.seat, question: told.question.id }, reports } : null}
       />
     ) : null;
   // With every question asked there is nothing to wait for: the turn is a guess, and the banner says so.
-  const pass =
-    acting && !mine?.mustGuess ? <ClayButton label={t('games.whoAmI.pass')} variant="outline" disabled={busy} onPress={() => void act({ kind: 'pass' })} /> : null;
+  const mayPass = acting && !mine?.mustGuess;
+  const answers =
+    toAnswer && !myTurn ? (
+      <AnswerButtons
+        dialect={dialect}
+        answers={board.answers}
+        disabled={busy}
+        onAnswer={(says) => {
+          haptic('select');
+          void act({ kind: 'answer', says });
+        }}
+      />
+    ) : null;
+  const hand = answers ? (
+    answers
+  ) : acting ? (
+    <>
+      <TileButton label={t('games.whoAmI.iKnow')} disabled={busy} onPress={() => (setKnowsAt(moment), setAwayAt(null))} />
+      {mayPass ? <ClayButton label={t('games.whoAmI.pass')} tone="neutral" size="large" disabled={busy} onPress={() => void act({ kind: 'pass' })} /> : null}
+    </>
+  ) : null;
 
   return (
-    <View style={styles.board}>
+    <GamePage foot={hand} turn={moment}>
       <Cloth style={styles.banner}>
         <View accessibilityLiveRegion="polite" style={styles.bannerText}>
-          <Text accessibilityRole="header" style={[styles.bannerTitle, { color: myTurn ? TABLE.go : TABLE.ink }]}>
-            {myTurn ? t('games.whoAmI.turn.yours') : t('games.whoAmI.turn.theirs', { name: asker })}
+          <Text accessibilityRole="header" style={[styles.bannerTitle, { color: myTurn ? colors.accentText : colors.textPrimary }]}>
+            {myTurn ? t('games.whoAmI.turn.yours') : waitingFor}
           </Text>
-          <Text style={styles.bannerLine}>{waitingFor}</Text>
+          {myTurn && waitingFor ? <Text style={[styles.bannerLine, { color: colors.textSecondary }]}>{waitingFor}</Text> : null}
         </View>
-        <View style={[styles.clock, { flexDirection: dir.row }]}>
-          <Text style={[styles.clockLeft, { color: left <= 5 ? TABLE.low : TABLE.ink }]} accessibilityElementsHidden importantForAccessibility="no">
-            {t('games.party.seconds', { count: left })}
-          </Text>
-          <View style={styles.clockBar}>
-            <PartyTimer
-              share={Math.max(0, Date.parse(board.phaseEndsAt) - now) / (WAIT_SECONDS[phase] * 1000)}
-              low={left <= 5 && (acting || toAnswer)}
-              color={TABLE.go}
-              label={t('games.whoAmI.timeLeft', { count: left })}
-            />
-          </View>
-        </View>
-        <Text style={styles.gameLeft}>{t('games.whoAmI.gameLeft', { time: digits(clockText(gameLeft * 1000)) })}</Text>
+        <TurnBar key={moment} {...wait} urgent={acting || toAnswer} label={(count) => t('games.whoAmI.timeLeft', { count })} />
+        {/* The game's own clock, the longest it may run: said in its last minute, so its end is no surprise. */}
+        <TurnSeconds startedAt={board.endsAt} endsAt={board.endsAt} skew={skew}>
+          {(left) => (
+            <>{left > 60 ? null : <Text style={[styles.gameLeft, { color: colors.textSecondary }]}>{t('games.whoAmI.gameLeft', { time: digits(clockText(left * 1000)) })}</Text>}</>
+          )}
+        </TurnSeconds>
+        {aside ? null : table}
       </Cloth>
       {error ? (
         <Text accessibilityRole="alert" style={[styles.line, { color: colors.danger }]}>
@@ -464,7 +466,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         myTurn ? (
           <View style={[styles.panel, { backgroundColor: colors.glassFill }]}>
             <Text style={[styles.panelHeading, { color: colors.textSecondary }]}>{t('games.whoAmI.yourQuestion')}</Text>
-            <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} />
+            <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} plain={beginner} />
             <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.textPrimary }]}>
               {pending.answered.length > 0 ? t('games.whoAmI.answeredSoFar', { names: listed(pending.answered.map(name), locale) }) : t('games.whoAmI.nobodyYet')}
             </Text>
@@ -472,23 +474,13 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         ) : (
           <View style={[styles.panel, { backgroundColor: colors.glassFill }]}>
             <Text style={[styles.panelHeading, { color: colors.textSecondary }]}>{t('games.whoAmI.asks', { name: asker })}</Text>
-            <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} />
+            <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} plain={beginner} />
             {askerCard ? (
               <View accessible accessibilityLabel={askerCardSpoken}>
-                <ForeheadCard dialect={dialect} category={null} identity={askerCard} size={150} />
+                <WornCard dialect={dialect} card={askerCard} name={asker} photo={photo(pending.seat)} face={84} large />
               </View>
             ) : null}
-            {toAnswer ? (
-              <AnswerButtons
-                dialect={dialect}
-                answers={board.answers}
-                disabled={busy}
-                onAnswer={(says) => {
-                  haptic('select');
-                  void act({ kind: 'answer', says });
-                }}
-              />
-            ) : answered ? (
+            {answered ? (
               <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.textPrimary }]}>
                 {pending.says === null ? t('games.whoAmI.wait.answer.done') : t('games.whoAmI.youSaid', { answer: answerWord(dialect, pending.says, t) })}
               </Text>
@@ -500,19 +492,17 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
 
       {acting ? (
         <>
-          {status}
+          {wrong}
           {phase === 'ask' ? deck : null}
-          {tiles}
-          {pass}
         </>
       ) : null}
 
-      <Foreheads dialect={dialect} seats={seats} label={t('games.whoAmI.table')} />
+      {aside ? <Cloth style={styles.banner}>{table}</Cloth> : null}
 
       {/* The reader's own card, only once the server has sent it: they have it, or are out of guesses. */}
       {mine?.identity ? (
         <View style={styles.mine}>
-          <ForeheadCard dialect={dialect} category={mine.category} identity={mine.identity} size={180} />
+          <WornCard dialect={dialect} card={mine.identity} name={name(me ?? 0)} photo={photo(me ?? 0)} face={96} large />
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: colors.textPrimary }]}>
             {mine.solved ? t('games.whoAmI.youAre', { word: mine.identity.word }) : t('games.whoAmI.youWere', { word: mine.identity.word })}
           </Text>
@@ -522,7 +512,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
       ) : null}
       {guessing && !acting ? (
         <>
-          {status}
+          {wrong}
           {deck}
         </>
       ) : null}
@@ -531,7 +521,8 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
       {/* The last question stays on the table while the next turn is chosen, for whoever missed what the card said. */}
       {phase === 'ask' ? verdict(true) : null}
       <ScoringNote answers={board.answers} />
-    </View>
+      {tiles}
+    </GamePage>
   );
 }
 
@@ -547,6 +538,7 @@ function TableReveal({ view }: { view: TableView }): React.JSX.Element | null {
     return {
       seat: s.seat,
       name: p ? multiSeatName(p, t) : t('stories.player', { seat: s.seat }),
+      photo: p?.avatarUrl ?? null,
       mine: s.seat === view.me?.seat,
       card: reveal.find((r) => r.seat === s.seat) ?? s.card,
       kind: null,
@@ -561,40 +553,28 @@ function TableReveal({ view }: { view: TableView }): React.JSX.Element | null {
   });
   return (
     <View style={styles.reveal}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-        {t('games.whoAmI.reveal')}
-      </Text>
-      <Foreheads dialect={board.dialect} seats={seats} label={t('games.whoAmI.table')} />
+      <Cloth style={styles.banner}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+          {t('games.whoAmI.reveal')}
+        </Text>
+        <Foreheads dialect={board.dialect} seats={seats} label={t('games.whoAmI.table')} />
+      </Cloth>
       {board.endedBy ? <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t(END_KEY[board.endedBy])}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  loading: { marginTop: spacing.xl },
-  stage: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
-  way: { alignItems: 'center', gap: spacing.sm },
-  quiet: { alignItems: 'center', gap: spacing.xs },
-  quietTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  quietButton: { alignSelf: 'stretch', marginTop: spacing.xs },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
-  board: { gap: spacing.md },
   banner: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   bannerText: { gap: 2 },
   bannerTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  bannerLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', color: TABLE.inkSoft },
-  clock: { alignItems: 'center', gap: spacing.sm },
-  clockLeft: { minWidth: 44, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  clockBar: { flex: 1 },
-  gameLeft: { fontSize: typography.sizes.text, textAlign: 'center', color: TABLE.inkSoft, fontVariant: ['tabular-nums'] },
+  bannerLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  gameLeft: { fontSize: typography.sizes.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   panel: { alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radii.xl },
   panelHeading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  status: { gap: 2 },
   line: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   mine: { alignItems: 'center', gap: spacing.xs },
   reveal: { alignSelf: 'stretch', gap: spacing.sm },

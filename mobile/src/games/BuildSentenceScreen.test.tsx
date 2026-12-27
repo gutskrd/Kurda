@@ -89,20 +89,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('BuildSentenceScreen', () => {
-  it('opens on the ladder and the difficulty the learner can play', async () => {
+  it('opens on its cover, with the learner on their own step and the difficulty they can play', async () => {
     testAuth.client = routes('kmr', ['a', 'b'], []);
     renderWithProviders(<BuildSentenceScreen onExit={() => undefined} />);
-    expect(await screen.findByText('The ladder')).toBeTruthy();
+    expect(await screen.findByLabelText('The ladder: 1/6, Short sentences')).toBeTruthy();
     // Its name once, as the page's heading, not again in the bar above it.
     expect(screen.getAllByText('Build a Sentence')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Build a Sentence' })).toBeTruthy();
-    expect(screen.getByLabelText('1. Short sentences, You are here')).toBeTruthy();
-    expect(screen.getByLabelText('2. Questions, Opens after a good round on the rung before')).toBeTruthy();
-    // The line shows once, on the next rung; the locked ones above it still say it to screen readers.
-    expect(screen.getAllByText('Opens after a good round on the rung before')).toHaveLength(1);
-    expect(screen.getByLabelText('3. Saying “not”, Opens after a good round on the rung before')).toBeTruthy();
+    expect(screen.getByText('Put the words in order')).toBeTruthy();
     expect(await screen.findByText('Up to 16 XP')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Advanced' }).getAttribute('aria-disabled')).toBe('true');
+    // Only the levels that can be played are offered.
+    expect(screen.queryByRole('radio', { name: 'Hard' })).toBeNull();
   });
 
   it('lays tiles, nudges after a wrong try, then corrects with every word’s meaning', async () => {
@@ -172,7 +169,6 @@ describe('BuildSentenceScreen', () => {
     rememberCourseDialect('sorani');
     testAuth.client = routes('ckb', ['ماڵ', 'من'], []);
     renderWithProviders(<BuildSentenceScreen onExit={() => undefined} />);
-    expect(await screen.findByText('In Soranî')).toBeTruthy();
     // Once a difficulty can be played.
     await screen.findByText('Up to 16 XP');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));

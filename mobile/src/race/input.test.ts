@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTypingChange, looksPasted, typeKey } from './input';
+import { applyTypingChange, looksPasted } from './input';
 
 describe('applyTypingChange', () => {
   it('takes a letter typed at the end', () => {
@@ -50,11 +50,5 @@ describe('applyTypingChange', () => {
 
   it('is a no-op when nothing changed', () => {
     expect(applyTypingChange('ez', 'ez')).toEqual({ typed: 'ez', pasted: false });
-  });
-});
-
-describe('typeKey', () => {
-  it('types a key-bar letter at the end', () => {
-    expect(typeKey('w', 'ê')).toBe('wê');
   });
 });

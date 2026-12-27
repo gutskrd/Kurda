@@ -36,7 +36,7 @@ import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { Card, Cloth, GoButton } from '../impostor/parts';
+import { Card, Cloth } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -46,10 +46,14 @@ import { useDirection } from '../reports/direction';
 import { ChoiceChips } from '../stories/ui';
 import { BURST } from '../theme/celebration';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
+import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
-import { Icon } from '../theme/Icon';
-import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
+import { TileButton } from '../theme/Tile';
+import { GamePage } from '../games/GamePage';
+import { PassTo } from '../impostor/CouchSteps';
+import { Counter } from '../party/Counter';
+import { askEndCouch } from '../play/backOut';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useAnswerReports } from './AnswerReport';
 import {
@@ -64,6 +68,7 @@ import {
   SuggestedQuestions,
   TileNotes,
   VerdictCard,
+  WornCard,
   answerWord,
   kindOf,
   type CardFace,
@@ -146,20 +151,18 @@ export function WhoAmICouch({
 }): React.JSX.Element {
   const { t } = useI18n();
   const { client } = useAuth();
-  const { colors } = useTheme();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: WHO_AM_I_COUCH_MIN_PLAYERS }, () => ''));
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
   // Why the cards could not be dealt, in the reader's words; null while nothing has gone wrong.
   const [failed, setFailed] = useState<DealRefusal | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const daily = useDailyRound('who-am-i');
 
   const over = game !== null && whoAmITableRules.finished(game.table) && game.moment.at !== 'guessed';
   // A game under way is not left by a slip of the thumb: every way back asks first.
   const held = game !== null && !over;
-  const ask = (): void => setLeaving(true);
+  const ask = (): void => askEndCouch(t, toSetup);
   usePreventRemove(held, ask);
   useHardwareBack(held ? ask : null);
   // An invitation's banner waits while a round is on, so it never covers a card or the friends' answers.
@@ -205,34 +208,6 @@ export function WhoAmICouch({
 
   const header = <ScreenHeader title={t('games.whoAmI.name')} onBack={held ? ask : onLeave} />;
 
-  if (leaving) {
-    return (
-      <>
-        {header}
-        <KeyboardScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Card style={styles.centered}>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.textPrimary }]}>
-              {t('games.whoAmI.endConfirm.title')}
-            </Text>
-            <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.whoAmI.endConfirm.body')}</Text>
-            <GoButton label={t('games.leave.stay')} onPress={() => setLeaving(false)} style={styles.stretch} />
-            <ClayButton
-              label={t('games.whoAmI.endGame')}
-              tone="danger"
-              variant="outline"
-              onPress={() => {
-                // Not out of the door: the room may only want another start, with a name or the difficulty put right.
-                setLeaving(false);
-                toSetup();
-              }}
-              style={styles.stretch}
-            />
-          </Card>
-        </KeyboardScrollView>
-      </>
-    );
-  }
-
   if (game === null) {
     return (
       <>
@@ -256,31 +231,19 @@ export function WhoAmICouch({
   return (
     <>
       {header}
-      {/* Keyed by what the room is looking at, so each screen opens at its top. */}
-      <ScrollView
-        key={over ? 'end' : game.moment.at}
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {over ? (
-          <End
-            game={game}
-            busy={busy}
-            failed={failed}
-            daily={daily}
-            onAgain={() => void deal(game.players, game.difficulty)}
-            onChange={toSetup}
-            onLeave={onLeave}
-          />
-        ) : (
-          <>
-            <Round game={game} play={play} />
-            <ClayButton label={t('games.whoAmI.endGame')} variant="outline" onPress={ask} />
-          </>
-        )}
-      </ScrollView>
+      {over ? (
+        <End
+          game={game}
+          busy={busy}
+          failed={failed}
+          daily={daily}
+          onAgain={() => void deal(game.players, game.difficulty)}
+          onChange={toSetup}
+          onLeave={onLeave}
+        />
+      ) : (
+        <Round game={game} play={play} />
+      )}
     </>
   );
 }
@@ -340,7 +303,7 @@ function Setup({
               <View style={styles.howN}>
                 <Text style={styles.howNText}>{i + 1}</Text>
               </View>
-              <Text style={[styles.howText, dir.text]}>{t(key)}</Text>
+              <Text style={[styles.howText, { color: colors.textPrimary }, dir.text]}>{t(key)}</Text>
             </View>
           ))}
         </Cloth>
@@ -385,7 +348,7 @@ function Setup({
           <>
             {failed ? <DealRefused refusal={failed} /> : null}
             {/* The game starting is felt once the cards are dealt (`deal`). */}
-            <GoButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
+            <TileButton label={t('games.couch.start')} busy={busy} onPress={start} />
             <RoundNote round={daily} />
           </>
         )}
@@ -408,6 +371,7 @@ function roomSeats(game: Game): TableSeat[] {
     return {
       seat,
       name,
+      counter: seat,
       mine: false,
       card: s?.card ?? null,
       kind: null,
@@ -425,12 +389,13 @@ function roomSeats(game: Game): TableSeat[] {
 type Play = (table: WhoAmITableState, moment: Moment) => void;
 
 function Round({ game, play }: { game: Game; play: Play }): React.JSX.Element | null {
+  const { t } = useI18n();
   const { table, moment, players } = game;
   if (moment.at === 'guessed') return <Guessed game={game} seat={moment.seat} judged={moment.judged} onNext={() => play(table, { at: 'pass' })} />;
   const seat = table.turn;
   if (seat === null) return null;
   const name = players[seat]!;
-  if (moment.at === 'pass') return <PassTo name={name} onMine={() => play(table, { at: 'turn' })} />;
+  if (moment.at === 'pass') return <PassTo game="who-am-i" seat={seat} name={name} title={t('games.whoAmI.handTo', { name })} onMine={() => play(table, { at: 'turn' })} />;
   if (moment.at === 'say' || moment.at === 'friends') {
     const { put } = moment;
     // The holder's own list, from the board as their seat is sent it.
@@ -442,6 +407,8 @@ function Round({ game, play }: { game: Game; play: Play }): React.JSX.Element | 
     if (open && moment.at === 'say') {
       return (
         <SayIt
+          seat={seat}
+          name={name}
           dialect={view.dialect}
           put={put}
           question={question}
@@ -453,24 +420,6 @@ function Round({ game, play }: { game: Game; play: Play }): React.JSX.Element | 
     if (open) return <Friends game={game} seat={seat} put={put} question={question} play={play} />;
   }
   return <Turn key={`${seat}:${table.turns}`} game={game} seat={seat} play={play} />;
-}
-
-/** The screen between two players: nothing on it but whose turn it is to hold the phone. */
-function PassTo({ name, onMine }: { name: string; onMine: () => void }): React.JSX.Element {
-  const { t } = useI18n();
-  return (
-    <Cloth style={styles.pass}>
-      <View style={styles.passHalo}>
-        <View style={styles.passDisc}>
-          <Text style={styles.passDiscText}>{name.slice(0, 1).toUpperCase()}</Text>
-        </View>
-      </View>
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
-        {t('games.whoAmI.handTo', { name })}
-      </Text>
-      <GoButton label={t('games.couch.iAm', { name })} onPress={onMine} style={styles.stretch} />
-    </Cloth>
-  );
 }
 
 /**
@@ -492,7 +441,11 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
   const dialect = view.dialect;
   // A beginner sees what every question means without asking.
   const beginner = view.difficulty === 'beginner';
-  const seats = <Foreheads dialect={dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />;
+  const seats = (
+    <Cloth style={styles.seats}>
+      <Foreheads dialect={dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />
+    </Cloth>
+  );
   // A beginner thinks better with the few it could be in sight; the guess is still said to the room.
   const notes = mine.tiles.length > 0 ? <TileNotes dialect={dialect} tiles={mine.tiles} /> : null;
 
@@ -508,7 +461,12 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
   // An own question costs what any question costs, so it is counted with the rest.
   const missed = mine.guesses.filter((g) => !g.correct).length;
   const points = whoAmIPoints(mine.asked.length + mine.aloud, missed, true);
-  const worth = `${t('games.whoAmI.worth', { count: points })} · ${t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}`;
+  const worth = (
+    <View style={[styles.worth, { flexDirection: dir.row }]}>
+      <Text style={[styles.stat, { color: colors.textSecondary }]}>{t('games.whoAmI.worth', { count: points })}</Text>
+      <Text style={[styles.stat, { color: colors.textSecondary }]}>{t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}</Text>
+    </View>
+  );
   const own =
     mine.aloud > 0 ? (
       <Text style={[styles.note, styles.center, { color: colors.textSecondary }]}>
@@ -536,7 +494,15 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
     // The card the verdict came from, by its id in this deal, so a friend can report a wrong answer.
     const card = table.seats.find((s) => s.seat === seat)?.deal?.identity.id ?? null;
     return (
-      <>
+      // With an answer in hand saying who they are is the one thing to press; passing the phone on is the quiet way.
+      <GamePage
+        foot={
+          <>
+            <TileButton label={t('games.whoAmI.iKnow')} onPress={() => choose({ kind: 'guess' })} />
+            <ClayButton label={t('games.whoAmI.nextPlayer')} tone="neutral" size="large" onPress={pass} />
+          </>
+        }
+      >
         {told ? (
           <VerdictCard
             dialect={dialect}
@@ -549,21 +515,18 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
           />
         ) : (
           <Cloth style={styles.stage}>
-            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageSay}>
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageSay, { color: colors.textPrimary }]}>
               {t('games.whoAmI.own.answered')}
             </Text>
           </Cloth>
         )}
-        <Text style={[styles.stat, { color: colors.textSecondary }]}>{worth}</Text>
+        {worth}
         {own}
-        {/* With an answer in hand this is the one thing to press; passing the phone on is the quiet way beside it. */}
-        <GoButton label={t('games.whoAmI.iKnow')} onPress={() => choose({ kind: 'guess' })} />
-        <ClayButton label={t('games.whoAmI.nextPlayer')} variant="outline" onPress={pass} />
         {notes}
         {known}
         {seats}
         {reports.sheet}
-      </>
+      </GamePage>
     );
   }
 
@@ -574,23 +537,23 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
   // One line of advice where the banner has room, once the suggestions run out.
   const advice = suggested.length > 0 ? null : t(listDone ? 'games.whoAmI.allAsked' : 'games.whoAmI.noSuggestions');
   return (
-    <>
-      <Cloth style={styles.banner}>
-        <View style={[styles.bannerRow, { flexDirection: dir.row }]}>
-          {/* The deer is decoration here, drawn small so the questions are on the first screen. */}
-          <ForeheadCard dialect={dialect} category={null} identity={null} size={76} cut="small" night />
-          <View style={styles.bannerText}>
-            {kind ? <Text style={[styles.bannerKind, dir.text]}>{kind}</Text> : null}
-            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.bannerTitle, dir.text]}>
-              {t('games.whoAmI.board.title', { name })}
-            </Text>
-            <Text style={[styles.bannerStat, dir.text]}>{worth}</Text>
-          </View>
+    <GamePage
+      foot={
+        // For whoever knows already: always in reach, and not the filled one, since asking is still the first thing to do.
+        <View style={[styles.pair, { flexDirection: dir.row }]}>
+          <ClayButton label={t('games.whoAmI.skip')} tone="neutral" size="large" onPress={pass} style={styles.grow} />
+          <ClayButton label={t('games.whoAmI.iKnow')} tone="primary" size="large" onPress={() => choose({ kind: 'guess' })} style={styles.grow} />
         </View>
-        {advice ? <Text style={styles.bannerAdvice}>{advice}</Text> : null}
+      }
+    >
+      <Cloth style={styles.banner}>
+        <WornCard dialect={dialect} card={null} kind={kind} name={name} counter={seat} face={76} />
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.bannerTitle, { color: colors.textPrimary }]}>
+          {t('games.whoAmI.board.title', { name })}
+        </Text>
+        {worth}
+        {advice ? <Text style={[styles.bannerAdvice, { color: colors.textPrimary }]}>{advice}</Text> : null}
       </Cloth>
-      {/* For whoever knows already: easy to find, and not green, since asking is still the first thing to do. */}
-      <ClayButton label={t('games.whoAmI.iKnow')} tone="primary" size="large" onPress={() => choose({ kind: 'guess' })} />
       {notes}
       <View style={styles.asking}>
         <Text accessibilityRole="header" style={[styles.formTitle, dir.text, { color: colors.textPrimary }]}>
@@ -609,10 +572,9 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
         ) : null}
       </View>
       {own}
-      <ClayButton label={t('games.whoAmI.skip')} variant="outline" onPress={pass} />
       {known}
       {seats}
-    </>
+    </GamePage>
   );
 }
 
@@ -622,12 +584,16 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
  * yet, so there is a way back.
  */
 function SayIt({
+  seat,
+  name,
   dialect,
   put,
   question,
   onFriends,
   onBack,
 }: {
+  seat: number;
+  name: string;
   dialect: GameDialect;
   put: Put;
   /** The question from the list, when that is what was chosen. */
@@ -635,38 +601,44 @@ function SayIt({
   onFriends: () => void;
   onBack: () => void;
 }): React.JSX.Element {
+  const { colors } = useTheme();
   const { t } = useI18n();
   // When this screen appeared: the way on to the friends ignores taps for TURN_ROUND_MS.
   const [since] = useState(() => Date.now());
   return (
-    <>
+    <GamePage
+      foot={
+        <>
+          <TileButton
+            label={t('games.whoAmI.friendsTap')}
+            onPress={() => {
+              if (Date.now() - since >= TURN_ROUND_MS) onFriends();
+            }}
+          />
+          <ClayButton label={t(put.kind === 'guess' ? 'games.whoAmI.say.back' : 'games.whoAmI.backToBoard')} tone="neutral" size="large" onPress={onBack} />
+        </>
+      }
+    >
       <Cloth style={styles.stage}>
+        <WornCard dialect={dialect} card={null} name={name} counter={seat} face={112} large />
         {question ? (
           <>
-            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageKicker}>
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageKicker, { color: colors.textPrimary }]}>
               {t('games.whoAmI.readOut')}
             </Text>
-            <QuestionCard key={question.id} dialect={dialect} question={question} ink={TABLE.ink} soft={TABLE.inkSoft} size="loud" plain />
-            <Text style={styles.stageLine}>{t('games.whoAmI.turnPhone')}</Text>
+            <QuestionCard key={question.id} dialect={dialect} question={question} ink={colors.textPrimary} soft={colors.textSecondary} size="loud" plain />
+            <Text style={[styles.stageLine, { color: colors.textSecondary }]}>{t('games.whoAmI.turnPhone')}</Text>
           </>
         ) : (
           <>
-            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageSay}>
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageSay, { color: colors.textPrimary }]}>
               {t(put.kind === 'guess' ? 'games.whoAmI.say.title' : 'games.whoAmI.own.title')}
             </Text>
-            <Text style={styles.stageLine}>{t(put.kind === 'guess' ? 'games.whoAmI.turnPhone' : 'games.whoAmI.own.turn')}</Text>
+            <Text style={[styles.stageLine, { color: colors.textSecondary }]}>{t(put.kind === 'guess' ? 'games.whoAmI.turnPhone' : 'games.whoAmI.own.turn')}</Text>
           </>
         )}
       </Cloth>
-      <GoButton
-        label={t('games.whoAmI.friendsTap')}
-        icon="people"
-        onPress={() => {
-          if (Date.now() - since >= TURN_ROUND_MS) onFriends();
-        }}
-      />
-      <ClayButton label={t(put.kind === 'guess' ? 'games.whoAmI.say.back' : 'games.whoAmI.backToBoard')} variant="outline" onPress={onBack} />
-    </>
+    </GamePage>
   );
 }
 
@@ -717,16 +689,29 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
   };
 
   return (
-    <>
+    <GamePage
+      foot={
+        put.kind === 'guess' ? (
+          <JudgeButtons labels={{ right: t('games.whoAmI.judge.yes'), close: t('games.whoAmI.judge.close'), wrong: t('games.whoAmI.notYet') }} onJudge={judge} />
+        ) : question ? (
+          <>
+            <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('games.whoAmI.friends.ask')}</Text>
+            <AnswerButtons dialect={dialect} answers={table.answers} onAnswer={answer} />
+          </>
+        ) : (
+          <TileButton label={t('games.whoAmI.friends.done')} onPress={heard} />
+        )
+      }
+    >
       <Cloth style={styles.stage}>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageTitle, { color: colors.textPrimary }]}>
           {t('games.whoAmI.friends.title', { name })}
         </Text>
         <ForeheadCard dialect={dialect} category={null} identity={card} size={200} cut="large" night hiddenLabel={t('games.couch.cardOf', { name })} />
         {question ? (
-          <QuestionCard key={question.id} dialect={dialect} question={question} ink={TABLE.ink} soft={TABLE.inkSoft} size="large" plain />
+          <QuestionCard key={question.id} dialect={dialect} question={question} ink={colors.textPrimary} soft={colors.textSecondary} size="large" plain />
         ) : (
-          <Text style={styles.stageSay}>
+          <Text style={[styles.stageSay, { color: colors.textPrimary }]}>
             {put.kind === 'guess'
               ? t('games.whoAmI.judge.ask', { name })
               : t('games.whoAmI.friends.aloud', {
@@ -739,17 +724,7 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
           </Text>
         )}
       </Cloth>
-      {put.kind === 'guess' ? (
-        <JudgeButtons labels={{ right: t('games.whoAmI.judge.yes'), close: t('games.whoAmI.judge.close'), wrong: t('games.whoAmI.notYet') }} onJudge={judge} />
-      ) : question ? (
-        <>
-          <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('games.whoAmI.friends.ask')}</Text>
-          <AnswerButtons dialect={dialect} answers={table.answers} onAnswer={answer} />
-        </>
-      ) : (
-        <GoButton label={t('games.whoAmI.friends.done')} icon="eye-off" onPress={heard} />
-      )}
-    </>
+    </GamePage>
   );
 }
 
@@ -759,6 +734,7 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
  * says who they were.
  */
 function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; judged: Judged; onNext: () => void }): React.JSX.Element | null {
+  const { colors } = useTheme();
   const { t } = useI18n();
   const view = whoAmITableRules.viewFor(game.table, seat);
   const mine = view.mine;
@@ -769,11 +745,11 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
     return <Solved dialect={view.dialect} category={mine.category} identity={identity} points={mine.points} onNext={onNext} />;
   }
   return (
-    <>
+    <GamePage foot={<TileButton label={t('games.couch.next')} onPress={onNext} />}>
       <Cloth style={styles.stage}>
         <ForeheadCard dialect={view.dialect} category={mine.category} identity={identity} size={180} night />
         {identity ? (
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageSay}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageSay, { color: colors.textPrimary }]}>
             {t('games.whoAmI.youWere', { word: identity.word })}
           </Text>
         ) : (
@@ -781,12 +757,11 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={judged === 'close' ? styles.stageSay : styles.stageTitle}>
               {t(judged === 'close' ? 'games.whoAmI.said.close' : 'games.whoAmI.said.wrong')}
             </Text>
-            <Text style={styles.stageLine}>{t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}</Text>
+            <Text style={[styles.stageLine, { color: colors.textSecondary }]}>{t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}</Text>
           </>
         )}
       </Cloth>
-      <GoButton label={t('games.couch.next')} onPress={onNext} />
-    </>
+    </GamePage>
   );
 }
 
@@ -810,11 +785,12 @@ function Solved({
   points: number;
   onNext: () => void;
 }): React.JSX.Element {
+  const { colors } = useTheme();
   const { t } = useI18n();
   const moment = useCelebration();
   const rise = moment.plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) : 0;
   return (
-    <>
+    <GamePage foot={<TileButton label={t('games.couch.next')} onPress={onNext} />}>
       <Cloth style={styles.stage}>
         <View style={styles.solved}>
           {moment.plan.travel ? <GlowRing progress={moment.ring} colour={TABLE.go} size={SOLVED * 0.8} /> : null}
@@ -823,7 +799,7 @@ function Solved({
               progress={moment.burst}
               count={BURST.badge}
               seed={points * 13 + identity.word.length}
-              colours={[TABLE.go, TABLE.meta, TABLE.ink]}
+              colours={[TABLE.go, colors.textPrimary, colors.textPrimary]}
               reach={150}
               testID="who-am-i-found-burst"
             />
@@ -831,14 +807,13 @@ function Solved({
           <ForeheadCard dialect={dialect} category={category} identity={identity} size={SOLVED} cut="large" night />
         </View>
         <Animated.View style={[styles.solvedWords, { opacity: moment.details, transform: [{ translateY: rise }] }]}>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageTitle, { color: colors.textPrimary }]}>
             {t('games.whoAmI.youAre', { word: identity.word })}
           </Text>
-          <Text style={styles.solvedPoints}>{t('games.whoAmI.score', { count: points })}</Text>
+          <Text style={[styles.solvedPoints, { color: colors.textPrimary }]}>{t('games.whoAmI.score', { count: points })}</Text>
         </Animated.View>
       </Cloth>
-      <GoButton label={t('games.couch.next')} onPress={onNext} />
-    </>
+    </GamePage>
   );
 }
 
@@ -871,15 +846,30 @@ function End({
   const places = whoAmITableRules.places(game.table);
   const firsts = places.filter((p) => p.place === 1);
   return (
-    <>
-      <Cloth style={styles.stage}>
-        <Icon name="trophy" size={36} color={TABLE.go} />
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
+    <GamePage
+      foot={
+        <>
+          {failed && !daily.spent ? <DealRefused refusal={failed} /> : null}
+          {daily.spent ? <RoundPlayed round={daily} /> : <TileButton label={t('games.playAgain')} busy={busy} onPress={onAgain} />}
+          <View style={[styles.pair, { flexDirection: dir.row }]}>
+            {daily.spent ? null : <ClayButton label={t('games.couch.change')} tone="neutral" size="large" onPress={onChange} style={styles.grow} />}
+            <ClayButton label={t('games.couch.finish')} tone="neutral" size="large" onPress={onLeave} style={styles.grow} />
+          </View>
+        </>
+      }
+    >
+      <Cloth style={styles.final}>
+        <View style={[styles.firsts, { flexDirection: dir.row }]}>
+          {firsts.map((p) => (
+            <Counter key={p.seat} seat={p.seat} name={game.players[p.seat]!} size={firsts.length > 3 ? 56 : 88} />
+          ))}
+        </View>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageTitle, { color: colors.textPrimary }]}>
           {firsts.length === 1 ? t('games.party.winner', { name: game.players[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
         </Text>
-        <Text style={styles.stageNote}>{t('games.whoAmI.reveal')}</Text>
+        <Text style={[styles.stageNote, { color: colors.textPrimary }]}>{t('games.whoAmI.reveal')}</Text>
+        <Foreheads dialect={game.table.dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />
       </Cloth>
-      <Foreheads dialect={game.table.dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />
       <Card style={styles.score}>
         {places.map((p, i) => (
           <View
@@ -889,6 +879,7 @@ function End({
             style={[styles.scoreRow, { flexDirection: dir.row, borderTopColor: colors.separator }, i > 0 ? styles.scoreRule : null]}
           >
             <Text style={[styles.scorePlace, { color: colors.textSecondary }]}>{p.place}</Text>
+            <Counter seat={p.seat} name={game.players[p.seat]!} size={32} />
             <Text style={[styles.scoreName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
               {game.players[p.seat]!}
             </Text>
@@ -896,28 +887,15 @@ function End({
           </View>
         ))}
       </Card>
-      {daily.spent ? (
-        <RoundPlayed round={daily} />
-      ) : (
-        <>
-          {failed ? <DealRefused refusal={failed} /> : null}
-          <GoButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
-          <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
-        </>
-      )}
-      <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
       <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
-    </>
+    </GamePage>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  centered: { alignItems: 'center', gap: spacing.sm },
-  stretch: { alignSelf: 'stretch' },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   form: { gap: spacing.md },
@@ -929,39 +907,31 @@ const styles = StyleSheet.create({
   howRow: { alignItems: 'center', gap: spacing.sm },
   howN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.go },
   howNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goInk },
-  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.ink },
+  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   formTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // A turn's banner is kept low, the deer beside its words, so the questions start on the first screen.
-  banner: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
-  bannerRow: { alignItems: 'center', gap: spacing.md },
-  bannerText: { flex: 1, gap: 2 },
-  bannerKind: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', color: TABLE.meta },
-  bannerTitle: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.ink },
-  bannerStat: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, color: TABLE.meta },
-  bannerAdvice: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', color: TABLE.ink },
+  // A turn's banner is kept low, so the questions start on the first screen.
+  banner: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
+  bannerTitle: { ...display(typography.sizes.title), textAlign: 'center' },
+  bannerAdvice: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   asking: { gap: spacing.sm },
-  stat: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  stage: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
-  stageKicker: {
-    fontSize: typography.sizes.text,
-    fontWeight: typography.weights.bold,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    textAlign: 'center',
-    color: TABLE.meta,
-  },
-  stageTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
-  stageNote: { fontSize: typography.sizes.text, textAlign: 'center', color: TABLE.ink, opacity: 0.85 },
+  worth: { flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.md },
+  stat: { fontSize: typography.sizes.text, textAlign: 'center' },
+  // What the room looks at has the whole of the screen the buttons leave.
+  stage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
+  seats: { padding: spacing.ms },
+  final: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
+  firsts: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  pair: { gap: spacing.sm },
+  grow: { flex: 1 },
+  stageKicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  stageTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center' },
+  stageNote: { fontSize: typography.sizes.text, textAlign: 'center', opacity: 0.85 },
   // A whole sentence on the cloth: smaller than a title, so it still fits a phone held out to a room.
-  stageSay: { fontSize: typography.sizes.text, lineHeight: 32, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
-  stageLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', color: TABLE.inkSoft },
+  stageSay: { fontSize: typography.sizes.text, lineHeight: 32, fontWeight: typography.weights.bold, textAlign: 'center' },
+  stageLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   solved: { alignItems: 'center', justifyContent: 'center' },
   solvedWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs },
-  solvedPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.meta },
-  pass: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  passHalo: { width: 140, height: 140, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${TABLE.go}26` },
-  passDisc: { width: 108, height: 108, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.go },
-  passDiscText: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: TABLE.goInk },
+  solvedPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   // The score's rows sit against each other with a rule between, so the table reads as one thing.
   score: { gap: 0 },
   scoreRow: { alignItems: 'center', gap: spacing.sm, minHeight: 40 },

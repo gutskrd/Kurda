@@ -141,9 +141,11 @@ describe('QuizScreen, the start', () => {
     testAuth.user = { ...ME, knownAdult: true };
     testAuth.client = fakeClient({ ...quiet, ...offered(true) });
     renderWithProviders(withCheckout(<QuizScreen onExit={() => undefined} />));
+    expect(await screen.findByText(PLUS_LINE)).toBeTruthy();
+    expect(screen.queryByText('The host puts the quiz on a screen everyone can see.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
     expect(await screen.findByText('The host puts the quiz on a screen everyone can see.')).toBeTruthy();
     expect(screen.getByText('After the last question, the top three take the podium.')).toBeTruthy();
-    expect(screen.getByText(PLUS_LINE)).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'host' });
     expect(screen.getAllByText(PLUS_LINE)).toHaveLength(1);
@@ -159,7 +161,7 @@ describe('QuizScreen, the start', () => {
       testAuth.user = { ...ME, ...user };
       testAuth.client = fakeClient({ ...quiet, ...offered(true) });
       renderWithProviders(withCheckout(<QuizScreen onExit={() => undefined} />, open));
-      await screen.findByText('How to play');
+      await waitFor(() => expect(screen.getByTestId('quiz-host').getAttribute('aria-busy')).not.toBe('true'));
       expect(screen.queryByText(PLUS_LINE)).toBeNull();
       cleanup();
       forgetMpAvailability();
@@ -355,6 +357,15 @@ describe('QuizScreen, the end', () => {
     expect(mine.lastElementChild?.textContent).toBe('');
     expect(getComputedStyle(mine.lastElementChild as HTMLElement).width).toBe(`${MIN_TOUCH_TARGET}px`);
     expect(getComputedStyle(flag).width).toBe(`${MIN_TOUCH_TARGET}px`);
+  });
+
+  it('says nobody won a night nobody answered', async () => {
+    let state = night();
+    while (!quizRules.finished(state)) state = tick(state);
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 2)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: 'Game over' })).toBeTruthy();
+    expect(screen.queryByText('You won!')).toBeNull();
   });
 
   it('names the winner to everyone else at the table', async () => {

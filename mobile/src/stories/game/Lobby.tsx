@@ -13,24 +13,25 @@ import { useAuth } from '../../auth/AuthContext';
 import { haptic } from '../../feedback/haptics';
 import { describeError } from '../../api/errors';
 import type { ApiError, ApiResult } from '../../api/types';
-import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
-import { Avatar } from '../../profile/Avatar';
+import { GamePage } from '../../games/GamePage';
 import { ClayButton } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
+import { TileButton } from '../../theme/Tile';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
+import { sideBySide } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nContext';
+import { LobbyPeople } from '../../play/lobby';
 import { LobbyShare } from '../../play/CodeTicket';
-import { LobbyInvites } from '../../play/LobbyInvites';
-import { PlayerReportButton } from '../../reports/PlayerReportButton';
 import { useDirection } from '../../reports/direction';
 import { leaveGame, listStories, removePlayer, startGame, updateSettings } from '../api';
 import { ACCESS_KEY, LENGTH_KEY, TEXT_DURING_KEY, timerLabel } from '../labels';
+import { StoryCover } from '../covers';
 import { StoryPresetFields, useCanHostOpen } from '../SetupSheet';
 import { initialSetup, type SetupState } from '../setup';
 import { storyTextProps, storyTextStyle } from '../storyText';
-import { Card, Note, SectionLabel, Sheet } from '../ui';
+import { Note, Sheet } from '../ui';
 import { ExtraTimeSwitch } from './ExtraTimeSwitch';
 import { heldDim } from '../../theme/MotionParts';
 import { SheetSlot } from '../../theme/SheetSlot';
@@ -57,7 +58,7 @@ export function Lobby({
 }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const ui = useDirection();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,14 +74,6 @@ export function Lobby({
     const err = apply(await work());
     setBusy(null);
     if (err) setError(err.code === 'NOT_ENOUGH_PLAYERS' ? t('stories.lobby.needMore') : describeError(err, t));
-  };
-
-  const remove = (p: StoryGamePlayer): void => {
-    const name = playerName(p, t);
-    Alert.alert(t('stories.lobby.removeTitle', { name }), t('stories.lobby.removeBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.remove'), style: 'destructive', onPress: () => void run(`remove-${p.seat}`, () => removePlayer(client, view.id, p.seat)) },
-    ]);
   };
 
   const leave = (): void => {
@@ -103,25 +96,61 @@ export function Lobby({
   };
 
   return (
-    <>
-      <Card style={styles.card}>
-        <Text {...storyTextProps(s.dialect)} style={[styles.title, { color: colors.textPrimary }, storyTextStyle(s.dialect)]} accessibilityRole="header">
-          {s.storyTitle}
-        </Text>
-        <Text style={[styles.settings, ui.text, { color: colors.textSecondary }]}>
-          {[
-            t(LENGTH_KEY[s.length]),
-            t('stories.questionsCount', { count: s.questionCount }),
-            timerLabel(s.timerSeconds, t),
-            t(TEXT_DURING_KEY[s.textDuring]),
-            t(ACCESS_KEY[s.access]),
-          ].join(' · ')}
-        </Text>
-        {s.textDuring === 'hidden' ? <Note icon="eye-off">{t('stories.fromMemoryWarning')}</Note> : null}
+    <GamePage
+      foot={
+        <>
+          {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
+          {canStart ? (
+            <TileButton
+              label={t('stories.lobby.start')}
+              busy={busy === 'start'}
+              onPress={() => {
+                haptic('tap');
+                void run('start', () => startGame(client, view.id));
+              }}
+            />
+          ) : (
+            <Text style={[styles.waiting, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+              {t(view.isHost ? 'stories.lobby.needMore' : 'stories.lobby.waitingHost')}
+            </Text>
+          )}
+          <ClayButton label={t(view.isHost ? 'stories.lobby.cancelGame' : 'stories.lobby.leave')} tone="neutral" size="large" onPress={leave} />
+        </>
+      }
+    >
+      <View style={[styles.head, { flexDirection: ui.row }]}>
+        <StoryCover slug={s.storySlug} cover={s.storyCover} style={styles.cover} />
+        <View style={styles.headWords}>
+          <Text {...storyTextProps(s.dialect)} style={[styles.title, { color: colors.textPrimary }, storyTextStyle(s.dialect)]} accessibilityRole="header">
+            {s.storyTitle}
+          </Text>
+          <Text style={[styles.settings, ui.text, { color: colors.textSecondary }]}>
+            {sideBySide(
+              [
+                t(LENGTH_KEY[s.length]),
+                t('stories.questionsCount', { count: s.questionCount }),
+                timerLabel(s.timerSeconds, t),
+                t(TEXT_DURING_KEY[s.textDuring]),
+                t(ACCESS_KEY[s.access]),
+              ],
+              locale,
+            )}
+          </Text>
+        </View>
         {view.isHost ? (
-          <ClayButton label={t('stories.lobby.changeSettings')} icon="gear" variant="outline" onPress={() => setEditing(true)} />
+          <Pressable
+            onPress={() => setEditing(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('stories.lobby.changeSettings')}
+            style={({ pressed }) => [styles.settingsButton, { backgroundColor: colors.controlTrack }, pressed && heldDim]}
+          >
+            <Icon name="gear" size={22} color={colors.textPrimary} />
+          </Pressable>
         ) : null}
-      </Card>
+      </View>
+      {s.textDuring === 'hidden' ? <Note icon="eye-off">{t('stories.fromMemoryWarning')}</Note> : null}
+
+      <LobbyPeople game="stories" lobbyId={view.id} players={view.players} isHost={view.isHost} onRemove={(seat) => void run(`remove-${seat}`, () => removePlayer(client, view.id, seat))} />
 
       {/* Only the host may invite friends (the server refuses anyone else); everyone may share the code. */}
       <LobbyShare
@@ -134,86 +163,9 @@ export function Lobby({
         storyTitle={s.storyTitle}
       />
 
-      <Card style={styles.card}>
-        <SectionLabel>{t('stories.lobby.players', { count: active, max: MAX_PLAYERS[view.mode] })}</SectionLabel>
-        {view.players
-          .filter((p) => !p.gone)
-          .map((p) => {
-            const name = playerName(p, t);
-            return (
-              <View key={p.seat} style={[styles.player, { flexDirection: ui.row }]}>
-                <Avatar name={p.name ?? String(p.seat)} size={36} photoUrl={p.avatarUrl} />
-                <View style={styles.playerMain}>
-                  <Text style={[styles.playerName, ui.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <View style={[styles.playerFacts, { flexDirection: ui.row }]}>
-                    {p.isHost ? (
-                      <View style={[styles.fact, { flexDirection: ui.row }]}>
-                        {/* Hosting is a fact, not a prize: the crown in the line's quiet ink. */}
-                        <Icon name="crown" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.factText, ui.text, { color: colors.textSecondary }]}>{t('stories.lobby.host')}</Text>
-                      </View>
-                    ) : null}
-                    {p.away ? <Text style={[styles.factText, ui.text, { color: colors.textSecondary }]}>{t('stories.lobby.away')}</Text> : null}
-                  </View>
-                </View>
-                {/* Anyone else in the lobby can be reported, by seat. */}
-                {!p.isMe ? <PlayerReportButton game="stories" gameId={view.id} seat={p.seat} name={p.name} /> : null}
-                {view.isHost && !p.isMe && !p.isHost ? (
-                  <Pressable
-                    onPress={() => remove(p)}
-                    disabled={busy === `remove-${p.seat}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('stories.lobby.removeWho', { name })}
-                    style={({ pressed }) => [styles.removeButton, pressed && heldDim]}
-                  >
-                    <Icon name="close" size={18} color={colors.textSecondary} />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-        {view.isHost ? <LobbyInvites game="stories" lobbyId={view.id} /> : null}
-      </Card>
-
       <ExtraTimeSwitch view={view} apply={apply} />
-
-      {error ? <Note tone="danger" icon="alert">{error}</Note> : null}
-
-      {view.isHost ? (
-        <>
-          <ClayButton
-            label={t('stories.lobby.start')}
-            tone="primary"
-            size="large"
-            busy={busy === 'start'}
-            disabled={!canStart}
-            onPress={() => {
-              haptic('tap');
-              void run('start', () => startGame(client, view.id));
-            }}
-          />
-          {!canStart ? (
-            <Text style={[styles.waiting, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('stories.lobby.needMore')}
-            </Text>
-          ) : null}
-        </>
-      ) : (
-        <Text style={[styles.waiting, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-          {t('stories.lobby.waitingHost')}
-        </Text>
-      )}
-      <ClayButton
-        label={view.isHost ? t('stories.lobby.cancelGame') : t('stories.lobby.leave')}
-        tone="danger"
-        variant="outline"
-        onPress={leave}
-      />
-
       <SheetSlot>{editing ? <SettingsSheet view={view} apply={apply} onClose={() => setEditing(false)} /> : null}</SheetSlot>
-    </>
+    </GamePage>
   );
 }
 
@@ -293,15 +245,11 @@ function SettingsSheet({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm },
-  title: { ...display(typography.sizes.text) },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cover: { width: 72, height: 96 },
+  settingsButton: { width: 48, height: 48, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  title: { ...display(typography.sizes.title) },
   settings: { fontSize: typography.sizes.text, lineHeight: 21 },
-  player: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET },
-  playerMain: { flex: 1, gap: 2 },
-  playerName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  playerFacts: { flexDirection: 'row', gap: spacing.sm },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  factText: { fontSize: typography.sizes.text },
-  removeButton: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
+  headWords: { flex: 1, gap: 2 },
   waiting: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

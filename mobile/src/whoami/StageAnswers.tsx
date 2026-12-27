@@ -226,6 +226,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
+    alignContent: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,

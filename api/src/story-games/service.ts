@@ -455,8 +455,8 @@ export class StoryGamesService {
   /** One member's view of a game, from fresh reads. */
   async view(gameId: string, userId: string): Promise<StoryGameView> {
     if (!isTableId(gameId)) throw gameNotFound();
-    const g = await this.pool.query<GameRow & { s_title: string | null; s_slug: string | null }>(
-      `SELECT g.*, s.title AS s_title, s.slug AS s_slug
+    const g = await this.pool.query<GameRow & { s_title: string | null; s_slug: string | null; s_cover: string | null }>(
+      `SELECT g.*, s.title AS s_title, s.slug AS s_slug, s.cover AS s_cover
          FROM story_games g LEFT JOIN stories s ON s.id = g.story_id WHERE g.id = $1`,
       [gameId],
     );
@@ -506,6 +506,7 @@ export class StoryGamesService {
       game,
       storyTitle: game.story_snapshot?.title ?? game.s_title ?? '',
       storySlug: game.story_snapshot?.slug ?? game.s_slug ?? '',
+      storyCover: game.s_cover ?? null,
       players: viewPlayers,
       viewerId: userId,
       answers: answers.rows,

@@ -101,6 +101,7 @@ export {
 } from './letter-view.js';
 export { letterEdgeSvg, letterPaperSvg, type LetterPaperOptions } from './letter-paper.js';
 export { PIGEON_FLIGHT, PIGEON_POSES, type PigeonPose } from './pigeon.js';
+export { RHYME_BIRD, RHYME_BOUGH, RHYME_ENDING, rhymeBirdSvg, rhymeBoughSvg } from './rhyme-scene.js';
 export type { SongbirdPose } from './songbird.js';
 export { rankEmblemSvg, placementEmblemSvg, SMALL_EMBLEM, type PlacementEmblemOptions, type RankEmblemOptions } from './ranks.js';
 export { leagueEmblemSvg, SMALL_LEAGUE, type LeagueEmblemOptions } from './leagues.js';
@@ -129,11 +130,18 @@ export {
   gameEmblemLoopMs,
   gameEmblemSvg,
   gameEmblemHue,
+  GAME_EMBLEM_OPEN,
+  gameEmblemGround,
+  gameGroundTones,
   gameEmblemTone,
+  EXERCISE_COVERS,
+  hasCover,
   isGameEmblem,
   PLAY_GAME_EMBLEM,
   playGameHue,
   type GameArtOptions,
+  type GameGroundTones,
+  type CoverName,
   type GameEmblem,
   type GameEmblemLayer,
   type GamePose,

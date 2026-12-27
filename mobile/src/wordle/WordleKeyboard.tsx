@@ -8,7 +8,8 @@ import { Icon } from '../theme/Icon';
 import { useKeyboardPrefs } from '../keyboard/prefs';
 import { DEL, ENTER, keyboardRows, keyFeedback, type Feedback, type PeyvokDialect } from './board';
 import { scriptRow } from '../alphabet/parts';
-import { feedbackColor, feedbackInk, feedbackWord } from './WordleBoard';
+import { PIECE } from '../games/pieces';
+import { FEEDBACK_PIECE, feedbackWord } from './WordleBoard';
 import { pressedDim } from '../theme/motion';
 
 /** The gap between keys; half of it on either side is still the key's to tap. */
@@ -83,7 +84,9 @@ export function WordleKeyboard({
                       styles.key,
                       { flex: weight(key) },
                       {
-                        backgroundColor: fb ? feedbackColor(fb, colors) : control ? colors.glassBorder : colors.controlTrack,
+                        // A key is a letter's tile, and takes the colour its letter has on the board.
+                        backgroundColor: fb ? PIECE[FEEDBACK_PIECE[fb]].face : control ? colors.neutralFill : colors.panel,
+                        borderBottomColor: fb ? PIECE[FEEDBACK_PIECE[fb]].lip : colors.neutralLip,
                         opacity: disabled ? 0.55 : pressed ? pressedDim : 1,
                       },
                     ]}
@@ -102,7 +105,7 @@ export function WordleKeyboard({
                     ) : (
                       // A key is as wide as a tenth of the row: its letter grows only as far as still fits it.
                       <Text
-                        style={[styles.keyText, sorani ? styles.soraniKey : null, { color: feedbackInk(fb ?? null, colors) }]}
+                        style={[styles.keyText, sorani ? styles.soraniKey : null, { color: fb ? PIECE[FEEDBACK_PIECE[fb]].ink : colors.textPrimary }]}
                         maxFontSizeMultiplier={fontScaleCap.fixedBox}
                       >
                         {key}
@@ -132,6 +135,7 @@ const styles = StyleSheet.create({
     height: KEY_HEIGHT,
     minWidth: 0,
     borderRadius: radii.sm,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },

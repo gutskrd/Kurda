@@ -4,11 +4,11 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { View } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
-import { GoButton, PictureCards, PictureTiles, type PictureOption } from './parts';
+import { PictureCards, PictureTiles, type PictureOption } from './parts';
 
 /**
- * The parts Xapînok's screens are built from: picture choices that are still radios, a long list folded without hiding
- * the chosen one, and the one gold button.
+ * The parts Xapînok's screens are built from: picture choices that are still radios, and a long list folded without hiding
+ * the chosen one.
  */
 
 vi.mock('react-native', () => import('react-native-web'));
@@ -62,18 +62,5 @@ describe('PictureCards', () => {
     expect(within(group).getByRole('radio', { name: 'kom 1. group 1' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(group).getByRole('radio', { name: 'kom 2. group 2' }));
     expect(onChange).toHaveBeenCalledWith('c2');
-  });
-});
-
-describe('GoButton', () => {
-  it('does its one thing when pressed, and nothing while it is busy', () => {
-    const onPress = vi.fn();
-    const { rerender } = renderWithProviders(<GoButton label="Deal the cards" onPress={onPress} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Deal the cards' }));
-    expect(onPress).toHaveBeenCalledTimes(1);
-    rerender(<GoButton label="Deal the cards" onPress={onPress} busy />);
-    fireEvent.click(screen.getByRole('button', { name: 'Deal the cards' }));
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Deal the cards' }).getAttribute('aria-disabled')).toBe('true');
   });
 });

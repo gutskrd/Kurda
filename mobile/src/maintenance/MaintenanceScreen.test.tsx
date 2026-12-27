@@ -74,13 +74,13 @@ describe('MaintenanceScreen', () => {
     expect(screen.queryByText(TRANSLATIONS.en['maintenance.title'])).toBeNull();
   });
 
-  it('says it in the app’s own words, with the deer, where the admin left the fields empty', async () => {
+  it('says it in the app’s own words, with Hevalo, where the admin left the fields empty', async () => {
     testAuth.client = fakeClient();
     showMaintenance(notice());
     const { container } = renderWithProviders(<MaintenanceScreen />);
     expect(screen.getByRole('alert').textContent).toBe('Hevalo is taking a short break');
     expect(screen.getByText('We’re working on Hevalo and will be back soon. Your progress, streak and Zêr are safe.')).toBeTruthy();
-    expect(await picture(container)).toMatch(/mascot-deer/);
+    expect(await picture(container)).toMatch(/logo-mark/);
     expect(screen.getByText(`We check again every ${MAINTENANCE_POLL_SECONDS} seconds.`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });

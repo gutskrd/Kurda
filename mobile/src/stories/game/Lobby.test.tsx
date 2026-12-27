@@ -7,6 +7,7 @@ import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { navigation } from '../../play/testing/navigation';
 import { resetPrefsCache } from '../prefs';
+import { en } from '../../i18n/catalogues/en';
 import { gameView, player } from '../testing/views';
 import { spelledCode } from '../../play/joinCode';
 import { Lobby, playerName } from './Lobby';
@@ -22,8 +23,8 @@ const ME_HOST = player({ seat: 1, isMe: true, isHost: true, name: 'Rojda' });
 const FRIEND = player({ seat: 2, name: 'Azad' });
 const STRANGER = player({ seat: 3, name: null });
 
-function lobby(over: Partial<StoryGameView> = {}): StoryGameView {
-  return gameView({ status: 'lobby', code: 'ABC234', isHost: true, players: [ME_HOST, FRIEND], activeCount: 2, ...over });
+function lobby(over: Partial<StoryGameView> = {}, settings: Partial<StoryGameView['settings']> = {}): StoryGameView {
+  return gameView({ status: 'lobby', code: 'ABC234', isHost: true, players: [ME_HOST, FRIEND], activeCount: 2, ...over }, settings);
 }
 
 function routes() {
@@ -61,12 +62,12 @@ describe('Lobby', () => {
     await act(async () => undefined);
     expect(screen.getByLabelText('Join code: A B C 2 3 4')).toBeTruthy();
     expect(screen.getByText('Friends can join with this code.')).toBeTruthy();
-    expect(screen.getByText('Rojda (You)')).toBeTruthy();
+    expect(screen.getByText('You')).toBeTruthy();
     expect(screen.getByText('Azad')).toBeTruthy();
     expect(screen.getByText('Player 3')).toBeTruthy();
     // The host may remove anyone else, by seat.
     expect(screen.getByRole('button', { name: 'Remove Azad' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Remove Rojda (You)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove (Rojda|You)/ })).toBeNull();
   });
 
   it('puts a flag beside everyone else, which reports them by seat', async () => {
@@ -109,7 +110,7 @@ describe('Lobby', () => {
     testAuth.client = client;
     const apply = vi.fn(() => null);
     const view = renderWithProviders(<Lobby view={lobby({ players: [ME_HOST], activeCount: 1 })} apply={apply} onLeft={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'Start the game' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Start the game' })).toBeNull();
     expect(screen.getByText('Waiting for at least one more player.')).toBeTruthy();
 
     view.rerender(<Lobby view={lobby()} apply={apply} onLeft={() => undefined} />);
@@ -185,20 +186,26 @@ describe('Lobby', () => {
     expect(screen.queryByRole('radio', { name: 'Surprise me' })).toBeNull();
   });
 
-  it('starts each player’s row on the right in Soranî, and only there', async () => {
+  it('puts each player’s flag after their name, to its left in Soranî', async () => {
+    const row = (): string => getComputedStyle(screen.getByText('Azad').parentElement!).flexDirection;
     testAuth.client = fakeClient(routes());
     localStorage.setItem('kurda_locale_v1', 'ckb');
     renderWithProviders(<Lobby view={lobby()} apply={() => null} onLeft={() => undefined} />);
     await act(async () => undefined);
-    // The name sits in the player's main column, inside the row.
-    const name = screen.getByText('Azad');
-    expect(getComputedStyle(name.parentElement!.parentElement!).flexDirection).toBe('row-reverse');
-    expect(getComputedStyle(name).textAlign).toBe('right');
+    expect(row()).toBe('row-reverse');
     cleanup();
     localStorage.setItem('kurda_locale_v1', 'en');
     renderWithProviders(<Lobby view={lobby()} apply={() => null} onLeft={() => undefined} />);
     await act(async () => undefined);
-    expect(getComputedStyle(screen.getByText('Azad').parentElement!.parentElement!).flexDirection).toBe('row');
+    expect(row()).toBe('row');
+  });
+
+  it('shows the story’s own cover, and says who hasn’t been heard from', async () => {
+    testAuth.client = fakeClient(routes());
+    renderWithProviders(<Lobby view={lobby({ players: [ME_HOST, { ...FRIEND, away: true }] }, { storyCover: 'gola-sin' })} apply={() => null} onLeft={() => undefined} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId('story-cover')).toBeTruthy();
+    expect(screen.getByText(en['stories.lobby.away'])).toBeTruthy();
   });
 
   it('warns before a game played from memory', () => {

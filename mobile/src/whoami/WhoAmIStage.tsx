@@ -4,13 +4,16 @@ import { SvgXml } from 'react-native-svg';
 import { FOREHEAD, deerSilhouetteSvg, meaningShown, type GameDialect, type Meanings } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { TONES } from '../coursemap/path';
+import { Counter } from '../party/Counter';
+import { Avatar } from '../profile/Avatar';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { turnCard } from '../theme/animate';
+import { PIECE } from '../games/pieces';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography, wash } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { kindOf, kurdish } from './answerWords';
 import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './paper';
 import { useReader } from '../games/reader';
@@ -133,12 +136,61 @@ export function ForeheadCard({
   );
 }
 
+/**
+ * A friend wearing their card: the paper on the brow of their own picture, or round one phone, where nobody has a
+ * picture, on their counter.
+ */
+export function WornCard({ dialect, card, kind = null, name, photo, counter, face, large = false, lit = false }: {
+  dialect: GameDialect;
+  /** The card's face, where the reader may see it; null draws the hidden mark. */
+  card: CardFace | null;
+  kind?: string | null;
+  name: string;
+  photo?: string | null;
+  /** The seat whose counter stands in for a picture. */
+  counter?: number;
+  /** How big the picture is. */
+  face: number;
+  large?: boolean;
+  /** It is their turn: their picture is ringed. */
+  lit?: boolean;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const reader = useReader();
+  const meaning = card ? (meaningShown(card.meanings, reader) ?? card.meanings.en) : kind;
+  // A small card has room for the word itself, not for what its dictionary adds in brackets.
+  const under = large ? meaning : meaning?.replace(/\s*\([^)]*\)$/, '');
+  return (
+    <View style={styles.worn}>
+      <View style={[styles.note, large && styles.noteLarge, !card && styles.noteHidden]}>
+        <Text style={[large ? styles.noteWordLarge : styles.noteWord, card && kurdish(dialect)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          {card ? card.word : '?'}
+        </Text>
+        {under ? (
+          <Text style={[styles.noteUnder, !card && styles.noteUnderHidden]} numberOfLines={large || !card ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {under}
+          </Text>
+        ) : null}
+      </View>
+      <View style={[styles.ring, { marginTop: -face * BROW, borderColor: lit ? colors.accentText : 'transparent' }]}>
+        {counter === undefined ? <Avatar name={name} size={face} photoUrl={photo ?? null} /> : <Counter seat={counter} name={name} size={face} />}
+      </View>
+    </View>
+  );
+}
+
+/** How much of the picture the paper covers, from its top. */
+const BROW = 0.2;
+
 // ───────────────────────────────────────────────────────────── the table
 
 /** One seat at the table, as the screen in front may draw it. */
 export interface TableSeat {
   seat: number;
   name: string;
+  /** Their picture; round one phone, where nobody has one, the seat whose counter stands in for it. */
+  photo?: string | null;
+  counter?: number;
   /** The reader's own seat. */
   mine: boolean;
   /** The card on this forehead, where the screen may show it; null draws the hidden mark. */
@@ -155,22 +207,20 @@ export interface TableSeat {
   answer: 'answered' | 'waiting' | null;
 }
 
-const MINI = 80;
-const MINI_CARD_H = 40;
+/** How big the pictures are: the fewer sit at the table, the bigger. */
+const faceFor = (seats: number): number => (seats <= 2 ? 92 : seats <= 4 ? 72 : 56);
 
 /**
- * Everyone at the table as a row of small foreheads, each with name, points and questions asked, a mark for whoever has
- * their card, is out or has left, and gold round the seat on turn. Two to a row for two or four, three otherwise, so
- * six fit a phone.
+ * Everyone round the table: each with their card, their name, and the one thing worth saying about them now (their
+ * answer, that they have their card), else their points. Whoever's turn it is wears a ring. Three to a row, and four as two
+ * and two, so six fit a phone.
  */
 export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; seats: readonly TableSeat[]; label: string }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const reader = useReader();
   const dir = useDirection();
-  const tone = TONES[scheme][WHO_AM_I_TONE];
-  const svg = useMemo(() => deerSilhouetteSvg(tone.lip, MINI), [tone.lip]);
-  const wide = seats.length <= 2 || seats.length === 4;
+  const width = seats.length <= 2 || seats.length === 4 ? styles.seatWide : styles.seatThird;
   return (
     <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]}>
       {seats.map((s) => {
@@ -186,21 +236,6 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
               : s.answer === 'waiting'
                 ? t('games.whoAmI.seat.answering')
                 : done;
-        // Whose turn it is in the ink of where you are; green and red only for a right guess or a player out of
-        // guesses.
-        const tagColour = s.left
-          ? colors.textSecondary
-          : s.onTurn
-            ? colors.primary
-            : s.answer === 'answered'
-              ? colors.textSecondary
-              : s.answer === 'waiting'
-                ? colors.textSecondary
-                : s.solved
-                  ? colors.success
-                  : s.out
-                    ? colors.danger
-                    : colors.textSecondary;
         const spoken = [
           s.name,
           s.card ? `${s.card.word}, ${meaning}` : s.kind ? `${hidden}, ${s.kind}` : hidden,
@@ -211,60 +246,25 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
         ]
           .filter((part) => !!part)
           .join(', ');
+        const lit = s.onTurn && !s.left;
         return (
-          <View
-            key={s.seat}
-            accessible
-            accessibilityLabel={spoken}
-            accessibilityState={{ selected: s.onTurn }}
-            style={[
-              wide ? styles.seatWide : styles.seat,
-              { borderColor: s.onTurn ? colors.primary : 'transparent', backgroundColor: s.onTurn ? wash(colors.primary) : 'transparent', opacity: s.left ? 0.5 : 1 },
-            ]}
-          >
-            <View style={styles.mini}>
-              <View accessible={false} importantForAccessibility="no-hide-descendants">
-                <SvgXml xml={svg} width={MINI} height={MINI} />
-              </View>
-              <View style={[styles.miniCard, { borderColor: s.solved ? FILL.yes.face : s.out ? FILL.no.face : tone.fill }]}>
-                {s.card ? (
-                  <>
-                    <Text style={[styles.miniWord, kurdish(dialect)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                      {s.card.word}
-                    </Text>
-                    <Text style={styles.miniMeaning} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                      {meaning}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.miniMark}>?</Text>
-                    {s.kind ? (
-                      <Text style={styles.miniMeaning} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                        {s.kind}
-                      </Text>
-                    ) : null}
-                  </>
-                )}
-              </View>
+          <View key={s.seat} accessible accessibilityLabel={spoken} accessibilityState={{ selected: s.onTurn }} style={[styles.seat, width, { opacity: s.left ? 0.5 : 1 }]}>
+            <WornCard dialect={dialect} card={s.card} kind={s.kind} name={s.name} photo={s.photo} counter={s.counter} face={faceFor(seats.length)} lit={lit} />
+            <View style={[styles.seatNamed, { flexDirection: dir.row }]}>
               {s.solved || s.out ? (
                 <View style={[styles.badge, { backgroundColor: s.solved ? FILL.yes.face : FILL.no.face }]}>
                   <Icon name={s.solved ? 'check' : 'close'} size={12} color={ON_ANSWER} />
                 </View>
               ) : null}
+              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1}>
+                {s.name}
+              </Text>
             </View>
-            <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1}>
-              {s.name}
-            </Text>
-            <View style={[styles.seatStats, { flexDirection: dir.row }]}>
-              <Icon name="star" size={12} color={colors.textSecondary} />
-              <Text style={[styles.seatStat, { color: colors.textSecondary }]}>{s.points}</Text>
-              <Icon name="question" size={12} color={colors.textSecondary} />
-              <Text style={[styles.seatStat, { color: colors.textSecondary }]}>{s.asked}</Text>
-            </View>
-            <Text style={[styles.seatTag, { color: tagColour }]} numberOfLines={2}>
-              {tag ?? ' '}
-            </Text>
+            {(tag && !lit) || (!tag && s.points > 0) ? (
+              <Text style={[styles.seatTag, { color: lit || s.solved ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
+                {tag ?? t('games.whoAmI.points', { count: s.points })}
+              </Text>
+            ) : null}
           </View>
         );
       })}
@@ -295,32 +295,21 @@ const styles = StyleSheet.create({
   cardKindLarge: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: PAPER_SOFT },
 
   table: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
-  // Gold round a seat marks its turn, a state not a frame; every other seat's edge is clear.
-  seat: { width: '31%', alignItems: 'center', gap: 2, paddingVertical: spacing.xs, paddingHorizontal: 2, borderWidth: 2, borderRadius: radii.lg },
-  seatWide: { width: '47%', alignItems: 'center', gap: 2, paddingVertical: spacing.xs, paddingHorizontal: 2, borderWidth: 2, borderRadius: radii.lg },
-  mini: { alignSelf: 'stretch', height: MINI, alignItems: 'center' },
-  // As wide as its seat at three to a row, and no wider than a forehead card where the seats are wide.
-  miniCard: {
-    position: 'absolute',
-    alignSelf: 'center',
-    width: '96%',
-    maxWidth: 116,
-    top: MINI * FOREHEAD.y - MINI_CARD_H / 2,
-    minHeight: MINI_CARD_H,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: radii.sm,
-    borderWidth: 2,
-    backgroundColor: PAPER,
-  },
-  miniWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK },
-  miniMeaning: { fontSize: typography.sizes.text, color: PAPER_SOFT },
-  miniMark: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK },
-  badge: { position: 'absolute', top: 0, right: 0, width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  seatName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, maxWidth: '100%' },
-  seatStats: { alignItems: 'center', gap: 4 },
-  seatStat: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginEnd: 4 },
+  seat: { alignItems: 'center', gap: 2, padding: spacing.xs, borderRadius: radii.lg },
+  seatWide: { width: '47%' },
+  seatThird: { width: '31%' },
+  worn: { alignItems: 'center', alignSelf: 'stretch' },
+  note: { zIndex: 1, minWidth: 64, maxWidth: '100%', minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.xs, borderBottomWidth: 3, borderBottomColor: PIECE.cream.lip, backgroundColor: PIECE.cream.face, transform: [{ rotate: '-3deg' }] },
+  noteLarge: { minWidth: 148, minHeight: 64, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.sm },
+  // The hidden card is the cover's yellow note.
+  noteHidden: { backgroundColor: PIECE.gold.face, borderBottomColor: PIECE.gold.lip },
+  noteUnderHidden: { color: PIECE.gold.ink },
+  ring: { padding: 2, borderWidth: 3, borderRadius: radii.pill },
+  noteWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
+  noteWordLarge: { fontSize: typography.sizes.title, lineHeight: 38, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
+  noteUnder: { fontSize: typography.sizes.text, textAlign: 'center', color: PAPER_SOFT },
+  badge: { width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  seatNamed: { alignItems: 'center', gap: spacing.xs, maxWidth: '100%', marginTop: 2 },
+  seatName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   seatTag: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

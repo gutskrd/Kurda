@@ -172,7 +172,7 @@ describe('the way in', () => {
       'GET /games/availability?dialect=ckb': ok({ dialect: 'ckb', games: [] }),
     });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
-    expect(await screen.findByRole('heading', { name: 'One word. One impostor. Who’s bluffing?' })).toBeTruthy();
+    expect(await screen.findByText('One word. One impostor. Who’s bluffing?')).toBeTruthy();
     // The game with friends is on the table too, but it is not the first thing asked.
     expect(screen.getByRole('button', { name: 'With friends' })).toBeTruthy();
     press('Play on this phone');
@@ -181,26 +181,6 @@ describe('the way in', () => {
     expect(screen.getByText('Sitting together? Pass one phone round the room: 3 to 10 players, and the clues are said out loud.')).toBeTruthy();
     press('Back');
     expect(await screen.findByRole('button', { name: 'Play on this phone' })).toBeTruthy();
-  });
-
-  it('opens the setup with the way to play or the category that was pressed on the start', async () => {
-    testAuth.client = fakeClient({
-      ...offered(),
-      'GET /play/invites': ok({ incoming: [], outgoing: [] }),
-      'GET /games/availability?dialect=kmr': ok({ dialect: 'kmr', games: [{ id: 'impostor', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 12 }] }),
-      'GET /games/availability?dialect=ckb': ok({ dialect: 'ckb', games: [] }),
-    });
-    renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
-    // Each way to play is a card that says what the impostor is told.
-    press(await screen.findByText('Odd word out').then(() => /^Odd word out\. The impostor has a different word/));
-    await screen.findByRole('button', { name: 'Deal the cards' });
-    expect(screen.getByRole('radio', { name: /^Odd word out/ }).getAttribute('aria-checked')).toBe('true');
-    press('Back');
-    // And each category a picture with its Kurdish name and what it means.
-    press(await screen.findByRole('button', { name: 'xwarin · food' }).then(() => 'xwarin · food'));
-    await screen.findByRole('button', { name: 'Deal the cards' });
-    expect(within(screen.getByRole('radiogroup', { name: 'Category' })).getByRole('radio', { name: 'xwarin · food' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: /^Classic/ }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('says plainly where no variety has the cards for it', async () => {
@@ -386,7 +366,7 @@ describe('a round', () => {
     expect(await screen.findByText(`The impostor was ${impostor}`)).toBeTruthy();
     expect(screen.getByText('the pisîk')).toBeTruthy();
     expect(screen.getByText('Caught, and the guess was wrong: the table wins.')).toBeTruthy();
-    expect(screen.getAllByText(/voted for/)).toHaveLength(4);
+    expect(screen.getAllByLabelText(/voted for/)).toHaveLength(4);
     const winner = NAMES.find((n) => n !== impostor)!;
     expect(screen.getByLabelText(new RegExp(`^${winner}: This game [1-9]`))).toBeTruthy();
     expect(screen.getByLabelText(`${impostor}: This game 0, Total 0`)).toBeTruthy();
@@ -639,9 +619,9 @@ describe('two impostors', () => {
     await castVote(voter, wrong);
     momentPasses(31_000);
     expect(await screen.findByText(`${other} stayed hidden to the end: +3.`)).toBeTruthy();
-    expect(screen.getByText(`${voter} voted for ${wrong}`)).toBeTruthy();
+    expect(screen.getByLabelText(`${voter} voted for ${wrong}`)).toBeTruthy();
     // Whoever had not voted when the clock ran out did not vote at all.
-    for (const name of SIX.filter((n) => n !== first && n !== voter)) expect(screen.getByText(`${name} didn’t vote`)).toBeTruthy();
+    for (const name of SIX.filter((n) => n !== first && n !== voter)) expect(screen.getByLabelText(`${name} didn’t vote`)).toBeTruthy();
     expect(screen.getByLabelText(new RegExp(`^${other}: This game 3,`))).toBeTruthy();
   });
 });

@@ -56,9 +56,8 @@ import { CategoryArt } from '../impostor/art';
 import { categoriesAt, useImpostorCategories } from '../impostor/categories';
 import { PictureTiles } from '../impostor/parts';
 import { usePartyOffer } from '../party/offer';
-import { PARTY_LEVEL_KEY } from '../party/PartyStart';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
-import { TableChoices } from '../games/partyChoices';
+import { DIFFICULTY_KEY as LEVEL_KEY, TableChoices } from '../games/partyChoices';
 import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { pressedDim } from '../theme/motion';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -510,7 +509,7 @@ export function InviteSheet({
                     options={partyChoice().levels}
                     value={partyChoice().level}
                     onChange={setPartyLevel}
-                    labelOf={(d) => t(PARTY_LEVEL_KEY[d])}
+                    labelOf={(d) => t(LEVEL_KEY[d])}
                   />
                 </View>
               ) : null}

@@ -13,7 +13,7 @@ const felt: string[] = [];
 vi.mock('../../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { FlightConfig, FlightQuestionView, SoloSessionView } from '@kurda/shared';
-import { mayLoad, pageFails, pageHeard, pageSays, pageShown } from '../../auth/challenge/testing/webview';
+import { mayLoad, pageFails, pageHeard, pageSays, pageShown, pageSource } from '../../auth/challenge/testing/webview';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
@@ -75,13 +75,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('FlightScreen', () => {
-  it('opens the website’s flight page and gives it the words, the learner’s bird and what the phone kept', async () => {
+  it('opens the page it carries, in the screen’s scheme, and gives it the words, the learner’s bird and what the phone kept', async () => {
     localStorage.setItem(FLIGHT_KEPT, JSON.stringify({ best: { streak: 6, stars: 2, score: 900 }, muted: true }));
     testAuth.client = routes();
     renderWithProviders(<FlightScreen onExit={() => undefined} />);
     expect(screen.getByRole('progressbar')).toBeTruthy();
     const config = await flying();
-    expect(pageShown()).toMatch(/^https:\/\/hevalo\.app\/flight\?theme=(dark|light)$/);
+    expect(pageSource()).toEqual({ html: expect.stringMatching(/^<html data-theme="(dark|light)" lang="en">/), baseUrl: 'https://hevalo.app/flight' });
     expect(config.texts.title).toBe('Kevok');
     expect(config.bird).toBe(4);
     expect(config.difficulties).toEqual(['beginner']);
@@ -141,7 +141,8 @@ describe('FlightScreen', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(onExit).not.toHaveBeenCalled();
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
-    expect(mayLoad('https://hevalo.app/flight?theme=dark')).toBe(true);
+    expect(mayLoad('https://hevalo.app/flight')).toBe(true);
+    expect(mayLoad('https://hevalo.app/app/games/flight')).toBe(false);
     expect(mayLoad('https://elsewhere.example/')).toBe(false);
   });
 

@@ -10,6 +10,7 @@ import { deerSilhouetteSvg } from '../games/who-am-i/silhouette.js';
 import { GAME_NAMES } from '../games/names.js';
 import { dab, dot, fill, form, line, ring, rr, tones, turned, type Tones } from './cutout.js';
 import type { Cover, Key, Part } from './game-acting.js';
+import type { CoverName } from './game-hues.js';
 import { CARD_RIM, DEER_CARD, headOnCard, type CardFace } from './impostor.js';
 import { PIGEON_KINDS, pigeon, type Plumage } from './pigeon.js';
 import { songbird } from './songbird.js';
@@ -23,23 +24,28 @@ const INK = '#263540';
 const WHITE = '#ffffff';
 const RED = '#d8493b';
 const GOLD = '#f2b632';
-const GREEN = '#3fa45b';
+export const GREEN = '#3fa45b';
 const STEEL = '#9aa5b4';
 const NIGHT = '#2b4250';
 const BROWN = '#a8683a';
 /** Rhyme's two songbirds, sky blue and gold, distinct from the pen pal pigeons. */
-const RHYME_BIRDS = ['#6fa8e2', '#e5bf55'] as const;
+export const RHYME_BIRDS = ['#6fa8e2', '#e5bf55'] as const;
 const CREAM: Tones = { light: '#fffaf1', base: '#f6ead6', shade: '#cdb898' };
-const WOOD: Tones = { light: '#f3cf9c', base: '#dba869', shade: '#a2733c' };
+export const WOOD: Tones = { light: '#f3cf9c', base: '#dba869', shade: '#a2733c' };
 /** A line of writing on cream paper. */
 const WRITING = '#d9c8aa';
 
 
 // ───────────────────────────────────────────────────────────── the pen
 
+/** How far a cover's ground and its bough go on past the square, for a page that shows more of them than the card does. */
+export const COVER_BLEED = 30;
+/** The square with that much more on every side. */
+const FIELD = `M${-COVER_BLEED} ${-COVER_BLEED}H${120 + COVER_BLEED}V${120 + COVER_BLEED}H${-COVER_BLEED}Z`;
+
 /** Every cover's first part: the square in the game's colour, a paler disc behind the subject, and its soft shadow. */
 function ground(dr: Drawing, hex: string, disc: readonly [number, number, number], floor?: readonly [number, number, number, number]): void {
-  fill(dr, 'M0 0H120V120H0Z', hex);
+  fill(dr, FIELD, hex);
   fill(dr, ring(...disc), tint(hex, 0.24));
   if (floor) dr.add(`<ellipse cx="${n(floor[0])}" cy="${n(floor[1])}" rx="${n(floor[2])}" ry="${n(floor[3])}" fill="${tint(hex, -0.14)}"/>`);
 }
@@ -145,7 +151,7 @@ const peyvok: Cover = {
 
 const ROSE = '#f6a6c1';
 /** The colour of the shared ending. */
-const RHYME = '#c4417a';
+export const RHYME = '#c4417a';
 /** The bough's height under each bird's feet. */
 const PERCH = 90;
 
@@ -180,7 +186,7 @@ const rhyme: Cover = {
       draw: (dr) => {
         ground(dr, ROSE, [60, 62, 50]);
         // The bough, edge to edge, and its leaves.
-        form(dr, 'M-4 90C24 85 44 88 62 89.5C82 91 100 86 124 82V91C100 95 82 98.6 62 97.6C42 96.6 22 94 -4 98Z', WOOD, 2.6, 1.4);
+        form(dr, 'M-34 94C6 86 44 88 62 89.5C82 91 106 86 154 76V84C106 94 82 98.6 62 97.6C42 96.6 12 94 -34 103Z', WOOD, 2.6, 1.4);
         form(dr, 'M14 95C10 102 12 108 18 111C22 106 21 99 14 95Z', tones(GREEN), 1.6, 1.2);
         form(dr, 'M104 88C108 95 114 97 119 95C117 89 111 86 104 88Z', tones(GREEN), 1.6, 1.2);
         form(dr, 'M52 97C50 103 53 107 58 108C60 103 57 99 52 97Z', tones(tint(GREEN, 0.12)), 1.4, 1);
@@ -481,8 +487,8 @@ function hiddenDeer(dr: Drawing): void {
     .replace(/^<svg[^>]*>/, '')
     .replace(/<title[^>]*>[\s\S]*?<\/title>/, '')
     .replace(/<\/svg>\s*$/, '');
-  // The drawing continues below the shoulders, so clip it to the picture's edge.
-  const frame = dr.clip('M0 0H120V120H0Z');
+  // The drawing continues below the shoulders, so clip it to where the cover ends.
+  const frame = dr.clip(FIELD);
   dr.add(`<g clip-path="url(#${frame})"><g fill="${HIDDEN}" transform="scale(${n(120 / box[2])}) translate(${n(-box[0])} ${n(-box[1])})">${inner}</g></g>`);
 }
 
@@ -652,6 +658,180 @@ const flight: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── the practice's exercises
+
+const LAGOON = '#74bdb4';
+/** The words of "Ez li mal im" ("I am at home"), two on each shelf: where each tile stands, and how wide it is. */
+const SENTENCE = [
+  ['EZ', 17, 26, 38],
+  ['LI', 61, 26, 38],
+  ['MAL', 12, 70, 50],
+  ['IM', 68, 70, 38],
+] as const;
+const PLANK = 28;
+/** The last word is still in the hand: how far from its place, and how it is turned. */
+const HELD = [7, -17, -11] as const;
+
+function wordTile(dr: Drawing, word: string, x: number, y: number, w: number, face: Tones, ink: string): void {
+  form(dr, rr(x, y, w, PLANK, 7), face, 3.4, 1.8);
+  const h = 13;
+  const wide = letterWidth(h);
+  // An I is only its stroke, so it stands in less room than the others.
+  const slim = (ch: string): number => (ch === 'I' ? wide * 0.36 : 0);
+  const room = (ch: string): number => wide - 2 * slim(ch) + 3;
+  let at = x + (w - [...word].reduce((sum, ch) => sum + room(ch), -3)) / 2;
+  for (const ch of word) {
+    write(dr, ch, at - slim(ch), y + (PLANK - h) / 2, h, ink, 2.7);
+    at += room(ch);
+  }
+}
+
+/** Building a sentence: its words stand in order on two shelves, and the last one is laid into the gap left for it. */
+const buildSentence: Cover = {
+  title: 'Hevokekê ava bike',
+  loopMs: 5200,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, LAGOON, [60, 58, 50]);
+        for (const y of [57, 101]) form(dr, rr(6, y, 108, 5, 2.4), WOOD, 2.6, 1);
+        const [, x, y, w] = SENTENCE[3];
+        fill(dr, rr(x, y, w, PLANK + 3.4, 7), tint(LAGOON, -0.16));
+        for (const [word, tx, ty, tw] of SENTENCE.slice(0, 3)) wordTile(dr, word, tx, ty, tw, CREAM, INK);
+      },
+    },
+    {
+      draw: (dr) => {
+        const [word, x, y, w] = SENTENCE[3];
+        placed(dr, x + w / 2 + HELD[0], y + PLANK / 2 + HELD[1], HELD[2], 1, () => wordTile(dr, word, -w / 2, -PLANK / 2, w, tones(GREEN), WHITE));
+      },
+      pivot: [SENTENCE[3][1] + SENTENCE[3][3] / 2 + HELD[0], SENTENCE[3][2] + PLANK / 2 + HELD[1]],
+      keys: [[0, {}], [0.16, { y: -3 }, 'inOut'], [0.3, { x: -HELD[0], y: -HELD[1], r: -HELD[2] }, 'back'], [0.78, {}, 'hold'], [0.9, { x: 0, y: 0, r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+  ],
+};
+
+const MIST = '#97c1e2';
+/** The heights of a voice as bars, and the room between them. */
+const VOICE = [10, 22, 34, 18, 28, 12] as const;
+const BAR_STEP = 7;
+
+/** Hearing it and finding it: headphones round a card with a voice on it, whose bars move as somebody speaks. */
+const hearIt: Cover = {
+  title: 'Bibihîze, bibîne',
+  loopMs: 4200,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, MIST, [60, 58, 50], [60, 98.4, 45, 3.8]);
+        line(dr, 'M22 66C22 -2 98 -2 98 66', INK, 7);
+        line(dr, 'M24.5 56C27 12 70 5 88 34', tint(INK, 0.22), 2);
+        form(dr, rr(33, 44, 54, 52, 11), CREAM, 3.6, 2);
+      },
+    },
+    ...VOICE.map(
+      (height, i): Part => ({
+        draw: (dr) => line(dr, `M${n(60 + (i - 2.5) * BAR_STEP)} ${n(70 - height / 2)}v${height}`, GREEN, 4),
+        pivot: [60 + (i - 2.5) * BAR_STEP, 70],
+        keys: [
+          [0, {}],
+          ...[0.08, 0.3, 0.52].flatMap((t): Key[] => [[t + i * 0.02, {}, 'hold'], [t + 0.07 + i * 0.02, { sy: height > 20 ? 0.55 : 1.5 }, 'inOut'], [t + 0.15 + i * 0.02, { sy: 1 }, 'inOut']]),
+          [1, {}, 'hold'],
+        ],
+      }),
+    ),
+    {
+      draw: (dr) => {
+        for (const [x, side] of [[14, 1], [90, -1]] as const) {
+          form(dr, rr(x + (side > 0 ? 9 : -3), 53, 10, 36, 5), tones(NIGHT), 1.6, 1);
+          form(dr, rr(x, 50, 16, 42, 7.5), tones(RED), 3, 2);
+        }
+      },
+    },
+  ],
+};
+
+const CLAY = '#e6bd98';
+const SLATE_BLUE = '#5f859e';
+/** The road's middle, from the foot of the picture to the ridge, as curves that go on from each other: start, then two handles and an end each. */
+const ROAD: readonly (readonly [number, number])[] = [
+  [40, 154],
+  [32, 128], [84, 122], [74, 101],
+  [68, 89], [45, 90], [53, 78],
+  [59, 69], [86, 74], [82, 63],
+  [79, 55], [65, 59], [68, 50],
+  [70, 44], [82, 47], [89, 41],
+];
+/** How wide it is at its foot and far up, where it is only a thread. */
+const NEAR = 11;
+const FAR = 1.5;
+
+/** The road as one shape, narrowing as it climbs: its middle walked in small steps, with its edge put down on both sides. */
+function road(): string {
+  const steps = 24;
+  const curves = (ROAD.length - 1) / 3;
+  const left: string[] = [];
+  const right: string[] = [];
+  for (let c = 0; c < curves; c++) {
+    const [a, b, d, e] = ROAD.slice(c * 3, c * 3 + 4) as [(typeof ROAD)[number], (typeof ROAD)[number], (typeof ROAD)[number], (typeof ROAD)[number]];
+    for (let k = c === 0 ? 0 : 1; k <= steps; k++) {
+      const t = k / steps;
+      const u = 1 - t;
+      const on = (i: 0 | 1): number => u ** 3 * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * d[i] + t ** 3 * e[i];
+      const along = (i: 0 | 1): number => u * u * (b[i] - a[i]) + 2 * u * t * (d[i] - b[i]) + t * t * (e[i] - d[i]);
+      const far = (c + t) / curves;
+      const half = (NEAR * (FAR / NEAR) ** far) / 2;
+      const length = Math.hypot(along(0), along(1)) || 1;
+      const [nx, ny] = [(-along(1) / length) * half, (along(0) / length) * half];
+      left.push(`${n(on(0) + nx)} ${n(on(1) + ny)}`);
+      right.unshift(`${n(on(0) - nx)} ${n(on(1) - ny)}`);
+    }
+  }
+  return `M${[...left, ...right].join('L')}Z`;
+}
+
+/** The proverbs: "However high the mountain, a road will cross it", drawn as it says, with a pigeon going over. */
+const proverbs: Cover = {
+  title: 'Gotinên pêşiyan',
+  loopMs: 6400,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, CLAY, [62, 56, 50]);
+        form(dr, 'M-6 104L30 46C33 41 37 41 40 46L74 104Z', tones(tint(SLATE_BLUE, 0.32)), 0, 1.6);
+        form(dr, 'M20 108L66 22C70 15 76 15 80 22L128 108Z', tones(SLATE_BLUE), 0, 2);
+        fill(dr, 'M66 22C70 15 76 15 80 22L90.5 41C87 43 85 38 82 39C79 40 79 46 75.500 46C72 46 72 39 68.500 39C65 39 64 45 60 43C58 42 56.500 41 56 40.700Z', WHITE);
+        form(dr, 'M-30 104C0 90 34 92 62 98C92 104 122 92 150 100V152H-30Z', tones(GREEN), 0, 2);
+      },
+    },
+    {
+      draw: (dr) => fill(dr, road(), CREAM.base),
+    },
+    {
+      draw: (dr) => fill(dr, cloud(20, 30, 30), WHITE),
+      pivot: [20, 30],
+      keys: [[0, {}], [0.08, {}], [0.5, { x: 8 }, 'inOut'], [0.58, { x: 8 }], [1, { x: 0 }, 'inOut']],
+    },
+  ],
+};
+
+/** The colour each cover's square is filled with: what a page goes on in round the picture. */
+export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
+  peyvok: MEADOW,
+  rhyme: ROSE,
+  race: APRICOT,
+  'memory-thief': DARK,
+  detective: SKY,
+  'last-letter': OLIVE,
+  impostor: WALNUT,
+  'who-am-i': MINT,
+  quiz: CORAL,
+  'cloud-flight': FLIGHT_SKY,
+  'build-sentence': LAGOON,
+  'hear-it': MIST,
+  proverbs: CLAY,
+};
+
 /** Every game's cover, by its Games page name. */
 export const COVERS = {
   peyvok,
@@ -664,4 +844,7 @@ export const COVERS = {
   'who-am-i': whoAmI,
   quiz,
   'cloud-flight': flight,
+  'build-sentence': buildSentence,
+  'hear-it': hearIt,
+  proverbs,
 } as const satisfies Record<string, Cover>;

@@ -82,15 +82,6 @@ function TypingOptions({ midRace = false }: { midRace?: boolean }): React.JSX.El
       {midRace ? <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('keyboard.accent.nextRace')}</Text> : null}
       {/* Each switch is its whole row, words and all, held as a list row is. */}
       <ToggleRow
-        label={t('keyboard.keyBar.title')}
-        hint={t('keyboard.keyBar.hint')}
-        value={prefs.keyBar}
-        onValueChange={(on) => setPrefs({ keyBar: on })}
-        style={({ pressed }) => pressed && heldRow(colors.controlTrack)}
-      >
-        {(toggle) => <GlassRow icon="keyboard" title={t('keyboard.keyBar.title')} subtitle={t('keyboard.keyBar.hint')} trailing={toggle} />}
-      </ToggleRow>
-      <ToggleRow
         label={t('keyboard.backtick.title')}
         hint={t('keyboard.backtick.hint')}
         value={prefs.backtick}
@@ -149,13 +140,6 @@ export function KeyboardSettingsList(): React.JSX.Element {
         />
       </SettingsSection>
       <SettingsSection title={t('keyboard.settings.typing')}>
-        <SettingsSwitch
-          icon="keyboard"
-          title={t('keyboard.keyBar.title')}
-          subtitle={t('keyboard.keyBar.hint')}
-          value={prefs.keyBar}
-          onValueChange={(on) => setPrefs({ keyBar: on })}
-        />
         <SettingsSwitch
           icon="text"
           title={t('keyboard.backtick.title')}

@@ -276,7 +276,10 @@ export interface TypingComparison {
   correct: number;
   /** accented letters typed without their accent (always 0 in `hidden` mode) */
   accentMisses: number;
-  /** accented letters reached so far, the base of an accent accuracy; one still `pending` is in neither count */
+  /**
+   * accented letters typed, with their accent or without: the base of an accent accuracy. One left out, one with another
+   * letter in its place and one still `pending` say nothing of accents and are in neither count
+   */
   accented: number;
   /** characters wrong or left out, and characters typed that the text does not have */
   errors: number;
@@ -644,15 +647,14 @@ export function compareTyping(
       } else {
         chars[at] = 'wrong';
         errors++;
-        if (isAccented(at)) {
+        if (isAccented(at) && a.targetFolds[at] === a.typedFolds[j - 1]) {
           accented++;
-          if (a.targetFolds[at] === a.typedFolds[j - 1]) accentMisses++;
+          accentMisses++;
         }
       }
       i--;
       j--;
     } else if (op === OP_DEL) {
-      if (isAccented(i - 1)) accented++;
       chars[i - 1] = 'wrong';
       errors++;
       i--;
