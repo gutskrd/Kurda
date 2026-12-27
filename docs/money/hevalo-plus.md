@@ -128,13 +128,13 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
 
 ## Gifts
 
-- Thirty-four gifts (shared `gift-catalogue.ts`), from a glass of tea at 1 Zêr (one cent) through flowers, animals,
-  music, boats, houses and legends (Kawa's hammer, a painting of Şahmaran) to the moon at 425, the sun at 475
-  and the Milky Way at 500 (€5). Each shows its Kurmancî name with its meaning in the reader's language, so a
-  gift teaches a word. A gift is offered once its picture is painted. The Newroz fire is sold for March only. The gift stickers are retired and stay with whoever holds or gave
-  one. A free gift from the members' box is one bouquet of roses (Desteya gulan, 100 Zêr) given at no cost, on the
-  website and in the phone app; it pays for no other gift and, like a gift from the bag, can never be sold on. Shop
-  items can still be given from the shop.
+- Twenty-one gifts (shared `gift-catalogue.ts`), from a glass of tea at 1 Zêr (one cent) through flowers, a pigeon,
+  boats, houses and legends (Kawa's hammer, a painting of Şahmaran, a gold crown) to the castle at 450 (€4.50). Each
+  shows its Kurmancî name with its meaning in the reader's language, so a gift teaches a word. A gift is offered
+  once its picture is painted. The other animals, the sky, the music and the kelek are retired, as are the gift
+  stickers, and stay with whoever holds or gave one. A free gift from the members' box is one bouquet of roses
+  (Desteya gulan, 100 Zêr) given at no cost, on the website and in the phone app; it pays for no other gift and,
+  like a gift from the bag, can never be sold on. Shop items can still be given from the shop.
 - The gift sheet opens with a member's free bouquets and the gift bag, then the gifts by shelf, cheapest first, each
   with its euro value. What cannot go shows a lock and why. "Get Zêr" appears only while Zêr is on sale, in the phone app, and only to a known
   adult. A received gift offers a known adult "Send one back", which opens on the bag; nobody under 18 or of unknown
@@ -183,8 +183,9 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
 - It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
   with or for family, a partner or children reads "Learn Kurdish together, on one family plan";
   anyone else reads "Take Kurdish with you, in your own style".
-- On the phone it has two steps. The first shows the reader's own picture wearing the royal set's ring and crown
-  (`PLUS_WORN`), how many lessons of their own road they have finished, and everyone's side beside a member's, ending
+- On the phone it has two steps. The first shows the reader's own picture wearing the royal set's crown ring
+  (`PLUS_RING`), standing in clouds that turn into the page (`CloudTop`), how many lessons of their own road they have
+  finished, and everyone's side beside a member's, ending
   with what a membership does for Kurdish; the second holds the plans. The page gives the reader's own true count and
   never says how much likelier a member is to finish: such a number may stand there only once it is measured among
   Hevalo's own members, against learners who began alike, and can be shown to whoever asks. The year stands open and the
@@ -199,7 +200,10 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   and restore (`PLUS_FROM`, `plusPerkOrder`).
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
   the extras that keep it free.
-- A saving is shown only as the figure the prices give, never "Popular" or "Best value".
+- A saving is shown only as the figure the prices give, never "Popular" or "Best value". Under each plan's billed price
+  a strip says what it comes to a month, for a family's plan for each person of a full one, and a year is named by how
+  many single months would cost as much ("12 months for the price of 6"), rounded up from the store's own prices. The
+  billed price stays the largest on the plan, as the app stores ask.
 - A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`). A
   yearly or six-month plan is reminded ten days before each renewal (`PLUS_RENEW_REMIND_DAYS`), and a plan paid by the
   month once a year, before the renewal nearest its anniversary. Each goes by email and in the app's notices, so nobody
@@ -237,8 +241,8 @@ What keeps it paid for:
   device is emailed to the account's owner.
 - A family owner brings in at most 10 new adults and teens in any twelve months, so one plan cannot be passed round.
 
-The royal set is four pieces only members wear: a crown icon (Tac), an emerald ring round the photo (Xeleka Zimrûtê), a
-royal velvet background (Qedîfeya Şahane) and a gold Hevalo+ word tag (`PLUS_ONLY_SKUS`, @kurda/shared plus.ts). They
+The royal set is two pieces only members wear, a ring round the photo with a crown at its head (Xeleka Tacê) and a
+royal velvet background (Qedîfeya Şahane) (`PLUS_ONLY_SKUS`, @kurda/shared plus.ts), and the golden letter pigeon. They
 lead each tab of the member's looks and go on only when the member taps one. They are never sold, given or put in a
 bundle, and owning one by any other route counts for nothing: the server lets a member wear them and shows them on a
 profile only while the membership lasts. When a membership ends they stop showing at once, and within the hour they

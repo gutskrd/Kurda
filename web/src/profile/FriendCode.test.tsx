@@ -20,17 +20,17 @@ const ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const ADA = { id: ID, name: 'Ada Lovelace', username: 'ada', avatarUrl: null };
 
 describe('the friend code, full screen', () => {
-  it('shows who it is, the code with the deer in its middle, and what it is for', () => {
+  it('shows who it is, the code with the logo in its middle, and what it is for', () => {
     renderApp(<FriendCodeView person={ADA} onClose={() => undefined} />);
     const dialog = screen.getByRole('dialog', { name: 'Your friend code' });
     expect(dialog).toHaveTextContent('Ada Lovelace');
     expect(dialog.querySelector('.fcode-handle')?.textContent).toBe('@ada');
     expect(dialog).toHaveTextContent('Scan to follow me on Hevalo');
     const code = screen.getByRole('img', { name: 'Ada Lovelace’s friend code' });
-    // The short address in capitals keeps the code sparse, with room in its middle for the deer.
+    // The short address in capitals keeps the code sparse, with room in its middle for the logo.
     expect(code.getAttribute('data-modules')).toBe('37');
-    expect(code.querySelectorAll('path')).toHaveLength(2);
-    expect(code.querySelector('rect')).not.toBeNull();
+    expect(code.querySelectorAll('path')).toHaveLength(1);
+    expect(code.querySelector('image')?.getAttribute('href')).toBe('/apple-touch-icon.png');
   });
 
   it('closes with Escape and with its ✕, which has focus when it opens', async () => {

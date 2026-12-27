@@ -1402,6 +1402,7 @@ export * from './art/royal-loop.js';
 /** Hevalo+ given as a gift: its pictures, its gold unwrap, the sender's moment for every gift, and the giver's seal. */
 export * from './art/plus-gift.js';
 export * from './art/plus-unwrap.js';
+export { CLOUD_BANK, PLUS_SKY, cloudBankSvg, type CloudBank } from './art/plus-sky.js';
 export * from './art/gift-send.js';
 export * from './art/giver-seal.js';
 export * from './gift-wall.js';

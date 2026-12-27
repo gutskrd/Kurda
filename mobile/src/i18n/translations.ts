@@ -857,7 +857,6 @@ export type TranslationKey =
   | 'leagues.ceremony.trophy'
   | 'leagues.ceremony.inLeague'
   | 'profile.joined'
-  | 'profile.addFriends'
   | 'profile.stat.xp'
   | 'badges.new'
   | 'notifications.pref.progress'
@@ -1823,10 +1822,8 @@ export type TranslationKey =
   | 'bundle.plus.name'
   | 'bundle.plus.story'
   | 'bundle.plus.title'
-  | 'bundle.plus.part.icon'
   | 'bundle.plus.part.frame'
   | 'bundle.plus.part.background'
-  | 'bundle.plus.part.tag'
   | 'bundle.plus.part.bird'
   | 'bundle.plus.yours'
   | 'bundle.plus.locked'
@@ -2751,12 +2748,6 @@ export type TranslationKey =
   | 'gift.shop.openChat'
   | 'gift.tier.grand'
   | 'gift.group.warm'
-  | 'gift.group.flowers'
-  | 'gift.group.animals'
-  | 'gift.group.music'
-  | 'gift.group.sky'
-  | 'gift.group.boats'
-  | 'gift.group.houses'
   | 'gift.group.legends'
   | 'gift.error.bagEmpty'
   | 'gift.error.overLimit'
@@ -2838,8 +2829,6 @@ export type TranslationKey =
   // ---- end mobile-social ----
   | 'settings.blocked.since'
   | 'friends.title'
-  | 'profile.levelN'
-  | 'profile.xpToLevel'
   | 'profile.yourProgress'
   | 'profile.onlyYou'
   | 'profile.addBio'
@@ -5107,7 +5096,6 @@ export type TranslationKey =
   | 'plus.plan.yearly'
   | 'plus.plan.halfyear'
   | 'plus.price.halfyear'
-  | 'plus.perMonth'
   | 'plus.cta.freeWeek'
   | 'plus.cancelShort'
   | 'plus.terms.free'
@@ -6092,7 +6080,11 @@ export type TranslationKey =
   | 'plus.compare.support'
   | 'plus.perk.support'
   | 'plus.road.along'
-  | 'plus.road.ahead';
+  | 'plus.road.ahead'
+  | 'gift.group.garden'
+  | 'gift.group.homes'
+  | 'profile.about'
+  | 'plus.priceOf';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

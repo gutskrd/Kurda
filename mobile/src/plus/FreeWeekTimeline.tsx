@@ -41,7 +41,7 @@ export function FreeWeekTimeline({ remind, starts, billed }: FreeWeekDays): Reac
           <View key={step.key} style={[styles.step, { flexDirection: dir.row }]} accessible accessibilityLabel={`${step.when}. ${step.what}`}>
             <View style={styles.rail}>
               <View style={[styles.mark, { backgroundColor: i === 0 ? colors.gold : `${colors.gold}29` }]}>
-                <Icon name={step.icon} size={18} color={i === 0 ? colors.textOnGold : colors.gold} />
+                <Icon name={step.icon} size={18} color={i === 0 ? colors.textOnGold : colors.goldText} />
               </View>
               {i < steps.length - 1 ? <View style={[styles.line, { backgroundColor: `${colors.gold}55` }]} /> : null}
             </View>

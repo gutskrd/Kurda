@@ -55,7 +55,7 @@ export function BundleShowcase({ bundle, size = 'card' }: { bundle: Pick<BundleV
           )}
           {icon?.assetUrl && <img className="bundle-show-icon" src={icon.assetUrl} alt="" />}
         </span>
-        {tag && <TagPill tag={{ sku: tag.sku, label: tag.name, meaning: tag.description }} className="bundle-show-tag" />}
+        {tag && <TagPill tag={{ label: tag.name, meaning: tag.description }} className="bundle-show-tag" />}
       </span>
       {bundle.gifts.length > 0 && (
         <ul className="bundle-show-gifts">

@@ -15,6 +15,7 @@ import { Alert } from 'react-native';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { en } from '../i18n/catalogues/en';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { PublicProfileScreen } from './PublicProfileScreen';
@@ -48,21 +49,30 @@ function visit(streak: number): void {
   renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
 }
 
+/** The profile's three dots, and in them what else there is to know about the account. */
+async function openAbout(): Promise<void> {
+  const menu = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.text === en['profile.about'])?.onPress?.());
+  fireEvent.click(await screen.findByTestId('profile-more'));
+  await screen.findByTestId('about-account');
+  menu.mockRestore();
+}
+
 describe('the streak of another learner', () => {
   it('burns as big as their streak: the Newroz fire after a year', async () => {
     visit(400);
-    expect(await screen.findByText('400')).toBeTruthy();
+    await openAbout();
+    expect(screen.getByTestId('about-streak').textContent).toBe('Streak · 400 days');
     expect(screen.getByTestId('fire').dataset.stage).toBe('newroz');
   });
 
   it('is a campfire after nine days, and nothing is said of none', async () => {
     visit(9);
-    expect(await screen.findByText('9')).toBeTruthy();
+    await openAbout();
     expect(screen.getByTestId('fire').dataset.stage).toBe('campfire');
     cleanup();
     visit(0);
-    expect(await screen.findByText(atHandle('baran'))).toBeTruthy();
-    expect(screen.queryByTestId('profile-streak')).toBeNull();
+    await openAbout();
+    expect(screen.queryByTestId('about-streak')).toBeNull();
   });
 });
 
@@ -80,11 +90,14 @@ describe('who somebody is', () => {
   };
 
   it('reads how a friend lives with Kurdish in their own words, and nothing where they do not show it', async () => {
-    show({ kurdishSign: 'voice' });
+    show({ kurdishSign: 'voice', joinedYear: 2025 });
+    await openAbout();
+    expect(screen.getByTestId('about-joined').textContent).toBe('Joined 2025');
     expect(await screen.findByText('I speak Kurdish. Reading it is new to me.')).toBeTruthy();
     cleanup();
     show({ kurdishSign: null });
-    expect(await screen.findByText('410')).toBeTruthy();
+    await openAbout();
+    expect(screen.queryByTestId('about-joined')).toBeNull();
     expect(screen.queryByTestId('friend-sign')).toBeNull();
   });
 
@@ -113,14 +126,16 @@ describe('who somebody is', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('People', { userId: 'u2', name: 'Baran Şêx', list: 'friends' });
   });
 
-  it('leads with the name they chose, with the handle under it, their country and their own words', async () => {
+  it('leads with the name they chose, with the handle under it and their own words, their country behind the three dots', async () => {
     show({ bio: 'Ez ji çîrokan hez dikim.', country: 'NL' });
     const name = await screen.findByRole('heading', { name: 'Baran Şêx' });
     const handle = screen.getByText(atHandle('baran'));
     // The chosen name first, the handle after it.
     expect(name.compareDocumentPosition(handle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText('Netherlands')).toBeTruthy();
     expect(screen.getByText('Ez ji çîrokan hez dikim.')).toBeTruthy();
+    expect(screen.queryByText('Netherlands')).toBeNull();
+    await openAbout();
+    expect(screen.getByText('Netherlands')).toBeTruthy();
   });
 
   it('opens the people their words call, and lets you take your own name out of them', async () => {
@@ -134,6 +149,28 @@ describe('who somebody is', () => {
     act(() => ways.find((way) => way.text === 'Remove my mention')?.onPress?.());
     expect(screen.getAllByRole('link').map((name) => name.textContent)).toEqual(['@azad']);
     expect(screen.getByText(/Mamosteya @rojda/)).toBeTruthy();
+  });
+
+  it('shows the background and the icon they wear, and nothing of either where they wear none', async () => {
+    const worn = (kind: string, file: string) => ({ sku: file, assetKey: `${kind}/${file}`, url: `/cosmetics/${kind}/${file}`, giftedBy: null });
+    show({ background: worn('backgrounds', 'plus-qedife.webp'), icon: worn('icons', 'made-08-caydan.png') });
+    const icon = await screen.findByLabelText('Profile icon');
+    expect(icon.querySelector('img')?.getAttribute('src') ?? icon.getAttribute('src')).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png');
+    expect(document.querySelector('img[src="https://hevalo.app/cosmetics/backgrounds/plus-qedife.webp"]')).not.toBeNull();
+    cleanup();
+    show({ background: null, icon: null });
+    await screen.findByText(atHandle('baran'));
+    expect(screen.queryByLabelText('Profile icon')).toBeNull();
+    expect(document.querySelector('img[src*="/cosmetics/backgrounds/"]')).toBeNull();
+  });
+
+  it('sets the member’s gold seal beside their name, and nothing beside anybody else’s', async () => {
+    show({ premium: true });
+    expect(await screen.findByLabelText('Hevalo+ member')).toBeTruthy();
+    cleanup();
+    show({ premium: false });
+    await screen.findByText(atHandle('baran'));
+    expect(screen.queryByLabelText('Hevalo+ member')).toBeNull();
   });
 
   it('puts the numbers beside their face and what you can do under their name, falling back to the handle where no name was chosen', async () => {
@@ -158,7 +195,7 @@ describe('who somebody is', () => {
 
 /**
  * What can be done about somebody, as against with them, is behind the ⋯ at the end of the top bar: share their
- * profile, take a follower off, report, block. Report and Block are separate items, each one tap from the menu.
+ * profile, see what else there is to know, take a follower off, report, block. Report and Block are separate items, each one tap from the menu.
  */
 describe('the menu about somebody', () => {
   const visitBaran = (friendStatus: string, routes: Record<string, unknown> = {}): ReturnType<typeof fakeClient> => {
@@ -175,12 +212,12 @@ describe('the menu about somebody', () => {
   const choices = (alert: { mock: { calls: unknown[][] } }, call = 0): string[] =>
     ((alert.mock.calls[call]?.[2] as { text?: string }[] | undefined) ?? []).map((button) => button.text ?? '');
 
-  it('is at the top of the screen, and holds share, report and block, each plainly named', async () => {
+  it('is at the top of the screen, and holds share, about, report and block, each plainly named', async () => {
     const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     visitBaran('none');
     fireEvent.click(await screen.findByRole('button', { name: 'More about Baran Şêx' }));
     expect(alert.mock.calls[0]?.[0]).toBe('Baran Şêx');
-    expect(choices(alert)).toEqual(['Share profile', 'Report', 'Block', 'Cancel']);
+    expect(choices(alert)).toEqual(['Share profile', 'About this account', 'Report', 'Block', 'Cancel']);
     // None of it is on the card itself.
     expect(screen.queryByRole('button', { name: 'Block' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
@@ -191,7 +228,7 @@ describe('the menu about somebody', () => {
     const client = visitBaran('follower', { 'DELETE /me/followers/u2': ok({ status: 'none' }) });
     expect(await screen.findByText('Follows you')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'More about Baran Şêx' }));
-    expect(choices(alert)).toEqual(['Share profile', 'Remove follower', 'Report', 'Block', 'Cancel']);
+    expect(choices(alert)).toEqual(['Share profile', 'About this account', 'Remove follower', 'Report', 'Block', 'Cancel']);
     const remove = (alert.mock.calls[0]?.[2] as { text?: string; onPress?: () => void }[]).find((button) => button.text === 'Remove follower');
     remove?.onPress?.();
     // Asked first, by name, before anything is sent.

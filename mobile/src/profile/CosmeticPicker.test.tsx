@@ -188,7 +188,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
   describe('the royal set', () => {
     const MEMBERS = [
       { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', category: 'background', assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
-      { sku: 'tag-plus', name: 'Hevalo+', category: 'tag', assetUrl: null },
+      { sku: 'frame-plus-tac', name: 'Xeleka Tacê', category: 'frame', assetUrl: '/cosmetics/frames/plus-tac.png' },
     ];
     /** A known adult's open checkout, the one way the phone shows Hevalo+ to someone. */
     const adultCheckout = (): CheckoutApi => {
@@ -203,7 +203,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
         'GET /me/inventory': ok({ items: BACKGROUNDS, refreshedItems: [] }),
         'GET /shop': ok({ items: [], members: MEMBERS }),
         'PUT /me/cosmetics/background': (body) => ok({ backgroundSku: (body as { sku: string | null }).sku }),
-        'PUT /me/cosmetics/tag': ok({}),
+        'PUT /me/cosmetics/frame': (body) => ok({ frameSku: (body as { sku: string | null }).sku }),
       });
       testAuth.client = client;
       const picker = <CosmeticPicker equippedBackground="bg-made-hevalo" equippedIcon={null} iconVisible member={member} onChanged={() => undefined} />;
@@ -222,9 +222,9 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
       await waitFor(() => expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/background', body: { sku: 'bg-plus-qedife' } }));
       expect(screen.getByRole('button', { name: 'Qedîfeya Şahane, on your profile' })).toBeTruthy();
 
-      fireEvent.click(screen.getByRole('tab', { name: 'Tags, 1 item' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Hevalo+' }));
-      await waitFor(() => expect(client.calls.find((c) => c.path === '/me/cosmetics/tag')).toMatchObject({ method: 'PUT', body: { sku: 'tag-plus' } }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Frames, 1 item' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Xeleka Tacê' }));
+      await waitFor(() => expect(client.calls.find((c) => c.path === '/me/cosmetics/frame')).toMatchObject({ method: 'PUT', body: { sku: 'frame-plus-tac' } }));
     });
 
     it('takes someone who is not a member to Hevalo+ instead of putting it on', async () => {

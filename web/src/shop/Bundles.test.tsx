@@ -53,18 +53,14 @@ const CATALOGUE: ShopItem[] = [
 
 /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
 const ROYAL: ShopItem[] = [
-  { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/icons/plus-tac.png' },
-  { sku: 'frame-plus-tac', name: 'Xeleka Zimrûtê', description: 'Emerald ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
+  { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
   { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
-  { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: null },
 ];
 
 /** A profile wearing the whole royal set, as `GET /users/:id` describes it. */
 const WEARING_ROYAL = {
   background: { sku: 'bg-plus-qedife', assetKey: 'backgrounds/plus-qedife.webp', type: 'image', url: '/cosmetics/backgrounds/plus-qedife.webp' },
-  icon: { sku: 'icon-plus-tac', assetKey: 'icons/plus-tac.png', url: '/cosmetics/icons/plus-tac.png' },
   frameSku: 'frame-plus-tac',
-  tag: { sku: 'tag-plus', label: 'Hevalo+', meaning: 'Member' },
 };
 
 interface Call {
@@ -251,19 +247,16 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     renderApp(<Shop />, ['/app/shop']);
     const royal = await screen.findByRole('article', { name: 'The royal set' });
     expect(within(royal.closest('section')!).getAllByRole('article')[0]).toBe(royal);
-    expect(royal.querySelectorAll('.is-plus')).toHaveLength(1);
     expect(royal).not.toHaveTextContent(/Zêr/);
     expect(await within(royal).findByText('Part of your membership')).toBeInTheDocument();
-    expect(within(royal).getByText('A crown, an emerald ring, velvet, a gold tag and a golden pigeon')).toBeInTheDocument();
+    expect(within(royal).getByText('A crown ring, velvet and a golden pigeon')).toBeInTheDocument();
 
     await userEvent.click(within(royal).getByRole('button', { name: 'See what’s inside The royal set' }));
     const sheet = await screen.findByRole('dialog', { name: 'The royal set' });
     const words = [
-      'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac',
+      'Qedîfeya Şahane', 'Xeleka Tacê',
       'Deep purple velvet with two winged gold stags under the stars',
-      'A gold ring around your picture, set with emeralds, rubies and a pearl',
-      'A gold crown with pearls, a ruby, an emerald and the sun',
-      'The gold Hevalo+ tag beside your name',
+      'A gold ring around your picture, with a crown on top, rubies and emeralds',
       'Golden pigeon', 'A golden pigeon with an emerald eye, to carry your letters',
     ];
     for (const word of words) {
@@ -278,8 +271,6 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     expect(put.map((c) => `${c.url.split('/').pop()}=${(c.body as { sku: string }).sku}`).sort()).toEqual([
       'background=bg-plus-qedife',
       'frame=frame-plus-tac',
-      'icon=icon-plus-tac',
-      'tag=tag-plus',
     ]);
     expect(bought(calls)).toBe(false);
   });

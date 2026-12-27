@@ -64,31 +64,33 @@ const nodding = (stems: (t: number) => GiftJoint[], tip: Pt, deg: number, dip: (
   sy: 1 - 0.08 * dip(t),
 });
 
-/** The chamomile in its jug: the stems sway on the jug's lip, each head dipping in turn as the air catches it, the leaves stirring. */
+/** The chamomile in its jug: the stems sway in the jug's mouth, each head dipping in turn as the air catches it, the leaves stirring. */
 const beybun = giftLoop(5600, {
-  stemTall: { box: [49, 48, 13, 54], origin: TALL![0], samples: 112, motion: hung(TALL![0], (t) => [tall(t)]) },
-  stemLeft: { box: [34, 58, 18, 44], origin: LEFT![0], samples: 112, motion: hung(LEFT![0], (t) => [[LEFT![0], 1.6 * giftLoopBreeze(t, 0)]]) },
-  stemRight: { box: [51, 64, 34, 38], origin: RIGHT![0], samples: 112, motion: hung(RIGHT![0], (t) => [[RIGHT![0], 1.8 * giftLoopBreeze(t, 0.09)]]) },
+  mouth: { box: [42, 82, 24, 9] },
+  stemTall: { box: [51, 48, 11, 44], origin: TALL![0], samples: 112, motion: hung(TALL![0], (t) => [tall(t)]) },
+  stemLeft: { box: [34, 58, 18, 34], origin: LEFT![0], samples: 112, motion: hung(LEFT![0], (t) => [[LEFT![0], 1.6 * giftLoopBreeze(t, 0)]]) },
+  stemRight: { box: [55, 64, 30, 28], origin: RIGHT![0], samples: 112, motion: hung(RIGHT![0], (t) => [[RIGHT![0], 1.8 * giftLoopBreeze(t, 0.09)]]) },
+  shoots: { box: [49, 79, 11, 13] },
   stemBud: { box: [53, 30, 22, 48], origin: BUD![0], samples: 112, motion: hung(BUD![0], (t) => [tall(t), [BUD![0], 2 * giftLoopBreeze(t, 0.07, [2, 3])]]) },
   leafLeft: {
-    box: [28, 74, 26, 20],
+    box: [22, 65, 26, 20],
     origin: BEYBUN_LEAVES[0],
     samples: 112,
-    motion: hung(BEYBUN_LEAVES[0]!, (t) => [[BEYBUN_LEAVES[0]!, 2.4 * giftLoopBreeze(t, 0.02, [2, 5])]]),
+    motion: hung(BEYBUN_LEAVES[0]!, (t) => [[LEFT![0], 1.6 * giftLoopBreeze(t, 0)], [BEYBUN_LEAVES[0]!, 2.4 * giftLoopBreeze(t, 0.02, [2, 5])]]),
   },
   leafRight: {
-    box: [55, 86, 31, 15],
+    box: [64, 70, 28, 18],
     origin: BEYBUN_LEAVES[1],
     samples: 112,
-    motion: hung(BEYBUN_LEAVES[1]!, (t) => [[BEYBUN_LEAVES[1]!, -2.4 * giftLoopBreeze(t, 0.1, [2, 5])]]),
+    motion: hung(BEYBUN_LEAVES[1]!, (t) => [[RIGHT![0], 1.8 * giftLoopBreeze(t, 0.09)], [BEYBUN_LEAVES[1]!, -2.4 * giftLoopBreeze(t, 0.1, [2, 5])]]),
   },
   leafHigh: {
-    box: [40, 50, 16, 22],
+    box: [38, 50, 21, 23],
     origin: BEYBUN_LEAVES[2],
     samples: 112,
     motion: hung(BEYBUN_LEAVES[2]!, (t) => [tall(t), [BEYBUN_LEAVES[2]!, 3 * giftLoopBreeze(t, 0.05, [2, 5])]]),
   },
-  jug: { box: [36, 78, 35, 35] },
+  jug: { box: [36, 84, 35, 30] },
   bud: {
     box: [66, 25, 13, 12],
     origin: BUD![1],
@@ -102,7 +104,7 @@ const beybun = giftLoop(5600, {
     samples: 168,
     motion: nodding((t) => [[RIGHT![0], 1.8 * giftLoopBreeze(t, 0.09)]], RIGHT![1], 11, dipRight),
   },
-  headTall: { box: [44, 28, 33, 29], origin: TALL![1], samples: 168, motion: nodding((t) => [tall(t)], TALL![1], 8, dipTall) },
+  headTall: { box: [42, 26, 37, 33], origin: TALL![1], samples: 168, motion: nodding((t) => [tall(t)], TALL![1], 8, dipTall) },
 });
 
 // ───────────────────────────────────────────────────────────────────── lale
@@ -198,22 +200,22 @@ const sword = (i: number, deg: number, lag: number) => hung(SOSIN_SWORDS[i]!, (t
 
 /** The iris: its standards parting and its falls lifting as the flower unfurls a touch, swaying on its stem among its leaves. */
 const sosin = giftLoop(6000, {
-  swordLeft: { box: [29, 54, 29, 62], origin: SOSIN_SWORDS[0], samples: 120, motion: sword(0, 1.2, 0.02) },
-  swordRight: { box: [63, 61, 32, 55], origin: SOSIN_SWORDS[1], samples: 120, motion: sword(1, 1.3, 0.1) },
-  stem: { box: [56, 60, 7, 56], origin: SOSIN_STEM[0], samples: 120, motion: hung(SOSIN_STEM[0], (t) => [irisStem(t)]) },
-  swordMid: { box: [43, 69, 18, 47], origin: SOSIN_SWORDS[2], samples: 120, motion: sword(2, 1.6, 0.06) },
+  swordLeft: { box: [26, 57, 38, 59], origin: SOSIN_SWORDS[0], samples: 120, motion: sword(0, 1.2, 0.02) },
+  swordRight: { box: [56, 61, 40, 55], origin: SOSIN_SWORDS[1], samples: 120, motion: sword(1, 1.3, 0.1) },
+  stem: { box: [56, 52, 8, 64], origin: SOSIN_STEM[0], samples: 120, motion: hung(SOSIN_STEM[0], (t) => [irisStem(t)]) },
   bud: {
-    box: [57, 48, 25, 42],
+    box: [57, 69, 23, 32],
     origin: SOSIN_BUD_STEM,
     samples: 120,
-    motion: hung(SOSIN_BUD_STEM, (t) => [irisStem(t), [SOSIN_BUD_STEM, 2.4 * giftLoopBreeze(t, 0.08, [2, 3])]]),
+    motion: hung(SOSIN_BUD_STEM, (t) => [irisStem(t), [SOSIN_BUD_STEM, 2.2 * giftLoopBreeze(t, 0.08, [2, 3])]]),
   },
-  fallLeft: { box: [25, 45, 32, 28], origin: SOSIN_PETALS.fallLeft, samples: 120, motion: irisPetal(SOSIN_PETALS.fallLeft, 3.5) },
-  fallRight: { box: [63, 45, 32, 28], origin: SOSIN_PETALS.fallRight, samples: 120, motion: irisPetal(SOSIN_PETALS.fallRight, -3.5) },
-  standardLeft: { box: [42, 16, 20, 30], origin: SOSIN_PETALS.standardLeft, samples: 120, motion: irisPetal(SOSIN_PETALS.standardLeft, -3) },
-  standardRight: { box: [58, 16, 20, 29], origin: SOSIN_PETALS.standardRight, samples: 120, motion: irisPetal(SOSIN_PETALS.standardRight, 3) },
-  standardTop: { box: [50, 10, 21, 37], origin: SOSIN_PETALS.top, samples: 120, motion: irisPetal(SOSIN_PETALS.top, 0) },
-  fallFront: { box: [48, 49, 25, 32], origin: SOSIN_PETALS.front, samples: 120, motion: irisPetal(SOSIN_PETALS.front, 0, 1.6) },
+  swordMid: { box: [44, 77, 22, 39], origin: SOSIN_SWORDS[2], samples: 120, motion: sword(2, 1.6, 0.06) },
+  standardLeft: { box: [40, 16, 23, 39], origin: SOSIN_PETALS.standardLeft, samples: 120, motion: irisPetal(SOSIN_PETALS.standardLeft, -3) },
+  standardRight: { box: [57, 16, 23, 39], origin: SOSIN_PETALS.standardRight, samples: 120, motion: irisPetal(SOSIN_PETALS.standardRight, 3) },
+  standardTop: { box: [48, 8, 24, 49], origin: SOSIN_PETALS.top, samples: 120, motion: irisPetal(SOSIN_PETALS.top, 0) },
+  fallLeft: { box: [22, 41, 43, 34], origin: SOSIN_PETALS.fallLeft, samples: 120, motion: irisPetal(SOSIN_PETALS.fallLeft, 3.5) },
+  fallRight: { box: [55, 41, 43, 34], origin: SOSIN_PETALS.fallRight, samples: 120, motion: irisPetal(SOSIN_PETALS.fallRight, -3.5) },
+  fallFront: { box: [45, 38, 30, 48], origin: SOSIN_PETALS.front, samples: 120, motion: irisPetal(SOSIN_PETALS.front, 0, 1.4) },
 }, { base: 'none' });
 
 // ─────────────────────────────────────────────────────────────── desteya gulan

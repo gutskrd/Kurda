@@ -1,11 +1,11 @@
 /**
  * The houses and boats among the gifts (gift-art.ts): a rowing boat with its lantern, a village house, a kelek raft on
- * the river, the nomads' black tent, a sailing ship, a stone mansion with arches and a castle on its hill. The dearer the
+ * the river, the nomads' black tent, a sailing ship and a stone mansion with arches (the castle has gift-art-castle.ts to itself). The dearer the
  * gift, the more there is in it to find.
  */
-import { type Drawing, type Pt } from './svg.js';
+import { n, type Drawing, type Pt } from './svg.js';
 import { layer } from './gift-canvas.js';
-import { along, blade, brush, ellipse, FLOOR, form, lerp, outline, paint, polygon, roundish, runs, shift, side, streaks, touch, tremble, within, type Rnd, type Tone } from './gift-paint.js';
+import { along, blade, brush, curve, ellipse, FLOOR, form, lerp, outline, paint, polygon, roundish, runs, shift, side, streaks, touch, tremble, within, type Rnd, type Tone } from './gift-paint.js';
 
 // ─────────────────────────────────────────────────────────────────── belem
 
@@ -264,30 +264,6 @@ export function mal(dr: Drawing, rnd: Rnd): void {
     paint(dr, shade, '#a99fae', 0.8);
     paint(dr, light, '#d7d0da', 0.95);
   }));
-}
-
-/** A cut-paper cylinder from (x0, top) to (x1, bottom): lit on its left, in shade on its right, the base between. */
-function drum(dr: Drawing, rnd: Rnd, x0: number, x1: number, top: number, bottom: number, tone: Tone): Pt[] {
-  const w = x1 - x0;
-  const pts = tremble(runs([[x0, top], [x1, top], [x1, bottom], [x0 + w / 2, bottom + w * 0.12], [x0, bottom]], 2.5), rnd, 0.2);
-  paint(dr, outline(pts), tone.base);
-  within(dr, outline(pts), () => {
-    paint(dr, polygon([[x0 - 1, top - 1], [x0 + w * 0.26, top - 1], [x0 + w * 0.26, bottom + w], [x0 - 1, bottom + w]]), tone.light);
-    paint(dr, polygon([[x0 + w * 0.7, top - 1], [x1 + 1, top - 1], [x1 + 1, bottom + w], [x0 + w * 0.7, bottom + w]]), tone.shade);
-  });
-  return pts;
-}
-
-/** Battlements along a wall top from (x0, y) to (x1, y): merlons `w` wide with gaps between, lit on top. */
-function battlements(dr: Drawing, rnd: Rnd, x0: number, x1: number, y: number, w: number, h: number, tone: Tone): void {
-  let merlons = '';
-  let tops = '';
-  for (let x = x0; x + w <= x1 + 0.01; x += w * 1.8) {
-    merlons += polygon(tremble([[x, y], [x + w, y], [x + w, y - h], [x, y - h]], rnd, 0.12));
-    tops += polygon([[x, y - h], [x + w, y - h], [x + w, y - h + 0.8], [x, y - h + 0.8]]);
-  }
-  paint(dr, merlons, tone.base);
-  paint(dr, tops, tone.light);
 }
 
 /** A pointed arch's opening, `w` wide, springing at `spring` and peaking `rise` above it, standing on `foot`. */
@@ -575,6 +551,10 @@ export function gemi(dr: Drawing, rnd: Rnd): void {
 const LIMESTONE: Tone = { base: '#d9b67c', light: '#efd3a0', shade: '#a98550' };
 const RIGGING_DARK = '#3a2a20';
 
+/** A pointed arch's opening standing on a flat sill, its jambs straight. */
+const archway = (x: number, w: number, spring: number, rise: number, foot: number): string =>
+  `${curve(pointed(x, w, spring, rise, foot).slice(1, -1), false)}V${n(foot)}H${n(x - w / 2)}Z`;
+
 export function kosk(dr: Drawing, rnd: Rnd): void {
   // the house and the plinth under it are drawn in one oblique: a point gx across, gy down its front and gz back lies at
   // (gx + gz, gy - 0.39 gz), so the side wall, the roof's edge and the plinth all go back together
@@ -617,22 +597,32 @@ export function kosk(dr: Drawing, rnd: Rnd): void {
     let courses = '';
     for (let y = 44; y < 102; y += 4.6) courses += brush([at(87.5, y, 0), at(88, y, 9), at(88, y, 18.6)], 0.35, rnd, { count: 4 });
     paint(dr, courses, '#8a6a3e', 0.4);
-    for (const gz of [5, 13]) paint(dr, outline(pointed(88 + gz, 4.2, 62 - 0.39 * gz, 3, 72 - 0.39 * gz)), '#5a4630');
+    for (const gz of [5, 13]) paint(dr, polygon([at(88, 72, gz - 2.1), at(88, 62, gz - 2.1), at(88, 60, gz - 1.4), at(88, 58, gz), at(88, 60, gz + 1.4), at(88, 62, gz + 2.1), at(88, 72, gz + 2.1)]), '#5a4630');
   });
-  const parapet = tremble(runs([at(20, 41, 0), at(20, 33.6, 0), at(90, 33.6, 0), at(90, 33.6, 19), at(90, 41, 19), at(90, 41, 0)], 3), rnd, 0.2);
-  paint(dr, outline(parapet), LIMESTONE.light);
-  paint(dr, polygon([at(90, 33.6, 0), at(90, 33.6, 19), at(90, 41, 19), at(90, 41, 0)]), LIMESTONE.base, 0.55);
+  // the parapet standing round the flat roof: its front and side bands, its top going back as the walls do, and the roof
+  // sunk inside it, the back and far side of the parapet showing over it
+  const [TOP, INSIDE] = [33.6, 3.6];
+  const lower = ([x, y]: Pt): Pt => [x, y + INSIDE];
+  paint(dr, polygon(tremble([at(90, TOP, 0), at(90, TOP, 19), at(90, 41, 19), at(90, 41, 0)], rnd, 0.15)), '#bb9760');
+  paint(dr, polygon(tremble([at(20, TOP, 0), at(90, TOP, 0), at(90, TOP, 19), at(20, TOP, 19)], rnd, 0.15)), '#f7e4bd');
+  const [nearLeft, nearRight, backRight, backLeft] = [at(23, TOP, 2.6), at(87, TOP, 2.6), at(87, TOP, 16.8), at(23, TOP, 16.8)];
+  const roof = polygon([nearLeft, nearRight, backRight, backLeft]);
+  paint(dr, roof, '#c9a870');
+  within(dr, roof, () => {
+    paint(dr, polygon([backLeft, backRight, lower(backRight), lower(backLeft)]), LIMESTONE.base);
+    paint(dr, polygon([nearLeft, backLeft, lower(backLeft), lower(nearLeft)]), LIMESTONE.shade);
+  });
+  paint(dr, polygon(tremble([at(20, TOP, 0), at(90, TOP, 0), at(90, 41, 0), at(20, 41, 0)], rnd, 0.15)), LIMESTONE.light);
   let arcade = '';
   for (let x = 23; x < 88; x += 5) arcade += outline(pointed(x + 2, 3, 39.4, 2.6, 40.4));
   paint(dr, arcade, LIMESTONE.shade, 0.6);
   // the ground floor: an arcade of three pointed arches, lamplight in the middle one
   const arches = [32, 55, 78];
   for (const x of arches) {
-    const arch = pointed(x, 15, 80, 11, 102);
-    paint(dr, outline(arch), '#4a3626');
+    paint(dr, archway(x, 15, 80, 11, 102), '#4a3626');
     paint(dr, brush(pointed(x, 17.6, 80, 12.4, 102).slice(1, -1), 1.3, rnd, { start: 1, end: 1, peak: 0.5, count: 18 }), LIMESTONE.light);
   }
-  const doorway = outline(pointed(55, 15, 80, 11, 102));
+  const doorway = archway(55, 15, 80, 11, 102);
   within(dr, doorway, () => {
     paint(dr, polygon([[46, 66], [64, 66], [64, 103], [46, 103]]), '#8a5a30');
     paint(dr, polygon(tremble([[46, 96], [64, 96], [64, 103], [46, 103]], rnd, 0.2)), '#b07a3e');
@@ -667,17 +657,18 @@ export function kosk(dr: Drawing, rnd: Rnd): void {
     paint(dr, lamp, '#ffd46b');
   });
   layer(dr, 'upper', () => {
-    paint(dr, outline(pointed(55, 18, 58, 14, 72)), '#8a6640');
-    within(dr, outline(pointed(55, 18, 58, 14, 72)), () => {
+    const iwan = archway(55, 18, 58, 14, 72);
+    paint(dr, iwan, '#8a6640');
+    within(dr, iwan, () => {
       let cells = '';
       for (let i = 0; i < 5; i++) cells += touch(48 + i * 3.5, 47.6 + Math.abs(i - 2) * 1.6, 3.6, 1.4, 90);
       paint(dr, cells, '#a8804e');
-      paint(dr, outline(pointed(55, 10, 62, 6, 72)), '#5a4630');
+      paint(dr, archway(55, 10, 62, 6, 72), '#5a4630');
     });
     paint(dr, hood, LIMESTONE.light);
     paint(dr, rail, '#6a4628');
     for (const { x, grille, hood } of windows) {
-      paint(dr, outline(pointed(x, 9, 56, 5.6, 68)), '#39384a');
+      paint(dr, archway(x, 9, 56, 5.6, 68), '#39384a');
       paint(dr, grille, '#9a8a70');
       paint(dr, hood, LIMESTONE.light);
       paint(dr, polygon([[x - 6, 68], [x + 6, 68], [x + 6.6, 69.6], [x - 6.6, 69.6]]), LIMESTONE.shade);
@@ -699,87 +690,4 @@ export function kosk(dr: Drawing, rnd: Rnd): void {
     form(dr, crown, { base: '#5f8a48', light: '#86ad66', shade: '#3e6430' }, [-1.6, -1.6], [1.2, 1.2]);
     paint(dr, fruit, '#c22f38');
   });
-}
-
-// ──────────────────────────────────────────────────────────────────── keleh
-
-const HILL: Tone = { base: '#8ea36a', light: '#b3c58c', shade: '#66804c' };
-const KELEH_STONE: Tone = { base: '#cbb28a', light: '#e6d3ad', shade: '#98805e' };
-/** The castle is set on the hill's plateau a little smaller than the hill is drawn. */
-const CASTLE = 'translate(61 68) scale(0.86) translate(-61 -68)';
-
-export function keleh(dr: Drawing, rnd: Rnd): void {
-  // the hill: a broad tell, flat on top where the castle stands, its green flanks steep and rounded at the foot, rock
-  // breaking through them, and the road winding up to the gate
-  const hill = tremble([[8, 106], [11, 97], [16, 87], [20, 78], [24, 71], [31, 67.4], [46, 66.2], [61, 65.8], [76, 66.2], [90, 67.2], [96, 70.6], [100, 78], [104, 88], [108, 98], [112, 106], [104, 111.4], [84, 114], [60, 115], [36, 114], [16, 111.4]], rnd, 0.4);
-  paint(dr, outline(hill), HILL.base);
-  within(dr, outline(hill), () => {
-    paint(dr, polygon(tremble([[70, 66], [96, 69], [104, 88], [116, 108], [100, 120], [74, 120], [80, 96]], rnd, 0.4)), HILL.shade);
-    paint(dr, polygon(tremble([[24, 70], [44, 66], [34, 84], [26, 104], [16, 120], [0, 120], [0, 90]], rnd, 0.4)), HILL.light);
-    let rocks = '';
-    for (const [x, y, w] of [[20, 90, 8], [100, 86, 7], [96, 102, 9], [26, 102, 7], [44, 94, 6], [80, 104, 6], [62, 84, 5]] as const) rocks += polygon(tremble([[x - w / 2, y + 2], [x - w / 4, y - 2], [x + w / 3, y - 2.6], [x + w / 2, y + 2]], rnd, 0.3));
-    paint(dr, rocks, '#a59a86');
-    paint(dr, streaks(rnd, [10, 66, 110, 114], 30, -30, 6, 0.8), HILL.light, 0.4);
-    paint(dr, brush([[60, 116], [42, 106], [74, 97], [50, 87], [63, 77], [61, 68]], 2.6, rnd, { start: 1, end: 0.7, peak: 0.3, count: 24 }), '#e3cfa2');
-  });
-  // poplars and the village's houses at its foot
-  let poplars = '';
-  for (const [x, y, h] of [[17, 107, 13], [23, 110, 10], [98, 108.6, 13], [104, 106, 11]] as const) poplars += outline(tremble(blade([x, y], [x, y - h], 4, { at: 0.4, point: 0.6, count: 6 }), rnd, 0.15));
-  paint(dr, poplars, '#4f7a3e');
-  for (const [x, y] of [[31, 109], [39, 111.4], [80, 109.4], [88, 111]] as const) {
-    paint(dr, polygon(tremble([[x - 3.6, y], [x + 3.6, y], [x + 3.6, y - 4.6], [x - 3.6, y - 4.6]], rnd, 0.15)), '#ead6ae');
-    paint(dr, polygon([[x + 3.6, y], [x + 5.4, y - 1], [x + 5.4, y - 5.4], [x + 3.6, y - 4.6]]), '#bfa57c');
-    paint(dr, ellipse(x - 1, y - 2.4, 0.7, 0.9), '#f2b54e');
-  }
-  // the outer towers' footings: battered stone, coursed, running down into the rock of the flanks
-  for (const foot of [[[26.4, 66.6], [40.6, 66.6], [41.6, 73.4], [23.4, 75]], [[81.4, 66.6], [95.6, 66.6], [98.6, 75], [80.4, 73.4]]] as Pt[][]) {
-    const f = tremble(foot, rnd, 0.2);
-    paint(dr, polygon(f), KELEH_STONE.shade);
-    within(dr, polygon(f), () => paint(dr, brush([[20, 69.4], [60, 69.4], [100, 69.4]], 0.4, rnd, { count: 4 }) + brush([[20, 72.2], [60, 72.2], [100, 72.2]], 0.4, rnd, { count: 4 }), KELEH_STONE.base, 0.8));
-  }
-  // the castle, set on the plateau
-  dr.add(`<g transform="${CASTLE}">`);
-  // the castle: the keep rising at the back with a red pennant, curtain walls between round towers, the gate
-  const keep = tremble(runs([[44, 52], [44, 22], [60, 22], [60, 52]], 4), rnd, 0.2);
-  form(dr, keep, KELEH_STONE, [-2.2, 0], [1.4, 0]);
-  battlements(dr, rnd, 43.4, 61, 22, 2.4, 3, KELEH_STONE);
-  let slits = '';
-  for (const [x, y] of [[49, 30], [55, 30], [52, 40]] as const) slits += polygon([[x, y], [x + 1, y], [x + 1, y + 4.6], [x, y + 4.6]]);
-  paint(dr, slits, '#3e3226');
-  paint(dr, ellipse(52, 30.6, 0.9, 1.4), '#f2b54e');
-  paint(dr, brush([[52, 19], [52, 7]], 0.6, rnd, { start: 1, end: 1 }), '#4a3a2c');
-  const pennant = outline(tremble(blade([52, 7.6], [62, 9.4], 4, { at: 0.2, bend: 0.1, point: 1 }), rnd, 0.1));
-  const wall = tremble(runs([[30, 66], [30, 52], [94, 52], [94, 68]], 4), rnd, 0.25);
-  paint(dr, outline(wall), KELEH_STONE.base);
-  within(dr, outline(wall), () => {
-    let courses = '';
-    for (let y = 55; y < 68; y += 3.4) courses += brush([[29, y], [62, y + 0.2], [95, y]], 0.35, rnd, { count: 4 });
-    paint(dr, courses, KELEH_STONE.shade, 0.45);
-    paint(dr, polygon([[30, 52], [94, 52], [94, 54], [30, 54]]), KELEH_STONE.light, 0.8);
-  });
-  battlements(dr, rnd, 30, 94, 52, 2.6, 3.2, KELEH_STONE);
-  // the towers: round, each with its battlements and slits, the gate tower in the middle
-  for (const [x0, x1, top] of [[22, 36, 42], [86, 100, 44], [54, 70, 40]] as const) {
-    drum(dr, rnd, x0, x1, top, 68, KELEH_STONE);
-    battlements(dr, rnd, x0 - 0.6, x1 + 0.6, top, 2.4, 3, KELEH_STONE);
-    paint(dr, polygon([[(x0 + x1) / 2 - 0.5, top + 7], [(x0 + x1) / 2 + 0.5, top + 7], [(x0 + x1) / 2 + 0.5, top + 12], [(x0 + x1) / 2 - 0.5, top + 12]]), '#3e3226');
-  }
-  paint(dr, outline(pointed(62, 7, 62, 5, 70)), '#3e3226');
-  paint(dr, outline(pointed(62, 5, 63, 3.6, 70)), '#7a5434');
-  paint(dr, brush(pointed(62, 9, 62, 6.4, 70).slice(1, -1), 0.9, rnd, { start: 1, end: 1, peak: 0.5, count: 12 }), KELEH_STONE.light);
-  for (const [x, y] of [[29, 54], [93, 56]] as const) paint(dr, ellipse(x, y, 0.9, 1.3), '#f2b54e');
-  dr.add('</g>');
-
-  // what lives in it (gift-loop-homes.ts): the pennant flying from the keep, lamps brightening in the castle's windows
-  // and the village's, and two swifts wheeling round the keep; a layer on the castle opens its frame for itself
-  const castle = (draw: () => void): void => {
-    dr.add(`<g transform="${CASTLE}">`);
-    draw();
-    dr.add('</g>');
-  };
-  layer(dr, 'pennant', () => castle(() => paint(dr, pennant, '#c0392f')));
-  layer(dr, 'lamps', () => castle(() => paint(dr, ellipse(52, 30.6, 0.7, 1.1) + ellipse(29, 54, 0.7, 1) + ellipse(93, 56, 0.7, 1), '#ffe1a0')));
-  layer(dr, 'village', () => paint(dr, [[31, 109], [39, 111.4], [80, 109.4], [88, 111]].map(([x, y]) => ellipse(x! - 1, y! - 2.4, 0.5, 0.7)).join(''), '#ffe1a0'));
-  layer(dr, 'swift', () => paint(dr, brush([[33, 20.4], [35.4, 19], [36.4, 20], [37.4, 19], [39.8, 20.4]], 0.7, rnd, { start: 0.2, end: 0.2, peak: 0.5 }), '#6b5f66'));
-  layer(dr, 'swiftNext', () => paint(dr, brush([[70.4, 12.8], [72.4, 11.6], [73.2, 12.4], [74, 11.6], [76, 12.8]], 0.6, rnd, { start: 0.2, end: 0.2, peak: 0.5 }), '#6b5f66'));
 }

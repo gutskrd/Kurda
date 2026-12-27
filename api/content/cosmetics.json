@@ -149,7 +149,8 @@
       "assetKey": "icons/made-09-saz.png",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 8
+      "displayOrder": 8,
+      "active": false
     },
     {
       "sku": "icon-made-kevok",
@@ -190,7 +191,7 @@
     {
       "sku": "icon-made-heyv",
       "name": "Heyv",
-      "description": "Crescent moon",
+      "description": "Full moon",
       "assetKey": "icons/made-14-heyv.png",
       "price": 75,
       "premiumOnly": true,
@@ -284,7 +285,8 @@
       "assetKey": "icons/made-24-kiwi.png",
       "price": 75,
       "premiumOnly": true,
-      "displayOrder": 23
+      "displayOrder": 23,
+      "active": false
     },
     {
       "sku": "icon-accessoire-icon-01",
@@ -399,7 +401,7 @@
     {
       "sku": "icon-accessoire-icon-13",
       "name": "Heyv",
-      "description": "Crescent moon",
+      "description": "Full moon",
       "assetKey": "icons/made-14-heyv.png",
       "price": 100,
       "premiumOnly": true,
@@ -409,7 +411,7 @@
     {
       "sku": "icon-accessoire-icon-14",
       "name": "Heyv",
-      "description": "Crescent moon",
+      "description": "Full moon",
       "assetKey": "icons/made-14-heyv.png",
       "price": 100,
       "premiumOnly": true,
@@ -1951,24 +1953,14 @@
   ],
   "members": [
     {
-      "sku": "icon-plus-tac",
-      "category": "icon",
-      "name": "Tac",
-      "description": "Crown",
-      "assetKey": "icons/plus-tac.png",
-      "price": 0,
-      "premiumOnly": true,
-      "displayOrder": 0
-    },
-    {
       "sku": "frame-plus-tac",
       "category": "frame",
-      "name": "Xeleka Zimrûtê",
-      "description": "Emerald ring",
+      "name": "Xeleka Tacê",
+      "description": "Crown ring",
       "assetKey": "frames/plus-tac.png",
       "price": 0,
       "premiumOnly": true,
-      "displayOrder": 1
+      "displayOrder": 0
     },
     {
       "sku": "bg-plus-qedife",
@@ -1979,17 +1971,7 @@
       "type": "image",
       "price": 0,
       "premiumOnly": true,
-      "displayOrder": 2
-    },
-    {
-      "sku": "tag-plus",
-      "category": "tag",
-      "name": "Hevalo+",
-      "description": "Member",
-      "assetKey": null,
-      "price": 0,
-      "premiumOnly": true,
-      "displayOrder": 3
+      "displayOrder": 1
     }
   ]
 }

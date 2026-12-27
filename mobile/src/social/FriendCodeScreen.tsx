@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { Platform, Share, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Image, Platform, Share, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, type AnimatedStyle } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { FRIEND_CODE_INK, deerMarkPath, friendCodeDrawing, friendCodeText, friendCodeUrl, shouldDismiss } from '@kurda/shared';
+import { FRIEND_CODE_INK, friendCodeDrawing, friendCodeText, friendCodeUrl, shouldDismiss } from '@kurda/shared';
+import LOGO from '../../assets/logo-mark.png';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { SITE_ORIGIN } from '../feed/api';
@@ -47,21 +48,27 @@ const AROUND_CODE = 420;
 /** The smallest the code is drawn, still far larger than a camera needs. */
 const CODE_MIN = 200;
 
-/** The code as both apps draw it, in its own ink on its own paper, so it scans whatever the phone's scheme. */
+/** The code as both apps draw it, in its own ink on its own paper, so it scans whatever the phone's scheme, with Hevalo's logo in its middle. */
 export function FriendCodeArt({ text, size, label }: { text: string; size: number; label: string }): React.JSX.Element {
   const art = useMemo(() => friendCodeDrawing(text), [text]);
   const { mark } = art;
+  const unit = size / art.size;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} testID="friend-code-art">
       <Svg width={size} height={size} viewBox={`0 0 ${art.size} ${art.size}`}>
         <Path d={art.d} fill={FRIEND_CODE_INK.ink} />
-        {mark ? (
-          <G>
-            <Rect x={mark.x} y={mark.y} width={mark.size} height={mark.size} rx={mark.radius} fill={FRIEND_CODE_INK.tile} />
-            <Path d={deerMarkPath()} fill={FRIEND_CODE_INK.deer} transform={`translate(${mark.deer.x} ${mark.deer.y}) scale(${mark.deer.scale})`} />
-          </G>
-        ) : null}
       </Svg>
+      {mark ? (
+        <Image
+          source={LOGO}
+          accessibilityIgnoresInvertColors
+          style={[
+            styles.logo,
+            { left: mark.x * unit, top: mark.y * unit, width: mark.size * unit, height: mark.size * unit, borderRadius: mark.radius * unit, backgroundColor: FRIEND_CODE_INK.tile },
+          ]}
+          testID="friend-code-logo"
+        />
+      ) : null}
     </View>
   );
 }
@@ -177,6 +184,7 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
 }
 
 const styles = StyleSheet.create({
+  logo: { position: 'absolute' },
   screen: { flex: 1 },
   top: { justifyContent: 'flex-end', paddingHorizontal: layout.gutter },
   close: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

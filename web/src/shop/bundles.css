@@ -198,9 +198,9 @@
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
   z-index: 2;
 }
-/* on a picture the pill needs a ground of its own to be read; the members' gold one carries its own */
-.bundle-show .tag-pill:not(.is-plus),
-.bundle-moment-tag.tag-pill:not(.is-plus) {
+/* on a picture the pill needs a ground of its own to be read */
+.bundle-show .tag-pill,
+.bundle-moment-tag.tag-pill {
   background: var(--surface-solid);
   border-color: var(--border-strong);
 }

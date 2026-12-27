@@ -13,8 +13,10 @@ import { paintPlusGift, type PlusGiftTerm } from './plus-gift.js';
 import { GIFT_LOOP_SCALE } from './gift-loop.js';
 import { giftLoopOf } from './gift-loops.js';
 import { ask, hesp, kevok, kew, pezkovi, pisik } from './gift-art-animals.js';
+import { tac } from './gift-art-crown.js';
 import { beybun, desteGul, gul, lale, nergiz, sosin } from './gift-art-flowers.js';
-import { belem, gemi, keleh, kelek, kon, kosk, mal } from './gift-art-homes.js';
+import { belem, gemi, kelek, kon, kosk, mal } from './gift-art-homes.js';
+import { keleh } from './gift-art-castle.js';
 import { heyv, kadiz, keskesor, pet, roj, sterk } from './gift-art-sky.js';
 import { kawa, sahmaran } from './gift-art-lore.js';
 import { cay, def, qehwe, saz, semawer, sev, sevMexek } from './gift-art-warm.js';
@@ -23,7 +25,7 @@ import { cay, def, qehwe, saz, semawer, sev, sevMexek } from './gift-art-warm.js
 export const GIFT_ART_IDS = [
   'cay', 'qehwe', 'gul', 'pisik', 'belem', 'mal', 'heyv', 'kadiz', 'beybun', 'sev', 'lale', 'nergiz', 'kevok', 'sosin', 'kew', 'semawer',
   'def', 'deste-gul', 'sterk', 'kelek', 'saz', 'ask', 'keskesor', 'pezkovi', 'pet', 'hesp', 'kon', 'gemi', 'kosk', 'keleh', 'roj', 'kawa',
-  'sahmaran', 'sev-mexek', 'plus-month', 'plus-year',
+  'sahmaran', 'sev-mexek', 'plus-month', 'plus-year', 'tac',
 ] as const;
 export type GiftArtId = (typeof GIFT_ART_IDS)[number];
 
@@ -69,6 +71,7 @@ const LABELS: Readonly<Record<GiftArtId, string>> = {
   'sev-mexek': 'An apple stuck all over with cloves but for a heart, given for love',
   'plus-month': 'Hevalo+ for a month: the gold rosette tied with a teal bow',
   'plus-year': 'Hevalo+ for a year: the gold rosette set with twelve beads on a velvet cushion',
+  tac: 'A gold crown set with a ruby, the Kurdish sun and an emerald, a pearl on each point',
 };
 
 /** The picture of each Hevalo+ gift among the gifts'. */
@@ -124,7 +127,7 @@ export function giftLoopParts(id: GiftArtId, scale = GIFT_LOOP_SCALE): GiftLoopP
 
 const PAINTERS: Readonly<Record<GiftArtId, (dr: Drawing, rnd: Rnd) => void>> = {
   cay, qehwe, gul, pisik, belem, mal, heyv, kadiz, beybun, sev, lale, nergiz, kevok, sosin, kew, semawer,
-  def, 'deste-gul': desteGul, sterk, kelek, saz, ask, keskesor, pezkovi, pet, hesp, kon, gemi, kosk, keleh, roj, kawa, sahmaran, 'sev-mexek': sevMexek,
+  def, 'deste-gul': desteGul, sterk, kelek, saz, ask, keskesor, pezkovi, pet, hesp, kon, gemi, kosk, keleh, roj, kawa, sahmaran, 'sev-mexek': sevMexek, tac,
   // drawn with their own seed, so each is the very picture plus-gift.ts draws
   'plus-month': (dr) => paintPlusGift(dr as GiftCanvas, 'month'),
   'plus-year': (dr) => paintPlusGift(dr as GiftCanvas, 'year'),

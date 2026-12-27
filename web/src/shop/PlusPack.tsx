@@ -4,7 +4,7 @@
  * golden pen-pal bird, chosen under the letters window rather than worn from here. A member can wear the whole set at
  * once; anyone else sees it locked, and only a known adult who could join is shown the way to Hevalo+.
  */
-import { LETTER_BIRD_GOLD, PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
+import { LETTER_BIRD_GOLD, shopItemDescription, type BundleView } from '@kurda/shared';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
@@ -21,17 +21,15 @@ export type RoyalSet = Pick<BundleView, 'parts' | 'gifts'>;
 /** Where the viewer stands with the set: wearing all of it, a member who could put it on, or not a member. */
 export type RoyalState = 'wearing' | 'member' | 'locked';
 
-const ORDER = ['background', 'frame', 'icon', 'tag'];
+const ORDER = ['background', 'frame'];
 
 /**
  * What each piece is, in the reader's language: the stored words only translate the Kurmancî name, which leaves a
  * Kurmancî reader nothing under it.
  */
 const PART_WORDS = {
-  icon: 'bundle.plus.part.icon',
   frame: 'bundle.plus.part.frame',
   background: 'bundle.plus.part.background',
-  tag: 'bundle.plus.part.tag',
 } as const;
 
 const partWords = (category: string): (typeof PART_WORDS)[keyof typeof PART_WORDS] | null =>
@@ -47,12 +45,10 @@ export function royalSet(members: readonly ShopItem[] | undefined): RoyalSet | n
 }
 
 /** Whether a profile wears every part of the set. */
-export function wearsAll(set: RoyalSet, profile: Pick<PublicProfile, 'background' | 'icon' | 'frameSku' | 'tag'>): boolean {
+export function wearsAll(set: RoyalSet, profile: Pick<PublicProfile, 'background' | 'frameSku'>): boolean {
   const worn: Record<string, string | null | undefined> = {
     background: profile.background?.sku,
-    icon: profile.icon?.sku,
     frame: profile.frameSku,
-    tag: profile.tag?.sku,
   };
   return set.parts.every((p) => worn[p.category] === p.sku);
 }
@@ -134,7 +130,7 @@ export function PlusPackSheet({
                   <PartArt part={p} />
                 </span>
                 <span className="bundle-part-words">
-                  <span className="bundle-part-name" lang={p.sku === PLUS_TAG_SKU ? undefined : 'ku'}>
+                  <span className="bundle-part-name" lang="ku">
                     {p.name}
                   </span>
                   {meaning && <span className="bundle-part-desc">{meaning}</span>}

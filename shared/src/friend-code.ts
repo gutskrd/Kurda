@@ -6,9 +6,8 @@
  * open that person's profile from it, where they are followed as from anywhere else. The code holds the address
  * in capitals (`friendCodeText`), which QR codes store more densely, so it is a sparse 37 squares a side.
  */
-import { DEER_MARK_VIEW } from './art/deer-mark.js';
 import { qrModules } from './qr.js';
-import { ACCENT, PAGE } from './themes.js';
+import { LOGO_GREEN, PAGE } from './themes.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,16 +49,15 @@ export const FRIEND_CODE_INK = {
   ink: PAGE.light.ink,
   /** The handle and the line under the code. */
   soft: PAGE.light.inkSoft,
-  /** The tile in the middle, in the one accent, and the deer on it. */
-  tile: ACCENT.light.fill,
-  deer: '#FFFFFF',
+  /** Behind the logo in the middle while its picture loads. */
+  tile: LOGO_GREEN,
 } as const;
 
 /** Modules of clear paper round the code, as the standard asks, so a camera finds its edge against anything. */
 export const FRIEND_CODE_QUIET = 4;
 
-/** The middle the deer sits in is at most this share of the code's width. */
-const MARK_SHARE = 0.2;
+/** The middle the logo sits in is at most this share of the code's width: a sixteenth of its squares, where high correction makes up for far more. */
+const MARK_SHARE = 0.25;
 
 /** One module's side in drawing units, so every corner is a whole tenth. */
 const UNIT = 10;
@@ -69,13 +67,11 @@ const ROUND = UNIT / 2;
 const EYE = 7;
 
 export interface FriendCodeMark {
-  /** The tile's top-left corner, side and corner radius. */
+  /** The logo's top-left corner, side and corner radius. */
   x: number;
   y: number;
   size: number;
   radius: number;
-  /** Where the deer (`deerMarkPath`, in its `DEER_MARK_VIEW` square) is drawn on the tile. */
-  deer: { x: number; y: number; scale: number };
 }
 
 export interface FriendCodeDrawing {
@@ -85,19 +81,20 @@ export interface FriendCodeDrawing {
   modules: number;
   /** Every dark module and the three corner eyes as one path, filled nonzero in `FRIEND_CODE_INK.ink`. */
   d: string;
-  /** The tile in the middle and the deer on it; null for a code too small or too dense to give up its middle. */
+  /** Where the app's logo is laid, in the middle; null for a code too small or too dense to give up its middle. */
   mark: FriendCodeMark | null;
 }
 
 /**
- * The clear middle, in modules: the widest odd number within a fifth of the code, from five. Only up to version 6 (41
- * modules a side), since from version 7 an alignment pattern sits in the very middle.
+ * The clear middle, in modules: the widest odd number within a quarter of the code. Only from version 2 (25 modules a
+ * side), where it keeps clear of the corners' patterns, up to version 6 (41), since from version 7 an alignment pattern
+ * sits in the very middle.
  */
 function middleOf(modules: number): number {
-  if (modules > 41) return 0;
+  if (modules < 25 || modules > 41) return 0;
   const side = Math.floor(modules * MARK_SHARE);
   const odd = side % 2 === 0 ? side - 1 : side;
-  return odd >= 5 ? odd : 0;
+  return odd;
 }
 
 const n = (v: number): string => String(Math.round(v * 10) / 10);
@@ -131,7 +128,7 @@ function eye(x: number, y: number): string {
 
 /**
  * The friend code for `text` (`friendCodeText` of the address) at high error correction: its dark modules joined into
- * soft runs, single ones as dots, the eyes rounded, and the middle cleared for the deer's tile with half a module of
+ * soft runs, single ones as dots, the eyes rounded, and the middle cleared for the logo with half a module of
  * paper round it. High correction reads the code with that middle gone many times over.
  */
 export function friendCodeDrawing(text: string): FriendCodeDrawing {
@@ -165,9 +162,7 @@ export function friendCodeDrawing(text: string): FriendCodeDrawing {
   if (middle > 0) {
     const size = (middle - 1) * UNIT;
     const x = at(from) + UNIT / 2;
-    // At the 300 points or so the apps show the code, the deer is large enough to be drawn whole (`DEER_MARK_FULL_FROM`).
-    const deer = size * 0.8;
-    mark = { x, y: x, size, radius: size * 0.26, deer: { x: x + (size - deer) / 2, y: x + (size - deer) / 2, scale: deer / DEER_MARK_VIEW } };
+    mark = { x, y: x, size, radius: size * 0.24 };
   }
   return { size: at(modules + FRIEND_CODE_QUIET), modules, d, mark };
 }

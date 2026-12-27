@@ -22,7 +22,6 @@ interface Generator {
   ICONS: (Named & { key: string })[];
   FRAMES: (Named & { key: string })[];
   ROYAL_BACKGROUNDS: (Named & { key: string })[];
-  ROYAL_ICONS: (Named & { key: string })[];
   ROYAL_FRAMES: (Named & { key: string })[];
   FRAME_MAX_BYTES: number;
   STICKERS: (Named & { file: string })[];
@@ -39,7 +38,6 @@ interface Generator {
   iconFile(piece: unknown, i: number): string;
   frameFile(piece: unknown, i: number): string;
   royalBackgroundFile(piece: unknown): string;
-  royalIconFile(piece: unknown): string;
   royalFrameFile(piece: unknown): string;
   stickerFile(piece: unknown): string;
   renderAll(out: string): Promise<string[]>;
@@ -66,14 +64,14 @@ describe('the cosmetic art generator', () => {
   it('draws at least 24 backgrounds and 12 icons, each with a Kurdish and an English name', () => {
     expect(gen.BACKGROUNDS.length).toBeGreaterThanOrEqual(24);
     expect(gen.ICONS.length).toBeGreaterThanOrEqual(12);
-    for (const piece of [...gen.BACKGROUNDS, ...gen.ICONS, ...gen.STICKERS, ...gen.ROYAL_BACKGROUNDS, ...gen.ROYAL_ICONS, ...gen.ROYAL_FRAMES]) {
+    for (const piece of [...gen.BACKGROUNDS, ...gen.ICONS, ...gen.STICKERS, ...gen.ROYAL_BACKGROUNDS, ...gen.ROYAL_FRAMES]) {
       expect(piece.ku.trim().length).toBeGreaterThan(0);
       expect(piece.en.trim().length).toBeGreaterThan(0);
     }
     const keys = [...gen.BACKGROUNDS, ...gen.ICONS].map((p) => p.key);
     expect(new Set(keys).size).toBe(keys.length);
-    // the members' royal set is drawn too: one of each kind
-    expect([gen.ROYAL_ICONS.length, gen.ROYAL_FRAMES.length, gen.ROYAL_BACKGROUNDS.length]).toEqual([1, 1, 1]);
+    // the members' royal set is drawn too: a frame and a background
+    expect([gen.ROYAL_FRAMES.length, gen.ROYAL_BACKGROUNDS.length]).toEqual([1, 1]);
   });
 
   // Slow: every scene is laid out twice, blade by blade.
@@ -82,7 +80,6 @@ describe('the cosmetic art generator', () => {
     for (const piece of gen.ICONS) expect(gen.iconSvg(piece)).toBe(gen.iconSvg(piece));
     for (const piece of gen.FRAMES) expect(gen.frameSvg(piece)).toBe(gen.frameSvg(piece));
     for (const piece of gen.ROYAL_BACKGROUNDS) expect(gen.backgroundSvg(piece)).toBe(gen.backgroundSvg(piece));
-    for (const piece of gen.ROYAL_ICONS) expect(gen.iconSvg(piece)).toBe(gen.iconSvg(piece));
     for (const piece of gen.ROYAL_FRAMES) expect(gen.frameSvg(piece)).toBe(gen.frameSvg(piece));
     for (const piece of gen.STICKERS) expect(gen.stickerSvg(piece)).toBe(gen.stickerSvg(piece));
   }, 120_000);
@@ -93,7 +90,6 @@ describe('the cosmetic art generator', () => {
       ...gen.ICONS.map((p, i) => gen.iconFile(p, i)),
       ...gen.FRAMES.map((p, i) => gen.frameFile(p, i)),
       ...gen.ROYAL_BACKGROUNDS.map((p) => gen.royalBackgroundFile(p)),
-      ...gen.ROYAL_ICONS.map((p) => gen.royalIconFile(p)),
       ...gen.ROYAL_FRAMES.map((p) => gen.royalFrameFile(p)),
       ...gen.STICKERS.map((p) => gen.stickerFile(p)),
       gen.OVERLAY_FILE,
@@ -103,7 +99,7 @@ describe('the cosmetic art generator', () => {
 
   it('keeps every file to its size and format', async () => {
     const backgrounds = [...gen.BACKGROUNDS.map((p, i) => gen.backgroundFile(p, i)), ...gen.ROYAL_BACKGROUNDS.map((p) => gen.royalBackgroundFile(p))];
-    const icons = [...gen.ICONS.map((p, i) => gen.iconFile(p, i)), ...gen.ROYAL_ICONS.map((p) => gen.royalIconFile(p))];
+    const icons = gen.ICONS.map((p, i) => gen.iconFile(p, i));
     const frames = [...gen.FRAMES.map((p, i) => gen.frameFile(p, i)), ...gen.ROYAL_FRAMES.map((p) => gen.royalFrameFile(p))];
     for (const rel of backgrounds) {
       const file = join(out, rel);

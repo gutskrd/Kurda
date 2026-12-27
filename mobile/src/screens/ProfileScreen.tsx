@@ -25,14 +25,12 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { useDirection } from '../reports/direction';
 import { useUnread } from '../messages/unread';
 import { SITE_ORIGIN } from '../feed/api';
-import { OwnSign } from '../kurdish/signs';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
-import { Flag, IconOverlay } from '../profile/cosmetic-parts';
+import { DressedFace, wearsFrame } from '../profile/DressedFace';
 import type { ProfileCosmetics } from '../profile/types';
 import { useClosedHere } from '../parental/supervision';
 import {
   badgesInOrder,
-  countryName,
   type KurdishSign,
   type ProfileCounts,
   type PendingPicture,
@@ -45,12 +43,10 @@ import {
 } from '@kurda/shared';
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { usePeopleFacts } from '../profile/usePeopleFacts';
-import { StreakMark } from '../profile/StreakMark';
-import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
+import { AboutAccount } from '../profile/AboutAccount';
+import { FACE, ProfileHead } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
-import { Framed, frameTierOf } from '../ranks/art';
-import { TIER_NAME_KEY } from '../ranks/format';
 import { useFreshBadges } from '../badges/BadgeCelebrationHost';
 import { ActivityGrid, ActivityTabs, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
 import { MemoriesRow } from '../roj/MemoriesRow';
@@ -62,8 +58,6 @@ import { useAccountHeld } from '../reports/HeldNotice';
 import { useI18n } from '../i18n/I18nContext';
 import { learningStats, type Streak } from '../streak/format';
 import { freezeSlots } from '../streak/kept';
-import { DailySheet } from '../daily/DailySheet';
-import { useToday } from '../daily/today';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
@@ -89,7 +83,7 @@ interface Me extends ProfileCosmetics {
   xp: number;
   streak: Streak;
   profilePhotoUrl: string | null;
-  /** When the account was made; the year shows under the handle. */
+  /** When the account was made; the year shows behind the three dots. */
   createdAt?: string | null;
   /** Who may open the profile; absent on an older server. */
   profileVisibility?: Visibility;
@@ -146,8 +140,8 @@ function GuestProfile(): React.JSX.Element {
 }
 
 /**
- * Your own profile, laid out as the website's: identity (banner, avatar, name, handle, year joined, bio), actions
- * (Edit, Share, find friends), the level and three figures, then the garden, badges, league and writing, the numbers
+ * Your own profile, laid out as the website's: identity (banner, avatar, name, handle, bio), actions
+ * (Edit, Share, find friends) and three figures, then the garden, badges, league and writing, the numbers
  * only you see, and activity. Nothing is written over the banner, since text on someone's artwork is only as readable as
  * the artwork allows. Places rather than profile actions (shop, settings, saved, badges, tags, library) live in the
  * menu; who can see it is set from Edit profile.
@@ -196,8 +190,7 @@ function AccountProfile() {
   // A new photo waiting for a person, and one the check refused, said under the avatar.
   const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
   const [refusal, setRefusal] = useState<PictureRejection | null>(null);
-  const [streakOpen, setStreakOpen] = useState(false);
-  const today = useToday(streakOpen);
+  const [aboutOpen, setAboutOpen] = useState(false);
   // Pull to refresh asks for everything below again.
   const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -316,17 +309,16 @@ function AccountProfile() {
     void Share.share({ message: t('profile.shareMessage', { name: me?.displayName ?? user?.username ?? '', url }) }).catch(() => undefined);
   }, [me, user, t]);
 
-  const country = me?.country ? countryName(me.country, locale) ?? me.country : null;
   const joined = me?.createdAt ? new Date(me.createdAt) : null;
   const joinedYear = joined && !Number.isNaN(joined.getTime()) ? joined.getFullYear() : null;
   const username = me?.username ?? user?.username ?? '';
-  const handleLine = atHandle(username);
+  const shownName = me?.displayName ?? user?.displayName ?? username;
+  const shownPhoto = sending ?? photoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user);
 
   const number = (n: number | null | undefined): string | null => (n == null ? null : formatNumber(n, locale));
   // Shortened (5230 → 5.2K) so they fit side by side; a screen reader hears the whole number.
   const short = (n: number | null | undefined): string | null => (n == null ? null : formatCompact(n, locale));
   const whole = (n: number | null | undefined): string | undefined => (n == null || short(n) === number(n) ? undefined : (number(n) ?? undefined));
-  const streakDays = streak?.current ?? 0;
   const xp = me?.level?.xp ?? me?.xp ?? 0;
   // Only a press on the figures scrolls, so the place is read then and never drawn from.
   const postsAt = useRef(0);
@@ -356,6 +348,7 @@ function AccountProfile() {
     if (require('post')) navigation.navigate('Compose', activity.active === 'photos' ? { pickPictures: true } : { start: 'write' });
   };
 
+  const look = { frameSku: progress?.frameSku, frameUrl: progress?.frameUrl, icon: me?.icon };
   const face = (
     <Pressable
       onPress={changePhoto}
@@ -363,11 +356,9 @@ function AccountProfile() {
       accessibilityLabel={t('profile.changePhoto')}
       style={({ pressed }) => pressed && heldDim}
     >
-      {/* The frame rings the avatar; the avatar and its icon keep their size inside it. */}
-      <Framed sku={progress?.frameSku} url={progress?.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
-        <Avatar name={user?.displayName ?? user?.username ?? ''} size={FACE} photoUrl={sending ?? photoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user)} />
-        {me?.icon ? <IconOverlay icon={me.icon} size={FACE} /> : null}
-      </Framed>
+      <DressedFace look={look}>
+        <Avatar name={user?.displayName ?? user?.username ?? ''} size={FACE} photoUrl={shownPhoto} />
+      </DressedFace>
       {uploading ? (
         <View style={styles.avatarOverlay} testID="photo-sending">
           <View style={[styles.sending, { backgroundColor: ON_MEDIA.veil }]}>
@@ -427,13 +418,25 @@ function AccountProfile() {
             width={windowWidth}
             background={me?.background}
             face={face}
-            framed={!!frameTierOf(progress?.frameSku) || !!(progress?.frameSku && progress.frameUrl)}
+            framed={wearsFrame(look)}
             stats={<ProfileFacts facts={facts} head testID="profile-facts" />}
-            name={me?.displayName ?? user?.displayName ?? user?.username ?? ''}
-            level={me?.level}
+            name={shownName}
+            nameAside={
+              me ? (
+                <Pressable
+                  onPress={() => setAboutOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('profile.about')}
+                  testID="profile-about"
+                  style={({ pressed }) => [styles.dots, pressed && heldDim]}
+                >
+                  <Icon name="more" size={24} />
+                </Pressable>
+              ) : null
+            }
             premium={me?.premium}
             tag={me?.tag}
-            handle={handleLine}
+            handle={atHandle(username)}
             handleAside={
               progress ? (
                 <BadgePill
@@ -450,9 +453,9 @@ function AccountProfile() {
             }
             actions={
               /*
-                Edit and Share side by side, one word each so that all four buttons stand on one row, then your friend
-                code and the find-friends button. Where they still do not fit, a button moves to a second row rather than
-                a label wrapping inside its pill. Each reaches at most half the gap toward the next.
+                Edit and Share side by side, one word each so that they stand on one row with your friend code. Where they
+                still do not fit, a button moves to a second row rather than a label wrapping inside its pill. Each reaches
+                at most half the gap toward the next. Finding friends is in the menu and the search above.
               */
               <View style={[styles.actions, { flexDirection: dir.row }]}>
                 <ReachGroup gap={spacing.sm}>
@@ -490,39 +493,11 @@ function AccountProfile() {
                       <Icon name="qr-code" size={20} />
                     </Pressable>
                   ) : null}
-                  <Pressable
-                    onPress={() => navigation.navigate('Friends')}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('profile.addFriends')}
-                    testID="profile-add-friends"
-                    style={({ pressed }) => [styles.actionIcon, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
-                  >
-                    <Icon name="user-plus" size={20} />
-                  </Pressable>
                 </ReachGroup>
               </View>
             }
           >
             {!settled ? <AboutSkeleton /> : null}
-            {/* The streak, where they are from and since when, on one row that wraps. */}
-            {streak || country || joinedYear ? (
-              <View style={[styles.aboutRow, { flexDirection: dir.row }]}>
-                {streak ? <StreakMark days={streakDays} onPress={() => setStreakOpen(true)} /> : null}
-                {country ? (
-                  <View style={[styles.about, { flexDirection: dir.row }]} testID="profile-country">
-                    <Flag code={me!.country!} />
-                    <Text style={[styles.aboutText, { color: colors.textSecondary }]}>{country}</Text>
-                  </View>
-                ) : null}
-                {joinedYear ? (
-                  <View style={[styles.about, { flexDirection: dir.row }]}>
-                    <Icon name="calendar" size={15} tone="secondary" />
-                    <Text style={[styles.aboutText, { color: colors.textSecondary }]}>{t('profile.joined', { year: joinedYear })}</Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {me ? <OwnSign sign={me.kurdishSign} onSaved={(kurdishSign) => setMe((was) => (was ? { ...was, kurdishSign } : was))} /> : null}
             {me?.bio ? (
               <MentionText text={me.bio} mentions={me.bioMentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} />
             ) : me ? (
@@ -570,12 +545,11 @@ function AccountProfile() {
           <ActivityGrid activity={activity} width={windowWidth} onPost={postsClosed ? undefined : post} />
         </View>
       </ScrollView>
-      <DailySheet
-        visible={streakOpen}
-        onClose={() => setStreakOpen(false)}
-        today={today}
-        onStreak={setStreak}
-        onLearn={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
+      <AboutAccount
+        visible={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        person={{ name: shownName, username, photoUrl: shownPhoto, member: me?.premium, joinedYear, country: me?.country, streak: streak?.current }}
+        own={{ sign: me?.kurdishSign, onSaved: (kurdishSign) => setMe((was) => (was ? { ...was, kurdishSign } : was)) }}
       />
       {progress && seed ? (
         <CollectionSheet
@@ -595,19 +569,12 @@ function AccountProfile() {
   );
 }
 
-/** The lines under your handle while your profile loads: where you are from and since when, then the bio. */
+/** The bio's line under your handle while your profile loads. */
 function AboutSkeleton(): React.JSX.Element {
-  const dir = useDirection();
   return (
-    <>
-      <View style={[styles.aboutRow, { flexDirection: dir.row }]}>
-        <SkeletonText size={typography.sizes.text} width={96} />
-        <SkeletonText size={typography.sizes.text} width={104} />
-      </View>
-      <View style={styles.addBioWrap}>
-        <SkeletonText size={typography.sizes.text} width={212} />
-      </View>
-    </>
+    <View style={styles.addBioWrap}>
+      <SkeletonText size={typography.sizes.text} width={212} />
+    </View>
   );
 }
 
@@ -620,11 +587,10 @@ const styles = StyleSheet.create({
   avatarOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // Small, so the new photo is seen while it is on its way.
   sending: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
-  about: { alignItems: 'center', gap: spacing.xs },
-  aboutText: { fontSize: typography.sizes.text },
   bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   addBioWrap: { paddingVertical: 2 },
+  // As far out as the gutter, so the dots themselves stand on the page's edge line.
+  dots: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, marginVertical: -spacing.xs, marginEnd: -spacing.sm, alignItems: 'center', justifyContent: 'center' },
   addBio: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 

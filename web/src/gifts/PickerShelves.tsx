@@ -1,18 +1,14 @@
 /** The gift sheet's shelves once read: Hevalo+, the box's bouquets, the bag, then the gifts by shelf, cheapest first. */
-import { giftLockFor, giftMeaning, giftShelves, numberText, type BagEntry, type GiftCatalogItem, type GiftGroup, type PlusGift } from '@kurda/shared';
+import { giftLockFor, giftMeaning, giftShelves, numberText, type BagEntry, type GiftCatalogItem, type GiftShelf, type PlusGift } from '@kurda/shared';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { PLUS_HOLD, plusFits, plusItem, type Choice, type Shelf } from './picker';
 import { BagTile, GiftTile, PlusTile } from './PickerTiles';
 
-const GROUP_LABEL: Record<GiftGroup, MessageKey> = {
+const SHELF_LABEL: Record<GiftShelf, MessageKey> = {
   warm: 'gift.group.warm',
-  flowers: 'gift.group.flowers',
-  animals: 'gift.group.animals',
-  music: 'gift.group.music',
-  sky: 'gift.group.sky',
-  boats: 'gift.group.boats',
-  houses: 'gift.group.houses',
+  garden: 'gift.group.garden',
+  homes: 'gift.group.homes',
   legends: 'gift.group.legends',
 };
 
@@ -125,11 +121,11 @@ export function PickerShelves({
         </section>
       ) : null}
       {giftShelves(items).map((s) => (
-        <section key={s.group} className="gift-shelf-section" aria-labelledby={`gift-group-${s.group}`}>
-          <h3 className="gift-shelf-title" id={`gift-group-${s.group}`}>
-            {t(GROUP_LABEL[s.group])}
+        <section key={s.shelf} className="gift-shelf-section" aria-labelledby={`gift-shelf-${s.shelf}`}>
+          <h3 className="gift-shelf-title" id={`gift-shelf-${s.shelf}`}>
+            {t(SHELF_LABEL[s.shelf])}
           </h3>
-          <ul className="gift-shelf" aria-labelledby={`gift-group-${s.group}`}>
+          <ul className="gift-shelf" aria-labelledby={`gift-shelf-${s.shelf}`}>
             {s.items.map((item) => (
               <GiftTile
                 key={item.sku}

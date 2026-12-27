@@ -193,17 +193,14 @@ export const MEMBERS_BOX_ITEMS: readonly string[] = [
   'icon-made-heyv',
 ];
 
-/** The gold name tag only members wear, reading "Hevalo+". */
-export const PLUS_TAG_SKU = 'tag-plus';
-
 /**
- * The royal set: a crown, an emerald ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
+ * The royal set: a crown ring and royal velvet. They are worn only while the wearer is a
  * member and are never sold, given, boxed or kept, so wherever they are seen they mean "a member now".
  */
-export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];
+export const PLUS_ONLY_SKUS: readonly string[] = ['frame-plus-tac', 'bg-plus-qedife'];
 
-/** The set's ring and crown as pictures on the site, for the Hevalo+ page, which shows them worn before the shop is asked. */
-export const PLUS_WORN = { frame: '/cosmetics/frames/plus-tac.png', icon: '/cosmetics/icons/plus-tac.png' } as const;
+/** The set's ring as a picture on the site, for the Hevalo+ page, which shows it worn before the shop is asked. */
+export const PLUS_RING = '/cosmetics/frames/plus-tac.png';
 
 export function isPlusOnly(sku: string | null | undefined): boolean {
   return sku != null && PLUS_ONLY_SKUS.includes(sku);

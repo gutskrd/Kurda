@@ -77,11 +77,11 @@ export function CardWell({
  * A word tag as a profile wears it, drawn smaller as its picture, so a word of a few letters fits a third of a phone;
  * low in the well, clear of the try-on eye in its corner.
  */
-export function TagArt({ label, sku, room }: { label: string; sku?: string; room: { width: number } }): React.JSX.Element {
+export function TagArt({ label, room }: { label: string; room: { width: number } }): React.JSX.Element {
   return (
     <View style={frame.tagRoom}>
       <View style={frame.tag}>
-        <TagPill tag={{ sku, label, meaning: null }} style={{ maxWidth: room.width / TAG_SCALE }} />
+        <TagPill tag={{ label, meaning: null }} style={{ maxWidth: room.width / TAG_SCALE }} />
       </View>
     </View>
   );

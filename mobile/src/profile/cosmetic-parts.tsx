@@ -44,13 +44,17 @@ export function CosmeticBackground({
   );
 }
 
+/** The icon's size, and how far it reaches past the top and the right of the picture, as shares of the picture's size. */
+const ICON = { size: 0.4, top: 0.07, right: 0.12 } as const;
+
 /**
- * The equipped premium icon straddling the avatar's edge: a layer over the avatar, never baked into the photo. `size`
- * is the avatar's; the icon is a third of it in the bottom-trailing corner, as the browser's CSS places it.
+ * The equipped icon on the shoulder of the avatar, at its upper right as the shop and the website show it: a layer over
+ * the avatar, never baked into the photo.
+ * `room` is how much wider the box it lies in is than the picture on each side, where a frame stands round it.
  */
-export function IconOverlay({ icon, size }: { icon: ProfileIcon; size: number }): React.JSX.Element | null {
+export function IconOverlay({ icon, size, room = 0 }: { icon: ProfileIcon; size: number; room?: number }): React.JSX.Element | null {
   const { t } = useI18n();
-  const d = Math.round(size / 3);
+  const d = Math.round(size * ICON.size);
   // A site path for shipped icons, a CDN address for uploaded ones (as the background above).
   const uri = assetUrl(icon.url);
   if (!uri) return null;
@@ -59,7 +63,7 @@ export function IconOverlay({ icon, size }: { icon: ProfileIcon; size: number })
       uri={uri}
       accessibilityRole="image"
       accessibilityLabel={t('profile.premiumIcon')}
-      style={{ position: 'absolute', right: -d / 6, bottom: -d / 6, width: d, height: d }}
+      style={{ position: 'absolute', right: Math.round(room - size * ICON.right), top: Math.round(room - size * ICON.top), width: d, height: d }}
       fit="contain"
     />
   );

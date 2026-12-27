@@ -304,7 +304,7 @@ describe('GiftPickerSheet', () => {
     expect(await screen.findByText('30K')).toBeTruthy();
     expect(screen.getByLabelText('You have 30,000 Zêr')).toBeTruthy();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-    expect(headings.slice(headings.indexOf('Your bag'))).toEqual(['Your bag', 'Tea and treats', 'Flowers', 'Animals', 'The sky', 'Boats']);
+    expect(headings.slice(headings.indexOf('Your bag'))).toEqual(['Your bag', 'Tea and treats', 'Garden', 'Houses and boats', 'Legends']);
     expect(within(screen.getByTestId('gift-bag')).getByRole('radio', { name: 'Çay, A glass of tea, 3 in your bag, From your bag, free' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Gul, A red rose, 25 Zêr, ≈ €0.25' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Heyv, The full moon, 20,000 Zêr, ≈ €200/ })).toBeTruthy();

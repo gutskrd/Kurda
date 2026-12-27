@@ -16,7 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { watchNotices } from '../testing/notices';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { en } from '../i18n/catalogues/en';
-import { FriendSign, OwnSign } from './signs';
+import { FriendSign, OwnSignRow, SignChoice, useOwnSign } from './signs';
 import { SIGN_WORDS } from './words';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -30,13 +30,24 @@ function own(sign: KurdishSign | null | undefined, save: unknown = ok({ user: {}
   testAuth.client = fakeClient({ 'PATCH /me': save } as never);
   const Page = () => {
     const [kept, setKept] = useState(sign);
-    return <OwnSign sign={kept} onSaved={setKept} />;
+    const [open, setOpen] = useState(false);
+    const answer = useOwnSign(kept, setKept);
+    if (!answer) return null;
+    return open ? (
+      <SignChoice
+        shown={answer.shown}
+        onChoose={(next) => {
+          answer.choose(next);
+          setOpen(false);
+        }}
+      />
+    ) : (
+      <OwnSignRow shown={answer.shown} onPress={() => setOpen(true)} />
+    );
   };
   renderWithProviders(<Page />);
   return testAuth.client as ReturnType<typeof fakeClient>;
 }
-/** On its way out a sheet takes no more presses. */
-const leaving = (): boolean => getComputedStyle(screen.getByTestId('sign-sheet')).pointerEvents === 'none';
 const sent = (client: ReturnType<typeof fakeClient>): unknown[] => client.calls.filter((c) => c.method === 'PATCH').map((c) => c.body);
 
 describe('Kurdish and you, on your own profile', () => {
@@ -51,7 +62,6 @@ describe('Kurdish and you, on your own profile', () => {
     fireEvent.click(screen.getByTestId('sign-hear'));
     expect(await screen.findByRole('button', { name: `${en['kurdishYou.title']}, ${en['kurdishYou.hear']}` })).toBeTruthy();
     expect(sent(client)).toEqual([{ kurdishSign: 'hear' }]);
-    await waitFor(() => expect(leaving()).toBe(true));
   });
 
   it('is taken off as easily as it was put on', async () => {
@@ -67,7 +77,7 @@ describe('Kurdish and you, on your own profile', () => {
     const client = own('voice');
     fireEvent.click(screen.getByTestId('profile-sign'));
     fireEvent.click(await screen.findByTestId('sign-voice'));
-    await waitFor(() => expect(leaving()).toBe(true));
+    expect(await screen.findByTestId('profile-sign')).toBeTruthy();
     expect(sent(client)).toEqual([]);
   });
 

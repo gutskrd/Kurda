@@ -177,12 +177,10 @@ describe('a word tag in the phone’s shop', () => {
 describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
   /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
   const ROYAL: ShopItem[] = [
-    { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/icons/plus-tac.png', premiumOnly: true },
-    { sku: 'frame-plus-tac', name: 'Xeleka Zimrûtê', description: 'Emerald ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/frames/plus-tac.png', premiumOnly: true },
+    { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/frames/plus-tac.png', premiumOnly: true },
     { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp', premiumOnly: true },
-    { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: null, premiumOnly: true },
   ];
-  const WEARING_ROYAL = { background: { sku: 'bg-plus-qedife' }, icon: { sku: 'icon-plus-tac' }, frameSku: 'frame-plus-tac', tag: { sku: 'tag-plus', label: 'Hevalo+', meaning: 'Member' } };
+  const WEARING_ROYAL = { background: { sku: 'bg-plus-qedife' }, frameSku: 'frame-plus-tac' };
   const AHEAD = '2099-01-01T00:00:00Z';
   const before = testAuth.user;
   afterEach(() => {
@@ -226,18 +224,15 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     const row = await screen.findByTestId('bundle-row');
     const royal = await within(row).findByTestId('bundle-plus');
     expect(row.querySelector('[data-testid^="bundle-"]')).toBe(royal);
-    expect(within(royal).getAllByText('Hevalo+')).toHaveLength(1);
     expect(within(royal).queryByText(/Zêr/)).toBeNull();
     expect(within(royal).getByText('Part of your membership')).toBeTruthy();
-    expect(within(royal).getByText('A crown, an emerald ring, velvet, a gold tag and a golden pigeon')).toBeTruthy();
+    expect(within(royal).getByText('A crown ring, velvet and a golden pigeon')).toBeTruthy();
 
     fireEvent.click(royal);
     const words = [
-      'The royal set', 'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac',
+      'The royal set', 'Qedîfeya Şahane', 'Xeleka Tacê',
       'Deep purple velvet with two winged gold stags under the stars',
-      'A gold ring around your picture, set with emeralds, rubies and a pearl',
-      'A gold crown with pearls, a ruby, an emerald and the sun',
-      'The gold Hevalo+ tag beside your name',
+      'A gold ring around your picture, with a crown on top, rubies and emeralds',
       'Golden pigeon', 'A golden pigeon with an emerald eye, to carry your letters',
     ];
     for (const word of words) {
@@ -251,8 +246,6 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     expect(worn.sort()).toEqual([
       ['/me/cosmetics/background', 'bg-plus-qedife'],
       ['/me/cosmetics/frame', 'frame-plus-tac'],
-      ['/me/cosmetics/icon', 'icon-plus-tac'],
-      ['/me/cosmetics/tag', 'tag-plus'],
     ]);
     expect(bought(client)).toBe(false);
   });

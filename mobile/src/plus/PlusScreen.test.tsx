@@ -70,7 +70,8 @@ describe('the Hevalo+ page on the phone', () => {
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
-    expect(screen.getByTestId('plus-face').textContent).toContain('rojda');
+    expect(screen.getByTestId('plus-face')).toBeTruthy();
+    expect(screen.getByTestId('plus-name').textContent).toContain('rojda');
     expect(screen.getByRole('heading', { name: 'This is you with Hevalo+' })).toBeTruthy();
     const rows = () => within(screen.getByTestId('plus-compare')).getAllByLabelText(/./).map((row) => row.getAttribute('aria-label'));
     expect(rows()).toEqual([
@@ -79,7 +80,7 @@ describe('the Hevalo+ page on the phone', () => {
       'Every game as often as you like, alone or as the host. Your friends join free.',
       'Host quiz nights for up to 50 players. Everyone joins free.',
       expect.stringMatching(/^Every month: a seasonal look to keep, a bouquet of roses to give and 100 Zêr/),
-      'Stand out as a member: a crown, a royal frame, a gold tag and a golden pigeon, worn while you’re with us',
+      'Stand out as a member: a gold badge by your name, a crown ring, velvet and a golden pigeon, worn while you’re with us',
       'Support the development of Kurdish: members help us make new lessons, voices and stories',
     ]);
     // no plan is pressed on anyone before they ask to see them
@@ -100,10 +101,10 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByRole('heading', { name: 'Choose a plan' })).toBeTruthy();
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['plus-plan-yearly', 'plus-plan-family', 'plus-plan-monthly']);
     expect(screen.getByTestId('plus-plan-yearly').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 months€2.92/mo€34.99');
+    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsfor the price of\u00A06€34.99€2.92 a month');
     expect(screen.getByText('Save 51%')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: '12 months, €34.99 a year, €2.92 a month, First week free, Save 51%' })).toBeTruthy();
-    expect(screen.getByTestId('plus-plan-family').textContent).toBe('FamilyUp to 6 people€54.99 a year');
+    expect(screen.getByRole('radio', { name: '12 months, €34.99 a year, €2.92 a month, for the price of\u00A06, First week free, Save 51%' })).toBeTruthy();
+    expect(screen.getByTestId('plus-plan-family').textContent).toBe('FamilyUp to 6 people€54.99 a year€0.76 a month each');
     expect(screen.getByTestId('plus-plan-monthly').textContent).toBe('1 month€5.99 a month');
     expect(screen.getByText('One plan for up to 6 of you, wherever they live: about €0.76 each a month')).toBeTruthy();
     expect(document.body.textContent).toContain('100 Zêr (≈ €1)');

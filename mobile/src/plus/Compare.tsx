@@ -22,7 +22,7 @@ export interface CompareRow {
 
 const FREE = 60;
 const PLUS = 88;
-const ROW = 44;
+const ROW = 40;
 
 /** What everyone has beside what a member has, a picture, a word or two and a number to a row; the member's side is gold. */
 export function Compare({ rows }: { rows: readonly CompareRow[] }): React.JSX.Element {
@@ -39,7 +39,7 @@ export function Compare({ rows }: { rows: readonly CompareRow[] }): React.JSX.El
     return () => fill.stop();
   }, [reduce, shown]);
   const mark = (share: Share, gold: boolean): React.JSX.Element => {
-    const ink = gold ? colors.gold : colors.textSecondary;
+    const ink = gold ? colors.goldText : colors.textSecondary;
     if (share === null) return <View style={[styles.none, { backgroundColor: ink }]} />;
     if (share === 'yes') {
       return (

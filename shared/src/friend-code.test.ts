@@ -84,14 +84,12 @@ describe('friendCodeDrawing', () => {
     }
   });
 
-  it('keeps the deer’s tile in the middle, under a fifth of the code’s width, with paper round it', () => {
+  it('keeps the logo in the middle, under a quarter of the code’s width, with paper round it', () => {
     const mark = art.mark!;
     expect(mark).not.toBeNull();
     expect(mark.x + mark.size / 2).toBeCloseTo(art.size / 2);
     expect(mark.y).toBe(mark.x);
-    expect(mark.size).toBeLessThan(art.modules * UNIT * 0.2);
-    expect(mark.deer.x).toBeGreaterThan(mark.x);
-    expect(mark.deer.x + mark.deer.scale * 100).toBeLessThan(mark.x + mark.size);
+    expect(mark.size).toBeLessThan(art.modules * UNIT * 0.25);
   });
 
   it('clears the middle only where no pattern a camera needs is, and gives a dense code no mark', () => {

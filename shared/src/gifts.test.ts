@@ -37,8 +37,8 @@ describe('gift tiers', () => {
     expect(giftTierFor({ price: 100, limited: false })).toBe('common');
   });
 
-  it('makes the moon, the castle, the sun and the galaxy grand, and nothing the shop sells to wear', () => {
-    expect(GIFTS.filter((g) => giftTierFor(g) === 'grand').map((g) => g.id)).toEqual(['heyv', 'keleh', 'roj', 'kadiz']);
+  it('makes the castle alone grand of the gifts on sale, and nothing the shop sells to wear', () => {
+    expect(GIFTS.filter((g) => !g.retired && giftTierFor(g) === 'grand').map((g) => g.id)).toEqual(['keleh']);
     expect(giftTierFor({ price: GRAND_GIFT_PRICE, limited: true })).toBe('grand');
     expect(giftTierFor({ price: PRICE_LADDER.frame.masterwork!, limited: false })).toBe('rare');
   });

@@ -28,12 +28,12 @@ interface Account {
   username: string;
 }
 
-/** The gifts these tests give, at their prices: 1, 2, 25 and 150 Zêr. */
+/** The gifts these tests give, at their prices. */
 const CAY = giftSku('cay');
 const QEHWE = giftSku('qehwe');
 const GUL = giftSku('gul');
-const PISIK = giftSku('pisik');
-const PRICE: Record<string, number> = { [CAY]: 1, [QEHWE]: 2, [GUL]: 15, [PISIK]: 40 };
+const SEMAWER = giftSku('semawer');
+const PRICE: Record<string, number> = { [CAY]: 1, [QEHWE]: 2, [GUL]: 15, [SEMAWER]: 60 };
 
 type Event = Record<string, unknown> & { type: string };
 
@@ -1287,7 +1287,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const { items, balance } = res.json();
       expect(items.map((i: { sku: string }) => i.sku)).toEqual(drawnGifts().map((g) => giftSku(g.id)).filter((sku) => giftInSeason(sku)));
       expect(items[0]).toMatchObject({ sku: CAY, name: 'Çay', category: 'gift', price: 1, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: false });
-      expect(items.at(-1)).toMatchObject({ sku: giftSku('kadiz'), price: 500, tier: 'grand', freeGiftEligible: false });
+      expect(items.at(-1)).toMatchObject({ sku: giftSku('keleh'), price: 450, tier: 'grand', freeGiftEligible: false });
       // a free gift from the members' box pays for the bouquet of roses and nothing else
       expect(items.filter((i: { freeGiftEligible: boolean }) => i.freeGiftEligible).map((i: { sku: string }) => i.sku)).toEqual([FREE_GIFT_SKU]);
       // what is worn is bought in the shop and given from there, not from a chat's gift sheet
@@ -1503,7 +1503,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
     });
 
     it('does not pay for any other gift, dear or small, or more bouquets than are left', async () => {
-      for (const other of [sku('dear'), PISIK, CAY]) {
+      for (const other of [sku('dear'), SEMAWER, CAY]) {
         expect((await freeGift(other, pal)).json().code).toBe('NOT_A_FREE_GIFT');
       }
       for (let i = 0; i < MEMBERS_BOX_FREE_GIFTS - 1; i++) {

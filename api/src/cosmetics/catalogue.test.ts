@@ -32,7 +32,7 @@ interface Manifest {
   backgrounds: Row[];
   frames: Row[];
   tags: Omit<Row, 'assetKey'>[];
-  members: (Omit<Row, 'assetKey'> & { category: 'icon' | 'frame' | 'background' | 'tag'; assetKey: string | null })[];
+  members: (Row & { category: 'frame' | 'background' })[];
   bundles: { id: string; name: string; price: number; displayOrder: number; parts: string[]; gifts: { sku: string; count: number }[] }[];
 }
 interface Piece {
@@ -51,14 +51,12 @@ interface Generator {
   ICONS: Piece[];
   FRAMES: Piece[];
   STICKERS: Piece[];
-  ROYAL_ICONS: Piece[];
   ROYAL_FRAMES: Piece[];
   ROYAL_BACKGROUNDS: Piece[];
   backgroundFile(piece: Piece, i: number): string;
   iconFile(piece: Piece, i: number): string;
   frameFile(piece: Piece, i: number): string;
   stickerFile(piece: Piece): string;
-  royalIconFile(piece: Piece): string;
   royalFrameFile(piece: Piece): string;
   royalBackgroundFile(piece: Piece): string;
 }
@@ -79,6 +77,10 @@ interface FramesMigration {
 /** The migration that put the animal icons on sale: [sku, name, description, assetKey, price, displayOrder]. */
 interface IconsMigration {
   ICONS: [string, string, string, string, number, number][];
+}
+/** The migration that took two icons off sale and made the moon a full one. */
+interface IconsOffSaleMigration extends Renames {
+  OFF_SALE: string[];
 }
 /** The migration that put the postcards' paintings first among the backgrounds: [sku, name, description, assetKey, price, displayOrder]. */
 interface PostcardsMigration {
@@ -105,8 +107,10 @@ const rows = (): (Row & { category: 'background' | 'icon' })[] => [
   ...manifest.backgrounds.map((r) => ({ ...r, category: 'background' as const })),
   ...manifest.icons.map((r) => ({ ...r, category: 'icon' as const })),
 ];
-const made = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => r.active !== false);
-const retired = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => r.active === false);
+/** The items made by hand that the generator's pieces replaced, by their SKUs. */
+const BY_HAND = /^(bg-background|icon-accessoire-icon)-/;
+const made = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => !BY_HAND.test(r.sku));
+const retired = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => BY_HAND.test(r.sku));
 const files = (dir: string): string[] => readdirSync(join(COSMETICS, dir)).map((f) => `${dir}/${f}`);
 /** The members' pieces' files, which sit in the shop's folders without being sold. */
 const membersArt = (): string[] => manifest.members.flatMap((r) => (r.assetKey ? [r.assetKey] : []));
@@ -119,6 +123,7 @@ describe('the cosmetic catalogue', () => {
   let offers: OffersMigration;
   let animals: IconsMigration;
   let onceFree: OnceFreeMigration;
+  let offSale: IconsOffSaleMigration;
   let lowered: LoweredMigration;
   let postcardArt: PostcardArt;
   let postcards: PostcardsMigration;
@@ -131,11 +136,13 @@ describe('the cosmetic catalogue', () => {
     gen = (await import(pathToFileURL(join(ROOT, 'scripts', 'generate-cosmetic-art.mjs')).href)) as Generator;
     migration = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000161000_code-made-cosmetics.js')).href)) as Migration;
     // in the order they were applied: a piece renamed twice goes through both names
+    offSale = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751001570000_icons-off-sale.js')).href)) as IconsOffSaleMigration;
     renames = [
       (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000179000_tea-glass-and-sun-seal.js')).href)) as Renames,
       (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000430000_tea-is-cay.js')).href)) as Renames,
       (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000743000_tea-glass-is-piyan.js')).href)) as Renames,
       (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751001048000_tembur-name.js')).href)) as Renames,
+      offSale,
     ];
     framesOnSale = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000431000_frames-to-buy.js')).href)) as FramesMigration;
     offers = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000890000_fairer-prices-and-bundles.js')).href)) as OffersMigration;
@@ -183,14 +190,20 @@ describe('the cosmetic catalogue', () => {
     expect(files('avatars').sort()).toEqual(keys);
   });
 
-  it('sells exactly what the generator draws, under its names', () => {
+  it('has exactly what the generator draws, under its names', () => {
     const drawn = [
       ...gen.BACKGROUNDS.map((p, i) => ({ sku: `bg-made-${p.key}`, file: gen.backgroundFile(p, i), ku: p.ku, en: p.en })),
       ...postcardArt.POSTCARD_BACKGROUNDS.map((p) => ({ sku: `bg-card-${p.key}`, file: postcardArt.postcardBackgroundFile(p), ku: p.ku, en: p.en })),
       ...gen.ICONS.map((p, i) => ({ sku: `icon-made-${p.key}`, file: gen.iconFile(p, i), ku: p.ku, en: p.en })),
     ];
-    const selling = made().map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }));
-    expect(selling.sort((a, b) => a.sku.localeCompare(b.sku))).toEqual(drawn.sort((a, b) => a.sku.localeCompare(b.sku)));
+    const listed = made().map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }));
+    expect(listed.sort((a, b) => a.sku.localeCompare(b.sku))).toEqual(drawn.sort((a, b) => a.sku.localeCompare(b.sku)));
+  });
+
+  it('has on sale every made piece but the icons migration 1751001570000 takes off', () => {
+    expect(made().filter((r) => r.active === false).map((r) => r.sku).sort()).toEqual([...offSale.OFF_SALE].sort());
+    const bundled = manifest.bundles.flatMap((b) => b.parts);
+    expect(offSale.OFF_SALE.filter((sku) => bundled.includes(sku))).toEqual([]);
   });
 
   it('prices every made piece on its kind’s ladder, with no background free', () => {
@@ -216,6 +229,7 @@ describe('the cosmetic catalogue', () => {
 
   it('keeps every old item, withdrawn, wearing a made piece’s art and name', () => {
     const old = retired();
+    expect(old.every((r) => r.active === false)).toBe(true);
     expect(old.filter((r) => r.sku.startsWith('bg-background-'))).toHaveLength(52);
     expect(old.filter((r) => r.sku.startsWith('icon-accessoire-icon-'))).toHaveLength(17);
     expect(old).toHaveLength(69);
@@ -360,15 +374,11 @@ describe('the cosmetic catalogue', () => {
 
   it('dresses members in the royal set the generator draws', () => {
     const drawn = [
-      ...gen.ROYAL_ICONS.map((p) => ({ sku: `icon-plus-${p.key}`, file: gen.royalIconFile(p), ku: p.ku, en: p.en })),
       ...gen.ROYAL_FRAMES.map((p) => ({ sku: `frame-plus-${p.key}`, file: gen.royalFrameFile(p), ku: p.ku, en: p.en })),
       ...gen.ROYAL_BACKGROUNDS.map((p) => ({ sku: `bg-plus-${p.key}`, file: gen.royalBackgroundFile(p), ku: p.ku, en: p.en })),
     ];
-    const art = manifest.members.filter((r) => r.category !== 'tag');
-    expect(art.map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }))).toEqual(drawn);
-    for (const r of art) expect(existsSync(join(COSMETICS, r.assetKey!)), r.sku).toBe(true);
-    // the member's tag is words only
-    expect(manifest.members.filter((r) => r.category === 'tag').map((r) => [r.sku, r.assetKey])).toEqual([['tag-plus', null]]);
+    expect(manifest.members.map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }))).toEqual(drawn);
+    for (const r of manifest.members) expect(existsSync(join(COSMETICS, r.assetKey)), r.sku).toBe(true);
     for (const r of manifest.members) {
       expect([r.premiumOnly, r.price], r.sku).toEqual([true, 0]);
       expect(r.sku.startsWith(`${r.category === 'background' ? 'bg' : r.category}-plus`), r.sku).toBe(true);

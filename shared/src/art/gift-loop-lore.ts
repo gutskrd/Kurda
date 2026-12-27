@@ -2,7 +2,8 @@
  * The living rounds of the gifts from the old stories (gift-art-lore.ts): Kawa's hammer by its embers, and Şahmaran.
  * Each layer named here is painted by the gift's drawing under the same name, back to front.
  */
-import { giftLoop, giftLoopSmooth, giftLoopSweep, type GiftLoop, type GiftLoopBeat, type GiftLoopBox, type GiftLoopPlan, type GiftLoopPose } from './gift-loop.js';
+import { giftLoop, giftLoopSmooth, giftLoopSweep, giftLoopSweepLayers, type GiftLoop, type GiftLoopBeat, type GiftLoopBox, type GiftLoopPlan, type GiftLoopPose } from './gift-loop.js';
+import { TAC_GLEAMS, TAC_GLEAM_BOXES } from './gift-art-crown.js';
 import { CROWN_GLEAM, SAHMARAN_CHAINS } from './gift-art-lore.js';
 import type { GiftArtId } from './gift-art.js';
 
@@ -102,4 +103,9 @@ const sahmaran = giftLoop(6000, {
   lidShut: { box: [77, 51, 12, 4], from: { o: 0 }, beats: blink('shut') },
 });
 
-export const LORE_LOOPS: Readonly<Partial<Record<GiftArtId, GiftLoop>>> = { kawa, sahmaran };
+// ─────────────────────────────────────────────────────────────── the crown
+
+/** The crown: a light passing round its gold from the left to the right, and a long rest. */
+const tac = giftLoop(5000, giftLoopSweepLayers(Array.from({ length: TAC_GLEAMS }, (_, i) => `gleam${i + 1}`), TAC_GLEAM_BOXES, 700, 1900, 0.9));
+
+export const LORE_LOOPS: Readonly<Partial<Record<GiftArtId, GiftLoop>>> = { kawa, sahmaran, tac };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -25,7 +25,7 @@ import {
   type PlusPlan,
   type PlusPlanId,
 } from '@kurda/shared';
-import { DarkScheme, useTheme } from '../theme/ThemeProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { useAuth } from '../auth/AuthContext';
@@ -52,7 +52,8 @@ import { ClayButton } from '../theme/glass';
 import { PlusGiftArt } from '../gifts/plusGift';
 import { FreeWeekTimeline } from './FreeWeekTimeline';
 import { Compare, type CompareRow } from './Compare';
-import { MemberFace } from './MemberFace';
+import { CloudTop } from './CloudTop';
+import { MemberFace, MemberName } from './MemberFace';
 import { PlanRows, type PlanRow } from './PlanRows';
 import { RoadLead } from './RoadLead';
 import { useZerValue } from '../shop/value';
@@ -74,11 +75,10 @@ const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
   streak: 'ice',
 };
 
-/** The page's evening, in Hevalo's green. */
-const EVENING = ['#17624f', '#0f4238'] as const;
-/** Where a step's own things begin: under the buttons in the page's corners, or its title between them. */
-const TOP = 28;
+/** Where a step's title begins, between the buttons in the page's corners. */
 const UP = 8;
+/** How near the sky's end comes to the page's top before the page stands there instead of it. */
+const PAST = 72;
 
 /** A plan's renewal price with its period, by how many months it runs. */
 const BILLED: Readonly<Record<PlusPlan['months'], TranslationKey>> = { 1: 'plus.price.month', 6: 'plus.price.halfyear', 12: 'plus.price.year' };
@@ -94,10 +94,12 @@ export interface PlanPrices {
   price: string;
   /** the same with its period ("€34.99 a year"), as the terms and a screen reader say it */
   billed: string;
-  /** what that comes to a month, short ("€2.92/mo") and in words for a screen reader */
-  perMonth: { short: string; said: string } | null;
+  /** what that comes to a month ("€2.92 a month") */
+  perMonth: string | null;
   /** how much it saves against the monthly plan in the same currency, a whole percent rounded down; null where nothing */
   save: number | null;
+  /** how many single months cost at least as much, for a year that costs no more than ten; null where nothing is saved */
+  priceOf: number | null;
   /** the store gives this account a free first week on it */
   freeWeek: boolean;
   /** for a free week, the days its reminder comes and its plan starts, as the page writes a day; null otherwise */
@@ -145,6 +147,7 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   const month = plan.months === 1 ? price : known ? isolate(money(Math.round((own.amount! / plan.months) * 100) / 100, own.currency!, locale), locale) : null;
   const atMonthly = plan.people === 1 && plan.months > 1 && monthly?.amount && known && monthly.currency === own.currency ? monthly.amount * plan.months : null;
   const save = atMonthly !== null && atMonthly > own.amount! ? Math.floor((1 - own.amount! / atMonthly) * 100) : 0;
+  const singles = save > 0 ? Math.ceil(own.amount! / monthly!.amount!) : 0;
   const intro = own.intro;
   const ends = intro ? periodEnd(intro.lasts, now) : null;
   const date = ends ? isolate(shortDay(ends, locale), locale) : '';
@@ -154,8 +157,9 @@ export function pricesOf(plan: PlusPlan, products: Readonly<Record<string, Store
   return {
     price,
     billed,
-    perMonth: month ? { short: t('plus.perMonth', { price: month }), said: t('plus.price.month', { price: month }) } : null,
+    perMonth: month ? t('plus.price.month', { price: month }) : null,
     save: save > 0 ? save : null,
+    priceOf: plan.months === 12 && singles >= 3 && singles <= 10 ? singles : null,
     freeWeek,
     week: freeWeek ? { remind, starts: date } : null,
     terms: !intro
@@ -185,30 +189,16 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
 }
 
 /**
- * The Hevalo+ page, on its own evening in either scheme, in two steps. First what it is: the reader's own picture as a
- * member's, and everyone's side beside a member's, the reason that opened the page first of all. Then the plans
+ * The Hevalo+ page, whose top is a sky with clouds that turn into the page, in two steps. First what it is: the reader's
+ * own picture as a member's, standing in the clouds, and everyone's side beside a member's, the reason that opened the
+ * page first of all. Then the plans
  * (PlanRows), each with its price and terms at its own button, how a free week goes and everything members get. A free
  * first week is promised only where the store says this account gets one. A member sees one
  * page instead: where their membership stands, how to manage it in their app store or who manages a family's plan, what
  * they were given as a gift, and where each thing is used. Where buying is not open nothing suggests it. Only a known
  * adult sees any of it: a child's profile and anyone under 18 or of unknown age are taken straight back.
  */
-export function PlusScreen(props: {
-  onClose: () => void;
-  onHistory?: () => void;
-  onGo?: (place: PlusPlace) => void;
-  plan?: PlusPlanId;
-  from?: PlusFrom;
-}): React.JSX.Element {
-  return (
-    <DarkScheme>
-      <StatusBar style="light" />
-      <PlusPage {...props} />
-    </DarkScheme>
-  );
-}
-
-function PlusPage({
+export function PlusScreen({
   onClose,
   onHistory,
   onGo,
@@ -357,7 +347,7 @@ function PlusPage({
         const way = perk.use;
         const mark = (
           <View style={[styles.mark, { backgroundColor: `${colors.gold}24` }]}>
-            <Icon name={PERK_ICON[perk.key]} size={20} color={colors.gold} weight="bold" />
+            <Icon name={PERK_ICON[perk.key]} size={20} color={colors.goldText} weight="bold" />
           </View>
         );
         return way && onGo ? (
@@ -382,7 +372,7 @@ function PlusPage({
       })}
       <View style={[styles.perk, { flexDirection: dir.row }]}>
         <View style={[styles.mark, { backgroundColor: `${colors.gold}24` }]}>
-          <Icon name="hand-heart" size={20} color={colors.gold} weight="bold" />
+          <Icon name="hand-heart" size={20} color={colors.goldText} weight="bold" />
         </View>
         <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{t('plus.perk.support')}</Text>
       </View>
@@ -392,12 +382,7 @@ function PlusPage({
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <SlideSwap id={plans ? 'plans' : 'why'} direction={plans ? 'forward' : 'back'} mirrored={dir.rtl} held>
         {plans ? (
-          <Page top={UP}>
-            <View style={styles.between}>
-              <Text style={[styles.title, reads, { color: colors.textPrimary }]} accessibilityRole="header">
-                {t('plus.choosePlan')}
-              </Text>
-            </View>
+          <Page sky={<Title>{t('plus.choosePlan')}</Title>}>
             <PlanRows plans={choices} open={front} onOpen={setFront} loading={loading} onBuy={(plan) => (busy ? undefined : checkout.buy(plan.storeId, from))} />
             {restoring ? null : <CheckoutNote kind="plus" />}
             {frontPrices?.week ? <FreeWeekTimeline {...frontPrices.week} billed={frontPrices.billed} /> : null}
@@ -408,7 +393,17 @@ function PlusPage({
           </Page>
         ) : (
           <Page
-            top={TOP}
+            sky={
+              <>
+                <Title>
+                  {before}
+                  <Brand>{name}</Brand>
+                  {after}
+                </Title>
+                <RoadLead member={member} />
+              </>
+            }
+            face={<MemberFace cheer={welcome} />}
             foot={
               offer && !closed ? (
                 <>
@@ -418,15 +413,7 @@ function PlusPage({
               ) : null
             }
           >
-            <MemberFace cheer={welcome} />
-            <View style={styles.head}>
-              <Text style={[styles.title, reads, { color: colors.textPrimary }]} accessibilityRole="header">
-                {before}
-                <Text style={{ color: colors.gold }}>{name}</Text>
-                {after}
-              </Text>
-              <RoadLead member={member} />
-            </View>
+            <MemberName />
             {welcome ? <PlusWelcome onDone={dismiss} freeWeek={boughtFreeWeek} /> : null}
             {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
             {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
@@ -449,29 +436,60 @@ function PlusPage({
   );
 }
 
-/** One step of the page: the evening behind it, what scrolls, and what stays in sight at its foot. */
-function Page({ top, foot, children }: { top: number; foot?: ReactNode; children: ReactNode }): React.JSX.Element {
+/** A step's title, on the page's sky. */
+function Title({ children }: { children: ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View style={styles.between}>
+      <Text style={[styles.title, { writingDirection: dir.rtl ? 'rtl' : 'ltr', color: colors.textPrimary }]} accessibilityRole="header">
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Hevalo+'s own name in a title. */
+function Brand({ children }: { children: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  return <Text style={{ color: colors.goldText }}>{children}</Text>;
+}
+
+/**
+ * One step of the page: its sky with what is written there and who stands in its clouds, what follows on the page, and
+ * what stays in sight at its foot.
+ */
+function Page({ sky, face, foot, children }: { sky: ReactNode; face?: ReactNode; foot?: ReactNode; children: ReactNode }): React.JSX.Element {
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [footer, setFooter] = useState(0);
+  const [end, setEnd] = useState(0);
+  const [past, setPast] = useState(false);
   const scrolled = useRef(new Animated.Value(0)).current;
+  const gone = Math.max(1, end - insets.top - PAST);
   return (
     <View style={styles.screen}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: scrolled.interpolate({ inputRange: [0, 260], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
-        <LinearGradient colors={[...EVENING, colors.background]} locations={[0, 0.42, 1]} style={styles.dusk} />
-      </Animated.View>
+      <StatusBar style={past && scheme === 'light' ? 'dark' : 'light'} />
       <Animated.ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.body, { paddingTop: insets.top + top, paddingBottom: (foot ? footer : insets.bottom) + spacing.lg }]}
+        contentContainerStyle={[styles.body, { paddingBottom: (foot ? footer : insets.bottom) + spacing.lg }]}
         scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], { useNativeDriver: true })}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], {
+          useNativeDriver: true,
+          listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => setPast(e.nativeEvent.contentOffset.y > gone),
+        })}
       >
+        <View onLayout={(e) => setEnd(e.nativeEvent.layout.height)}>
+          <CloudTop top={insets.top + UP} face={face}>
+            {sky}
+          </CloudTop>
+        </View>
         {children}
       </Animated.ScrollView>
-      {/* Once the page scrolls, its top darkens, so what goes under the buttons there never stands beside them. */}
+      {/* Once the sky has gone by, the page's own colour stands at its top, so what goes under the buttons there never stands beside them. */}
       <Animated.View
         pointerEvents="none"
-        style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: scrolled.interpolate({ inputRange: [0, 64], outputRange: [0, 1], extrapolate: 'clamp' }) }]}
+        style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: scrolled.interpolate({ inputRange: [gone - 1, gone + PAST / 2], outputRange: [0, 1], extrapolate: 'clamp' }) }]}
       >
         <LinearGradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
@@ -625,11 +643,9 @@ function FineLink({ label, onPress }: { label: string; onPress: () => void }): R
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   corner: { position: 'absolute' },
-  dusk: { position: 'absolute', top: 0, left: 0, right: 0, height: '62%' },
   topFade: { position: 'absolute', left: 0, right: 0, top: 0 },
   body: { paddingHorizontal: layout.gutter, gap: spacing.ml },
-  between: { minHeight: 44, justifyContent: 'center', marginHorizontal: 52, marginBottom: -spacing.xs },
-  head: { alignItems: 'center', gap: spacing.xs },
+  between: { minHeight: 44, justifyContent: 'center', marginHorizontal: 52 },
   title: { ...display(typography.sizes.title), fontWeight: typography.weights.bold, textAlign: 'center' },
   card: { borderRadius: radii.xl, borderWidth: 1, padding: spacing.md, gap: spacing.md },
   perk: { alignItems: 'center', gap: spacing.ms },

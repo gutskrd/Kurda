@@ -101,6 +101,8 @@ export interface PublicProfile {
   icon?: EquippedItem | null;
   premiumIconEnabled?: boolean;
   country?: string | null;
+  /** The year the account was made, on a profile the reader may see. */
+  joinedYear?: number;
   /** "Kurdish and you" (shared kurdish-sign.ts), for themselves and their friends; null when not chosen. */
   kurdishSign?: KurdishSign | null;
   favoritePoem?: FavoriteRef | null;
@@ -285,6 +287,7 @@ export class SocialService {
       unavailable: boolean;
       closed_here: boolean;
       streak: number;
+      joined_year: number;
       tier: string | null;
       frame_sku: string | null;
       frame_asset: string | null;
@@ -324,6 +327,7 @@ export class SocialService {
       // block are not shown.
       `SELECT u.username, u.display_name, u.bio, u.profile_photo_key, u.selected_avatar_key,
               u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country, u.kurdish_sign,
+              EXTRACT(YEAR FROM u.created_at)::int AS joined_year,
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
               ${closedHereSql('u', 'friends')} AS closed_here,
@@ -452,6 +456,7 @@ export class SocialService {
       icon,
       premiumIconEnabled: u.premium_icon_enabled,
       country: u.country,
+      joinedYear: u.joined_year,
       kurdishSign: isSelf || friendStatus === 'friends' ? u.kurdish_sign : undefined,
       favoritePoem,
       favoriteStory,

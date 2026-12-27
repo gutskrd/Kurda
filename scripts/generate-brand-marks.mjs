@@ -144,8 +144,8 @@ const icon = await onGreen(await leaning(ICON, 1024));
 
 console.log('phone');
 await write('mobile/assets/icon.png', await square(icon, 1024));
-// the sign-in page's mark beside the name: square, the app rounds it to its own corner
-await write('mobile/assets/logo-mark.png', await square(icon, 128));
+// the logo in the middle of a friend code: square, the app rounds it to its own corner
+await write('mobile/assets/logo-mark.png', await square(icon, 192));
 await write('mobile/assets/favicon.png', await square(icon, 48));
 // Google Play's store icon: 512 square as a full 32-bit picture, which its console asks for; the store rounds it
 await write('docs/app-store/screenshots/play-icon.png', await sharp(await square(icon, 512)).ensureAlpha().png().toBuffer());

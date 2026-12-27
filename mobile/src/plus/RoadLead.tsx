@@ -46,7 +46,7 @@ function useRoad(enabled: boolean): Road | false | null {
 }
 
 /**
- * The line under the page's title: how far along their own road the reader is, which Hevalo+ helps them finish. Only
+ * The line under the page's title, on its sky: how far along their own road the reader is, which Hevalo+ helps them finish. Only
  * their own true count stands here, never a promise of how likely they are to finish. A member, somebody at the road's
  * end and a phone that could not read it are told what members keep free for everyone instead.
  */
@@ -66,12 +66,12 @@ export function RoadLead({ member }: { member: boolean }): React.JSX.Element {
   return (
     // Its two lines are kept while the count is read, so nothing under it moves.
     <Animated.View style={[styles.lead, { opacity: seen }]} testID="plus-lead">
-      <Text style={[styles.text, { writingDirection: dir.rtl ? 'rtl' : 'ltr', color: colors.textSecondary }]}>
+      <Text style={[styles.text, { writingDirection: dir.rtl ? 'rtl' : 'ltr', color: colors.textPrimary }]}>
         {t(key)
           .split(/\{(done|total)\}/)
           .map((part, i) =>
             i % 2 === 1 ? (
-              <Text key={part} style={[styles.number, { color: colors.gold }]}>
+              <Text key={part} style={[styles.number, { color: colors.goldText }]}>
                 {numbers[part]}
               </Text>
             ) : (

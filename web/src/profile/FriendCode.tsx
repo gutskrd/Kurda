@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FRIEND_CODE_INK, deerMarkPath, friendCodeDrawing, friendCodeText, friendCodeUrl } from '@kurda/shared';
+import { FRIEND_CODE_INK, friendCodeDrawing, friendCodeText, friendCodeUrl } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
 import { COPIED_MS } from '../components/CopyButton';
@@ -24,21 +24,21 @@ export interface FriendCodePerson {
   avatarUrl?: string | null;
 }
 
-/** The code as drawn for both apps, in its own ink on its own paper so it scans in either scheme. */
+/** The code as drawn for both apps, in its own ink on its own paper so it scans in either scheme, with Hevalo's logo in its middle. */
 export function FriendCodeArt({ text, label }: { text: string; label: string }): React.JSX.Element {
   const art = useMemo(() => friendCodeDrawing(text), [text]);
   const { mark } = art;
+  const corners = useId();
   return (
     <svg className="fcode-art" viewBox={`0 0 ${art.size} ${art.size}`} role="img" aria-label={label} data-modules={art.modules}>
       <path d={art.d} fill={FRIEND_CODE_INK.ink} />
       {mark && (
         <g>
+          <clipPath id={corners}>
+            <rect x={mark.x} y={mark.y} width={mark.size} height={mark.size} rx={mark.radius} />
+          </clipPath>
           <rect x={mark.x} y={mark.y} width={mark.size} height={mark.size} rx={mark.radius} fill={FRIEND_CODE_INK.tile} />
-          <path
-            transform={`translate(${mark.deer.x} ${mark.deer.y}) scale(${mark.deer.scale})`}
-            d={deerMarkPath()}
-            fill={FRIEND_CODE_INK.deer}
-          />
+          <image href="/apple-touch-icon.png" x={mark.x} y={mark.y} width={mark.size} height={mark.size} clipPath={`url(#${corners})`} />
         </g>
       )}
     </svg>
