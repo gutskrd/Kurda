@@ -2358,7 +2358,6 @@ export const nl: Catalogue = {
   'edit.sections.title': 'Wat je profiel laat zien',
   'edit.sections.failed': 'Je profielsecties konden niet worden gelezen.',
   'edit.sections.posts': 'Alles wat je hebt geplaatst: gezegdes, verhalen, gedichten, foto’s en memes.',
-  'edit.sections.games': 'Hoe je recente spellen zijn gegaan.',
   'edit.sections.likes': 'Berichten die je leuk vond.',
   'edit.photoShown': 'Je geüploade foto staat op je profiel. Verwijder hem om een standaardavatar te tonen.',
   'edit.avatarNamed': 'Avatar {name}',
@@ -6305,4 +6304,5 @@ export const nl: Catalogue = {
   'notify.usernameTicket.body': 'Een cadeautje van het Hevalo-team. Gebruik het wanneer je wilt.',
   'gift.group.garden': 'Tuin',
   'gift.group.homes': 'Huizen en boten',
+  'edit.sections.games': 'Vrienden zien welk spel je nu speelt.',
 };

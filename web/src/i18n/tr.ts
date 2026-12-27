@@ -2353,7 +2353,6 @@ export const tr: Catalogue = {
   'edit.sections.title': 'Profilinde görünenler',
   'edit.sections.failed': 'Profil bölümlerin okunamadı.',
   'edit.sections.posts': 'Paylaştığın her şey: sözler, hikâyeler, şiirler, fotoğraflar ve mimler.',
-  'edit.sections.games': 'Son oyunlarının nasıl geçtiği.',
   'edit.sections.likes': 'Beğendiğin gönderiler.',
   'edit.photoShown': 'Yüklediğin fotoğraf profilinde görünüyor. Varsayılan bir avatar göstermek için kaldır.',
   'edit.avatarNamed': '{name} avatarı',
@@ -6297,4 +6296,5 @@ export const tr: Catalogue = {
   'notify.usernameTicket.body': 'Hevalo ekibinden sana bir hediye. İstediğin zaman kullan.',
   'gift.group.garden': 'Bahçe',
   'gift.group.homes': 'Evler ve tekneler',
+  'edit.sections.games': 'Arkadaşların şu an ne oynadığını görür.',
 };

@@ -2366,7 +2366,6 @@ export const ckb: Catalogue = {
   'edit.sections.title': 'پرۆفایلەکەت چی پیشان دەدات',
   'edit.sections.failed': 'بەشەکانی پرۆفایلەکەت نەخوێندرانەوە.',
   'edit.sections.posts': 'هەموو ئەوەی بڵاوت کردووەتەوە: گوتە، چیرۆک، هۆنراوە، وێنە و میم.',
-  'edit.sections.games': 'یارییە دواییەکانت چۆن بوون.',
   'edit.sections.likes': 'ئەو پۆستانەی بەدڵت بوون.',
   'edit.photoShown': 'ئەو وێنەیەی بارت کردووە لەسەر پرۆفایلەکەت پیشان دەدرێت. لایبە بۆ ئەوەی ئەڤاتارێکی بنەڕەت دەربکەوێت.',
   'edit.avatarNamed': 'ئەڤاتاری {name}',
@@ -6313,4 +6312,5 @@ export const ckb: Catalogue = {
   'notify.usernameTicket.body': 'تیمی Hevalo پێی بەخشیویت. هەر کاتێک ویستت بەکاری بهێنە.',
   'gift.group.garden': 'باخچە',
   'gift.group.homes': 'خانوو و کەشتی',
+  'edit.sections.games': 'هاوڕێیەکانت دەبینن ئێستا چ یارییەک دەکەیت.',
 };

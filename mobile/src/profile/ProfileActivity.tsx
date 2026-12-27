@@ -3,13 +3,12 @@ import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheti
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateText, gameEmblemNamed, type EmptySceneName } from '@kurda/shared';
+import type { EmptySceneName } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../feed/PostArt';
 import { CARD_LABEL_KEY, type FeedItem } from '../feed/types';
-import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -20,7 +19,7 @@ import { duration } from '../theme/motion';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
-import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_TABS, isShareable, sectionOf, type ProfileSections, type ProfileTab } from './sections';
@@ -40,33 +39,22 @@ const NEAR_END = 600;
 const LABEL = {
   photos: 'profile.tab.photos',
   notes: 'profile.tab.notes',
-  games: 'nav.games',
   likes: 'profile.tab.likes',
   reposts: 'repost.tab',
   saved: 'saved.title',
 } as const;
 
 /** Who has moved into a tab with nothing in it. */
-const EMPTY: Record<ProfileTab, EmptySceneName> = { photos: 'ladybird', notes: 'ladybird', games: 'tortoise', likes: 'hedgehog', reposts: 'hedgehog', saved: 'hedgehog' };
+const EMPTY: Record<ProfileTab, EmptySceneName> = { photos: 'ladybird', notes: 'ladybird', likes: 'hedgehog', reposts: 'hedgehog', saved: 'hedgehog' };
 const GLYPH: Record<ProfileTab, IconName> = {
   photos: 'photos',
   notes: 'notes',
-  games: 'game',
   likes: 'smiley',
   reposts: 'repost',
   saved: 'bookmark',
 };
 
-/** A game played, which the route answers as a line in a history rather than a post. */
-interface ActivityEntry {
-  id: string;
-  title: string;
-  detail: string | null;
-  at: string;
-}
-
 interface ActivityPage {
-  entries?: ActivityEntry[];
   items?: FeedItem[];
   /** Which half of the posts came, when the first of them was asked for. */
   half?: 'photos' | 'notes';
@@ -84,7 +72,6 @@ export interface ProfileActivityState {
   choose: (tab: ProfileTab) => void;
   /** Tabs of a section the owner hid from others; only the owner is shown them. */
   hidden: (tab: ProfileTab) => boolean;
-  entries: ActivityEntry[];
   items: FeedItem[];
   loading: boolean;
   /** The last page asked for did not come: what came before stays, and the grid says so where it stops. */
@@ -102,7 +89,7 @@ export function nearEnd(e: NativeSyntheticEvent<NativeScrollEvent>): boolean {
 }
 
 /**
- * What somebody posted, played, reacted to, reposted and saved, a tab at a time and a page at a time. A section the owner
+ * What somebody posted, reacted to, reposted and saved, a tab at a time and a page at a time. A section the owner
  * turned off is not offered to anybody else; on your own profile it stays, marked, so turning it off does not hide it
  * from you.
  */
@@ -128,7 +115,6 @@ export function useProfileActivity({
   const opening = shown[0] === 'photos';
   const active = picked ?? (opening ? half : (shown[0] ?? null));
   const wanted = picked ?? (opening ? FIRST : (shown[0] ?? null));
-  const [entries, setEntries] = useState<ActivityEntry[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
@@ -148,13 +134,11 @@ export function useProfileActivity({
         fetching.current = false;
         // A section that did not load says so in the grid, not as an empty section, and the profile above stays.
         setFailed(!res.ok);
-        const rows = res.ok ? (res.data.entries ?? []) : [];
         const posts = res.ok ? (res.data.items ?? []) : [];
         if (tab === FIRST) setHalf(res.ok && res.data.half === 'notes' ? 'notes' : 'photos');
-        setEntries((prev) => (offset === 0 ? rows : [...prev, ...rows]));
         setItems((prev) => (offset === 0 ? posts : [...prev, ...posts]));
         // A short page means the end; asking again would return nothing.
-        setHasMore(res.ok && (rows.length || posts.length) === PAGE);
+        setHasMore(res.ok && posts.length === PAGE);
         setLoading(false);
       });
     },
@@ -169,7 +153,7 @@ export function useProfileActivity({
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev.filter((i) => !samePost(i, gone)))), []);
   const deleting = useDeleting();
 
-  const count = active === 'games' ? entries.length : items.length;
+  const count = items.length;
   const more = useCallback(() => {
     if (!active || !hasMore || fetching.current || loading) return;
     load(active, count);
@@ -190,7 +174,6 @@ export function useProfileActivity({
     active,
     choose,
     hidden: (tab) => own && sections?.[sectionOf(tab)] === false,
-    entries,
     // A post being deleted is gone at once; the last one gone leaves the empty state.
     items: items.filter((item) => !deleting(item)),
     loading,
@@ -254,7 +237,7 @@ export function ActivityTabs({ activity, width }: { activity: ProfileActivitySta
   );
 }
 
-/** The open tab's tiles, three to a row: posts as their picture or their words, games as their cover. `onPost` is offered to somebody whose own posts are none. */
+/** The open tab's tiles, three to a row: posts as their picture or their words. `onPost` is offered to somebody whose own posts are none. */
 export function ActivityGrid({ activity, width, onPost }: { activity: ProfileActivityState; width: number; onPost?: () => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const dir = useDirection();
@@ -262,16 +245,14 @@ export function ActivityGrid({ activity, width, onPost }: { activity: ProfileAct
   const size = { width: tile, height: Math.round(tile * 1.25) };
   if (!activity.active) return null;
 
-  const games = activity.active === 'games';
-  if (activity.loading) return <TileSkeletons size={size} width={width} games={games} />;
-  const count = games ? activity.entries.length : activity.items.length;
+  if (activity.loading) return <TileSkeletons size={size} width={width} />;
+  const count = activity.items.length;
   if (count === 0 && activity.failed) return <SectionFailed onRetry={activity.retry} />;
   if (count === 0) {
     return (
       <EmptyState
         scene={EMPTY[activity.active]}
         title={t('profile.nothingHere')}
-        line={games ? t('rankings.empty.line') : undefined}
         action={onPost && sectionOf(activity.active) === 'posts' ? { label: t('post.open'), onPress: onPost } : undefined}
         part
       />
@@ -280,7 +261,9 @@ export function ActivityGrid({ activity, width, onPost }: { activity: ProfileAct
   return (
     <>
       <View style={[styles.grid, { width, flexDirection: dir.row }]} testID="profile-grid">
-        {games ? activity.entries.map((e) => <GameTile key={e.id} entry={e} size={size} />) : activity.items.map((item) => <PostTile key={item.key} item={item} size={size} />)}
+        {activity.items.map((item) => (
+          <PostTile key={item.key} item={item} size={size} />
+        ))}
       </View>
       {activity.failed ? <SectionFailed onRetry={activity.retry} /> : null}
     </>
@@ -326,30 +309,15 @@ export function ProfileActivitySkeleton({ width }: { width: number }): React.JSX
   );
 }
 
-/** The game captions' first lines, varied so the row reads as different games. */
-const CAPTION_WIDTHS = ['72%', '56%', '64%'] as const;
-
-/** Two rows of tiles in the grid's own layout: posts as plain tiles, games as a square cover over the result and the day. */
-function TileSkeletons({ size, width, games = false }: { size: { width: number; height: number }; width: number; games?: boolean }): React.JSX.Element {
+/** Two rows of tiles in the grid's own layout. */
+function TileSkeletons({ size, width }: { size: { width: number; height: number }; width: number }): React.JSX.Element {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const dir = useDirection();
   return (
     <View style={[styles.grid, { width, flexDirection: dir.row }]} accessibilityLabel={t('common.loading')}>
-      {Array.from({ length: 6 }, (_, i) =>
-        games ? (
-          // A game tile is painted the placeholder grey, so its boxes take the raised grey to show on it.
-          <View key={i} style={[styles.tile, { width: size.width, backgroundColor: colors.controlTrack }]}>
-            <Skeleton width={size.width} height={size.width} radius={radii.none} raised />
-            <View style={styles.gameCaption}>
-              <SkeletonText size={typography.sizes.text} width={CAPTION_WIDTHS[i % CAPTION_WIDTHS.length]} raised />
-              <SkeletonText size={typography.sizes.text} width="40%" raised />
-            </View>
-          </View>
-        ) : (
-          <Skeleton key={i} width={size.width} height={size.height} radius={radii.none} />
-        ),
-      )}
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} width={size.width} height={size.height} radius={radii.none} />
+      ))}
     </View>
   );
 }
@@ -389,35 +357,6 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
   );
 }
 
-/** A game played: its whole square cover, uncropped, with the result and the day in a caption under it. */
-function GameTile({ entry, size }: { entry: ActivityEntry; size: { width: number; height: number } }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { locale } = useI18n();
-  const dir = useDirection();
-  const emblem = gameEmblemNamed(entry.title);
-  const date = when(entry.at, locale);
-  return (
-    <View
-      style={[styles.tile, { width: size.width, backgroundColor: colors.controlTrack }]}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={[entry.title, entry.detail, date].filter(Boolean).join(', ')}
-    >
-      <View style={[styles.gameCover, { width: size.width, height: size.width }]}>
-        {emblem ? <GameArt game={emblem} size={size.width} square /> : <Icon name="game" size={32} tone="secondary" />}
-      </View>
-      <View style={styles.gameCaption}>
-        <Text style={[styles.footText, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-          {entry.detail ?? entry.title}
-        </Text>
-        <Text style={[styles.footDate, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-          {date}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 /** The tile's foot: over a picture, on a soft shade so it reads on a pale one as on a dark one. */
 function Foot({ onArt, children }: { onArt: boolean; children: React.ReactNode }): React.JSX.Element {
   const dir = useDirection();
@@ -430,14 +369,6 @@ function Foot({ onArt, children }: { onArt: boolean; children: React.ReactNode }
   );
 }
 
-/** "3 Sep" / "3 Sep 2024": a year only when it is not this one. */
-function when(iso: string, locale: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return dateText(d, locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
-}
-
 const styles = StyleSheet.create({
   tabs: { height: TAB_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -445,11 +376,8 @@ const styles = StyleSheet.create({
   ink: { position: 'absolute', bottom: -StyleSheet.hairlineWidth, left: 0, height: 2 },
   grid: { flexWrap: 'wrap', gap: GAP, marginTop: GAP },
   tile: { overflow: 'hidden' },
-  gameCover: { alignItems: 'center', justifyContent: 'center' },
-  gameCaption: { paddingHorizontal: spacing.sm, paddingTop: 6, paddingBottom: spacing.sm },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  footDate: { fontSize: typography.sizes.text, opacity: 0.85 },
   failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   failedText: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE },
   failedRetry: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE, fontWeight: typography.weights.semibold },

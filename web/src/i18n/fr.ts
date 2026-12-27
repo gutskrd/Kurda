@@ -2354,7 +2354,6 @@ export const fr: Catalogue = {
   'edit.sections.title': 'Ce que ton profil montre',
   'edit.sections.failed': 'Impossible de lire les sections de ton profil.',
   'edit.sections.posts': 'Tout ce que tu as publié : dictons, récits, poèmes, photos et mèmes.',
-  'edit.sections.games': 'Comment se sont passées tes dernières parties.',
   'edit.sections.likes': 'Les publications que tu as aimées.',
   'edit.photoShown': 'La photo que tu as envoyée s’affiche sur ton profil. Supprime-la pour afficher un avatar par défaut.',
   'edit.avatarNamed': 'Avatar {name}',
@@ -6300,4 +6299,5 @@ export const fr: Catalogue = {
   'notify.usernameTicket.body': 'L’équipe Hevalo te l’offre. Utilise-le quand tu veux.',
   'gift.group.garden': 'Jardin',
   'gift.group.homes': 'Maisons et bateaux',
+  'edit.sections.games': 'Tes amis voient à quoi tu joues en ce moment.',
 };

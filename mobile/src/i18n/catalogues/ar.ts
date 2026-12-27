@@ -2359,7 +2359,6 @@ export const ar: Catalog = {
   'edit.sections.title': 'ما يعرضه ملفك الشخصي',
   'edit.sections.help': 'أوقف قسمًا فيختفي من ملفك الشخصي عند الجميع سواك. لا يُحذف شيء. يمكنك إعادة تفعيله متى شئت.',
   'edit.sections.posts': 'كل ما نشرته: المقولات والقصص والقصائد والصور والميمات.',
-  'edit.sections.games': 'كيف سارت مبارياتك الأخيرة.',
   'edit.sections.likes': 'المنشورات التي تفاعلت معها.',
   'nav.search': 'بحث',
   'search.title': 'بحث',
@@ -6057,4 +6056,5 @@ export const ar: Catalog = {
   'gift.group.homes': 'بيوت وقوارب',
   'profile.about': 'عن هذا الحساب',
   'plus.priceOf': 'بسعر {count} أشهر',
+  'edit.sections.games': 'يرى أصدقاؤك اللعبة التي تلعبها الآن.',
 };

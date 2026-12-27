@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { ApiResult, ProfileSection, ProfileSections } from '../lib/types';
-import { SHAREABLE_SECTIONS, type ShareableSection } from '../lib/types';
+import type { ApiResult, ProfileSections } from '../lib/types';
+import { PROFILE_CHOICES, type ProfileChoice } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 import { failureText, useOptimistic } from '../lib/optimistic';
 import type { MessageKey } from '../i18n/en';
 
-const COPY: Record<ShareableSection, { labelKey: MessageKey; hintKey: MessageKey }> = {
+const COPY: Record<ProfileChoice, { labelKey: MessageKey; hintKey: MessageKey }> = {
   posts: { labelKey: 'profile.tab.posts', hintKey: 'edit.sections.posts' },
   games: { labelKey: 'nav.games', hintKey: 'edit.sections.games' },
   likes: { labelKey: 'profile.tab.likes', hintKey: 'edit.sections.likes' },
@@ -32,12 +32,12 @@ export function SectionToggles({ own }: { own: ApiResult<{ sections?: ProfileSec
     (wanted, held) =>
       client.patch<{ sections: ProfileSections }>(
         '/me/profile/sections',
-        Object.fromEntries(SHAREABLE_SECTIONS.filter((key) => wanted![key] !== held![key]).map((key) => [key, wanted![key]])),
+        Object.fromEntries(PROFILE_CHOICES.filter((key) => wanted![key] !== held![key]).map((key) => [key, wanted![key]])),
       ),
     { fromAnswer: (data) => data.sections, onFailed: (refusal) => setError(failureText(refusal, t)) },
   );
 
-  function toggle(key: ProfileSection, next: boolean): void {
+  function toggle(key: ProfileChoice, next: boolean): void {
     setError(null);
     want((shown) => (shown ? { ...shown, [key]: next } : shown));
   }
@@ -55,7 +55,7 @@ export function SectionToggles({ own }: { own: ApiResult<{ sections?: ProfileSec
         <p className="muted">{t('common.loading')}</p>
       ) : (
         <ul className="section-toggles">
-          {SHAREABLE_SECTIONS.map((key) => (
+          {PROFILE_CHOICES.map((key) => (
             <li key={key}>
               <label className="section-toggle">
                 <input

@@ -2347,7 +2347,6 @@ export const ar: Catalogue = {
   'edit.sections.title': 'ما يعرضه ملفك الشخصي',
   'edit.sections.failed': 'تعذّرت قراءة أقسام ملفك الشخصي.',
   'edit.sections.posts': 'كل ما نشرته: المقولات والقصص والقصائد والصور والميمات.',
-  'edit.sections.games': 'كيف سارت مبارياتك الأخيرة.',
   'edit.sections.likes': 'المنشورات التي أعجبتك.',
   'edit.photoShown': 'تظهر صورتك المرفوعة في ملفك الشخصي. أزلها لعرض صورة رمزية افتراضية.',
   'edit.avatarNamed': 'الصورة الرمزية {name}',
@@ -6273,4 +6272,5 @@ export const ar: Catalogue = {
   'notify.usernameTicket.body': 'هدية من فريق Hevalo. استخدمه متى شئت.',
   'gift.group.garden': 'الحديقة',
   'gift.group.homes': 'بيوت وقوارب',
+  'edit.sections.games': 'يرى أصدقاؤك اللعبة التي تلعبها الآن.',
 };

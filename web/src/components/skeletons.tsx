@@ -810,29 +810,15 @@ function ProfileHeadSkeleton({ own }: { own: boolean }): React.JSX.Element {
   );
 }
 
-/** Two rows of a profile tab's grid (ProfileActivity): post tiles, or game covers with their captions. */
-export function ProfileGridSkeleton({ games = false }: { games?: boolean }): React.JSX.Element {
+/** Two rows of a profile tab's grid (ProfileActivity). */
+export function ProfileGridSkeleton(): React.JSX.Element {
   return (
     <div className="pg-grid skeleton-late" aria-hidden="true">
-      {times(6, (i) =>
-        games ? (
-          <span key={i} className="pg-tile is-game">
-            <Skeleton className="gp-art" />
-            <span className="pg-tile-foot is-game">
-              <span className="pg-tile-game">
-                <Skeleton line w={['72%', '56%', '64%'][i % 3]} />
-              </span>
-              <span>
-                <Skeleton line w="40%" />
-              </span>
-            </span>
-          </span>
-        ) : (
-          <span key={i} className="pg-tile">
-            <Skeleton fill />
-          </span>
-        ),
-      )}
+      {times(6, (i) => (
+        <span key={i} className="pg-tile">
+          <Skeleton fill />
+        </span>
+      ))}
     </div>
   );
 }
@@ -845,8 +831,8 @@ export function FullProfileSkeleton({ label, own = false }: { label?: MessageKey
       <div className="mkp-wrap">
         <ProfileHeadSkeleton own={own} />
         <div className="pg">
-          <div className="pg-tabs" style={{ '--n': 5, '--at': 0 } as React.CSSProperties}>
-            {times(5, (i) => (
+          <div className="pg-tabs" style={{ '--n': 4, '--at': 0 } as React.CSSProperties}>
+            {times(4, (i) => (
               <span className="pg-tab" key={i}>
                 <Skeleton w={24} h={24} radius="var(--r-sm)" />
               </span>

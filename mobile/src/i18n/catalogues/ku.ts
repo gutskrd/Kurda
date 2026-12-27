@@ -2366,7 +2366,6 @@ export const ku: Catalog = {
   'edit.sections.title': 'Profîla te çi nîşan dide',
   'edit.sections.help': 'Beşekê bigire û ew ji profîla te ji bo her kesî winda dibe. Tiştek nayê jêbirin. Tu dikarî kengê bixwazî dîsa vekî.',
   'edit.sections.posts': 'Her tiştê ku te weşandiye: gotin, çîrok, helbest, wêne û mîm.',
-  'edit.sections.games': 'Lîstikên te yên dawî çawa derbas bûn.',
   'edit.sections.likes': 'Şandiyên ku te bertek nîşanî wan daye.',
   'nav.search': 'Lêgerîn',
   'search.title': 'Lêgerîn',
@@ -6067,4 +6066,5 @@ export const ku: Catalog = {
   'gift.group.homes': 'Xanî û gemî',
   'profile.about': 'Derbarê vê tomarê de',
   'plus.priceOf': 'bi bihayê {count} mehan',
+  'edit.sections.games': 'Hevalên te dibînin ku tu niha çi dilîzî.',
 };

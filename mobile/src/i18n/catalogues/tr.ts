@@ -2361,7 +2361,6 @@ export const tr: Catalog = {
   'edit.sections.title': 'Profilinde görünenler',
   'edit.sections.help': 'Bir bölümü kapatırsan diğer herkes için profilinden kaybolur. Hiçbir şey silinmez. İstediğin zaman geri açabilirsin.',
   'edit.sections.posts': 'Paylaştığın her şey: sözler, hikâyeler, şiirler, fotoğraflar ve mimler.',
-  'edit.sections.games': 'Son oyunlarının nasıl geçtiği.',
   'edit.sections.likes': 'Tepki verdiğin gönderiler.',
   'nav.search': 'Ara',
   'search.title': 'Ara',
@@ -6062,4 +6061,5 @@ export const tr: Catalog = {
   'gift.group.homes': 'Evler ve tekneler',
   'profile.about': 'Bu hesap hakkında',
   'plus.priceOf': '{count} ay fiyatına',
+  'edit.sections.games': 'Arkadaşların şu an ne oynadığını görür.',
 };

@@ -7,7 +7,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 
 /**
  * A game's cover on the phone, drawn from the shared art (shared/src/art/games.ts) so the website shows the same
- * picture. It fills its square with corners rounded by `coverRadius` (or square), which also clips parts that move past the edge.
+ * picture. It fills its square with corners rounded by `coverRadius`, which also clips parts that move past the edge.
  * It is decoration beside the game's name, so screen readers skip it; each drawing gets its own clip-path ids, since a
  * screen can show the same cover twice.
  *
@@ -23,19 +23,16 @@ export function GameArt({
   size = 72,
   moving = false,
   after = 0,
-  square = false,
 }: {
   game: GameEmblem;
   size?: number;
   moving?: boolean;
   after?: number;
-  /** Square corners, for a tile that shapes its own edges (a profile's grid of games). */
-  square?: boolean;
 }): React.JSX.Element {
   const idPrefix = `ga${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const reduce = useReducedMotion();
   const awake = useScreenAwake();
-  const radius = square ? 0 : coverRadius(size);
+  const radius = coverRadius(size);
   return moving && !reduce && awake ? (
     <MovingArt game={game} size={size} radius={radius} idPrefix={idPrefix} after={after} />
   ) : (

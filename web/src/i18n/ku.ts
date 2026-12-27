@@ -2363,7 +2363,6 @@ export const ku: Catalogue = {
   'edit.sections.title': 'Profîla te çi nîşan dide',
   'edit.sections.failed': 'Beşên profîla te nehatin xwendin.',
   'edit.sections.posts': 'Her tiştê ku te weşandiye: gotin, çîrok, helbest, wêne û mîm.',
-  'edit.sections.games': 'Lîstikên te yên dawî çawa derbas bûn.',
   'edit.sections.likes': 'Şandiyên ku te ecibandine.',
   'edit.photoShown': 'Wêneyê ku te bar kiriye li ser profîla te tê nîşandan. Wî rake da ku avatareke amade xuya bibe.',
   'edit.avatarNamed': 'Avatara {name}',
@@ -6321,4 +6320,5 @@ export const ku: Catalogue = {
   'notify.usernameTicket.body': 'Tîma Hevalo ew diyarî te kir. Kengî bixwazî, bi kar bîne.',
   'gift.group.garden': 'Baxçe',
   'gift.group.homes': 'Xanî û gemî',
+  'edit.sections.games': 'Hevalên te dibînin ku tu niha çi dilîzî.',
 };

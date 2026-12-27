@@ -2342,7 +2342,6 @@ export const fa: Catalogue = {
   'edit.sections.title': 'پروفایلتان چه نشان می‌دهد',
   'edit.sections.failed': 'بخش‌های پروفایلتان بارگذاری نشد.',
   'edit.sections.posts': 'هرچه پست کرده‌اید: سخن‌ها، داستان‌ها، شعرها، عکس‌ها و میم‌ها.',
-  'edit.sections.games': 'نتیجهٔ بازی‌های اخیرتان.',
   'edit.sections.likes': 'پست‌هایی که پسندیده‌اید.',
   'edit.photoShown': 'عکس خودتان در پروفایلتان است. اگر آن را حذف کنید، به‌جایش آواتار دیده می‌شود.',
   'edit.avatarNamed': 'آواتار {name}',
@@ -6268,4 +6267,5 @@ export const fa: Catalogue = {
   'notify.usernameTicket.body': 'هدیه‌ای از تیم Hevalo. هر وقت خواستید از آن استفاده کنید.',
   'gift.group.garden': 'باغچه',
   'gift.group.homes': 'خانه‌ها و قایق‌ها',
+  'edit.sections.games': 'دوستانتان می‌بینند الان چه بازی‌ای می‌کنید.',
 };

@@ -9,9 +9,7 @@ import { GAME_EMBLEM_SAMPLES, sample, type Cover, type GamePose } from './game-a
 import { COVERS } from './game-covers.js';
 import { Drawing, checkSize, prefixFor } from './svg.js';
 import type { HueName } from '../hues.js';
-import type { PlayGame } from '../play.js';
-import { HUE_OF, PLAY_GAME_EMBLEM, isGameEmblem, type GameEmblem } from './game-hues.js';
-import { GAME_NAMES } from '../games/names.js';
+import { HUE_OF, isGameEmblem, type GameEmblem } from './game-hues.js';
 
 export { GAME_EMBLEM_SAMPLES, type GamePose };
 export { GAME_EMBLEMS, PLAY_GAME_EMBLEM, isGameEmblem, playGameHue, type GameEmblem } from './game-hues.js';
@@ -55,16 +53,6 @@ export function gameEmblemHue(game: GameEmblem): HueName {
   return HUE_OF[game];
 }
 
-/**
- * The cover for a game known only by its name, as a profile's list of games played gives it (`GAME_NAMES`); null for a
- * name with no cover, such as a game no longer offered.
- */
-export function gameEmblemNamed(name: string): GameEmblem | null {
-  const id = (Object.keys(GAME_NAMES) as (keyof typeof GAME_NAMES)[]).find((k) => GAME_NAMES[k] === name);
-  if (!id) return null;
-  if (isGameEmblem(id)) return id;
-  return PLAY_GAME_EMBLEM[id as PlayGame] ?? null;
-}
 
 /** A game's cover, still: every part where it is drawn. */
 export function gameEmblemSvg(opts: GameArtOptions & { game: GameEmblem }): string {

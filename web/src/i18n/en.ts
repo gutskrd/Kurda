@@ -2449,7 +2449,6 @@ export const en = {
   'edit.sections.title': 'What your profile shows',
   'edit.sections.failed': 'Your profile sections couldn’t load.',
   'edit.sections.posts': 'Everything you have posted: sayings, stories, poems, photos and memes.',
-  'edit.sections.games': 'How your recent games went.',
   'edit.sections.likes': 'Posts you have liked.',
   'edit.photoShown': 'Your own photo is on your profile. Remove it to show an avatar instead.',
   'edit.avatarNamed': 'Avatar {name}',
@@ -6394,6 +6393,7 @@ export const en = {
   'notify.usernameTicket.body': 'The Hevalo team has given you one. Use it whenever you like.',
   'gift.group.garden': 'Garden',
   'gift.group.homes': 'Houses and boats',
+  'edit.sections.games': 'Friends see which game you’re playing now.',
 } as const;
 
 export type MessageKey = keyof typeof en;
