@@ -6,7 +6,12 @@ appId: com.apple.springboard
 - swipe: { direction: LEFT }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-home
-- longPressOn: { point: "50%,70%" }
+- longPressOn: Files
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 29-menu
+- tapOn: Edit Home Screen
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 29-editing
 - tapOn: Edit
 - tapOn: Add Widget
 - extendedWaitUntil: { visible: Search Widgets, timeout: 20000 }

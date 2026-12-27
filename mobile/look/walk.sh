@@ -43,6 +43,8 @@ for number in "$@"; do
     # Home shows a post once, so before a walk that reads it, all of them are new again and Hevalo starts afresh.
     case "$name" in 09-* | 17-* | 18-*) limit 30 node "$look/unseen.mjs" && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1 ;; esac
     # The garden's asking is put there behind the app's back, so it reads the garden anew.
+    # The tapping tool turns the phone's question for the microphone down before a walk can answer it.
+    case "$name" in 28-*) limit 60 xcrun simctl privacy "$phone" grant microphone app.hevalo.mobile ;; esac
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
