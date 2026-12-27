@@ -34,6 +34,7 @@ const PREFS: NotificationPrefs = {
   events: true,
   progress: true,
   garden: true,
+  posts: true,
   marketing: false,
   quietStartMin: 22 * 60,
   quietEndMin: 7 * 60,

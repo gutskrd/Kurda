@@ -27,6 +27,8 @@ export type DeepLink =
   | { screen: 'Badges' }
   /** Safe this week, moved up a league, a Pêla week: the league on Rankings. */
   | { screen: 'Rankings' }
+  /** A friend's day, or your own when none is named. */
+  | { screen: 'Roj'; params?: { userId: string } }
   /** A friend watered your garden or left a kind word: your garden, where the visit is listed. */
   | { screen: 'Garden' }
   /** An ask to join a circle, a circle's goal met, or a cheer: learning together, where each is answered or collected. */
@@ -87,6 +89,13 @@ const TOGETHER_NOTICES = ['together_ask', 'together_built', 'together_reached', 
 
 export function isTogetherNotice(data: Record<string, unknown>): boolean {
   return (TOGETHER_NOTICES as readonly unknown[]).includes(data.kind);
+}
+
+/** News about a post: a friend's new one, a comment or an answer under one, a reaction. */
+const POST_NOTICES = ['friend_post', 'commented', 'answered', 'reacted'] as const;
+
+function isPostNotice(data: Record<string, unknown>): boolean {
+  return (POST_NOTICES as readonly unknown[]).includes(data.kind);
 }
 
 /** The reminders before Hevalo+ charges: a free week ending, a plan renewing, and a monthly plan's yearly note. */
@@ -151,6 +160,23 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
   if (isTogetherNotice(data)) return { screen: 'Together' };
+  // Somebody who follows you, or a friend made: their profile, where one follows back.
+  if (data.kind === 'followed' || data.kind === 'friends_now') {
+    const userId = str(data.fromUserId);
+    return userId ? { screen: 'Profile', params: { userId } } : null;
+  }
+  // A friend's day opens as it does from their face; a reaction on your own day opens yours.
+  if (data.kind === 'friend_day') {
+    const userId = str(data.fromUserId);
+    return userId ? { screen: 'Roj', params: { userId } } : null;
+  }
+  if (data.kind === 'reacted' && data.where === 'day') return { screen: 'Roj' };
+  // What is about a post opens the post, a comment under it included.
+  if (isPostNotice(data)) {
+    const postId = str(data.postId);
+    if (!postId) return null;
+    return data.postType === 'image' ? { screen: 'MemeDetail', params: { postId } } : { screen: 'LibraryPost', params: { postId } };
+  }
   // A mention opens what it is in: the post, also for a comment under it, or the profile it stands on.
   if (data.kind === 'mention') {
     const postId = str(data.postId);
@@ -288,6 +314,11 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'people', reward: false };
     case 'mention':
       return { icon: 'at', reward: false };
+    case 'commented':
+    case 'answered':
+      return { icon: 'chat', reward: false };
+    case 'reacted':
+      return { icon: 'heart', reward: false };
     case 'report_outcome':
       return { icon: 'flag', reward: false };
     case 'sanction':
@@ -351,6 +382,9 @@ export interface NoticeFriend {
   avatarUrl?: string | null;
 }
 
+/** Kinds that name somebody by id. */
+const NAMED: ReadonlySet<unknown> = new Set(['gift', 'post_gift', 'letter', 'mention', 'commented', 'answered', 'reacted']);
+
 /**
  * Who a notification is from, where the app can know it. An invite names its host while it can still be answered (from
  * `GET /play/invites`), and a message its sender; a gift, a letter or a mention names its sender only by id, almost
@@ -362,10 +396,10 @@ export function noticeActor(item: Pick<InboxItem, 'data'>, invites: readonly Inc
     const invite = invites.find((i) => i.id === data.inviteId);
     return invite ? { name: invite.from.name, photoUrl: invite.from.avatarUrl } : null;
   }
-  if ((data.kind === 'gift' || data.kind === 'post_gift' || data.kind === 'letter' || data.kind === 'mention') && typeof data.fromUserId === 'string') {
+  if (NAMED.has(data.kind) && typeof data.fromUserId === 'string') {
     const who = friends.find((f) => f.userId === data.fromUserId);
     if (who) return { name: who.displayName || who.username, photoUrl: who.avatarUrl ?? null };
-    // A gift and a mention name their sender in their data, as the server lets the recipient see them.
+    // All but a letter name their sender in their data, as the server lets the recipient see them.
     return data.kind !== 'letter' && typeof data.fromName === 'string' && data.fromName ? { name: data.fromName, photoUrl: null } : null;
   }
   if (data.screen === 'Chat' && typeof data.username === 'string' && data.username && typeof data.userId === 'string') {

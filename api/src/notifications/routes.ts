@@ -17,6 +17,7 @@ const patchBody = z
     letters: z.boolean().optional(),
     messages: z.boolean().optional(),
     garden: z.boolean().optional(),
+    posts: z.boolean().optional(),
     quietStartMin: minute.nullable().optional(),
     quietEndMin: minute.nullable().optional(),
   })

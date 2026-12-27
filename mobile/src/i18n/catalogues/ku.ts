@@ -6090,4 +6090,13 @@ export const ku: Catalog = {
   'windowWidget.own.example': 'Ji bo dapîra min',
   'windowWidget.own.private': 'Wêne û gotina te tenê li ser vê têlefonê dimînin.',
   'windowWidget.own.failed': 'Ev wêne lê zêde nebû. Yekî din hilbijêre.',
+  'notifications.commented.title': '{name} li ser şandiya te nivîsî 💬',
+  'notifications.commented.body': 'Were bixwîne.',
+  'notifications.answered.title': '{name} bersiva te da 💬',
+  'notifications.answered.body': 'Were bixwîne.',
+  'notifications.reactedPost.title': 'Berteka {name}: {emoji}',
+  'notifications.reactedPost.body': 'Ji bo şandiya te.',
+  'notifications.reactedDay.title': 'Berteka {name}: {emoji}',
+  'notifications.reactedDay.body': 'Ji bo roja te.',
+  'notifications.pref.posts': 'Şandiyên hevalan û bertekên ji bo yên te',
 };

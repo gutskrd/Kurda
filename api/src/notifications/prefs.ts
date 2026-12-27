@@ -6,7 +6,7 @@
  * still news.
  */
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages', 'garden'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages', 'garden', 'posts'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export interface NotificationPrefs {
@@ -23,6 +23,8 @@ export interface NotificationPrefs {
   messages: boolean;
   /** a friend's visit to the garden, at most one a day */
   garden: boolean;
+  /** friends' posts and days, and reactions to one's own (social/friend-news.ts), a few a day */
+  posts: boolean;
   /** Minutes-of-day [0,1440). null/null = no quiet hours. May wrap midnight. */
   quietStartMin: number | null;
   quietEndMin: number | null;
@@ -51,8 +53,8 @@ export function minorNight(age: { knownAdult: boolean; sixteenOrOver: boolean })
 }
 
 /**
- * Preferences for someone who never changed them. Streak reminders, league and badge news and garden news start off for
- * a minor, as engagement prompts should be a young person's choice; the in-app list still shows the news.
+ * Preferences for someone who never changed them. Streak reminders, league and badge news, garden news and friends' posts
+ * start off for a minor, as engagement prompts should be a young person's choice; the in-app list still shows the news.
  */
 export function defaultPrefs(opts: { minor?: boolean } = {}): NotificationPrefs {
   return {
@@ -65,6 +67,7 @@ export function defaultPrefs(opts: { minor?: boolean } = {}): NotificationPrefs 
     letters: true,
     messages: true,
     garden: !opts.minor,
+    posts: !opts.minor,
     quietStartMin: null,
     quietEndMin: null,
   };

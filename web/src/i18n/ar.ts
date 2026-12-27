@@ -6277,4 +6277,12 @@ export const ar: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'يمكن للآخرين سماعه الآن.',
   'pictureCheck.notify.voiceUpheld': 'استمع شخصٌ إلى تسجيلك.',
   'post.voice': 'صوت',
+  'notify.commented.title': 'تعليق من {name} 💬',
+  'notify.commented.body': 'على منشورك. تعال واقرأه.',
+  'notify.answered.title': 'ردّ من {name} 💬',
+  'notify.answered.body': 'تعال واقرأه.',
+  'notify.reactedPost.title': 'تفاعل {name}: {emoji}',
+  'notify.reactedPost.body': 'مع منشورك.',
+  'notify.reactedDay.title': 'تفاعل {name}: {emoji}',
+  'notify.reactedDay.body': 'مع يومك.',
 };

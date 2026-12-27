@@ -84,6 +84,7 @@ import { RojFaces } from '../roj/faces.js';
 import { registerRojRoutes } from '../roj/routes.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
 import { registerPostReactionRoutes } from '../social/post-reaction-routes.js';
+import { setFriendNews } from '../social/friend-news.js';
 import { setMentionNews } from '../social/mentions.js';
 import { registerSocialRoutes } from '../social/routes.js';
 import { SocialService } from '../social/service.js';
@@ -209,6 +210,8 @@ export function registerNotificationsAndFamilies(
   setParentalMail(app.jobs ?? null);
   // so do the notices of who was mentioned where
   setMentionNews({ pool: app.db, push: progressNotices({ inbox, push, jobs: app.jobs }).push, log: app.log });
+  // and the news of friends: who follows, what they share, who answers or reacts
+  setFriendNews({ pool: app.db, inbox, push, jobs: app.jobs, redis: app.hasDecorator('redis') ? app.redis : null, log: app.log });
   registerParentalRoutes(
     app,
     new ParentalService(app.db, {

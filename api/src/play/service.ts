@@ -351,7 +351,7 @@ export class PlayService {
     });
     if (row.held) return;
     await this.deps.events.tell(row.invitee_id, { type: 'play_invite', invite: toIncoming(row, host, summary) });
-    void this.deps.pushes?.direct(row.host_id, row.invitee_id, { kind: 'game', body: null });
+    void this.deps.pushes?.direct(row.host_id, row.invitee_id, { kind: 'game', body: null, game: { game: row.game } });
     await this.deps.inbox
       .record(row.invitee_id, {
         category: 'games',

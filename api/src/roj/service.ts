@@ -40,6 +40,7 @@ import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
 import { assertParentalAllowed } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
+import { tellDay } from '../social/friend-news.js';
 import { isKnownAdultAccount } from '../users/age.js';
 import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, rojOwnerMinorSql, sharesWithSql, shownSql, takenDownSql } from './access.js';
 import { makeRojCard, type GardenLook } from './cards.js';
@@ -222,6 +223,7 @@ export class RojService {
       return made.rows[0]!;
     });
     await this.deps.gate.shared(userId);
+    await tellDay(id);
     return (await toItems([row], userId, this.links(publicUrl)))[0]!;
   }
 

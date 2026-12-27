@@ -347,7 +347,7 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
 
     // the adult is asked; the minor gets only the card, which reads as a game that does not exist
     expect(eventsFor(adult.id, 'play_invite')).toHaveLength(1);
-    expect(pushedTo(adult.id)).toEqual([[host.id, adult.id, { kind: 'game', body: null }]]);
+    expect(pushedTo(adult.id)).toEqual([[host.id, adult.id, { kind: 'game', body: null, game: { game: expect.any(String) } }]]);
     expect(typesFor(minor.id)).toEqual(['dm']);
     expect(pushedTo(minor.id)).toEqual([]);
     expect((await pool.query(`SELECT 1 FROM notifications WHERE user_id = $1`, [minor.id])).rowCount).toBe(0);

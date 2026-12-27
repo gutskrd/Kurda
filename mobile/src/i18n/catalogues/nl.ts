@@ -6092,4 +6092,13 @@ export const nl: Catalog = {
   'windowWidget.own.example': 'Voor mijn oma',
   'windowWidget.own.private': 'Je foto’s en woorden blijven op deze telefoon.',
   'windowWidget.own.failed': 'Die foto kon niet worden toegevoegd. Kies een andere.',
+  'notifications.commented.title': '{name} bij je bericht 💬',
+  'notifications.commented.body': 'Kom het lezen.',
+  'notifications.answered.title': '{name} antwoordde je 💬',
+  'notifications.answered.body': 'Kom het lezen.',
+  'notifications.reactedPost.title': '{name} reageerde {emoji}',
+  'notifications.reactedPost.body': 'Op je bericht.',
+  'notifications.reactedDay.title': '{name} reageerde {emoji}',
+  'notifications.reactedDay.body': 'Op je dag.',
+  'notifications.pref.posts': 'Berichten van vrienden, en reacties op de jouwe',
 };

@@ -20,6 +20,7 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { Notification } from '../push/service.js';
+import { noticeText } from '../push/texts.js';
 import { isKnownAdultRow, areFriendsSql } from '../users/age.js';
 import { MEASURES, MeasureContext, daysPerMonth, monthlyGoal, previousMonth, type Measured } from './measures.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
@@ -359,18 +360,9 @@ export class BadgeService implements MilestoneRecorder {
     );
     if (r.rows.length === 0) return null;
     const only = r.rows.length === 1 ? badgeDef(r.rows[0]!.badge_key) : undefined;
-    return {
-      category: 'progress',
-      title: r.rows.length === 1 ? 'A new badge' : 'New badges',
-      body:
-        only && !only.secret
-          ? `You earned ${only.nameKu} today. It looks good on you.`
-          : r.rows.length === 1
-            ? 'You found a secret badge today. How did you manage that?'
-            : `You earned ${r.rows.length} badges today. You may need a bigger shelf.`,
-      // the count and a badge that may be named, so the push is worded in the reader's language (push/texts.ts)
-      data: { kind: 'badge', day, count: String(r.rows.length), ...(only && !only.secret ? { key: only.key } : {}) },
-    };
+    // the count and a badge that may be named, so the push is worded in the reader's language (push/texts.ts)
+    const data = { kind: 'badge', day, count: String(r.rows.length), ...(only && !only.secret ? { key: only.key } : {}) };
+    return { category: 'progress', ...noticeText(data), data };
   }
 
   // ---- reading -------------------------------------------------------------------

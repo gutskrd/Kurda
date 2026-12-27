@@ -6,6 +6,7 @@ import { pictureReviewNotice } from './notices.js';
 import { evidenceObjectKey } from './pseudonym.js';
 import { deliverNotice } from './sanctions-service.js';
 import type { Executor } from './tx.js';
+import { tellSharedAfter } from '../social/friend-news.js';
 import { tellMentionedAfter } from '../social/mentions.js';
 
 /**
@@ -78,6 +79,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
     [keys],
   );
   tellMentionedAfter(db, 'image', picturePosts.rows.map((p) => p.id));
+  tellSharedAfter(db, 'image', picturePosts.rows.map((p) => p.id));
   target ??= at('image_post', picturePosts.rows[0]?.id);
   // a written post waits until every one of its pictures, its drawing and its voice are cleared or taken down
   const written = await db.query<{ id: string }>(
@@ -93,6 +95,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
     [keys],
   );
   tellMentionedAfter(db, 'post', written.rows.map((p) => p.id));
+  tellSharedAfter(db, 'library', written.rows.map((p) => p.id));
   target ??= at('library_post', written.rows[0]?.id);
   // a Rûbirû waits for both of its pictures
   const rojs = await db.query<{ id: string }>(
@@ -102,6 +105,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
       RETURNING r.id`,
     [keys],
   );
+  tellSharedAfter(db, 'roj', rojs.rows.map((r) => r.id));
   target ??= at('roj', rojs.rows[0]?.id);
   if (!target) {
     // still the post it belongs to, when it waits on another picture or is live already; a face never waits itself, only its picture

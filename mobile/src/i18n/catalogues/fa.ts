@@ -6080,4 +6080,13 @@ export const fa: Catalog = {
   'windowWidget.own.example': 'برای مادربزرگم',
   'windowWidget.own.private': 'عکس‌ها و جملهٔ شما فقط روی همین گوشی می‌ماند.',
   'windowWidget.own.failed': 'این عکس اضافه نشد. عکس دیگری انتخاب کنید.',
+  'notifications.commented.title': 'نظری از {name} 💬',
+  'notifications.commented.body': 'زیر پست شما. بیایید بخوانید.',
+  'notifications.answered.title': 'پاسخی از {name} 💬',
+  'notifications.answered.body': 'بیایید بخوانید.',
+  'notifications.reactedPost.title': 'واکنش {name}: {emoji}',
+  'notifications.reactedPost.body': 'به پست شما.',
+  'notifications.reactedDay.title': 'واکنش {name}: {emoji}',
+  'notifications.reactedDay.body': 'به روز شما.',
+  'notifications.pref.posts': 'پست‌های دوستان و واکنش‌ها به پست‌های شما',
 };

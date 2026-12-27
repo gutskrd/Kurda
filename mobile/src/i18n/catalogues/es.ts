@@ -6091,4 +6091,13 @@ export const es: Catalog = {
   'windowWidget.own.example': 'Por mi abuela',
   'windowWidget.own.private': 'Tus fotos y palabras se quedan en este móvil.',
   'windowWidget.own.failed': 'No se ha podido añadir esa foto. Elige otra.',
+  'notifications.commented.title': '{name} en tu publicación 💬',
+  'notifications.commented.body': 'Ven a leerlo.',
+  'notifications.answered.title': '{name} te respondió 💬',
+  'notifications.answered.body': 'Ven a leerlo.',
+  'notifications.reactedPost.title': '{name} reaccionó {emoji}',
+  'notifications.reactedPost.body': 'A tu publicación.',
+  'notifications.reactedDay.title': '{name} reaccionó {emoji}',
+  'notifications.reactedDay.body': 'A tu día.',
+  'notifications.pref.posts': 'Publicaciones de amigos y reacciones a las tuyas',
 };

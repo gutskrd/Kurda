@@ -6098,4 +6098,13 @@ export const de: Catalog = {
   'windowWidget.own.example': 'Für meine Oma',
   'windowWidget.own.private': 'Deine Bilder und Worte bleiben auf diesem Handy.',
   'windowWidget.own.failed': 'Das Bild konnte nicht hinzugefügt werden. Wähle ein anderes.',
+  'notifications.commented.title': '{name} zu deinem Beitrag 💬',
+  'notifications.commented.body': 'Komm es lesen.',
+  'notifications.answered.title': '{name} hat dir geantwortet 💬',
+  'notifications.answered.body': 'Komm es lesen.',
+  'notifications.reactedPost.title': '{name} hat reagiert {emoji}',
+  'notifications.reactedPost.body': 'Auf deinen Beitrag.',
+  'notifications.reactedDay.title': '{name} hat reagiert {emoji}',
+  'notifications.reactedDay.body': 'Auf deinen Tag.',
+  'notifications.pref.posts': 'Beiträge von Freunden und Reaktionen auf deine',
 };

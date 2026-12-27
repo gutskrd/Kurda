@@ -37,6 +37,7 @@ import { resolveAvatarUrl } from '../cosmetics/access.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
+import { noticeText } from '../push/texts.js';
 import { localDate } from '../streaks/streak-logic.js';
 import { areFriendsSql, closedHereSql } from '../users/age.js';
 import type { WalletService } from '../wallet/service.js';
@@ -328,8 +329,7 @@ export class TogetherService implements LearningTogether {
       await this.notices
         .push(id, {
           category: 'friends',
-          title: 'Learn together',
-          body: `${name} asked you to learn together this week. Words are lighter when you carry them together.`,
+          ...noticeText({ kind: 'together_ask', fromName: name || 'Hevalo' }),
           data: { kind: 'together_ask', circleId, fromName: name, fromUserId: askerId },
         })
         .catch(() => undefined);
@@ -456,8 +456,7 @@ export class TogetherService implements LearningTogether {
     const name = who.rows[0]?.name ?? '';
     await this.notices!.push(ownerId, {
       category: 'friends',
-      title: 'A cheer for you',
-      body: `${name} cheered you on for your progress. We could hear it from here.`,
+      ...noticeText({ kind: 'together_cheer', fromName: name || 'Hevalo' }),
       data: { kind: 'together_cheer', fromName: name, fromUserId: fromId },
     });
   }
@@ -580,8 +579,7 @@ export class TogetherService implements LearningTogether {
       await this.notices
         .push(id, {
           category: 'friends',
-          title: 'You built it together',
-          body: 'What your circle was building is finished, and every thumb survived the hammer. It is waiting for your garden.',
+          ...noticeText({ kind: 'together_built' }),
           data: { kind: 'together_built', circleId },
         })
         .catch(() => undefined);

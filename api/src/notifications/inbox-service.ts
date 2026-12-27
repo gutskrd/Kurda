@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Notification } from '../push/service.js';
+import { noticeText } from '../push/texts.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { giftSenderShownSql } from '../gifts/cards.js';
 
@@ -39,7 +40,7 @@ function toItem(row: InboxRow): InboxItem {
   return {
     id: row.id,
     category: row.category,
-    title: row.title,
+    title: hidden && data.kind === 'post_gift' ? noticeText({ kind: 'post_gift' }).title : row.title,
     body: hidden ? (UNNAMED_GIFT_BODY[String(data.kind)] ?? row.body) : row.body,
     data,
     createdAt: row.created_at,

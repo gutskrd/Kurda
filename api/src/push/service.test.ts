@@ -146,6 +146,9 @@ describe('PushService.deliver', () => {
       expect((await service.deliver('u1', { category, title: 't', body: 'b' })).sent, category).toBe(1);
     }
     expect(take).toHaveBeenCalledTimes(4);
+    // friends' posts and reactions have a count of their own
+    await service.deliver('u1', { category: 'posts', title: 't', body: 'b' });
+    expect(take.mock.lastCall).toEqual(['u1', expect.any(String), 'posts']);
     // counted on the person's own calendar day
     expect(take.mock.calls[0]![1]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
@@ -197,6 +200,13 @@ describe('redisNudgeCap', () => {
     expect(await cap.take('u2', '2026-12-14')).toBe(true);
     expect(await cap.take('u1', '2026-12-15')).toBe(true);
     expect(ttl.get('push:nudges:u1:2026-12-14')).toBe(2 * 24 * 60 * 60);
+  });
+
+  it('counts friends’ posts and reactions apart from the nudges, with a few of their own', async () => {
+    const cap = redisNudgeCap(fakeRedis().redis, 1, 2);
+    const day = '2026-12-14';
+    expect([await cap.take('u1', day), await cap.take('u1', day)]).toEqual([true, false]);
+    expect([await cap.take('u1', day, 'posts'), await cap.take('u1', day, 'posts'), await cap.take('u1', day, 'posts')]).toEqual([true, true, false]);
   });
 
   it('lets a push through when the counter cannot be reached', async () => {

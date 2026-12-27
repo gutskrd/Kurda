@@ -128,6 +128,19 @@ export async function newFollowers(db: Executor, user: string, publicUrl: Public
   return { people: res.rows.map((r) => toPerson(r, user, false, publicUrl)), total: res.rows[0]?.total ?? 0 };
 }
 
+/** `follower` as `user` finds them among their own followers, and whether the two are friends; null while they do not. */
+export async function followerSeen(
+  db: Executor,
+  user: string,
+  follower: string,
+): Promise<{ id: string; username: string; display_name: string | null; friends: boolean } | null> {
+  const res = await db.query<{ id: string; username: string; display_name: string | null; friends: boolean }>(
+    `SELECT u.id, u.username, u.display_name, f.status = 'accepted' AS friends ${listSql('followers', '$1::uuid', '$1::uuid')} AND u.id = $2::uuid`,
+    [user, follower],
+  );
+  return res.rows[0] ?? null;
+}
+
 /** `user` looked at their followers. */
 export async function followersSeen(db: Executor, user: string): Promise<void> {
   await db.query(`UPDATE users SET followers_seen_at = now() WHERE id = $1`, [user]);

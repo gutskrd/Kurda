@@ -6301,4 +6301,12 @@ export const tr: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'Artık başkaları da duyabilir.',
   'pictureCheck.notify.voiceUpheld': 'Ekibimizden biri kaydını dinledi.',
   'post.voice': 'Ses',
+  'notify.commented.title': '{name} gönderine yorum yaptı 💬',
+  'notify.commented.body': 'Gel de oku.',
+  'notify.answered.title': '{name} sana cevap verdi 💬',
+  'notify.answered.body': 'Gel de oku.',
+  'notify.reactedPost.title': '{name} tepki verdi {emoji}',
+  'notify.reactedPost.body': 'Gönderine.',
+  'notify.reactedDay.title': '{name} tepki verdi {emoji}',
+  'notify.reactedDay.body': 'Gününe.',
 };

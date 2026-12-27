@@ -14,6 +14,7 @@ import { afterCommit, type Executor } from '../moderation/tx.js';
 import { switchedOffSql } from '../parental/supervision.js';
 import type { Notification } from '../push/service.js';
 import { grownUpsSql } from '../library/meetups.js';
+import { noticeText } from '../push/texts.js';
 import { areFriendsSql, closedHereSql, isKnownAdultRow, notKnownAdultSql, shownToSql, writtenForSql, type BirthColumns } from '../users/age.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { FOLDED_NAME, FOLDED_USERNAME, foldForm } from './folded.js';
@@ -194,29 +195,19 @@ const SPOT: Record<ToldPlace, string> = {
 export const TOLD_EACH_PER_DAY = 10;
 export const TOLD_PER_DAY = 50;
 
-const LINES: Record<'bio' | 'post' | 'comment', string> = {
-  bio: 'mentioned you on their profile.',
-  post: 'mentioned you in a post.',
-  comment: 'mentioned you in a comment.',
-};
-
 /** What a notice opens: `where` for its words, and the post, with the comment that says it. */
 function mentionNotice(place: ToldPlace, spot: { post: string | null; comment: string | null }, by: { id: string; username: string; display_name: string | null }): Notification {
   const where = spot.comment ? 'comment' : spot.post ? 'post' : 'bio';
   const name = by.display_name?.trim() || by.username;
-  return {
-    category: 'friends',
-    title: 'You were mentioned',
-    body: `${name} ${LINES[where]}`,
-    data: {
-      kind: 'mention',
-      where,
-      fromUserId: by.id,
-      fromName: name,
-      ...(spot.post ? { postId: spot.post, postType: place === 'image' || place === 'image_comment' ? 'image' : 'library' } : {}),
-      ...(spot.comment ? { commentId: spot.comment } : {}),
-    },
+  const data = {
+    kind: 'mention',
+    where,
+    fromUserId: by.id,
+    fromName: name,
+    ...(spot.post ? { postId: spot.post, postType: place === 'image' || place === 'image_comment' ? 'image' : 'library' } : {}),
+    ...(spot.comment ? { commentId: spot.comment } : {}),
   };
+  return { category: 'friends', ...noticeText(data), data };
 }
 
 interface News {

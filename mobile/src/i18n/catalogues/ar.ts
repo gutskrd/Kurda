@@ -6080,4 +6080,13 @@ export const ar: Catalog = {
   'windowWidget.own.example': 'من أجل جدتي',
   'windowWidget.own.private': 'تبقى صورك وكلماتك على هذا الهاتف.',
   'windowWidget.own.failed': 'تعذرت إضافة هذه الصورة. اختر صورة أخرى.',
+  'notifications.commented.title': 'تعليق من {name} 💬',
+  'notifications.commented.body': 'على منشورك. تعال واقرأه.',
+  'notifications.answered.title': 'ردّ من {name} 💬',
+  'notifications.answered.body': 'تعال واقرأه.',
+  'notifications.reactedPost.title': 'تفاعل {name}: {emoji}',
+  'notifications.reactedPost.body': 'مع منشورك.',
+  'notifications.reactedDay.title': 'تفاعل {name}: {emoji}',
+  'notifications.reactedDay.body': 'مع يومك.',
+  'notifications.pref.posts': 'منشورات أصدقائك والتفاعلات مع منشوراتك',
 };

@@ -5,6 +5,7 @@ import { pictureStateSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import { claimFromTakedown } from './takedown.js';
 import type { Executor } from './tx.js';
+import { tellSharedAfter } from '../social/friend-news.js';
 import { tellMentionedAfter } from '../social/mentions.js';
 
 /**
@@ -357,6 +358,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       [ready],
     );
     tellMentionedAfter(db, 'post', ready);
+    tellSharedAfter(db, 'library', ready);
   }
   const rojs = await db.query<{ id: string; previous: string; picture_key: string | null; face_key: string | null }>(
     `UPDATE roj_items r SET status = 'removed', updated_at = now()

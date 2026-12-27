@@ -1384,8 +1384,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       expect(pushedTo(author.id, 'post_gift')[0]).toMatchObject({ postType: 'library', postId, sku: sticker.sku });
       const note = await pool.query(`SELECT body, data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'post_gift'`, [author.id]);
       expect(note.rows[0]!.data).toMatchObject({ postId, sku: sticker.sku, fromUserId: friend.id });
-      // the English line says the amount, one included
-      expect(note.rows[0]!.body).toMatch(/ gave your post 1 × Gul\.$/);
+      expect(note.rows[0]!.body).toBe('Come and see it.');
       const { lo, hi } = canonicalPair(friend.id, author.id);
       expect((await pool.query(`SELECT 1 FROM dm_messages WHERE user_lo = $1 AND user_hi = $2`, [lo, hi])).rowCount).toBe(0);
       // the notice names the author's own gift, which opens on the post as any gift does

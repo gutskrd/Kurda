@@ -6325,4 +6325,12 @@ export const ku: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'Niha kesên din jî dikarin wê bibihîzin.',
   'pictureCheck.notify.voiceUpheld': 'Kesekî guhdariya tomarkirina te kir.',
   'post.voice': 'Deng',
+  'notify.commented.title': '{name} li ser şandiya te nivîsî 💬',
+  'notify.commented.body': 'Were bixwîne.',
+  'notify.answered.title': '{name} bersiva te da 💬',
+  'notify.answered.body': 'Were bixwîne.',
+  'notify.reactedPost.title': 'Berteka {name}: {emoji}',
+  'notify.reactedPost.body': 'Ji bo şandiya te.',
+  'notify.reactedDay.title': 'Berteka {name}: {emoji}',
+  'notify.reactedDay.body': 'Ji bo roja te.',
 };

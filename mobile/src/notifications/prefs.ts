@@ -3,7 +3,7 @@
 import { dateText } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations.js';
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'garden', 'marketing'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'garden', 'posts', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** Typed as TranslationKey, not string, so a key cannot be printed untranslated. */
@@ -19,6 +19,8 @@ export const CATEGORY_LABEL: Record<NotificationCategory, TranslationKey> = {
   progress: 'notifications.pref.progress',
   // A friend's word or watering in the garden, at most once a day; off by default for a minor, like progress.
   garden: 'notifications.pref.garden',
+  // What friends post and share of their day, and who reacts, a few a day; off by default for a minor.
+  posts: 'notifications.pref.posts',
   marketing: 'notifications.pref.news',
 };
 
@@ -38,6 +40,8 @@ export interface NotificationPrefs {
   progress: boolean;
   /** A friend's word or watering in the garden, at most one a day. */
   garden: boolean;
+  /** Friends' posts and days, and reactions to one's own (off by default for a minor). */
+  posts: boolean;
   marketing: boolean;
   quietStartMin: number | null;
   quietEndMin: number | null;

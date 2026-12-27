@@ -7,6 +7,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { requireParental } from '../parental/supervision.js';
+import { tellFollowed } from '../social/friend-news.js';
 import { followersSeen, newFollowers } from './follow-lists.js';
 import { BLOCKS_PAGE_MAX, FRIENDS_PAGE_MAX, type FriendService } from './service.js';
 
@@ -68,7 +69,10 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
       const to = req.params.userId;
       await takeDailyOrRefuse(app.hasDecorator('redis') ? app.redis : null, 'follows_per_day', req.user!.id, 'you followed as many people as anyone can in a day', { log: app.log });
       const { status, told } = await friends.follow(req.user!.id, to);
-      if (told) tell(to);
+      if (told) {
+        tell(to);
+        await tellFollowed(req.user!.id, to);
+      }
       return { status };
     },
   );

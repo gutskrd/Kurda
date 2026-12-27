@@ -6092,4 +6092,13 @@ export const fr: Catalog = {
   'windowWidget.own.example': 'Pour ma grand-mère',
   'windowWidget.own.private': 'Tes photos et tes mots restent sur ce téléphone.',
   'windowWidget.own.failed': 'Impossible d’ajouter cette photo. Choisis-en une autre.',
+  'notifications.commented.title': '{name} sous ta publication 💬',
+  'notifications.commented.body': 'Viens le lire.',
+  'notifications.answered.title': '{name} t’a répondu 💬',
+  'notifications.answered.body': 'Viens le lire.',
+  'notifications.reactedPost.title': '{name} a réagi {emoji}',
+  'notifications.reactedPost.body': 'À ta publication.',
+  'notifications.reactedDay.title': '{name} a réagi {emoji}',
+  'notifications.reactedDay.body': 'À ta journée.',
+  'notifications.pref.posts': 'Publications de tes amis et réactions aux tiennes',
 };

@@ -70,6 +70,25 @@ Reminders, league and badge news, garden news, events and offers count as Hevalo
 **three** of them on their local day, whatever the mix (`DAILY_NUDGES` in `api/src/push/service.ts`). Messages,
 letters, friend and family notices and game invites are people reaching you and are never held back by the cap.
 
+## News of people
+
+`api/src/social/friend-news.ts` decides who hears of what, `api/src/push/copy/` how it is said: one short line, and under it
+a friend's own words where there are some, never on a minor's lock screen.
+
+| What happened | Who hears | How often | Setting |
+| --- | --- | --- | --- |
+| Somebody follows you | A known adult. A minor never learns it (`friends/service.ts`). | Once a month per person, ten a day | Friend activity |
+| Somebody you follow follows back: you are friends | Whoever followed first | Once a month per person | Friend activity |
+| A friend's new post or picture of their day | Friends who may open it, have not muted the writer or asked for less of them, once its pictures and voice are cleared | One per friend in 20 hours, and at most five a day with reactions | Friends' posts |
+| A comment on your post, an answer to your comment | The writer; a comment that mentions them is told once, as the mention | Ten a day per post | Friend activity |
+| A reaction to your post or your day | Its owner, when they are told who reacted at all | Once in six hours per post, two a day per person, within the five above | Friends' posts |
+| A gift on your post | The writer | Each | Friend activity |
+
+**Friends' posts** (`notification_prefs.posts`) starts on for known adults and off for everyone else. Comments, answers,
+reactions and gifts also stand in the notification list, without their words; followers have their own list and friends'
+posts are on Home, so those are only pushed. The limits are kept in Redis (`ToldStore`); a push nobody could send is not
+made up for later.
+
 Quiet hours and each category's switch are checked when a push is delivered, so a change applies to pushes already
 queued. A letter held by quiet hours waits until they end; everything else that falls in them is dropped.
 

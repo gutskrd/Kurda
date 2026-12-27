@@ -6309,4 +6309,12 @@ export const sv: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'Nu kan andra höra den.',
   'pictureCheck.notify.voiceUpheld': 'En person har lyssnat på din inspelning.',
   'post.voice': 'Röst',
+  'notify.commented.title': '{name} på ditt inlägg 💬',
+  'notify.commented.body': 'Kom och läs.',
+  'notify.answered.title': '{name} svarade dig 💬',
+  'notify.answered.body': 'Kom och läs.',
+  'notify.reactedPost.title': '{name} reagerade {emoji}',
+  'notify.reactedPost.body': 'På ditt inlägg.',
+  'notify.reactedDay.title': '{name} reagerade {emoji}',
+  'notify.reactedDay.body': 'På din dag.',
 };

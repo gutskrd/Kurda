@@ -32,6 +32,7 @@ const FRESH_FOR: Partial<Record<NotificationCategory, number>> = {
   streak: 2 * 60 * 60,
   // A message is waiting in the chat once the phone is back, so a day-old banner for it is only noise.
   messages: 24 * 60 * 60,
+  posts: 24 * 60 * 60,
 };
 
 /**
@@ -47,24 +48,31 @@ export const HELD_IN_QUIET: ReadonlySet<NotificationCategory> = new Set(['letter
  */
 export const NUDGE_CATEGORIES: ReadonlySet<NotificationCategory> = new Set(['streak', 'progress', 'garden', 'events', 'marketing']);
 export const DAILY_NUDGES = 3;
+/** Friends' posts and days and reactions to one's own have a few a day of their own beside those (social/friend-news.ts). */
+export const DAILY_POSTS = 5;
+
+/** What is counted for a day: the nudges, or friends' posts and reactions. */
+export type NudgeCount = 'nudges' | 'posts';
 
 /** Counts a person's nudges on their local day; `take` says whether one more may go, and counts it if so. */
 export interface NudgeCap {
-  take(userId: string, day: string): Promise<boolean>;
+  take(userId: string, day: string, what?: NudgeCount): Promise<boolean>;
 }
+
+const countedAs = (category: NotificationCategory): NudgeCount | null => (NUDGE_CATEGORIES.has(category) ? 'nudges' : category === 'posts' ? 'posts' : null);
 
 /**
  * The cap kept in Redis, one counter per person and day that lapses two days on. A counter that cannot be read lets the
  * push through: a lost count costs one extra push, a stuck one would silence everyone.
  */
-export function redisNudgeCap(redis: Pick<Redis, 'multi'>, limit = DAILY_NUDGES): NudgeCap {
+export function redisNudgeCap(redis: Pick<Redis, 'multi'>, limit = DAILY_NUDGES, posts = DAILY_POSTS): NudgeCap {
   return {
-    async take(userId, day) {
-      const key = `push:nudges:${userId}:${day}`;
+    async take(userId, day, what = 'nudges') {
+      const key = `push:${what}:${userId}:${day}`;
       try {
         const res = await redis.multi().incr(key).expire(key, 2 * 24 * 60 * 60).exec();
         const count = Number(res?.[0]?.[1] ?? 0);
-        return count <= limit;
+        return count <= (what === 'posts' ? posts : limit);
       } catch {
         return true;
       }
@@ -116,7 +124,8 @@ export class PushService {
     const { devices, locale, timeZone, minor } = await this.tokens.recipient(userId);
     if (devices.length === 0) return { sent: 0, pruned: 0 };
     // counted only once it would reach a phone, so a push nobody could receive takes no place in the day's few
-    if (this.cap && NUDGE_CATEGORIES.has(notification.category) && !(await this.cap.take(userId, localDay(new Date(), timeZone ?? 'UTC')))) {
+    const counted = countedAs(notification.category);
+    if (this.cap && counted && !(await this.cap.take(userId, localDay(new Date(), timeZone ?? 'UTC'), counted))) {
       return { sent: 0, pruned: 0, suppressed: true };
     }
 

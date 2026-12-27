@@ -50,6 +50,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
+import { tellPosted } from '../social/friend-news.js';
 import { saveMentions, tellMentioned, withMentions } from '../social/mentions.js';
 
 // Re-exported so callers importing from here get the one shared loader.
@@ -470,7 +471,9 @@ export class LibraryService {
       await saveMentions(client, 'post', row.id, authorId, row.title, row.body);
       return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id]), await pollChoicesFor(client, [row.id])) };
     });
-    return this.told(made, authorId);
+    const told = await this.told(made, authorId);
+    if (told.ok && told.post.status === 'published') await tellPosted('library', told.post.id);
+    return told;
   }
 
   /** A post just written or changed as its writer reads it, once the people it mentions have been told. */

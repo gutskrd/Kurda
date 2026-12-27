@@ -33,6 +33,7 @@ import {
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import type { GewherInput } from '../earn/gewher.js';
 import { utcOffsetMinutes } from './league-logic.js';
+import { noticeText } from '../push/texts.js';
 import { notKnownAdultSql, shownToSql } from '../users/age.js';
 import { availableSql } from '../moderation/availability.js';
 import { countedXpSql, isLearningSource } from '../xp/rules.js';
@@ -795,14 +796,8 @@ export class LeagueService {
     if (!this.deps.notices) return claimed.rows.length;
     for (const row of claimed.rows) {
       const promoted = row.outcome === 'promoted';
-      const notification: Notification = {
-        category: 'progress',
-        title: promoted ? 'You moved up a league' : 'A Pêla week',
-        body: promoted
-          ? 'Last week took you up a league. The view is better up here.'
-          : 'You finished in the top three of your Okyanûs group last week. Even the fish are clapping.',
-        data: { kind: promoted ? 'league_promotion' : 'league_trophy', weekKey, tier: row.tier_after },
-      };
+      const data = { kind: promoted ? 'league_promotion' : 'league_trophy', weekKey, tier: row.tier_after };
+      const notification: Notification = { category: 'progress', ...noticeText(data), data };
       await this.deps.notices
         .push(row.user_id, notification)
         .catch((err) => this.deps.log?.warn({ err }, 'league result not sent'));
