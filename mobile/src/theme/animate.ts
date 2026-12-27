@@ -41,9 +41,20 @@ export function timing(
   return Animated.timing(value, { toValue, duration: ms, delay: opts.delay ?? 0, easing: opts.easing ?? ease.out, useNativeDriver: true });
 }
 
+/**
+ * When a spring counts as arrived: within this much of its end, and this slow. Left to itself it goes on for up to a
+ * second after nothing can be seen to move, and whatever waits for its end waits as long.
+ */
+const ARRIVED = {
+  /** A value from 0 to 1 that a scale, a fade or a way across the screen is drawn from. */
+  share: { restDisplacementThreshold: 0.002, restSpeedThreshold: 0.02 },
+  /** A place on the screen. */
+  points: { restDisplacementThreshold: 0.5, restSpeedThreshold: 5 },
+} as const;
+
 /** One of the springs (motion.ts `spring`) on the native driver: `chrome` for the interface, the others for moments. */
-export function springTo(value: Animated.Value, toValue: number, kind: keyof typeof spring = 'standard', delay = 0): Animated.CompositeAnimation {
-  return Animated.spring(value, { toValue, ...spring[kind], delay, useNativeDriver: true });
+export function springTo(value: Animated.Value, toValue: number, kind: keyof typeof spring = 'standard', delay = 0, of: keyof typeof ARRIVED = 'share'): Animated.CompositeAnimation {
+  return Animated.spring(value, { toValue, ...spring[kind], ...ARRIVED[of], delay, useNativeDriver: true });
 }
 
 /**
@@ -93,7 +104,7 @@ export function usePressScale(enabled = true): {
 
 /**
  * A chunky button pushed down into its lip: `sink` runs 0 to `depth` points as the finger lands and springs back up with
- * a little bounce as it lifts. Under Reduce Motion it does not move; the caller dims it instead.
+ * a touch of bounce as it lifts. Under Reduce Motion it does not move; the caller dims it instead.
  */
 export function usePressSink(depth: number, enabled = true): { sink: Animated.Value | number; onPressIn: () => void; onPressOut: () => void } {
   const reduce = useReducedMotion();
@@ -106,7 +117,7 @@ export function usePressSink(depth: number, enabled = true): { sink: Animated.Va
   }, [live, value, depth]);
   const onPressOut = useCallback(() => {
     if (!live) return;
-    springTo(value, 0, 'bouncy').start();
+    springTo(value, 0, 'release').start();
   }, [live, value]);
   return { sink: live ? value : 0, onPressIn, onPressOut };
 }
@@ -156,12 +167,13 @@ export function usePop(): { scale: Animated.Value; run: () => void } {
 }
 
 /**
- * A number counting from `from` up to `to` once, after `delayMs`; straight to `to` under Reduce Motion. Driven by
- * frames rather than the native driver, since the text itself changes.
+ * A number counting from `from` up to `to` once, after `delayMs`; straight to `to` under Reduce Motion, or once `over`
+ * says the moment it belongs to was skipped. Driven by frames rather than the native driver, since the text itself
+ * changes.
  */
-export function useCountUp(to: number, { from = 0, delayMs = 0, ms }: { from?: number; delayMs?: number; ms?: number } = {}): number {
+export function useCountUp(to: number, { from = 0, delayMs = 0, ms, over = false }: { from?: number; delayMs?: number; ms?: number; over?: boolean } = {}): number {
   const reduce = useReducedMotion();
-  const total = reduce ? 0 : (ms ?? countUpMs(to - from, reduce));
+  const total = reduce || over ? 0 : (ms ?? countUpMs(to - from, reduce));
   const [value, setValue] = useState(total > 0 ? from : to);
   useEffect(() => {
     if (total <= 0 || reduce) {

@@ -3003,9 +3003,9 @@ export const en: Catalog = {
   'badges.mirari.how': 'You got every answer in a full review right the first time, down to the last letter.',
   'badges.mirari.hint': 'Not one slip, from the first answer to the last.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'One more try: it’s practice only and doesn’t change your score',
-  'lesson.reviewItem': 'From an earlier lesson: a quick look back so it stays with you',
-  'lesson.hardOne': 'A hard one: many learners miss it at first, so take your time',
+  'lesson.secondTry': 'One more try',
+  'lesson.reviewItem': 'From an earlier lesson',
+  'lesson.hardOne': 'A hard one',
   'lesson.hardOneRight': 'That was a hard one, and you got it.',
   'lesson.inARow': '{count} in a row',
   'lesson.comesBack': 'This one will come back in a moment.',

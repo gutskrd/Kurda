@@ -3012,9 +3012,9 @@ export const de: Catalog = {
   'badges.mirari.how': 'In einer ganzen Wiederholung jede Antwort beim ersten Mal richtig – bis auf den letzten Buchstaben genau.',
   'badges.mirari.hint': 'Kein einziger Ausrutscher, von der ersten Antwort bis zur letzten.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Noch ein Versuch – nur zum Üben, er zählt nicht für dein Ergebnis',
-  'lesson.reviewItem': 'Aus einer früheren Lektion: ein kurzer Blick zurück, damit es bleibt',
-  'lesson.hardOne': 'Eine knifflige: Viele liegen hier anfangs daneben, also lass dir Zeit',
+  'lesson.secondTry': 'Noch ein Versuch',
+  'lesson.reviewItem': 'Aus einer früheren Lektion',
+  'lesson.hardOne': 'Eine knifflige',
   'lesson.hardOneRight': 'Die war knifflig, und du hattest sie richtig.',
   'lesson.inARow': '{count} in Folge',
   'lesson.comesBack': 'Diese Aufgabe kommt gleich noch einmal.',

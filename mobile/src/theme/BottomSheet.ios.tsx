@@ -255,7 +255,8 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           <ReachReset>
             {/* The system's sheet stretches a scroll view it finds straight under it, or down its first children, over the
                 whole sheet, title and all. A body that stays a view of its own, with the grabber's room first, keeps it here. */}
-            <View testID={testID} collapsable={false} onAccessibilityEscape={() => dismissible && leave()} style={size}>
+            {/* Over a page that fills the screen, a screen reader would go on reading that page unless the sheet says it is in front. */}
+            <View testID={testID} collapsable={false} accessibilityViewIsModal aria-modal onAccessibilityEscape={() => dismissible && leave()} style={size}>
               <View collapsable={false} style={styles.grabber} />
               {plain ? null : <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />}
               <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>

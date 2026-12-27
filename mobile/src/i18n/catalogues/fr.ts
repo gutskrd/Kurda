@@ -3007,9 +3007,9 @@ export const fr: Catalog = {
   'badges.mirari.how': 'Une révision complète, chaque réponse juste du premier coup, jusqu’à la dernière lettre.',
   'badges.mirari.hint': 'Pas un seul faux pas, de la première réponse à la dernière.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Encore un essai : juste pour t’entraîner, il ne change pas ton score',
-  'lesson.reviewItem': 'D’une leçon précédente : un petit rappel pour que ça reste',
-  'lesson.hardOne': 'Une corsée : beaucoup la ratent au début, alors prends ton temps',
+  'lesson.secondTry': 'Encore un essai',
+  'lesson.reviewItem': 'D’une leçon précédente',
+  'lesson.hardOne': 'Une corsée',
   'lesson.hardOneRight': 'Elle était corsée, et tu l’as eue.',
   'lesson.inARow': '{count} d’affilée',
   'lesson.comesBack': 'Cette question reviendra dans un instant.',

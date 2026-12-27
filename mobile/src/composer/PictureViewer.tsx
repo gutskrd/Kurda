@@ -14,6 +14,7 @@ import { Icon } from '../theme/Icon';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { reachRoom } from '../a11y/a11y';
 import { DRAG_SLOP, duration } from '../theme/motion';
+import { leaveMs } from '../theme/sheetMotion';
 import { glide, land, letGo, settle } from '../theme/settle';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
@@ -184,6 +185,18 @@ function within(at: number, limit: number): number {
   'worklet';
   return Math.max(-limit, Math.min(limit, at));
 }
+/** Past its edge it gives like rubber, less and less. */
+function give(at: number, limit: number, side: number): number {
+  'worklet';
+  const edge = within(at, limit);
+  return edge + rubberBand(at - edge, side);
+}
+/** Let go of: it glides on and stops at its edge, or comes back to the edge it was pulled past. */
+function glideWithin(at: number, speed: number, limit: number): number {
+  'worklet';
+  const edge = within(at, limit);
+  return edge === at ? withDecay({ velocity: speed, clamp: [-limit, limit] }) : land(edge, speed);
+}
 
 /**
  * One picture, its stickers on it. Two fingers enlarge it where they are and carry it with them, past its limits only
@@ -266,15 +279,15 @@ function Zoomable({
       })
       .onUpdate((e) => {
         const from = held.get();
-        x.set(within(from.x + e.translationX - from.atX, room(scale.get(), width)));
-        y.set(within(from.y + e.translationY - from.atY, room(scale.get(), height)));
+        x.set(give(from.x + e.translationX - from.atX, room(scale.get(), width), width));
+        y.set(give(from.y + e.translationY - from.atY, room(scale.get(), height), height));
         movedAt.set(Date.now());
       })
       .onEnd((e) => {
         const sideways = room(scale.get(), width);
         const upright = room(scale.get(), height);
-        x.set(withDecay({ velocity: letGo(e.velocityX, movedAt.get()), clamp: [-sideways, sideways] }));
-        y.set(withDecay({ velocity: letGo(e.velocityY, movedAt.get()), clamp: [-upright, upright] }));
+        x.set(glideWithin(x.get(), letGo(e.velocityX, movedAt.get()), sideways));
+        y.set(glideWithin(y.get(), letGo(e.velocityY, movedAt.get()), upright));
       });
 
     const away = Gesture.Pan()
@@ -284,8 +297,11 @@ function Zoomable({
       .failOffsetY(-DRAG_SLOP)
       .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
       .onStart((e) => {
+        // From where the finger caught it, on its way back too.
+        cancelAnimation(x);
+        cancelAnimation(pull);
         pulling.set(true);
-        held.set({ scale: 1, x: 0, y: 0, atX: e.translationX, atY: e.translationY });
+        held.set({ scale: 1, x: 0, y: 0, atX: e.translationX - x.get(), atY: e.translationY - pull.get() });
       })
       .onUpdate((e) => {
         x.set(e.translationX - held.get().atX);
@@ -295,7 +311,7 @@ function Zoomable({
       .onEnd((e, done) => {
         const speed = letGo(e.velocityY, movedAt.get());
         if (done && shouldDismiss(pull.get(), speed, height)) {
-          pull.set(glide(height, duration.base, (finished) => finished && scheduleOnRN(onAway)));
+          pull.set(glide(height, leaveMs(height - pull.get(), speed, duration.base, duration.quick), (finished) => finished && scheduleOnRN(onAway)));
           return;
         }
         x.set(settle(0, letGo(e.velocityX, movedAt.get())));

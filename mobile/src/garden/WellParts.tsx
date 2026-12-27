@@ -4,15 +4,16 @@ import { useI18n } from '../i18n/I18nContext';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
-import { waitWords, wellClock } from './well';
+import { useWellLeft, waitWords, wellClock, type WellWait } from './well';
 
 /**
  * Full, with the drops a fetch brings, or the time until it is: a clock on screen, and for a screen reader the wait in
  * words that change once a minute, never announced as they change.
  */
-export function WellStatus({ left, drops, number }: { left: number; drops: number; number: (n: number) => string }): React.JSX.Element {
+export function WellStatus({ wait, drops, number }: { wait: WellWait; drops: number; number: (n: number) => string }): React.JSX.Element {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
+  const left = useWellLeft(wait.readyIn, wait.at);
   if (left <= 0) {
     return (
       <Text style={[styles.status, { color: colors.textPrimary }]} testID="garden-well-status">

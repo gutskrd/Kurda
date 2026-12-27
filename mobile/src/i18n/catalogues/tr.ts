@@ -3006,9 +3006,9 @@ export const tr: Catalog = {
   'badges.mirari.how': 'Tam bir tekrarda her cevabı ilk seferde ve son harfine kadar doğru verdin.',
   'badges.mirari.hint': 'İlk cevaptan sonuncusuna, tek bir yanlış adım bile yok.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Bir deneme daha: sadece alıştırma, puanını değiştirmez',
-  'lesson.reviewItem': 'Önceki bir dersten: akılda kalsın diye kısa bir tekrar',
-  'lesson.hardOne': 'Zor bir soru: çoğu kişi ilk seferde yanılıyor, acele etme',
+  'lesson.secondTry': 'Bir deneme daha',
+  'lesson.reviewItem': 'Önceki bir dersten',
+  'lesson.hardOne': 'Zor bir soru',
   'lesson.hardOneRight': 'Zor bir soruydu ve bildin.',
   'lesson.inARow': 'Üst üste {count}',
   'lesson.comesBack': 'Bu soru birazdan tekrar gelecek.',

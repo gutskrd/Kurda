@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -338,10 +338,10 @@ function StreakNumber({ days, from, colour }: { days: number; from?: number; col
     setShown(days);
     setRollFrom(shown < days ? shown : null);
   }
-  const progress = useRef(new Animated.Value(rollFrom === null ? 1 : 0)).current;
+  // A new value for each roll, so the number is never seen at its end before it rolls there.
+  const progress = useMemo(() => ({ rollFrom, days, value: new Animated.Value(rollFrom === null ? 1 : 0) }), [rollFrom, days]).value;
   useEffect(() => {
     if (rollFrom === null) return undefined;
-    progress.setValue(0);
     const run = timing(progress, 1, ROLL_MS);
     run.start();
     return () => run.stop();
@@ -370,9 +370,8 @@ function QuestsChip({ quests, from, onOpen }: { quests: QuestToday; from?: Recor
   const key = JSON.stringify(shares);
   const [sweep, setSweep] = useState(() => ({ key, from: from ?? shares, to: shares }));
   if (sweep.key !== key) setSweep({ key, from: sweep.to, to: shares });
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useMemo(() => ({ of: sweep.key, value: new Animated.Value(0) }), [sweep.key]).value;
   useEffect(() => {
-    progress.setValue(0);
     const run = Animated.timing(progress, { toValue: 1, duration: reduce ? 0 : SWEEP_MS, easing: ease.out, useNativeDriver: false });
     run.start();
     return () => run.stop();

@@ -4,7 +4,9 @@ import { Gesture, type PanGesture } from 'react-native-gesture-handler';
 import { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { letGo, settle } from '../theme/settle';
+import { duration } from '../theme/motion';
+import { glide, letGo, settle } from '../theme/settle';
+import { leaveMs } from '../theme/sheetMotion';
 import { useSteady } from '../theme/useSteady';
 import { SWIPE, SWIPE_FALLBACK_WIDTH, swipeOffset, swipeRest } from './swipe';
 
@@ -66,6 +68,8 @@ export function useRowSwipe({
   const closing = useSharedValue(1);
   // Where the row was last sent to rest, so being told what it already is changes nothing.
   const resting = useSharedValue(open ? -SWIPE.open : 0);
+  /** The speed it was let go of at, on its way off. */
+  const thrown = useSharedValue(0);
   const [exposed, setExposed] = useState(open);
   const [collapsing, setCollapsing] = useState(false);
   const [width, setWidth] = useState(SWIPE_FALLBACK_WIDTH);
@@ -105,7 +109,14 @@ export function useRowSwipe({
   const across = useSteady(() => {
     if (reduce) return gone();
     setCollapsing(tall.get() > 0);
-    offset.set(withTiming(-width, { duration: LEAVE.slideMs, easing: Easing.in(Easing.quad) }));
+    // Thrown, it goes on as fast as it was let go of; taken away by a tap, it starts from rest.
+    const speed = -thrown.get();
+    thrown.set(0);
+    offset.set(
+      speed > 0
+        ? glide(-width, leaveMs(width + offset.get(), speed, LEAVE.slideMs, duration.quick))
+        : withTiming(-width, { duration: LEAVE.slideMs, easing: Easing.in(Easing.quad) }),
+    );
     closing.set(withDelay(LEAVE.closeDelayMs, withTiming(0, { duration: LEAVE.closeMs, easing: Easing.out(Easing.quad) }, (finished) => finished && scheduleOnRN(gone))));
   });
   useEffect(() => {
@@ -167,10 +178,11 @@ export function useRowSwipe({
         .onEnd((e) => {
           const speed = sign * letGo(e.velocityX, movedAt.get());
           const to = swipeRest(offset.get(), width, speed);
-          if (to !== 'away') rest(to === 'open' ? -SWIPE.open : 0, speed);
+          if (to === 'away') thrown.set(speed);
+          else rest(to === 'open' ? -SWIPE.open : 0, speed);
           scheduleOnRN(left, to);
         }),
-    [leaving, sign, width, offset, from, movedAt, rest, touched, took, left],
+    [leaving, sign, width, offset, from, movedAt, thrown, rest, touched, took, left],
   );
 
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() * sign }] }));

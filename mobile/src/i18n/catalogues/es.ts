@@ -3007,9 +3007,9 @@ export const es: Catalog = {
   'badges.mirari.how': 'Acertaste todas las respuestas de un repaso completo a la primera, hasta la última letra.',
   'badges.mirari.hint': 'Ni un solo desliz, de la primera respuesta a la última.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Otro intento: solo para practicar, no cambia tu puntuación',
-  'lesson.reviewItem': 'De una lección anterior: un repaso rápido para que no se te olvide',
-  'lesson.hardOne': 'Una difícil: a muchos les cuesta al principio, así que tómate tu tiempo',
+  'lesson.secondTry': 'Otro intento',
+  'lesson.reviewItem': 'De una lección anterior',
+  'lesson.hardOne': 'Una difícil',
   'lesson.hardOneRight': 'Era difícil y la acertaste.',
   'lesson.inARow': '{count} seguidas',
   'lesson.comesBack': 'Esta pregunta volverá a salir dentro de poco.',

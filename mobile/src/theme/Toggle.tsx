@@ -90,7 +90,7 @@ export function SpringSwitch({
   useEffect(() => {
     at.stopAnimation();
     if (reduce) timing(at, value ? 1 : 0, duration.quick).start();
-    else springTo(at, value ? 1 : 0, 'bouncy').start();
+    else springTo(at, value ? 1 : 0, 'release').start();
   }, [value, reduce, at]);
   const hold = (down: boolean): void => {
     if (reduce || disabled) return;

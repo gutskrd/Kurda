@@ -3003,9 +3003,9 @@ export const nl: Catalog = {
   'badges.mirari.how': 'In een volledige herhaling elk antwoord in één keer goed, tot op de laatste letter.',
   'badges.mirari.hint': 'Geen enkele misstap, van het eerste antwoord tot het laatste.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Nog een poging: alleen om te oefenen, je score verandert niet',
-  'lesson.reviewItem': 'Uit een eerdere les: even terugkijken, zodat het blijft hangen',
-  'lesson.hardOne': 'Een lastige: veel mensen hebben hem eerst fout, dus neem de tijd',
+  'lesson.secondTry': 'Nog een poging',
+  'lesson.reviewItem': 'Uit een eerdere les',
+  'lesson.hardOne': 'Een lastige',
   'lesson.hardOneRight': 'Dat was een lastige, en je had hem goed.',
   'lesson.inARow': '{count} op rij',
   'lesson.comesBack': 'Deze komt zo nog een keer terug.',

@@ -34,3 +34,7 @@ appId: app.hevalo.mobile
 - tapOn: { id: comment-gift }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 27-gift
+# Both sheets are put away, for the next walk.
+- tapOn: Close
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { text: Close, optional: true }

@@ -3001,9 +3001,9 @@ export const fa: Catalog = {
   'badges.mirari.how': 'در یک مرور کامل، همهٔ پاسخ‌ها را همان بار اول درست دادید، تا آخرین حرف.',
   'badges.mirari.hint': 'از اولین پاسخ تا آخرین، بدون حتی یک لغزش.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'یک بار دیگر: فقط برای تمرین است و امتیازتان را عوض نمی‌کند',
-  'lesson.reviewItem': 'از یک درس قبلی: نگاهی کوتاه تا در یادتان بماند',
-  'lesson.hardOne': 'این یکی سخت است: خیلی‌ها اولش اشتباه می‌کنند، پس عجله نکنید',
+  'lesson.secondTry': 'یک بار دیگر',
+  'lesson.reviewItem': 'از یک درس قبلی',
+  'lesson.hardOne': 'این یکی سخت است',
   'lesson.hardOneRight': 'این یکی سخت بود و درست جواب دادید.',
   'lesson.inARow': '{count} تا پشت سر هم',
   'lesson.comesBack': 'این یکی کمی بعد دوباره می‌آید.',

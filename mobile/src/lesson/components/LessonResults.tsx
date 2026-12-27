@@ -3,6 +3,7 @@ import { Animated, Image, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../../theme/Scroll';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
+import { Reveal } from '../../theme/Reveal';
 import {
   numberText,
   RESULTS_TIMING,
@@ -388,9 +389,9 @@ export function LessonResults({
                   <Icon name="chevron-down" size={18} color={colors.textSecondary} />
                 </View>
               </Pressable>
-              {folded
-                ? null
-                : mistakes.map((m) => {
+              <Reveal open={!folded} gap={spacing.md}>
+                <View style={styles.mistakeRows}>
+                  {mistakes.map((m) => {
                     const prompt = promptFor(m.exerciseId, m.prompt);
                     const exercise = exercises.find((e) => e.id === m.exerciseId);
                     const clip = exercise?.type === 'listening' ? exercise.audioUrl : undefined;
@@ -409,6 +410,8 @@ export function LessonResults({
                       </View>
                     );
                   })}
+                </View>
+              </Reveal>
             </View>
           ) : null}
         </Animated.View>
@@ -856,6 +859,7 @@ const styles = StyleSheet.create({
   rowNote: { fontSize: typography.sizes.text },
   rowUp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   mistakes: { alignSelf: 'stretch', gap: spacing.md, borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  mistakeRows: { gap: spacing.md },
   mistakesHead: { alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TOUCH_TARGET },
   turned: { transform: [{ rotate: '180deg' }] },
   mistakesTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

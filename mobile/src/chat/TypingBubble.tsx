@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
+import { Reveal } from '../theme/Reveal';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
@@ -23,27 +24,35 @@ const NOD = { inputRange: [0, 0.16, 0.36, 0.56, 0.7, 1], outputRange: ['0deg', '
  * group, where it matters who. The dots loop only while this screen is focused and motion is allowed; otherwise
  * they stand still in the bubble.
  */
-export function TypingBubble({
-  names,
-  face,
-  named = false,
-}: {
+export function TypingBubble({ newest, ...writing }: Writing & {
+  /** The newest message: one that arrives as the writing stops stands in the bubble's place at once. */
+  newest?: string;
+}): React.JSX.Element {
+  return (
+    <Reveal open={writing.names.length > 0} swap={newest}>
+      <WritingBubble {...writing} />
+    </Reveal>
+  );
+}
+
+interface Writing {
   /** Who is writing; nothing is drawn for nobody. */
   names: readonly string[];
   /** Whose face stands beside the bubble: the one friend of a chat between two. */
   face?: { id: string; name: string; photoUrl?: string | null };
   /** Print who over the bubble: a group, where there is more than one it could be. */
   named?: boolean;
-}): React.JSX.Element | null {
+}
+
+function WritingBubble({ names, face, named = false }: Writing): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const alive = useMotionAlive();
   const turn = useRef(new Animated.Value(0)).current;
-  const writing = names.length > 0;
 
   useEffect(() => {
-    if (!alive || !writing) {
+    if (!alive) {
       turn.setValue(0);
       return;
     }
@@ -54,9 +63,8 @@ export function TypingBubble({
       loop.stop();
       turn.setValue(0);
     };
-  }, [alive, writing, turn]);
+  }, [alive, turn]);
 
-  if (!writing) return null;
   const mirrored = dir.row === 'row-reverse';
   const label = typingLabel(names, t);
   return (

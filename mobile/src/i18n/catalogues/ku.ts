@@ -3008,9 +3008,9 @@ export const ku: Catalog = {
   'badges.mirari.how': 'Te di dubarekirineke tevahî de bersiva her pirsê cara yekem rast da, heta tîpa dawî.',
   'badges.mirari.hint': 'Ne yek şaşî jî, ji bersiva yekem heta ya dawî.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Careke din: tenê ji bo fêrbûnê, nayê hejmartin',
-  'lesson.reviewItem': 'Ji dersên berê: bîranînek kurt, da ku di bîra te de bimîne',
-  'lesson.hardOne': 'Pirsek dijwar: gelek kes cara pêşî şaş dibin, lez neke',
+  'lesson.secondTry': 'Careke din',
+  'lesson.reviewItem': 'Ji dersên berê',
+  'lesson.hardOne': 'Pirsek dijwar',
   'lesson.hardOneRight': 'Ev pirsek dijwar bû, û te zanî.',
   'lesson.inARow': '{count} li pey hev',
   'lesson.comesBack': 'Ev pirs piştî çend pirsan dîsa tê.',

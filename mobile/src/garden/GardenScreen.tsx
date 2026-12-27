@@ -122,7 +122,7 @@ import { SeedShopSheet } from './SeedShop';
 import { shortOf, stallOf, type SeedStall } from './stalls';
 import { ThingDetail } from './ThingDetail';
 import { arrivingVisitor, localDay, useGardenSeen } from './visits';
-import { useWellLeft } from './well';
+import { useWellFull } from './well';
 import { GardenWays, WayArt, type GardenWay } from './GardenWays';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
 
@@ -389,8 +389,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const opened = (what: GardenUnlock): boolean => hasUnlocked(garden?.days, what);
   const visiting = opened('visitors');
   const well = garden?.well ?? null;
-  const left = useWellLeft(well?.readyIn ?? null, at);
-  const filled = left === 0;
+  const filled = useWellFull(well?.readyIn ?? null, at);
   // The well fills while the page is open: it shows full the moment its wait runs out, without asking the server.
   const things = useMemo(() => (garden?.things ?? []).map((x) => (well && x.id === well.id && x.ready !== filled ? { ...x, ready: filled } : x)), [garden, well, filled]);
   const standing = useMemo(() => things.filter((x): x is Standing => x.u !== null && x.v !== null), [things]);
@@ -1141,7 +1140,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const woke = garden?.woke !== false;
   // The next step, and what a tap does, read the well as it stands this second, so "fetch" follows the moment it fills.
   const asking = handing?.asking ?? garden?.asking ?? null;
-  const live = garden ? { ...garden, asking: asking ?? undefined, things, well: well ? { ...well, readyIn: left } : null } : null;
+  const live = garden ? { ...garden, asking: asking ?? undefined, things, well: well ? { ...well, readyIn: filled ? 0 : well.readyIn } : null } : null;
   const doing = handing?.deed ?? null;
   const step = doing ? doing.do : live ? gardenNextStep(live) : 'learn';
   const deed = doing ?? (live ? askDeed(live) : null);
@@ -1526,7 +1525,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
               builtWith={isCircleWork(thing.kind) ? garden.builtWith?.[thing.kind] : undefined}
               said={said?.id === thing.id ? said.text : null}
               failed={failed}
-              left={left}
+              filled={filled}
+              wait={{ readyIn: well?.readyIn ?? null, at }}
               onFetch={() => void fetchWell()}
               onWater={() => void pour(thing.id)}
               onPick={() => void pick(thing.id)}

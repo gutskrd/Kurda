@@ -67,5 +67,8 @@ appId: app.hevalo.mobile
 - swipe: { start: "15%,45%", end: "85%,45%", duration: 300 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 10000 }
+# The names over the grid went away as it was scrolled, and come back as it is scrolled up.
+- swipe: { start: "50%,35%", end: "50%,75%", duration: 400 }
 - extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 10000 }
 - tapOn: { id: home-scope-all }

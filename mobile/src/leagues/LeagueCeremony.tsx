@@ -79,6 +79,8 @@ export function LeagueCeremony({
 
   const slide = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   const words = useRef(new Animated.Value(0)).current;
+  /** The second beat's own words, which wait unseen until it opens. */
+  const next = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(0)).current;
   const burst = useRef(new Animated.Value(0)).current;
   // A promotion or the trophy is celebrated once, even when a late Reduce Motion answer replays the stage.
@@ -138,14 +140,13 @@ export function LeagueCeremony({
     .filter(Boolean)
     .join(' · ');
 
-  // The second beat's words take the first's place: the first fade out is the same fade, run again.
+  // The second beat's words take the first's place.
   useEffect(() => {
     if (beat === 1) return;
-    words.setValue(0);
-    const run = timing(words, 1, duration.base + 80);
+    const run = timing(next, 1, duration.base + 80);
     run.start();
     return () => run.stop();
-  }, [beat, words]);
+  }, [beat, next]);
 
   // Said as each beat opens, in the order the lines are read.
   useEffect(() => {
@@ -157,7 +158,8 @@ export function LeagueCeremony({
   // The league they came from starts as large as the middle one and shrinks as it slides to its side.
   const fromScale = slide.interpolate({ inputRange: [0, 1], outputRange: [SCALE.middle[1], SCALE.side] });
   const farOpacity = slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.2, 1], extrapolate: 'clamp' });
-  const lift = plan.travel ? words.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) : 0;
+  const said = beat === 1 ? words : next;
+  const lift = plan.travel ? said.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) : 0;
 
   const side = (tier: LeagueTier | null, isFrom: boolean, locked: boolean): React.JSX.Element => (
     <View style={[styles.slot, { width: slot }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -202,7 +204,7 @@ export function LeagueCeremony({
                 </Animated.View>
               </View>
 
-              <Animated.View style={[styles.words, { opacity: words, transform: [{ translateY: lift }] }]}>
+              <Animated.View style={[styles.words, { opacity: said, transform: [{ translateY: lift }] }]}>
                 {beat === 1 ? (
                   <>
                     <Text style={[sectionLabel, styles.kicker, { color: light }]}>{kicker}</Text>
