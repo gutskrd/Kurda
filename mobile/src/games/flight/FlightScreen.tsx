@@ -22,6 +22,7 @@ import {
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useAuth } from '../../auth/AuthContext';
 import { haptic } from '../../feedback/haptics';
+import { soundsOn } from '../../feedback/soundPref';
 import { useI18n } from '../../i18n/I18nContext';
 import { dialectNameKey } from '../../i18n/dialectName';
 import type { TranslationKey } from '../../i18n/translations';
@@ -109,7 +110,8 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       kurdishDir: dialect === 'ckb' ? 'rtl' : 'ltr',
       difficulties,
       bird,
-      saved,
+      // With Settings → Sounds off, the flight opens silent too.
+      saved: soundsOn() ? saved : { ...saved, muted: true },
       reduceMotion,
       insets: { top, bottom },
     };
@@ -135,7 +137,8 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     host.current = {
       rounds,
       config: () => config,
-      save: (next) => void deviceStore.set(FLIGHT_KEPT, JSON.stringify(next)),
+      // What the page says about sound is kept only when it was the page's own switch and not Settings that opened it silent.
+      save: (next) => void deviceStore.set(FLIGHT_KEPT, JSON.stringify(soundsOn() || !saved ? next : { ...next, muted: saved.muted })),
       haptic: (kind) => haptic(FLIGHT_HAPTICS[kind]),
       exit: onExit,
     };

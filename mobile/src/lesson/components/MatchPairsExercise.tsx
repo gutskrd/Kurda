@@ -88,18 +88,20 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
     if (tried.outcome === 'picked' || tried.outcome === 'unpicked') haptic('select');
     if (!tried.pair) return;
     const { left, right } = tried.pair;
+    // The word just tapped is being spoken, and no chime lies over it: the buzz and the colour say the rest.
+    const speaking = side === 'left' && !!exercise.audio?.[text];
     if (tried.outcome === 'matched') {
       // The last pair is the answer; its verdict is felt and heard with the lesson's own.
       if (tried.state.matches.length < lefts.length) {
         haptic('correct');
-        playSound('correct');
+        if (!speaking) playSound('correct');
       }
       flash(tried.pair, true);
       AccessibilityInfo.announceForAccessibility(t('lesson.match.matched', { left, right }));
       onChange({ matches: tried.state.matches, selectedLeft: null });
     } else {
       haptic('wrong');
-      playSound('wrong');
+      if (!speaking) playSound('wrong');
       flash(tried.pair, false);
       AccessibilityInfo.announceForAccessibility(t('lesson.match.missed', { left, right }));
     }

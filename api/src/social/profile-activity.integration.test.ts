@@ -80,17 +80,6 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
         [ids.owner!, type, title],
       );
     }
-    // a finished solo game of each kind the feed reads
-    await pool.query(
-      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, status, finished_at)
-       VALUES ($1, 'practice', 'easy', 1, 'welat', 5, 'won', now())`,
-      [ids.owner!],
-    );
-    await pool.query(
-      `INSERT INTO rhyme_games (user_id, mode, dialect, prompt, window_ms, score, status, ended_at)
-       VALUES ($1, 'training', 'kurmanci', 'gul', 60000, 42, 'ended', now())`,
-      [ids.owner!],
-    );
   });
 
   afterAll(async () => {
@@ -145,26 +134,6 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
     expect(await tab('notes')).toEqual({ half: undefined, titles: ['words', 'words-first'] });
     expect(await tab('first')).toEqual({ half: 'photos', titles: ['photo', 'photo-first'] });
     expect((await call('GET', `/users/${ids.viewer}/activity?kind=posts&half=quarter`, tokens.owner!)).statusCode).toBe(400);
-  });
-
-  it('interleaves finished games from every mode, newest first', async () => {
-    const res = await call('GET', `/users/${ids.owner}/activity?kind=games`, tokens.viewer!);
-    const titles = res.json().entries.map((e: { title: string }) => e.title);
-    expect(titles).toContain('Peyvok');
-    expect(titles).toContain('Peyvên Hevserwa');
-    const times = res.json().entries.map((e: { at: string }) => new Date(e.at).getTime());
-    expect([...times].sort((a, b) => b - a)).toEqual(times);
-  });
-
-  it('leaves an unfinished game out — it is not a result yet', async () => {
-    await pool.query(
-      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, status)
-       VALUES ($1, 'practice', 'hard', 2, 'berxwedan', 9, 'playing')`,
-      [ids.owner!],
-    );
-    const res = await call('GET', `/users/${ids.owner}/activity?kind=games&limit=50`, tokens.viewer!);
-    const details = res.json().entries.map((e: { detail: string | null }) => e.detail ?? '');
-    expect(details.some((d: string) => d.includes('hard'))).toBe(false);
   });
 
   it('the profile says which sections it shows', async () => {

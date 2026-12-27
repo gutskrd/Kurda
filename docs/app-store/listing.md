@@ -63,7 +63,7 @@ TOGETHER
 • Post stories, poems and pictures in Kurdish
 • Anything anyone posts can be reported, and anyone can be blocked
 
-The whole app speaks Kurmancî, Soranî, English, Dutch, German, French, Spanish, Turkish, Arabic and Persian.
+The whole app speaks Kurmancî, Soranî, English, Dutch, German, French, Spanish, Swedish, Turkish, Arabic and Persian.
 
 Learning is free. Nobody under 18 sees ads, and lessons have none. You can try it without an account. An account is for ages 13 and up.
 ```
@@ -108,7 +108,7 @@ SAMEN
 • Plaats verhalen, gedichten en afbeeldingen in het Koerdisch
 • Alles wat iemand plaatst kun je melden, en iedereen kun je blokkeren
 
-De hele app spreekt Kurmancî, Soranî, Nederlands, Engels, Duits, Frans, Spaans, Turks, Arabisch en Perzisch.
+De hele app spreekt Kurmancî, Soranî, Nederlands, Engels, Duits, Frans, Spaans, Zweeds, Turks, Arabisch en Perzisch.
 
 Leren is gratis. Wie jonger is dan 18 ziet geen advertenties, en in lessen staan er geen. Je kunt het zonder account proberen. Een account is er vanaf 13 jaar.
 ```
@@ -153,7 +153,7 @@ GEMEINSAM
 • Teile Geschichten, Gedichte und Bilder auf Kurdisch
 • Alles, was jemand postet, kann gemeldet werden, und jeden kannst du blockieren
 
-Die ganze App gibt es auf Kurmancî, Soranî, Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Türkisch, Arabisch und Persisch.
+Die ganze App gibt es auf Kurmancî, Soranî, Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Schwedisch, Türkisch, Arabisch und Persisch.
 
 Lernen ist kostenlos. Wer unter 18 ist, sieht keine Werbung, und in Lektionen gibt es keine. Du kannst es ohne Konto ausprobieren. Ein Konto gibt es ab 13 Jahren.
 ```
@@ -198,7 +198,7 @@ ENSEMBLE
 • Publie des récits, des poèmes et des images en kurde
 • Tout ce qui est publié peut être signalé, et chacun peut être bloqué
 
-Toute l’application parle kurmancî, soranî, français, anglais, néerlandais, allemand, espagnol, turc, arabe et persan.
+Toute l’application parle kurmancî, soranî, français, anglais, néerlandais, allemand, espagnol, suédois, turc, arabe et persan.
 
 Apprendre est gratuit. Les moins de 18 ans ne voient pas de publicité, et il n’y en a pas dans les leçons. Tu peux l’essayer sans compte. Un compte est réservé aux 13 ans et plus.
 ```
@@ -243,7 +243,7 @@ JUNTOS
 • Publica relatos, poemas e imágenes en kurdo
 • Todo lo que se publica se puede denunciar, y a cualquiera se le puede bloquear
 
-Toda la aplicación está en kurmancî, soranî, español, inglés, neerlandés, alemán, francés, turco, árabe y persa.
+Toda la aplicación está en kurmancî, soranî, español, inglés, neerlandés, alemán, francés, sueco, turco, árabe y persa.
 
 Aprender es gratis. Los menores de 18 años no ven anuncios, y en las lecciones no los hay. Puedes probarlo sin cuenta. La cuenta es a partir de 13 años.
 ```
@@ -288,7 +288,7 @@ BİRLİKTE
 • Kürtçe hikâyeler, şiirler ve resimler paylaş
 • Paylaşılan her şey şikâyet edilebilir, herkes engellenebilir
 
-Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Almanca, Fransızca, İspanyolca, Arapça ve Farsça dillerinde.
+Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Almanca, Fransızca, İspanyolca, İsveççe, Arapça ve Farsça dillerinde.
 
 Öğrenmek ücretsizdir. 18 yaşından küçükler reklam görmez, derslerde de reklam yoktur. Hesap açmadan deneyebilirsin. Hesap 13 yaş ve üzeri içindir.
 ```
@@ -333,9 +333,54 @@ Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Alma
 • انشر قصصًا وقصائد وصورًا بالكردية
 • يمكن الإبلاغ عن كل ما يُنشر، ويمكن حظر أي شخص
 
-التطبيق كله متوفر بالكرمانجية والسورانية والعربية والإنجليزية والهولندية والألمانية والفرنسية والإسبانية والتركية والفارسية.
+التطبيق كله متوفر بالكرمانجية والسورانية والعربية والإنجليزية والهولندية والألمانية والفرنسية والإسبانية والسويدية والتركية والفارسية.
 
 التعلّم مجاني. من هم دون 18 عامًا لا يرون إعلانات، ولا إعلانات في الدروس. يمكنك تجربته دون حساب. الحساب لمن هم في الثالثة عشرة فما فوق.
+```
+
+## Swedish
+
+**Name**: Hevalo: Lär dig kurdiska
+
+**Subtitle**: Kurmancî-lektioner och ordspel
+
+**Promotional text**: Lär dig kurdiska några minuter om dagen: korta lektioner i Kurmancî, ordspel med vänner, berättelser och en gratis ordbok. Att lära sig är gratis.
+
+**Keywords**: kurmanji,sorani,kurdi,kurder,språk,tala,nybörjare,ordbok,ordförråd,alfabet,fraser,grammatik
+
+**What’s new**: Den första versionen av Hevalo i App Store.
+
+**Description**:
+
+```text
+Hevalo lär dig kurdiska så som en vän skulle göra: några minuter i taget, högt och tillsammans.
+
+LÄR DIG
+• Korta lektioner i Kurmancî med latinska bokstäver, från dina första ord till hela meningar
+• Repetition som tar tillbaka det du svarade fel på, tills det sitter
+• Kurmancîs och Soranîs alfabet, bokstav för bokstav, med hur var och en låter
+• Färger, siffror, dagar och månader som egna ordgrupper
+• Berättelser att läsa, med orden förklarade, och några av dem upplästa
+• En gratis kurdisk ordbok
+
+SPELA
+• Ordspel på kurdiska: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? och fler
+• Spela själv, med vänner på nätet eller på en mobil som går runt i rummet
+• En gratis omgång av varje spel om dagen, och det är alltid gratis att vara med i en väns spel
+
+HÅLL I GÅNG
+• En daglig svit, ligor varje vecka och märken
+• En trädgård som du planterar och låter växa med det du tjänar på lektionerna
+• Dagliga uppdrag och belöningar till din profil
+
+TILLSAMMANS
+• Vänner, meddelanden och grupper
+• Lägg ut berättelser, dikter och bilder på kurdiska
+• Allt som någon lägger ut kan anmälas, och vem som helst kan blockeras
+
+Hela appen finns på Kurmancî, Soranî, svenska, engelska, nederländska, tyska, franska, spanska, turkiska, arabiska och persiska.
+
+Att lära sig är gratis. Ingen under 18 ser reklam, och i lektionerna finns ingen alls. Du kan prova utan konto. Ett konto kan man ha från 13 år.
 ```
 
 ## Screenshots

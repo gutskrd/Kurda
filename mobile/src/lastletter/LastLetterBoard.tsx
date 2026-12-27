@@ -20,7 +20,7 @@ import type { ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import { KeyBar } from '../keyboard/KeyBar';
 import type { TranslationKey } from '../i18n/translations';
@@ -108,7 +108,7 @@ export function LastLetterBoardView({
       return;
     }
     seenStrike.current = strikeKey;
-    if (lastStrike.seat === view.me?.seat) haptic('wrong');
+    if (lastStrike.seat === view.me?.seat) feelVerdict(false);
     setStruck(lastStrike.seat);
     runShake();
     const timer = setTimeout(() => setStruck(null), 700);
@@ -117,7 +117,7 @@ export function LastLetterBoardView({
 
   useEffect(() => {
     if (!board) return;
-    if (board.chain.length > seenLength.current && board.chain.at(-1)?.seat === view.me?.seat) haptic('correct');
+    if (board.chain.length > seenLength.current && board.chain.at(-1)?.seat === view.me?.seat) feelVerdict(true);
     seenLength.current = board.chain.length;
     chain.current?.scrollToEnd({ animated: !reduce });
   }, [board, view.me?.seat, reduce]);

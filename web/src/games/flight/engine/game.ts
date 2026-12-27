@@ -41,7 +41,7 @@ import { FILM_CUE, FILM_END, FILM_SKIP, drawFilm } from './hands';
 import { buildLand } from './land';
 import { TAU, TILE, W, clamp, clamp01, grainTile, hexRgb, mix, penOf, sheet, shuffle, type Pen } from './paint';
 import { birdKind, drawPigeon, newPose, plumageOf, wingReach, type Pose, type Tones } from './pigeon';
-import { FlightSound } from './sound';
+import { FlightSound, WIND_FLYING } from './sound';
 
 type Mode = 'loading' | 'intro' | 'play' | 'result';
 type MoveKind = 'roll' | 'double' | 'loop' | 'corkscrew';
@@ -705,7 +705,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     hudShown(true);
     helpShown = false;
     sound.wake();
-    sound.setWind(0.035);
+    sound.setWind(WIND_FLYING);
     bird.x = bird.tx = W / 2;
     drawStones();
     if (fromIntro && !reduce) {
@@ -725,10 +725,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const now = (film.t += dt);
     const past = (at: number): boolean => t0 < at && now >= at;
     if (past(0.6)) {
-      sound.rush(400, 1200, 0.09, 0.5);
+      sound.rush(1.1, 0.4);
       host.haptic('tap');
     }
-    if (past(FILM_SKIP)) sound.rush(900, 300, 0.07, 0.7);
+    if (past(FILM_SKIP)) sound.rush(0.8, 0.3);
     if (now >= FILM_CUE && !film.cued) {
       film.cued = true;
       dom.film.classList.add('is-clearing');
@@ -1149,7 +1149,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   }
   function teamMove(kind: MoveKind, dir: number): void {
     startMove(bird, kind, dir);
-    if (kind !== 'corkscrew') sound.rush(600, 1500, 0.06, 0.45);
+    if (kind !== 'corkscrew') sound.rush(1.2, 0.28);
     flock
       .filter((c) => c.state === 'fly')
       .forEach((c, i) => {
@@ -1294,7 +1294,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     }
   }
   function puffIn(f: Flier, k: number, reach: number): void {
-    if (f === bird) sound.rush(520, 220, 0.07, 0.35);
+    if (f === bird) sound.rush(0.75, 0.3);
     startMove(f, 'corkscrew', f === bird ? 1 : -1);
     if (reduce) return;
     // the smoke the pigeon hits first splashes out past its wings
@@ -1315,7 +1315,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   }
   function puffOut(f: Flier, k: number): void {
     f.burst = Math.max(f.burst, 0.4);
-    if (f === bird) sound.rush(1100, 300, 0.1, 0.55);
+    if (f === bird) sound.rush(0.9, 0.42);
     if (reduce) return;
     // the leader draws the cloud's far side out after it into a hollow sleeve, the air hole running on through its middle
     if (f === bird && f.inHit && f.inRow) {
@@ -2242,7 +2242,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       const muted = !sound.isMuted;
       sound.setMuted(muted);
       sound.wake();
-      sound.setWind(mode === 'play' ? 0.035 : 0);
+      sound.setWind(mode === 'play' ? WIND_FLYING : 0);
       drawSound();
       save({ ...saved, muted });
     },

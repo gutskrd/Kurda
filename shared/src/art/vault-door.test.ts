@@ -157,16 +157,10 @@ describe('the door opening for a member', () => {
     expect(vaultOpenPoseAt('leafLeft', mid).sx).toBeLessThan(1);
   });
 
-  it('is short, buzzes inside its play as the pacing allows, and has a quick fade for Reduce Motion', () => {
+  it('is short, and has a quick fade for Reduce Motion', () => {
     const play = vaultOpenPlay();
     expect(play.ms).toBeLessThanOrEqual(1600);
     expect(VAULT_OPEN_REDUCED_MS).toBeLessThanOrEqual(300);
-    const pacer = createPacer();
-    for (const beat of play.haptics) {
-      expect(beat.ms).toBeGreaterThan(0);
-      expect(beat.ms).toBeLessThanOrEqual(play.ms);
-      expect(pacer.allow(beat.event, beat.ms)).toBe(true);
-    }
     for (const part of VAULT_DOOR_PARTS) {
       const keys = play.tracks[part];
       expect([keys[0]!.at, keys[keys.length - 1]!.at], part).toEqual([0, 1]);

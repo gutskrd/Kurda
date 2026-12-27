@@ -10,11 +10,11 @@ import { sectionLabel } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { SHAREABLE_SECTIONS, type ProfileSection, type ProfileSections, type ShareableSection } from './sections';
+import { PROFILE_CHOICES, type ProfileChoice, type ProfileSections } from './sections';
 import { Loading } from '../theme/Loading';
 import { useDirection } from '../reports/direction';
 
-const COPY: Record<ShareableSection, { label: TranslationKey; hint: TranslationKey }> = {
+const COPY: Record<ProfileChoice, { label: TranslationKey; hint: TranslationKey }> = {
   posts: { label: 'profile.tab.posts', hint: 'edit.sections.posts' },
   games: { label: 'nav.games', hint: 'edit.sections.games' },
   likes: { label: 'profile.tab.likes', hint: 'edit.sections.likes' },
@@ -46,7 +46,7 @@ export function SectionToggles({ userId }: { userId: string }): React.JSX.Elemen
   }, [client, userId]);
 
   // The switch has already moved under the thumb; putting it back on a refusal is less confusing than one that lags.
-  const saving = useIntents<ProfileSection, boolean>(
+  const saving = useIntents<ProfileChoice, boolean>(
     async (key, next) => {
       const res = await client.patch<{ sections: ProfileSections }>('/me/profile/sections', { [key]: next });
       if (res.ok) setSections(res.data.sections);
@@ -54,7 +54,7 @@ export function SectionToggles({ userId }: { userId: string }): React.JSX.Elemen
     },
     { failed: (failure) => setError(describeError(failure, t)) },
   );
-  const toggle = (key: ProfileSection, next: boolean): void => {
+  const toggle = (key: ProfileChoice, next: boolean): void => {
     if (!sections) return;
     setError(null);
     saving.want(key, next, sections[key] !== false);
@@ -85,7 +85,7 @@ export function SectionToggles({ userId }: { userId: string }): React.JSX.Elemen
       {heading}
       <Text style={[styles.help, dir.text, { color: colors.textSecondary }]}>{t('edit.sections.help')}</Text>
 
-      {SHAREABLE_SECTIONS.map((key) => (
+      {PROFILE_CHOICES.map((key) => (
         <ToggleRow
           key={key}
           label={t(COPY[key].label)}

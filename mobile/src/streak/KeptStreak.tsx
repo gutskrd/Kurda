@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { REST, TONES } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
@@ -69,6 +70,7 @@ export function useKeptStreak(
       setHad(true);
       setShown(streak);
       haptic('celebrate');
+      playSound('reward');
       const title = keptTitle(streak);
       AccessibilityInfo.announceForAccessibility?.(t(title.key, { count: formatNumber(title.params?.count ?? 1, locale) }));
     }, KEPT_AFTER_MS);

@@ -112,7 +112,8 @@ export function HoldButton({
     fill.stopAnimation();
     fill.setValue(1);
     setFull(true);
-    haptic('correct');
+    // Felt as the fill lands. Whether what it asked for came true is said by whoever asked the server.
+    haptic('tap');
     confirmed.current();
   };
 

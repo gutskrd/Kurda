@@ -88,7 +88,8 @@ describe('rest days and breaks on the phone', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Sunday' }));
     expect(await screen.findByText('Your next rest day is Sunday, November 22.')).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'PUT')?.body).toEqual({ weekday: 0 });
-    expect(felt).toContain('correct');
+    // the press opens the step
+    expect(felt).toEqual(['press', 'select']);
     stop();
   });
 

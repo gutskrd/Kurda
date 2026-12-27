@@ -2878,7 +2878,6 @@ export type TranslationKey =
   | 'edit.sections.title'
   | 'edit.sections.help'
   | 'edit.sections.posts'
-  | 'edit.sections.games'
   | 'edit.sections.likes'
   | 'lesson.speak.saved'
   | 'lesson.syncing'
@@ -6084,7 +6083,8 @@ export type TranslationKey =
   | 'gift.group.garden'
   | 'gift.group.homes'
   | 'profile.about'
-  | 'plus.priceOf';
+  | 'plus.priceOf'
+  | 'edit.sections.games';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

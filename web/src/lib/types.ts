@@ -304,25 +304,14 @@ export interface FeedItem {
 }
 
 /** The activity sections a profile can show, in the order they appear. */
-export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'reposts', 'saved'] as const;
+export const PROFILE_SECTIONS = ['posts', 'likes', 'reposts', 'saved'] as const;
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
-/** The ones an owner may show to others; Saved is only ever their own, and the server holds to that as well. */
-export type ShareableSection = Exclude<ProfileSection, 'saved'>;
-export const isShareable = (s: ProfileSection): s is ShareableSection => s !== 'saved';
-export const SHAREABLE_SECTIONS = PROFILE_SECTIONS.filter(isShareable);
-export type ProfileSections = Record<ProfileSection, boolean>;
-
-/** One thing someone posted or played (GET /users/:id/activity). */
-export interface ActivityEntry {
-  id: string;
-  kind: ProfileSection;
-  title: string;
-  detail: string | null;
-  /** Where it lives, when it has a page of its own. */
-  href: string | null;
-  imageUrl: string | null;
-  at: string;
-}
+/** Saved is only ever its owner's own, and the server holds to that as well. */
+export const isShareable = (s: ProfileSection): boolean => s !== 'saved';
+/** What an owner may show or hide: the sections others can open, and `games`, the game they are playing now, which friends see. */
+export const PROFILE_CHOICES = ['posts', 'games', 'likes', 'reposts'] as const;
+export type ProfileChoice = (typeof PROFILE_CHOICES)[number];
+export type ProfileSections = Record<ProfileSection | ProfileChoice, boolean>;
 
 /** A friend or search hit. */
 export interface UserSummary {

@@ -1134,11 +1134,6 @@ function Stuck({
 }
 
 /**
- * The verdict's haptic and sound (`answerFeel`): crisp when right, a gentle double when not. The right-answer chime
- * climbs a step per answer in a row (`run`, via shared `nextRun`); a miss resets the run, and a spoken answer leaves
- * it unchanged.
- */
-/**
  * Who stands on an exercise's own stage (PromptScene in components/SpeechBubble.tsx, the listening and speaking
  * stages): its recording's character, else Hevalo at his window; a conversation has a cast, so nobody alone.
  */
@@ -1151,6 +1146,11 @@ function stageSpeaker(ex: Exercise): SpeakerId | null {
 /** The longest the finished lesson waits for its standing and the next lesson before its results show anyway. */
 const SETTLE_MS = 1500;
 
+/**
+ * The verdict's haptic and sound (`answerFeel`): crisp when right, a gentle double when not. The right-answer chime
+ * climbs a step per answer in a row (`run`, via shared `nextRun`); a miss resets the run, and a spoken answer leaves
+ * it unchanged.
+ */
 function feelAnswer(feedback: Pick<Feedback, 'exerciseType' | 'accepted'>, run: { current: number }): void {
   const feel = answerFeel(feedback.exerciseType, feedback.accepted);
   if (feel) haptic(feel);
@@ -1159,7 +1159,6 @@ function feelAnswer(feedback: Pick<Feedback, 'exerciseType' | 'accepted'>, run: 
   run.current = nextRun(run.current, feedback);
 }
 
-/** A typed miss's kind of slip in words: "Only the marks differ: e → ê". */
 /** The lesson language an item's right answer is a meaning in (a to-English item, a meaning chosen), or null for a Kurdish one. */
 function meaningAnswerOf(ex: Exercise | null | undefined): LessonLang | null {
   return ex?.ask === 'to-english' || ex?.ask === 'meaning' ? (ex.meaningLang ?? 'en') : null;

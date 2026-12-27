@@ -165,7 +165,7 @@ describe('voting', () => {
     renderWithProviders(<PollBlock postId="p1" poll={open()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Vote for Qehwe' }));
     await waitFor(() => expect(said).toHaveBeenCalledWith('This poll has closed.'));
-    expect(felt).toContain('wrong');
+    expect(felt).toContain('error');
     expect(screen.queryByRole('button', { name: 'Vote for Çay' })).toBeNull();
     await waitFor(() => expect(results()).toEqual(['Çay, 80 percent', 'Qehwe, 20 percent']));
     expect(foot().textContent).toBe('5 votes · Final results');

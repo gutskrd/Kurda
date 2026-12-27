@@ -143,7 +143,6 @@ function RestDayPicker({
       setProblem(describeError(res.error, t));
       return;
     }
-    haptic('correct');
     onChange(res.data.holds);
   }
 

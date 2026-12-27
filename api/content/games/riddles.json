@@ -46,6 +46,15 @@
           "answer": "Een ei",
           "explanation": "De schaal is het witte paleis zonder ingang; de dooier is de gele bruid die erin zit. In het Koerdisch rijmen derî (deur) en zerî (goudgeel)."
         },
+        "sv": {
+          "question": "Ett vitt palats utan fönster och dörr, och därinne sitter en gul brud. Vad är det?",
+          "hints": [
+            "Ingen murare bygger det här palatset – det gör en höna.",
+            "För att träffa den gula bruden måste du ha sönder palatsets mur."
+          ],
+          "answer": "Ett ägg",
+          "explanation": "Skalet är det vita palatset utan någon väg in; gulan är den gula bruden som sitter därinne. På kurdiska rimmar raderna: derî (dörr) och zerî (gyllene)."
+        },
         "de": {
           "question": "Ein weißer Palast ohne Fenster und ohne Tür, und drinnen sitzt eine gelbe Braut. Was ist das?",
           "hints": [
@@ -177,6 +186,15 @@
           "answer": "De maan",
           "explanation": "Een volle maan is wit en rond als een kom yoghurt en staat stil aan de open hemel zonder ooit te morsen. In het Koerdisch rijmen mast (yoghurt) en rast (vlak)."
         },
+        "sv": {
+          "question": "Här är min gåta: ett fat yoghurt, ställt på plan mark. Vad är det?",
+          "hints": [
+            "Den kommer fram på natten; ingen kan äta av den, och ingen kan nå den.",
+            "Ibland är den full och rund, ibland tunn som en pilbåge."
+          ],
+          "answer": "Månen",
+          "explanation": "En fullmåne är vit och rund som ett fat yoghurt och står alldeles stilla på den öppna himlen utan att något rinner över. På kurdiska rimmar de två halvorna: mast (yoghurt) och rast (plan)."
+        },
         "de": {
           "question": "Rate mal: eine Schüssel Joghurt, abgestellt auf ebenem Grund. Was ist das?",
           "hints": [
@@ -296,6 +314,15 @@
           ],
           "answer": "Een geweer",
           "explanation": "De jager staat op een rots, steekt zijn vinger bij de trekker en de knal is voor duizend oren te horen. Het raadsel laat je aan een zanger denken, maar de ‘stem’ is het schot."
+        },
+        "sv": {
+          "question": "Jag klättrade upp på en klippa, mitt finger gick in i ett hål, och min röst nådde tusen människor. Vad är det?",
+          "hints": [
+            "Jägaren i bergen brukade bära den på axeln.",
+            "När ett finger går in i hålet kommer det ett ljud som fyller varje dal."
+          ],
+          "answer": "Ett gevär",
+          "explanation": "Jägaren står på en klippa, sticker in fingret i varbygeln, och smällen når tusen öron. Gåtan lurar dig att se en sångare framför dig, men ”rösten” är skottet."
         },
         "de": {
           "question": "Ich stieg auf einen Felsen, mein Finger fuhr in ein Loch, und meine Stimme erreichte tausend Menschen. Was ist das?",
@@ -423,6 +450,15 @@
           "answer": "Een haan",
           "explanation": "De rode kam van de haan lijkt op de tulband van een mullah, en in het Koerdisch zeg je bang dan, ‘oproepen’, zowel van de mullah die tot het gebed roept als van de haan die bij dageraad kraait. Hij roept dus, maar is geen mullah."
         },
+        "sv": {
+          "question": "Den har turban, den ropar ut i gryningen, men den är ingen mulla. Vad är det?",
+          "hints": [
+            "Innan solen har gått upp väcker den hela byn.",
+            "Dess ”turban” är röd, och den spankulerar på gården bland hönorna."
+          ],
+          "answer": "En tupp",
+          "explanation": "Tuppens röda kam liknar en mullas turban, och på kurdiska sägs bang dan, ”att ropa ut”, både om mullan som kallar till bön och om tuppen som gal i gryningen. Så den ropar ut, men den är ingen mulla."
+        },
         "de": {
           "question": "Er trägt einen Turban, ruft im Morgengrauen, ist aber kein Mullah. Was ist das?",
           "hints": [
@@ -546,6 +582,15 @@
           ],
           "answer": "Een egel",
           "explanation": "De egel draagt zijn stekels overal mee op zijn rug: dat is zijn ‘vracht’, en wie hem aanraakt, roept ‘au’. Het raadsel noemt hem ‘mijn oom’, zodat je aan een mens denkt."
+        },
+        "sv": {
+          "question": "Min farbror kommer in från slätten med en börda på ryggen; den som rör vid bördan ropar ”aj!” Vad är det?",
+          "hints": [
+            "Den är liten och går omkring i trädgårdar och på fält om natten.",
+            "Bördan består av tusen nålar; när den blir rädd rullar den ihop sig till en boll."
+          ],
+          "answer": "En igelkott",
+          "explanation": "Igelkotten bär sina taggar på ryggen vart den än går: det är ”bördan”, och den som rör vid den säger ”aj”. Gåtan kallar den ”min farbror” för att du ska se en människa framför dig."
         },
         "de": {
           "question": "Mein Onkel kommt aus der Ebene, eine Last auf dem Rücken; wer seine Last berührt, ruft ‚Au!‘ Was ist das?",
@@ -681,6 +726,15 @@
           "answer": "Schrift",
           "explanation": "Het papier is de witte akker en de zwarte inktletters zijn het zaad: ze worden gezaaid door de hand die schrijft en ‘geoogst’ door de ogen die lezen."
         },
+        "sv": {
+          "question": "Min åker är vit och mitt frö är svart; det sås med handen och skördas med ögat. Vad är det?",
+          "hints": [
+            "Lärare och elever sår det här fröet varje dag.",
+            "Pennan är den som plöjer den här åkern."
+          ],
+          "answer": "Skrift",
+          "explanation": "Papperet är den vita åkern och bläckets svarta bokstäver är fröna: de sås av handen som skriver och ”skördas” av ögonen som läser."
+        },
         "de": {
           "question": "Mein Feld ist weiß, meine Saat ist schwarz; sie wird mit der Hand gesät und mit den Augen geerntet. Was ist das?",
           "hints": [
@@ -793,6 +847,15 @@
           ],
           "answer": "Een schaduw",
           "explanation": "Een schaduw heeft geen lichaam: het is alleen de plek waar het licht niet komt. Hij valt dus op het water, maar het water kan hem niet nat maken. In het Kurmanci betekent sî zowel ‘schaduw’ als ‘dertig’."
+        },
+        "sv": {
+          "question": "Vad faller i vattnet men blir aldrig blött?",
+          "hints": [
+            "När du har solen i ryggen har du den här framför dig.",
+            "På kurmancî låter dess namn precis som talet trettio."
+          ],
+          "answer": "En skugga",
+          "explanation": "En skugga har ingen kropp: den är bara platsen dit ljuset inte når. Så den faller på vattnet, men vattnet kan inte blöta den. På kurmancî betyder sî både ”skugga” och ”trettio”."
         },
         "de": {
           "question": "Was fällt ins Wasser und wird doch nie nass?",
@@ -918,6 +981,15 @@
           "answer": "Een boek",
           "explanation": "Een boek ‘praat’ zonder mond: sla het open en lees, dan bereiken de verhalen je; sla het dicht en het zwijgt. En het heeft bladen, net als een boom – in het Koerdisch betekent pel zowel ‘blad’ als ‘pagina’."
         },
+        "sv": {
+          "question": "Jag har ingen mun, ändå berättar jag hundratals historier. Öppnar du mig pratar jag; stänger du mig tystnar jag. Vad är jag?",
+          "hints": [
+            "Jag har blad, men jag är inget träd.",
+            "Jag sover på en hylla och väntar på dina ögon."
+          ],
+          "answer": "En bok",
+          "explanation": "En bok ”pratar” utan mun: öppna den och läs, så når dess berättelser dig; stäng den så tystnar den. Och sidorna är blad, precis som på kurdiska, där pel betyder båda."
+        },
         "de": {
           "question": "Ich habe keinen Mund und erzähle doch Hunderte Geschichten. Schlägst du mich auf, spreche ich; klappst du mich zu, verstumme ich. Was bin ich?",
           "hints": [
@@ -1023,6 +1095,15 @@
           ],
           "answer": "Een gat",
           "explanation": "Een gat bestaat uit leegte: elke schep aarde die je eruit haalt, maakt het groter. Al het andere wordt kleiner als je ervan afneemt; een gat is de uitzondering."
+        },
+        "sv": {
+          "question": "Ju mer du tar från mig, desto större blir jag. Vad är jag?",
+          "hints": [
+            "Spadar och hackor är mina vänner.",
+            "Jag finns i marken; ju mer jord du gräver upp ur mig, desto djupare blir jag."
+          ],
+          "answer": "Ett hål",
+          "explanation": "Ett hål består av tomrum: varje spadtag jord du tar bort gör det större. Allt annat blir mindre när man tar av det; ett hål är undantaget."
         },
         "de": {
           "question": "Je mehr du mir wegnimmst, desto größer werde ich. Was bin ich?",
@@ -1130,6 +1211,15 @@
           "answer": "De tijd",
           "explanation": "De tijd ‘loopt’ zonder benen: elke seconde gaat voorbij en komt nooit terug, en niemand kan hem vangen. En het antwoord stond al in de vraag: ‘de hele tijd’ – net zoals het Koerdisch dem verstopt in her dem."
         },
+        "sv": {
+          "question": "Jag går hela tiden, utan ben; du kan inte fånga mig, och du kan inte få mig tillbaka. Vad är jag?",
+          "hints": [
+            "En klocka gör inget annat än räknar mina steg.",
+            "Läs frågan igen: svaret gömmer sig i den."
+          ],
+          "answer": "Tiden",
+          "explanation": "Tiden ”går” utan ben: varje sekund går och kommer aldrig tillbaka, och ingen kan fånga den. Och svaret fanns i frågan hela tiden – i ”hela tiden” – precis som kurdiskan gömmer dem i her dem."
+        },
         "de": {
           "question": "Ich bin die ganze Zeit unterwegs, ohne Beine; du kannst mich nicht fangen und nicht zurückholen. Was bin ich?",
           "hints": [
@@ -1233,6 +1323,15 @@
           ],
           "answer": "Een tong – een taal",
           "explanation": "In het Koerdisch betekent ziman zowel de tong in je mond als een taal, zoals in zimanê kurdî, ‘de Koerdische taal’. In het Nederlands zijn dat twee woorden; in het Frans en het Spaans werkt het raadsel wel (langue, lengua)."
+        },
+        "sv": {
+          "question": "Jag sover i din mun, och ändå lär du dig mig ur böcker. Vad är jag?",
+          "hints": [
+            "Jag är röd och mjuk, och jag är först med att smaka din mat.",
+            "Du håller på att lära dig mig just nu, med den här appen."
+          ],
+          "answer": "En tunga – ett språk",
+          "explanation": "På kurdiska betyder ziman både tungan i munnen och ett språk, som i zimanê kurdî, ”det kurdiska språket”. Svenskan har kvar ett spår av samma tanke i ordet ”tungomål”."
         },
         "de": {
           "question": "Ich schlafe in deinem Mund, und doch lernst du mich aus Büchern. Was bin ich?",
@@ -1340,6 +1439,15 @@
           "answer": "Een regenboog (keskesor)",
           "explanation": "Het Koerdische woord keskesor is gemaakt van kesk, ‘groen’, en sor, ‘rood’ – maar twee kleuren – terwijl een regenboog er zeven laat zien."
         },
+        "sv": {
+          "question": "Mitt namn nämner bara två färger, ändå har jag sju. Vad är jag?",
+          "hints": [
+            "Efter regnet, när solen kommer fram, syns jag på himlen.",
+            "På kurdiska är mitt namn gjort av kesk (grön) och sor (röd)."
+          ],
+          "answer": "En regnbåge (keskesor)",
+          "explanation": "Det kurdiska ordet keskesor är byggt av kesk, ”grön”, och sor, ”röd” – bara två färger – men en regnbåge visar sju: rött, orange, gult, grönt, blått, indigo och violett."
+        },
         "de": {
           "question": "Mein Name nennt nur zwei Farben, und doch habe ich sieben. Was bin ich?",
           "hints": [
@@ -1443,6 +1551,15 @@
           ],
           "answer": "Een ezel (ker)",
           "explanation": "In het Kurmanci is ker zowel de ezel met zijn lange oren als het woord voor ‘doof’ (soms kerr geschreven). De ezel is dus, met al zijn grote oren, ‘doof’ bij naam – daar zit de grap."
+        },
+        "sv": {
+          "question": "Mina öron är längre än dina, ändå säger mitt namn att jag inte hör. Vad är jag?",
+          "hints": [
+            "När jag skriar hör hela byn mig.",
+            "På kurmancî används samma ord om en människa som inte hör."
+          ],
+          "answer": "En åsna (ker)",
+          "explanation": "På kurmancî är ker både åsnan med de långa öronen och ordet för ”döv” (ibland stavat kerr). Så åsnan, med sina stora öron, heter ”döv” – det är det som är skämtet."
         },
         "de": {
           "question": "Meine Ohren sind länger als deine, und doch sagt mein Name, dass ich nicht höre. Was bin ich?",
@@ -1549,6 +1666,15 @@
           ],
           "answer": "Zondag (Yekşem)",
           "explanation": "De Koerdische weekdagen worden geteld vanaf zaterdag, Şemî: Yekşem, ‘één na Şemî’, is zondag, dan Duşem, Sêşem, Çarşem, Pêncşem en ten slotte În, vrijdag. Yekşem is dus de tweede dag, al zegt de naam ‘één’."
+        },
+        "sv": {
+          "question": "Det finns ett ”ett” i mitt namn, ändå är jag inte veckans första dag. Vilken dag är jag?",
+          "hints": [
+            "Veckan börjar på lördag, Şemî.",
+            "Dagarnas namn räknas som siffror: efter Şemî kommer ett, två, tre, fyra, fem …"
+          ],
+          "answer": "Söndag (Yekşem)",
+          "explanation": "De kurdiska veckodagarna räknas från lördagen, Şemî: Yekşem, ”ett efter Şemî”, är söndag, sedan kommer Duşem, Sêşem, Çarşem, Pêncşem och till sist În, fredag. Så Yekşem är den andra dagen, fast namnet säger ”ett”."
         },
         "de": {
           "question": "In meinem Namen steckt eine ‚Eins‘, und doch bin ich nicht der erste Tag der Woche. Welcher Tag bin ich?",
@@ -1657,6 +1783,15 @@
           "answer": "Een bron",
           "explanation": "Het Koerdisch noemt de plek waar het water uit de grond opwelt çavê kaniyê, ‘het oog van de bron’: de bron heeft dus een oog, maar ziet niets. Daarvan komt çavkanî, ‘bronoog’, dat nu ook ‘informatiebron’ betekent – net als het Nederlandse bron."
         },
+        "sv": {
+          "question": "Jag har ett öga men kan inte se; jag ger vatten till alla men är aldrig törstig. Vad är jag?",
+          "hints": [
+            "Byns flickor kommer till mig med sina krukor.",
+            "När du frågar efter källan till en nyhet säger kurdiskan också mitt namn."
+          ],
+          "answer": "En källa",
+          "explanation": "Kurdiskan kallar stället där vattnet väller upp ur marken för çavê kaniyê, ”källans öga”: källan har alltså ett öga men kan inte se. Av det kommer çavkanî, ”källöga”, som i dag också betyder en informationskälla."
+        },
         "de": {
           "question": "Ich habe ein Auge und sehe doch nicht; ich gebe allen Wasser und habe doch nie Durst. Was bin ich?",
           "hints": [
@@ -1760,6 +1895,15 @@
           ],
           "answer": "Een theeglas",
           "explanation": "Het Koerdische theeglaasje, de piyan, is in het midden smal als een tulp; gevuld met sterke, hete thee kleurt het rood – rood, maar niet van schaamte. De pot vult het, de gast drinkt het leeg, steeds opnieuw."
+        },
+        "sv": {
+          "question": "Jag har smal midja och varmt hjärta; jag blir röd, men inte av skam. Vad är jag?",
+          "hints": [
+            "Jag står på brickan, bredvid sockret.",
+            "Tekannan fyller mig, och gästen tömmer mig."
+          ],
+          "answer": "Ett teglas",
+          "explanation": "Det kurdiska teglaset, piyan, är smalt på mitten som en tulpan; fyllt med starkt, hett te glöder det rött – rött, men inte av skam. Tekannan fyller det och gästen tömmer det, om och om igen."
         },
         "de": {
           "question": "Ich habe eine schmale Taille und ein warmes Herz; ich werde rot, aber nicht vor Scham. Was bin ich?",
@@ -1871,6 +2015,15 @@
           "answer": "Een saj (sêl), de broodplaat",
           "explanation": "De sêl of saj is een bolle ijzeren bakplaat, gewelfd als een schildpadschild. Eronder brandt een vuur en op de rug bakt dun platbrood: nanê sêlê, sajbrood. Hij bakt elke dag brood, maar eet er nooit van."
         },
+        "sv": {
+          "question": "Min rygg är formad som en sköldpaddas, och under mig brinner en eld; bröd gräddas på min rygg, ändå äter jag aldrig en smula. Vad är jag?",
+          "hints": [
+            "Din mamma bakar stora, tunna bröd på mig.",
+            "Jag är gjord av järn; tunn deg blir färdig på mig på ett ögonblick."
+          ],
+          "answer": "En saj (sêl), brödhällen",
+          "explanation": "Sêl, eller saj, är en kupad järnhäll formad som ett sköldpaddsskal. En eld brinner under den, och tunt bröd – nanê sêlê, sajbröd – gräddas på ryggen. Den gör bröd varje dag men äter aldrig något."
+        },
         "de": {
           "question": "Mein Rücken ist gewölbt wie der einer Schildkröte, und unter mir brennt ein Feuer; auf meinem Rücken backt Brot, doch ich esse keinen Krümel. Was bin ich?",
           "hints": [
@@ -1980,6 +2133,15 @@
           "answer": "Newroz",
           "explanation": "Newroz betekent ‘nieuwe dag’, van new (nieuw) en roz (dag). Het komt elk jaar op 21 maart en is toch elke keer nieuw; de vuren van Newroz herinneren aan het verhaal van Kawa de Smid."
         },
+        "sv": {
+          "answer": "Newroz",
+          "question": "Jag kommer varje år men blir aldrig gammal, för mitt namn säger ”ny”. När jag kommer tänds eldar på bergstopparna. Vad är jag?",
+          "hints": [
+            "Jag kommer med våren.",
+            "Smeden Kawa känner min historia."
+          ],
+          "explanation": "Newroz betyder ”ny dag”, av new (ny) och roz (dag). Den kommer varje år den 21 mars och är ändå ny varje gång; dess bål påminner om sagan om smeden Kawa."
+        },
         "de": {
           "question": "Ich komme jedes Jahr und werde doch nie alt, denn mein Name sagt ‚neu‘. Wenn ich komme, brennen Feuer auf den Berggipfeln. Was bin ich?",
           "hints": [
@@ -2086,6 +2248,15 @@
           "answer": "De govend (de Koerdische kringdans)",
           "explanation": "De govend is een kring van mensen, hand in hand of schouder aan schouder, die op bruiloften en feesten ronddraait op de trom en de zurna; de serçopî voorop leidt hem met een zwaaiende zakdoek."
         },
+        "sv": {
+          "question": "Jag är en ring, men inte av guld eller silver; jag är gjord av människors händer, och jag snurrar runt, runt på bröllop. Vad är jag?",
+          "hints": [
+            "Trumman och zurnan sätter mig i rörelse.",
+            "Den som går först vinkar med en näsduk och kallas serçopî."
+          ],
+          "answer": "Govend (den kurdiska ringdansen)",
+          "explanation": "Govend är en ring av människor, hand i hand eller axel mot axel, som snurrar till trumman och zurnan på bröllop och fester; serçopî går först och leder den med en virvlande näsduk."
+        },
         "de": {
           "question": "Ich bin ein Ring, doch nicht aus Gold noch Silber; ich bin aus Menschenhänden gemacht und drehe mich auf Hochzeiten im Kreis. Was bin ich?",
           "hints": [
@@ -2190,6 +2361,15 @@
           "answer": "Melk (şîr)",
           "explanation": "Şîr, ‘melk’, is wit en kinderen drinken het. Maak van de î een ê en je krijgt şêr, ‘leeuw’, de koning van het woud."
         },
+        "sv": {
+          "question": "Jag är vit och barn dricker mig. Byt en enda bokstav så blir jag djungelns kung. Vad är jag?",
+          "hints": [
+            "Jag kommer från kor, får och getter.",
+            "Djungelns kung är şêr; jag är bara en bokstav ifrån honom."
+          ],
+          "answer": "Mjölk (şîr)",
+          "explanation": "Şîr, ”mjölk”, är vit och barn dricker den. Byt î mot ê så blir det şêr, ”lejon”, djungelns kung."
+        },
         "de": {
           "question": "Ich bin weiß, und Kinder trinken mich. Ändere nur einen Buchstaben, und ich werde zum König der Tiere. Was bin ich?",
           "hints": [
@@ -2293,6 +2473,15 @@
           ],
           "answer": "Sneeuw",
           "explanation": "Sneeuw is wit en valt uit de wolken, en kinderen bouwen er sneeuwpoppen van. Als de zon warm wordt, smelt hij druppel voor druppel, alsof hij huilt."
+        },
+        "sv": {
+          "question": "Jag är vit och kommer ner från himlen; barn gör gubbar av mig, men när solen kommer fram gråter jag och försvinner. Vad är jag?",
+          "hints": [
+            "Jag kommer på vintern och klär bergen i vit skjorta.",
+            "Barnen har bollkrig med mig."
+          ],
+          "answer": "Snö",
+          "explanation": "Snön är vit och faller från molnen, och barn bygger snögubbar av den. När solen värmer smälter den droppe för droppe, som om den grät."
         },
         "de": {
           "question": "Ich bin weiß und komme vom Himmel; Kinder bauen Menschen aus mir, doch wenn die Sonne herauskommt, weine ich und gehe. Was bin ich?",
@@ -2399,6 +2588,15 @@
           "answer": "Een berg",
           "explanation": "In de winter ligt de sneeuw als een witte muts op de top, in de lente is het gras zijn groene hemd, en de wolken rusten op zijn toppen. En een Koerdisch spreekwoord zegt: ‘Hoe hoog de berg ook is, er loopt een weg overheen.’"
         },
+        "sv": {
+          "question": "På vintern har jag vit mössa, på våren grön skjorta; jag lämnar aldrig min plats, ändå kommer molnen och sätter sig på mina axlar. Vad är jag?",
+          "hints": [
+            "Källor väller upp ur mitt hjärta, och herden tar med sig flocken upp på mig.",
+            "Ett kurdiskt ordspråk säger: ”Hur högt … än är går det en väg över det.”"
+          ],
+          "answer": "Ett berg",
+          "explanation": "På vintern ligger snön på toppen som en vit mössa, på våren är gräset dess gröna skjorta, och molnen vilar på topparna. Och ett kurdiskt ordspråk säger: ”Hur högt berget än är går det en väg över det.”"
+        },
         "de": {
           "question": "Im Winter trage ich eine weiße Mütze, im Frühling ein grünes Hemd; ich rühre mich nie vom Fleck, und doch kommen die Wolken und setzen sich auf meine Schultern. Was bin ich?",
           "hints": [
@@ -2501,6 +2699,15 @@
           ],
           "answer": "Een naald",
           "explanation": "Een naald heeft één scherpe ‘voet’ die in de stof gaat en één ‘oog’ waar de draad door gaat."
+        },
+        "sv": {
+          "question": "Den har en fot och ett öga. Vad är det?",
+          "hints": [
+            "Mamma använder den när hon lagar trasiga kläder.",
+            "Tråden träs genom dess öga."
+          ],
+          "answer": "En nål",
+          "explanation": "En nål har en vass ”fot” som går in i tyget och ett ”öga” som tråden går igenom."
         },
         "de": {
           "question": "Es hat einen Fuß und ein Auge. Was ist das?",
@@ -2614,6 +2821,15 @@
           "answer": "Een lepel",
           "explanation": "De molen is je mond, die met zijn tanden maalt; de os is de lepel die naar binnen gaat, terwijl de steel – de ‘staart’ – altijd buiten blijft."
         },
+        "sv": {
+          "question": "En oxe går in i kvarnen, men svansen stannar utanför. Vad är det?",
+          "hints": [
+            "Kvarnen har tänder och går tre gånger om dagen.",
+            "Du håller den i handen och äter soppa och ris med den."
+          ],
+          "answer": "En sked",
+          "explanation": "Kvarnen är din mun, som mal med tänderna; oxen är skeden som går in, medan skaftet – ”svansen” – alltid stannar utanför."
+        },
         "de": {
           "question": "Ein Ochse geht in die Mühle, aber sein Schwanz bleibt draußen. Was ist das?",
           "hints": [
@@ -2724,6 +2940,15 @@
           ],
           "answer": "Rook",
           "explanation": "Rook heeft geen lichaam en geen voeten, maar stijgt op uit het vuur en ontsnapt door het rookgat in het platte dak van een dorpshuis."
+        },
+        "sv": {
+          "question": "Den har ingen mage och inga fötter, ändå klättrar den ända upp till taket. Vad är det?",
+          "hints": [
+            "Den föds ur elden.",
+            "Den smiter ut genom rökhålet i taket och svider i ögonen."
+          ],
+          "answer": "Rök",
+          "explanation": "Röken har ingen kropp och inga fötter, ändå stiger den från elden och smiter ut genom rökhålet i det platta taket på ett hus i byn."
         },
         "de": {
           "question": "Er hat keinen Bauch und keine Füße und klettert doch bis aufs Dach. Was ist das?",
@@ -2841,6 +3066,15 @@
           "answer": "Roj – dag én zon",
           "explanation": "In het Koerdisch betekent roj (in het Sorani ڕۆژ) zowel ‘dag’ als ‘zon’: een week heeft zeven dagen, maar de hemel maar één zon."
         },
+        "sv": {
+          "question": "En vecka har sju av dem, men himlen har bara en. Vad är det?",
+          "hints": [
+            "De andra har namn: lördag, söndag, måndag …",
+            "En av dem är varm och ljus och går upp varje morgon."
+          ],
+          "answer": "Roj – dag och sol",
+          "explanation": "På kurdiska betyder roj (på Soranî ڕۆژ) både ”dag” och ”sol”: en vecka har sju dagar, men himlen har bara en sol."
+        },
         "de": {
           "question": "Eine Woche hat sieben davon, der Himmel nur eins. Was ist das?",
           "hints": [
@@ -2950,6 +3184,15 @@
           "answer": "Je oom van moederskant (xal)",
           "explanation": "Het Koerdisch heeft twee woorden waar het Nederlands alleen ‘oom’ heeft: mam voor de broer van je vader en xal voor die van je moeder. Hij is de broer van je moeder, dus hij is je xal, niet je mam."
         },
+        "sv": {
+          "question": "Han är din mammas bror, men på kurdiska kallar du honom aldrig mame. Vem är han?",
+          "hints": [
+            "Din pappas bror är din mam; den här är på din mammas sida.",
+            "På kurdiska börjar hans namn på x, ljudet ch som i tyskans ”Bach”."
+          ],
+          "answer": "Din morbror (xal)",
+          "explanation": "Precis som svenskan har kurdiskan två ord: mam för pappas bror, farbror, och xal för mammas bror, morbror. Han är din mammas bror, så han är din xal, inte din mam."
+        },
         "de": {
           "question": "Er ist der Bruder deiner Mutter, und doch nennst du ihn auf Kurdisch nie mame. Wer ist er?",
           "hints": [
@@ -3053,6 +3296,15 @@
           ],
           "answer": "Een granaatappel",
           "explanation": "De schil van de granaatappel is een rood kistje en de pitjes glanzen als robijnen; het sap kleurt je handen rood. De granaatappels van Halabja zijn beroemd om hun smaak."
+        },
+        "sv": {
+          "question": "En röd ask full av röda rubiner; öppnar du den blir händerna röda. Vad är det?",
+          "hints": [
+            "Den mognar på trädet på hösten.",
+            "Halabjas fruktodlingar är berömda för den här frukten."
+          ],
+          "answer": "Ett granatäpple",
+          "explanation": "Granatäpplets skal är en röd ask och kärnorna glänser som rubiner; saften färgar händerna röda. Granatäpplena från Halabja är berömda för sin smak."
         },
         "de": {
           "question": "Ein rotes Kästchen voller roter Rubine; öffnest du es, werden deine Hände rot. Was ist das?",
@@ -3158,6 +3410,15 @@
           ],
           "answer": "Een trom (dahol)",
           "explanation": "Op de dahol wordt geslagen, maar in plaats van te huilen geeft hij een vrolijk geluid; op Koerdische bruiloften leiden de dahol en de zurna de dans."
+        },
+        "sv": {
+          "question": "Alla slår mig, men jag gråter inte – jag sjunger; och det blir inget bröllop utan mig. Vad är jag?",
+          "hints": [
+            "Min mage är tom, men min röst hörs till andra änden av byn.",
+            "Till dansen spelas jag tillsammans med zurnan."
+          ],
+          "answer": "En trumma (dahol)",
+          "explanation": "Dahol får slag, men i stället för att gråta låter den glad; på kurdiska bröllop leder dahol och zurna dansen."
         },
         "de": {
           "question": "Alle schlagen mich, doch ich weine nicht – ich singe; und ohne mich gibt es keine Hochzeit. Was bin ich?",
@@ -3265,6 +3526,15 @@
           "answer": "Een echo",
           "explanation": "Een echo is je eigen stem die terugkomt van de bergen en de rotsen: hij herhaalt alles wat je zegt, maar zolang jij zwijgt, zwijgt hij ook."
         },
+        "sv": {
+          "question": "I bergen upprepar den varje ord du säger, men den börjar aldrig prata själv. Vad är det?",
+          "hints": [
+            "Ropa ner i en djup dal och lyssna.",
+            "Det är din egen röst som studsar tillbaka från klipporna."
+          ],
+          "answer": "Ett eko",
+          "explanation": "Ett eko är din egen röst som kommer tillbaka från bergen och klipporna: det upprepar allt du säger, men förrän du pratar är det tyst."
+        },
         "de": {
           "question": "In den Bergen wiederholt es jedes Wort, das du sagst, aber es spricht nie als Erstes. Was ist das?",
           "hints": [
@@ -3369,6 +3639,15 @@
           ],
           "answer": "Een overhemd",
           "explanation": "De kraag is als een hals en de mouwen zijn als armen, maar een overhemd heeft zelf geen hoofd en geen handen: die zijn van wie het draagt."
+        },
+        "sv": {
+          "question": "Den har hals men inget huvud, och armar men inga händer. Vad är det?",
+          "hints": [
+            "Du tar på den på morgonen.",
+            "Den har krage, knappar och ärmar."
+          ],
+          "answer": "En skjorta",
+          "explanation": "Kragen är som en hals och ärmarna är som armar, men en skjorta har inget eget huvud och inga egna händer: de tillhör den som har den på sig."
         },
         "de": {
           "question": "Es hat einen Hals, aber keinen Kopf, und Arme, aber keine Hände. Was ist das?",
@@ -3489,6 +3768,15 @@
           ],
           "answer": "Een oog",
           "explanation": "Het zwart van het oog is geen nacht en het wit van het oog is geen dag, maar met onze ogen zien we ze allebei."
+        },
+        "sv": {
+          "question": "Det är svart, men det är inte natt; det är vitt, men det är inte dag. Vad är det?",
+          "hints": [
+            "Du har två av dem, ett på varje sida om näsan.",
+            "Du blundar med dem när du ska sova."
+          ],
+          "answer": "Ett öga",
+          "explanation": "Det svarta i ögat är inte natt och det vita i ögat är inte dag, men det är med ögonen vi ser båda."
         },
         "de": {
           "question": "Es ist schwarz, aber nicht die Nacht; es ist weiß, aber nicht der Tag. Was ist das?",
@@ -3611,6 +3899,15 @@
           "answer": "Een tand",
           "explanation": "Een tand is zo wit als suiker, maar niet zoet, en hij heeft een wortel zoals een boom, alleen in het tandvlees en niet in de grond."
         },
+        "sv": {
+          "question": "Den är vit, men den är inte socker; den har en rot, men den är inget träd. Vad är det?",
+          "hints": [
+            "Du borstar den varje dag.",
+            "Du tuggar med den, och den syns när du skrattar."
+          ],
+          "answer": "En tand",
+          "explanation": "En tand är vit som socker men inte söt, och den har en rot som ett träd, fast i tandköttet och inte i marken."
+        },
         "de": {
           "question": "Es ist weiß, aber kein Zucker; es hat eine Wurzel, ist aber kein Baum. Was ist das?",
           "hints": [
@@ -3726,6 +4023,15 @@
           ],
           "answer": "Hagel",
           "explanation": "Een hagelkorrel is wit en glad, als een hoofd zonder haar, en stuitert op als hij de grond raakt. Het Koerdische helperîn betekent zowel “springen” als “dansen”: zo danst hagel zonder voeten."
+        },
+        "sv": {
+          "question": "Den har ett vitt huvud men inget hår; den dansar men har inga fötter. Vad är det?",
+          "hints": [
+            "Det kommer ner från molnen, men det är varken snö eller regn.",
+            "Det smattrar på taket och skadar fruktodlingarna."
+          ],
+          "answer": "Hagel",
+          "explanation": "Ett hagelkorn är vitt och slätt, som ett huvud utan hår, och det studsar när det slår i marken. Det kurdiska verbet helperîn betyder både ”att hoppa” och ”att dansa”, så haglet dansar utan fötter."
         },
         "de": {
           "question": "Sein Kopf ist weiß, hat aber keine Haare; er tanzt, hat aber keine Füße. Was ist das?",
@@ -3855,6 +4161,15 @@
           "answer": "Een broek",
           "explanation": "Een broek heeft boven één opening, de taille, en onderaan twee, de pijpen. Je vader en je opa droegen er ook een: zo hebben ze er “in gezeten”."
         },
+        "sv": {
+          "question": "En upptill och två nertill, och din pappa och farfar har också varit i den. Vad är det?",
+          "hints": [
+            "Höger ben går in på ena sidan och vänster ben på den andra.",
+            "Du knäpper den i midjan, och den når ner till anklarna."
+          ],
+          "answer": "Ett par byxor",
+          "explanation": "Byxor har en öppning upptill, i midjan, och två nertill, för benen. Din pappa och farfar har också haft sådana: det är så de har ”varit i den”."
+        },
         "de": {
           "question": "Oben ist sie eins, unten zwei, und dein Vater und dein Großvater steckten auch schon drin. Was ist das?",
           "hints": [
@@ -3976,6 +4291,15 @@
           "answer": "Een walnoot",
           "explanation": "Een walnoot heeft een ronde, harde schil en de kern bestaat uit vier delen: dat zijn de vier kinderen in de buik."
         },
+        "sv": {
+          "question": "Rund och hård som en spelkula, med fyra barn i magen. Vad är det?",
+          "hints": [
+            "En spelkula är den lilla hårda kulan som barn leker med; men den här mognar på ett träd.",
+            "När du knäcker den ser insidan ut som en hjärna."
+          ],
+          "answer": "En valnöt",
+          "explanation": "En valnöt har ett runt, hårt skal, och kärnan därinne är delad i fyra: det är de fyra barnen i magen."
+        },
         "de": {
           "question": "Rund und hart wie eine Murmel, und vier Kinder im Bauch. Was ist das?",
           "hints": [
@@ -4092,6 +4416,15 @@
           ],
           "answer": "Een ui",
           "explanation": "Een rode ui is zo rood als de os, en zijn schillen liggen als zeven huiden over elkaar. Deze os heeft geen hoorns om je te stoten, maar als je hem vilt, laat hij je huilen."
+        },
+        "sv": {
+          "question": "En röd oxe med sju hudar. Vad är det?",
+          "hints": [
+            "Den har inga horn och ingen svans, och den växer under jorden.",
+            "Den som flår av den hudarna slutar i tårar."
+          ],
+          "answer": "En lök",
+          "explanation": "En rödlök är lika röd som oxen, och skalen ligger lager på lager som sju hudar. Den här oxen har inga horn att skada dig med, men flår du den får den dig att gråta."
         },
         "de": {
           "question": "Ein roter Ochse mit sieben Häuten. Was ist das?",
@@ -4214,6 +4547,15 @@
           "answer": "IJs",
           "explanation": "IJs ontstaat uit water, dus is het de zoon van het water; maar gaat het terug het water in, dan smelt het weg."
         },
+        "sv": {
+          "question": "Det är vattnets son, men lämnar du det i vattnet dör det. Vad är det?",
+          "hints": [
+            "Det föds i kylan och tål inte värme.",
+            "På sommaren lägger du det i glaset för att hålla vattnet kallt."
+          ],
+          "answer": "Is",
+          "explanation": "Is görs av vatten, så den är vattnets son; men lägger man tillbaka den i vattnet smälter den bort."
+        },
         "de": {
           "question": "Es ist der Sohn des Wassers, doch lässt man es im Wasser liegen, stirbt es. Was ist das?",
           "hints": [
@@ -4334,6 +4676,15 @@
           "answer": "Een appel (sêw)",
           "explanation": "Het Koerdische woord sêw, “appel”, begint met sê, “drie”, plus de letter w. Maar een appel is één vrucht, geen drie."
         },
+        "sv": {
+          "question": "Mitt kurdiska namn börjar med ”tre”, men jag är bara en frukt; ibland är jag röd, ibland grön eller gul. Vad är jag?",
+          "hints": [
+            "Jag mognar på ett träd, och jag är söt eller sur.",
+            "”Tre” på kurdiska är sê: skriv det och lägg till ett w."
+          ],
+          "answer": "Ett äpple (sêw)",
+          "explanation": "Det kurdiska ordet sêw, ”äpple”, börjar med sê, ”tre”, plus bokstaven w. Men ett äpple är en frukt, inte tre."
+        },
         "de": {
           "question": "Mein kurdischer Name beginnt mit „drei“, aber ich bin nur eine Frucht; mal bin ich rot, mal grün oder gelb. Was bin ich?",
           "hints": [
@@ -4449,6 +4800,15 @@
           "answer": "Schoenen (pêlaw)",
           "explanation": "Schoenen zijn altijd met z’n tweeën, als twee broers. In Koerdische huizen trek je ze bij de deur uit, dus daar wachten ze tot je weer naar buiten gaat."
         },
+        "sv": {
+          "question": "Vi är två bröder, alltid tillsammans; ute går vi omkring med dig, och hemma väntar vi på dig vid dörren. Vad är vi?",
+          "hints": [
+            "En av oss är vänster och den andra är höger.",
+            "Vårt kurdiska namn börjar med pê, ”fot”, för det är där du har oss."
+          ],
+          "answer": "Skor (pêlaw)",
+          "explanation": "Skor kommer alltid i par, som två bröder. I kurdiska hem tar man av dem vid dörren, så där väntar de tills du går ut igen."
+        },
         "de": {
           "question": "Wir sind zwei Brüder und immer zusammen; draußen laufen wir mit dir herum, und zu Hause warten wir an der Tür auf dich. Was sind wir?",
           "hints": [
@@ -4560,6 +4920,15 @@
           "answer": "Een kam (şane)",
           "explanation": "Het Koerdische şane is de naam van twee dingen: de kam met tanden voor je haar en de honingraat die bijen bouwen. Het Nederlands heeft er twee woorden voor: kam en raat."
         },
+        "sv": {
+          "question": "Den har många tänder men bits aldrig; folk drar den genom håret, och bina förvarar sin honung i den. Vad är det?",
+          "hints": [
+            "Du använder den framför spegeln.",
+            "Det är ett namn på två saker: den ena är till håret, den andra finns inne i en bikupa."
+          ],
+          "answer": "En kam (şane)",
+          "explanation": "Kurdiskans şane är namnet på två saker: kammen med tänder som reder ut håret och vaxkakan som bina bygger."
+        },
         "de": {
           "question": "Er hat viele Zähne, beißt aber nie; die Leute ziehen ihn durchs Haar, und die Bienen legen ihren Honig hinein. Was ist das?",
           "hints": [
@@ -4669,6 +5038,15 @@
           ],
           "answer": "Een raam (pencere)",
           "explanation": "Het Koerdische woord pencere, “raam”, begint met pence, “vinger”. Maar een raam heeft geen hand: het zit in de muur en laat het licht binnen."
+        },
+        "sv": {
+          "question": "Det finns ett finger i mitt kurdiska namn, men jag har ingen hand; jag släpper in ljuset och håller kylan ute. Vad är jag?",
+          "hints": [
+            "Jag sitter i väggen, men jag är inte väggen.",
+            "När du vill ha frisk luft öppnar du mig."
+          ],
+          "answer": "Ett fönster (pencere)",
+          "explanation": "Det kurdiska ordet pencere, ”fönster”, börjar med pence, ”finger”. Men ett fönster har ingen hand: det sitter i väggen och släpper in ljuset."
         },
         "de": {
           "question": "In meinem kurdischen Namen steckt ein Finger, aber ich habe keine Hand; ich lasse das Licht herein und die Kälte draußen. Was bin ich?",
@@ -4780,6 +5158,15 @@
           ],
           "answer": "Brood (nan)",
           "explanation": "N, a, n: lees het van rechts, zoals het Sorani geschreven wordt, of van links, en het blijft nan, “brood”. Op een Koerdische tafel staat bij elke maaltijd brood."
+        },
+        "sv": {
+          "question": "Läs mitt kurdiska namn från vilket håll du vill och det blir detsamma; jag kommer varm ur lerugnen, och inget bord är komplett utan mig. Vad är jag?",
+          "hints": [
+            "Mitt namn har tre bokstäver, och den första och den tredje är likadana.",
+            "Jag är gjord av mjöl, vatten och salt."
+          ],
+          "answer": "Bröd (nan)",
+          "explanation": "N, a, n: läs det från höger, som Soranî skrivs, eller från vänster, och det är fortfarande nan, ”bröd”. På ett kurdiskt bord finns det bröd till varje måltid."
         },
         "de": {
           "question": "Lies meinen kurdischen Namen von vorn oder von hinten, er bleibt gleich; ich komme heiß aus dem Lehmofen, und ohne mich ist kein Tisch gedeckt. Was bin ich?",
@@ -4893,6 +5280,15 @@
           "answer": "Een schorpioen (dûpişk)",
           "explanation": "Knip het Koerdische woord dûpişk, “schorpioen”, in tweeën en je hoort dû pişk, “twee porties”. Maar wat een schorpioen uitdeelt is gif, dus niemand wil zijn deel! Het is maar een woordspeling, niet de herkomst van de naam."
         },
+        "sv": {
+          "question": "Mitt kurdiska namn låter som ”två andelar”, men ingen vill ha sin del av mig, för min gåva sitter i svansen. Vad är jag?",
+          "hints": [
+            "Jag gömmer mig under stenar.",
+            "Jag har åtta ben, och jag sticks med svansen."
+          ],
+          "answer": "En skorpion (dûpişk)",
+          "explanation": "Delar man det kurdiska ordet dûpişk, ”skorpion”, i två hör man dû pişk, ”två andelar”. Men det en skorpion delar ut är gift, så ingen vill ha sin del! Det här är bara en ordlek, inte namnets ursprung."
+        },
         "de": {
           "question": "Mein kurdischer Name klingt wie „zwei Anteile“, doch niemand will seinen Anteil von mir, denn mein Geschenk steckt in meinem Schwanz. Was bin ich?",
           "hints": [
@@ -5002,6 +5398,15 @@
           ],
           "answer": "De wind (ba)",
           "explanation": "Het Koerdische ba heeft twee betekenissen: de wind die waait en de bladeren meeneemt, en het woordje voor een werkwoord als je samen iets wilt doen: ba biroyn!, “laten we gaan!”."
+        },
+        "sv": {
+          "question": "När du vill ge dig iväg med dina vänner säger du på kurdiska mitt namn först: ”… biroyn!”, ”nu går vi!”. Jag går också, men utan fötter, och jag tar med mig höstlöven. Vad är jag?",
+          "hints": [
+            "Du kan inte se mig, men när dörren slår igen av sig själv vet du att jag har kommit.",
+            "Mitt kurdiska namn har bara två bokstäver, och det börjar på b."
+          ],
+          "answer": "Vinden (ba)",
+          "explanation": "Kurdiskans ba har två betydelser: vinden som blåser och tar med sig löven, och det lilla ordet före ett verb när man vill göra något tillsammans: ba biroyn!, ”nu går vi!”."
         },
         "de": {
           "question": "Wenn du mit deinen Freunden aufbrechen willst, sagst du auf Kurdisch zuerst meinen Namen: „… biroyn!“, „gehen wir!“. Ich gehe auch, aber ohne Füße, und nehme das Herbstlaub mit. Was bin ich?",
@@ -5120,6 +5525,15 @@
           ],
           "answer": "De letter a (ا)",
           "explanation": "Het antwoord zit in de woorden, niet in de natuur: bax en şax hebben elk één a en baran heeft er twee, maar gul, deşt en befr hebben er geen. In het Sorani-schrift is deze letter ا, één rechte streep."
+        },
+        "sv": {
+          "question": "Jag finns i bax, trädgården, men inte i gul, blomman; i şax, berget, men inte i deşt, slätten; två gånger i baran, regnet, och inte alls i befr, snön. Vad är jag?",
+          "hints": [
+            "Leta inte efter mig utomhus; läs de kurdiska orden noga.",
+            "Jag är en bokstav; du hittar mig i nan, ”bröd”, och aw, ”vatten”, också."
+          ],
+          "answer": "Bokstaven a (ا)",
+          "explanation": "Svaret finns i orden, inte i naturen: bax och şax har ett a var och baran har två, men gul, deşt och befr har inga. I Soranî-skrift är den här bokstaven ا, ett enda lodrätt streck."
         },
         "de": {
           "question": "Ich bin in bax, dem Garten, aber nicht in gul, der Blume; in şax, dem Berg, aber nicht in deşt, der Ebene; zweimal in baran, dem Regen, und gar nicht in befr, dem Schnee. Was bin ich?",

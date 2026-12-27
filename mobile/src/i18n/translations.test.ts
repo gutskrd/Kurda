@@ -182,6 +182,7 @@ describe('the words round the phone’s own questions', () => {
     fa: /اجازه|مجاز/,
     fr: /autoris/i,
     nl: /toesta|toegesta|\bsta\b[^.]*\btoe\b/i,
+    sv: /tillåt/i,
   };
   const BEFORE = ['lesson.reminder.title', 'lesson.reminder.body', 'lesson.reminder.note'] as const;
   const AFTER = [

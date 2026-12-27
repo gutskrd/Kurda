@@ -1,16 +1,19 @@
 /**
- * Generates the phone's sound effects, synthesised here so they are the app's own. The chimes are a handful of short
- * notes from sine partials: each starts softly (no click), is short and stays quiet beside speech, since they sit
- * under the lesson audio, and a wrong answer is a low, muffled pair of falling notes, never a buzzer. The
- * typewriter's keys, heard while writing in its face, are not made at all but cut from recordings of real machines
- * (scripts/typewriter, whose README says where each comes from).
+ * Makes the phone's sound effects out of recordings of real things; nothing is synthesised. The chimes are short tunes
+ * on a long-necked lute plucked with the finger, a frame drum and a small hand bell; the garden, the letters and the
+ * shop are heard as what they are: water, leaves, soil, stone, fire, wings, paper, a coin; and writing in the
+ * typewriter's face as the keys of a real machine. Where each recording comes from is in the README beside it
+ * (scripts/recordings, scripts/typewriter).
+ *
+ * Everything stays short and quiet beside speech, and a miss is softer than a right answer, never a buzzer.
  *
  * Run from the repo root after changing a sound (it needs ffmpeg on the path):
  *
  *   node mobile/scripts/generate-sounds.mjs
  *   node mobile/scripts/generate-sounds.mjs potion     (only the sounds named)
  *
- * Writes mono AAC files (.m4a) to mobile/assets/sounds/, which both phones play natively at a fifth of a WAV's size.
+ * Writes mono AAC files (.m4a) to mobile/assets/sounds/, which both phones play natively at a fifth of a WAV's size, and
+ * Kevok's own to web/src/games/flight/engine/sounds/, since that game is a page of the website the phone shows.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
@@ -18,47 +21,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RATE = 44_100;
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sounds');
-
-/** A note's frequency, from its distance in semitones from A4. */
-const hz = (semitonesFromA4) => 440 * 2 ** (semitonesFromA4 / 12);
-const NOTE = { A3: -12, C4: -9, E4: -5, F4: -4, G4: -2, A4: 0, B4: 2, C5: 3, D5: 5, E5: 7, Fs5: 9, G5: 10, Gs5: 11, A5: 12, B5: 14, C6: 15, Cs6: 16, D6: 17, Ds6: 18, E6: 19, Fs6: 21, G6: 22, A6: 24, B6: 26, D7: 29 };
-
-/**
- * One struck note: a soft bell's partials (the fundamental, its octave and a quieter twelfth), a 6 ms rise to
- * avoid a click (`attack`, shorter for a bell meant to ping), and an exponential decay of `decay` seconds.
- */
-function bell(buffer, start, freq, { gain = 0.5, decay = 0.35, length = 0.6, attack = 0.006, partials = [[1, 1], [2, 0.32], [3, 0.12]] } = {}) {
-  const from = Math.round(start * RATE);
-  const n = Math.round(length * RATE);
-  for (let i = 0; i < n && from + i < buffer.length; i++) {
-    const t = i / RATE;
-    const rise = Math.min(1, t / attack);
-    const envelope = rise * Math.exp(-t / decay);
-    let sample = 0;
-    for (const [ratio, amp] of partials) sample += amp * Math.sin(2 * Math.PI * freq * ratio * t);
-    buffer[from + i] += gain * envelope * sample;
-  }
-}
-
-/** A short, soft room: a few faint echoes, so a chime rings rather than stops dead. */
-function room(buffer, taps = [[0.043, 0.18], [0.071, 0.12], [0.113, 0.08]]) {
-  const out = Float64Array.from(buffer);
-  for (const [delay, amp] of taps) {
-    const d = Math.round(delay * RATE);
-    for (let i = d; i < out.length; i++) out[i] += amp * buffer[i - d];
-  }
-  return out;
-}
-
-/** Scaled so its loudest moment is `peak` of full scale, then faded out over the last 30 ms. */
-function finish(buffer, peak) {
-  let max = 0;
-  for (const v of buffer) max = Math.max(max, Math.abs(v));
-  const scale = max > 0 ? peak / max : 0;
-  const fade = Math.round(0.03 * RATE);
-  return buffer.map((v, i) => v * scale * Math.min(1, (buffer.length - i) / fade));
-}
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = join(HERE, '..', 'assets', 'sounds');
+const FLIGHT_OUT = join(HERE, '..', '..', 'web', 'src', 'games', 'flight', 'engine', 'sounds');
 
 function wav(samples) {
   const data = Buffer.alloc(samples.length * 2);
@@ -80,81 +45,6 @@ function wav(samples) {
   return Buffer.concat([header, data]);
 }
 
-function make(seconds, draw, peak) {
-  const buffer = new Float64Array(Math.round(seconds * RATE));
-  draw(buffer);
-  return wav(finish(room(buffer), peak));
-}
-
-/*
- * A right answer: two notes a fifth apart, the second a beat later. A run of right answers climbs a step each
- * time, up to the fourth, so the run can be heard.
- */
-const CORRECT = [
-  [NOTE.E5, NOTE.B5],
-  [NOTE.Fs5, NOTE.Cs6],
-  [NOTE.Gs5, NOTE.Ds6],
-  [NOTE.B5, NOTE.Fs6],
-];
-
-const SOUNDS = {
-  ...Object.fromEntries(
-    CORRECT.map(([a, b], i) => [
-      `correct-${i + 1}`,
-      make(0.7, (buf) => {
-        bell(buf, 0, hz(a), { gain: 0.5, decay: 0.16 });
-        bell(buf, 0.085, hz(b), { gain: 0.6, decay: 0.3 });
-      }, 0.5),
-    ]),
-  ),
-  // A miss: low and muffled (almost no upper partials), falling a little, and quieter than a right answer.
-  wrong: make(0.55, (buf) => {
-    const soft = [[1, 1], [2, 0.08]];
-    bell(buf, 0, hz(NOTE.A3), { gain: 0.6, decay: 0.12, partials: soft });
-    bell(buf, 0.11, hz(NOTE.F4 - 12), { gain: 0.6, decay: 0.16, partials: soft });
-  }, 0.32),
-  // A lesson finished: four notes rising to the octave, the last left to ring.
-  complete: make(1.6, (buf) => {
-    [NOTE.C5, NOTE.E5, NOTE.G5].forEach((n, i) => bell(buf, i * 0.09, hz(n), { gain: 0.45, decay: 0.2 }));
-    bell(buf, 0.27, hz(NOTE.C6), { gain: 0.6, decay: 0.55, length: 1.3 });
-    bell(buf, 0.27, hz(NOTE.G6), { gain: 0.16, decay: 0.45, length: 1.1 });
-  }, 0.55),
-  // Something earned (a goal met, a streak kept, a badge, a gift): three quick high notes and a shimmer.
-  reward: make(1.2, (buf) => {
-    [NOTE.G6, NOTE.B6, NOTE.D7].forEach((n, i) => bell(buf, i * 0.06, hz(n), { gain: 0.35, decay: 0.25, partials: [[1, 1], [2.01, 0.25]] }));
-    bell(buf, 0.18, hz(NOTE.G6) / 2, { gain: 0.3, decay: 0.5, length: 1 });
-  }, 0.45),
-  // A potion drunk and the hearts filled: three bell notes rising on E major, then a faint shimmer an octave over the last.
-  potion: make(1.3, (buf) => {
-    [NOTE.E5, NOTE.Gs5, NOTE.B5].forEach((n, i) => bell(buf, i * 0.11, hz(n), { gain: 0.45, decay: 0.35, length: 0.9, partials: [[1, 1], [2, 0.25]] }));
-    bell(buf, 0.33, hz(NOTE.B5) * 2, { gain: 0.1, decay: 0.25, length: 0.8, partials: [[1, 1]] });
-  }, 0.45),
-};
-
-// ── Things struck, poured and brushed: shaped noise and resonances, seeded so the same sound always makes the same file
-
-/** A seeded source of noise between −1 and 1. */
-function seeded(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), state | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1;
-  };
-}
-
-/** A burst of noise `seconds` long that rises in `attack` and dies away with time constant `decay`. */
-function noise(random, seconds, { attack = 0.00005, decay = 0.0003 } = {}) {
-  const out = new Float64Array(Math.round(seconds * RATE));
-  for (let i = 0; i < out.length; i++) {
-    const t = i / RATE;
-    const envelope = Math.min(1, t / attack) * Math.exp(-t / decay);
-    out[i] = envelope < 1e-6 ? 0 : random() * envelope;
-  }
-  return out;
-}
-
 /** A two-pole `low`, `high` or `band` pass filter at `freq`, with quality `q` (a band pass peaks at full height). */
 function filter(signal, type, freq, q = Math.SQRT1_2) {
   const w = (2 * Math.PI * freq) / RATE;
@@ -174,46 +64,15 @@ function filter(signal, type, freq, q = Math.SQRT1_2) {
   return out;
 }
 
-/** The resonances `signal` strikes, each [frequency, decay, gain] and all tuned by `tune`; a lone tap rings at its gain. */
-function modes(signal, list, tune = 1) {
-  const out = new Float64Array(signal.length);
-  for (const [freq, decay, gain] of list) {
-    const w = (2 * Math.PI * freq * tune) / RATE;
-    const r = Math.exp(-1 / (decay * RATE));
-    const [drive, back1, back2] = [Math.sin(w), 2 * r * Math.cos(w), r * r];
-    let [y1, y2] = [0, 0];
-    for (let i = 0; i < signal.length; i++) {
-      const y = drive * signal[i] + back1 * y1 - back2 * y2;
-      [y2, y1] = [y1, y];
-      out[i] += gain * y;
-    }
-  }
-  return out;
-}
-
-/** `signal` scaled so its loudest moment is 1, so the parts of a sound are balanced by their gains alone. */
-function peaked(signal) {
-  let max = 0;
-  for (const v of signal) max = Math.max(max, Math.abs(v));
-  return max > 0 ? signal.map((v) => v / max) : signal;
-}
-
 /** Adds `signal` into `buffer` from `at` seconds, at `gain`. */
 function add(buffer, signal, at, gain) {
   const from = Math.round(at * RATE);
   for (let i = 0; i < signal.length && from + i < buffer.length; i++) buffer[from + i] += gain * signal[i];
 }
 
-/** A knock of wood: a soft, low burst ringing the frame's resonances (`list`, as for `modes`). */
-function knock(random, seconds, list, { decay = 0.0012, tone = 1500, tune = 1 } = {}) {
-  return peaked(modes(filter(noise(random, seconds, { attack: 0.0003, decay }), 'low', tone), list, tune));
-}
-
-// ── The typewriter's keys, from recordings of real machines
-
-/** A recording in scripts/typewriter, as samples. */
-function recording(name) {
-  const file = join(dirname(fileURLToPath(import.meta.url)), 'typewriter', `${name}.flac`);
+/** A recording in one of the script's folders, as samples. */
+function recording(folder, name) {
+  const file = join(HERE, folder, `${name}.flac`);
   const read = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', `${RATE}`, '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 26 });
   if (read.error || read.status !== 0) throw new Error(`could not read ${file}: ${read.error?.message ?? read.stderr}`);
   const samples = new Float64Array(read.stdout.length / 4);
@@ -246,6 +105,8 @@ function weighed(signal, wanted, own = 0) {
   return signal.map((v) => 0.8 * Math.tanh((v * gain) / 0.8));
 }
 
+// ── The typewriter's keys
+
 /** The strikes stand one after another in keys.flac, each in a slot of its own with the blow this far into it. */
 const SLOT = 0.28;
 const BLOW = 0.05;
@@ -254,7 +115,7 @@ const SPACES = 3;
 /** What a letter is typically struck with in that recording. */
 const TYPICAL = 0.13;
 
-const keys = recording('keys');
+const keys = recording('typewriter', 'keys');
 /** The key in a slot. Its sound begins a moment before the blow, as the type bar flies: enough to hear it, too little to lag. */
 const key = (slot, wanted, own) => wav(weighed(cut(keys, slot * SLOT + BLOW - 0.009, 0.225, 0.005, 0.09), wanted, own));
 
@@ -263,12 +124,12 @@ const key = (slot, wanted, own) => wav(weighed(cut(keys, slot * SLOT + BLOW - 0.
  * the head on the screen arrives, and it settles, under the bell of the line's end.
  */
 function carriageReturn() {
-  const run = recording('return');
+  const run = recording('typewriter', 'return');
   const buffer = new Float64Array(Math.round(0.95 * RATE));
   add(buffer, cut(run, 0.02, 0.13, 0.004, 0.03), 0, 1.6);
   add(buffer, cut(run, 0.4, 0.6, 0.05, 0.25), 0.075, 1);
   const played = weighed(buffer, 0.15);
-  add(played, weighed(cut(recording('bell'), 0, 0.75, 0.001, 0.5), 0.075), 0.004, 1);
+  add(played, weighed(cut(recording('typewriter', 'bell'), 0, 0.75, 0.001, 0.5), 0.075), 0.004, 1);
   return wav(played);
 }
 
@@ -280,161 +141,246 @@ const TYPEWRITER = {
   'typewriter-return': carriageReturn(),
 };
 
-// ── The tree, a run of right answers, and messages
+// ── The band: a lute, a frame drum and a bell
 
-/**
- * A droplet: a sine whose pitch springs up by `rise` over its first `glide` seconds and dies away fast, as a drop
- * landing on water or leaves does.
- */
-function drop(buffer, start, freq, { gain = 0.5, decay = 0.045, rise = 1.7, glide = 0.03, length = 0.2 } = {}) {
-  const from = Math.round(start * RATE);
-  const n = Math.round(length * RATE);
-  let phase = 0;
-  for (let i = 0; i < n && from + i < buffer.length; i++) {
-    const t = i / RATE;
-    phase += (2 * Math.PI * freq * rise ** Math.min(1, t / glide)) / RATE;
-    buffer[from + i] += gain * Math.min(1, t / 0.002) * Math.exp(-t / decay) * Math.sin(phase);
-  }
-}
-
-/** Noise held at a steady level for `seconds`, faded in over `fadeIn` and out over `fadeOut`, for a trickle or a breeze. */
-function hush(random, seconds, fadeIn, fadeOut) {
-  const out = new Float64Array(Math.round(seconds * RATE));
-  for (let i = 0; i < out.length; i++) {
-    const t = i / RATE;
-    out[i] = random() * Math.min(1, t / fadeIn, (seconds - t) / fadeOut);
-  }
-  return out;
+const heard = new Map();
+/** A recording of the band or of the village, read once. */
+function take(name) {
+  if (!heard.has(name)) heard.set(name, recording('recordings', name));
+  return heard.get(name);
 }
 
 /**
- * The tree's sounds are of the garden rather than of a bell, so they are told apart from a lesson's chimes: water
- * falling in drops, a seed settling into soil, leaves brushing. Its growing is the one rung moment, warmer and lower
- * than a finished lesson. A run of right answers is a bright flourish of its own, and the two message sounds are the
- * quietest of all, since a conversation can bring many.
+ * Plays a recording into `buffer` from `at` seconds: `from` and `seconds` choose the part, `rise` and `fall` fade it,
+ * `low` muffles what lies above it, and `speed` plays it slower and deeper, or faster and higher.
  */
-const MOMENTS = {
-  // The water: a scatter of droplets of differing pitch over a soft trickle, about as long as the can pours.
-  'tree-water': make(1.3, (buf) => {
-    const random = seeded(503);
-    add(buf, peaked(filter(filter(hush(random, 1.15, 0.15, 0.35), 'band', 2600, 0.7), 'high', 900)), 0.02, 0.12);
-    const drops = [[0.04, 1180, 0.5], [0.16, 930, 0.42], [0.25, 1320, 0.36], [0.37, 1050, 0.45], [0.5, 1240, 0.3], [0.61, 880, 0.38], [0.74, 1400, 0.26], [0.86, 990, 0.3], [1.0, 1150, 0.2]];
-    for (const [at, freq, gain] of drops) drop(buf, at, freq, { gain, rise: 1.55 + 0.3 * Math.abs(random()) });
-  }, 0.36),
-  // Growing: five notes climbing slowly and warmly, the last left to bloom, over a breath of leaves.
-  'tree-grow': make(1.8, (buf) => {
-    const random = seeded(607);
-    const warm = [[1, 1], [2, 0.18], [3, 0.05]];
-    [NOTE.G4, NOTE.A4, NOTE.C5, NOTE.D5].forEach((n, i) => bell(buf, i * 0.1, hz(n), { gain: 0.42, decay: 0.28, attack: 0.012, partials: warm }));
-    bell(buf, 0.4, hz(NOTE.G5), { gain: 0.55, decay: 0.7, length: 1.35, attack: 0.02, partials: warm });
-    bell(buf, 0.4, hz(NOTE.D5), { gain: 0.18, decay: 0.6, length: 1.2, attack: 0.03, partials: warm });
-    add(buf, peaked(filter(hush(random, 0.9, 0.35, 0.45), 'band', 4200, 0.6)), 0.05, 0.05);
-  }, 0.5),
-  // Planting: a seed's small tick as it lands, a soft thump of soil, and a little earth settling after.
-  'tree-plant': make(0.6, (buf) => {
-    const random = seeded(709);
-    add(buf, peaked(filter(noise(random, 0.03, { attack: 0.0002, decay: 0.0012 }), 'band', 2400, 1.4)), 0, 0.22);
-    add(buf, knock(random, 0.4, [[96, 0.05, 1], [164, 0.035, 0.7], [251, 0.022, 0.4]], { decay: 0.004, tone: 700 }), 0.012, 1);
-    add(buf, peaked(filter(noise(random, 0.25, { attack: 0.004, decay: 0.05 }), 'low', 1100)), 0.03, 0.18);
-  }, 0.38),
-  // Touched: a few leaves brushing past each other, the quietest sound the app makes.
-  'tree-touch': make(0.5, (buf) => {
-    const random = seeded(811);
-    for (const [at, decay, gain] of [[0, 0.012, 1], [0.045, 0.018, 0.8], [0.1, 0.014, 0.65], [0.16, 0.02, 0.45], [0.24, 0.016, 0.3]]) {
-      add(buf, peaked(filter(filter(noise(random, 0.12, { attack: 0.004, decay }), 'band', 3400 + 600 * random(), 0.7), 'high', 1500)), at, gain);
-    }
-  }, 0.14),
-  // Refused: a gentle no for a garden thing let go where something else stands. A soft wooden knock and a lower one
-  // after it, muffled and quick, never a buzzer.
-  'tree-refuse': make(0.4, (buf) => {
-    const random = seeded(919);
-    add(buf, knock(random, 0.2, [[220, 0.03, 1], [370, 0.018, 0.4]], { decay: 0.003, tone: 900 }), 0, 1);
-    add(buf, knock(random, 0.26, [[165, 0.04, 1], [277, 0.024, 0.35]], { decay: 0.003, tone: 800 }), 0.09, 0.95);
-  }, 0.3),
-  // Something picked: a soft pluck, the stalk's small snap under it. One picked soon after another plucks a note higher.
+function play(buffer, name, at, gain, { from = 0, seconds = 9, rise = 0.002, fall = 0.06, low = 0, speed = 1 } = {}) {
+  let sound = take(name);
+  if (speed !== 1) {
+    const whole = sound;
+    sound = Float64Array.from({ length: Math.floor(whole.length / speed) - 1 }, (_, i) => {
+      const x = i * speed;
+      const k = Math.floor(x);
+      return whole[k] + (whole[k + 1] - whole[k]) * (x - k);
+    });
+  }
+  let part = cut(sound, from, Math.min(seconds, sound.length / RATE - from), rise, fall);
+  if (low) part = filter(part, 'low', low);
+  add(buffer, part, at, gain);
+}
+
+/** A string of the lute plucked at `at` and left to ring for `ring` seconds, then stopped as a finger stops it. */
+const pluck = (buffer, note, at, gain, ring = 1.4, low = 0) => play(buffer, `lute-${note}`, at, gain, { seconds: ring, fall: Math.min(0.5, ring * 0.6), low });
+
+/**
+ * How loud `signal` is heard on a phone: its strongest tenth of a second, without the depths a phone's small speaker
+ * does not play. Every sound names the loudness it wants, so a drum and a leaf are balanced by ear and not by peak.
+ */
+function loudness(signal) {
+  const bright = filter(signal, 'high', 250);
+  const span = Math.round(0.1 * RATE);
+  let [sum, most] = [0, 0];
+  for (let i = 0; i < bright.length; i++) {
+    sum += bright[i] ** 2 - (i >= span ? bright[i - span] ** 2 : 0);
+    most = Math.max(most, sum);
+  }
+  return Math.sqrt(most / span);
+}
+
+/** A sound of `seconds`, drawn by `draw`, brought to `level`, its sharpest peaks rounded off and its last 40 ms faded. */
+function make(seconds, level, draw) {
+  const buffer = new Float64Array(Math.round(seconds * RATE));
+  draw(buffer);
+  const gain = level / loudness(buffer);
+  const fade = Math.round(0.04 * RATE);
+  return wav(buffer.map((v, i) => 0.8 * Math.tanh((v * gain) / 0.8) * Math.min(1, (buffer.length - i) / fade)));
+}
+
+/** A right answer: two notes climbing a fourth or a fifth, a step higher with each answer in a run, up to the fourth. */
+const CORRECT = [
+  ['a4', 'd5'],
+  ['b4', 'e5'],
+  ['cs5', 'fs5'],
+  ['d5', 'a5'],
+];
+
+const TUNES = {
   ...Object.fromEntries(
-    [NOTE.G5, NOTE.A5, NOTE.C6, NOTE.D6, NOTE.E6].map((n, i) => [
-      `garden-pick-${i + 1}`,
-      make(0.5, (buf) => {
-        const random = seeded(1009 + i);
-        bell(buf, 0.012, hz(n), { gain: 0.5, decay: 0.13, length: 0.42, attack: 0.003, partials: [[1, 1], [2, 0.2], [3, 0.05]] });
-        bell(buf, 0.012, hz(n - 12), { gain: 0.16, decay: 0.09, length: 0.3, attack: 0.004, partials: [[1, 1]] });
-        add(buf, knock(random, 0.08, [[1500, 0.006, 1], [2300, 0.004, 0.4]], { decay: 0.001, tone: 3000 }), 0, 0.14);
-      }, 0.4),
+    CORRECT.map(([first, second], i) => [
+      `correct-${i + 1}`,
+      make(0.6, 0.17, (to) => {
+        pluck(to, first, 0, 0.7, 0.2);
+        pluck(to, second, 0.085, 1, 0.5);
+        play(to, 'drum-high', 0.085, 0.16);
+      }),
     ]),
   ),
-  // A finer look: three warm notes climbing to the octave, the last left to bloom, over a breath of leaves; gentler and
-  // shorter than the tree growing, since it follows a raise the learner chose.
-  'garden-look': make(1.4, (buf) => {
-    const random = seeded(1103);
-    const warm = [[1, 1], [2, 0.18], [3, 0.05]];
-    [NOTE.C5, NOTE.E5].forEach((n, i) => bell(buf, i * 0.11, hz(n), { gain: 0.4, decay: 0.24, attack: 0.014, partials: warm }));
-    bell(buf, 0.22, hz(NOTE.C6), { gain: 0.5, decay: 0.55, length: 1.1, attack: 0.02, partials: warm });
-    bell(buf, 0.22, hz(NOTE.G5), { gain: 0.14, decay: 0.5, length: 1, attack: 0.03, partials: warm });
-    add(buf, peaked(filter(hush(random, 0.7, 0.25, 0.4), 'band', 4200, 0.6)), 0.05, 0.04);
-  }, 0.42),
-  // A tile laid: a small flat stone set down on soil, a dull click with a little body; quiet, since a path is many.
-  'garden-lay': make(0.3, (buf) => {
-    const random = seeded(1201);
-    add(buf, knock(random, 0.2, [[540, 0.012, 1], [910, 0.008, 0.6], [1460, 0.005, 0.3]], { decay: 0.0015, tone: 2200 }), 0, 1);
-    add(buf, peaked(filter(noise(random, 0.12, { attack: 0.002, decay: 0.02 }), 'low', 1200)), 0.008, 0.2);
-  }, 0.22),
-  // A tile taken up: the same stone lifted, a lighter knock and a short brush of grit falling from it.
-  'garden-lift': make(0.32, (buf) => {
-    const random = seeded(1301);
-    add(buf, knock(random, 0.16, [[720, 0.009, 1], [1210, 0.006, 0.5]], { decay: 0.0012, tone: 2600 }), 0, 0.8);
-    add(buf, peaked(filter(filter(noise(random, 0.2, { attack: 0.01, decay: 0.05 }), 'band', 3000, 0.8), 'high', 1400)), 0.03, 0.25);
-  }, 0.18),
-  // Rain greeting a learner back: a soft shower fading in and away over two seconds, a few drops heard on the leaves.
-  'garden-rain': make(2.3, (buf) => {
-    const random = seeded(1409);
-    add(buf, peaked(filter(filter(hush(random, 2.1, 0.5, 0.8), 'band', 3200, 0.5), 'high', 700)), 0.02, 0.22);
-    add(buf, peaked(filter(hush(random, 2.1, 0.6, 0.9), 'low', 600)), 0.02, 0.06);
-    for (let at = 0.2; at < 1.9; at += 0.11 + 0.12 * Math.abs(random())) {
-      drop(buf, at, 900 + 500 * Math.abs(random()), { gain: 0.08 + 0.08 * Math.abs(random()), decay: 0.03, rise: 1.5 + 0.3 * Math.abs(random()) });
-    }
-  }, 0.26),
-  // An animal come to visit: two soft, short calls, the second a little higher, as a small bird's from a hedge.
-  'garden-visitor': make(0.7, (buf) => {
-    drop(buf, 0, 1760, { gain: 0.5, rise: 1.25, glide: 0.05, decay: 0.05, length: 0.18 });
-    drop(buf, 0.16, 1980, { gain: 0.55, rise: 1.3, glide: 0.06, decay: 0.07, length: 0.22 });
-    drop(buf, 0.16, 3960, { gain: 0.06, rise: 1.3, glide: 0.06, decay: 0.04, length: 0.18 });
-  }, 0.22),
-  // The clay oven lit: a soft breath as the fire catches, then a few twigs crackling in it.
-  'garden-oven': make(1.1, (buf) => {
-    const random = seeded(1511);
-    add(buf, peaked(filter(hush(random, 0.95, 0.12, 0.7), 'low', 520)), 0, 0.5);
-    add(buf, peaked(filter(filter(hush(random, 0.7, 0.08, 0.55), 'band', 1500, 0.6), 'high', 500)), 0.02, 0.14);
-    for (let at = 0.24; at < 0.95; at += 0.06 + 0.12 * Math.abs(random())) {
-      add(buf, knock(random, 0.05, [[1500 + 900 * Math.abs(random()), 0.004, 1]], { decay: 0.0008, tone: 4200 }), at, 0.16 + 0.18 * Math.abs(random()));
-    }
-  }, 0.26),
-  // The mill set to work: water falling onto the wheel, and the wood of it knocking softly as it begins to turn.
-  'garden-mill': make(1.3, (buf) => {
-    const random = seeded(1607);
-    add(buf, peaked(filter(filter(hush(random, 1.2, 0.2, 0.6), 'band', 1300, 0.6), 'high', 350)), 0, 0.3);
-    for (const [at, gain] of [[0.16, 0.5], [0.5, 0.6], [0.8, 0.5]]) {
-      add(buf, knock(random, 0.16, [[210, 0.03, 1], [390, 0.018, 0.5], [640, 0.01, 0.25]], { decay: 0.003, tone: 900 }), at, gain);
-    }
-    for (let at = 0.1; at < 1.05; at += 0.13 + 0.1 * Math.abs(random())) drop(buf, at, 620 + 300 * Math.abs(random()), { gain: 0.1, decay: 0.04, rise: 1.6 });
-  }, 0.26),
-  // Five, ten, fifteen in a row: three bright notes rising on D, the last ringing with its octave.
-  run: make(1.1, (buf) => {
-    [NOTE.D6, NOTE.Fs6].forEach((n, i) => bell(buf, i * 0.07, hz(n), { gain: 0.42, decay: 0.16 }));
-    bell(buf, 0.14, hz(NOTE.A6), { gain: 0.55, decay: 0.45, length: 0.95, partials: [[1, 1], [2, 0.4], [3, 0.08]] });
-    bell(buf, 0.14, hz(NOTE.D6), { gain: 0.16, decay: 0.35, length: 0.8 });
-  }, 0.5),
-  // A message sent: one soft, round pop rising quickly, gone in a moment.
-  'message-sent': make(0.3, (buf) => {
-    drop(buf, 0, 520, { gain: 0.8, rise: 1.9, glide: 0.035, decay: 0.05 });
-    drop(buf, 0, 1040, { gain: 0.12, rise: 1.9, glide: 0.035, decay: 0.03 });
-  }, 0.24),
-  // A message arriving in the open conversation: two soft, short notes, the second a little higher.
-  'message-received': make(0.55, (buf) => {
-    const round = [[1, 1], [2, 0.15]];
-    bell(buf, 0, hz(NOTE.B5), { gain: 0.5, decay: 0.08, length: 0.3, partials: round });
-    bell(buf, 0.095, hz(NOTE.E6), { gain: 0.55, decay: 0.14, length: 0.4, partials: round });
-  }, 0.24),
+  // A miss: the string stopped by the hand, falling the smallest step there is, over a soft drum. Quiet and short.
+  wrong: make(0.45, 0.06, (to) => {
+    pluck(to, 'g4', 0, 0.8, 0.14, 900);
+    pluck(to, 'fs4', 0.12, 0.8, 0.26, 800);
+    play(to, 'drum-low-soft', 0.12, 0.5);
+  }),
+  // A lesson finished: a run up the string to the keynote, then the answer above it over the whole chord, drum and all.
+  complete: make(2.2, 0.19, (to) => {
+    ['a4', 'b4', 'cs5'].forEach((note, i) => pluck(to, note, i * 0.11, 0.7, 0.24));
+    pluck(to, 'd5', 0.33, 0.9, 0.5);
+    pluck(to, 'fs4', 0.345, 0.45, 0.5);
+    pluck(to, 'e5', 0.55, 0.7, 0.2);
+    pluck(to, 'fs5', 0.66, 1, 1.5);
+    pluck(to, 'd5', 0.675, 0.6, 1.5);
+    pluck(to, 'a4', 0.69, 0.6, 1.5);
+    pluck(to, 'd4', 0.705, 0.7, 1.5);
+    for (const [at, gain] of [[0, 0.5], [0.33, 0.6], [0.66, 0.8]]) play(to, 'drum-low', at, gain);
+    for (const [at, gain] of [[0.11, 0.2], [0.22, 0.25], [0.44, 0.2], [0.55, 0.3], [0.88, 0.2], [0.99, 0.28]]) play(to, 'drum-high', at, gain);
+  }),
+  // Something earned (a goal met, a streak kept, a badge, a gift opened): three quick strings and the bell over them.
+  reward: make(1.4, 0.15, (to) => {
+    ['d5', 'fs5', 'a5'].forEach((note, i) => pluck(to, note, i * 0.07, 0.7, 0.5));
+    play(to, 'bell', 0.21, 0.55, { fall: 0.6, speed: 1.0688 });
+    pluck(to, 'd4', 0.21, 0.5, 1.1);
+  }),
+  // Five, ten, fifteen in a row: the drum rolls and the strings run up after it.
+  run: make(0.95, 0.17, (to) => {
+    [0, 0.06, 0.12].forEach((at, i) => play(to, 'drum-high', at, 0.3 + 0.12 * i));
+    ['e5', 'fs5', 'a5'].forEach((note, i) => pluck(to, note, 0.06 + i * 0.07, 0.8, i === 2 ? 0.7 : 0.2));
+    play(to, 'drum-low', 0.2, 0.7);
+  }),
+  // A game or a practice round over, won or not: three notes coming home to the keynote, warm and unhurried.
+  round: make(1.3, 0.12, (to) => {
+    pluck(to, 'fs4', 0, 0.7, 0.3);
+    pluck(to, 'e4', 0.14, 0.7, 0.3);
+    pluck(to, 'd4', 0.28, 0.9, 1);
+    pluck(to, 'a4', 0.295, 0.5, 0.9);
+    play(to, 'drum-low', 0.28, 0.6);
+  }),
+  // A potion drunk and the hearts filled: poured into a glass, and three strings rising.
+  potion: make(1.4, 0.14, (to) => {
+    play(to, 'water-glass', 0, 0.9, { from: 0.25, seconds: 0.62, fall: 0.2 });
+    ['a4', 'cs5', 'e5'].forEach((note, i) => pluck(to, note, 0.36 + i * 0.1, 0.8, i === 2 ? 0.8 : 0.3));
+  }),
+  // A message sent, and one arriving in the open conversation: one short string, and two. The quietest tunes of all,
+  // since a conversation can bring many.
+  'message-sent': make(0.24, 0.07, (to) => pluck(to, 'd5', 0, 1, 0.2, 2600)),
+  'message-received': make(0.42, 0.075, (to) => {
+    pluck(to, 'a4', 0, 0.8, 0.16, 2600);
+    pluck(to, 'd5', 0.1, 0.9, 0.3, 2600);
+  }),
+};
+
+// ── The village: the garden, the letters, the shop
+
+const VILLAGE = {
+  // The tree watered, about as long as the can pours.
+  'tree-water': make(1.4, 0.09, (to) => play(to, 'water-poured', 0, 1, { from: 0.1, seconds: 1.35, rise: 0.1, fall: 0.5 })),
+  // Grown a stage: five warm notes climbing over a breath of leaves, the last left to ring.
+  'tree-grow': make(1.9, 0.15, (to) => {
+    play(to, 'leaves', 0, 0.16, { seconds: 1.1, rise: 0.3, fall: 0.6 });
+    ['d4', 'e4', 'fs4', 'a4'].forEach((note, i) => pluck(to, note, i * 0.11, 0.7, 0.45));
+    pluck(to, 'd5', 0.44, 1, 1.4);
+    pluck(to, 'd4', 0.455, 0.6, 1.4);
+  }),
+  // A tree planted or a kind bought: a spade's worth of soil, and a little more falling after it.
+  'tree-plant': make(0.75, 0.05, (to) => {
+    play(to, 'soil', 0, 0.9, { low: 3000, fall: 0.2 });
+    play(to, 'step-soil', 0.24, 0.6, { low: 1500, fall: 0.12 });
+  }),
+  // The tree touched: a few leaves brushing past each other, the quietest sound the app makes.
+  'tree-touch': make(0.5, 0.02, (to) => play(to, 'leaves-hand', 0, 1, { from: 0.02, seconds: 0.48, rise: 0.01, fall: 0.25 })),
+  // Refused a square something else stands on: two soft taps on wood, the second lower.
+  'tree-refuse': make(0.42, 0.05, (to) => {
+    play(to, 'wood', 0, 1, { from: 0.03, seconds: 0.2, low: 1800 });
+    play(to, 'wood', 0.1, 1, { from: 0.03, seconds: 0.28, low: 1500, speed: 0.84 });
+  }),
+  // Something picked: the stalk's small snap and a string, a note higher with each picked soon after.
+  ...Object.fromEntries(
+    ['a4', 'b4', 'd5', 'e5', 'fs5'].map((note, i) => [
+      `garden-pick-${i + 1}`,
+      make(0.42, 0.13, (to) => {
+        play(to, 'twig', 0, 0.3, { from: 0.02, seconds: 0.08, fall: 0.04 });
+        pluck(to, note, 0.02, 1, 0.36);
+      }),
+    ]),
+  ),
+  // A finer look: three notes climbing, gentler than the tree growing, since it follows a raise the learner chose.
+  'garden-look': make(1.3, 0.15, (to) => {
+    pluck(to, 'd4', 0, 0.8, 0.4);
+    pluck(to, 'a4', 0.12, 0.8, 0.4);
+    pluck(to, 'd5', 0.24, 1, 1);
+  }),
+  // A stone laid on a path, and one taken up with a little grit falling from it.
+  'garden-lay': make(0.26, 0.028, (to) => play(to, 'stone', 0, 1, { low: 3200, speed: 0.8, fall: 0.08 })),
+  'garden-lift': make(0.36, 0.028, (to) => {
+    play(to, 'stone', 0, 0.7, { low: 4200, fall: 0.06 });
+    play(to, 'pebbles', 0.05, 0.4, { from: 0.1, seconds: 0.28, rise: 0.02, fall: 0.2 });
+  }),
+  // Rain greeting a learner back after a week away.
+  'garden-rain': make(2.5, 0.055, (to) => play(to, 'rain', 0, 1, { from: 0.1, seconds: 2.45, rise: 0.5, fall: 0.9 })),
+  // An animal come to visit: a great tit calling twice from the hedge.
+  'garden-visitor': make(0.62, 0.07, (to) => play(to, 'bird', 0, 1, { from: 0.0, seconds: 0.6, fall: 0.08 })),
+  // The clay oven lit: a match struck, and the fire catching.
+  'garden-oven': make(1.7, 0.06, (to) => {
+    play(to, 'match', 0, 0.3, { seconds: 0.4, fall: 0.25, low: 5000 });
+    play(to, 'fire', 0.12, 1, { seconds: 1.55, rise: 0.25, fall: 0.6 });
+  }),
+  // The mill set to work: water over the wheel, and its wood knocking as it begins to turn.
+  'garden-mill': make(1.6, 0.05, (to) => {
+    play(to, 'stream', 0, 0.8, { seconds: 1.55, rise: 0.2, fall: 0.6 });
+    for (const [at, gain] of [[0.2, 0.3], [0.62, 0.4], [1.0, 0.3]]) play(to, 'wood', at, gain, { from: 0.03, low: 1400, speed: 0.7 });
+  }),
+  // A letter folded and sealed: paper under the hand, and the seal pressed on.
+  'letter-seal': make(0.8, 0.055, (to) => {
+    play(to, 'paper-hand', 0, 0.9, { seconds: 0.46, fall: 0.18 });
+    play(to, 'drum-low-soft', 0.44, 0.7, { low: 420 });
+  }),
+  // The letter's pigeon taking off, and coming down.
+  'letter-away': make(1.9, 0.06, (to) => play(to, 'wings', 0, 1, { seconds: 1.85, rise: 0.04, fall: 0.9 })),
+  'letter-here': make(0.8, 0.055, (to) => play(to, 'wings', 0, 1, { from: 1.1, seconds: 0.75, rise: 0.15, fall: 0.35 })),
+  // A post on its way: the paper let go, and the air it cuts.
+  'post-away': make(0.6, 0.06, (to) => {
+    play(to, 'paper', 0, 0.35, { from: 0.02, seconds: 0.2, fall: 0.1 });
+    play(to, 'whoosh', 0.12, 1, { low: 3400, speed: 0.8, fall: 0.25 });
+  }),
+  // A gift handed over: its paper, and one string.
+  'gift-away': make(1.0, 0.09, (to) => {
+    play(to, 'paper-hand', 0, 0.3, { seconds: 0.4, fall: 0.2 });
+    pluck(to, 'fs5', 0.3, 0.9, 0.65);
+    pluck(to, 'd5', 0.31, 0.6, 0.65);
+  }),
+  // Something bought in the shop: a coin set down on wood. One coin, never a shower of them.
+  bought: make(0.75, 0.07, (to) => play(to, 'coin', 0, 1, { from: 0.02, seconds: 0.72, fall: 0.4, low: 7000 })),
+};
+
+// ── Kevok: what the pigeon hears
+
+/** Seconds of wind before it repeats, and how much of its neighbour each end carries, so the page can loop between them. */
+const WIND_SECONDS = 5;
+const WIND_SEAM = 0.15;
+
+/** The wind as a loop without a seam: its end faded into what came before its start, with a little of the loop on either side. */
+function wind() {
+  const whole = filter(take('wind'), 'low', 900);
+  const n = WIND_SECONDS * RATE;
+  const mixed = Math.round(0.8 * RATE);
+  const round = whole.slice(0, n);
+  for (let i = 0; i < mixed; i++) {
+    const t = i / mixed;
+    round[i] = whole[i] * Math.sin((t * Math.PI) / 2) + whole[n + i] * Math.cos((t * Math.PI) / 2);
+  }
+  const seam = Math.round(WIND_SEAM * RATE);
+  const looped = Float64Array.from({ length: n + 2 * seam }, (_, i) => round[(i - seam + n) % n]);
+  const most = looped.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  return wav(looped.map((v) => (v / most) * 0.8));
+}
+
+const FLIGHT = {
+  wind: wind(),
+  // One low string and one high, which the page plays faster for every step a streak climbs.
+  'string-low': make(1.3, 0.2, (to) => pluck(to, 'd5', 0, 1, 1.3)),
+  'string-high': make(1.1, 0.2, (to) => pluck(to, 'a5', 0, 1, 1.1)),
+  miss: make(0.45, 0.12, (to) => pluck(to, 'g4', 0, 1, 0.4, 900)),
+  rush: make(0.6, 0.2, (to) => play(to, 'whoosh', 0, 1, { low: 3400, speed: 0.75, fall: 0.25 })),
+  coo: make(1.9, 0.2, (to) => play(to, 'wood-pigeon', 0, 1, { seconds: 1.85, fall: 0.3 })),
 };
 
 /**
@@ -447,11 +393,13 @@ function writeM4a(path, wavData) {
   if (done.error || done.status !== 0) throw new Error(`could not encode ${path}: ${done.error?.message ?? done.stderr}`);
 }
 
-mkdirSync(OUT, { recursive: true });
 const only = new Set(process.argv.slice(2));
-for (const [name, data] of Object.entries({ ...SOUNDS, ...MOMENTS, ...TYPEWRITER })) {
-  if (only.size > 0 && !only.has(name)) continue;
-  const path = join(OUT, `${name}.m4a`);
-  writeM4a(path, data);
-  console.log(`${name}.m4a  ${(statSync(path).size / 1024).toFixed(1)} KB`);
+for (const [folder, sounds] of [[OUT, { ...TUNES, ...VILLAGE, ...TYPEWRITER }], [FLIGHT_OUT, FLIGHT]]) {
+  mkdirSync(folder, { recursive: true });
+  for (const [name, data] of Object.entries(sounds)) {
+    if (only.size > 0 && !only.has(name)) continue;
+    const path = join(folder, `${name}.m4a`);
+    writeM4a(path, data);
+    console.log(`${name}.m4a  ${(statSync(path).size / 1024).toFixed(1)} KB`);
+  }
 }

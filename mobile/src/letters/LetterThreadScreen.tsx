@@ -29,6 +29,7 @@ import type { ApiError } from '../api/types';
 import { useReport, type ReportTarget } from '../reports/ask';
 import { useBlock } from '../social/blocks';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { BirdBadge, LetterSheet } from './LetterParts';
 import { LetterComposer, rememberedPaper, type ComposedLetter } from './LetterComposer';
 import { usePaperScroll } from './usePaperScroll';
@@ -144,6 +145,7 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
       return;
     }
     haptic('tap');
+    playSound('letter-seal');
     keepDraft(who, threadDraft(threadId), null);
     setSent(res.data.letter);
     setPaperKey((k) => k + 1);

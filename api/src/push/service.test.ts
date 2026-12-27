@@ -52,7 +52,7 @@ describe('PushService.deliver', () => {
     };
     expect(await deliver('de')).toMatchObject({ title: 'Aus einer Gruppe entfernt', body: 'Du wurdest aus Pirtûkxane entfernt. Ein Admin kann dich wieder hinzufügen.' });
     expect((await deliver('de')).data).toEqual({ ...notice.data, category: 'friends' });
-    expect(await deliver('sv')).toMatchObject({ title: notice.title, body: notice.body });
+    expect(await deliver('it')).toMatchObject({ title: notice.title, body: notice.body });
     expect(await deliver(null)).toMatchObject({ title: notice.title, body: notice.body });
     expect(await deliver('de', { category: 'letters', title: 'Ein Vogel ist an deinem Fenster', body: 'Azad hat dir einen Brief geschrieben.', data: { kind: 'letter' } }))
       .toMatchObject({ title: 'Ein Vogel ist an deinem Fenster', body: 'Azad hat dir einen Brief geschrieben.' });

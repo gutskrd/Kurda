@@ -22,7 +22,7 @@ import { blend } from '../theme/tileTones';
 import { timing } from '../theme/animate';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { stayStill } from '../feedback/haptics';
+import { haptic, stayStill } from '../feedback/haptics';
 import { splitName, type NoticeActor, type NoticeKind } from './inbox';
 import { NOTICE, NOTICE_ROW_HEIGHT } from './rowMetrics';
 import { SWIPE } from './swipe';
@@ -135,6 +135,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
                 }}
                 onLongPress={() => {
                   if (open || leaving) return;
+                  haptic('tap');
                   onOpen(true);
                 }}
                 accessibilityRole="button"

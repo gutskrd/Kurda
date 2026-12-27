@@ -30,6 +30,7 @@ import { navigation, refocus } from '../play/testing/navigation';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import { FakeSocket } from '../realtime/testing/fakeSocket';
 import { onHaptic, resetHaptics, type HapticEvent } from '../feedback/haptics';
+import { onSound, resetSounds } from '../feedback/sounds';
 import { memoryStore } from '../keyboard/deviceStore';
 import { DRAFTS_KEY, setDraftStoreForTests } from './drafts';
 import { LettersScreen } from './LettersScreen';
@@ -173,9 +174,14 @@ describe('the letters screen', () => {
     expect(screen.queryByTestId('letters-call')).toBeNull();
     // A single word is a letter, and the visiting bird carries it.
     fireEvent.change(screen.getByTestId('letters-visitor-answer-input'), { target: { value: 'Silav' } });
+    resetSounds();
+    const heard: string[] = [];
+    const quiet = onSound((file) => heard.push(file));
     fireEvent.click(screen.getByRole('button', { name: 'Send it home with Baran’s bird' }));
     await waitFor(() => expect(client.calls.find((c) => c.path === '/letters/visitor')?.body).toEqual({ body: 'Silav', decor: plain }));
     expect(await screen.findByText('You and Baran are pen pals now')).toBeTruthy();
+    expect(heard[0]).toBe('letter-seal');
+    quiet();
     expect(screen.queryByTestId('letters-visitor')).toBeNull();
     fireEvent.click(screen.getByTestId('letters-pals-open'));
     expect(navigation.navigate).toHaveBeenCalledWith('LetterThread', { threadId: THREAD });

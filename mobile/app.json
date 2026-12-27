@@ -345,6 +345,7 @@
       "de": "./locales/de.json",
       "es": "./locales/es.json",
       "fr": "./locales/fr.json",
+      "sv": "./locales/sv.json",
       "tr": "./locales/tr.json",
       "ar": "./locales/ar.json",
       "fa": "./locales/fa.json"

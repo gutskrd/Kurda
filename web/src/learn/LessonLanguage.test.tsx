@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import type { DeliveredExercise, PlayableSession } from '@kurda/shared';
+import { LESSON_LANGS, type DeliveredExercise, type PlayableSession } from '@kurda/shared';
 import { jsonResponse, renderApp } from '../test/utils';
 import { LESSON_PATHS, SessionPlayer } from './SessionPlayer';
 import { LessonLanguageSetting, asksForLessonLang } from './LessonLanguage';
@@ -156,13 +156,13 @@ describe('the question before a first lesson', () => {
     expect(asksForLessonLang(null, 'ku')).toBe(false);
   });
 
-  it('lists the nine languages in their own names, starts on the browser’s, and opens the lesson once one is chosen', async () => {
+  it('lists the languages lessons come in, in their own names, starts on the browser’s, and opens the lesson once one is chosen', async () => {
     me = { ...me, locale: 'ku', lessonLang: null };
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ar-IQ', 'en']);
     open();
     const sheet = await screen.findByRole('dialog');
     const choices = within(sheet).getAllByRole('radio');
-    expect(choices).toHaveLength(9);
+    expect(choices).toHaveLength(LESSON_LANGS.length);
     expect(within(sheet).getByText('العربية')).toHaveAttribute('dir', 'rtl');
     expect(within(sheet).getByText('فارسی')).toHaveAttribute('dir', 'rtl');
     expect(within(sheet).getByText('Deutsch')).toBeInTheDocument();
@@ -186,9 +186,9 @@ describe('the question before a first lesson', () => {
 });
 
 describe('the choice in Settings', () => {
-  it('offers the nine languages and saves the one chosen to the account', async () => {
+  it('offers every lesson language and saves the one chosen to the account', async () => {
     renderApp(<LessonLanguageSetting current="en" />);
-    expect(screen.getAllByRole('radio')).toHaveLength(9);
+    expect(screen.getAllByRole('radio')).toHaveLength(LESSON_LANGS.length);
     expect(screen.getByRole('radio', { name: /English/ })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: /Türkçe/ }));
     await waitFor(() => expect(patched).toEqual([{ lessonLocale: 'tr' }]));

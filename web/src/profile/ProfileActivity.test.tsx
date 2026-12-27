@@ -11,18 +11,6 @@ afterEach(() => {
 
 const ALL = { posts: true, games: true, likes: true, reposts: true, saved: true };
 
-/** A game result: still a row, because there is no card for one. */
-const entry = (id: string, kind: string, title: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  kind,
-  title,
-  detail: null,
-  href: null,
-  imageUrl: null,
-  at: '2026-09-01T10:00:00.000Z',
-  ...extra,
-});
-
 /** A whole post, as posts, likes and saved return them. */
 const post = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
   key: `library:${id}`,
@@ -41,17 +29,13 @@ const post = (id: string, title: string, extra: Record<string, unknown> = {}) =>
   ...extra,
 });
 
-/**
- * Answers /users/:id/activity per `kind` and records the kinds asked for. Like the route, it returns both `entries`
- * (game rows) and `items` (posts), leaving the unused one empty.
- */
+/** Answers /users/:id/activity per `kind` and records the kinds asked for. */
 function activityFetch(byKind: Record<string, unknown[]>): { fetch: ReturnType<typeof vi.fn>; asked: string[] } {
   const asked: string[] = [];
   const fetch = vi.fn(async (url: string) => {
     const kind = /kind=(\w+)/.exec(url)?.[1] ?? '';
     asked.push(kind);
-    const rows = byKind[kind] ?? [];
-    return jsonResponse(200, kind === 'games' ? { entries: rows, items: [] } : { entries: [], items: rows });
+    return jsonResponse(200, { items: byKind[kind] ?? [] });
   });
   return { fetch, asked };
 }
@@ -63,7 +47,7 @@ describe('ProfileActivity', () => {
     renderApp(<ProfileActivity userId="u1" sections={{ ...ALL, likes: false, saved: false }} />);
 
     expect(await screen.findByRole('tab', { name: /Posts/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Games/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Reposts/ })).toBeInTheDocument();
     // hidden ones are not offered at all, not even as empty tabs
     expect(screen.queryByRole('tab', { name: /Likes/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Saved/ })).not.toBeInTheDocument();
@@ -79,37 +63,28 @@ describe('ProfileActivity', () => {
   it('loads only the open tab, and the next one only when it is opened', async () => {
     const { fetch, asked } = activityFetch({
       posts: [post('s1', 'Çîroka min')],
-      games: [entry('g1', 'games', 'Peyvok', { detail: 'Won · easy' })],
+      reposts: [post('r1', 'Helbesta wan')],
     });
     vi.stubGlobal('fetch', fetch);
     renderApp(<ProfileActivity userId="u1" sections={ALL} />);
 
     expect(await screen.findByText('Çîroka min')).toBeInTheDocument();
-    // four tabs are shown but only the first was fetched
+    // three tabs are shown but only the first was fetched
     expect(asked).toEqual(['posts']);
 
-    await userEvent.click(screen.getByRole('tab', { name: /Games/ }));
-    expect(await screen.findByText('Peyvok')).toBeInTheDocument();
-    expect(screen.getByText('Won · easy')).toBeInTheDocument();
-    // and the story is gone rather than left under the games tab
+    await userEvent.click(screen.getByRole('tab', { name: /Reposts/ }));
+    expect(await screen.findByText('Helbesta wan')).toBeInTheDocument();
+    // and the story is gone rather than left under the other tab
     expect(screen.queryByText('Çîroka min')).not.toBeInTheDocument();
-    expect(asked).toEqual(['posts', 'games']);
+    expect(asked).toEqual(['posts', 'reposts']);
   });
 
-  it('links a post’s tile to its page, and shows a game as its cover with the result, unlinked', async () => {
-    const { fetch } = activityFetch({
-      posts: [post('s1', 'Çîroka min')],
-      games: [entry('g1', 'games', 'Peyvok', { detail: 'Won · easy' })],
-    });
+  it('links a post’s tile to its page', async () => {
+    const { fetch } = activityFetch({ posts: [post('s1', 'Çîroka min')] });
     vi.stubGlobal('fetch', fetch);
     renderApp(<ProfileActivity userId="u1" sections={ALL} />);
 
     expect(await screen.findByRole('link', { name: /Çîroka min/ })).toHaveAttribute('href', '/app/library/s1');
-
-    await userEvent.click(screen.getByRole('tab', { name: 'Games' }));
-    const game = await screen.findByRole('img', { name: /^Peyvok, Won · easy, / });
-    expect(game.querySelector('.gp-art')).not.toBeNull();
-    expect(screen.queryByRole('link', { name: /Peyvok/ })).not.toBeInTheDocument();
   });
 
   it('says so plainly when a section is empty', async () => {
@@ -124,7 +99,7 @@ describe('ProfileActivity', () => {
       Array.from({ length: n }, (_, i) => post(`s${from + i}`, `Story ${from + i}`));
     const fetch = vi.fn(async (url: string) => {
       const offset = Number(/offset=(\d+)/.exec(url)?.[1] ?? 0);
-      return jsonResponse(200, { entries: [], items: offset === 0 ? page(0, 12) : page(12, 3) });
+      return jsonResponse(200, { items: offset === 0 ? page(0, 12) : page(12, 3) });
     });
     vi.stubGlobal('fetch', fetch);
     renderApp(<ProfileActivity userId="u1" sections={ALL} />);
@@ -149,14 +124,14 @@ describe('ProfileActivity', () => {
     expect(screen.getByRole('tab', { name: 'Posts' }).querySelector('.pg-tab-lock')).toBeNull();
   });
 
-  it('offers exactly five sections on your own profile as icons named for a screen reader: posts, games, likes, reposts, saved', async () => {
+  it('offers exactly four sections on your own profile as icons named for a screen reader: posts, likes, reposts, saved', async () => {
     const { fetch } = activityFetch({ posts: [] });
     vi.stubGlobal('fetch', fetch);
     renderApp(<ProfileActivity userId="u1" sections={ALL} own />);
 
     // Stories, poems and Dîmen share the Posts tab, as on the community wall.
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts', 'Saved']);
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Likes', 'Reposts', 'Saved']);
     expect(tabs.every((t) => t.textContent === '')).toBe(true);
   });
 
@@ -166,7 +141,7 @@ describe('ProfileActivity', () => {
     renderApp(<ProfileActivity userId="u1" sections={ALL} />);
 
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts']);
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual(['Posts', 'Likes', 'Reposts']);
   });
 
   it('draws a post with a picture as the picture, filling its tile, with how often it was seen, shortened', async () => {

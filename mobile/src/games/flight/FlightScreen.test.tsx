@@ -18,6 +18,7 @@ import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { resetCourseDialect } from '../../learn/courseDialect';
+import { setSounds } from '../../feedback/soundPref';
 import { FlightScreen } from './FlightScreen';
 import { FLIGHT_KEPT } from './host';
 
@@ -115,6 +116,17 @@ describe('FlightScreen', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem(FLIGHT_KEPT) ?? 'null')?.best.streak).toBe(9));
     act(() => pageSays({ type: 'exit' }));
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens silent while Settings has sounds off, without keeping that as the page’s own choice', async () => {
+    setSounds(false);
+    testAuth.client = routes();
+    renderWithProviders(<FlightScreen onExit={() => undefined} />);
+    const { saved } = await flying();
+    expect(saved.muted).toBe(true);
+    act(() => pageSays({ type: 'save', saved: { ...saved, best: { streak: 2, stars: 1, score: 100 } } }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(FLIGHT_KEPT) ?? 'null')).toMatchObject({ best: { streak: 2 }, muted: false }));
+    setSounds(true);
   });
 
   it('listens only to its own page, and only to messages in shape', async () => {

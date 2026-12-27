@@ -2363,7 +2363,6 @@ export const ku: Catalogue = {
   'edit.sections.title': 'Profîla te çi nîşan dide',
   'edit.sections.failed': 'Beşên profîla te nehatin xwendin.',
   'edit.sections.posts': 'Her tiştê ku te weşandiye: gotin, çîrok, helbest, wêne û mîm.',
-  'edit.sections.games': 'Lîstikên te yên dawî çawa derbas bûn.',
   'edit.sections.likes': 'Şandiyên ku te ecibandine.',
   'edit.photoShown': 'Wêneyê ku te bar kiriye li ser profîla te tê nîşandan. Wî rake da ku avatareke amade xuya bibe.',
   'edit.avatarNamed': 'Avatara {name}',
@@ -4149,7 +4148,7 @@ export const ku: Catalogue = {
   'privacy.auto.pictures':
     'Her wêne berî ku kesekî din wî bibîne ji aliyê xizmeteke zekaya çêkirî ve tê kontrolkirin; tenê wêne ji xizmetê re tê şandin, tu caran ne ku tu kî yî. Wêneyê ku ew bi îhtîmaleke mezin an bi teqezî li dijî rêzikan dibîne, bêyî ku mirovek lê binêre tê redkirin; gava ew ne bawer be, mirovek biryarê dide. Heke redkirin xweber bûbe, ev ji te re tê gotin, û tu dikarî bixwazî ku mirovek dîsa lê binêre.',
   'privacy.auto.words':
-    'Peyamên taybet, sohbetên koman, name, navên koman û peyvên ku di lîstikan de tên nivîsandin di parzûneke peyvan re derbas dibin, ku çêran û lîsteyeke kurt a peyvên zayendî bi kurdî, îngilîzî, tirkî, erebî û farisî vedişêre. Yê ku wan dubare bi kar bîne tê bêdengkirin: pêşî ji bo saetekê, paşê ji bo rojekê, û di dawiyê de ji bo her tim. Name an peyamek bi peyveke zayendî, an yek ku parzûn girtibe û ji kesekî di bin 18 saliyê de re diçe, her wiha nîşanî çavdêrekî tê dayîn. Name nikare hejmara telefonê, navnîşana e-nameyê, girêdanek an navekî medyaya civakî hilgire; di sohbeteke taybet an komeke ku kesekî di bin 18 saliyê de tê de be, peyameke bi yekê ji van tê rawestandin û, li şûna ku bigihîje, nîşanî çavdêrekî tê dayîn. Şandî, şîrove û peyam ji bo spamê jî tên kontrolkirin.',
+    'Peyamên taybet, axaftinên koman, name, navên koman û peyvên ku di lîstikan de tên nivîsandin di parzûneke peyvan re derbas dibin, ku çêran û lîsteyeke kurt a peyvên zayendî bi kurdî, îngilîzî, swêdî, tirkî, erebî û farisî vedişêre. Yê ku wan dubare bi kar bîne tê bêdengkirin: pêşî ji bo saetekê, paşê ji bo rojekê, û di dawiyê de ji bo her tim. Name an peyamek bi peyveke zayendî, an yek ku parzûn girtibe û ji kesekî di bin 18 saliyê de re diçe, her wiha nîşanî çavdêrekî tê dayîn. Name nikare hejmara telefonê, navnîşana e-nameyê, girêdanek an navekî medyaya civakî hilgire; di sohbeteke taybet an komeke ku kesekî di bin 18 saliyê de tê de be, peyameke bi yekê ji van tê rawestandin û, li şûna ku bigihîje, nîşanî çavdêrekî tê dayîn. Şandî, şîrove û peyam ji bo spamê jî tên kontrolkirin.',
   'privacy.auto.limits':
     'Hin sînor bi xweber dixebitin: weşandina pir bilez tomarekê ji bo saetekê bêdeng dike, û spama dubare wî ji bo rojekê radiwestîne. Wêneyê ku sê fêrxwaz di nav rojekê de ragihînin, heta ku mirovek lê binêre tê veşartin. Kirîneke Zêr a ku dişibe xirabbikaranînê, wek gelek kirînên di nav saetekê de, tê rawestandin heta ku mirovek lê binêre.',
   'privacy.auto.accounts':
@@ -4328,7 +4327,7 @@ export const ku: Catalogue = {
   'faq.research.a':
     'Li ser lêkolînên li ser bîr û fêrbûna zimanan, erê, û em dibêjin çawa. Wane ji te dixwazin ku tu bînî bîra xwe, ne ku dîsa bixwînî, û tiştên ku te şaş kirine dîsa dipirsin; dubarekirin tiştên ku te bersiv dane piştî navberekê vedigerîne, û li ku hebin tomarkirinên axêverên zikmakî tên lêdan. Piraniya wan lêkolînan li ser zimanên din bûn, û tu sepan bi tena serê xwe kesî nake ku bi herikbarî biaxive.',
   'faq.languages.q': 'Ez dikarim Hevalo bi zimanê xwe bi kar bînim?',
-  'faq.languages.a': 'Navrû bi kurmancî, soranî, îngilîzî, holendî, almanî, spanî, fransî, tirkî, erebî û farisî heye. Yekê ji Mîhengan an li rûpela tomarbûnê hilbijêre.',
+  'faq.languages.a': 'Navrû bi kurmancî, soranî, îngilîzî, holendî, almanî, spanî, fransî, swêdî, tirkî, erebî û farisî heye. Yekê ji Mîhengan an li rûpela tomarbûnê hilbijêre.',
   'faq.data.q': 'Daneyên min çi dibin?',
   'faq.data.a': 'Kesên di bin 18 saliyê de tu caran reklaman nabînin, û di dersan de jî qet reklam tune. Em te di sepan û malperên din de naşopînin, û daneyên te tu caran nayên firotin. Ji Mîhengan tu dikarî kopiyekê bixwazî an tomara xwe jê bibî.',
   'faq.who.q': 'Kî Hevalo çêdike?',
@@ -6321,4 +6320,5 @@ export const ku: Catalogue = {
   'notify.usernameTicket.body': 'Tîma Hevalo ew diyarî te kir. Kengî bixwazî, bi kar bîne.',
   'gift.group.garden': 'Baxçe',
   'gift.group.homes': 'Xanî û gemî',
+  'edit.sections.games': 'Hevalên te dibînin ku tu niha çi dilîzî.',
 };

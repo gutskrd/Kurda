@@ -25,6 +25,7 @@ import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutP
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
 import type { StoreProduct } from '../checkout/store';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { onSound, resetSounds } from '../feedback/sounds';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { watchDialogs } from '../testing/dialogs';
 
@@ -411,6 +412,9 @@ describe('the Shop, in sections', () => {
 
   it('buys a dear item at once for a screen reader, whose double tap cannot hold', async () => {
     const reader = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    resetSounds();
+    const heard: string[] = [];
+    const quiet = onSound((file) => heard.push(file));
     const client = open(CATALOGUE, { zer: 2000 });
     await settled();
     tab('Icons');
@@ -418,6 +422,9 @@ describe('the Shop, in sections', () => {
     await act(async () => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Hold to buy' }));
     await waitFor(() => expect(client.calls.find((c) => c.path === '/shop/purchase')?.body).toMatchObject({ expectedPrice: 900 }));
+    // One coin, once the server says it is theirs.
+    await waitFor(() => expect(heard).toEqual(['bought']));
+    quiet();
     reader.mockRestore();
   });
 

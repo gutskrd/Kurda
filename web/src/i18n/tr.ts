@@ -2353,7 +2353,6 @@ export const tr: Catalogue = {
   'edit.sections.title': 'Profilinde görünenler',
   'edit.sections.failed': 'Profil bölümlerin okunamadı.',
   'edit.sections.posts': 'Paylaştığın her şey: sözler, hikâyeler, şiirler, fotoğraflar ve mimler.',
-  'edit.sections.games': 'Son oyunlarının nasıl geçtiği.',
   'edit.sections.likes': 'Beğendiğin gönderiler.',
   'edit.photoShown': 'Yüklediğin fotoğraf profilinde görünüyor. Varsayılan bir avatar göstermek için kaldır.',
   'edit.avatarNamed': '{name} avatarı',
@@ -4127,7 +4126,7 @@ export const tr: Catalogue = {
   'privacy.auto.pictures':
     'Her resim, başka biri görmeden önce bir yapay zekâ hizmeti tarafından kontrol edilir; bu hizmete yalnızca resim gönderilir, kim olduğun asla gönderilmez. Hizmetin kurallara büyük olasılıkla ya da kesinlikle aykırı bulduğu bir resim, bir insan bakmadan reddedilir; emin olamadığında kararı bir insan verir. Bir ret otomatik olduğunda bu sana söylenir ve bir insanın ona yeniden bakmasını isteyebilirsin.',
   'privacy.auto.words':
-    'Özel mesajlar, grup sohbetleri, mektuplar, grup adları ve oyunlarda yazılan kelimeler; küfürleri ve Kürtçe, İngilizce, Türkçe, Arapça ve Farsça kısa bir cinsel kelime listesini gizleyen bir kelime filtresinden geçer. Bunları tekrar tekrar kullanan kişi susturulur: önce bir saat, sonra bir gün, en sonunda da kalıcı olarak. Cinsel bir kelime içeren bir mektup ya da mesaj ve filtreye takılıp 18 yaşından küçük birine giden bir mesaj ayrıca bir moderatöre gösterilir. Bir mektup telefon numarası, e-posta adresi, bağlantı ya da sosyal medya adı içeremez; içinde 18 yaşından küçük biri olan özel bir sohbette ya da grupta, bunlardan birini içeren bir mesaj teslim edilmek yerine bekletilir ve bir moderatöre gösterilir. Gönderiler, yorumlar ve mesajlar ayrıca spam açısından kontrol edilir.',
+    'Özel mesajlar, grup sohbetleri, mektuplar, grup adları ve oyunlarda yazılan kelimeler; küfürleri ve Kürtçe, İngilizce, İsveççe, Türkçe, Arapça ve Farsça kısa bir cinsel kelime listesini gizleyen bir kelime filtresinden geçer. Bunları tekrar tekrar kullanan kişi susturulur: önce bir saat, sonra bir gün, en sonunda da kalıcı olarak. Cinsel bir kelime içeren bir mektup ya da mesaj ve filtreye takılıp 18 yaşından küçük birine giden bir mesaj ayrıca bir moderatöre gösterilir. Bir mektup telefon numarası, e-posta adresi, bağlantı ya da sosyal medya adı içeremez; içinde 18 yaşından küçük biri olan özel bir sohbette ya da grupta, bunlardan birini içeren bir mesaj teslim edilmek yerine bekletilir ve bir moderatöre gösterilir. Gönderiler, yorumlar ve mesajlar ayrıca spam açısından kontrol edilir.',
   'privacy.auto.limits':
     'Bazı sınırlar kendiliğinden uygulanır: çok hızlı paylaşım yapmak bir hesabı bir saatliğine susturur, tekrarlanan spam ise bir günlüğüne askıya alır. Bir gün içinde üç öğrenci tarafından bildirilen bir resim, bir insan kontrol edene kadar gizlenir. Kötüye kullanım gibi görünen bir Zêr satın alması, örneğin bir saat içinde çok sayıda satın alma, bir insan kontrol edene kadar bekletilir.',
   'privacy.auto.accounts':
@@ -4306,7 +4305,7 @@ export const tr: Catalogue = {
   'faq.research.q': 'Hevalo araştırmaya dayanıyor mu?',
   'faq.research.a': 'Bellek ve dil öğrenimi araştırmalarına, evet; nasıl olduğunu da anlatıyoruz. Dersler yeniden okutmak yerine hatırlamanı ister ve bilemediklerini yeniden sorar, tekrar ise cevapladıklarını bir aradan sonra geri getirir, varsa anadili konuşanların kayıtları çalınır. Bu araştırmaların çoğu başka dilleri inceledi ve hiçbir uygulama tek başına kimseyi akıcı konuşur hâle getirmez.',
   'faq.languages.q': 'Hevalo’yu kendi dilimde kullanabilir miyim?',
-  'faq.languages.a': 'Arayüz Kurmancî, Soranî, İngilizce, Felemenkçe, Almanca, İspanyolca, Fransızca, Türkçe, Arapça ve Farsça olarak sunuluyor. Birini Ayarlar’dan ya da kayıt sayfasında seç.',
+  'faq.languages.a': 'Arayüz Kurmancî, Soranî, İngilizce, Felemenkçe, Almanca, İspanyolca, Fransızca, İsveççe, Türkçe, Arapça ve Farsça olarak sunuluyor. Birini Ayarlar’dan ya da kayıt sayfasında seç.',
   'faq.data.q': 'Verilerime ne oluyor?',
   'faq.data.a': '18 yaşından küçükler asla reklam görmez, derslerde de asla reklam olmaz. Seni başka uygulama ve sitelerde takip etmeyiz, verilerin asla satılmaz. Ayarlar’dan bir kopyasını isteyebilir ya da hesabını silebilirsin.',
   'faq.who.q': 'Hevalo’yu kim yapıyor?',
@@ -6297,4 +6296,5 @@ export const tr: Catalogue = {
   'notify.usernameTicket.body': 'Hevalo ekibinden sana bir hediye. İstediğin zaman kullan.',
   'gift.group.garden': 'Bahçe',
   'gift.group.homes': 'Evler ve tekneler',
+  'edit.sections.games': 'Arkadaşların şu an ne oynadığını görür.',
 };

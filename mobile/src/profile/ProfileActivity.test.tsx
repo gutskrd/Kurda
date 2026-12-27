@@ -22,7 +22,7 @@ import type { ProfileSections } from './sections';
 /*
  * The five icon tabs over somebody's activity and the grid under them: the chosen tab marked as where you are, a
  * section hidden from others still there for its owner and said to be hidden, posts as tiles of their picture or
- * words, and games as their cover with the result.
+ * words.
  */
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -90,11 +90,11 @@ describe('the activity tabs', () => {
     expect(felt).toEqual(['select']);
   });
 
-  it('shows six icons, each named for a screen reader, with no words on screen', async () => {
+  it('shows five icons, each named for a screen reader, with no words on screen', async () => {
     open({ own: true });
     await act(async () => undefined);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Photos', 'Notes', 'Games', 'Reactions', 'Reposts', 'Saved']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Photos', 'Notes', 'Reactions', 'Reposts', 'Saved']);
     expect(tabs.every((tab) => tab.textContent === '')).toBe(true);
   });
 
@@ -111,25 +111,25 @@ describe('the activity tabs', () => {
   });
 
   it('marks both halves of your posts when you hid Posts, and offers neither to anybody else', async () => {
-    const sections = { posts: false, games: true, likes: true, reposts: true };
+    const sections = { posts: false, likes: true, reposts: true };
     open({ own: true, sections });
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Photos, Hidden' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Notes, Hidden' })).toBeTruthy();
     cleanup();
-    open({ sections }, { 'GET /users/u1/activity?kind=games&limit=12': ok({ entries: [], items: [] }) });
+    open({ sections });
     await act(async () => undefined);
-    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(['Games', 'Reactions', 'Reposts']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(['Reactions', 'Reposts']);
   });
 
   it('keeps a section you hid from others on your own profile, and says it is hidden', async () => {
-    open({ own: true, sections: { posts: true, games: true, likes: true, saved: false } });
+    open({ own: true, sections: { posts: true, likes: true, saved: false } });
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Saved, Hidden' })).toBeTruthy();
   });
 
   it('does not offer a hidden section to anybody else', async () => {
-    open({ sections: { posts: true, games: true, likes: true, saved: false } });
+    open({ sections: { posts: true, likes: true, saved: false } });
     await act(async () => undefined);
     expect(screen.queryByRole('tab', { name: /Saved/ })).toBeNull();
   });
@@ -193,17 +193,6 @@ describe('the grid', () => {
     open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 2 pictures' });
     expect(tile.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(2);
-  });
-
-  it('draws a game as its cover with the result, unlinked', async () => {
-    open(
-      { own: true },
-      { 'GET /users/u1/activity?kind=games&limit=12': ok({ entries: [{ id: 'g1', title: 'Peyvok', detail: 'Won · easy', at: '2026-09-01T10:00:00.000Z' }], items: [] }) },
-    );
-    await act(async () => undefined);
-    fireEvent.click(screen.getByRole('tab', { name: 'Games' }));
-    const game = await screen.findByRole('img', { name: /^Peyvok, Won · easy, / });
-    expect(game.textContent).toContain('Won · easy');
   });
 
   it('says so plainly when a section is empty', async () => {

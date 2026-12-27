@@ -20,6 +20,7 @@ import { assetUrl } from '../api/env';
 import type { Translate } from '../api/errors';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { Pressable } from '../theme/Pressable';
 import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
@@ -105,6 +106,8 @@ export function GiftSendAnimation({
     AccessibilityInfo.announceForAccessibility?.(caption);
     ended.current = false;
     if (reduce) {
+      haptic('tap');
+      playSound('gift-away');
       const still = Animated.timing(shown, { toValue: 1, duration: GIFT_SEND_REDUCED_FADE_MS, useNativeDriver: true });
       still.start();
       const hold = setTimeout(() => end(GIFT_SEND_REDUCED_FADE_MS), GIFT_SEND_REDUCED_FADE_MS + GIFT_SEND_REDUCED_HOLD_MS);
@@ -120,7 +123,7 @@ export function GiftSendAnimation({
     ]);
     run.start();
     // felt on the play's own beats, as the box lands over the gift and as it is sent off, and gone once the box is
-    const beats = [...GIFT_SEND_HAPTICS.map((beat) => setTimeout(() => haptic(beat.event), beat.ms)), setTimeout(() => end(GIFT_SEND_FADE_MS), GIFT_SEND_MS)];
+    const beats = [...GIFT_SEND_HAPTICS.map((beat) => setTimeout(() => haptic(beat.event), beat.ms)), setTimeout(() => playSound('gift-away'), GIFT_SEND_HAPTICS[0]!.ms), setTimeout(() => end(GIFT_SEND_FADE_MS), GIFT_SEND_MS)];
     return () => {
       run.stop();
       beats.forEach(clearTimeout);

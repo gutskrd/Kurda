@@ -2359,7 +2359,6 @@ export const fa: Catalog = {
   'edit.sections.title': 'پروفایلتان چه نشان می‌دهد',
   'edit.sections.help': 'هر بخشی را که خاموش کنید، بقیه آن را در پروفایلتان نمی‌بینند. چیزی پاک نمی‌شود و هر وقت بخواهید می‌توانید دوباره روشنش کنید.',
   'edit.sections.posts': 'هرچه پست کرده‌اید: سخن‌ها، داستان‌ها، شعرها، عکس‌ها و میم‌ها.',
-  'edit.sections.games': 'نتیجهٔ بازی‌های اخیرتان.',
   'edit.sections.likes': 'پست‌هایی که به آن‌ها واکنش نشان داده‌اید.',
   'nav.search': 'جستجو',
   'search.title': 'جستجو',
@@ -6057,4 +6056,5 @@ export const fa: Catalog = {
   'gift.group.homes': 'خانه‌ها و قایق‌ها',
   'profile.about': 'دربارهٔ این حساب',
   'plus.priceOf': 'به قیمت {count} ماه',
+  'edit.sections.games': 'دوستانتان می‌بینند الان چه بازی‌ای می‌کنید.',
 };

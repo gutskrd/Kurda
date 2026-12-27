@@ -217,7 +217,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         if (res.data.personalBest && !res.data.implausible) {
           haptic('celebrate');
           playSound('reward');
-        }
+        } else playSound('round');
         reportGameFinished({
           moment: res.data.personalBest && !res.data.implausible ? 'personal_best' : 'other',
           gaveUp: gaveUp || res.data.implausible,

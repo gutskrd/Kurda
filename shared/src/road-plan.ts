@@ -185,6 +185,8 @@ export function defaultRoadTitle(name: string, locale: string): string {
       return `${germanGenitive(name)} Weg`;
     case 'nl':
       return `${dutchGenitive(name)} weg`;
+    case 'sv':
+      return `${/[sxz]$/i.test(name) ? name : `${name}s`} väg`;
     case 'tr':
       return `${turkishGenitive(name)} yolu`;
     case 'fr':

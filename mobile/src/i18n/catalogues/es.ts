@@ -2365,7 +2365,6 @@ export const es: Catalog = {
   'edit.sections.title': 'Qué muestra tu perfil',
   'edit.sections.help': 'Desactiva una sección y desaparecerá de tu perfil para todos los demás. No se borra nada: puedes volver a activarla cuando quieras.',
   'edit.sections.posts': 'Todo lo que has publicado: dichos, relatos, poemas, fotos y memes.',
-  'edit.sections.games': 'Cómo te han ido las últimas partidas.',
   'edit.sections.likes': 'Publicaciones a las que has reaccionado.',
   'nav.search': 'Buscar',
   'search.title': 'Buscar',
@@ -6068,4 +6067,5 @@ export const es: Catalog = {
   'gift.group.homes': 'Casas y barcos',
   'profile.about': 'Sobre esta cuenta',
   'plus.priceOf': 'por el precio de\u00A0{count}',
+  'edit.sections.games': 'Tus amigos ven a qué juegas ahora.',
 };

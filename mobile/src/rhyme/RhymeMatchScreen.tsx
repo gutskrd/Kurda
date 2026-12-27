@@ -25,6 +25,7 @@ import { LobbyShare } from '../play/CodeTicket';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { RematchPanel } from '../play/RematchPanel';
 import { Verdict } from '../play/Verdict';
+import { useEndedHere } from '../play/useEndedHere';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
 import {
   createMatch,
@@ -255,6 +256,7 @@ export function MatchRoom({
   // The server has no match here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
   const base = child ? MATCH_BASE.child : MATCH_BASE.everyone;
+  const endedHere = useEndedHere(id, match?.status === 'active', match?.status === 'finished');
 
   /** Takes the server's view of the match, and its time left with it. */
   const take = useCallback((view: MatchState) => {
@@ -468,7 +470,7 @@ export function MatchRoom({
     return (
       <GlassCard>
         <View style={styles.card}>
-          <Verdict won={mine?.rank === 1}>{mine?.rank === 1 ? t('games.youWon') : t('games.rhymeMatch.over')}</Verdict>
+          <Verdict won={mine?.rank === 1} live={endedHere && results !== null}>{mine?.rank === 1 ? t('games.youWon') : t('games.rhymeMatch.over')}</Verdict>
           {/* What this game did to your rank, with its one plain reason — before the table. */}
           {results ? (
             <>

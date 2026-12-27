@@ -7,6 +7,7 @@ import { describeError, isMaintenance } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { ZerValue, useZerValue } from './value';
@@ -202,6 +203,7 @@ function BirdSheet({
     if (res.ok) {
       setBusy(false);
       haptic('tap');
+      playSound('bought');
       home.set(res.data);
       onZer(res.data.zer);
       if (typeof res.data.gewher === 'number') onGems?.(res.data.gewher);

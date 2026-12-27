@@ -25,7 +25,7 @@ export const LITTLE_TEXT_THEMES = ['home', 'village', 'town', 'friends', 'nature
 export const LITTLE_TEXT_FILES: readonly URL[] = LITTLE_TEXT_THEMES.map((theme) => new URL(`../../content/games/little-texts/${theme}.json`, import.meta.url));
 
 const text = z.string().trim().min(1);
-const meanings = { en: text, de: text, es: text, fr: text, nl: text, tr: text, ar: text, fa: text };
+const meanings = { en: text, de: text, es: text, fr: text, nl: text, sv: text, tr: text, ar: text, fa: text };
 const both = z.strictObject({ kmr: text, ckb: text });
 
 const littleText = z.strictObject({
@@ -54,7 +54,7 @@ export type LittleText = z.infer<typeof littleText>;
 export const littleTextsFile = z.strictObject({ texts: z.array(littleText) });
 
 const ORIGIN = 'deck:little-texts:';
-const LANGUAGES = ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa'] as const;
+const LANGUAGES = ['en', 'de', 'es', 'fr', 'nl', 'sv', 'tr', 'ar', 'fa'] as const;
 
 /** A sentence somebody speaks, or that hands over to one: tiles cannot show who says what. */
 const SPOKEN = /[«»“”":]/u;

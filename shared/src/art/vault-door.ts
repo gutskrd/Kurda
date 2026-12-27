@@ -438,8 +438,6 @@ export const VAULT_OPEN_REDUCED_MS = GIFT_REDUCED_MOTION_MS;
 export interface VaultOpenPlay {
   ms: number;
   tracks: Readonly<Record<VaultDoorPart, readonly GiftLoopKey[]>>;
-  /** when the phone may buzz, and how: the latch lifting, and the door standing open */
-  haptics: ReadonlyArray<{ ms: number; event: HapticEvent }>;
 }
 
 const OPEN_PLAN = giftLoop(VAULT_OPEN_MS, {
@@ -470,14 +468,7 @@ const OPEN_TRACKS = Object.fromEntries(OPEN_PLAN.layers.map((l) => [l.name, l.ke
  * `vaultDoorSvg({ state: 'open' })` draws it.
  */
 export function vaultOpenPlay(): VaultOpenPlay {
-  return {
-    ms: VAULT_OPEN_MS,
-    tracks: OPEN_TRACKS,
-    haptics: [
-      { ms: LIFT, event: 'tap' },
-      { ms: OPEN, event: 'correct' },
-    ],
-  };
+  return { ms: VAULT_OPEN_MS, tracks: OPEN_TRACKS };
 }
 
 /** Each part's pose at `ms` into the opening: what a still frame of it, or a test, reads. */

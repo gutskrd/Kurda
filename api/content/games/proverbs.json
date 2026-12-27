@@ -35,6 +35,14 @@
           "example": "Rêzan leert elke avond vijf nieuwe woorden en klaagt dat het veel te weinig is. Zijn oma lacht: “Jongen, druppel voor druppel wordt water een meer. Volgend jaar lees je een Koerdisch boek.”",
           "equivalent": "Vele kleintjes maken een grote."
         },
+        "sv": {
+          "translation": "Droppe för droppe blir vattnet en sjö.",
+          "literal": "Vatten blir en damm droppe för droppe.",
+          "meaning": "Små, envisa steg blir till något stort.",
+          "explanation": "Bilden är en damm som fylls en droppe i taget: ingen enskild droppe spelar någon roll, men ingen går heller till spillo. Kurder säger det till den som tycker att den lilla dagliga mödan är meningslös, och om att spara lite i taget.",
+          "example": "Rêzan lär sig fem nya ord varje kväll och klagar över att det är alldeles för lite. Hans farmor skrattar: ”Min pojke, droppe för droppe blir vattnet en sjö. Nästa år läser du en kurdisk bok.”",
+          "equivalent": "Många bäckar små gör en stor å."
+        },
         "de": {
           "translation": "Tropfen für Tropfen wird das Wasser zum See.",
           "literal": "Wasser wird Tropfen um Tropfen ein Teich.",
@@ -169,6 +177,13 @@
           "example": "Baran bonkt kwaad op de deur van de buren vanwege de harde muziek, maar niemand doet open. Zijn moeder zegt: “Groet hem rustig en vraag het. Een zoete tong lokt de slang uit haar hol.” Baran klopt nog eens, zachtjes, en de buurman zet glimlachend de muziek zachter.",
           "equivalent": "Met honing vang je meer vliegen dan met azijn."
         },
+        "sv": {
+          "translation": "En len tunga lockar ormen ur hålet.",
+          "meaning": "Vänliga, milda ord får det som tvång och ilska inte kan få.",
+          "explanation": "En orm som gömmer sig i sitt hål kommer inte ut för att man skriker eller petar, men ordspråket säger att milda ord kan locka fram till och med ett så vaksamt djur. Man säger det när någon tänker börja gräla eller ställa krav, som en påminnelse om att hövlighet öppnar dörrar.",
+          "example": "Baran bultar argt på grannens dörr på grund av den höga musiken, men ingen öppnar. Hans mamma säger: ”Hälsa lugnt och fråga. En len tunga lockar ormen ur hålet.” Baran knackar igen, försiktigt, och grannen sänker musiken med ett leende.",
+          "equivalent": "Med lock får man mer än med pock."
+        },
         "de": {
           "translation": "Eine süße Zunge lockt die Schlange aus ihrem Loch.",
           "meaning": "Mit freundlichen Worten erreicht man, was Zwang und Zorn nicht schaffen.",
@@ -298,6 +313,14 @@
           "example": "Xezal is twee keer gezakt voor haar rijexamen en wil het opgeven. Haar vader zegt: “Meisje, hoe hoog de berg ook is, er loopt een weg overheen. Probeer het volgende week opnieuw.”",
           "equivalent": "Waar een wil is, is een weg."
         },
+        "sv": {
+          "translation": "Hur högt berget än är går det en väg över det.",
+          "literal": "Hur högt berget än må vara faller en väg över det.",
+          "meaning": "Inget hinder är så stort att man inte kan hitta en väg över det.",
+          "explanation": "Bergen är den stora muren i kurdernas land, men stigar korsar även de högsta passen. Ordspråket uppmuntrar den som står inför något som verkar omöjligt; ibland varnar det också för att ingen är så hög att man inte kan nå dit.",
+          "example": "Xezal har kuggat körprovet två gånger och vill ge upp. Hennes pappa säger: ”Min flicka, hur högt berget än är går det en väg över det. Försök igen nästa vecka.”",
+          "equivalent": "Där det finns en vilja finns det en väg."
+        },
         "de": {
           "translation": "Wie hoch der Berg auch ist, ein Weg führt über ihn.",
           "meaning": "Kein Hindernis ist so groß, dass sich kein Weg darüber findet.",
@@ -420,6 +443,13 @@
           "example": "Midden in de nacht klopt een reiziger aan wiens auto onderweg kapot is gegaan. Oma draait zich naar haar schoondochter: “Warm wat eten op, een gast is een gast van God.”",
           "context": "Gastvrijheid is een van de meest gewaardeerde Koerdische gewoonten. Een artikel citeert de langere vorm: “De gast is Gods gast; als de gast tevreden vertrekt, is God tevreden over de gastheer.”"
         },
+        "sv": {
+          "translation": "Gästen är Guds gäst.",
+          "meaning": "Den som kommer till din dörr ska välkomnas och hedras, vem det än är.",
+          "explanation": "En gäst, även en främling, tas emot som om Gud själv hade sänt personen, så att visa bort eller ta dåligt hand om en gäst är skamligt. Kurder säger det när någon kommer oväntat, och för att påminna hushållet om att den bästa maten och den bästa platsen tillhör gästen.",
+          "example": "Mitt i natten knackar det på dörren. Det är en resenär vars bil har gått sönder. Farmor vänder sig till sin svärdotter: ”Värm lite mat, gästen är Guds gäst.”",
+          "context": "Gästfrihet är en av de mest uppskattade kurdiska sederna. En artikel citerar det längre talesättet: ”Gästen är Guds gäst; går gästen nöjd därifrån är Gud nöjd med värden.”"
+        },
         "de": {
           "translation": "Der Gast ist Gottes Gast.",
           "meaning": "Wer auch immer an deine Tür kommt, wird gastfreundlich und ehrenvoll aufgenommen.",
@@ -526,6 +556,13 @@
           "example": "Als er brand uitbreekt in de stal, rent Nazê als eerste met een emmer water. Na afloop zegt een oude buurman: “Een leeuw is een leeuw, of het nu een vrouw is of een man.”",
           "context": "Volgens het woordenboek zegt men het over bekwame vrouwen die hun plicht beter doen dan sommige mannen. Tegenwoordig wordt het vaak aangehaald als teken van gelijkheid in de Koerdische mondelinge traditie en verbonden met vrouwelijke strijders; één onderzoeker meent dat het eerder een oude erecode weerspiegelt waarin dapperheid, niet geslacht, respect oplevert."
         },
+        "sv": {
+          "translation": "Ett lejon är ett lejon, vare sig det är en kvinna eller en man.",
+          "meaning": "Mod och förmåga sitter i människan, inte i att vara man eller kvinna.",
+          "explanation": "Lejonet är bilden för tapperhet; ordspråket säger att den som är modig och duktig är ett lejon oavsett kön. Man säger det för att berömma en kvinna som har gjort något djärvt eller svårt, ofta bättre än männen omkring henne.",
+          "example": "När det börjar brinna i ladan är Nazê först framme med en hink vatten. Efteråt säger en gammal granne: ”Ett lejon är ett lejon, vare sig det är kvinna eller man.”",
+          "context": "Enligt ordboken sägs det om dugliga kvinnor som gör sin plikt bättre än vissa män. I dag citeras det ofta som ett tecken på jämlikhet i den muntliga kurdiska traditionen och kopplas till kvinnliga krigare; en forskare menar att det snarare speglar en äldre hederskod där det är tapperhet, inte kön, som ger respekt."
+        },
         "de": {
           "translation": "Ein Löwe ist ein Löwe, ob Frau oder Mann.",
           "meaning": "Mut und Können gehören dem Menschen, nicht dem Geschlecht.",
@@ -630,6 +667,13 @@
           "explanation": "Als een beek troebel stroomt, zit het probleem stroomopwaarts bij de bron, niet in het dorp beneden. Koerden zeggen het wanneer leiders, ouderen of ouders klagen over fouten waarvoor ze zelf het voorbeeld gaven.",
           "example": "Het personeel krijgt op z’n kop omdat het te laat komt, maar de manager zelf komt elke dag om tien uur binnen. Een oude collega fluistert: “Het water wordt troebel bij de bron.”",
           "equivalent": "De vis begint te stinken aan de kop."
+        },
+        "sv": {
+          "translation": "Vattnet grumlas vid källan.",
+          "meaning": "När något går fel börjar felet oftast högst upp eller vid källan.",
+          "explanation": "Om en bäck är grumlig började besväret uppströms vid källan, inte i byn nedanför. Kurder säger det när ledare, äldre eller föräldrar klagar på fel som de själva har visat vägen till.",
+          "example": "Personalen får skäll för att de kommer för sent, men chefen själv dyker upp klockan tio varje dag. En gammal kollega viskar: ”Vattnet grumlas vid källan.”",
+          "equivalent": "Fisken ruttnar från huvudet."
         },
         "de": {
           "translation": "Das Wasser trübt sich an der Quelle.",
@@ -752,6 +796,14 @@
           "explanation": "Een boom gaat niet zozeer door de wind ten onder als wel door de worm die in zijn eigen hout groeit. Koerden zeggen het over verraad door een familielid, collega of iemand uit de gemeenschap.",
           "example": "De winkelier begrijpt niet waarom er steeds geld uit de kassa verdwijnt, tot hij ontdekt dat het zijn meest vertrouwde leerling is. Zijn vrouw zegt: “Als de worm niet uit de boom zelf kwam, zou de boom niet rotten.”"
         },
+        "sv": {
+          "translation": "Om masken inte kom från trädet självt skulle trädet inte ruttna.",
+          "literal": "Om trädets mask inte är från trädet ruttnar inte trädet.",
+          "meaning": "Den värsta skadan kommer inifrån, från en av de egna.",
+          "explanation": "Ett träd fälls inte så mycket av vinden som av masken som växer inne i dess eget trä. Kurder säger det om svek från en släkting, en kollega eller någon i gemenskapen.",
+          "example": "Handlaren förstår inte varför pengar hela tiden försvinner ur kassan, förrän han upptäcker att det är hans mest betrodda lärling. Hans fru säger: ”Om masken inte kom från trädet självt skulle trädet inte ruttna.”",
+          "context": "Skribenter citerar det ofta när de beskriver inre konflikter."
+        },
         "de": {
           "translation": "Käme der Wurm nicht aus dem Baum selbst, würde der Baum nicht faulen.",
           "meaning": "Der schlimmste Schaden kommt von innen, von einem der Eigenen.",
@@ -866,6 +918,12 @@
           "explanation": "Een snee van een kling heelt na verloop van tijd, maar een belediging blijft in het hart en in het geheugen van de familie. Koerden zeggen het tegen iemand die hard heeft gesproken, of als waarschuwing voordat een ruzie uit de hand loopt. Xeber betekent hier harde of beledigende woorden.",
           "example": "Tijdens een ruzie zegt Dilan iets gemeens tegen haar broer. Hun vader zegt: “Een wond van woorden is erger dan een wond van het zwaard. Ga je excuses aanbieden.”"
         },
+        "sv": {
+          "translation": "Såret av ord är värre än såret av svärd.",
+          "meaning": "Elaka ord gör ont längre och djupare än slag.",
+          "explanation": "Ett hugg av ett knivblad läker med tiden, men en förolämpning stannar kvar i hjärtat och i familjens minne. Kurder säger det till den som har talat hårt, eller som en varning innan ett gräl går över styr. Här betyder xeber hårda eller kränkande ord.",
+          "example": "Under ett gräl säger Dilan något elakt till sin bror. Deras pappa säger: ”Såret av ord är värre än såret av svärd. Gå och be om ursäkt.”"
+        },
         "de": {
           "translation": "Die Wunde der Worte ist schlimmer als die Wunde des Schwertes.",
           "meaning": "Grausame Worte verletzen tiefer und länger als Schläge.",
@@ -968,6 +1026,13 @@
           "explanation": "In de Koerdische samenleving hoort een broer je steun te zijn, en dat maakt het spreekwoord zo scherp: een vriend die je goed doet, weegt zwaarder dan een broer die niets voor je doet. Het wordt met enige bitterheid gezegd als familie iemand laat vallen en een vriend inspringt.",
           "example": "Als Azad ziek wordt, belt zijn broer in de stad geen enkele keer, maar zijn jeugdvriend brengt hem elke dag eten. Azads moeder zegt: “Een goede vriend is beter dan een broer die niets waard is.”"
         },
+        "sv": {
+          "translation": "En god vän är bättre än en oduglig bror.",
+          "literal": "En vän med godhet är bättre än en bror utan godhet.",
+          "meaning": "Släktskap i sig betyder lite; den som står vid din sida är värd mer än blodsband som inte gör det.",
+          "explanation": "I det kurdiska samhället ska bröder vara ens styrka, och det är det som gör ordspråket så vasst: en vän som gör dig gott väger tyngre än en bror som inte gör något för dig. Man säger det med viss bitterhet när familjen sviker och en vän rycker in.",
+          "example": "När Azad blir sjuk ringer hans bror i stan inte en enda gång, men hans barndomsvän kommer med mat till honom varje dag. Azads mamma säger: ”En god vän är bättre än en oduglig bror.”"
+        },
         "de": {
           "translation": "Ein guter Freund ist besser als ein nichtsnutziger Bruder.",
           "meaning": "Verwandtschaft allein zählt wenig; wer zu dir steht, ist mehr wert als Blut, das es nicht tut.",
@@ -1069,6 +1134,14 @@
           "example": "Als de overstroming hun akkers verwoest, bellen veel mensen alleen maar, maar Şêro komt met zijn tractor en helpt drie dagen mee. Rêzans vader zegt: “Op een zware dag zie je wie je vriend is.”",
           "equivalent": "In nood leert men zijn vrienden kennen."
         },
+        "sv": {
+          "translation": "En vän visar sig på en svår dag.",
+          "literal": "En vän blir synlig på den trånga dagen.",
+          "meaning": "Man får veta vilka ens riktiga vänner är först när man har det svårt.",
+          "explanation": "En roja teng är en trång dag: en dag av nöd, sjukdom eller förlust. Vem som helst kan vara trevlig när livet är lätt; ordspråket säger att en sådan dag skiljer de sanna vännerna från resten, och man säger det med tacksamhet, eller med besvikelse.",
+          "example": "När översvämningen förstör deras åkrar är det många som bara ringer, men Şêro kommer med sin traktor och hjälper till i tre dagar. Rêzans pappa säger: ”En vän visar sig på en svår dag.”",
+          "equivalent": "I nöden prövas vännen."
+        },
         "de": {
           "translation": "Am schweren Tag zeigt sich der Freund.",
           "literal": "Der Freund wird am engen Tag sichtbar.",
@@ -1168,6 +1241,12 @@
           "explanation": "De ouder blijft naar het kind toe lopen, maar het kind trekt al richting de bergen, naar een eigen leven. Het spreekwoord klinkt eerder met een glimlach dan als klacht: liefde stroomt bergaf, van ouders naar kinderen, meer dan terug.",
           "example": "Oma kookt elke week en stuurt eten naar haar kleinzoon aan de universiteit, en hij belt met moeite één keer per week. Ze lacht en zegt: “De vader gaat naar het kind, het kind gaat naar de berg.”"
         },
+        "sv": {
+          "translation": "Pappan går mot barnet; barnet går mot berget.",
+          "meaning": "Föräldrarnas kärlek rinner ner till barnen, medan barnens hjärtan vänder sig utåt mot den stora världen.",
+          "explanation": "Föräldern fortsätter att gå mot barnet, men barnet är redan på väg mot bergen, mot ett eget liv. Ordspråket sägs med ett leende snarare än som en klagan: kärleken rinner nedåt, från föräldrar till barn, mer än den rinner tillbaka.",
+          "example": "Varje vecka lagar farmor mat och skickar till sitt barnbarn på universitetet, och han hinner knappt ringa en gång i veckan. Hon skrattar och säger: ”Pappan går mot barnet; barnet går mot berget.”"
+        },
         "de": {
           "translation": "Der Vater geht zum Kind, das Kind geht zum Berg.",
           "meaning": "Die Liebe der Eltern fließt zu den Kindern, während das Herz der Kinder sich der weiten Welt zuwendet.",
@@ -1245,6 +1324,13 @@
           "meaning": "Een vader is de steun waarop je leunt en de bescherming achter je.",
           "explanation": "In het Koerdisch is je pişt, je rug, degene die achter je staat: wie je steunt en met wie anderen rekening moeten houden. Het spreekwoord zegt dat dat in de eerste plaats je vader is; men zegt het dankbaar, of met verdriet als een vader er niet meer is.",
           "example": "Als Hejar zijn eerste winkel opent, gaat zijn vader elke ochtend mee en heeft hij hem ook geld geleend. Hejar zegt tegen zijn vrienden: “Je vader is je rug.”"
+        },
+        "sv": {
+          "translation": "Ens pappa är ens rygg.",
+          "literal": "Ens far är ens rygg.",
+          "meaning": "En pappa är stödet man lutar sig mot och skyddet bakom en.",
+          "explanation": "På kurdiska är ens pişt, ens rygg, den som står bakom en: den som stöttar en och som andra måste räkna med. Ordspråket säger att den personen framför allt är ens pappa, och det sägs med tacksamhet, eller med sorg när en pappa är borta.",
+          "example": "När Hejar öppnar sin första butik följer hans pappa med honom varje morgon och har dessutom lånat honom pengar. Hejar säger till sina vänner: ”Ens pappa är ens rygg.”"
         },
         "de": {
           "translation": "Der Vater ist dein Rücken.",
@@ -1327,6 +1413,14 @@
           "explanation": "Ked is de arbeid die je erin steekt en het bestaan dat die oplevert. Een eerlijk bestaan kan dun zijn als een haar en toch houden; een oneerlijk bestaan kan sterk lijken als een touw en toch knappen. Koerden zeggen het als iemand door bedrog rijk wordt, of om iemand te troosten die weinig maar eerlijk verdient.",
           "example": "De buurman werd snel rijk door bedrog, maar verloor binnen twee jaar alles. De oude Kalo zegt: “Eerlijk verdiend loon breekt niet, al is het dun als een haar; oneerlijk verdiend breekt, al is het dik als een touw.”",
           "equivalent": "Gestolen goed gedijt niet."
+        },
+        "sv": {
+          "translation": "Ärligt förtjänat, tunt som ett hårstrå, går inte av; oärligt förtjänat, tjockt som ett rep, går ändå av.",
+          "literal": "Hederligt arbete, om det så blir ett hårstrå, går inte av; ohederligt arbete, om det så blir ett rep, går av.",
+          "meaning": "Det man tjänar ärligt håller, hur lite det än är; det man får genom fusk faller samman, hur mycket det än är.",
+          "explanation": "Ked är arbetet man lägger ner och försörjningen det ger. Det man förtjänat rätt kan vara tunt som ett hårstrå och ändå hålla; det man fått på fel sätt kan se starkt ut som ett rep och ändå brista. Kurder säger det när någon blir rik på fusk, eller för att trösta den som tjänar lite men ärligt.",
+          "example": "Grannen blev snabbt rik på fusk men förlorade allt inom två år. Gamle Kalo säger: ”Ärligt förtjänat, tunt som ett hårstrå, går inte av; oärligt förtjänat, tjockt som ett rep, går ändå av.”",
+          "equivalent": "Orätt fånget, lätt förgånget."
         },
         "de": {
           "translation": "Redlich Verdientes reißt nicht, und wär’s ein Haar; unredlich Verdientes reißt, und wär’s ein Seil.",
@@ -1420,6 +1514,13 @@
           "meaning": "Wie met zijn handen werkt, lijdt geen honger.",
           "explanation": "Het beeld is eenvoudig: een hand die de hele dag gewerkt heeft, komt tot rust op een goed gevulde buik. Koerden zeggen het om hard werken te prijzen, of om iemand die lui is een zetje te geven.",
           "example": "De hele zomer werkte Berfîn in de moestuin terwijl haar vriendinnen aan zee waren. Als ze in de winter van haar eigen geld een computer koopt, zegt haar moeder: “De hand die werkt, rust op een volle buik.”"
+        },
+        "sv": {
+          "translation": "Handen som arbetar vilar på en mätt mage.",
+          "literal": "Handen som har arbetat ligger på en mätt mage.",
+          "meaning": "Den som arbetar med sina händer går inte hungrig.",
+          "explanation": "Bilden är enkel: en hand som har arbetat hela dagen får vila på en mätt mage. Kurder säger det för att berömma hårt arbete, eller för att knuffa en lat person mot ett jobb.",
+          "example": "Hela sommaren jobbade Berfîn i grönsakslandet medan hennes vänner var vid havet. På vintern, när hon köper en dator för egna pengar, säger hennes mamma: ”Handen som arbetar vilar på en mätt mage.”"
         },
         "de": {
           "translation": "Die Hand, die arbeitet, ruht auf einem vollen Bauch.",
@@ -1519,6 +1620,15 @@
           "example": "Mîrza wachtte drie jaar op zijn werkvergunning en elke keer kwam zijn dossier terug. Op de dag dat de goedkeuring komt, zegt zijn oom uit Konya: “Heb ik het je niet gezegd? Wie geduld had, werd vorst van Egypte.”",
           "equivalent": "Geduld is een schone zaak.",
           "context": "Het Koerdische Wiktionary schrijft het toe aan de Koerden van Centraal-Anatolië (rond Konya, Ankara en Aksaray); bîye en Misirê zijn hun dialectvormen."
+        },
+        "sv": {
+          "translation": "Den som hade tålamod blev härskare över Egypten.",
+          "literal": "Tålamodets mästare blev Egyptens emir.",
+          "meaning": "Tålamod lönar sig till slut, hur lång väntan än blir, ibland långt mer än man vågat hoppas.",
+          "explanation": "Raden syftar troligen på berättelsen om Josef, Yûsif på kurdiska: han kastades i en brunn, såldes och fängslades, men han väntade och blev Egyptens herre. Kurderna i mellersta Anatolien säger det till den som är utmattad av lång väntan, som ett löfte om att uthållighet lönar sig.",
+          "example": "Mîrza väntade i tre år på sitt arbetstillstånd, och varje gång kom ansökan tillbaka. Den dag beslutet om godkännande kommer säger hans farbror från Konya: ”Vad var det jag sa? Den som hade tålamod blev härskare över Egypten.”",
+          "equivalent": "Den som väntar på något gott väntar aldrig för länge.",
+          "context": "Den kurdiska Wiktionary tillskriver det kurderna i mellersta Anatolien (runt Konya, Ankara och Aksaray), vars förfäder slog sig ner där för flera hundra år sedan; bîye och Misirê är deras dialektformer."
         },
         "de": {
           "translation": "Wer Geduld hatte, wurde Fürst von Ägypten.",
@@ -1625,6 +1735,13 @@
           "explanation": "Bergen staan voor altijd op hun plek en komen nooit samen, maar mensen bewegen en vroeg of laat zien ze elkaar weer. Men zegt het blij bij een onverwacht weerzien, als troost bij een afscheid, en als stille waarschuwing om mensen goed te behandelen omdat je ze terugziet.",
           "example": "Op de luchthaven van Erbil loopt Sîpan zijn juf van de basisschool tegen het lijf, die hij twintig jaar niet heeft gezien. Ze omhelst hem en zegt: “Een berg ontmoet nooit een berg, maar mensen ontmoeten mensen!”"
         },
+        "sv": {
+          "translation": "Berg möter aldrig berg, men människor möter människor.",
+          "meaning": "Vägarna korsas igen: de som skiljs åt möts en dag, så skiljs som vänner.",
+          "explanation": "Bergen står stilla för evigt och möts aldrig, men människor rör sig, och förr eller senare träffas de igen. Man säger det med glädje vid ett oväntat återseende, som tröst vid ett avsked, och som en stillsam varning att behandla folk väl, för man kommer att ses igen.",
+          "example": "På flygplatsen i Erbil springer Sîpan på sin lärare från lågstadiet, som han inte har sett på tjugo år. Läraren kramar honom och säger: ”Berg möter aldrig berg, men människor möter människor!”",
+          "equivalent": "Berg och dalar möts aldrig, men människor möts ofta."
+        },
         "de": {
           "translation": "Berg trifft nie auf Berg, aber Mensch trifft auf Mensch.",
           "meaning": "Die Wege kreuzen sich wieder: Wer sich trennt, sieht sich eines Tages wieder, also trenne dich im Guten.",
@@ -1723,6 +1840,13 @@
           "explanation": "Iedereen kan dapper lijken als er niets op het spel staat; een roja teng, een benauwde dag van gevaar of nood, laat zien wie standhoudt. Mêr betekent man en, naar oud gebruik, een moedig mens; vandaag zegt men het van iedereen die het hoofd koel houdt en handelt als anderen wegrennen.",
           "example": "Als de storm over het dorp trekt, rent iedereen naar binnen, maar Cemîl blijft en drijft de schapen één voor één de kooi in. Een oude vrouw zegt: “Een goed mens leer je kennen op een zware dag.”"
         },
+        "sv": {
+          "translation": "En god karl känner man igen på en svår dag.",
+          "literal": "En god man förstås på den trånga dagen.",
+          "meaning": "Verkligt värde och mod syns i en kris, inte när allt är lätt.",
+          "explanation": "Vem som helst kan verka modig när inget står på spel; en roja teng, en trång dag av fara eller nöd, visar vem som står kvar. Mêr betyder man och, enligt gammalt språkbruk, en modig människa; i dag säger man det om vem som helst som behåller lugnet och handlar när andra springer.",
+          "example": "När ovädret slår till mot byn springer alla in, men Cemîl stannar ute och driver in fåren i fållan ett efter ett. En gammal kvinna säger: ”En god karl känner man igen på en svår dag.”"
+        },
         "de": {
           "translation": "Den wackeren Mann erkennt man am schweren Tag.",
           "literal": "Der gute Mann wird am engen Tag erkannt.",
@@ -1810,6 +1934,12 @@
           "explanation": "Een bloem is even mooi en verwelkt als je hem vastklemt; je kunt hem het best even ruiken en doorgeven. Men zegt het bij het weggeven van iets, het delen van geluk, of om iemand eraan te herinneren zich niet aan dingen vast te klampen.",
           "example": "Rênas wilde zijn oude gitaar verkopen, maar zag dat de zoon van de buren dolgraag wilde leren spelen. Hij geeft hem de gitaar en zegt: “De wereld is een bloem: ruik eraan en geef hem door aan je vriend.”"
         },
+        "sv": {
+          "translation": "Världen är en blomma: lukta på den och ge den till din vän.",
+          "meaning": "Livet är kort och till för att delas; njut av det du har och låt andra också få njuta.",
+          "explanation": "En blomma är vacker en kort stund och vissnar om man kramar den; bäst är att andas in doften och ge den vidare. Ordspråket sägs när man ger bort något, delar med sig av sin lycka, eller påminner någon om att inte klamra sig fast vid saker.",
+          "example": "Rênas tänkte sälja sin gamla gitarr, men såg att grannens son längtade efter att lära sig spela. Han ger den till pojken och säger: ”Världen är en blomma: lukta på den och ge den till din vän.”"
+        },
         "de": {
           "translation": "Die Welt ist eine Blume: Riech an ihr und reich sie deinem Freund.",
           "meaning": "Das Leben ist kurz und zum Teilen da; genieße, was du hast, und lass andere mitgenießen.",
@@ -1891,6 +2021,14 @@
           "explanation": "Ax is aarde, de grond van het graf. Het spreekwoord zegt dat hoeveel iemand ook verzamelt, de honger naar meer blijft tot hij begraven wordt. Men zegt het half geamuseerd, half triest over iemand die al genoeg heeft en toch meer wil.",
           "example": "Oom Fewzî heeft drie winkels en wil toch een vierde openen. Zijn vrouw schudt haar hoofd: “Alleen aarde maakt een mens verzadigd.”",
           "context": "De Perzische dichtkunst kent hetzelfde beeld: Saadi schrijft dat het hebzuchtige oog gevuld wordt door tevredenheid of door de aarde van het graf."
+        },
+        "sv": {
+          "translation": "Bara jorden gör människan mätt.",
+          "literal": "En människa blir mätt endast av jord.",
+          "meaning": "Människans girighet blir aldrig stillad i livet; bara graven gör slut på begäret efter mer.",
+          "explanation": "Axe betyder jord, gravens mylla. Ordspråket säger att hur mycket man än samlar på sig håller begäret efter mer i sig tills man begravs. Det sägs, halvt roat och halvt sorgset, om den som redan har gott om allt och ändå vill ha mer.",
+          "example": "Farbror Fewzî äger tre butiker och vill ändå öppna en fjärde. Hans fru skakar på huvudet: ”Bara jorden gör människan mätt.”",
+          "context": "Persisk poesi har samma bild: Saadi skriver att det giriga ögat mättas antingen av förnöjsamhet eller av gravens jord."
         },
         "de": {
           "translation": "Satt wird der Mensch erst von der Erde.",
@@ -1978,6 +2116,14 @@
           "meaning": "Je geniet pas echt van wat je met je eigen handen hebt verdiend.",
           "explanation": "Walnoten oogsten, vuur stoken of de grond bewerken kleurt de handpalmen donker. Het spreekwoord zegt dat de beloning alleen goed smaakt voor wie dat werk heeft gedaan; men zegt het tegen kinderen en tegen iedereen die geen hand wil uitsteken.",
           "example": "Zozan moppert dat ze moet helpen bij de walnotenoogst. Haar oma laat haar gevlekte handen zien: “Zolang je handpalm niet zwart is, smaakt niets je zoet.” Die avond smaakt het walnotenbrood anders."
+        },
+        "sv": {
+          "translation": "Förrän handflatan blir svart smakar inget sött i munnen.",
+          "literal": "Förrän mitten av handen är svart är smaken i munnen inte god.",
+          "meaning": "Man njuter på riktigt bara av det man har arbetat för med egna händer.",
+          "explanation": "Att skörda valnötter, sköta eld eller bruka jorden gör handflatorna mörka. Ordspråket säger att belöningen smakar gott bara för den som har gjort det arbetet, och det sägs till barn och till alla som helst slipper hjälpa till.",
+          "example": "Zozan muttrar över att hon måste hjälpa till med valnötsskörden. Hennes mormor visar sina fläckiga händer: ”Förrän handflatan blir svart smakar inget sött i munnen.” Den kvällen smakar valnötsbrödet annorlunda.",
+          "equivalent": "Utan möda ingen lön."
         },
         "de": {
           "translation": "Solange die Handfläche nicht schwarz ist, schmeckt dem Mund nichts süß.",
@@ -2070,6 +2216,14 @@
           "example": "Op de bruiloft vertelde Bawer de gasten alle familiegeheimen, en nu ligt hij overhoop met zijn familie. Zijn tante zegt: “Heb ik het je niet gezegd? Een lange tong is een specht op het hoofd van zijn eigenaar.”",
           "equivalent": "Spreken is zilver, zwijgen is goud."
         },
+        "sv": {
+          "translation": "En lång tunga är en hackspett på sin ägares huvud.",
+          "literal": "Den långa tungan är hackspetten på sin ägares huvud.",
+          "meaning": "Den som pratar för mycket hamnar gång på gång i trubbel.",
+          "explanation": "En hackspett hackar i trä utan att sluta; en lång, lös tunga gör likadant med sin ägare och drar gräl, skam och förebråelser över hen. Man säger det när någon har försagt sig med en hemlighet eller en elak kommentar och nu får betala för det. Ezman är ordet för tunga på behdînî (ziman på andra håll).",
+          "example": "På bröllopet berättade Bawer alla familjens hemligheter för gästerna, och nu är han osams med släkten. Hans faster säger: ”Vad var det jag sa? En lång tunga är en hackspett på sin ägares huvud.”",
+          "equivalent": "Tala är silver, tiga är guld."
+        },
         "de": {
           "translation": "Eine lange Zunge ist ein Specht auf dem Kopf ihres Besitzers.",
           "meaning": "Wer zu viel redet, bringt sich immer wieder in Schwierigkeiten.",
@@ -2156,6 +2310,13 @@
           "explanation": "Şam, Damascus, stond voor de rijke, zoete stad in het zuiden, waar men heen trok om handel te drijven en de kost te verdienen. Het spreekwoord geeft toe dat het suiker is en verkiest toch het eigen land; men zegt het als men ver weg woont, en tegen wie ver weg woont.",
           "example": "Rojan woont al twintig jaar in Duitsland, maar elke zomer gaat hij terug naar zijn dorp bij Zaxo. Als vrienden vragen waarom, lacht hij: “Damascus is suiker, maar het vaderland is zoeter.”",
           "equivalent": "Oost west, thuis best."
+        },
+        "sv": {
+          "translation": "Damaskus är socker, men hemlandet är sötare.",
+          "meaning": "Hur trevlig en främmande plats än är, så är det egna hemlandet kärare.",
+          "explanation": "Şam, Damaskus, stod för den rika, ljuva staden i söder, dit folk åkte för att handla och försörja sig. Ordspråket håller med om att den är socker och föredrar ändå hemmet; det sägs av dem som bor långt borta, och till dem.",
+          "example": "Rojan har bott i Tyskland i tjugo år, men varje sommar åker han tillbaka till sin by nära Zaxo. När vänner frågar varför ler han: ”Damaskus är socker, men hemlandet är sötare.”",
+          "equivalent": "Borta bra men hemma bäst."
         },
         "de": {
           "translation": "Damaskus ist Zucker, doch die Heimat ist süßer.",
@@ -2260,6 +2421,12 @@
           "meaning": "Een mens heeft gewicht en aanzien op zijn eigen plek, onder zijn eigen mensen.",
           "explanation": "Een steen die op zijn plaats ligt, ligt zwaar en is moeilijk te verschuiven; til hem weg en dat gewicht verdwijnt. Zo ook met mensen: in hun dorp, familie of vak telt hun woord. Men zegt het als iemand thuis geëerd wordt maar elders onbekend is, of als waarschuwing om de plek waar men gerespecteerd wordt niet zomaar te verlaten.",
           "example": "In de grote stad kende niemand Aras, maar in zijn dorp komt iedereen bij hem om raad. Zijn opa glimlacht: “Een steen is zwaar op zijn eigen plek.”"
+        },
+        "sv": {
+          "translation": "En sten är tung på sin egen plats.",
+          "meaning": "En människa har tyngd och respekt på sin egen plats, bland sina egna.",
+          "explanation": "En sten som har satt sig där den hör hemma är tung och svår att rubba; lyfter man upp den är den tyngden borta. Så är det med människor: i byn, familjen eller yrket väger deras ord tungt. Man säger det när någon är ärad hemma men okänd på andra håll, eller som en varning för att lämna platsen där man är respekterad.",
+          "example": "I storstaden kände ingen Aras, men hemma i byn kommer alla till honom för att få råd. Hans farfar ler: ”En sten är tung på sin egen plats.”"
         },
         "de": {
           "translation": "Ein Stein ist schwer an seinem Platz.",
@@ -2368,6 +2535,14 @@
           "explanation": "Een zeef zit vol gaten: houd hem omhoog zoals je wilt, het zonlicht stroomt er toch doorheen. Men zegt het tegen iemand die iets wat voor iedereen zichtbaar is wil verdoezelen of ontkennen: de waarheid komt toch boven.",
           "example": "Dara zegt dat de wind het raam heeft gebroken, maar zijn voetbal ligt in de kamer. Zijn moeder kijkt naar de bal: “Jongen, je kunt de zon niet met een zeef afschermen.” Dara laat zijn hoofd hangen en vertelt de waarheid.",
           "equivalent": "Al is de leugen nog zo snel, de waarheid achterhaalt haar wel."
+        },
+        "sv": {
+          "translation": "Man kan inte stänga ute solen med ett såll.",
+          "literal": "Solens ansikte hålls inte tillbaka med ett såll.",
+          "meaning": "En uppenbar sanning går inte att gömma, hur man än försöker.",
+          "explanation": "Ett såll är fullt av hål: hur man än håller upp det strömmar solljuset igenom. Ordspråket sägs till den som försöker dölja eller förneka något som syns tydligt, och betyder att sanningen kommer fram.",
+          "example": "Dara säger att vinden slog sönder fönstret, men hans fotboll ligger inne i rummet. Hans mamma tittar på bollen: ”Min son, man kan inte stänga ute solen med ett såll.” Dara hänger med huvudet och säger sanningen.",
+          "equivalent": "Sanningen kommer fram."
         },
         "de": {
           "translation": "Die Sonne lässt sich nicht mit einem Sieb verdecken.",
@@ -2496,6 +2671,12 @@
           "explanation": "Eén hand kan zwaaien zoveel hij wil, maar geluid maakt hij niet; om te klappen heb je er twee nodig. Het spreekwoord gaat over samenwerken, elkaar helpen en afspraken maken: beide kanten moeten het willen.",
           "example": "Lana probeert in haar eentje het hele klaslokaal schoon te maken en is doodmoe. Baran pakt een bezem en zegt: “Met één hand kun je niet klappen. Laten we het samen doen.”"
         },
+        "sv": {
+          "translation": "Man kan inte klappa med en hand.",
+          "meaning": "Vissa saker går bara när man gör dem tillsammans.",
+          "explanation": "En hand kan vifta hur mycket den vill, men det hörs inget; för att klappa behövs två. Ordspråket används om gemensamt arbete, om att hjälpa varandra och om överenskommelser, som kräver att båda sidor vill.",
+          "example": "Lana försöker städa hela klassrummet ensam och är helt slut. Baran tar en kvast och säger: ”Man kan inte klappa med en hand. Vi gör det tillsammans.”"
+        },
         "de": {
           "translation": "Mit einer Hand kann man nicht klatschen.",
           "meaning": "Manches gelingt nur, wenn man es gemeinsam tut.",
@@ -2597,6 +2778,13 @@
           "meaning": "Mensen geven zelden toe wat er mankeert aan iets van henzelf.",
           "explanation": "Het gaat om do, een drank van yoghurt en water die in elk Koerdisch huis wordt gemaakt. Wie hem maakt weet best wanneer hij zuur is, maar zal het niet zelf zeggen. Je zegt dit met een glimlach over iemand die zijn eigen waar, werk of familie ophemelt.",
           "example": "Azad verkoopt honing op de markt en roept: “Mijn honing is beter dan die van wie dan ook!” Tara lacht en zegt tegen haar moeder: “Niemand noemt zijn eigen karnemelk zuur. Laten we eerst proeven.”"
+        },
+        "sv": {
+          "translation": "Ingen kallar sin egen kärnmjölk sur.",
+          "meaning": "Folk erkänner sällan bristerna hos det som är deras.",
+          "explanation": "Drycken är do, yoghurt utspädd med vatten, som görs i varje kurdiskt hem. Den som har gjort den vet mycket väl när den har blivit sur, men kommer inte att säga det själv. Ordspråket sägs med ett leende om någon som berömmer sina egna varor, sitt arbete eller sin familj.",
+          "example": "Azad säljer honung på marknaden och ropar: ”Min honung är bättre än alla andras!” Tara skrattar och säger till sin mamma: ”Ingen kallar sin egen kärnmjölk sur. Vi smakar först.”",
+          "equivalent": "Varje krämare prisar sin vara."
         },
         "de": {
           "translation": "Niemand nennt seine eigene Buttermilch sauer.",
@@ -2715,6 +2903,13 @@
           "example": "Karwan wil op afbetaling een peperdure telefoon kopen. Zijn vader zegt: “Jongen, strek je benen niet verder uit dan je kleed lang is. Een goedkopere doet hetzelfde.”",
           "equivalent": "Zet de tering naar de nering."
         },
+        "sv": {
+          "translation": "Sträck inte ut benen längre än din matta räcker.",
+          "meaning": "Lev inte över dina tillgångar.",
+          "explanation": "Mattan är en bere, en vävd matta att sitta och sova på. Sträcker man ut sig längre än den räcker hamnar fötterna på det kalla golvet. Det sägs till den som gör av med eller planerar för mer än hen har råd med.",
+          "example": "Karwan vill köpa en väldigt dyr telefon på avbetalning. Hans pappa säger: ”Min son, sträck inte ut benen längre än din matta räcker. En billigare gör samma jobb.”",
+          "equivalent": "Rätta mun efter matsäcken."
+        },
         "de": {
           "translation": "Streck die Beine nur so weit aus, wie dein Teppich reicht.",
           "meaning": "Lebe nicht über deine Verhältnisse.",
@@ -2831,6 +3026,13 @@
           "explanation": "Een vriend zegt je recht in je gezicht wat je fout doet, ook als dat pijn doet. De ander lacht mee, prijst je en laat je in je fout zitten. Men zegt het als kritiek van een vriend hard aankomt.",
           "example": "Tara heeft een verhaal geschreven. Iedereen vindt het prachtig; alleen Hana vertelt wat er niet klopt, en Tara is gekwetst. Haar oma zegt: “Een vriend is wie mij laat huilen, een vijand is wie mij laat lachen. Hana is je echte vriendin.”"
         },
+        "sv": {
+          "translation": "En vän är den som får mig att gråta; en fiende är den som får mig att skratta.",
+          "meaning": "En sann vän säger den hårda sanningen; smicker kan komma från någon som inte vill en väl.",
+          "explanation": "En vän säger rakt ut vad du gör för fel, även om det svider. Den andra skrattar med och berömmer dig, och lämnar dig kvar i misstaget. Man säger det när en väns kritik gör ont.",
+          "example": "Tara har skrivit en berättelse. Alla säger att den är fin; bara Hana säger vad som är fel med den, och Tara blir sårad. Hennes mormor säger: ”En vän är den som får mig att gråta; en fiende är den som får mig att skratta. Hana är din riktiga vän.”",
+          "equivalent": "Vännens slag visar trofasthet."
+        },
         "de": {
           "translation": "Freund ist, wer mich zum Weinen bringt, Feind ist, wer mich zum Lachen bringt.",
           "meaning": "Ein wahrer Freund sagt dir die bittere Wahrheit; Schmeichelei kann von jemandem kommen, der es nicht gut meint.",
@@ -2925,6 +3127,12 @@
           "meaning": "Wie vriendschap wil, moet die eerst zelf geven.",
           "explanation": "Vriendschap komt niet naar wie alleen maar wacht: iemand moet als eerste groeten, luisteren en een handje helpen. Je zegt het tegen iemand die klaagt dat hij geen vrienden heeft, maar nooit de eerste stap zet.",
           "example": "Soran zit alleen op zijn nieuwe school en zegt dat niemand met hem praat. Zijn zus zegt: “Zolang je zelf geen vriend bent, wordt niemand jouw vriend. Ga ze maar gedag zeggen.”"
+        },
+        "sv": {
+          "translation": "Förrän du själv är en vän blir ingen din vän.",
+          "meaning": "Den som vill ha vänskap måste erbjuda den först.",
+          "explanation": "Vänskap kommer inte till den som bara väntar på den: någon måste hälsa först, lyssna och räcka ut en hand. Det sägs till den som klagar över att inte ha några vänner men aldrig tar första steget.",
+          "example": "Soran sitter ensam på sin nya skola och säger att ingen pratar med honom. Hans syster säger: ”Förrän du själv är en vän blir ingen din vän. Gå och säg hej.”"
         },
         "de": {
           "translation": "Solange du selbst kein Freund bist, wird niemand dein Freund.",
@@ -3037,6 +3245,12 @@
           "explanation": "Voor een slimme vijand ben je op je hoede, maar een domme vriend vertrouw je, en die kan je schade doen zonder het te willen. Het spreekwoord zegt dat goede bedoelingen niet genoeg zijn; er hoort ook verstand bij.",
           "example": "Zana’s telefoon is nat geworden. Om te helpen legt zijn vriend hem in de oven, en daar verbrandt hij. Zana’s opa lacht: “Een wijze vijand is beter dan een domme vriend.”"
         },
+        "sv": {
+          "translation": "En klok fiende är bättre än en dum vän.",
+          "meaning": "Tanklös hjälp kan göra mer skada än en klipsk fiende.",
+          "explanation": "Mot en klok fiende är man på sin vakt, men en dum vän litar man på, och den kan skada en utan att mena det. Ordspråket säger att goda avsikter inte räcker; det behövs sunt förnuft också.",
+          "example": "Zanas telefon har blivit blöt. För att hjälpa honom lägger hans vän den i ugnen och bränner sönder den. Zanas farfar skrattar: ”En klok fiende är bättre än en dum vän.”"
+        },
         "de": {
           "translation": "Ein kluger Feind ist besser als ein dummer Freund.",
           "meaning": "Unüberlegte Hilfe kann mehr schaden als kluge Feindschaft.",
@@ -3147,6 +3361,13 @@
           "example": "Rojîn heeft elke avond een halfuur Engels geleerd. Op de toets haalt ze een heel goed cijfer. Haar lerares zegt: “Wat je zaait, dat zul je maaien. Dit is je eigen werk.”",
           "equivalent": "Wat men zaait, zal men oogsten."
         },
+        "sv": {
+          "translation": "Vad du sår, det får du skörda.",
+          "meaning": "Man får tillbaka det man ger: gott av gott, ont av ont.",
+          "explanation": "Bilden kommer från jordbruket: sår man vete skördar man vete. Det sägs till den som får njuta av hårt arbete, och som en varning till den som behandlar andra illa.",
+          "example": "Rojîn har pluggat engelska en halvtimme varje kväll. På provet får hon ett mycket bra betyg. Hennes lärare säger: ”Vad du sår, det får du skörda. Det här är ditt eget hårda arbete.”",
+          "equivalent": "Som man sår får man skörda."
+        },
         "de": {
           "translation": "Was du säst, das wirst du ernten.",
           "meaning": "Man bekommt zurück, was man hineinsteckt: Gutes für Gutes, Schlechtes für Schlechtes.",
@@ -3243,6 +3464,12 @@
           "meaning": "Alles gaat door, ook zonder die ene persoon; niemand is zo onmisbaar als hij denkt.",
           "explanation": "De haan kraait bij zonsopgang en zou best kunnen geloven dat hij de zon laat opkomen. Haal hem weg en het wordt evengoed ochtend. Je zegt het, meestal met een glimlach, tegen iemand die denkt dat er zonder hem niets lukt.",
           "example": "Diyar denkt dat het team niet zonder hem kan. Hij is een week ziek en het team wint toch. De trainer lacht: “Ook zonder haan wordt het dag, Diyar.”"
+        },
+        "sv": {
+          "translation": "Även utan tuppen gryr dagen.",
+          "meaning": "Det går bra även utan den ena eller den andra; ingen är så oersättlig som man tror.",
+          "explanation": "Tuppen gal i gryningen och kan mycket väl tro att det är han som får solen att gå upp. Ta bort honom så blir det morgon ändå. Det sägs, oftast med ett leende, till den som tror att inget kan hända utan en.",
+          "example": "Diyar tror att laget inte kan spela utan honom. Han är sjuk en vecka, och laget vinner ändå. Tränaren skrattar: ”Även utan tuppen gryr dagen, Diyar.”"
         },
         "de": {
           "translation": "Auch ohne den Hahn wird es Tag.",
@@ -3342,6 +3569,12 @@
           "explanation": "De zee is zo groot dat een hond eruit kan drinken en het water toch schoon blijft. Men zegt het om iemand te troosten over wie leugens worden verteld: jij bent groter dan die woorden.",
           "example": "Iemand heeft op internet leugens over juf Nazdar geschreven, en ze is er kapot van. Een collega zegt: “De zee wordt niet vuil van een hondenbek. Al je leerlingen weten hoe goed je bent.”"
         },
+        "sv": {
+          "translation": "Havet blir inte smutsigt av en hunds mun.",
+          "meaning": "Småaktigt skvaller kan inte förstöra en god människas namn.",
+          "explanation": "Havet är så stort att en hund kan dricka ur det och vattnet ändå är rent. Man säger det för att trösta den som det har spridits lögner om och som börjar tappa modet: ditt värde är större än de orden.",
+          "example": "Någon har skrivit lögner om fröken Nazdar på internet, och hon är mycket upprörd. En kollega säger till henne: ”Havet blir inte smutsigt av en hunds mun. Alla dina elever vet hur bra du är.”"
+        },
         "de": {
           "translation": "Das Meer wird nicht schmutzig vom Maul eines Hundes.",
           "meaning": "Kleinliche Verleumdung kann den guten Namen eines Menschen nicht beschädigen.",
@@ -3431,6 +3664,12 @@
           "meaning": "Je leert met vallen en opstaan; fouten horen bij het leren.",
           "explanation": "Wie nooit uit het zadel is gevallen, kan nog niet echt rijden. Het spreekwoord bedoelt dat wie iets wil bereiken onderweg moeilijkheden tegenkomt. Je moedigt er iemand mee aan die na de eerste mislukking wil opgeven.",
           "example": "Hîwa leert fietsen; hij valt en schaaft zijn knie. “Ik stap er nooit meer op!” zegt hij. Zijn vader helpt hem overeind: “Een ruiter wordt pas ruiter als hij gevallen is. Kom, nog een keer.”"
+        },
+        "sv": {
+          "translation": "En ryttare blir inte ryttare förrän den har fallit av.",
+          "meaning": "Man lär sig genom att falla och resa sig igen; misstag hör till lärandet.",
+          "explanation": "Den som aldrig har kastats av har egentligen inte lärt sig rida än. Ordspråket betyder att den som vill nå något kommer att stöta på besvär på vägen. Det uppmuntrar den som vill ge upp efter första motgången.",
+          "example": "Hîwa håller på att lära sig cykla; han ramlar och skrapar knät. ”Jag sätter mig aldrig på den igen!” säger han. Hans pappa hjälper honom upp: ”En ryttare blir inte ryttare förrän den har fallit av. Kom igen, en gång till.”"
         },
         "de": {
           "translation": "Ein Reiter wird erst zum Reiter, wenn er gestürzt ist.",
@@ -3532,6 +3771,12 @@
           "explanation": "Een wolk kan groot en donker zijn en toch zonder een druppel overtrekken. Boeren die op regen wachten weten dat goed. Je zegt het als iemand te snel vertrouwt op een belofte of een hoopvol teken.",
           "example": "Een man op de markt zegt tegen Kawa dat hij een heel goede baan voor hem zal vinden. Kawa is blij, maar zijn moeder zegt: “Niet uit elke wolk valt regen, jongen. Blijf zoeken tot je die baan hebt.”"
         },
+        "sv": {
+          "translation": "Inte alla moln ger regn.",
+          "meaning": "Inte alla löften eller goda tecken leder till något, så räkna inte med det för tidigt.",
+          "explanation": "Ett moln kan vara stort och mörkt och ändå dra förbi utan en droppe. Bönder som väntar på regn vet det mycket väl. Det sägs när någon litar för mycket på ett löfte eller ett hoppfullt tecken.",
+          "example": "En man på marknaden säger till Kawa att han ska ordna ett mycket bra jobb åt honom. Kawa blir jätteglad, men hans mamma säger: ”Inte alla moln ger regn, min son. Fortsätt leta tills du har jobbet.”"
+        },
         "de": {
           "translation": "Nicht aus jeder Wolke fällt Regen.",
           "meaning": "Nicht jedes Versprechen und nicht jedes gute Zeichen erfüllt sich; verlass dich nicht zu früh darauf.",
@@ -3622,6 +3867,12 @@
           "meaning": "Kun je niets goeds doen, doe dan tenminste geen kwaad.",
           "explanation": "Bloemen en doorns groeien in dezelfde tuin: de een geurt, de ander prikt. Je zegt het tegen iemand die niet helpt en het nog erger maakt door anderen uit te lachen of te kwetsen.",
           "example": "Sara schildert iets voor thuis. Rêbîn helpt niet, maar lacht haar wel uit. Hun moeder zegt: “Rêbîn, als je geen bloem bent, wees dan ook geen doorn. Help haar of laat haar met rust.”"
+        },
+        "sv": {
+          "translation": "Är du ingen blomma, så var inte en tagg heller.",
+          "meaning": "Kan du inte göra något gott, så gör i alla fall ingen skada.",
+          "explanation": "Blommor och taggar växer i samma trädgård: det ena doftar, det andra sticks. Det sägs till den som inte vill hjälpa till och gör det värre genom att håna eller såra folk.",
+          "example": "Sara målar en tavla till huset. Rêbîn hjälper inte till, men han skrattar åt den. Deras mamma säger: ”Rêbîn, är du ingen blomma, så var inte en tagg heller. Hjälp henne eller låt henne vara.”"
         },
         "de": {
           "translation": "Bist du keine Blume, so sei auch kein Dorn.",
@@ -3730,6 +3981,13 @@
           "explanation": "Achter iemand staan betekent hem steunen. Als broers achter elkaar staan, zegt het spreekwoord, kan niemand hun kwaad doen; alleen het ongeluk blijft over, en dat ligt in Gods hand. Men zegt het over families en goede vrienden die elkaar vasthouden.",
           "example": "Door de sneeuw is het dak van Shwan ingestort. Zijn broer Azad komt dezelfde dag nog en samen maken ze het weer heel. Hun vader kijkt toe en zegt: “Laat broer achter broer staan, dan blijft alleen het lot aan God.”"
         },
+        "sv": {
+          "translation": "Låt bror stå bakom bror, så är bara ödet kvar åt Gud.",
+          "literal": "Må bror vara bakom bror, om inte ödet är hos Gud.",
+          "meaning": "De som backar upp varandra behöver inte frukta något annat än det ingen rår över.",
+          "explanation": "Att stå bakom någon betyder att stötta. När bröder står bakom varandra, säger ordspråket, kan ingen skada dem; bara olyckan återstår, och den ligger i Guds händer. Det sägs om familjer och nära vänner som håller ihop.",
+          "example": "Snön har fått Shwans tak att rasa in. Hans bror Azad kommer samma dag och de lagar det tillsammans. Deras pappa ser på och säger: ”Låt bror stå bakom bror, så är bara ödet kvar åt Gud.”"
+        },
         "de": {
           "translation": "Steht Bruder hinter Bruder, bleibt nur das Schicksal bei Gott.",
           "literal": "Der Bruder stehe hinter dem Bruder, es sei denn, das Schicksal liegt bei Gott.",
@@ -3828,6 +4086,12 @@
           "meaning": "Wie enorme dreigementen of beloftes doet, maakt ze meestal niet waar.",
           "explanation": "Wie echt een steen wil gooien, pakt er een die in de hand past. Wie naar de grootste grijpt, laat zien dat hij hem niet zal gooien. Men zegt het over dreigementen, opschepperij en plannen die veel te groot zijn.",
           "example": "Shwan zegt dat hij deze week honderd boeken gaat lezen. Zijn zus lacht: “Een grote steen is een teken dat er niet gegooid wordt. Begin maar met één boek.”"
+        },
+        "sv": {
+          "translation": "En stor sten är ett tecken på att den inte blir kastad.",
+          "meaning": "Den som hotar eller lovar stort gör oftast inte verklighet av det.",
+          "explanation": "Den som verkligen tänker kasta en sten väljer en som passar i handen. Den som sträcker sig efter den största visar att hen inte tänker kasta den. Det sägs om hot, skryt och planer som är alldeles för stora.",
+          "example": "Shwan säger att han ska läsa hundra böcker den här veckan. Hans syster skrattar: ”En stor sten är ett tecken på att den inte blir kastad. Börja med en bok.”"
         },
         "de": {
           "translation": "Ein großer Stein ist ein Zeichen, dass er nicht geworfen wird.",
@@ -3928,6 +4192,12 @@
           "explanation": "Een steen voortrollen is het eenvoudigste werk dat er is, en misschien levert het weinig op. Toch is het volgens het spreekwoord beter dan met de handen in de schoot zitten. Je zegt het tegen iemand die zijn dag verluiert.",
           "example": "Het is zomervakantie en Hêmin ligt elke dag op de bank. Zijn opa zegt: “Rol desnoods een steen, maar zit niet stil. Kom, we gaan samen de tuin water geven.”"
         },
+        "sv": {
+          "translation": "Rulla en sten, men sitt inte sysslolös.",
+          "meaning": "Till och med en liten syssla är bättre än att inte göra något.",
+          "explanation": "Att rulla en sten är det enklaste arbete som finns, och det kanske inte leder till så mycket. Ändå, säger ordspråket, är det bättre än att sitta med händerna i knät. Det sägs till den som slöar bort dagen.",
+          "example": "Det är sommarlov, och Hêmin ligger på soffan hela dagarna. Hans farfar säger: ”Rulla en sten, men sitt inte sysslolös. Kom, så vattnar vi trädgården tillsammans.”"
+        },
         "de": {
           "translation": "Roll einen Stein, aber sitz nicht untätig herum.",
           "meaning": "Selbst eine kleine Arbeit ist besser als Nichtstun.",
@@ -4021,6 +4291,13 @@
           "explanation": "De kepenek is de dikke vilten mantel van een herder, tegen de regen. Is het droog en ben je al doornat, dan heb je er niets meer aan. Men zegt het over alles wat gebeurt als het moment al voorbij is.",
           "example": "Na de toets slaat Avan haar boek open en begint te leren. Haar broer lacht: “Een vilten mantel na de regen! Begin de volgende keer eerder.”",
           "equivalent": "Als het kalf verdronken is, dempt men de put."
+        },
+        "sv": {
+          "translation": "En filtkappa efter regnet.",
+          "meaning": "Hjälp eller förberedelser som kommer för sent är till ingen nytta.",
+          "explanation": "Kepeneken är herdens tjocka filtkappa, som skyddar mot regnet. När regnet har slutat och man redan är genomblöt har man ingen nytta av den. Folk säger det om allt som görs när tillfället redan är förbi.",
+          "example": "Efter provet slår Avan upp sin bok och börjar plugga. Hennes bror skrattar: ”En filtkappa efter regnet! Börja tidigare nästa gång.”",
+          "equivalent": "Stänga stalldörren när hästen redan har rymt."
         },
         "de": {
           "translation": "Ein Filzmantel nach dem Regen.",
@@ -4120,6 +4397,12 @@
           "explanation": "Gerstebrood was het brood van armere huizen, tarwebrood gold als beter. Het spreekwoord zegt dat eenvoudig eten geen schande is, zolang je maar hartelijk en vrolijk bent. Men zegt het vooral over het ontvangen van gasten.",
           "example": "Er staat onverwacht een gast voor de deur en Jiyan schaamt zich, want ze hebben alleen brood en yoghurt. Haar moeder zegt: “Laat je brood van gerst zijn, maar je hart van tarwe. Laat hem binnen, we zetten een kop warme thee.”"
         },
+        "sv": {
+          "translation": "Låt ditt bröd vara av korn, men ditt sätt av vete.",
+          "meaning": "Ett varmt välkomnande betyder mer än ett rikt bord.",
+          "explanation": "Kornbröd var de fattigare hemmens bröd, och vetebröd ansågs finare. Ordspråket säger att enkel mat inte är någon skam så länge man är vänlig och glad. Det sägs framför allt om att ta emot gäster.",
+          "example": "En gäst dyker upp helt oväntat, och Jiyan skäms för att de bara har bröd och yoghurt. Hennes mamma säger: ”Låt ditt bröd vara av korn, men ditt sätt av vete. Be dem komma in, så kokar vi hett te.”"
+        },
         "de": {
           "translation": "Dein Brot sei aus Gerste, dein Wesen aber aus Weizen.",
           "meaning": "Ein herzlicher Empfang zählt mehr als ein reich gedeckter Tisch.",
@@ -4208,6 +4491,13 @@
           "explanation": "Een hap die niet gekauwd is, blijft in je keel steken. Met woorden is het net zo: eerst goed overdenken en dan pas zeggen. Je zegt het tegen iemand die te snel antwoordt.",
           "example": "Chiya geeft in de vergadering te snel antwoord en krijgt er later spijt van. Zijn leraar zegt: “Een hap slik je pas door als je hem gekauwd hebt. Denk even na voordat je praat.”"
         },
+        "sv": {
+          "translation": "En munsbit kan inte sväljas förrän den är tuggad.",
+          "meaning": "Tänk igenom orden innan du säger dem.",
+          "explanation": "En otuggad bit fastnar i halsen. Det är samma sak med ord: vänd på dem i huvudet först, och prata sedan. Det sägs till den som svarar för snabbt.",
+          "example": "Chiya svarar för fort på mötet och ångrar sig efteråt. Hans lärare säger: ”En munsbit kan inte sväljas förrän den är tuggad. Tänk lite innan du pratar.”",
+          "equivalent": "Tänk först, tala sen."
+        },
         "de": {
           "translation": "Einen Bissen schluckt man erst, wenn er gekaut ist.",
           "meaning": "Überleg dir deine Worte gut, bevor du sie aussprichst.",
@@ -4293,6 +4583,14 @@
           "explanation": "Had hij zich niet gehaast, dan was hij niet uitgegleden. Het spreekwoord zegt dat haast zijn eigen straf meebrengt. Je zegt het, meestal vriendelijk, als iemand door haast een fout maakt.",
           "example": "Het heeft gesneeuwd en Serheng rent naar school. Bij de poort glijdt hij uit en valt. Zijn zus pakt zijn hand en zegt: “Uitglijden is de straf voor wie haast heeft. Laten we rustig lopen.”",
           "equivalent": "Haastige spoed is zelden goed."
+        },
+        "sv": {
+          "translation": "Att halka är priset för brådskan.",
+          "literal": "Att halka är den brådskandes straff.",
+          "meaning": "Stressar du så drar du själv på dig besväret.",
+          "explanation": "Hade han inte haft så bråttom hade han inte halkat. Ordspråket säger att brådska straffar sig själv. Det sägs, oftast vänligt, när någon gör fel för att det gick för fort.",
+          "example": "Det har snöat, och Serheng springer till skolan. Vid grinden halkar han och ramlar. Hans syster tar honom i handen och säger: ”Att halka är priset för brådskan. Vi går långsamt.”",
+          "equivalent": "Skynda långsamt."
         },
         "de": {
           "translation": "Ausrutschen ist die Strafe des Eiligen.",
@@ -4381,6 +4679,13 @@
           "explanation": "Vijf vingers groeien aan dezelfde hand, maar elke vinger heeft zijn eigen lengte en zijn eigen taak. Zo kunnen ook broers en zussen heel verschillend zijn, zegt het spreekwoord. Men zegt het als iemand kinderen of vrienden met elkaar vergelijkt.",
           "example": "Lavîn praat aan één stuk door, maar haar broer is heel stil. Een gast is verbaasd. Hun moeder lacht: “De vingers van de hand zijn niet allemaal gelijk.”"
         },
+        "sv": {
+          "translation": "Handens fingrar är inte alla likadana.",
+          "meaning": "Människor är olika, även inom samma familj.",
+          "explanation": "Fem fingrar växer ur samma hand, och ändå har vart och ett sin längd och sin uppgift. På samma sätt, säger ordspråket, kan syskon vara ganska olika. Det sägs när någon jämför barn eller vänner med varandra.",
+          "example": "Lavîn pratar hela tiden, men hennes bror är väldigt tyst. En gäst blir förvånad. Deras mamma skrattar: ”Handens fingrar är inte alla likadana.”",
+          "equivalent": "Det ska finnas alla sorter."
+        },
         "de": {
           "translation": "Die Finger der Hand sind nicht alle gleich.",
           "meaning": "Menschen sind verschieden, auch in ein und derselben Familie.",
@@ -4464,6 +4769,13 @@
           "explanation": "Voor boeren en herders is een lente met regen en vers gras het teken van een vruchtbaar jaar. Zo geeft ook een goede start mensen hoop. Men zegt het over een baan, een schooljaar of een vriendschap die goed begonnen is.",
           "example": "Het is de eerste maand van Nermîns winkel en de klanten blijven komen. Haar buurvrouw zegt blij: “Een goed jaar zie je al aan de lente.”",
           "equivalent": "Een goed begin is het halve werk."
+        },
+        "sv": {
+          "translation": "Ett bra år syns på våren.",
+          "meaning": "Ofta märker man redan från början att något kommer att gå bra.",
+          "explanation": "För bönder och herdar är en vår med regn och färskt gräs ett tecken på ett rikt år. På samma sätt ger en bra start folk hopp. Det sägs om ett jobb, ett läsår eller en vänskap som har börjat bra.",
+          "example": "Det är första månaden för Nermîns butik, och kunderna strömmar till. Hennes granne säger glatt: ”Ett bra år syns på våren.”",
+          "equivalent": "Väl börjat är hälften vunnet."
         },
         "de": {
           "translation": "Ein gutes Jahr erkennt man an seinem Frühling.",
@@ -4571,6 +4883,13 @@
           "explanation": "Er is geen brood in huis, en juist dan klopt er een gast aan. De gast kan er niets aan doen; het is het moment. Men zegt het, vaak met een wrange lach, als de problemen zich opstapelen.",
           "example": "De auto van Kamaran is kapot en hij heeft geen geld voor de reparatie. Diezelfde avond geeft ook de koelkast de geest. Zijn vrouw lacht: “Er was al niets in huis, en toen kwam er ook nog een gast!”",
           "equivalent": "Een ongeluk komt zelden alleen."
+        },
+        "sv": {
+          "translation": "Huset hade inget åt sig självt, och så kom det en gäst också.",
+          "meaning": "Precis när det redan är svårt kommer något mer till.",
+          "explanation": "Det finns inget bröd i huset, och just då knackar en gäst på. Gästen har inte gjort något fel; det är tidpunkten. Folk säger det, ofta med ett snett leende, när bekymren hopar sig.",
+          "example": "Kamarans bil har gått sönder och han har inga pengar till att laga den. Samma kväll slutar kylskåpet också att fungera. Hans fru skrattar: ”Huset hade inget åt sig självt, och så kom det en gäst också!”",
+          "equivalent": "En olycka kommer sällan ensam."
         },
         "de": {
           "translation": "Das Haus hatte selbst nichts, da kam auch noch ein Gast.",

@@ -89,10 +89,10 @@ export function WaxSeal({
     const at = warmAt + PATH_WAX_GOLD.afterMs;
     const run = Animated.timing(warm, { toValue: 1, duration: PATH_WAX_FIRE.ms, delay: at, easing: Easing.linear, useNativeDriver: true });
     run.start(({ finished }) => finished && setBurning(false));
-    const knocks = [setTimeout(() => haptic('tap'), at), setTimeout(() => haptic('celebrate'), at + PATH_WAX_FIRE.ms * PATH_WAX_FIRE.outAt)];
+    const knock = setTimeout(() => haptic('celebrate'), at + PATH_WAX_FIRE.ms * PATH_WAX_FIRE.outAt);
     return () => {
       run.stop();
-      knocks.forEach(clearTimeout);
+      clearTimeout(knock);
     };
   }, [warmAt, warm]);
   const { box } = PATH_STOP_ART;

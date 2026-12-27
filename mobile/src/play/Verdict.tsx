@@ -13,24 +13,30 @@ import { playSound } from '../feedback/sounds';
 /**
  * How a game ended for you, at the top of its scoreboard: the words as a heading, with a gold trophy icon above
  * them when you won. The icon is drawn rather than an emoji in the text, so it uses the app's colours and screen
- * readers hear only the words. A win is a moment: the trophy springs in with the reward chime and a celebrating
- * buzz, once, when the win is known (it fades in under Reduce Motion).
+ * readers hear only the words. A game that ends here (`live`) is heard once: a win or a new best (`best`) with the
+ * reward chime, a celebrating buzz and the trophy springing in (fading in under Reduce Motion), any other end with the
+ * quiet notes of a round over. A result opened later stands still and silent.
  */
-export function Verdict({ won, children }: { won: boolean; children: string }): React.JSX.Element {
+export function Verdict({ won, live, best = false, children }: { won: boolean; live: boolean; best?: boolean; children: string }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const shown = useRef(new Animated.Value(won ? 0 : 1)).current;
+  const shown = useRef(new Animated.Value(won && live ? 0 : 1)).current;
   const felt = useRef(false);
   useEffect(() => {
-    if (!won || felt.current) return;
+    if (!live || felt.current) return;
     felt.current = true;
+    if (!won && !best) {
+      playSound('round');
+      return;
+    }
     haptic('celebrate');
     playSound('reward');
+    if (!won) return;
     shown.setValue(0);
     const run = reduce ? timing(shown, 1, duration.base) : springTo(shown, 1, 'bouncy');
     run.start();
     return () => run.stop();
-  }, [won, reduce, shown]);
+  }, [won, live, best, reduce, shown]);
   const scale = reduce ? 1 : shown.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
   return (
     <View style={styles.verdict}>

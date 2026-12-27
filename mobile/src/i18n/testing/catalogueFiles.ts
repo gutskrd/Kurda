@@ -12,8 +12,9 @@ import { fa } from '../catalogues/fa';
 import { fr } from '../catalogues/fr';
 import { ku } from '../catalogues/ku';
 import { nl } from '../catalogues/nl';
+import { sv } from '../catalogues/sv';
 import { tr } from '../catalogues/tr';
 
-const ALL: Record<Locale, Catalog> = { en, ku, ckb, de, es, fr, nl, tr, ar, fa };
+const ALL: Record<Locale, Catalog> = { en, ku, ckb, de, es, fr, nl, sv, tr, ar, fa };
 
 export const CATALOGUES = Object.fromEntries(Object.entries(ALL).map(([locale, catalog]) => [locale, () => catalog])) as Record<Locale, () => Catalog>;

@@ -20,7 +20,7 @@ import type { Draw } from './draw.js';
 import { ofDay, type SeenItem } from './seen.js';
 
 /** The languages of every row in the phrase bank, in the order the rows hold them. */
-const LANGUAGES = ['ku', 'ckb', 'en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa'] as const;
+const LANGUAGES = ['ku', 'ckb', 'en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa', 'sv'] as const;
 const OWN: Readonly<Record<GameDialect, (typeof LANGUAGES)[number]>> = { kmr: 'ku', ckb: 'ckb' };
 
 const PHRASES = [

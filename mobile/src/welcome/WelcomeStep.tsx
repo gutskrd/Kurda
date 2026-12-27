@@ -215,7 +215,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
     // A while inside the bubble, its word changing once, then it draws in to the middle and the room comes clear.
     later(2600, () => {
       run(world.glow, 0.15, 900).start();
-      run(v.hubScale, 1, 1050, DRAW_IN).start(({ finished }) => finished && haptic('tap'));
+      run(v.hubScale, 1, 1050, DRAW_IN).start();
       Animated.timing(v.lens, { toValue: 2, duration: 1050, easing: DRAW_IN, useNativeDriver: false }).start(({ finished }) => finished && setBall(true));
       run(v.focus, 1, 1050, DRAW_IN).start();
       welcomeIn(620);

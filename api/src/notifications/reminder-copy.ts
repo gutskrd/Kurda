@@ -270,4 +270,28 @@ export const REMINDER_COPY: Record<AppLocale, ReminderCopy> = {
     stop: [m('We sturen je geen herinneringen meer', 'Je plek en je tuin blijven bewaard. Kom terug wanneer je wilt.')],
     saved: [m('Je plek is bewaard', 'Je tuin en elk woord dat je leerde wachten op je, wanneer je ook terugkomt.')],
   },
+  sv: {
+    streak: [
+      (n) => m('Några minuter kurdiska?', `Din svit är ${n} ${n === 1 ? 'dag' : 'dagar'}. En kort lektion eller övning räcker för i dag.`),
+      (n) => m('När du vill', `Din svit är ${n} ${n === 1 ? 'dag' : 'dagar'}. Fem minuter kurdiska räcker för i dag.`),
+      (n) => m('Dagens kurdiska', `${n} ${n === 1 ? 'dag' : 'dagar'} och fler på väg. En kort repetition räcker för i dag.`),
+      (n) => m('Ett ord om dagen', `Din svit är ${n} ${n === 1 ? 'dag' : 'dagar'}. Lär dig några nya ord, så räknas dagen.`),
+      (n) => m('Hevalo är redo', `Din svit är ${n} ${n === 1 ? 'dag' : 'dagar'}. Fortsätt där du slutade: en lektion räcker.`),
+      (n) => m('Dags för lite kurdiska', `Din svit är ${n} ${n === 1 ? 'dag' : 'dagar'}. Även en kort övning räknas i dag.`),
+    ],
+    gentle: [
+      m('Några minuter kurdiska?', 'En kort lektion eller övning räcker för i dag.'),
+      m('När du vill', 'Fortsätt där du slutade. En kort lektion tar ungefär fem minuter.'),
+      m('Ett par ord i dag?', 'En snabb repetition väcker orden du redan kan.'),
+      m('Kurdiska, lite i taget', 'Fem minuter i dag är ett bra steg.'),
+    ],
+    welcome: [
+      m('Välkommen till Hevalo', 'De första lektionerna tar ungefär fem minuter. I dag är en bra dag att börja.'),
+      m('Dina första ord på kurdiska', 'En kort lektion ger dig några ord du kan använda direkt.'),
+      m('Hevalo är redo för dig', 'Korta lektioner på några minuter, när det passar dig i dag.'),
+    ],
+    lastChance: [m('Det finns fortfarande tid i dag', 'En kort övning före midnatt räknas för i dag.')],
+    stop: [m('Vi slutar påminna dig', 'Din plats och din trädgård är sparade. Kom tillbaka när du vill.')],
+    saved: [m('Din plats är sparad', 'Din trädgård och alla ord du har lärt dig finns här när du kommer tillbaka.')],
+  },
 };

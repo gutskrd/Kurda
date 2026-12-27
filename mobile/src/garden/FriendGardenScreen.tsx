@@ -130,7 +130,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
       retry();
       return;
     }
-    haptic('celebrate');
+    haptic('correct');
     setNote(res.gewher > 0 ? t('garden.friend.watered', { count: number(res.gewher) }) : t('garden.friend.thanks'));
   };
 

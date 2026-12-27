@@ -2362,7 +2362,6 @@ export const ckb: Catalog = {
   'edit.sections.title': 'پرۆفایلەکەت چی پیشان دەدات',
   'edit.sections.help': 'بەشێک بکوژێنەوە و لە پرۆفایلەکەت بۆ هەمووان دیار نامێنێت. هیچ ناسڕدرێتەوە. هەر کاتێک بتەوێت دەیکەیتەوە.',
   'edit.sections.posts': 'هەموو ئەوەی بڵاوت کردووەتەوە: گوتە، چیرۆک، هۆنراوە، وێنە و میم.',
-  'edit.sections.games': 'یارییە دواییەکانت چۆن بوون.',
   'edit.sections.likes': 'ئەو پۆستانەی کاردانەوەت بۆیان داناوە.',
   'nav.search': 'گەڕان',
   'search.title': 'گەڕان',
@@ -6073,4 +6072,5 @@ export const ckb: Catalog = {
   'gift.group.homes': 'خانوو و کەشتی',
   'profile.about': 'دەربارەی ئەم هەژمارە',
   'plus.priceOf': 'بە نرخی {count} مانگ',
+  'edit.sections.games': 'هاوڕێیەکانت دەبینن ئێستا چ یارییەک دەکەیت.',
 };

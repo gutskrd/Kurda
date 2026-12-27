@@ -19,6 +19,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { multiSeatName } from '../play/GameRoom';
@@ -235,7 +236,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
           }}
           onSend={async (clue) => {
             const res = await move({ clue });
-            if (res.ok) haptic('correct');
+            if (res.ok) haptic('tap');
             return res;
           }}
           errorOf={(e) => partyTextError(e, t, 'games.impostor.slip.saysWord', board.dialect, locale)}
@@ -325,7 +326,7 @@ function Guess({ board, move }: { board: ImpostorBoard; move: Move }): React.JSX
             setBusy(true);
             const res = await move({ guess: i });
             setBusy(false);
-            if (res.ok) haptic(res.data.outcome.kind === 'guess' && res.data.outcome.right ? 'correct' : 'wrong');
+            if (res.ok) feelVerdict(res.data.outcome.kind === 'guess' && !!res.data.outcome.right);
           }}
           // Edged in the ink of what can be pressed, as on one phone; gold is kept for what is earned.
           style={({ pressed }) => [styles.option, { borderColor: colors.primary, backgroundColor: colors.glassFill, opacity: !board.yourGuess ? 0.6 : pressed ? pressedDim : 1 }]}

@@ -89,6 +89,7 @@ export function ChestScreen({
     if (res.ok) setOpened(res.data);
     else {
       const why = claimProblem(res.error);
+      haptic('error');
       setProblem(why);
       AccessibilityInfo.announceForAccessibility?.(t(CLAIM_WORDS[why]));
     }

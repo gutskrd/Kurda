@@ -2361,7 +2361,6 @@ export const nl: Catalog = {
   'edit.sections.title': 'Wat je profiel laat zien',
   'edit.sections.help': 'Zet een sectie uit en die verdwijnt voor iedereen van je profiel. Er wordt niets verwijderd. Je kunt hem altijd weer aanzetten.',
   'edit.sections.posts': 'Alles wat je hebt geplaatst: gezegdes, verhalen, gedichten, foto’s en memes.',
-  'edit.sections.games': 'Hoe je recente spellen zijn gegaan.',
   'edit.sections.likes': 'Berichten waar je een emoji bij hebt gezet.',
   'nav.search': 'Zoeken',
   'search.title': 'Zoeken',
@@ -6069,4 +6068,5 @@ export const nl: Catalog = {
   'gift.group.homes': 'Huizen en boten',
   'profile.about': 'Over dit account',
   'plus.priceOf': 'voor de prijs van\u00A0{count}',
+  'edit.sections.games': 'Vrienden zien welk spel je nu speelt.',
 };

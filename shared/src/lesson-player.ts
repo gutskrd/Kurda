@@ -484,9 +484,9 @@ export function runMilestone(run: number): number | null {
 /**
  * When a verdict's parts arrive, in ms from the answer, alike on both apps: the sheet rises (`sheetMs`), the character
  * reacts (`actAtMs`), a milestone's run pill pops (`runAtMs`, over `runMs`), and the native recording plays (`modelAtMs`)
- * after the chime.
+ * once the chime has faded, so no word is spoken over a tune.
  */
-export const VERDICT_TIMING = { sheetMs: 200, actAtMs: 120, runAtMs: 160, runMs: 320, modelAtMs: 350 } as const;
+export const VERDICT_TIMING = { sheetMs: 200, actAtMs: 120, runAtMs: 160, runMs: 320, modelAtMs: 500 } as const;
 
 /** Items in one practice session; the server builds and accepts no more (api practice/practice-select.ts). */
 export const PRACTICE_SESSION_SIZE = 10;

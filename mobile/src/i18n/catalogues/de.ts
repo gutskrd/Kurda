@@ -2367,7 +2367,6 @@ export const de: Catalog = {
   'edit.sections.help':
     'Wenn du einen Bereich ausschaltest, verschwindet er für alle anderen aus deinem Profil. Nichts wird gelöscht – du kannst ihn jederzeit wieder einschalten.',
   'edit.sections.posts': 'Alles, was du gepostet hast: Sprüche, Geschichten, Gedichte, Fotos und Memes.',
-  'edit.sections.games': 'Wie deine letzten Spiele gelaufen sind.',
   'edit.sections.likes': 'Beiträge, auf die du reagiert hast.',
   'nav.search': 'Suche',
   'search.title': 'Suche',
@@ -6075,4 +6074,5 @@ export const de: Catalog = {
   'gift.group.homes': 'Häuser und Boote',
   'profile.about': 'Über dieses Konto',
   'plus.priceOf': 'zum Preis von\u00A0{count}',
+  'edit.sections.games': 'Freunde sehen, welches Spiel du gerade spielst.',
 };

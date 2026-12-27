@@ -17,6 +17,7 @@ import { fa } from '../src/i18n/fa.js';
 import { fr } from '../src/i18n/fr.js';
 import { ku } from '../src/i18n/ku.js';
 import { nl } from '../src/i18n/nl.js';
+import { sv } from '../src/i18n/sv.js';
 import { tr } from '../src/i18n/tr.js';
 import { APP_LOCALES, LOCALES_IN_REVIEW, type AppLocale } from '@kurda/shared';
 import { PAGE_TEXT, type PageText } from './ferheng-copy.js';
@@ -88,7 +89,7 @@ export type BarKey = (typeof BAR_KEYS)[number];
 export type PageKey = (typeof PAGE_KEYS)[number];
 export type ChromeKey = BarKey | PageKey;
 
-const CATALOGUES: Record<AppLocale, Catalogue> = { ku, ckb, en, nl, de, es, fr, tr, ar, fa };
+const CATALOGUES: Record<AppLocale, Catalogue> = { ku, ckb, en, nl, de, es, fr, sv, tr, ar, fa };
 
 /**
  * Marks an element the script may relabel: its text by default, or an attribute (`attr`, such as the toggle's

@@ -1,0 +1,10 @@
+/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+"name" = "Brev";
+"description" = "Det nyaste brevet från en brevvän, eller det du sparar här.";
+"sealed" = "Ett brev från {name}";
+"empty" = "Inget brev än";
+"emptyMore" = "När en brevvän skriver visas brevet här.";
+"signedOut" = "Öppna Hevalo för att se dina brev";
+"waiting" = "Dina brev visas här";
+"pinned" = "Sparat på din widget";
+"off" = "Din förälder har stängt av brev";

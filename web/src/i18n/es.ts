@@ -2354,7 +2354,6 @@ export const es: Catalogue = {
   'edit.sections.title': 'Qué muestra tu perfil',
   'edit.sections.failed': 'No se han podido leer las secciones de tu perfil.',
   'edit.sections.posts': 'Todo lo que has publicado: dichos, relatos, poemas, fotos y memes.',
-  'edit.sections.games': 'Cómo te han ido las últimas partidas.',
   'edit.sections.likes': 'Publicaciones que te han gustado.',
   'edit.photoShown': 'La foto que subiste aparece en tu perfil. Quítala para mostrar un avatar predeterminado.',
   'edit.avatarNamed': 'Avatar {name}',
@@ -4132,7 +4131,7 @@ export const es: Catalogue = {
   'privacy.auto.pictures':
     'Cada imagen la revisa un servicio de IA antes de que nadie más la vea; al servicio solo se le envía la imagen, nunca quién eres. Si considera que una imagen probablemente o con seguridad va contra las normas, se rechaza sin que la mire una persona; cuando no está seguro, decide una persona. Te avisamos cuando un rechazo ha sido automático, y puedes pedir que una persona lo revise de nuevo.',
   'privacy.auto.words':
-    'Los mensajes privados, los chats de grupo, las cartas, los nombres de grupo y las palabras que se escriben en los juegos pasan por un filtro de palabras que oculta las palabrotas y una lista corta de palabras sexuales en kurdo, inglés, turco, árabe y persa. Quien sigue usándolas queda silenciado: primero una hora, luego un día y al final para siempre. Una carta o un mensaje con una palabra sexual, o uno que el filtro detecta y que va dirigido a alguien menor de 18 años, también se muestra a un moderador. Una carta no puede llevar un número de teléfono, un correo electrónico, un enlace ni un nombre de redes sociales; en un chat privado o un grupo en el que hay alguien menor de 18 años, un mensaje que lleve algo así se retiene y se muestra a un moderador en lugar de entregarse. Las publicaciones, los comentarios y los mensajes también se revisan en busca de spam.',
+    'Los mensajes privados, los chats de grupo, las cartas, los nombres de grupo y las palabras que se escriben en los juegos pasan por un filtro de palabras que oculta las palabrotas y una lista corta de palabras sexuales en kurdo, inglés, sueco, turco, árabe y persa. Quien sigue usándolas queda silenciado: primero una hora, luego un día y al final para siempre. Una carta o un mensaje con una palabra sexual, o uno que el filtro detecta y que va dirigido a alguien menor de 18 años, también se muestra a un moderador. Una carta no puede llevar un número de teléfono, un correo electrónico, un enlace ni un nombre de redes sociales; en un chat privado o un grupo en el que hay alguien menor de 18 años, un mensaje que lleve algo así se retiene y se muestra a un moderador en lugar de entregarse. Las publicaciones, los comentarios y los mensajes también se revisan en busca de spam.',
   'privacy.auto.limits':
     'Algunos límites se aplican solos: publicar demasiado rápido silencia una cuenta durante una hora, y el spam repetido la suspende durante un día. Una imagen denunciada por tres estudiantes en el plazo de un día se oculta hasta que la revise una persona. Una compra de Zêr que parezca un abuso, como muchas compras en una hora, se retiene hasta que la revise una persona.',
   'privacy.auto.accounts':
@@ -4311,7 +4310,7 @@ export const es: Catalogue = {
   'faq.research.q': '¿Se basa Hevalo en la investigación?',
   'faq.research.a': 'En la investigación sobre la memoria y el aprendizaje de idiomas, sí, y decimos cómo. Las lecciones te hacen recordar en lugar de releer y te vuelven a preguntar lo que fallaste, el repaso vuelve a traerte lo que respondiste tras una pausa, y suenan grabaciones de hablantes nativos donde las hay. La mayor parte de esa investigación estudió otros idiomas, y ninguna app por sí sola hace que alguien hable con fluidez.',
   'faq.languages.q': '¿Puedo usar Hevalo en mi idioma?',
-  'faq.languages.a': 'La interfaz está en kurmancî, soranî, inglés, neerlandés, alemán, español, francés, turco, árabe y persa. Elige uno en Ajustes o al registrarte.',
+  'faq.languages.a': 'La interfaz está en kurmancî, soranî, inglés, neerlandés, alemán, español, francés, sueco, turco, árabe y persa. Elige uno en Ajustes o al registrarte.',
   'faq.data.q': '¿Qué pasa con mis datos?',
   'faq.data.a': 'Los menores de 18 años nunca ven anuncios, y en las lecciones nunca los hay. No te rastreamos a través de otras apps y webs, y tus datos nunca se venden. Desde Ajustes puedes pedir una copia o eliminar tu cuenta.',
   'faq.who.q': '¿Quién hace Hevalo?',
@@ -6306,4 +6305,5 @@ export const es: Catalogue = {
   'notify.usernameTicket.body': 'Te lo regala el equipo de Hevalo. Úsalo cuando quieras.',
   'gift.group.garden': 'Jardín',
   'gift.group.homes': 'Casas y barcos',
+  'edit.sections.games': 'Tus amigos ven a qué juegas ahora.',
 };

@@ -185,7 +185,7 @@ export function SkillNodeView({
         Animated.parallel([timing(shut, 0, 80), Animated.sequence([timing(pop, POP + 0.06, half), springTo(pop, 1, 'bouncy')])]),
       ]);
       run.start();
-      const knock = setTimeout(() => haptic('celebrate'), at + PATH_MOTION.wobbleMs);
+      const knock = setTimeout(() => haptic('tap'), at + PATH_MOTION.wobbleMs);
       return () => {
         run.stop();
         clearTimeout(knock);
@@ -194,11 +194,7 @@ export function SkillNodeView({
     const at = PATH_RETURN.openAtMs;
     const run = Animated.parallel([Animated.sequence([Animated.delay(at), timing(pop, POP, half), springTo(pop, 1, 'bouncy')]), timing(lock, 0, PATH_RETURN.glyphMs, { delay: at })]);
     run.start();
-    const knock = setTimeout(() => haptic('tap'), at);
-    return () => {
-      run.stop();
-      clearTimeout(knock);
-    };
+    return () => run.stop();
   }, [change, opening, unlocking, pop, lock, shut, wobble]);
   // A finished stop it was before, from the first frame until it is stamped.
   useEffect(() => {

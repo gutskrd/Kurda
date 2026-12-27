@@ -2361,7 +2361,6 @@ export const en: Catalog = {
   'edit.sections.title': 'What your profile shows',
   'edit.sections.help': 'Turn a section off and it disappears from your profile for everyone else. Nothing is deleted. You can turn it back on whenever you like.',
   'edit.sections.posts': 'Everything you have posted: sayings, stories, poems, photos and memes.',
-  'edit.sections.games': 'How your recent games went.',
   'edit.sections.likes': 'Posts you have reacted to.',
   'nav.search': 'Search',
   'search.title': 'Search',
@@ -6061,4 +6060,5 @@ export const en: Catalog = {
   'gift.group.homes': 'Houses and boats',
   'profile.about': 'About this account',
   'plus.priceOf': 'for the price of\u00A0{count}',
+  'edit.sections.games': 'Friends see which game you’re playing now.',
 };

@@ -33,7 +33,7 @@ function feel(): { felt: string[]; stop: () => void } {
 }
 
 describe('a button that must be held', () => {
-  it('acts at once for a screen reader’s double tap, which cannot hold, with the firm tick it takes with', async () => {
+  it('acts at once for a screen reader’s double tap, which cannot hold, felt once', async () => {
     vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     const confirm = vi.fn();
     const { felt, stop } = feel();
@@ -43,7 +43,7 @@ describe('a button that must be held', () => {
     fireEvent.click(button);
     stop();
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(felt).toContain('correct');
+    expect(felt).toEqual(['tap']);
   });
 
   it('answers a finger’s tap with how it works, and does not act', async () => {

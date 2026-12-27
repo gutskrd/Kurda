@@ -172,7 +172,7 @@ describe('branded auth emails', () => {
   });
 
   it('gives every reader the language their app is in, and English to anyone else', () => {
-    for (const locale of ['en', 'ku', 'ckb', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'fa']) expect(emailLocaleFor(locale), locale).toBe(locale);
+    for (const locale of ['en', 'ku', 'ckb', 'de', 'nl', 'fr', 'es', 'sv', 'tr', 'ar', 'fa']) expect(emailLocaleFor(locale), locale).toBe(locale);
     // a browser's tag, as a copyright notice may carry, is read by its language
     expect(emailLocaleFor('de-AT')).toBe('de');
     expect(emailLocaleFor('ar-IQ')).toBe('ar');

@@ -11,10 +11,9 @@ import { profileCounts } from './profile-counts.js';
 import { mentionPeople, showMention } from './mentions.js';
 import { AppError } from '../plugins/errors.js';
 import {
-  SHAREABLE_SECTIONS,
+  PROFILE_CHOICES,
   isProfileSection,
   ProfileActivityService,
-  type ActivityEntry,
 } from './profile-activity.js';
 import { EngagementService, isEngagementKind, isTargetType } from './engagement-service.js';
 import { CommentLikeService, isCommentKind } from './comment-likes.js';
@@ -179,11 +178,10 @@ export function registerSocialRoutes(
       if (!isProfileSection(kind)) throw new AppError('BAD_SECTION', 400, 'unknown profile section');
 
       /*
-       * What a person has posted and played, gated by the profile's privacy and the owner's chosen sections; a hidden
-       * section answers an empty list, indistinguishable from an empty one. Games come back as history rows, posts as whole
-       * feed cards, so both keys are always present and the unused one is empty.
+       * What a person has posted, gated by the profile's privacy and the owner's chosen sections; a hidden section answers
+       * an empty list, indistinguishable from an empty one.
        */
-      const nothing = { entries: [] as ActivityEntry[], items: [] as FeedItem[] };
+      const nothing = { items: [] as FeedItem[] };
 
       // The profile's own rules for privacy and blocks, shared so they cannot drift.
       const viewerId = req.user?.id ?? null;
@@ -193,8 +191,6 @@ export function registerSocialRoutes(
       // Hiding a section hides it from others, not from the owner, whose profile marks it hidden.
       if (!access.sections[kind] && viewerId !== id) return nothing;
 
-      if (kind === 'games') return { ...nothing, entries: await activity.games(id, limit, offset) };
-
       // Engagement resolves for whoever is looking, so a stranger's tab never arrives pre-liked.
       const shared = { limit, offset, publicUrl, viewerId };
 
@@ -202,13 +198,13 @@ export function registerSocialRoutes(
       const ENGAGEMENT_TAB = { likes: 'like', saved: 'bookmark', reposts: 'repost' } as const;
       const engagementKind = ENGAGEMENT_TAB[kind as keyof typeof ENGAGEMENT_TAB];
       if (engagementKind) {
-        return { ...nothing, items: await feed.engagedBy(id, engagementKind, shared) };
+        return { items: await feed.engagedBy(id, engagementKind, shared) };
       }
-      if (half !== 'first') return { ...nothing, items: await feed.byAuthor(id, { ...shared, half }) };
+      if (half !== 'first') return { items: await feed.byAuthor(id, { ...shared, half }) };
       // Answered in one call, so a profile without photos opens on its notes instead of on an empty tab.
       const photos = await feed.byAuthor(id, { ...shared, half: 'photos' });
       const notes = photos.length === 0 ? await feed.byAuthor(id, { ...shared, half: 'notes' }) : [];
-      return { ...nothing, ...(notes.length > 0 ? { half: 'notes' as const, items: notes } : { half: 'photos' as const, items: photos }) };
+      return notes.length > 0 ? { half: 'notes' as const, items: notes } : { half: 'photos' as const, items: photos };
     },
   );
 
@@ -254,8 +250,8 @@ export function registerSocialRoutes(
       schema: {
         /* Built from the shareable sections, so a new one's toggle is never dropped; an older app's Saved toggle is. */
         body: z.object(
-          Object.fromEntries(SHAREABLE_SECTIONS.map((s) => [s, z.boolean().optional()])) as Record<
-            (typeof SHAREABLE_SECTIONS)[number],
+          Object.fromEntries(PROFILE_CHOICES.map((s) => [s, z.boolean().optional()])) as Record<
+            (typeof PROFILE_CHOICES)[number],
             z.ZodOptional<z.ZodBoolean>
           >,
         ),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -14,8 +14,6 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { leftResults } from '../feedback/gameFinished';
-import { haptic } from '../feedback/haptics';
-import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
@@ -187,18 +185,6 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
     base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => v.board?.turn?.endsAt ?? null,
   });
-  const view = room.load.state === 'ready' ? room.load.view : null;
-  const playing = useRef(false);
-  // Heard and felt as the game ends, not when an old result is opened again.
-  useEffect(() => {
-    if (view?.status === 'active') playing.current = true;
-    else if (view?.status === 'finished' && playing.current) {
-      playing.current = false;
-      if (!isNewBest(view)) return;
-      haptic('celebrate');
-      playSound('reward');
-    }
-  }, [view]);
   return (
     <GameRoom
       game="last-letter"
@@ -217,6 +203,7 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
           </Text>
         );
       }}
+      best={isNewBest}
       playing={(v) => <LastLetterBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => {
         const name = (seat: number): string => {

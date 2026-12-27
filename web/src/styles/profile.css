@@ -442,14 +442,6 @@
   gap: 4px;
   overflow: hidden;
 }
-/* a game with no cover of its own: its glyph in the middle of the tile */
-.pg-tile-glyph {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--ink-3);
-}
 .pg-tile-words > :first-child {
   padding-inline-end: 18px;
 }
@@ -481,7 +473,7 @@
   color: var(--ink-3);
   filter: none;
 }
-/* how often it was seen, or a game's result, at the tile's foot over a soft shade */
+/* how often it was seen, at the tile's foot over a soft shade */
 .pg-tile-foot {
   position: absolute;
   inset-inline: 0;
@@ -499,49 +491,6 @@
 .pg-tile.is-words .pg-tile-foot {
   background: none;
   color: var(--ink-3);
-}
-/* a game played: its whole square cover, uncropped, with the result and the day in a caption under it */
-.pg-tile.is-game {
-  display: grid;
-  grid-template-rows: auto auto;
-  aspect-ratio: auto;
-}
-.pg-tile.is-game .gp-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 0;
-}
-.pg-tile.is-game .gp-art svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.pg-tile.is-game .pg-tile-glyph {
-  position: static;
-  aspect-ratio: 1;
-}
-.pg-tile-foot.is-game {
-  position: static;
-  display: grid;
-  gap: 0;
-  padding: 6px 8px 8px;
-  background: none;
-  color: var(--ink);
-}
-.pg-tile-game {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.pg-tile-foot.is-game time {
-  color: var(--ink-3);
-  opacity: 1;
-}
-.pg-tile-foot time {
-  font-weight: 500;
-  opacity: 0.85;
 }
 /* an empty tab: its icon in a ring, and a line */
 .pg-empty {

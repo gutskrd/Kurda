@@ -6,7 +6,7 @@ import Foundation
 // keep their phone in German and learn in Kurmancî — and the widget is part
 // of the app, so it speaks the app's (left in the App Group as
 // `letterWidget.locale`). The words are in <lang>.lproj/Localizable.strings
-// beside this file, one folder for each of the app's nine languages, copied
+// beside this file, one folder for each of the app's languages, copied
 // from mobile/src/widget/widget-strings.json, which is where they are
 // written; mobile/src/widget/widget.test.ts holds the two to each other.
 //

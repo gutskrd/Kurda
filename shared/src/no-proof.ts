@@ -50,6 +50,10 @@ const PHRASES: readonly RegExp[] = [
   / (tu n es|t es|vous n etes) (meme )?pas (un |une |vraiment )?(vrai |vraie )?kurde /,
   / (faux|fausse) kurde /,
   / ton kurde est (tres |trop |vraiment )?(nul|mauvais|horrible|ridicule|affreux) /,
+  // sv
+  / du ar (ju )?(inte|ingen) (ens )?(en )?(riktig |akta |sann )?kurd(isk)? /,
+  / (fejk|lats) ?kurd(er)? /,
+  / din kurdiska ar (sa |jatte |riktigt |verkligen )?(dalig|hemsk|pinsam|usel|skrattretande) /,
   // tr
   / (sen )?(gercek |hakiki )?kurt (bile )?degilsin /,
   / (sahte|cakma) kurt /,

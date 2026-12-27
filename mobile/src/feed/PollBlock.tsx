@@ -125,7 +125,7 @@ export function PollBlock({
       return;
     }
     setVoting(null);
-    haptic('wrong');
+    haptic('error');
     if (res.error.code === 'POLL_ENDED') {
       showNotice(t('poll.closed'));
       keepPoll(owner, postId, { ...poll, ended: true, canVote: false });

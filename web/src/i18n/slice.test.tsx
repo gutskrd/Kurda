@@ -8,8 +8,8 @@ import { catalogueEntries, isFrontKey, sliceModule } from './slice';
 import { forgetCatalogues, loadCatalogue, preloadCatalogue, readyCatalogue, wholeCatalogue } from './catalogues';
 import { en } from './en';
 
-const SOURCES = import.meta.glob<string>('./{en,ku,ckb,nl,de,es,fr,tr,ar,fa}.ts', { query: '?raw', import: 'default', eager: true });
-const MODULES = import.meta.glob<Record<string, unknown>>('./{en,ku,ckb,nl,de,es,fr,tr,ar,fa}.ts', { eager: true });
+const SOURCES = import.meta.glob<string>('./{en,ku,ckb,nl,de,es,fr,sv,tr,ar,fa}.ts', { query: '?raw', import: 'default', eager: true });
+const MODULES = import.meta.glob<Record<string, unknown>>('./{en,ku,ckb,nl,de,es,fr,sv,tr,ar,fa}.ts', { eager: true });
 const SLICES: Record<AppLocale, () => Promise<{ default: Partial<Record<string, string>> }>> = {
   en: () => import('virtual:front-catalogue/en'),
   ku: () => import('virtual:front-catalogue/ku'),
@@ -18,6 +18,7 @@ const SLICES: Record<AppLocale, () => Promise<{ default: Partial<Record<string, 
   de: () => import('virtual:front-catalogue/de'),
   es: () => import('virtual:front-catalogue/es'),
   fr: () => import('virtual:front-catalogue/fr'),
+  sv: () => import('virtual:front-catalogue/sv'),
   tr: () => import('virtual:front-catalogue/tr'),
   ar: () => import('virtual:front-catalogue/ar'),
   fa: () => import('virtual:front-catalogue/fa'),

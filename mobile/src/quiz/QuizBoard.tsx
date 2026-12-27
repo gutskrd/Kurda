@@ -18,6 +18,7 @@ import type { ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import { multiSeatName } from '../play/GameRoom';
 import { useDirection } from '../reports/direction';
@@ -204,9 +205,9 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   };
 
   const wasRight = revealed && chosen !== null && chosen === board.answer;
-  // a right answer is felt when the question closes; a miss passes quietly
+  // A right answer is felt and heard when the question closes. A miss passes quietly: the room need not hear whose it was.
   useEffect(() => {
-    if (wasRight) haptic('correct');
+    if (wasRight) feelVerdict(true);
   }, [wasRight, board.index]);
   const verdict = !revealed
     ? chosen !== null

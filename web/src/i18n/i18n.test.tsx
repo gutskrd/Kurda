@@ -14,6 +14,7 @@ import { de } from './de';
 import { es } from './es';
 import { fa } from './fa';
 import { fr } from './fr';
+import { sv } from './sv';
 import { tr } from './tr';
 import { ar } from './ar';
 
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const CATALOGUES = { ku, ckb, nl, de, es, fr, tr, ar, fa };
+const CATALOGUES = { ku, ckb, nl, de, es, fr, sv, tr, ar, fa };
 
 function Probe(): React.JSX.Element {
   const { locale, setLocale } = useI18n();

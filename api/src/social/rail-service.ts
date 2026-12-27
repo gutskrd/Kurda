@@ -99,7 +99,7 @@ export interface RailSelfRead {
 export class SocialRailService {
   constructor(private readonly pool: pg.Pool) {}
 
-  /** What each of these people is playing now, leaving out anyone who hides the Games section on their profile. */
+  /** What each of these people is playing now, leaving out anyone who hides their games. */
   async liveActivity(userIds: readonly string[]): Promise<Map<string, LiveActivity>> {
     const ids = [...new Set(userIds)];
     if (ids.length === 0) return new Map();
