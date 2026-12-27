@@ -7,6 +7,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import { voiceBars } from '@kurda/shared';
 import { recordingSession } from './audioSession';
 import { SPEECH } from './speech';
 
@@ -21,10 +22,11 @@ import { SPEECH } from './speech';
 
 export type MicPermission = 'unknown' | 'granted' | 'denied';
 
-/** A finished take: its file, and how long it ran. */
+/** A finished take: its file, how long it ran, and the bars it is drawn as ('' where the phone measured none). */
 export interface MicTake {
   uri: string;
   durationMs: number;
+  bars: string;
 }
 
 /** The result of pressing record: recording, permission refused, or another failure. */
@@ -38,6 +40,8 @@ export interface MicRecorder {
   recording: boolean;
   /** How long the take under way has run. */
   durationMs: number;
+  /** How loud each moment of it was so far, in the recorder's decibels. */
+  levels: readonly number[];
   start: () => Promise<StartOutcome>;
   stop: () => Promise<void>;
 }
@@ -85,6 +89,7 @@ export function useMicRecorder({
   // A take under way, from record() until stop() has it.
   const taking = useRef(false);
   const starting = useRef<Promise<StartOutcome> | null>(null);
+  const levels = useRef<number[]>([]);
   // The file the take under way is written to.
   const file = useRef<string | null>(null);
   // The session was switched to recording and not yet switched back.
@@ -121,7 +126,7 @@ export function useMicRecorder({
       const durationMs = recorder.getStatus().durationMillis;
       await recorder.stop();
       const uri = recorder.uri ?? written;
-      take = uri ? { uri, durationMs } : null;
+      take = uri ? { uri, durationMs, bars: levels.current.length > 0 ? voiceBars(levels.current) : '' } : null;
     } catch {
       take = null;
     }
@@ -157,6 +162,7 @@ export function useMicRecorder({
           await abandon();
           return 'failed';
         }
+        levels.current = [];
         recorder.record();
         taking.current = true;
         setRecording(true);
@@ -172,6 +178,9 @@ export function useMicRecorder({
     starting.current = run();
     return starting.current;
   }, [recorder, abandon]);
+
+  // One more moment of the take, as the clock moves on.
+  if (recording && status.isRecording && status.metering !== undefined && levels.current.length < status.durationMillis / 50) levels.current.push(status.metering);
 
   // The cap: the take stops there by itself.
   useEffect(() => {
@@ -212,6 +221,7 @@ export function useMicRecorder({
     busy,
     recording,
     durationMs: recording && status.isRecording ? status.durationMillis : 0,
+    levels: levels.current,
     start,
     stop,
   };

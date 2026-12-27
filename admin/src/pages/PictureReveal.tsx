@@ -54,7 +54,7 @@ export function usePictureReveal(caseId: string, sensitive: boolean): Reveal {
   const loaded = useCallback(() => setSeen(true), []);
   const failed = useCallback(() => {
     setSeen(false);
-    forget('The picture didn’t load. Show it again to fetch it once more.');
+    forget('It didn’t load. Open it again to fetch it once more.');
   }, [forget]);
 
   return {
@@ -77,18 +77,25 @@ export function PictureFrame({
   sensitive,
   alt,
   hint,
+  sound = false,
 }: {
   reveal: Reveal;
   sensitive: boolean;
   alt: string;
   /** A line under the button while hidden. */
   hint?: string;
+  /** It is a recording: played here, and heard once it has started. */
+  sound?: boolean;
 }): React.JSX.Element {
   return (
     <div className={`media-frame pcheck-frame${reveal.url ? ' is-shown' : ''}`}>
       {reveal.url ? (
         <>
-          <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
+          {sound ? (
+            <audio src={reveal.url} aria-label={alt} controls controlsList="nodownload" onPlay={reveal.loaded} onError={reveal.failed} />
+          ) : (
+            <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
+          )}
           <button type="button" className="pcheck-hide" onClick={reveal.hide}>
             <Icon name="eyeOff" size={18} />
             Hide
@@ -96,11 +103,11 @@ export function PictureFrame({
         </>
       ) : (
         <div className="pcheck-hidden">
-          <Icon name="eyeOff" size={24} className="pcheck-hidden-icon" />
+          <Icon name={sound ? 'speaker' : 'eyeOff'} size={24} className="pcheck-hidden-icon" />
           {sensitive && <span className="pcheck-hidden-warn">May be child sexual abuse material</span>}
           <button type="button" className="media-reveal" onClick={() => void reveal.show()} disabled={reveal.busy} aria-busy={reveal.busy || undefined}>
-            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="eye" />}
-            Show picture
+            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name={sound ? 'play' : 'eye'} />}
+            {sound ? 'Listen' : 'Show picture'}
           </button>
           {reveal.error ? (
             <span className="pcheck-hidden-error" role="alert">
@@ -116,7 +123,7 @@ export function PictureFrame({
 }
 
 /** A picture on its own, for a page that only shows it: the Appeals page, beside what the person wrote. */
-export function PictureReveal({ caseId, sensitive, alt }: { caseId: string; sensitive: boolean; alt: string }): React.JSX.Element {
+export function PictureReveal({ caseId, sensitive, alt, sound }: { caseId: string; sensitive: boolean; alt: string; sound?: boolean }): React.JSX.Element {
   const reveal = usePictureReveal(caseId, sensitive);
-  return <PictureFrame reveal={reveal} sensitive={sensitive} alt={alt} />;
+  return <PictureFrame reveal={reveal} sensitive={sensitive} alt={alt} sound={sound} />;
 }

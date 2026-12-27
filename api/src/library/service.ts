@@ -37,9 +37,11 @@ import {
   pictureStateSql,
   releasePostPictures,
   type PictureClaimFailure,
+  voiceWaitsSql,
 } from '../media/postMedia.js';
 import { postLimits, type PostAsks } from './limits.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
+import type { Executor } from '../moderation/tx.js';
 import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
@@ -132,7 +134,7 @@ export interface UpdateInput {
 
 /** What the service needs from the app: the picture check a post's drawing goes through, as a letter's does. */
 export interface LibraryDeps {
-  pictures?: Pick<PictureReviewService, 'checkDrawing'>;
+  pictures?: Pick<PictureReviewService, 'checkDrawing' | 'holdVoice'>;
 }
 
 export interface LibraryPost {
@@ -397,6 +399,12 @@ export class LibraryService {
     return checked.state === 'held' ? checked.key : null;
   }
 
+  /** Whether the voice on a post waits for a person to listen to it first; staff's own does not. */
+  private async voiceWaits(db: Executor, authorId: string, authorRole: AuthorRole, key: string | null | undefined, words: string | null): Promise<boolean> {
+    if (!key || authorRole === 'admin' || !this.deps.pictures) return false;
+    return this.deps.pictures.holdVoice(db, authorId, key, words || null);
+  }
+
   async create(authorId: string, authorRole: AuthorRole, input: CreateInput): Promise<CreateResult> {
     const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)));
     if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
@@ -438,6 +446,8 @@ export class LibraryService {
       if (!claim.ok) return { ok: false, reason: 'invalid', problem: { code: claim.code, mediaKey: claim.mediaKey } };
       // a picture or a drawing a person checks first makes the whole post wait, seen only by its author until then
       const held = [...claim.pictures.filter((p) => p.held).map((p) => p.key), ...(drawing ? [drawing] : [])];
+      // so does a voice; one on a draft is listened to when the draft is posted
+      if (publish && (await this.voiceWaits(client, authorId, authorRole, input.audioMediaId, words))) held.push(input.audioMediaId!);
 
       const res = await client.query<Row>(
         `INSERT INTO library_posts
@@ -617,14 +627,23 @@ export class LibraryService {
         await client.query(`DELETE FROM library_post_media WHERE post_id = $1`, [id]);
         await writeMedia(client, id, [...nextMedia, ...removed]);
       }
-      if (patch.media || redrawn) {
-        // Taking off the pictures or the drawing it waited for lets a held post go up with the rest.
+      const spoken = patch.audioMediaId !== undefined && patch.audioMediaId !== current.audioMediaId;
+      if (spoken) {
+        await client.query(`UPDATE library_posts SET audio_media_id = $2 WHERE id = $1`, [id, patch.audioMediaId]);
+        if (row.status !== 'draft' && (await this.voiceWaits(client, row.author_id, row.author_role, patch.audioMediaId, words))) {
+          await client.query(`UPDATE library_posts SET status = 'held' WHERE id = $1 AND status = 'published'`, [id]);
+          await attachPostContext(client, [patch.audioMediaId!], words || null, id);
+        }
+      }
+      if (patch.media || redrawn || spoken) {
+        // Taking off the pictures, the drawing or the voice it waited for lets a held post go up with the rest.
         await client.query(
           `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now())
             WHERE p.id = $1 AND p.status = 'held'
               AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
                                WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
-              AND NOT ${drawingWaitsSql('p')}`,
+              AND NOT ${drawingWaitsSql('p')}
+              AND NOT ${voiceWaitsSql('p')}`,
           [id],
         );
       }
@@ -650,12 +669,15 @@ export class LibraryService {
 
   async setStatus(id: string, actorId: string, actorIsAdmin: boolean, status: 'published' | 'draft' | 'removed'): Promise<MutateResult> {
     const set = await this.owned(id, actorId, actorIsAdmin, async (client, before) => {
-      // publishing waits for a person while any of its pictures, or its drawing, does
+      // publishing waits for a person while any of its pictures, its drawing or its voice does
+      if (status === 'published' && (await this.voiceWaits(client, before.author_id, before.author_role, before.audio_media_id, null))) {
+        await attachPostContext(client, [before.audio_media_id!], [before.title, before.body].filter(Boolean).join('\n') || null, id);
+      }
       const res = await client.query<Row>(
         `WITH waiting AS (
            SELECT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
                            WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held')
-               OR EXISTS (SELECT 1 FROM library_posts p WHERE p.id = $1 AND ${drawingWaitsSql('p')}) AS yes
+               OR EXISTS (SELECT 1 FROM library_posts p WHERE p.id = $1 AND (${drawingWaitsSql('p')} OR ${voiceWaitsSql('p')})) AS yes
          )
          UPDATE library_posts
             SET status = CASE WHEN $2 = 'published' AND (SELECT yes FROM waiting) THEN 'held' ELSE $2 END, updated_at = now(),
@@ -797,6 +819,7 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
       drawn: decor.ok && drawnOn(decor.decor),
       stuck: decor.ok && stuckOn(decor.decor),
+      voiced: Boolean(patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId),
       // The poll stays as it was posted, so an edit is held to it: words to ask, and no pictures.
       poll: current.pollChoices ? { choices: current.pollChoices } : undefined,
       decor: decor.ok ? decor.decor : null,
@@ -863,6 +886,7 @@ function contentOf(input: CreateInput, decor: LetterDecor | null): PostContent {
     sourceCredit: input.sourceCredit,
     drawn: drawnOn(decor),
     stuck: stuckOn(decor),
+    voiced: Boolean(input.audioMediaId),
     poll: input.poll === undefined ? undefined : (input.poll as PollInput),
     decor,
     quoting: input.quoteOf !== undefined,

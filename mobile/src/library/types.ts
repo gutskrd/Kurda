@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, ReplyRule, RojSign } from '@kurda/shared';
+import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, RojSign } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -23,6 +23,8 @@ export interface LibraryPost {
   tags?: PostTag[];
   audioMediaId: string | null;
   audioUrl: string | null;
+  /** Its writer's voice and how that is drawn; an older API leaves it out. */
+  voice?: PostVoice | null;
   language: string;
   status: 'draft' | 'published' | 'removed';
   /** Its author is new and this is the first thing they share; never said to the author. */
@@ -68,6 +70,12 @@ export interface LibraryComment {
   replyCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A post's voice, played from its writer's own link while it waits for a person to listen to it. */
+export function voiceOfPost(post: Pick<LibraryPost, 'voice' | 'audioUrl'>): PostVoice | null {
+  if (post.voice) return post.voice.url ? post.voice : { ...post.voice, url: post.audioUrl };
+  return post.audioUrl ? { url: post.audioUrl, ms: 0, bars: '' } : null;
 }
 
 /** Mm:ss for an audio position/duration in seconds (NaN/negative → 0:00). */

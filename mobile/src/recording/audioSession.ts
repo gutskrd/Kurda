@@ -87,9 +87,9 @@ export function holdListening(): () => void {
   };
 }
 
-/** Holds the session on listening for as long as the calling screen is mounted. */
-export function useListening(): void {
-  useEffect(() => holdListening(), []);
+/** Holds the session on listening for as long as the calling screen is mounted, or while something on it plays (`on`). */
+export function useListening(on = true): void {
+  useEffect(() => (on ? holdListening() : undefined), [on]);
 }
 
 /** Switches the session to recording for a take, or back to what it was; resolves once the phone has switched. */

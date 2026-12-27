@@ -70,7 +70,7 @@ export async function voiceAttachable(db: Executor, userId: string, key: string)
   const r = await db.query(
     `SELECT 1 FROM media_uploads
       WHERE key = $1 AND uploader_id = $2 AND kind = ANY($3::text[]) AND confirmed_at IS NOT NULL
-        AND content_type LIKE 'audio/%' AND scan_status <> 'blocked' AND quarantine_state IS NULL`,
+        AND content_type LIKE 'audio/%' AND scan_status NOT IN ('blocked','withdrawn') AND quarantine_state IS NULL`,
     [key, userId, [...AUDIO_KINDS]],
   );
   return (r.rowCount ?? 0) > 0;

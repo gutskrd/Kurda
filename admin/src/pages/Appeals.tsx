@@ -131,8 +131,13 @@ function AppealCard({ appeal: a, mine, onAnswer }: { appeal: AdminAppealItem; mi
       )}
       {a.picture && (
         <div className="appeal-picture">
-          <h3 className="drawer-sub">The picture that was removed</h3>
-          <PictureReveal caseId={a.picture.caseId} sensitive={sensitive} alt={`The removed picture${a.user ? ` by @${a.user.username}` : ''}`} />
+          <h3 className="drawer-sub">The {a.picture.voice ? 'recording' : 'picture'} that was removed</h3>
+          <PictureReveal
+            caseId={a.picture.caseId}
+            sensitive={sensitive}
+            alt={`The removed ${a.picture.voice ? 'recording' : 'picture'}${a.user ? ` by @${a.user.username}` : ''}`}
+            sound={a.picture.voice}
+          />
         </div>
       )}
       <blockquote className="appeal-text" dir="auto">

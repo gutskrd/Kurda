@@ -53,6 +53,8 @@ export type PostQuoteView =
       pictures: number;
       /** it carries a poll, so the card can say so */
       poll: boolean;
+      /** the length of its writer's voice; null where it has none others may hear, absent from an older server */
+      voice?: { ms: number } | null;
       /** ISO time it was published */
       at: string;
     }

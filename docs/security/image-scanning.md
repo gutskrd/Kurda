@@ -56,9 +56,22 @@ Preserved evidence is deleted 365 days after the decision unless a legal hold is
   with one. If one is added later, it belongs in this page and in the privacy texts on the day it runs.
 - **No face recognition.** Hevalo never works out who is in a picture: a face is checked for the categories above like any
   other picture, and is not measured, compared with other faces or used to tell people apart.
-- **No check of voice notes or other audio.** They are handled by reports and people.
+- **No automatic check of recordings.** People listen instead (below).
 - **No guarantee.** The AI check can miss things and can be wrong; reports, the hold for anything uncertain and people
   reviewing are what stand behind it.
+
+## Recordings
+
+A voice on a post or a comment (`shared/src/post-voice.ts`) is checked by people, because no service understands Kurdish
+well enough to be trusted with it:
+
+- **Somebody's first three** (`VOICES_HEARD_FIRST`) are held like a picture the check was unsure of: only their writer
+  hears them until a moderator has listened on the console's Picture checks page. A post with one waits whole; a comment
+  with one goes up without it when it has words. Later ones go straight up, and the team's own do not wait.
+- **Reports** work as for pictures: three learners within a day hide a recording until a moderator decides, and one taken
+  down can be appealed.
+- A held or refused recording is moved off the public bucket (`picture-release.ts`), so its old address stops working.
+- Its row in `image_scans` has the surface `voice` and `people` as its model.
 
 ## Where it is recorded
 

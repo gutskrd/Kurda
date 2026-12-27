@@ -1,6 +1,6 @@
 /**
  * What a written post carries for each reader beyond its words and pictures: its poll as they may see it, who may
- * answer it and whether they may, and the post it quotes. The post's own page and the wall both attach these here, in
+ * answer it and whether they may, the post it quotes, and its writer's voice. The post's own page and the wall both attach these here, in
  * one query for a page of posts and one more each only when some of them carry a poll or a quote.
  */
 import type pg from 'pg';
@@ -9,6 +9,7 @@ import {
   quoteExcerpt,
   type PostPollView,
   type PostQuoteView,
+  type PostVoice,
   type ReplyRule,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -27,10 +28,12 @@ export interface PostAnswers {
   canReply: boolean;
   poll: PostPollView | null;
   quoted: PostQuoteView | null;
+  /** its writer's voice: null where it has none, or, to anyone but them, while it waits for a person */
+  voice: PostVoice | null;
 }
 
 /** What a post without these carries: an older picture post, or one this reader is not sent. */
-export const OPEN_ANSWERS: PostAnswers = { replyRule: 'anyone', canReply: true, poll: null, quoted: null };
+export const OPEN_ANSWERS: PostAnswers = { replyRule: 'anyone', canReply: true, poll: null, quoted: null, voice: null };
 
 /** Whether `viewer` may reply to or quote a post (a uuid placeholder or column), as SQL over its row `alias`. */
 export function mayAnswerSql(alias: string, viewer: string): string {
@@ -45,12 +48,15 @@ export interface AnswerRuleRow {
   quote_of: string | null;
   friend: boolean;
   has_poll: boolean;
+  voice: { key: string; ms: number | null; bars: string | null; state: 'clear' | 'held' | 'removed' } | null;
 }
 
 /** The columns `answersFrom` reads off a written post row `l`, for a caller that reads that row for more besides. */
 export function answerRuleColumnsSql(viewer: string): string {
   return `l.id, l.author_id, l.reply_rule, l.quote_of, ${areFriendsSql('l.author_id', viewer)} AS friend,
-          EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = l.id) AS has_poll`;
+          EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = l.id) AS has_poll,
+          (SELECT jsonb_build_object('key', v.key, 'ms', v.sound_ms, 'bars', v.sound_bars, 'state', ${pictureStateSql('v')})
+             FROM media_uploads v WHERE v.key = l.audio_media_id) AS voice`;
 }
 
 /** These posts' answers for one reader, by post id; ids that are not written posts are left out. */
@@ -90,9 +96,16 @@ export async function answersFrom(
       canReply: mayAnswer(r.reply_rule, { isAuthor: viewerId === r.author_id, isFriend: r.friend }),
       poll: polls.get(r.id) ?? null,
       quoted: r.quote_of ? (quotes.get(r.quote_of) ?? { gone: true, id: r.quote_of }) : null,
+      voice: voiceOf(r.voice, viewerId === r.author_id, publicUrl),
     });
   }
   return out;
+}
+
+/** A recording as this reader gets it: its writer sees that it waits, others nothing until it does not. */
+function voiceOf(voice: AnswerRuleRow['voice'], own: boolean, publicUrl: PublicUrl): PostVoice | null {
+  if (!voice || voice.state === 'removed' || (voice.state === 'held' && !own)) return null;
+  return { url: voice.state === 'clear' ? publicUrl(voice.key) : null, ms: voice.ms ?? 0, bars: voice.bars ?? '' };
 }
 
 interface PollRow {
@@ -147,6 +160,7 @@ interface QuoteRow {
   at: Date;
   shown: boolean;
   has_poll: boolean;
+  voice_ms: number | null;
 }
 
 /**
@@ -160,7 +174,8 @@ async function quotesFor(db: Executor, ids: readonly string[], viewerId: string 
     `SELECT q.id, q.author_id, q.type, q.title, q.body, COALESCE(q.published_at, q.created_at) AS at,
             (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('q', '$2::uuid')}
              AND ${notBlockedSql('q.author_id', '$2::uuid')}) AS shown,
-            EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = q.id) AS has_poll
+            EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = q.id) AS has_poll,
+            (SELECT COALESCE(v.sound_ms, 0) FROM media_uploads v WHERE v.key = q.audio_media_id AND ${pictureStateSql('v')} = 'clear') AS voice_ms
        FROM library_posts q WHERE q.id = ANY($1::uuid[])`,
     [ids, viewerId],
   );
@@ -202,6 +217,7 @@ async function quotesFor(db: Executor, ids: readonly string[], viewerId: string 
       image: first ? { url: (first.small ? smallUrl(first.media_key, publicUrl) : null) ?? publicUrl(first.media_key)!, alt: first.alt_text, width: first.width, height: first.height } : null,
       pictures: list.length,
       poll: r.has_poll,
+      voice: r.voice_ms === null ? null : { ms: r.voice_ms },
       at: r.at.toISOString(),
     });
   }

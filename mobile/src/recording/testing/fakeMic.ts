@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { resetAudioSession } from '../audioSession';
 
 /**
- * Fakes for expo-audio's recorder and expo-file-system, for tests of speaking exercises and voice notes.
+ * Fakes for expo-audio's recorder and player and for expo-file-system, for tests of speaking exercises and voices.
  *
  * The permission answer is set by the test (`mic.answer`, or `mic.failToAsk`), audio modes are recorded in order
  * (`mic.modes`), and takes run on the test's clock (`mic.recorder.run(ms)`). As on iOS, a take's clock resets to
@@ -27,6 +27,8 @@ export class FakeRecorder {
   uri: string | null = null;
   private on = false;
   private ms = 0;
+  /** How loud the phone finds the moment, in decibels; undefined on one that measures none. */
+  metering: number | undefined = undefined;
   private readonly listeners = new Set<() => void>();
 
   async prepareToRecordAsync(options?: unknown): Promise<void> {
@@ -52,12 +54,13 @@ export class FakeRecorder {
     this.emit();
   }
 
-  getStatus(): { canRecord: boolean; isRecording: boolean; durationMillis: number; mediaServicesDidReset: boolean; url: string | null } {
-    return { canRecord: true, isRecording: this.on, durationMillis: this.ms, mediaServicesDidReset: false, url: this.uri };
+  getStatus(): { canRecord: boolean; isRecording: boolean; durationMillis: number; mediaServicesDidReset: boolean; url: string | null; metering?: number } {
+    return { canRecord: true, isRecording: this.on, durationMillis: this.ms, mediaServicesDidReset: false, url: this.uri, metering: this.metering };
   }
 
-  /** The take goes on for `ms` more. */
-  run(ms: number): void {
+  /** The take goes on for `ms` more, as loud as `db`. */
+  run(ms: number, db?: number): void {
+    this.metering = db;
     this.ms += ms;
     this.emit();
   }
@@ -96,6 +99,8 @@ export const mic = {
   failToAsk: false,
   /** The recorder the component under test made. */
   recorder: null as FakeRecorder | null,
+  /** The players it made, in order. */
+  players: [] as FakePlayer[],
   reset(): void {
     mic.answer = GRANTED;
     mic.later = null;
@@ -111,6 +116,7 @@ export const mic = {
     mic.failToPrepare = false;
     mic.failToAsk = false;
     mic.recorder = null;
+    mic.players = [];
   },
 };
 
@@ -145,7 +151,66 @@ export function useAudioRecorderState(recorder: FakeRecorder): ReturnType<FakeRe
   return recorder.getStatus();
 }
 
+/** A player: what it was asked is kept, and a test moves it along (`goTo`, `finish`). */
+export class FakePlayer {
+  source: string | null = null;
+  status = { playing: false, isLoaded: false, currentTime: 0, duration: 0, didJustFinish: false };
+  readonly asked: string[] = [];
+  private readonly listeners = new Set<() => void>();
+
+  replace(source: { uri: string }): void {
+    this.source = source.uri;
+    this.asked.push(`load ${source.uri}`);
+    this.tell({ isLoaded: true, currentTime: 0 });
+  }
+  play(): void {
+    this.asked.push('play');
+    this.tell({ playing: true, didJustFinish: false });
+  }
+  pause(): void {
+    this.asked.push('pause');
+    this.tell({ playing: false });
+  }
+  async seekTo(seconds: number): Promise<void> {
+    this.asked.push(`seek ${seconds}`);
+    this.tell({ currentTime: seconds });
+  }
+  goTo(currentTime: number): void {
+    this.tell({ currentTime });
+  }
+  finish(): void {
+    this.tell({ playing: false, didJustFinish: true });
+  }
+  tell(change: Partial<FakePlayer['status']>): void {
+    this.status = { ...this.status, ...change };
+    for (const l of [...this.listeners]) l();
+  }
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+}
+
+export function useAudioPlayer(): FakePlayer {
+  const [player] = useState(() => new FakePlayer());
+  useEffect(() => {
+    mic.players.push(player);
+  }, [player]);
+  return player;
+}
+
+export function useAudioPlayerStatus(player: FakePlayer): FakePlayer['status'] {
+  const [, redraw] = useState(0);
+  useEffect(() => player.subscribe(() => redraw((n) => n + 1)), [player]);
+  return player.status;
+}
+
 // expo-file-system/legacy
+
+/** Nowhere to keep a copy, so a take stays where it was written. */
+export const documentDirectory = null;
 
 export async function getInfoAsync(uri: string): Promise<{ exists: true; size: number } | { exists: false }> {
   const size = mic.files.get(uri);

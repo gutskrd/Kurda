@@ -1,4 +1,4 @@
-import type { Mention, StickerKind } from '@kurda/shared';
+import type { Mention, PostVoice, StickerKind } from '@kurda/shared';
 
 /**
  * The comment thread under a post and the optimistic changes made to it before the server answers. Native-free,
@@ -37,6 +37,9 @@ export interface ThreadComment {
   body: string | null;
   audioMediaId?: string | null;
   audioUrl?: string | null;
+  /** Its voice and how that is drawn, and whether a person has yet to listen to it; absent from an older server. */
+  voice?: PostVoice | null;
+  voiceWaits?: true;
   /** A sticker instead of words; left out by an older server. */
   sticker?: StickerKind | null;
   status: 'visible' | 'removed';
@@ -135,7 +138,7 @@ export function removeFromThread<C extends ThreadComment>(
     const comment = items[index]!;
     const tombstoned = comment.replyCount > 0;
     const next = tombstoned
-      ? updateComment(state, id, (c) => ({ ...c, status: 'removed' as const, body: null, audioMediaId: null, audioUrl: null }))
+      ? updateComment(state, id, (c) => ({ ...c, status: 'removed' as const, body: null, audioMediaId: null, audioUrl: null, voice: null }))
       : mapLists(state, (l) => l.filter((c) => c.id !== id));
     return { state: next, removal: { comment, list, index, tombstoned } };
   }

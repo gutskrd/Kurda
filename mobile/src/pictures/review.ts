@@ -102,6 +102,7 @@ const APPROVED_KEY: Readonly<Record<PictureSurface, TranslationKey>> = {
   profile_photo: 'notifications.picture.approvedProfile',
   group_photo: 'notifications.picture.approvedGroup',
   letter: 'notifications.picture.approvedLetter',
+  voice: 'notifications.voice.approvedBody',
 };
 
 const ofADay = (target: PictureReviewTarget | null): boolean => target?.type === 'roj' || target?.type === 'roj_face';
@@ -111,9 +112,10 @@ const ofADay = (target: PictureReviewTarget | null): boolean => target?.type ===
  * refused one its owner asked about, that it may be shared again, since nothing was put back for them.
  */
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
-  if (review.outcome === 'upheld') return { title: t('notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
+  const heard = review.surface === 'voice';
+  if (review.outcome === 'upheld') return { title: t(heard ? 'notifications.voice.upheldTitle' : 'notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
   const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : APPROVED_KEY[review.surface];
-  return { title: t('notifications.picture.approvedTitle'), body: t(approved) };
+  return { title: t(heard ? 'notifications.voice.approvedTitle' : 'notifications.picture.approvedTitle'), body: t(approved) };
 }
 
 /** Where a tap goes: what the picture belongs to, your own profile for a profile photo, else nowhere. */

@@ -4243,7 +4243,7 @@ export const tr: Catalogue = {
     'Yazdıkların, kaydettiklerin ve yüklediklerin senin kalır. 18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes görebilir; 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
   'terms.moderation.title': 'Hevalo’yu nasıl güvende tutuyoruz',
   'terms.moderation.body':
-    'Öğrenciler gönderileri, yorumları, mesajları, mektupları ve profilleri uygulamada bildirebilir; moderatörler bildirilenleri kontrol eder. Güvenlik ekibimiz bildirilen bir mesajı ya da mektubu okuyabilir; bu her seferinde kayda geçirilir.',
+    'Öğrenciler gönderileri, yorumları, mesajları, mektupları ve profilleri uygulamada bildirebilir; moderatörler bildirilenleri kontrol eder. Güvenlik ekibimiz bildirilen bir mesajı ya da mektubu okuyabilir; bu her seferinde kayda geçirilir. Birinin paylaştığı ilk üç kaydı, başkaları duymadan önce ekibimizden biri dinler.',
   'terms.moderation.automatic':
     'Bazı kontroller otomatiktir. Her resim, başka biri görmeden önce bir yapay zekâ hizmeti tarafından kontrol edilir: hizmetin bu koşullara büyük olasılıkla ya da kesinlikle aykırı bulduğu bir resim, bir insan bakmadan reddedilir; emin olamadığında kararı bir insan verir. Çok hızlı paylaşım yapmak bir hesabı bir saatliğine susturur, tekrarlanan spam ise bir günlüğüne askıya alır. Bir gün içinde üç öğrenci tarafından bildirilen bir resim, bir insan kontrol edene kadar gizlenir. Yasaklanan biriyle açıkça eşleşen yeni bir hesap reddedilir. Hile ya da otomatik hesap belirtileri, bir hesabı bir insanın kontrol etmesi için işaretler ve hesaptan bir sonraki dersinden ya da alıştırmasından önce kısa bir otomatik kontrolü geçmesini isteyebilir; tek başlarına hesabı asla engellemez ya da cezalandırmaz. Bir kelime filtresi mesajlarda, mektuplarda, grup adlarında ve oyunlarda yazılan kelimelerde küfürleri ve kısa bir cinsel kelime listesini gizler; bunları tekrar tekrar kullanan kişi susturulur. Bir mektup telefon numarası, e-posta adresi, bağlantı ya da sosyal medya adı içeremez; içinde 18 yaşından küçük biri olan bir sohbette ya da grupta, bunlardan birini içeren bir mesaj bir moderatör bakana kadar bekletilir. Gönderiler, yorumlar ve mesajlar spam açısından kontrol edilir; bir yetişkinin ailesi dışından 18 yaşından küçük birkaç öğrenciye ya da sık sık aynı kişiye verdiği hediyeler bir moderatör için işaretlenir.',
   'terms.moderation.actions':
@@ -6297,4 +6297,8 @@ export const tr: Catalogue = {
   'gift.group.garden': 'Bahçe',
   'gift.group.homes': 'Evler ve tekneler',
   'edit.sections.games': 'Arkadaşların şu an ne oynadığını görür.',
+  'pictureCheck.notify.voiceApproved': 'Ekibimizden biri kaydını dinledi, sorun yok.',
+  'pictureCheck.notify.approvedVoice': 'Artık başkaları da duyabilir.',
+  'pictureCheck.notify.voiceUpheld': 'Ekibimizden biri kaydını dinledi.',
+  'post.voice': 'Ses',
 };

@@ -10,6 +10,7 @@ import { POST_PAGES_MAX, checkPages, cleanPostBody, pageCount, paperPages, postB
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
 import { cleanPostTags, type PostTag } from './post-tags.js';
+import { readVoiceDraft, type VoiceDraft } from './post-voice.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -85,6 +86,8 @@ export interface PostContent {
   drawn?: boolean;
   /** a sticker is stuck on its paper, which is a post without words as a drawing is */
   stuck?: boolean;
+  /** a voice is on it, which is a post without words as a drawing is */
+  voiced?: boolean;
   /** a poll under its words, which then ask its question */
   poll?: PollInput | null;
   /** the paper its words are on, for the pages something is on without words */
@@ -98,7 +101,7 @@ export type PostTextField = 'title' | 'body' | 'altText' | 'sourceCredit';
 
 /** Why a post cannot be posted yet; `code` is the API's 422 error code, so one message table serves both. */
 export type PostProblem =
-  /** no words, no pictures, and nothing drawn or stuck on its paper */
+  /** no words, no pictures, no voice, and nothing drawn or stuck on its paper */
   | { code: 'EMPTY_POST' }
   /** a çîrok or a helbest without a name */
   | { code: 'TITLE_REQUIRED' }
@@ -142,7 +145,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const words = postBodyLength(post.body) > 0;
   // A poll's question is the post's words, so a poll alone is told to ask one rather than that the post is empty.
   if (post.poll && !words) problems.push({ code: 'POLL_NEEDS_QUESTION' });
-  else if (!words && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
+  else if (!words && pictures.length === 0 && !post.drawn && !post.stuck && !post.voiced) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   const maxPages = pictures.length > 0 || post.poll || post.quoting ? 1 : limits.maxPages ?? POST_PAGES_MAX;
@@ -209,6 +212,8 @@ export interface CreatePostRequest {
   quoteOf?: string;
   /** What it is about (`POST_TAGS`), three at most. */
   tags?: PostTag[];
+  /** Its writer's voice, by the key of a recording they uploaded. */
+  audioMediaId?: string | null;
   /** false saves a server draft, kept for apps from before device drafts */
   publish?: boolean;
 }
@@ -232,6 +237,8 @@ export interface UpdatePostRequest {
   replyRule?: ReplyRule;
   /** Replaces its tags; an empty list takes them all away. */
   tags?: PostTag[];
+  /** Replaces its voice; null takes it off. */
+  audioMediaId?: string | null;
 }
 
 /** The side of a post that is large when somebody comes to it; anyone may trade the two for themselves. */
@@ -388,6 +395,8 @@ export interface PostDraft {
   quoteOf?: string | null;
   /** Its tags so far; left out, none. */
   tags?: PostTag[];
+  /** The voice recorded for it; left out or null, none. */
+  voice?: VoiceDraft | null;
   /** ms since the epoch */
   savedAt: number;
 }
@@ -408,6 +417,7 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postBodyLength(draft.body) &&
     !postTextLength(draft.sourceCredit) &&
     draft.pictures.length === 0 &&
+    !draft.voice &&
     !draft.poll?.choices.some((c) => postTextLength(c) > 0) &&
     !paperPages(draft.decor).some((page) => page.strokes.length > 0 || page.notes.length > 0 || page.stickers?.length)
   );
@@ -462,15 +472,17 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
   if (strOrNull(v.quoteOf)) draft.quoteOf = strOrNull(v.quoteOf);
   const tags = cleanPostTags(v.tags);
   if (tags.length > 0) draft.tags = tags;
+  const voice = readVoiceDraft(v.voice);
+  if (voice) draft.voice = voice;
   return draft;
 }
 
 /**
- * The request for a finished draft, or null while a picture is still uploading. Empty fields are left out, so the request
+ * The request for a finished draft, or null while a picture or its voice is still to be uploaded. Empty fields are left out, so the request
  * means to the server what the draft means to the counter.
  */
 export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null {
-  if (draft.pictures.some((p) => !p.mediaKey)) return null;
+  if (draft.pictures.some((p) => !p.mediaKey) || (draft.voice && !draft.voice.mediaKey)) return null;
   const title = cleanPostText(draft.title);
   const source = cleanPostText(draft.sourceCredit);
   const request: CreatePostRequest = { type: derivePostType(draft), body: cleanPostBody(draft.body) };
@@ -488,5 +500,6 @@ export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null 
   if (draft.replyRule && draft.replyRule !== DEFAULT_REPLY_RULE) request.replyRule = draft.replyRule;
   if (draft.quoteOf) request.quoteOf = draft.quoteOf;
   if (draft.tags?.length) request.tags = draft.tags;
+  if (draft.voice) request.audioMediaId = draft.voice.mediaKey;
   return request;
 }

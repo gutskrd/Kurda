@@ -7,9 +7,10 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
-import { AudioPlayer } from './AudioPlayer';
+import { VoicePlayer } from './VoicePlayer';
 import { clock } from './types';
 import { useI18n } from '../i18n/I18nContext';
+import { VOICE_MAX_SECONDS, type PostVoice } from '@kurda/shared';
 import { useMicRecorder, type MicTake } from '../recording/useMicRecorder';
 
 /** A voice note beside a written answer: the microphone to press, and what it recorded or is recording. */
@@ -22,23 +23,23 @@ export interface VoiceNote {
 }
 
 /**
- * Record a voice note: ask for the microphone, record (stopping at `maxSeconds` or when the app leaves the
- * foreground), preview with the shared AudioPlayer, then keep or re-record. Reports the local file URI through
- * `onChange` (null when cleared); the parent uploads it via /media/voice. The microphone itself is
+ * Record a voice note: ask for the microphone, record (stopping at `VOICE_MAX_SECONDS` or when the app leaves the
+ * foreground), hear it with the shared VoicePlayer, then keep or re-record. Reports the take, played from its file,
+ * through `onChange` (null when cleared); the parent uploads it via /media/voice. The microphone itself is
  * useMicRecorder, shared with speaking exercises.
  */
-export function useVoiceNote({ value, onChange, maxSeconds = 120 }: { value: string | null; onChange: (uri: string | null) => void; maxSeconds?: number }): VoiceNote {
+export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onChange: (voice: PostVoice | null) => void }): VoiceNote {
   const { colors } = useTheme();
   const { t, digits } = useI18n();
 
   const keep = useCallback(
     (take: MicTake | null) => {
-      if (take) onChange(take.uri);
+      if (take) onChange({ url: take.uri, ms: take.durationMs, bars: take.bars });
       else Alert.alert(t('recorder.failed'), t('recorder.couldNotSave'));
     },
     [onChange, t],
   );
-  const mic = useMicRecorder({ maxMs: maxSeconds * 1000, onStop: keep });
+  const mic = useMicRecorder({ maxMs: VOICE_MAX_SECONDS * 1000, onStop: keep });
   const { start: begin } = mic;
 
   const start = useCallback(async () => {
@@ -67,7 +68,7 @@ export function useVoiceNote({ value, onChange, maxSeconds = 120 }: { value: str
   const note = value ? (
     <View style={styles.row}>
       <View style={styles.player}>
-        <AudioPlayer url={value} />
+        <VoicePlayer voice={value} />
       </View>
       <Pressable
         onPress={() => onChange(null)}

@@ -5,6 +5,7 @@ import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic
 import { showSnack } from '../lib/snack';
 import { Avatar } from '../components/Avatar';
 import { TickCount } from '../components/TickCount';
+import { VoicePlayer } from '../components/VoicePlayer';
 import { useCountForms } from '../components/Count';
 import { BookmarkIcon, CommentIcon, HeartIcon, RepostedIcon, RepostIcon } from '../components/icons';
 import { useProfileModal } from '../profile/ProfileModal';
@@ -190,6 +191,8 @@ export const FeedCard = memo(function FeedCard({
             {body}
           </Link>
         ))}
+
+      {item.voice?.url && <VoicePlayer src={item.voice.url} ms={item.voice.ms} label={t('post.voice')} />}
 
       {item.poll && <PollBlock postId={item.id} poll={item.poll} onChange={(poll: PostPollView) => onChanged?.({ ...latest.current, poll })} />}
 

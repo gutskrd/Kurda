@@ -143,7 +143,7 @@ function Board({ view }: { view: PictureCaseView }): React.JSX.Element {
 
   function approve(item: PictureCaseItem, reveal: Reveal): void {
     if (!reveal.seen) {
-      toast.info('Show the picture first, then approve it.');
+      toast.info(item.surface === 'voice' ? 'Listen to it first, then approve it.' : 'Show the picture first, then approve it.');
       return;
     }
     void decide(item, { decision: 'approve' });
@@ -162,7 +162,7 @@ function Board({ view }: { view: PictureCaseView }): React.JSX.Element {
     <div>
       <PageHeader
         title="Picture checks"
-        subtitle="Pictures held before anyone else sees them, refusals their owners asked about, and reported pictures. Each stays hidden until you show it."
+        subtitle="Pictures and recordings held before anyone else gets them, refusals their owners asked about, and reported ones. Each stays hidden until you open it."
         actions={
           <Button icon="refresh" onClick={() => void first.reload()} busy={first.loading && !!first.data}>
             Refresh
@@ -268,6 +268,7 @@ function PictureTile({
   onRemove: (item: PictureCaseItem) => void;
 }): React.JSX.Element {
   const reveal = usePictureReveal(item.caseId, item.sensitive);
+  const sound = item.surface === 'voice';
   const headingId = useId();
   const canDecide = decidable(item);
   const found = findings(item.levels);
@@ -302,8 +303,9 @@ function PictureTile({
       <PictureFrame
         reveal={reveal}
         sensitive={item.sensitive}
-        alt={`${surface} picture${item.owner ? ` by @${item.owner.username}` : ''}`}
-        hint={canDecide ? 'Look before you approve it.' : undefined}
+        sound={sound}
+        alt={`${sound ? 'Recording' : `${surface} picture`}${item.owner ? ` by @${item.owner.username}` : ''}`}
+        hint={canDecide ? (sound ? 'Listen before you approve it.' : 'Look before you approve it.') : undefined}
       />
       <div className="pcheck-body">
         <div className="pcheck-head">
@@ -444,6 +446,7 @@ function RemoveDialog({
   onRemove: (policy: ReportCategory, note: string) => void;
 }): React.JSX.Element {
   const [policy, setPolicy] = useState<ReportCategory>(() => defaultRule(item));
+  const thing = item.surface === 'voice' ? 'recording' : 'picture';
   const source = ruleSource(item);
   const picked = source === 'reports' ? 'Picked from what reporters chose. ' : source === 'check' ? 'Picked from what the check found. ' : '';
   const [note, setNote] = useState('');
@@ -451,7 +454,7 @@ function RemoveDialog({
   return (
     <Dialog
       open
-      title="Remove this picture?"
+      title={`Remove this ${thing}?`}
       onClose={onClose}
       dismissable={false}
       alert
@@ -461,7 +464,7 @@ function RemoveDialog({
             Cancel
           </button>
           <button type="submit" form={formId} className="danger-solid">
-            Remove picture
+            Remove {thing}
           </button>
         </>
       }

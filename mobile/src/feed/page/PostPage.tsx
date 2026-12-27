@@ -4,13 +4,15 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { albumPaper, paperOfPost, type PageWords } from '@kurda/shared';
+import { albumPaper, paperColors, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
 import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { withStickers } from '../../letters/stickerKit';
+import { VOICE_TALL, VoicePlayer } from '../../library/VoicePlayer';
+import { clock } from '../../library/types';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { formatCompact } from '../../i18n/format';
 import { noticeTime } from '../../notifications/inbox';
@@ -34,7 +36,7 @@ import { PageTags, tagsRoom } from '../postTags';
 import { PostSides } from '../PostSides';
 import { QuoteCard, quoteTall } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
-import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
+import { CARD_LABEL_KEY, feedImages, voiceAlone, type FeedItem } from '../types';
 import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostWheel } from '../PostWheel';
@@ -53,7 +55,8 @@ import { SealedName } from '../../social/SealedName';
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
  * wrote it at the foot, over that the friends who passed it on and a few of those who reacted, and what can be done with it at the side. Two taps react,
  * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
- * opens the post's round menu under it (PostWheel.tsx). A post with two sides shows both, one small in a corner.
+ * opens the post's round menu under it (PostWheel.tsx). Its writer's voice, where it has one, stands over their name, or
+ * large on the paper where it is the whole post. A post with two sides shows both, one small in a corner.
  */
 
 export type PagePost = FeedItem & { words?: PageWords };
@@ -111,13 +114,17 @@ export const PostPage = memo(function PostPage({
   /** Opens the post's comments over the page. */
   onComments: (item: FeedItem) => void;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0);
+  // Somebody's voice stands over their name, or, where it is the whole post, large on the paper.
+  const { voice } = item;
+  const alone = voiceAlone(item);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0)
+    + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const engage = usePostEngagement(item);
@@ -197,11 +204,12 @@ export const PostPage = memo(function PostPage({
     [twice, hold],
   );
 
-  const badgeKey = CARD_LABEL_KEY[item.kind];
+  const badgeKey = alone ? 'voice.name' : CARD_LABEL_KEY[item.kind];
   const badge = item.firstPost ? t('firstPost.mark') : badgeKey ? t(badgeKey) : item.kind;
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
+  const spoken = voice ? t('voice.label', { time: digits(clock(voice.ms / 1000)) }) : null;
   const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
@@ -282,13 +290,19 @@ export const PostPage = memo(function PostPage({
   /** What the post is of, with the touches that belong to it: two taps, and a finger held down. */
   const body = (of: React.ReactNode): React.JSX.Element => (
     <GestureDetector gesture={gesture}>
-      <View style={StyleSheet.absoluteFill} {...withActions(menu.a11y, people(said, mentions))} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
+      <View style={StyleSheet.absoluteFill} {...withActions(menu.a11y, people(said, mentions))} accessible={!pictured} accessibilityLabel={pictured ? undefined : [`${badge} — ${who}`, said, spoken].filter(Boolean).join('. ')} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
         {of}
       </View>
     </GestureDetector>
   );
+  const look = { ink, glyph: onPicture ? PAGE_INK.dark : paperColors(paper).sheet };
   const over = (
     <>
+      {voice && alone ? (
+        <View style={[styles.alone, { left: Math.max(left, right), right: Math.max(left, right), top: from, bottom: to }]} pointerEvents="box-none">
+          <VoicePlayer voice={voice} look={look} front={front} large />
+        </View>
+      ) : null}
       {under ? (
         <View style={[styles.under, { left, right }, asking ? { top: answers } : { bottom: to }]} pointerEvents="box-none">
           {poll ? <PollBlock postId={item.id} poll={poll} ink={ink} size={pollSize} /> : null}
@@ -301,11 +315,16 @@ export const PostPage = memo(function PostPage({
         pointerEvents={shut ? 'box-none' : 'none'}
         {...(shut ? {} : decorative())}
       >
-        {item.review === 'held' ? <HeldNote testID="post-held" /> : null}
+        {item.review === 'held' ? <HeldNote body={voice && !voice.url ? 'voice.held' : undefined} testID="post-held" /> : null}
         {item.repostedBy ? <RepostedBy by={item.repostedBy} ink={ink} /> : null}
         {piled ? (
           <View style={{ flexDirection: dir.row }} pointerEvents="box-none">
             <OthersReacted reacted={shown.reacted} size={OTHERS} ink={onPicture ? undefined : ink} line={onPicture ? undefined : 'transparent'} onPress={showReacted} />
+          </View>
+        ) : null}
+        {voice && !alone ? (
+          <View style={styles.voice} pointerEvents="box-none">
+            <VoicePlayer voice={voice} look={look} front={front} />
           </View>
         ) : null}
         <View style={[styles.byline, { flexDirection: dir.row }]} pointerEvents="box-none">
@@ -446,7 +465,9 @@ const WORDS_LEAST = 20;
 const styles = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0 },
   under: { position: 'absolute', gap: spacing.md },
+  alone: { position: 'absolute', justifyContent: 'center' },
   foot: { position: 'absolute', gap: spacing.sm },
+  voice: { marginBottom: spacing.xs },
   byline: { alignItems: 'center', gap: spacing.sm + 2 },
   names: { flexShrink: 1 },
   name: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold },

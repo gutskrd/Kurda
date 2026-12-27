@@ -4242,7 +4242,7 @@ export const nl: Catalogue = {
     'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leerlingen van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
   'terms.moderation.title': 'Hoe we Hevalo veilig houden',
   'terms.moderation.body':
-    'Leerlingen kunnen in de app berichten, reacties, chatberichten, brieven en profielen melden, en moderators controleren wat er gemeld wordt. Ons veiligheidsteam mag een gemeld chatbericht of een gemelde brief lezen; dat wordt elke keer vastgelegd.',
+    'Leerlingen kunnen in de app berichten, reacties, chatberichten, brieven en profielen melden, en moderators controleren wat er gemeld wordt. Ons veiligheidsteam mag een gemeld chatbericht of een gemelde brief lezen; dat wordt elke keer vastgelegd. Iemand van ons team luistert naar de eerste drie opnames die iemand deelt, voordat anderen ze kunnen horen.',
   'terms.moderation.automatic':
     'Sommige controles zijn automatisch. Elke afbeelding wordt door een AI-dienst gecontroleerd voordat iemand anders haar ziet: een afbeelding die volgens de dienst waarschijnlijk of zeker in strijd is met deze voorwaarden, wordt geweigerd zonder dat een mens ernaar kijkt, en als de dienst twijfelt, beslist een mens. Wie te snel plaatst, wordt een uur gedempt, en bij herhaalde spam wordt het account een dag geschorst. Een afbeelding die binnen een dag door drie leerlingen is gemeld, wordt verborgen tot een mens haar heeft bekeken. Een nieuw account dat duidelijk overeenkomt met iemand die verbannen is, wordt geweigerd. Signalen van valsspelen of van geautomatiseerde accounts markeren een account, zodat een mens het controleert, en kunnen vragen dat het vóór de volgende les of oefening een korte automatische controle doorloopt; uit zichzelf blokkeren of bestraffen ze het nooit. Een woordfilter verbergt scheldwoorden en een korte lijst seksuele woorden in chatberichten, brieven, groepsnamen en woorden die in spellen worden getypt, en wie ze blijft gebruiken, wordt gedempt. Een brief mag geen telefoonnummer, e-mailadres, link of naam op sociale media bevatten; in een chat of groep waarin iemand onder de 18 zit, wordt een chatbericht met zoiets tegengehouden tot een moderator ernaar kijkt. Berichten, reacties en chatberichten worden op spam gecontroleerd, en cadeaus van een volwassene aan meerdere leerlingen onder de 18 buiten het eigen gezin, of vaak aan dezelfde, worden gemarkeerd voor een moderator.',
   'terms.moderation.actions':
@@ -6305,4 +6305,8 @@ export const nl: Catalogue = {
   'gift.group.garden': 'Tuin',
   'gift.group.homes': 'Huizen en boten',
   'edit.sections.games': 'Vrienden zien welk spel je nu speelt.',
+  'pictureCheck.notify.voiceApproved': 'Iemand heeft naar je opname geluisterd en die is in orde.',
+  'pictureCheck.notify.approvedVoice': 'Anderen kunnen hem nu horen.',
+  'pictureCheck.notify.voiceUpheld': 'Een mens heeft naar je opname geluisterd.',
+  'post.voice': 'Stem',
 };

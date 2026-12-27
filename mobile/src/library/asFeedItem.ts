@@ -45,6 +45,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     at: post.publishedAt ?? post.createdAt ?? new Date().toISOString(),
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
     ...(decor ? { decor } : {}),
+    ...(post.voice ? { voice: post.voice } : {}),
     ...(post.mentions ? { mentions: post.mentions } : {}),
     ...(post.replyRule ? { replyRule: post.replyRule } : {}),
     ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),

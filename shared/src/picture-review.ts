@@ -6,8 +6,8 @@ import type { CaseStatus, ReportCategory } from './reports.js';
  * it meanwhile), or refused at upload with a reason and a way to ask a person to look again.
  */
 
-/** Where a picture is shown once it is clear. */
-export const PICTURE_SURFACES = ['post', 'profile_photo', 'group_photo', 'letter'] as const;
+/** Where a picture is shown once it is clear; `voice` is no picture but a recording, which waits for a person the same way. */
+export const PICTURE_SURFACES = ['post', 'profile_photo', 'group_photo', 'letter', 'voice'] as const;
 export type PictureSurface = (typeof PICTURE_SURFACES)[number];
 
 /** Whether an accepted picture is shown to others now (`clear`) or waits for a person to check it (`held`). */

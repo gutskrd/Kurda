@@ -21,6 +21,7 @@ import {
   type ReportPriority,
   type ReportTargetType,
   type RojLayers,
+  VOICES_HEARD_FIRST,
 } from '@kurda/shared';
 import { POST_PICTURE_KIND } from '../media/postMedia.js';
 import { makeSmallCopies } from '../media/small-picture.js';
@@ -122,6 +123,7 @@ const PAGE = 30;
 
 /** What the owner is told for a removal from the Pictures page. */
 export const PICTURE_REMOVAL_STATEMENT = "A moderator checked a picture you shared and found that it breaks Hevalo's rules, so it was removed.";
+export const VOICE_REMOVAL_STATEMENT = "A moderator listened to a recording you shared and found that it breaks Hevalo's rules, so it was removed.";
 
 /**
  * What a refusal at upload carries besides its message (`PictureRejection`): why, what its owner may ask a person
@@ -436,14 +438,15 @@ export class PictureReviewService {
       letterId: input.context?.letterId ?? null,
       ...input.extra,
     };
+    const thing = input.surface === 'voice' ? 'Recording' : 'Picture';
     const summary =
       input.origin === 'asked'
-        ? `Picture refused at upload; its owner asked a person to look (${input.surface})`
+        ? `${thing} refused at upload; its owner asked a person to look (${input.surface})`
         : input.origin === 'reported'
-          ? `Picture hidden after reports (${input.surface})`
+          ? `${thing} hidden after reports (${input.surface})`
           : input.origin === 'child_safety'
-            ? `Picture refused: possible child-safety hit (${input.surface})`
-            : `Picture waiting for a person (${input.surface})`;
+            ? `${thing} refused: possible child-safety hit (${input.surface})`
+            : `${thing} waiting for a person (${input.surface})`;
     const severity = child ? 100 : input.origin === 'reported' ? 80 : input.origin === 'asked' ? 60 : 70;
     const r = await db.query<{ id: string }>(
       `INSERT INTO moderation_cases (source, source_ref, subject_user_id, severity, summary, evidence, source_created_at, priority,
@@ -503,6 +506,29 @@ export class PictureReviewService {
     return { state: 'refused', reason: intake.reason, reviewId: intake.reviewId };
   }
 
+  /**
+   * Whether a recording somebody puts on a post or a comment waits for a person to listen to it: each of their first few
+   * does (`VOICES_HEARD_FIRST`), since nothing can check a voice by itself. It waits as a held picture does, in a case of
+   * its own on the Picture checks page, and the sweep takes it off the public bucket meanwhile.
+   */
+  async holdVoice(db: Executor, userId: string, key: string, words: string | null): Promise<boolean> {
+    const found = await db.query<{ scan_status: string; heard: number; known: boolean }>(
+      `SELECT m.scan_status,
+              (SELECT count(DISTINCT s.media_key)::int FROM image_scans s WHERE s.uploader_id = $2 AND s.surface = 'voice' AND s.status = 'reversed') AS heard,
+              EXISTS (SELECT 1 FROM image_scans s WHERE s.media_key = m.key AND s.status = 'reversed') AS known
+         FROM media_uploads m WHERE m.key = $1 FOR UPDATE OF m`,
+      [key, userId],
+    );
+    const voice = found.rows[0];
+    if (voice?.scan_status === 'held') return true;
+    if (voice?.scan_status !== 'cleared' || voice.known || voice.heard >= VOICES_HEARD_FIRST) return false;
+    await db.query(`UPDATE media_uploads SET scan_status = 'held', private_key = NULL WHERE key = $1`, [key]);
+    const check: PictureCheck = { outcome: { state: 'held' }, levels: null, model: 'people', checkedBy: 'people_only' };
+    const scanId = await this.checks.record(db, { key, surface: 'voice', check, uploaderId: userId, status: 'pending' });
+    await this.openCase(db, { origin: 'held', surface: 'voice', key, scanId, check, uploaderId: userId, reason: null, context: { text: words } });
+    return true;
+  }
+
   /** The letter a held drawing belongs to, on its open case once the letter exists, in the letter's transaction. */
   async attachLetter(db: Executor, key: string, letterId: string): Promise<void> {
     await db.query(
@@ -539,7 +565,8 @@ export class PictureReviewService {
     );
     const links = new Map<string, { url: string } | null>();
     for (const row of r.rows) {
-      const key = pictureKeyOf(row.evidence, row.removed_content);
+      // a recording is no picture to show there
+      const key = row.evidence?.surface === 'voice' ? null : pictureKeyOf(row.evidence, row.removed_content);
       if (key) links.set(row.id, await this.ownerLink(key));
     }
     const add = <T extends { id: string }>(s: T): T => (links.has(s.id) ? { ...s, picture: links.get(s.id) ?? null } : s);
@@ -691,7 +718,9 @@ export class PictureReviewService {
         await cases.decide(caseId, adminId, {
           outcome: 'actioned',
           policy: decision.policy,
-          actions: c.subject_user_id ? [{ target: 'subject', kind: 'content_removal', statement: PICTURE_REMOVAL_STATEMENT }] : [],
+          actions: c.subject_user_id
+            ? [{ target: 'subject', kind: 'content_removal', statement: c.evidence.surface === 'voice' ? VOICE_REMOVAL_STATEMENT : PICTURE_REMOVAL_STATEMENT }]
+            : [],
           removeContent: true,
           notifyReporters: false,
           note,
@@ -953,15 +982,26 @@ export class PictureReviewService {
       }
       case 'library_post': {
         const r = await this.pool.query<{ k: string; author_id: string; words: string | null }>(
-          `SELECT pm.media_key AS k, p.author_id, concat_ws(E'\\n', p.title, p.body) AS words
-             FROM library_posts p JOIN library_post_media pm ON pm.post_id = p.id
-            WHERE p.id = $1::uuid AND p.status = 'published' ORDER BY pm.position`,
+          `SELECT f.k, p.author_id, concat_ws(E'\\n', p.title, p.body) AS words
+             FROM library_posts p
+             JOIN LATERAL (SELECT pm.media_key AS k, pm.position FROM library_post_media pm WHERE pm.post_id = p.id
+                           UNION ALL SELECT p.audio_media_id, 1000 WHERE p.audio_media_id IS NOT NULL) f ON true
+            WHERE p.id = $1::uuid AND p.status = 'published' ORDER BY f.position`,
           [targetId],
         );
         const first = r.rows[0];
         return first
           ? { keys: r.rows.map((x) => x.k), ownerId: first.author_id, postTable: 'library_posts', postId: targetId, context: { text: first.words } }
           : { keys: [], ownerId: null };
+      }
+      case 'library_comment': {
+        // its words stay while its voice waits
+        const r = await this.pool.query<{ k: string; author_id: string; body: string | null }>(
+          `SELECT audio_media_id AS k, author_id, body FROM library_comments WHERE id = $1::uuid AND status = 'visible' AND audio_media_id IS NOT NULL`,
+          [targetId],
+        );
+        const c = r.rows[0];
+        return c ? { keys: [c.k], ownerId: c.author_id, context: { text: c.body } } : { keys: [], ownerId: null };
       }
       case 'roj': {
         const r = await this.pool.query<{ picture_key: string | null; face_key: string | null; author_id: string; layers: RojLayers }>(
@@ -1248,7 +1288,7 @@ export async function attachPostContext(db: Executor, keys: readonly string[], t
 }
 
 /** The appeals list's `picture`: the case behind each removal sanction that took a picture down. */
-export async function appealPictures(db: Executor, sanctionIds: string[]): Promise<Map<string, { caseId: string; sensitive: boolean }>> {
+export async function appealPictures(db: Executor, sanctionIds: string[]): Promise<Map<string, { caseId: string; sensitive: boolean; voice?: true }>> {
   if (sanctionIds.length === 0) return new Map();
   const r = await db.query<{
     id: string; case_id: string; category: ReportCategory | null; evidence: Partial<PictureEvidence>; removed_content: RemovalRecord | null;
@@ -1260,7 +1300,7 @@ export async function appealPictures(db: Executor, sanctionIds: string[]): Promi
   return new Map(
     r.rows
       .filter((row) => pictureKeyOf(row.evidence, row.removed_content))
-      .map((row) => [row.id, { caseId: row.case_id, sensitive: isSensitive({ category: row.category, evidence: row.evidence ?? {} }) }]),
+      .map((row) => [row.id, { caseId: row.case_id, sensitive: isSensitive({ category: row.category, evidence: row.evidence ?? {} }), ...(row.evidence?.surface === 'voice' ? { voice: true as const } : {}) }]),
   );
 }
 

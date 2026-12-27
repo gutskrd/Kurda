@@ -86,14 +86,22 @@ export function registerAudioParser(app: FastifyInstance, maxUploadBytes: number
  * Stores a voice note cost-safely and returns its confirmed key. Audio is not transcoded, so cost is capped by a tight
  * size limit and the shared ceilings: size, op ceiling, container check (media/audioCheck.ts: real type, sound only,
  * length, anything riding along emptied), storage ceiling (fail-closed), PUT of the checked bytes, confirm. Keys are
- * hashes of the checked bytes, so re-uploads are idempotent. Audio is not image-scanned; reports are its moderation path.
+ * hashes of the checked bytes, so re-uploads are idempotent. Nothing checks a voice by itself: a person listens to somebody's
+ * first ones once they are on a post or a comment (moderation/pictures-service.ts `holdVoice`), and reports bring back the rest.
+ * `bars` is how loud it was along the way, as the phone measured it, for drawing it.
  *
  * The file is kept under its uploader, so it counts against them (`AUDIO_DAILY_UPLOADS`, fewer for a new account, and
  * the account's storage, `ACCOUNT_STORAGE_LIMIT_BYTES`), goes with their account and can be traced when reported; one
  * no post or comment uses is removed a day later (media/service.ts `cleanupOrphans`). The course's own audio, uploaded
  * by staff, has no uploader (`null`), so it stays when its recorder closes their account.
  */
-export async function storeAudioMedia(deps: AudioMediaDeps, kind: string, raw: Buffer, uploaderId: string | null): Promise<StoreAudioResult> {
+export async function storeAudioMedia(
+  deps: AudioMediaDeps,
+  kind: string,
+  raw: Buffer,
+  uploaderId: string | null,
+  bars: string | null = null,
+): Promise<StoreAudioResult> {
   const { pool, storage, usage, limits, log } = deps;
 
   if (raw.length === 0) return reject(400, 'EMPTY_UPLOAD', 'no audio data', 'empty');
@@ -107,7 +115,7 @@ export async function storeAudioMedia(deps: AudioMediaDeps, kind: string, raw: B
 
   const audio = checkAudio(raw, limits);
   if (!audio.ok) return refusal(audio.reason, limits.maxSeconds);
-  const { type, bytes } = audio;
+  const { type, bytes, durationMs } = audio;
 
   // A member's own recordings are counted; staff upload course audio by the hundred and are not.
   if (uploaderId !== null && (AUDIO_KINDS as readonly string[]).includes(kind)) {
@@ -138,7 +146,7 @@ export async function storeAudioMedia(deps: AudioMediaDeps, kind: string, raw: B
   }
 
   const existing = await pool.query<{ confirmed: boolean; taken_down: boolean }>(
-    `SELECT confirmed_at IS NOT NULL AS confirmed, (scan_status = 'blocked' OR quarantine_state IS NOT NULL) AS taken_down
+    `SELECT confirmed_at IS NOT NULL AS confirmed, (scan_status IN ('blocked','withdrawn') OR quarantine_state IS NOT NULL) AS taken_down
        FROM media_uploads WHERE key = $1`,
     [key],
   );
@@ -158,11 +166,11 @@ export async function storeAudioMedia(deps: AudioMediaDeps, kind: string, raw: B
   }
 
   await pool.query(
-    `INSERT INTO media_uploads (key, content_type, content_length, kind, uploader_id, content_sha256)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO media_uploads (key, content_type, content_length, kind, uploader_id, content_sha256, sound_ms, sound_bars)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (key) DO UPDATE SET content_length = EXCLUDED.content_length, content_sha256 = EXCLUDED.content_sha256,
-       uploader_id = COALESCE(media_uploads.uploader_id, EXCLUDED.uploader_id)`,
-    [key, type, bytes.length, kind, uploaderId, contentHash],
+       uploader_id = COALESCE(media_uploads.uploader_id, EXCLUDED.uploader_id), sound_ms = EXCLUDED.sound_ms, sound_bars = EXCLUDED.sound_bars`,
+    [key, type, bytes.length, kind, uploaderId, contentHash, Math.round(durationMs), bars],
   );
   try {
     await storage.put(key, bytes, type);

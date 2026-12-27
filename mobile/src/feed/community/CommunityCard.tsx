@@ -15,7 +15,7 @@ import { useWheelHold } from '../../theme/wheelFinger';
 import type { Spot } from '../../theme/wheelShape';
 import { Bloom, type Bloomed } from '../Bloom';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
-import { CARD_LABEL_KEY, type FeedItem } from '../types';
+import { CARD_LABEL_KEY, voiceAlone, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
 import { SealedName } from '../../social/SealedName';
 
@@ -98,7 +98,7 @@ export const CommunityCard = memo(function CommunityCard({
 } & CardBox): React.JSX.Element {
   const { t } = useI18n();
   const card = useRef<View>(null);
-  const kind = CARD_LABEL_KEY[item.kind];
+  const kind = voiceAlone(item) ? 'voice.name' : CARD_LABEL_KEY[item.kind];
   const who = item.author.unavailable ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const said = [`${kind ? t(kind) : item.kind} — ${who}${item.author.member ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
   const hold = useWheelHold(HOLD_MS, (at) => onHold(item, at));

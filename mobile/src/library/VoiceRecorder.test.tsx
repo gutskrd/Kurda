@@ -8,14 +8,13 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('expo-audio', () => import('../recording/testing/fakeMic'));
 vi.mock('expo-file-system/legacy', () => import('../recording/testing/fakeMic'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-// A kept note is played by the shared player, which is not what these tests are about.
-vi.mock('./AudioPlayer', () => ({ AudioPlayer: () => null }));
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { DENIED, GRANTED, mic } from '../recording/testing/fakeMic';
 import { forgetReach, reachOf } from '../testing/reach';
+import type { PostVoice } from '@kurda/shared';
 import { useVoiceNote } from './VoiceRecorder';
 
 const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
@@ -48,9 +47,9 @@ function Recorder(props: Parameters<typeof useVoiceNote>[0]): React.JSX.Element 
 }
 
 /** A voice note recorder, what it handed over, and the audio session at that moment. */
-function noting(maxSeconds?: number) {
-  const handed: Array<{ uri: string | null; session: Array<Record<string, unknown>> }> = [];
-  renderWithProviders(<Recorder value={null} onChange={(uri) => handed.push({ uri, session: [...mic.modes] })} maxSeconds={maxSeconds} />);
+function noting() {
+  const handed: Array<{ voice: PostVoice | null; session: Array<Record<string, unknown>> }> = [];
+  renderWithProviders(<Recorder value={null} onChange={(voice) => handed.push({ voice, session: [...mic.modes] })} />);
   return handed;
 }
 
@@ -59,23 +58,23 @@ describe('a voice note', () => {
     const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
-    act(() => mic.recorder!.run(3000));
+    act(() => mic.recorder!.run(3000, -9));
     expect(screen.getByText('Recording 0:03 · tap to stop')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
     await settle();
-    expect(handed).toEqual([{ uri: 'file:///cache/Audio/take-1.m4a', session: [RECORDING, AMBIENT] }]);
+    expect(handed).toEqual([{ voice: { url: 'file:///cache/Audio/take-1.m4a', ms: 3000, bars: '9'.repeat(40) }, session: [RECORDING, AMBIENT] }]);
     // The note is the parent's to upload, not deleted from under it.
     expect(mic.deleted).toEqual([]);
   });
 
   it('stops by itself at its cap', async () => {
-    const handed = noting(5);
+    const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
-    act(() => mic.recorder!.run(5000));
+    act(() => mic.recorder!.run(120_000));
     await settle();
-    expect(handed.map((h) => h.uri)).toEqual(['file:///cache/Audio/take-1.m4a']);
+    expect(handed.map((h) => h.voice?.url)).toEqual(['file:///cache/Audio/take-1.m4a']);
   });
 
   it('says a refused microphone, and switches nothing over to recording', async () => {
@@ -130,7 +129,7 @@ describe('a voice note', () => {
 
 describe('the voice note’s controls', () => {
   it('take a kept note away from a line of words that answers over 48, and a little past its ends', () => {
-    renderWithProviders(<Recorder value="file:///cache/Audio/take-1.m4a" onChange={() => undefined} />);
+    renderWithProviders(<Recorder value={{ url: 'file:///cache/Audio/take-1.m4a', ms: 3000, bars: '' }} onChange={() => undefined} />);
     expect(reachOf('Remove recording')).toEqual({ top: 15, bottom: 15, left: 8, right: 8 });
   });
 });

@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, FriendStatus, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileCounts, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
+import type { AccountHold, FeedImage, FriendStatus, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, PostVoice, ProfileBadge, ProfileCounts, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatQuote, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
@@ -301,6 +301,8 @@ export interface FeedItem {
   poll?: PostPollView | null;
   /** The post it quotes, as a small card (shared post-replies); null or absent, none. */
   quoted?: PostQuoteView | null;
+  /** Its writer's voice (shared post-voice); null or absent, none. */
+  voice?: PostVoice | null;
 }
 
 /** The activity sections a profile can show, in the order they appear. */

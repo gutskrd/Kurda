@@ -4347,7 +4347,7 @@ export const en = {
     'What you write, record and upload stays yours. Community posts by learners of 18 or over can be seen by anyone, also without an account; what learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
   'terms.moderation.title': 'How we keep Hevalo safe',
   'terms.moderation.body':
-    'Learners can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded.',
+    'Learners can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded. Somebody from our team listens to the first three recordings a person shares before others can hear them.',
   'terms.moderation.automatic':
     'Some checks are automatic. Every picture is checked by an AI service before anyone else sees it: a picture it finds likely or certainly against these terms is refused without a person looking, and a person decides when it is unsure. Posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three learners within a day is hidden until a person checks it. A new account that clearly matches someone who was banned is refused. Signs of cheating or of automated accounts flag an account for a person to check and can ask it to pass a short automatic check before its next lesson or practice; on their own they never block or punish it. A word filter hides swear words and a short list of sexual words in messages, letters, group names and words typed in games, and someone who keeps using them is muted. A letter can’t carry a phone number, email address, link or social media name; in a chat or group with someone under 18 in it, a message with one is held until a moderator looks at it. Posts, comments and messages are checked for spam, and gifts from an adult to several learners under 18 outside their family, or often to one, are flagged for a moderator.',
   'terms.moderation.actions':
@@ -6394,6 +6394,10 @@ export const en = {
   'gift.group.garden': 'Garden',
   'gift.group.homes': 'Houses and boats',
   'edit.sections.games': 'Friends see which game you’re playing now.',
+  'pictureCheck.notify.voiceApproved': 'Somebody listened to your recording and it’s fine.',
+  'pictureCheck.notify.approvedVoice': 'Others can hear it now.',
+  'pictureCheck.notify.voiceUpheld': 'A person listened to your recording.',
+  'post.voice': 'Voice',
 } as const;
 
 export type MessageKey = keyof typeof en;

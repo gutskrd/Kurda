@@ -29,7 +29,9 @@ import { usePostDeeds, type PostDeed, type PostDeeds } from './usePostDeeds';
 import { usePostWheel } from './PostWheel';
 import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
-import { CARD_LABEL_KEY, feedImages, type FeedItem } from './types';
+import { VoicePlayer } from '../library/VoicePlayer';
+import { VoiceOnPaper } from './VoiceOnPaper';
+import { CARD_LABEL_KEY, feedImages, voiceAlone, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { menuPostOf, usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
@@ -209,7 +211,7 @@ export const FeedCard = memo(function FeedCard({
   }, [bloom, twice, love, open, require]);
 
   // An unfamiliar kind prints itself rather than an empty word.
-  const badgeKey = CARD_LABEL_KEY[item.kind];
+  const badgeKey = voiceAlone(item) ? 'voice.name' : CARD_LABEL_KEY[item.kind];
   const badge = badgeKey ? t(badgeKey) : item.kind;
   // Kept content of a suspended or banned account names nobody and opens nothing.
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
@@ -273,7 +275,7 @@ export const FeedCard = memo(function FeedCard({
       </View>
 
       {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
-      {item.review === 'held' ? <HeldNote style={styles.held} testID="post-held" /> : null}
+      {item.review === 'held' ? <HeldNote body={item.voice && !item.voice.url ? 'voice.held' : undefined} style={styles.held} testID="post-held" /> : null}
 
       <PaperMentions.Provider value={called}>
         <GestureDetector gesture={hold} touchAction="pan-y">
@@ -319,7 +321,8 @@ export const FeedCard = memo(function FeedCard({
         </GestureDetector>
       </PaperMentions.Provider>
 
-      {/* A poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
+      {/* A voice, a poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
+      {item.voice ? <View style={styles.answer}>{voiceAlone(item) ? <VoiceOnPaper voice={item.voice} paper={paperOfPost(item)} /> : <VoicePlayer voice={item.voice} />}</View> : null}
       {item.poll ? (
         <View style={styles.answer}>
           <PollBlock postId={item.id} poll={item.poll} />

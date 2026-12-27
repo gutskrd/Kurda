@@ -7,6 +7,8 @@ import { RecordingPresets, type RecordingOptions } from 'expo-audio';
 export const SPEECH: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
   numberOfChannels: 1,
+  // How loud each moment is, for the bars a voice is drawn as.
+  isMeteringEnabled: true,
   bitRate: 48_000,
   web: { mimeType: 'audio/webm', bitsPerSecond: 48_000 },
 };

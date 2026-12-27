@@ -3,7 +3,7 @@
 A shared library of Kurdish writing that **admins and signed-in users**
 publish and **guests read/listen**. A post is a **gotin** (a saying, no title
 needed), a **çîrok** (story) or a **helbest** (poem). It is words, up to **four
-pictures**, or both, X-style, with an **optional** audio rendition. Commenting
+pictures**, its writer's **voice**, or any of them together. Commenting
 is #283; moderation/removal is #285.
 
 The rules for what a post may be live in `shared/src/post-composer.ts`, which
@@ -25,7 +25,11 @@ post at most.
 
 - Title: required for a story or a poem (the database holds to this too); a
   gotin may have none.
-- Body: may be empty (`''`) only when the post has a picture.
+- Body: may be empty (`''`) only when the post has a picture or a voice.
+- **Voice** (`shared/src/post-voice.ts`): one recording a post, made in the app, at most two minutes. The phone sends it
+  to `POST /media/voice?bars=…` with how loud it was along the way as forty digits, which is how it is drawn; the server
+  measures its length itself. Answers carry `voice: { url, ms, bars }`, with `url: null` while a person has yet to listen
+  to it, which only its writer is told. The phone fetches a recording when it is played, never before.
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.
 - `source_credit`: an optional "Source / credit" line shown under the post.

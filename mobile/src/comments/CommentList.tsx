@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { PostVoice, StickerKind } from '@kurda/shared';
 import type { ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
@@ -62,7 +62,7 @@ export function CommentList({
   /** Somebody else's comment, to the page's own report sheet. */
   onReport: (c: ThreadComment) => void;
   /** A voice comment's player (library comments only, so pictures need not load the audio module). */
-  renderAudio?: (url: string) => ReactNode;
+  renderAudio?: (voice: PostVoice) => ReactNode;
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
@@ -110,7 +110,7 @@ function CommentRow({
   nested?: boolean;
   thread: CommentThread;
   onReport: (c: ThreadComment) => void;
-  renderAudio?: (url: string) => ReactNode;
+  renderAudio?: (voice: PostVoice) => ReactNode;
 }): React.JSX.Element {
   const { user } = useAuth();
   // A guest may read a thread; answering in it is the account's.
@@ -166,10 +166,12 @@ function CommentRow({
   const openProfile = () =>
     mine ? navigation.popTo('Tabs', { screen: 'Profile' }) : navigation.navigate('UserProfile', { userId: author.id });
 
-  const audio = !removed && c.audioUrl && renderAudio ? renderAudio(c.audioUrl) : null;
-  const text = removed ? t('comments.removed') : (c.body ?? (c.audioMediaId || c.audioUrl ? t('comments.voice') : ''));
+  // An older server says only where to play it.
+  const spoken = removed ? null : (c.voice ?? (c.audioUrl ? { url: c.audioUrl, ms: 0, bars: '' } : null));
+  const audio = spoken && renderAudio ? renderAudio(spoken) : null;
+  const text = removed ? t('comments.removed') : (c.body ?? (c.audioMediaId || spoken ? t('comments.voice') : ''));
   // A voice-only comment cannot be played here, so the text says so with the speaker icon.
-  const voiceOnly = !removed && !c.body && Boolean(c.audioMediaId || c.audioUrl);
+  const voiceOnly = !removed && !c.body && Boolean(c.audioMediaId || spoken);
 
   return (
     <View style={[styles.comment, { flexDirection: dir.row }, c.pending && !c.failed ? styles.pending : null]}>
@@ -216,6 +218,7 @@ function CommentRow({
           </Text>
         </View>
         {audio}
+        {audio && c.voiceWaits ? <Text style={[styles.waits, dir.text, { color: colors.textSecondary }]}>{t(mine ? 'voice.held' : 'picture.held.chip')}</Text> : null}
         {!audio || c.body ? (
           <Pressable
             onLongPress={options.length > 0 ? () => openOptions(options) : undefined}
@@ -486,6 +489,7 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   age: { fontSize: typography.sizes.text },
   body: { fontSize: typography.sizes.text },
+  waits: { fontSize: typography.sizes.text },
   voice: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   voiceText: { flexShrink: 1 },
   actions: { flexDirection: 'row', gap: spacing.md, paddingTop: 2 },

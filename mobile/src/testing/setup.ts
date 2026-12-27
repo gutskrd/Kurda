@@ -74,5 +74,7 @@ afterEach(() => {
  * phone's keystore and the Android widget library, which only a phone can load. A test that means to look at either
  * mocks it itself.
  */
+// The microphone and the player are native; a test that hears or records drives these stand-ins (recording/testing/fakeMic).
+vi.mock('expo-audio', () => import('../recording/testing/fakeMic'));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
 vi.mock('react-native-android-widget', () => ({ requestWidgetUpdate: async () => undefined, registerWidgetTaskHandler: () => undefined }));
