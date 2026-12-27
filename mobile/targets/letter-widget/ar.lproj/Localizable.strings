@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "رسالة";
 "description" = "أحدث رسالة من صديق مراسلة، أو الرسالة التي تختار إبقاءها هنا.";
 "sealed" = "رسالة من {name}";
@@ -8,3 +8,27 @@
 "waiting" = "ستظهر رسائلك هنا";
 "pinned" = "مثبّتة على أداتك";
 "off" = "أوقف وليّ أمرك الخطابات";
+"window.name" = "نافذة Hevalo";
+"window.description" = "من يقف عند النافذة الآن، ومعه سلسلتك.";
+"window.dawn.open.1" = "استيقظت باكرًا؟ والديك أيضًا.";
+"window.dawn.open.2" = "الديك لا يعرف سوى كلمة واحدة.";
+"window.dawn.done.1" = "أنهيت درسك؟ الكتاكيت مندهشة.";
+"window.dawn.done.2" = "الدجاجة تحدّث الجميع عنك.";
+"window.day.open.1" = "ترك لك Hevalo قضمة من التفاحة.";
+"window.day.open.2" = "لديك خمس دقائق؟ Hevalo كله آذان صاغية.";
+"window.day.done.1" = "انتهى درس اليوم. Hevalo فخور بك.";
+"window.day.done.2" = "الكردية تليق بك.";
+"window.dusk.open.1" = "الشاي جاهز. وماذا عن درسك؟";
+"window.dusk.open.2" = "الشاي أولًا، ثم درس واحد.";
+"window.dusk.done.1" = "أحسنت! الحمامة رأت كل شيء.";
+"window.dusk.done.2" = "انتهى درس اليوم. المساء لك.";
+"window.night.open.1" = "درس قصير، ثم إلى النوم.";
+"window.night.open.2" = "الحمامة أيضًا لا يأتيها النوم.";
+"window.night.done.1" = "هس! كلماتك نائمة أيضًا.";
+"window.night.done.2" = "انتهى درس اليوم. ليلة سعيدة.";
+"window.away.1" = "النافذة مفتوحة لك دائمًا.";
+"window.away.2" = "تفضّل بالدخول. مكانك ما زال شاغرًا.";
+"window.hello" = "أهلًا وسهلًا! من هنا تبدأ الكردية.";
+"window.day" = "في السلسلة";
+"window.days" = "في السلسلة";
+"window.done" = "انتهى درس اليوم";

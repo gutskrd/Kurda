@@ -6062,4 +6062,8 @@ export const tr: Catalog = {
   'profile.about': 'Bu hesap hakkında',
   'plus.priceOf': '{count} ay fiyatına',
   'edit.sections.games': 'Arkadaşların şu an ne oynadığını görür.',
+  'windowWidget.title': 'Ana ekranında',
+  'windowWidget.body': 'Uygulamayı açmadan Hevalo’nun penceresinde kim olduğunu ve serini gör.',
+  'windowWidget.android3': 'Hevalo’yu bul, ardından pencereyi basılı tutup yerine sürükle.',
+  'windowWidget.lock': 'Küçüğü kilit ekranına da sığar.',
 };

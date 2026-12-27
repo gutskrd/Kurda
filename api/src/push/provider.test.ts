@@ -64,6 +64,21 @@ describe('ExpoPushProvider', () => {
     ]);
   });
 
+  it('sends a picture’s address to Android, and lets the iPhone app add its own', async () => {
+    const fetch = okFetch();
+    await new ExpoPushProvider({ fetch, sleep: noWait }).send([
+      msg(1, 'android', { data: { picture: 'tea', category: 'streak' } }),
+      msg(2, 'ios', { data: { picture: 'tea', category: 'streak' } }),
+      msg(3, 'ios', { data: { category: 'streak' } }),
+    ]);
+    const [android, iphone, plain] = JSON.parse(String(fetch.mock.calls[0]![1]?.body)) as Record<string, unknown>[];
+    expect(android).toMatchObject({ richContent: { image: 'https://hevalo.app/email/tea.jpg' } });
+    expect(android).not.toHaveProperty('mutableContent');
+    expect(iphone).toMatchObject({ mutableContent: true, data: { picture: 'tea' } });
+    expect(iphone).not.toHaveProperty('richContent');
+    expect(plain).not.toHaveProperty('mutableContent');
+  });
+
   it('puts a message in the Android channel kept off a locked screen', async () => {
     const fetch = okFetch();
     await new ExpoPushProvider({ fetch, sleep: noWait }).send([

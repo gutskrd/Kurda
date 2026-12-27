@@ -196,7 +196,7 @@ describe('pickTemplate', () => {
     // above EXPLORE: the best of the fresh ones
     expect(pickTemplate('gentle', new Map(), today, record, seq(0.5, 0))).toBe('gentle.1');
     // below it: any, here the last
-    expect(pickTemplate('gentle', new Map(), today, record, seq(EXPLORE / 2, 0.99))).toBe('gentle.3');
+    expect(pickTemplate('gentle', new Map(), today, record, seq(EXPLORE / 2, 0.99))).toBe(templateIds('gentle').at(-1));
   });
 
   it('does not judge a wording on a handful of sends', () => {
@@ -276,6 +276,18 @@ describe('reminderMessage', () => {
       }
       const bodies = FAMILIES.flatMap((f) => templateIds(f).map((id) => reminderMessage(id, 12, locale).body));
       expect(new Set(bodies).size, locale).toBe(bodies.length);
+    }
+  });
+
+  it('fits a phone’s lock screen: a title on one line, a body in two or three', () => {
+    for (const locale of APP_LOCALE_CODES) {
+      for (const family of FAMILIES) {
+        for (const id of templateIds(family)) {
+          const { title, body } = reminderMessage(id, 1234, locale);
+          expect(title.length, `${locale} ${id}: ${title}`).toBeLessThanOrEqual(42);
+          expect(body.length, `${locale} ${id}: ${body}`).toBeLessThanOrEqual(130);
+        }
+      }
     }
   });
 

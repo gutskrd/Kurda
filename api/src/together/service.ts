@@ -329,7 +329,7 @@ export class TogetherService implements LearningTogether {
         .push(id, {
           category: 'friends',
           title: 'Learn together',
-          body: `${name} asked you to learn together this week.`,
+          body: `${name} asked you to learn together this week. Words are lighter when you carry them together.`,
           data: { kind: 'together_ask', circleId, fromName: name, fromUserId: askerId },
         })
         .catch(() => undefined);
@@ -457,7 +457,7 @@ export class TogetherService implements LearningTogether {
     await this.notices!.push(ownerId, {
       category: 'friends',
       title: 'A cheer for you',
-      body: `${name} cheered you on for your progress.`,
+      body: `${name} cheered you on for your progress. We could hear it from here.`,
       data: { kind: 'together_cheer', fromName: name, fromUserId: fromId },
     });
   }
@@ -581,7 +581,7 @@ export class TogetherService implements LearningTogether {
         .push(id, {
           category: 'friends',
           title: 'You built it together',
-          body: 'What your circle was building is finished. It is waiting for your garden.',
+          body: 'What your circle was building is finished, and every thumb survived the hammer. It is waiting for your garden.',
           data: { kind: 'together_built', circleId },
         })
         .catch(() => undefined);

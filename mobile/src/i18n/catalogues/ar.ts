@@ -6057,4 +6057,8 @@ export const ar: Catalog = {
   'profile.about': 'عن هذا الحساب',
   'plus.priceOf': 'بسعر {count} أشهر',
   'edit.sections.games': 'يرى أصدقاؤك اللعبة التي تلعبها الآن.',
+  'windowWidget.title': 'على شاشتك الرئيسية',
+  'windowWidget.body': 'اعرف من يقف عند نافذة Hevalo الآن، وكم بلغت سلسلتك، من دون فتح التطبيق.',
+  'windowWidget.android3': 'ابحث عن Hevalo، ثم المس النافذة مطولًا واسحبها إلى مكانها.',
+  'windowWidget.lock': 'وهناك أداة صغيرة تتسع لها شاشة القفل أيضًا.',
 };

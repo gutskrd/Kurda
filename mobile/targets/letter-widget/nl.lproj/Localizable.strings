@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Brief";
 "description" = "De nieuwste brief van een penvriend, of de brief die je hier bewaart.";
 "sealed" = "Een brief van {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Je brieven verschijnen hier";
 "pinned" = "Vastgezet op je widget";
 "off" = "Je ouders hebben brieven uitgezet";
+"window.name" = "Het raam van Hevalo";
+"window.description" = "Wie er nu bij het raam is, en je reeks.";
+"window.dawn.open.1" = "Al wakker? De haan ook.";
+"window.dawn.open.2" = "De haan kent maar één woord.";
+"window.dawn.done.1" = "Nu al klaar? De kuikens staan paf.";
+"window.dawn.done.2" = "De kip vertelt iedereen over je.";
+"window.day.open.1" = "Hevalo bewaarde een hapje appel voor je.";
+"window.day.open.2" = "Heb je vijf minuten? Hevalo is een en al oor.";
+"window.day.done.1" = "Klaar voor vandaag. Hevalo is trots op je.";
+"window.day.done.2" = "Koerdisch staat je goed.";
+"window.dusk.open.1" = "De thee is klaar. Je les ook?";
+"window.dusk.open.2" = "Eerst thee, dan een les.";
+"window.dusk.done.1" = "Klaar! De duif heeft alles gezien.";
+"window.dusk.done.2" = "Alles gedaan. De avond is van jou.";
+"window.night.open.1" = "Eén korte les, dan naar bed.";
+"window.night.open.2" = "De duif kan ook niet slapen.";
+"window.night.done.1" = "Sst. Je woorden slapen ook.";
+"window.night.done.2" = "Alles gedaan. Slaap lekker.";
+"window.away.1" = "Het raam staat altijd voor je open.";
+"window.away.2" = "Kom binnen. Je plekje is nog vrij.";
+"window.hello" = "Welkom! Kom binnen en zeg rojbaş.";
+"window.day" = "dag";
+"window.days" = "dagen";
+"window.done" = "Klaar voor vandaag";

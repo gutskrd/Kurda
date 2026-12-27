@@ -6061,4 +6061,8 @@ export const en: Catalog = {
   'profile.about': 'About this account',
   'plus.priceOf': 'for the price of\u00A0{count}',
   'edit.sections.games': 'Friends see which game you’re playing now.',
+  'windowWidget.title': 'On your home screen',
+  'windowWidget.body': 'See who is at Hevalo’s window right now, and your streak, without opening the app.',
+  'windowWidget.android3': 'Find Hevalo, then hold the window and drag it into place.',
+  'windowWidget.lock': 'A small one fits on your Lock Screen too.',
 };

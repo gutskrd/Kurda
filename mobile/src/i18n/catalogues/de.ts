@@ -6075,4 +6075,8 @@ export const de: Catalog = {
   'profile.about': 'Über dieses Konto',
   'plus.priceOf': 'zum Preis von\u00A0{count}',
   'edit.sections.games': 'Freunde sehen, welches Spiel du gerade spielst.',
+  'windowWidget.title': 'Auf deinem Home-Bildschirm',
+  'windowWidget.body': 'Sieh, wer gerade an Hevalos Fenster ist, und deine Serie, ohne die App zu öffnen.',
+  'windowWidget.android3': 'Suche Hevalo, halte das Fenster gedrückt und zieh es an seinen Platz.',
+  'windowWidget.lock': 'Ein kleines passt auch auf deinen Sperrbildschirm.',
 };

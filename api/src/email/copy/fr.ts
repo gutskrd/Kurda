@@ -8,12 +8,12 @@ export const fr: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'Confirme ton adresse e-mail',
-      text: 'Bienvenue sur Hevalo !\n\nConfirme ton adresse e-mail pour terminer la création de ton compte : {link}\n\nCe lien est valable 24 heures. Si tu n’as pas créé de compte Hevalo, tu peux ignorer cet e-mail.\n\nL’équipe Hevalo',
+      text: 'Bienvenue sur Hevalo ! Le pigeon veut juste savoir s’il est à la bonne fenêtre.\n\nConfirme ton adresse e-mail pour terminer la création de ton compte : {link}\n\nCe lien est valable 24 heures. Si tu n’as pas créé de compte Hevalo, tu peux ignorer cet e-mail.\n\nL’équipe Hevalo',
       button: 'Confirmer mon adresse e-mail',
     },
     'verify-email-code': {
       subject: 'Ton code de vérification Hevalo',
-      text: 'Bienvenue sur Hevalo !\n\nPour terminer la création de ton compte, saisis ce code :\n\n{code}\n\nCe code est valable 15 minutes.\n\nSi tu n’as pas demandé ce code, tu peux ignorer cet e-mail.\n\nL’équipe Hevalo',
+      text: 'Bienvenue sur Hevalo ! Le pigeon t’a apporté ton code.\n\nPour terminer la création de ton compte, saisis ce code :\n\n{code}\n\nCe code est valable 15 minutes.\n\nSi tu n’as pas demandé ce code, tu peux ignorer cet e-mail.\n\nL’équipe Hevalo',
     },
     'password-reset': {
       subject: 'Réinitialise ton mot de passe',

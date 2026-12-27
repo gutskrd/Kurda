@@ -6067,4 +6067,8 @@ export const ku: Catalog = {
   'profile.about': 'Derbarê vê tomarê de',
   'plus.priceOf': 'bi bihayê {count} mehan',
   'edit.sections.games': 'Hevalên te dibînin ku tu niha çi dilîzî.',
+  'windowWidget.title': 'Li ser ekrana sereke',
+  'windowWidget.body': 'Bibîne ka niha kî li ber pencereya Hevalo ye û rêzeya te çend roj e, bêyî ku tu sepanê vekî.',
+  'windowWidget.android3': 'Hevalo bibîne, paşê pencereyê bigire û bikişîne cihê ku tu dixwazî.',
+  'windowWidget.lock': 'Yeke biçûk li ser ekrana kilîtkirî jî cih digire.',
 };

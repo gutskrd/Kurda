@@ -48,6 +48,63 @@ export function chick(g, x, y, k, flip, r) {
   g.restore();
 }
 
+/** A village rooster crowing: green tail feathers arched over his back, a golden neck, his bill open. */
+export function rooster(g) {
+  const r = rng(77);
+  leg(g, 1.15, -2.7, '#b87f2c', 0.3, 1.2);
+  // the tail, long feathers that rise and bow over, each with a sheen along its back
+  const tail = [
+    [[2.2, -5.6], [4.4, -6.6], [6.0, -5.6], [6.4, -3.0]], [[2.2, -5.9], [4.6, -7.9], [7.0, -7.2], [7.6, -4.2]], [[2.1, -6.2], [4.4, -9.4], [7.4, -9.2], [8.4, -5.8]],
+    [[2.0, -6.4], [3.8, -10.8], [6.8, -11.6], [8.3, -8.2]], [[1.8, -6.6], [2.9, -11.4], [5.2, -13.0], [6.9, -10.6]],
+  ];
+  tail.forEach((c, i) => {
+    taper(g, c, [0.7, 1.55, 0.16], ['#1c2f2b', '#214038', '#1b3a34', '#24483d', '#1f3d35'][i]);
+    taper(g, c.map(([x, y]) => [x + 0.1, y - 0.3]), [0.1, 0.34, 0.05], '#5f9a7c', 0.75);
+  });
+  const bird = outline([[-2.75, -11.2], [-2.0, -11.35], [-1.4, -10.7], [-1.1, -9.4], [-0.6, -8.0], [0.5, -6.9], [1.9, -6.6], [3.0, -6.2], [3.2, -4.9], [2.5, -3.3], [1.0, -2.3], [-0.9, -2.3], [-2.4, -3.2], [-3.25, -4.8], [-3.3, -6.5], [-2.95, -8.1], [-2.95, -9.6], [-3.1, -10.6]]);
+  form(g, bird.path, [-3.4, -11.4, 3.3, -2.2], { base: '#8d3f26', light: '#c8683c', lightAt: [0.2, 0.35], lightSize: 0.5, shade: '#451c16', shadeFrom: [0.35, 0.35], shadeTo: [0.75, 1.1] });
+  const strands = (count, spread, y0, y1, lean, long) => {
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const x = spread[0] + r() * (spread[1] - spread[0]) + t * spread[2];
+      const y = y0 + t * (y1 - y0);
+      const a = Math.PI / 2 + lean(x) + (r() - 0.5) * 0.18;
+      const len = long * (0.8 + r() * 0.4);
+      const at = (k) => [x + Math.cos(a) * len * k, y + Math.sin(a) * len * k];
+      taper(g, [at(0), at(0.33), at(0.7), at(1)], [0.12, 0.3, 0.03], ['#f2c160', '#e09a3c', '#f7d98a', '#c97a2e'][Math.floor(r() * 4)], 0.9);
+    }
+  };
+  g.save();
+  g.clip(bird.path);
+  blush(g, -1.6, -3.4, 2.2, 1.3, '#2c1a1c', 0.7, 0.4);
+  // the saddle over his rump, then the cape of the neck from the head down to the shoulders
+  strands(34, [0.7, 2.6, 0.2], -6.6, -5.8, () => -0.5, 1.7);
+  strands(110, [-3.0, -1.3, 0.5], -10.6, -6.6, (x) => (x + 2.0) * -0.3, 1.5);
+  g.restore();
+  leg(g, -0.45, -2.5, '#dfa23e', 0.34, 1.25);
+  const wing = P('M -1.2 -5.6 C 0.2 -6.2 2.0 -5.9 2.9 -5.0 C 3.3 -4.6 3.1 -3.9 2.6 -3.7 C 1.5 -3.2 0.2 -3.3 -0.7 -3.9 C -1.4 -4.35 -1.7 -5.2 -1.2 -5.6 Z');
+  form(g, wing, [-1.6, -6.2, 3.3, -3.2], { base: '#a34e2a', light: '#dd8a4c', lightAt: [0.25, 0.2], shade: '#55231a', shadeFrom: [0.4, 0.3], shadeTo: [0.8, 1.1], edge: '#4a2017', edgeWidth: 0.08 });
+  g.save();
+  g.clip(wing);
+  taper(g, [[-0.9, -4.2], [0.3, -4.75], [1.8, -4.7], [3.1, -4.2]], [0.5, 0.85, 0.5], '#21443a');
+  taper(g, [[-0.7, -4.45], [0.4, -4.95], [1.8, -4.95], [3.0, -4.5]], [0.06, 0.16, 0.06], '#6aa886', 0.8);
+  g.restore();
+  // the open bill, the comb and the wattles, then the eye in its red skin
+  form(g, P('M -2.95 -10.95 C -3.5 -11.35 -4.15 -11.45 -4.7 -11.25 C -4.25 -10.95 -3.7 -10.65 -3.05 -10.5 Z'), [-4.7, -11.5, -2.95, -10.5], { base: '#e3a748', light: '#ffd98e', lightAt: [0.4, 0.2], shade: '#a8691f' });
+  form(g, P('M -3.0 -10.35 C -3.55 -10.3 -4.0 -10.1 -4.3 -9.75 C -3.8 -9.75 -3.3 -9.8 -2.9 -9.95 Z'), [-4.3, -10.4, -2.9, -9.7], { base: '#cf8f38', light: '#f3c273', shade: '#94591a' });
+  const comb = outline([[-3.15, -11.15], [-3.55, -11.9], [-3.35, -12.5], [-2.95, -12.0], [-2.85, -12.95], [-2.35, -12.25], [-2.0, -13.05], [-1.65, -12.15], [-1.15, -12.6], [-1.05, -11.7], [-0.75, -11.7], [-1.15, -10.85], [-2.2, -11.1]]);
+  form(g, comb.path, [-3.5, -13, -0.8, -10.9], { base: '#d03a2d', light: '#f47f66', lightAt: [0.35, 0.25], shade: '#8f1f1b', shadeFrom: [0.5, 0.2], shadeTo: [0.6, 1.1] });
+  for (const [x, k] of [[-2.55, 0.85], [-2.95, 1]]) {
+    g.save();
+    g.translate(x, -9.95);
+    g.scale(k, k);
+    form(g, P('M -0.2 0 C -0.65 0.5 -0.7 1.6 -0.2 1.85 C 0.35 1.85 0.45 0.8 0.3 0 Z'), [-0.7, 0, 0.45, 1.85], { base: '#c9372b', light: '#f07a63', lightAt: [0.35, 0.3], shade: '#8a1f1b' });
+    g.restore();
+  }
+  blush(g, -2.3, -10.45, 0.6, 0.5, '#d24a3a', 0.85, 0.1);
+  eye(g, -2.35, -10.55, 0.24, { iris: '#c9782a' });
+}
+
 /** A village hen with two chicks: russet and speckled, her red comb up, yellow feet. */
 export function hen(whole, part) {
   const r = rng(121);

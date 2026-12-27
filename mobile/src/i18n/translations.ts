@@ -6084,7 +6084,11 @@ export type TranslationKey =
   | 'gift.group.homes'
   | 'profile.about'
   | 'plus.priceOf'
-  | 'edit.sections.games';
+  | 'edit.sections.games'
+  | 'windowWidget.title'
+  | 'windowWidget.body'
+  | 'windowWidget.android3'
+  | 'windowWidget.lock';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

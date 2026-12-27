@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { pushSupported } from '../push/device';
 import { reloadLetterWidget } from './reload';
 import { ensureWidgetToken, forgetWidgetToken } from './tokens';
+import { clearWindowDay, leaveWindowLocale } from './windowDay';
 import { forgetLetterDrafts } from '../letters/drafts';
 import { forgetChatDrafts } from '../chat/drafts';
 import { SEARCH_RECENTS_KEY } from '../dictionary/recents';
@@ -18,6 +19,9 @@ import { deviceStore } from '../keyboard/deviceStore';
  * and reloads; signed out or a guest, the token is revoked and the widget says to open Hevalo, and unfinished
  * letters and messages are discarded (letters/drafts.ts, chat/drafts.ts). A letter notice while the app is open reloads the widget;
  * returning to the foreground replaces a refused token and reloads at most every ten minutes.
+ *
+ * It also tells "Hevalo's window" (window.ts) the app's language and clears the learner's day from it on a sign-out; the
+ * day itself comes from where the app hears of it (windowDay.ts).
  */
 
 /** How often coming back to the app may reload the widget. */
@@ -41,9 +45,14 @@ export function LetterWidgetSync(): null {
   }, [status, withLetters, client, baseUrl, locale]);
 
   useEffect(() => {
+    if (status !== 'restoring') void leaveWindowLocale(locale);
+  }, [status, locale]);
+
+  useEffect(() => {
     if (status !== 'signedOut') return;
     void forgetLetterDrafts();
     void forgetChatDrafts();
+    void clearWindowDay();
     void deviceStore.remove(SEARCH_RECENTS_KEY).catch(() => undefined);
   }, [status]);
 

@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 import { extensionStorage } from './appGroup';
 import { WIDGET_KIND } from './contract';
-import { reloadAndroidWidget } from './android/task';
+import { reloadAndroidWidget, reloadAndroidWindow } from './android/task';
+import { WINDOW_KIND } from './window';
 
 /**
  * Ask the home-screen letter widget to show what is true now, whenever that may have changed: a letter arrived,
@@ -12,24 +13,31 @@ import { reloadAndroidWidget } from './android/task';
  */
 
 let lastAsked = 0;
-let running: Promise<void> | null = null;
-let again = false;
 
-function runAndroid(): void {
-  if (running) {
-    again = true;
-    return;
-  }
-  running = reloadAndroidWidget()
-    .catch(() => undefined)
-    .finally(() => {
-      running = null;
-      if (again) {
+/** A widget's redraws on Android, one at a time. */
+function oneAtATime(draw: () => Promise<void>): () => void {
+  let running = false;
+  let again = false;
+  const run = (): void => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    void draw()
+      .catch(() => undefined)
+      .finally(() => {
+        running = false;
+        if (!again) return;
         again = false;
-        runAndroid();
-      }
-    });
+        run();
+      });
+  };
+  return run;
 }
+
+const runAndroid = oneAtATime(() => reloadAndroidWidget());
+const runAndroidWindow = oneAtATime(() => reloadAndroidWindow());
 
 /** `unlessWithinMs`: skip if the widget was asked this recently, for foregrounding, which can happen many times a minute. */
 export function reloadLetterWidget(opts: { unlessWithinMs?: number } = {}): void {
@@ -39,6 +47,16 @@ export function reloadLetterWidget(opts: { unlessWithinMs?: number } = {}): void
   try {
     if (Platform.OS === 'ios') extensionStorage()?.reloadWidget(WIDGET_KIND);
     else if (Platform.OS === 'android') runAndroid();
+  } catch {
+    // A build without the widget: nothing to reload.
+  }
+}
+
+/** Ask "Hevalo's window" (window.ts) to show the day the app has just left it. It fetches nothing. */
+export function reloadWindowWidget(): void {
+  try {
+    if (Platform.OS === 'ios') extensionStorage()?.reloadWidget(WINDOW_KIND);
+    else if (Platform.OS === 'android') runAndroidWindow();
   } catch {
     // A build without the widget: nothing to reload.
   }

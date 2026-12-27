@@ -35,6 +35,7 @@ import { useMyAccount } from './account';
 import { AboutPage, AccountPage, DisplayPage, HelpPage, PrivacyPage, SafetyPage } from './CategoryPages';
 import { SettingsChoice, SettingsNote, SettingsPage, SettingsRow, SettingsSection, SettingsSwitch } from './list';
 import { StoragePage } from './StoragePage';
+import { WindowWidgetPage } from '../widget/WindowWidgetPage';
 import { GiftLimitPage } from '../gifts/GiftLimitPage';
 import { LessonLanguageList } from '../lesson/LessonLanguage';
 import { PurchaseHistory } from '../checkout/PurchaseHistory';
@@ -69,6 +70,7 @@ export const SETTINGS_PAGES = [
   'keyboard',
   'leagues',
   'homeToday',
+  'homeScreen',
   'visibility',
   'mentions',
   'giftLimit',
@@ -117,6 +119,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   keyboard: { title: 'keyboard.settings.title', Body: KeyboardSettingsList },
   leagues: { title: 'settings.leagues.title', Body: LeaguesList },
   homeToday: { title: 'settings.homeToday.title', Body: HomeTodayList },
+  homeScreen: { title: 'windowWidget.title', Body: WindowWidgetPage },
   visibility: { title: 'settings.privacy.title', Body: VisibilityList },
   mentions: { title: 'settings.mentions.title', Body: MentionList },
   giftLimit: { title: 'settings.giftLimit.title', Body: GiftLimitPage },

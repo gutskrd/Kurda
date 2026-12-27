@@ -142,6 +142,7 @@ export function DisplayPage(): React.JSX.Element {
       {isGuest ? null : (
         <SettingsRow icon="flame" title={t('settings.homeToday.title')} value={onOff(user?.homeToday !== false)} onPress={page('homeToday')} />
       )}
+      <SettingsRow icon="widget" title={t('windowWidget.title')} onPress={page('homeScreen')} />
       <SettingsSwitch icon="plant" title={t('settings.calmGarden.title')} subtitle={t('settings.calmGarden.help')} value={calm} onValueChange={setCalm} />
     </SettingsSection>
   );

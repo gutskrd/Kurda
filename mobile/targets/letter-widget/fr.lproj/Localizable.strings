@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Lettre";
 "description" = "La lettre la plus récente d’un correspondant, ou celle que tu gardes ici.";
 "sealed" = "Une lettre de {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Tes lettres s’afficheront ici";
 "pinned" = "Épinglée sur ton widget";
 "off" = "Tes parents ont désactivé les lettres";
+"window.name" = "La fenêtre de Hevalo";
+"window.description" = "Qui est à la fenêtre en ce moment, et ta série.";
+"window.dawn.open.1" = "Déjà debout ? Le coq aussi.";
+"window.dawn.open.2" = "Le coq ne connaît qu’un seul mot.";
+"window.dawn.done.1" = "Déjà fini ? Les poussins n’en reviennent pas.";
+"window.dawn.done.2" = "La poule parle de toi à tout le monde.";
+"window.day.open.1" = "Hevalo t’a gardé un bout de pomme.";
+"window.day.open.2" = "Cinq minutes ? Hevalo est tout ouïe.";
+"window.day.done.1" = "C’est fait ! Hevalo est fier de toi.";
+"window.day.done.2" = "Le kurde te va bien.";
+"window.dusk.open.1" = "Le thé est prêt. Et ta leçon ?";
+"window.dusk.open.2" = "D’abord le thé, puis une leçon.";
+"window.dusk.done.1" = "C’est fait ! Le pigeon a tout vu.";
+"window.dusk.done.2" = "Tout est fait. La soirée est à toi.";
+"window.night.open.1" = "Une courte leçon, puis au lit.";
+"window.night.open.2" = "Le pigeon ne dort pas non plus.";
+"window.night.done.1" = "Chut. Tes mots dorment aussi.";
+"window.night.done.2" = "Tout est fait. Dors bien.";
+"window.away.1" = "La fenêtre te reste toujours ouverte.";
+"window.away.2" = "Entre. Ta place est encore libre.";
+"window.hello" = "Bienvenue ! Entre et dis rojbaş.";
+"window.day" = "jour";
+"window.days" = "jours";
+"window.done" = "Fini pour aujourd’hui";

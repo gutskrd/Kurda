@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Letter";
 "description" = "The newest letter from a pen pal, or the one you keep here.";
 "sealed" = "A letter from {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Your letters will show here";
 "pinned" = "Kept on your widget";
 "off" = "Your parent turned letters off";
+"window.name" = "Hevalo’s window";
+"window.description" = "Who is at the window right now, and your streak.";
+"window.dawn.open.1" = "Up already? So is the rooster.";
+"window.dawn.open.2" = "The rooster only knows one word.";
+"window.dawn.done.1" = "Done already? The chicks are amazed.";
+"window.dawn.done.2" = "The hen is telling everyone about you.";
+"window.day.open.1" = "Hevalo saved you a bite of apple.";
+"window.day.open.2" = "Got five minutes? Hevalo is all ears.";
+"window.day.done.1" = "Done for today. Hevalo is proud.";
+"window.day.done.2" = "Your Kurdish looks good on you.";
+"window.dusk.open.1" = "The tea is ready. Is your lesson?";
+"window.dusk.open.2" = "Tea first, then one lesson.";
+"window.dusk.done.1" = "Done! The pigeon saw it all.";
+"window.dusk.done.2" = "All done. The evening is yours.";
+"window.night.open.1" = "One short lesson, then to bed.";
+"window.night.open.2" = "The pigeon can’t sleep either.";
+"window.night.done.1" = "Shh. Your words are sleeping too.";
+"window.night.done.2" = "All done. Sleep well.";
+"window.away.1" = "The window is always open for you.";
+"window.away.2" = "Come in. Your seat is still free.";
+"window.hello" = "Welcome! Come in and say rojbaş.";
+"window.day" = "day";
+"window.days" = "days";
+"window.done" = "Done for today";

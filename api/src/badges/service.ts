@@ -364,10 +364,10 @@ export class BadgeService implements MilestoneRecorder {
       title: r.rows.length === 1 ? 'A new badge' : 'New badges',
       body:
         only && !only.secret
-          ? `You earned ${only.nameKu} today.`
+          ? `You earned ${only.nameKu} today. It looks good on you.`
           : r.rows.length === 1
-            ? 'You found a secret badge today.'
-            : `You earned ${r.rows.length} badges today.`,
+            ? 'You found a secret badge today. How did you manage that?'
+            : `You earned ${r.rows.length} badges today. You may need a bigger shelf.`,
       // the count and a badge that may be named, so the push is worded in the reader's language (push/texts.ts)
       data: { kind: 'badge', day, count: String(r.rows.length), ...(only && !only.secret ? { key: only.key } : {}) },
     };

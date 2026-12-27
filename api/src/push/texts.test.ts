@@ -75,7 +75,7 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
       {
         category: 'progress',
         title: 'You moved up a league',
-        body: 'Last week took you up a league. Well done.',
+        body: 'Last week took you up a league. The view is better up here.',
         data: { kind: 'league_promotion', weekKey: '2026-11-02', tier: 'kani' },
       },
     ],
@@ -85,7 +85,7 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
       {
         category: 'progress',
         title: 'A Pêla week',
-        body: 'You finished in the top three of your Okyanûs group last week.',
+        body: 'You finished in the top three of your Okyanûs group last week. Even the fish are clapping.',
         data: { kind: 'league_trophy', weekKey: '2026-11-02', tier: 'okyanus' },
       },
     ],
@@ -207,8 +207,8 @@ describe('pushText', () => {
 
   it('names a badge in Kurdish in every language, in Soranî letters for a Soranî reader', async () => {
     const push = await badgeDayPush(['agir']);
-    expect(pushText(push, { userId: someone, locale: 'fr' })!.body).toBe('Tu as obtenu Agir aujourd’hui.');
-    expect(pushText(push, { userId: someone, locale: 'ckb' })!.body).toBe('ئەمڕۆ نیشانەی ⁨ئاگر⁩ بەدەستت هێنا.');
+    expect(pushText(push, { userId: someone, locale: 'fr' })!.body).toBe('Tu as obtenu Agir aujourd’hui. Il te va bien.');
+    expect(pushText(push, { userId: someone, locale: 'ckb' })!.body).toBe('ئەمڕۆ نیشانەی ⁨ئاگر⁩ بەدەستت هێنا. لێت دێت.');
   });
 });
 

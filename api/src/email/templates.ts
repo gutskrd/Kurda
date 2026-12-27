@@ -4,8 +4,8 @@
  * two never differ and a new template needs only its text, its picture and, with a link, the button's label. The look
  * is layout.ts.
  */
-import { APP_LOCALE_CODES, PROVIDER, isAppLocale, localeDir, localeFromTag, persianDigits, type AppLocale, type EmailPicture } from '@kurda/shared';
-import { renderEmailHtml, type EmailBlock, type EmailDesign, type Inline } from './layout.js';
+import { APP_LOCALE_CODES, PROVIDER, isAppLocale, localeDir, localeFromTag, persianDigits, type AppLocale } from '@kurda/shared';
+import { renderEmailHtml, type EmailBlock, type EmailDesign, type EmailPicture, type Inline } from './layout.js';
 import { ar } from './copy/ar.js';
 import { ckb } from './copy/ckb.js';
 import { de } from './copy/de.js';
@@ -154,42 +154,41 @@ function interpolate(template: string, vars: Record<string, string>, rtl = false
 
 // The designed email, read from the text.
 
-/** What each email's picture is; the words, the button's included, are each language's copy. */
-const PICTURE: Record<EmailTemplate, EmailPicture> = {
-  'verify-email': 'letter',
-  'verify-email-code': 'code',
-  'password-reset': 'key',
-  'password-changed': 'lock',
-  'username-changed': 'badge',
-  'oauth-no-password': 'key',
-  'deletion-notice': 'hourglass',
-  'moderation-urgent': 'flag',
-  'copyright-received': 'document',
-  // a decision on a notice is something weighed
-  'copyright-removed': 'scales',
-  'copyright-upheld': 'scales',
-  'copyright-kept': 'scales',
-  'copyright-counter-notice': 'document',
-  'new-sign-in': 'device',
-  'sign-in-attempts': 'shield',
-  'session-ended': 'device',
-  'security-alert': 'bell',
-  // a decision about the account is something weighed, like a copyright decision
-  'account-suspended': 'scales',
-  'account-closed': 'scales',
-  // what looks after an account, as the sign-in notices are
-  'parental-ended': 'shield',
-  'parental-parent-added': 'shield',
-  // the time left before it ends
-  'parental-leave-requested': 'hourglass',
-  // a child's profile is something looked after, and an unused one has its time running out
-  'family-child-added': 'shield',
-  'family-child-unused': 'hourglass',
-  // a free week running down, and a heads-up before a renewal
-  'plus-trial-ends': 'hourglass',
-  'plus-renews': 'bell',
-  'plus-renews-half': 'bell',
-  'plus-anniversary': 'bell',
+/**
+ * The scene each email opens with; the words, the button's included, are each language's copy. A decision, a notice of
+ * law or anything else that weighs on the reader comes without one: a picture there would play down what it says.
+ */
+const PICTURE: Record<EmailTemplate, EmailPicture | null> = {
+  'verify-email': 'pigeon-letter',
+  'verify-email-code': 'pigeon-letter',
+  'password-reset': 'pigeon-key',
+  'password-changed': 'shutters',
+  'username-changed': 'pigeon-letter',
+  'oauth-no-password': 'pigeon-key',
+  // there is time yet to come back
+  'deletion-notice': 'tea',
+  'moderation-urgent': null,
+  'copyright-received': null,
+  'copyright-removed': null,
+  'copyright-upheld': null,
+  'copyright-kept': null,
+  'copyright-counter-notice': null,
+  // one more light in the village: somebody has come in
+  'new-sign-in': 'village',
+  'sign-in-attempts': 'shutters',
+  'session-ended': 'shutters',
+  'security-alert': null,
+  'account-suspended': null,
+  'account-closed': null,
+  'parental-ended': null,
+  'parental-parent-added': 'hen',
+  'parental-leave-requested': 'tea',
+  'family-child-added': 'hen',
+  'family-child-unused': 'hen',
+  'plus-trial-ends': 'tea',
+  'plus-renews': 'tea',
+  'plus-renews-half': 'tea',
+  'plus-anniversary': 'tea',
 };
 
 /** Paragraphs longer than this are left-aligned; centred they would be a ragged block. */
@@ -233,6 +232,7 @@ const SIGNATURE = /^[^\n{}.!?:؟]{0,60}Hevalo[^\n{}.!?:؟]{0,60}$/;
  */
 function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy, vars: Record<string, string>): EmailDesign {
   const rtl = localeDir(locale) === 'rtl';
+  const picture = PICTURE[template];
   const chunks = entry.text
     .split(/\n{2,}/)
     .map((c) => c.trim())
@@ -282,7 +282,7 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
     dir: rtl ? 'rtl' : 'ltr',
     title: interpolate(entry.subject, vars, rtl),
     ...(preheader !== undefined ? { preheader } : {}),
-    picture: PICTURE[template],
+    ...(picture ? { picture } : {}),
     // A bracketed reference belongs to the subject, where a reader searches for it, not the heading.
     heading: interpolate(entry.subject.replace(/\s*\(\{\w+\}\)\s*$/, ''), vars, rtl),
     blocks,

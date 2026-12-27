@@ -5,12 +5,12 @@ export const de: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'Bestätige deine E-Mail-Adresse',
-      text: 'Willkommen bei Hevalo!\n\nBestätige deine E-Mail-Adresse, um die Einrichtung deines Kontos abzuschließen: {link}\n\nDer Link ist 24 Stunden gültig. Falls du kein Hevalo-Konto erstellt hast, kannst du diese E-Mail ignorieren.\n\nDein Hevalo-Team',
+      text: 'Willkommen bei Hevalo! Die Taube möchte nur wissen, ob sie am richtigen Fenster ist.\n\nBestätige deine E-Mail-Adresse, um die Einrichtung deines Kontos abzuschließen: {link}\n\nDer Link ist 24 Stunden gültig. Falls du kein Hevalo-Konto erstellt hast, kannst du diese E-Mail ignorieren.\n\nDein Hevalo-Team',
       button: 'E-Mail-Adresse bestätigen',
     },
     'verify-email-code': {
       subject: 'Dein Bestätigungscode für Hevalo',
-      text: 'Willkommen bei Hevalo!\n\nGib diesen Code ein, um die Einrichtung deines Kontos abzuschließen:\n\n{code}\n\nDer Code ist 15 Minuten lang gültig.\n\nFalls du diesen Code nicht angefordert hast, kannst du diese E-Mail ignorieren.\n\nDein Hevalo-Team',
+      text: 'Willkommen bei Hevalo! Die Taube hat dir deinen Code gebracht.\n\nGib diesen Code ein, um die Einrichtung deines Kontos abzuschließen:\n\n{code}\n\nDer Code ist 15 Minuten lang gültig.\n\nFalls du diesen Code nicht angefordert hast, kannst du diese E-Mail ignorieren.\n\nDein Hevalo-Team',
     },
     'password-reset': {
       subject: 'Passwort zurücksetzen',

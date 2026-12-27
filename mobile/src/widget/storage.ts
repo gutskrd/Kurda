@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { extensionStorage } from './appGroup';
 import { APP_GROUP, WIDGET_KEYS, type WidgetConfig } from './contract';
+import { WINDOW_KEYS, readWindowDay, type WindowDay } from './window';
 
 /**
  * Where the app leaves the widget what it needs, and reads what the widget left. On iPhone that is the App Group
@@ -76,6 +77,21 @@ export async function writeWidgetLocale(locale: string): Promise<void> {
 /** Take everything away: the widget then says to open Hevalo. */
 export async function clearWidgetConfig(): Promise<void> {
   await Promise.all([removeItem(WIDGET_KEYS.token), removeItem(WIDGET_KEYS.apiBase), removeItem(WIDGET_KEYS.rejected)]);
+}
+
+/** What "Hevalo's window" (window.ts) was last left: the learner's day, or null when nobody is signed in, and the app's language. */
+export async function readWindow(): Promise<{ day: WindowDay | null; locale: string | null }> {
+  const [day, locale] = await Promise.all([getItem(WINDOW_KEYS.day), getItem(WINDOW_KEYS.locale)]);
+  return { day: readWindowDay(day), locale };
+}
+
+export async function writeWindowDay(day: WindowDay | null): Promise<void> {
+  if (day) await setItem(WINDOW_KEYS.day, JSON.stringify(day));
+  else await removeItem(WINDOW_KEYS.day);
+}
+
+export async function writeWindowLocale(locale: string): Promise<void> {
+  await setItem(WINDOW_KEYS.locale, locale);
 }
 
 /** Whether the widget found its token refused by the server since the app last made one. */

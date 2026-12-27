@@ -331,6 +331,19 @@
               "updatePeriodMillis": 1800000,
               "widgetCategory": "home_screen",
               "previewImage": "./assets/widget/letter-preview.png"
+            },
+            {
+              "name": "WindowWidget",
+              "label": "@string/window_widget_name",
+              "description": "@string/window_widget_description",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen",
+              "previewImage": "./assets/widget/window-preview.png"
             }
           ]
         }

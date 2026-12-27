@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Mektup";
 "description" = "Bir mektup arkadaşından gelen en yeni mektup ya da burada tutmayı seçtiğin mektup.";
 "sealed" = "{name} sana yazdı";
@@ -8,3 +8,27 @@
 "waiting" = "Mektupların burada görünecek";
 "pinned" = "Widget’ına sabitlendi";
 "off" = "Ebeveynin mektupları kapattı";
+"window.name" = "Hevalo’nun penceresi";
+"window.description" = "Şu an pencerede kim var ve serin kaç gün.";
+"window.dawn.open.1" = "Erken kalkmışsın. Horoz da öyle.";
+"window.dawn.open.2" = "Horoz sadece tek kelime biliyor.";
+"window.dawn.done.1" = "Bitti bile mi? Civcivler şaşkın.";
+"window.dawn.done.2" = "Tavuk herkese seni anlatıyor.";
+"window.day.open.1" = "Hevalo sana bir ısırık elma ayırdı.";
+"window.day.open.2" = "Beş dakikan var mı? Hevalo kulak kesildi.";
+"window.day.done.1" = "Bugünlük tamam. Hevalo seninle gururlu.";
+"window.day.done.2" = "Kürtçe sana çok yakışıyor.";
+"window.dusk.open.1" = "Çay hazır. Peki ya dersin?";
+"window.dusk.open.2" = "Önce çay, sonra bir ders.";
+"window.dusk.done.1" = "Tamam! Güvercin hepsini gördü.";
+"window.dusk.done.2" = "Bugünlük tamam. Akşam senin.";
+"window.night.open.1" = "Kısa bir ders, sonra yatağa.";
+"window.night.open.2" = "Güvercini de uyku tutmuyor.";
+"window.night.done.1" = "Şşt. Kelimelerin de uyuyor.";
+"window.night.done.2" = "Bugünlük tamam. İyi geceler.";
+"window.away.1" = "Pencere sana her zaman açık.";
+"window.away.2" = "Buyur, gel. Yerin hâlâ boş.";
+"window.hello" = "Hoş geldin! Gel ve rojbaş de.";
+"window.day" = "gün";
+"window.days" = "gün";
+"window.done" = "Bugünlük tamam";

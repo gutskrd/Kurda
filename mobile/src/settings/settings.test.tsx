@@ -139,6 +139,18 @@ describe('Settings', () => {
     expect(screen.getByRole('button', { name: /^Keyboard and accents, / })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Today on Home, On' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'homeToday' });
+    fireEvent.click(screen.getByRole('button', { name: 'On your home screen' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'homeScreen' });
+  });
+
+  it('shows Hevalo’s window and the steps that put it on this phone’s home screen', () => {
+    testAuth.client = fakeClient({ 'GET /me': ME() });
+    renderWithProviders(<SettingsPageScreen page="homeScreen" onExit={() => undefined} />);
+    expect(screen.getByText('Hevalo’s window')).toBeTruthy();
+    expect(screen.getByText(/without opening the app/)).toBeTruthy();
+    expect(screen.getByText('Find Hevalo, choose a size and tap Add Widget.')).toBeTruthy();
+    expect(screen.getByText(/Lock Screen/)).toBeTruthy();
+    expect(screen.queryByText('Android')).toBeNull();
   });
 
   it('finds any single setting from the search in its header, naming the page it is on, and says so when nothing matches', () => {

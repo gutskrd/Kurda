@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyStatus } from '../rewards/daily';
 import type { Streak } from '../streak/format';
+import type { WindowDay } from '../widget/window';
+import { leaveWindowDay } from '../widget/windowDay';
 
 /** GET /me/today: the streak, last week and this one in the learner's zone, today's Zêr and the latest badge. */
 export interface TodayView extends TodayWeek {
@@ -34,6 +36,16 @@ export interface Today {
   change: (change: Change) => void;
 }
 
+/** What the home-screen window is left of the day. */
+function windowDayOf(view: TodayView, adult: boolean): WindowDay {
+  return {
+    streak: view.streak.current,
+    activeOn: view.streak.lastActiveOn,
+    learnedOn: view.lastLearnedOn ?? (learnedToday(view) ? view.today : null),
+    counts: view.dailyStreak ?? adult,
+  };
+}
+
 /** An answer with the view's parts; anything else is not shown. */
 function isView(data: unknown): data is TodayView {
   const v = data as Partial<TodayView> | null;
@@ -42,11 +54,13 @@ function isView(data: unknown): data is TodayView {
 
 /**
  * The daily view's data, with the week starting where the reader's language starts it, asked for while `enabled` and
- * again each time it becomes so, and kept between, so a closing sheet keeps its contents.
+ * again each time it becomes so, and kept between, so a closing sheet keeps its contents. Each answer also reaches the
+ * widget on the home screen.
  */
 export function useToday(enabled = true): Today {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { locale } = useI18n();
+  const adult = user?.knownAdult === true;
   const [view, setView] = useState<TodayView | null>(null);
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(0);
@@ -60,6 +74,7 @@ export function useToday(enabled = true): Today {
       if (res.ok && isView(res.data)) {
         setView(res.data);
         setFailed(false);
+        void leaveWindowDay(windowDayOf(res.data, adult));
       } else if (!res.ok) {
         setFailed(true);
       }
@@ -67,7 +82,7 @@ export function useToday(enabled = true): Today {
     return () => {
       live = false;
     };
-  }, [client, locale, enabled, asked]);
+  }, [client, locale, enabled, asked, adult]);
 
   const change = useCallback(
     (next: Change) => {

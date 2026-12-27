@@ -898,13 +898,6 @@ export * from './collection.js';
  * The art's own key lists carry an `Art` prefix so they cannot clash with the catalogues' lists, which own the names.
  */
 export {
-  EMAIL_PICTURES,
-  emailPictureLoopMs,
-  emailPictureStill,
-  emailPictureSvg,
-  emailPictureTone,
-  type EmailArtOptions,
-  type EmailPicture,
   badgeSvg,
   badgeShineSvg,
   badgeShines,

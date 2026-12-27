@@ -1,12 +1,13 @@
 /**
- * The Android letter widget's name and description, in every language
- * the app speaks, for the phone's list of widgets.
+ * The Android widgets' names and descriptions (the letter widget's and
+ * "Hevalo's window"'s), in every language the app speaks, for the phone's
+ * list of widgets.
  *
- * The widget itself is added by its library's own config plugin
- * (react-native-android-widget in app.json), which writes the receiver into
- * the manifest and the widget's provider description. Its name and its
- * description there are given as references — `@string/letter_widget_name`
- * and `@string/letter_widget_description` — and this writes those two
+ * The widgets themselves are added by their library's own config plugin
+ * (react-native-android-widget in app.json), which writes the receivers into
+ * the manifest and each widget's provider description. The names and
+ * descriptions there are given as references (`@string/letter_widget_name`,
+ * `@string/window_widget_name` and so on), and this writes those
  * strings into the generated project: English as the default, and one
  * resource folder for each other language the app speaks, so a phone in
  * German lists "Brief" and one in Soranî "نامە". The words come from
@@ -44,6 +45,8 @@ function stringsXml(table) {
     '<resources>',
     `    <string name="letter_widget_name">${resourceText(table.name)}</string>`,
     `    <string name="letter_widget_description">${resourceText(table.description)}</string>`,
+    `    <string name="window_widget_name">${resourceText(table['window.name'])}</string>`,
+    `    <string name="window_widget_description">${resourceText(table['window.description'])}</string>`,
     '</resources>',
     '',
   ].join('\n');

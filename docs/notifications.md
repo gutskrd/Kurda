@@ -34,6 +34,28 @@ days while another is left. Among the rest, the pick mostly takes the wording mo
 two hours, and one time in ten any of them. That record (`reminder_templates`) is tallied once a day from the send
 log and holds counts only, no people.
 
+The title says what happened; a joke, where there is one, is in the line below it. Bans, money, parental notices, messages
+and mentions stay plain, and some reminders stay plain too, so the send log can show whether the jokes help.
+
+### Pictures
+
+A reminder that is a joke about somebody shows them: the rooster, the hen, a glass of tea, Hevalo with your apple, the
+village at night (`REMINDER_PICTURES`), and a letter shows the pigeon that brought it. `api/src/push/pictures.ts` names
+the picture. The iPhone app carries them (`mobile/targets/push-picture`), so nothing is downloaded; Android fetches the
+email's picture of the same name. `node scripts/generate-window-pictures.mjs` paints them all.
+
+## Hevalo's window, the home-screen widget
+
+The window from the letters page and the emails, on the learner's home screen: a rooster or a hen at dawn, Hevalo by day,
+tea and the pigeon in the evening, the village's lights at night, with the streak's own fire and number and one line that
+fits the hour. There are a small and a wide one on both phones, and three for the iPhone's Lock Screen.
+
+- It asks the server for nothing. The app leaves it four facts whenever it reads the day or a lesson is finished
+  (`mobile/src/widget/windowDay.ts`), and the phone's clock does the rest (`window.ts`, `WindowWidget.swift`).
+- The sign turns green once today is done. A streak that has ended is taken down rather than counted at the learner, and
+  nobody who is shown no day count in the app is shown one here.
+- Its lines are in `mobile/src/widget/widget-strings.json`, two for each hour and state, which take turns by the day.
+
 ## A daily cap on Hevalo's own pushes
 
 Reminders, league and badge news, garden news, events and offers count as Hevalo's own nudges. A person hears at most

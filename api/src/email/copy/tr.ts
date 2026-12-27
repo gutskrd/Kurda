@@ -5,12 +5,12 @@ export const tr: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'E-posta adresini doğrula',
-      text: 'Hevalo’ya hoş geldin!\n\nHesabını kurmayı tamamlamak için e-posta adresini doğrula: {link}\n\nBağlantı 24 saat geçerlidir. Hevalo hesabı oluşturmadıysan bu e-postayı yok sayabilirsin.\n\nHevalo Ekibi',
+      text: 'Hevalo’ya hoş geldin! Güvercin sadece doğru pencereye geldiğinden emin olmak istiyor.\n\nHesabını kurmayı tamamlamak için e-posta adresini doğrula: {link}\n\nBağlantı 24 saat geçerlidir. Hevalo hesabı oluşturmadıysan bu e-postayı yok sayabilirsin.\n\nHevalo Ekibi',
       button: 'E-posta adresimi doğrula',
     },
     'verify-email-code': {
       subject: 'Hevalo doğrulama kodun',
-      text: 'Hevalo’ya hoş geldin!\n\nHesabını kurmayı tamamlamak için bu kodu gir:\n\n{code}\n\nKod 15 dakika geçerlidir.\n\nBu kodu sen istemediysen bu e-postayı yok sayabilirsin.\n\nHevalo Ekibi',
+      text: 'Hevalo’ya hoş geldin! Güvercin kodunu getirdi.\n\nHesabını kurmayı tamamlamak için bu kodu gir:\n\n{code}\n\nKod 15 dakika geçerlidir.\n\nBu kodu sen istemediysen bu e-postayı yok sayabilirsin.\n\nHevalo Ekibi',
     },
     'password-reset': {
       subject: 'Parolanı sıfırla',

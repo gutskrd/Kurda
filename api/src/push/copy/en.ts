@@ -2,7 +2,8 @@ import type { PushLanguage } from '../texts.js';
 
 /**
  * Hevalo's pushes in English: the notices' own words (groups/notices.ts, family/notices.ts, parental/notices.ts, the
- * league and badge services), so an English reader's push and list agree, and the fallback for any other language.
+ * league and badge services), and the fallback for any other language. The happy ones end on a small joke; money, bans
+ * and parental controls stay plain, and so do messages and mentions, which come too often for a joke to stay one.
  */
 export const en: PushLanguage = {
   lines: {
@@ -80,11 +81,11 @@ export const en: PushLanguage = {
       body: '{parent} changed {teen}’s settings. Open Parental controls to see them.',
     },
     parentalZone: { title: 'Time zone changed', body: '{teen}’s day and bedtime are now counted in {zone}.' },
-    leaguePromotion: { title: 'You moved up a league', body: 'Last week took you up a league. Well done.' },
-    leagueTrophy: { title: 'A Pêla week', body: 'You finished in the top three of your Okyanûs group last week.' },
-    badgeOne: { title: 'A new badge', body: 'You earned {badge} today.' },
-    badgeSecret: { title: 'A new badge', body: 'You found a secret badge today.' },
-    badgeMany: { title: 'New badges', body: 'You earned {count} badges today.' },
+    leaguePromotion: { title: 'You moved up a league', body: 'Last week took you up a league. The view is better up here.' },
+    leagueTrophy: { title: 'A Pêla week', body: 'You finished in the top three of your Okyanûs group last week. Even the fish are clapping.' },
+    badgeOne: { title: 'A new badge', body: 'You earned {badge} today. It looks good on you.' },
+    badgeSecret: { title: 'A new badge', body: 'You found a secret badge today. How did you manage that?' },
+    badgeMany: { title: 'New badges', body: 'You earned {count} badges today. You may need a bigger shelf.' },
     messageGroupSticker: { title: '{group}', body: '{name} sent a sticker' },
     messageDirectSticker: { title: '{name}', body: 'Sent you a sticker' },
     messageGroupGift: { title: '{group}', body: '{name} sent a gift 🎁' },
@@ -93,11 +94,11 @@ export const en: PushLanguage = {
     messageDirectGame: { title: '{name}', body: 'Invited you to play 🎮' },
     messageGroupHidden: { title: '{group}', body: '{name} sent a message' },
     messageDirectHidden: { title: '{name}', body: 'Sent you a message' },
-    gardenWatered: { title: 'Help in your garden', body: '{name} came by and watered your garden.' },
-    gardenWord: { title: 'A visit to your garden', body: '{name} came by your garden and left you a kind word.' },
-    togetherAsked: { title: 'Learn together', body: '{name} asked you to learn together this week.' },
-    togetherBuilt: { title: 'You built it together', body: 'What your circle was building is finished. It is waiting for your garden.' },
-    togetherCheered: { title: 'A cheer for you', body: '{name} cheered you on for your progress.' },
+    gardenWatered: { title: 'Help in your garden', body: '{name} came by and watered your garden. Your plants say thank you.' },
+    gardenWord: { title: 'A visit to your garden', body: '{name} came by your garden and left you a kind word. The flowers read it first.' },
+    togetherAsked: { title: 'Learn together', body: '{name} asked you to learn together this week. Words are lighter when you carry them together.' },
+    togetherBuilt: { title: 'You built it together', body: 'What your circle was building is finished, and every thumb survived the hammer. It is waiting for your garden.' },
+    togetherCheered: { title: 'A cheer for you', body: '{name} cheered you on for your progress. We could hear it from here.' },
     mentionedPost: { title: 'You were mentioned', body: '{name} mentioned you in a post.' },
     mentionedComment: { title: 'You were mentioned', body: '{name} mentioned you in a comment.' },
     mentionedBio: { title: 'You were mentioned', body: '{name} mentioned you on their profile.' },

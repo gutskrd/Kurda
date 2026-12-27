@@ -7,8 +7,6 @@ import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
-import { useDirection } from '../reports/direction';
 import { SettingsNote, SettingsPage, SettingsRow, SettingsSection, SettingsSwitch } from '../settings/list';
 import { ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -20,6 +18,7 @@ import { loadWidgetSettings, saveWidgetPrefs } from './prefs';
 import { readWidgetConfig } from './storage';
 import { widgetDate, widgetText } from './strings';
 import { removeEveryWidget } from './tokens';
+import { HowToAdd } from './HowToAdd';
 import { usePageWidth } from '../theme/pageWidth';
 import { faceFamily } from '../writing/faces';
 
@@ -266,28 +265,6 @@ function WidgetPreview({ settings, config, width }: { settings: WidgetSettings; 
   );
 }
 
-/** One phone's way to add the widget, in a few numbered steps. */
-function HowToAdd({ title, steps }: { title: string; steps: string[] }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { locale } = useI18n();
-  const dir = useDirection();
-  return (
-    <View style={styles.how}>
-      <Text style={[styles.howTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-        {title}
-      </Text>
-      {steps.map((step, i) => (
-        <View key={step} style={[styles.step, { flexDirection: dir.row }]}>
-          <View style={[styles.stepNumber, { backgroundColor: colors.controlTrack }]}>
-            <Text style={[styles.stepNumberText, { color: colors.textPrimary }]}>{formatNumber(i + 1, locale)}</Text>
-          </View>
-          <Text style={[styles.stepText, dir.text, { color: colors.textSecondary }]}>{step}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xl },
   previewWrap: { alignItems: 'center', paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
@@ -300,10 +277,4 @@ const styles = StyleSheet.create({
   previewDate: { fontSize: typography.sizes.text, borderRadius: radii.xs, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
   problem: { fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   bird: { alignItems: 'center', paddingTop: spacing.sm },
-  how: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm },
-  howTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  step: { alignItems: 'flex-start', gap: spacing.ms },
-  stepNumber: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  stepNumberText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22, paddingTop: 2 },
 });

@@ -5,12 +5,12 @@ export const nl: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'Bevestig je e-mailadres',
-      text: 'Welkom bij Hevalo!\n\nBevestig je e-mailadres om het aanmaken van je account af te ronden: {link}\n\nDe link is 24 uur geldig. Heb je geen Hevalo-account aangemaakt? Dan kun je deze e-mail negeren.\n\nHet Hevalo-team',
+      text: 'Welkom bij Hevalo! De duif wil alleen even weten of hij bij het goede raam is.\n\nBevestig je e-mailadres om het aanmaken van je account af te ronden: {link}\n\nDe link is 24 uur geldig. Heb je geen Hevalo-account aangemaakt? Dan kun je deze e-mail negeren.\n\nHet Hevalo-team',
       button: 'E-mailadres bevestigen',
     },
     'verify-email-code': {
       subject: 'Je verificatiecode voor Hevalo',
-      text: 'Welkom bij Hevalo!\n\nVoer deze code in om het aanmaken van je account af te ronden:\n\n{code}\n\nDe code is 15 minuten geldig.\n\nHeb je deze code niet aangevraagd? Dan kun je deze e-mail negeren.\n\nHet Hevalo-team',
+      text: 'Welkom bij Hevalo! De duif heeft je code gebracht.\n\nVoer deze code in om het aanmaken van je account af te ronden:\n\n{code}\n\nDe code is 15 minuten geldig.\n\nHeb je deze code niet aangevraagd? Dan kun je deze e-mail negeren.\n\nHet Hevalo-team',
     },
     'password-reset': {
       subject: 'Stel je wachtwoord opnieuw in',

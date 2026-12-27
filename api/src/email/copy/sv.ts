@@ -5,12 +5,12 @@ export const sv: EmailLanguage = {
   emails: {
     'verify-email': {
       subject: 'Bekräfta din e-postadress',
-      text: 'Välkommen till Hevalo!\n\nBekräfta din e-postadress så att kontot blir klart: {link}\n\nLänken gäller i 24 timmar. Om du inte har skapat ett Hevalo-konto kan du bortse från det här mejlet.\n\nHevalo-teamet',
+      text: 'Välkommen till Hevalo! Duvan vill bara veta att den har hittat rätt fönster.\n\nBekräfta din e-postadress så att kontot blir klart: {link}\n\nLänken gäller i 24 timmar. Om du inte har skapat ett Hevalo-konto kan du bortse från det här mejlet.\n\nHevalo-teamet',
       button: 'Bekräfta e-postadressen',
     },
     'verify-email-code': {
       subject: 'Din verifieringskod för Hevalo',
-      text: 'Välkommen till Hevalo!\n\nSkriv in den här koden så blir kontot klart:\n\n{code}\n\nKoden gäller i 15 minuter.\n\nOm du inte har bett om koden kan du bortse från det här mejlet.\n\nHevalo-teamet',
+      text: 'Välkommen till Hevalo! Duvan har kommit med din kod.\n\nSkriv in den här koden så blir kontot klart:\n\n{code}\n\nKoden gäller i 15 minuter.\n\nOm du inte har bett om koden kan du bortse från det här mejlet.\n\nHevalo-teamet',
     },
     'password-reset': {
       subject: 'Återställ ditt lösenord',

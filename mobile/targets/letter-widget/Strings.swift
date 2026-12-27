@@ -29,6 +29,17 @@ enum Words {
     return said
   }
 
+  /// A whole number in the language's own digits, as the app writes it (shared/src/locale-text.ts).
+  static func number(_ value: Int, locale: String) -> String {
+    let digits: [Character]
+    switch locale {
+    case "ckb": digits = Array("٠١٢٣٤٥٦٧٨٩")
+    case "fa": digits = Array("۰۱۲۳۴۵۶۷۸۹")
+    default: return String(value)
+    }
+    return String(String(value).map { $0.wholeNumberValue.map { digits[$0] } ?? $0 })
+  }
+
   /// Whether the app's language is written right to left, so the widget's own words line up on the right.
   static func isRightToLeft(_ locale: String) -> Bool {
     locale == "ckb" || locale == "ar" || locale == "fa"

@@ -7,6 +7,7 @@
  */
 import { isAppLocale } from '@kurda/shared';
 import { dayDiff } from '../streaks/streak-logic.js';
+import type { PushPicture } from '../push/pictures.js';
 import { REMINDER_COPY, type ReminderCopy, type ReminderMessage } from './reminder-copy.js';
 
 export type { ReminderMessage } from './reminder-copy.js';
@@ -126,6 +127,20 @@ export function familyOf(kind: ReminderKind, adult: boolean): TemplateFamily {
 export function templateIds(family: TemplateFamily): string[] {
   return REMINDER_COPY.en[family].map((_, i) => `${family}.${i}`);
 }
+
+/** The wordings whose joke has a picture; the others go without, rather than with one that says something else. */
+export const REMINDER_PICTURES: ReadonlyMap<string, PushPicture> = new Map([
+  ['streak.3', 'rooster'],
+  ['streak.4', 'tea'],
+  ['streak.5', 'apple'],
+  ['gentle.2', 'pigeon-letter'],
+  ['gentle.3', 'apple'],
+  ['gentle.5', 'hen'],
+  ['welcome.0', 'tea'],
+  ['welcome.1', 'village'],
+  ['welcome.2', 'apple'],
+  ['lastChance.1', 'village'],
+]);
 
 /** How often a wording was sent and followed by learning within two hours, summed over every learner. */
 export interface TemplateRecord {
