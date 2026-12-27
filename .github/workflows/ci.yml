@@ -40,8 +40,12 @@ jobs:
             admin:
               - 'admin/**'
               - *root
+            # The app carries the website's flight game as one page and checks that it is up to date.
             mobile:
               - 'mobile/**'
+              - 'web/src/games/flight/**'
+              - 'web/src/styles/tokens.css'
+              - 'web/flight.html'
               - *root
             web:
               - 'web/**'
