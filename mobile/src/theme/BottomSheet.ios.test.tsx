@@ -9,6 +9,8 @@ vi.mock('react-native-safe-area-context', () => {
   return { useSafeAreaInsets: () => insets, initialWindowMetrics: { insets } };
 });
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+const settle = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../../modules/hevalo-front', () => ({ front: { settleAsync: settle } }));
 // The system's stack: what each part was last given, so a test can speak for the system.
 const system = vi.hoisted(() => ({ stack: {} as Record<string, (e?: unknown) => void>, sheet: {} as Record<string, unknown>, stacks: 0 }));
 vi.mock('react-native-screens', async () => {
@@ -27,14 +29,13 @@ vi.mock('react-native-screens', async () => {
     },
   };
 });
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { BottomSheet, SheetScrollView } from './BottomSheet.ios';
 import { SheetSlot } from './SheetSlot';
 import { closeSheets, isLeaving, sheetIsUp, whenClear } from './sheetLeaving';
-import { fillsScreen, UnderSheet } from './UnderSheet';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
@@ -42,6 +43,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   system.stacks = 0;
+  settle.mockClear();
 });
 
 Object.defineProperty(window, 'visualViewport', { value: { height: 852, width: 393, scale: 1 }, configurable: true });
@@ -68,29 +70,25 @@ describe('the sheet on an iPhone', () => {
     expect(system.sheet).toMatchObject({ stackPresentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true });
   });
 
-  it('takes the page or the sheet it stands over out of a screen reader’s reach until it leaves', async () => {
-    const hidden = (id: string): string | null => screen.getByTestId(id).getAttribute('aria-hidden');
-    const page = (first: boolean, second: boolean): React.JSX.Element => (
-      <UnderSheet testID="page">
-        <BottomSheet visible={first} onClose={vi.fn()} title="Rojda" testID="first">
-          <BottomSheet visible={second} onClose={vi.fn()} title="Zelal" testID="second">
-            <Text>Silav</Text>
-          </BottomSheet>
-        </BottomSheet>
-      </UnderSheet>
+  it('has the phone put the screen reader’s reach right once it is up, and again when it has gone', async () => {
+    const sheet = (visible: boolean): React.JSX.Element => (
+      <BottomSheet visible={visible} onClose={vi.fn()} title="Rojda">
+        <Text>Silav</Text>
+      </BottomSheet>
     );
-    const { rerender } = renderWithProviders(page(false, false));
-    expect(hidden('page')).not.toBe('true');
-    rerender(page(true, false));
-    await screen.findByTestId('first');
-    expect([hidden('page'), hidden('first')]).toEqual(['true', expect.not.stringContaining('true')]);
-    rerender(page(true, true));
-    await screen.findByTestId('second');
-    expect([hidden('page'), hidden('first'), hidden('second')]).toEqual(['true', 'true', expect.not.stringContaining('true')]);
-    rerender(page(true, false));
-    await waitFor(() => expect(hidden('first')).not.toBe('true'));
-    rerender(page(false, false));
-    await waitFor(() => expect(hidden('page')).not.toBe('true'));
+    const { rerender, unmount } = renderWithProviders(sheet(true));
+    await screen.findByTestId('item-sheet');
+    tell('onWillAppear');
+    expect(settle).not.toHaveBeenCalled();
+    tell('onAppear');
+    expect(settle).toHaveBeenCalledTimes(1);
+    finish();
+    expect(settle).toHaveBeenCalledTimes(1);
+    rerender(sheet(false));
+    finish();
+    expect(settle).toHaveBeenCalledTimes(2);
+    unmount();
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(3), { timeout: 2000 });
   });
 
   it('keeps a list under its title: the body’s first child is bare room, where the system finds no scroll view to stretch', async () => {
@@ -447,10 +445,5 @@ describe('the sheet on an iPhone', () => {
     finish();
     expect(screen.queryByTestId('stack')).toBeNull();
     expect(sheetIsUp()).toBe(false);
-  });
-
-  it('needs that over a page that fills the screen, not over one pushed in the app’s own stack', () => {
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
-    expect([fillsScreen('fullScreenModal'), fillsScreen('transparentModal'), fillsScreen('card'), fillsScreen(undefined)]).toEqual([true, true, false, false]);
   });
 });
