@@ -271,7 +271,7 @@ describe.skipIf(!DATABASE_URL)('guest accounts (integration)', () => {
       const stranger = await signUp('stranger');
       expect((await call(null, 'GET', `/users/${learner.id}`)).statusCode).toBe(404);
       expect((await call(stranger, 'GET', `/users/${learner.id}`)).statusCode).toBe(404);
-      expect((await call(stranger, 'GET', `/users/${learner.id}/activity?kind=games`)).statusCode).toBe(404);
+      expect((await call(stranger, 'GET', `/users/${learner.id}/activity?kind=posts`)).statusCode).toBe(404);
       expect((await call(stranger, 'GET', `/users/${learner.id}/friends`)).statusCode).toBe(404);
       // the guest can still see themselves (GET /me reads the same profile)
       expect((await call(learner, 'GET', `/users/${learner.id}`)).statusCode).toBe(200);

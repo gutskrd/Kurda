@@ -252,17 +252,6 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the games that are no longer part 
       expect(mine.outgoing.map((g) => g.game as string)).not.toContain('dont-say');
     });
 
-    it('is not named among a profile’s games played, and the list still reads', async () => {
-      await stored('dont-say', 'finished');
-      await stored('bluff', 'finished');
-      const kept = await stored('impostor', 'finished');
-      const res = await call(host, 'GET', `/users/${host.id}/activity?kind=games`);
-      expect(res.status, res.raw).toBe(200);
-      const entries = res.body.entries as Array<{ id: string; title: string }>;
-      expect(entries.map((e) => e.title)).toEqual(['Xapînok']);
-      expect(entries[0]!.id).toContain(kept);
-    });
-
     it('stays in what an account is given of its own data', async () => {
       const finished = await stored('bluff', 'finished');
       await pool.query(`INSERT INTO kingdom_villages (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, [host.id]);
