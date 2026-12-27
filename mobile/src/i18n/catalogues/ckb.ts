@@ -6125,4 +6125,5 @@ export const ckb: Catalog = {
   'settings.visibility.followersHint': 'ئەوانەی قبوڵت کردوون',
   'roj.who.followers': 'شوێنکەوتووانت دەتوانن ٢٤ کاتژمێر بیبینن.',
   'roj.make.sharedFollowers': 'شوێنکەوتووانت ئێستا دەتوانن بیبینن.',
+  'post.wheel.clear': 'دیمەنی ڕوون',
 };

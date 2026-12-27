@@ -52,6 +52,7 @@ export function PagePictures({
   under,
   rail = true,
   dots = room.top - DOTS_OVER,
+  land,
   onShown,
 }: {
   images: readonly SlideImage[];
@@ -66,8 +67,10 @@ export function PagePictures({
   under: LetterPaper;
   /** Buttons stand at the page's side, so there is shade for them. */
   rail?: boolean;
-  /** Where the dots of several pictures stand, from the top. */
-  dots?: number;
+  /** Where the dots of several pictures stand, from the top; null for none. */
+  dots?: number | null;
+  /** The one to go to at once, each time another is given. */
+  land?: { at: number } | null;
   /** Told which of them is shown. */
   onShown?: (index: number) => void;
 }): React.JSX.Element {
@@ -115,6 +118,7 @@ export function PagePictures({
       front={front}
       ready={arrived}
       changed={images}
+      land={land}
       onShown={(now) => {
         setIndex(now);
         onShown?.(now);

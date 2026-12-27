@@ -33,6 +33,10 @@ export function useWheelHold(ms: number, onHold: ((at: Spot) => void) | undefine
       Gesture.Pan()
         .enabled(can)
         .activateAfterLongPress(ms)
+        // Two fingers mean something else.
+        .onTouchesDown((e, state) => {
+          if (e.numberOfTouches > 1 && !finger.down.get()) state.fail();
+        })
         .onStart((e) => {
           finger.x.set(e.absoluteX);
           finger.y.set(e.absoluteY);

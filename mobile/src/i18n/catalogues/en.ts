@@ -6113,4 +6113,5 @@ export const en: Catalog = {
   'settings.visibility.followersHint': 'People you let in',
   'roj.who.followers': 'Your followers can see it for 24 hours.',
   'roj.make.sharedFollowers': 'Your followers can see it now.',
+  'post.wheel.clear': 'Clear view',
 };

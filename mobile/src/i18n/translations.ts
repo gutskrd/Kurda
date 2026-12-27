@@ -6136,7 +6136,8 @@ export type TranslationKey =
   | 'settings.private.open'
   | 'settings.visibility.followersHint'
   | 'roj.who.followers'
-  | 'roj.make.sharedFollowers';
+  | 'roj.make.sharedFollowers'
+  | 'post.wheel.clear';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

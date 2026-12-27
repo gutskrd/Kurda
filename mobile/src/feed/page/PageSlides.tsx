@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { slideDots } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useDirection } from '../../reports/direction';
-import { PageTurner } from '../../theme/PageTurner';
+import { PageTurner, type PageTurnerHandle } from '../../theme/PageTurner';
 import { inked } from '../../theme/inked';
 import { radii, spacing } from '../../theme/tokens';
+import { useSteady } from '../../theme/useSteady';
 import type { SheetLook } from '../../theme/turningTypes';
 
 /**
@@ -24,6 +25,7 @@ export function PageSlides<Item>({
   front,
   ready,
   changed,
+  land = null,
   onShown,
   testID,
 }: {
@@ -32,8 +34,8 @@ export function PageSlides<Item>({
   slide: (item: Item, index: number) => React.JSX.Element;
   width: number;
   height: number;
-  /** Where the dots stand, from the top, and what they are drawn in. */
-  dots: number;
+  /** Where the dots stand, from the top, or null for none, and what they are drawn in. */
+  dots: number | null;
   ink: string;
   /** How the paper looks as it turns. */
   look: SheetLook;
@@ -42,6 +44,8 @@ export function PageSlides<Item>({
   /** Whether one of them is all there, and what changes when what is on them does. */
   ready?: (index: number) => boolean;
   changed?: unknown;
+  /** One to go to at once, each time another is given. */
+  land?: { at: number } | null;
   /** Told which of them is shown. */
   onShown?: (index: number) => void;
   testID: string;
@@ -49,9 +53,19 @@ export function PageSlides<Item>({
   const dir = useDirection();
   const mirror = dir.row === 'row-reverse';
   const [index, setIndex] = useState(0);
+  const pages = useRef<PageTurnerHandle>(null);
+  const goTo = useSteady((at: number) => {
+    setIndex(at);
+    pages.current?.toPage(at, false);
+    onShown?.(at);
+  });
+  useEffect(() => {
+    if (land) goTo(land.at);
+  }, [land, goTo]);
   return (
     <View style={{ width, height }}>
       <PageTurner
+        ref={pages}
         items={items}
         keyOf={keyOf}
         page={slide}
@@ -71,11 +85,13 @@ export function PageSlides<Item>({
         windowSize={3}
         testID={testID}
       />
-      <View style={[styles.dots, { top: dots, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()} testID={`${testID}-dots`}>
-        {slideDots(items.length, index).map((d) => (
-          <View key={d.index} style={[styles.dot, { backgroundColor: d.on ? ink : inked(ink, REST) }, d.size === 'near' ? styles.closer : d.size === 'far' ? styles.further : null]} />
-        ))}
-      </View>
+      {dots === null ? null : (
+        <View style={[styles.dots, { top: dots, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()} testID={`${testID}-dots`}>
+          {slideDots(items.length, index).map((d) => (
+            <View key={d.index} style={[styles.dot, { backgroundColor: d.on ? ink : inked(ink, REST) }, d.size === 'near' ? styles.closer : d.size === 'far' ? styles.further : null]} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }

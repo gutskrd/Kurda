@@ -52,6 +52,8 @@ export function PostSides({
   front = near,
   shade,
   dots,
+  land,
+  onShown,
   onHold,
   within,
   children,
@@ -81,6 +83,9 @@ export function PostSides({
   shade?: React.ReactNode;
   /** Where the dots of several pictures stand, from the frame's top. */
   dots?: number;
+  /** The picture to go to at once, each time another is given, and what is told which of them is shown. */
+  land?: { at: number } | null;
+  onShown?: (index: number) => void;
   /** A finger is on the small side, or has left it; without it the small side stays where it is. */
   onHold?: (held: boolean) => void;
   within?: (large: React.ReactNode) => React.ReactNode;
@@ -92,6 +97,10 @@ export function PostSides({
   const corner = moved && !shut.includes(moved) ? moved : first;
   // The picture last looked at is the one that goes to the corner and comes back from it.
   const [shown, setShown] = useState(0);
+  const look = (index: number): void => {
+    setShown(index);
+    onShown?.(index);
+  };
   const image = images[Math.min(shown, images.length - 1)]!;
   const { small, width, height } = frame;
   const inner = { width: small.width - 2 * small.edge, height: small.height - 2 * small.edge };
@@ -105,7 +114,7 @@ export function PostSides({
         <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={inner} />
       </>
     ),
-    large: <PagePictures images={images} width={width} height={height} room={room} near={near} front={front} under={under} onShown={setShown} rail={rail > 0} dots={dots} />,
+    large: <PagePictures images={images} width={width} height={height} room={room} near={near} front={front} under={under} land={land} onShown={look} rail={rail > 0} dots={dots} />,
     part: {
       place: { left: 0, ...pictureBox(image, { width, height }, room) },
       node: image.url ? <Picture uri={image.url} small={image.small} style={StyleSheet.absoluteFill} /> : null,

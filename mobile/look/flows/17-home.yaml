@@ -49,6 +49,16 @@ appId: app.hevalo.mobile
 - tapOn: { id: wheel-middle }
 - extendedWaitUntil: { visible: { id: wheel-more }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
+# Clear view leaves the post alone on the whole screen, the phone's own tab bar gone too, until it is tapped.
+- tapOn: { id: wheel-clear }
+- extendedWaitUntil: { visible: { id: clear-view }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-clear
+- tapOn: { point: "50%,45%" }
+- extendedWaitUntil: { notVisible: { id: clear-view }, timeout: 8000 }
+- longPressOn: { point: "45%,40%" }
+- extendedWaitUntil: { visible: { id: wheel-more }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
 # More is the post's sheet; one of its buttons opens the next sheet once this one has gone.
 - tapOn: { id: wheel-more }
 - extendedWaitUntil: { visible: { id: post-ways }, timeout: 8000 }

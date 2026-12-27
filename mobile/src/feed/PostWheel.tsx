@@ -40,6 +40,8 @@ export interface HeldPost {
   deeds: readonly PostDeed[];
   /** A reaction chosen, and where its petal was, for the host to bring it to the post and give it. */
   onReact: (given: Mine, from: Spot) => void;
+  /** Shows the post with nothing over it, where it fills the screen. */
+  onClear?: () => void;
 }
 
 /** A finger held down for `ms`, and the menu it opens, for the host to draw. A button opens the same one with `openAt`. */
@@ -78,7 +80,7 @@ const OWN = ['edit', 'replies', 'delete'];
 /** Four stand in the corners. The finger comes from the petal that opened them, beside the last two, with Report on the far side. */
 const TURNED_DOWN = ['mute', 'report', 'less', 'not'];
 
-export function PostWheel({ item, menu, engage, deeds, onReact, at, onClose }: HeldPost & { at: Spot; onClose: () => void }): React.JSX.Element {
+export function PostWheel({ item, menu, engage, deeds, onReact, onClear, at, onClose }: HeldPost & { at: Spot; onClose: () => void }): React.JSX.Element {
   const { isGuest } = useAuth();
   const { t } = useI18n();
   const chatsOff = useParentalOff('chat');
@@ -125,6 +127,7 @@ export function PostWheel({ item, menu, engage, deeds, onReact, at, onClose }: H
     deed('gift', 'chat.preview.gift'),
     // How often it was passed on is told beside its button; here only what the petal does.
     deed('repost', 'repost.do', { says: t(deeds.some((d) => d.icon === 'repost-done') ? 'repost.undo' : 'repost.do') }),
+    onClear && { key: 'clear', label: t('post.wheel.clear'), says: t('post.wheel.clear'), icon: 'corners-out' as const, onPress: onClear },
     ...ways(OWN),
     ...(turnedDown.length > 1 ? [{ key: 'turned-down', label: t('post.wheel.notForMe'), says: t('post.wheel.notForMe'), icon: 'eye-off' as const, ring: turnedDown }] : turnedDown),
     menu.open && { key: 'more', label: t('stories.library.more'), says: t('post.menu'), icon: 'more' as const, onPress: menu.open },

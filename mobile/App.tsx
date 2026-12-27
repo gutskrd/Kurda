@@ -92,6 +92,7 @@ import { ShopScreen } from './src/shop/ShopScreen';
 import { GameFeedbackHost } from './src/feedback/GameFeedbackHost';
 import { ReactionVoices } from './src/characters/ReactionCaption';
 import { ActionSheetHost } from './src/theme/ActionSheetHost';
+import { ClearHost } from './src/feed/page/ClearView';
 import { BehindWheel, WheelHost } from './src/theme/Wheel';
 import { RefreshedNotice } from './src/shop/RefreshedItems';
 import { LeagueScreen } from './src/leagues/LeagueScreen';
@@ -996,7 +997,7 @@ function SignedInRoot() {
         {({ route, navigation }) => <CommunityPostScreen postKey={route.params.postKey} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="LibraryPost" options={card} getId={libraryPostRouteId}>
-        {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} onExit={backFrom(navigation)} />}
+        {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} page={Math.max(0, Math.floor(Number(route.params.page) || 0))} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* A guest's two ways to an account, over the app: claiming this one, or signing in to another. Both close once the session belongs to an account. */}
       <RootStack.Screen name="ClaimAccount" options={{ presentation: 'fullScreenModal' }}>
@@ -1251,6 +1252,8 @@ function ThemedNavigation() {
         <OfflineBanner />
         {/* The round menu of whatever a finger holds down. */}
         <WheelHost />
+        {/* A post with nothing over it. */}
+        <ClearHost />
         {/* Short notices, such as a change that did not save. */}
         <NoticeToasts />
         {/* Hevalo's and Xezo's reaction lines, captioned wherever they are said. */}

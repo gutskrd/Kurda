@@ -76,7 +76,7 @@ type Rise = 'none' | 'rising' | 'shown' | 'up';
  * sheet off slides it away; `onClose` is called once it has gone.
  */
 export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
-  const { onClose, dismissible = true } = props;
+  const { onClose, dismissible = true, pulledUp = false } = props;
   const slot = useSlot();
   const visible = props.visible && slot.wanted;
   const { colors } = useTheme();
@@ -252,7 +252,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           sheetAllowedDetents={fractions ?? 'fitToContents'}
           sheetGrabberVisible
           // A finger still on its way down from the page under it, as one that pulled a page with a draft, would take the sheet along.
-          gestureEnabled={dismissible && risen}
+          gestureEnabled={dismissible && risen && !pulledUp}
           onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
           onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
           onAppear={() => {

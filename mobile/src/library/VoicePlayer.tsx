@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { VOICE_BARS, type PostVoice } from '@kurda/shared';
@@ -16,12 +16,14 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { leaveVoice, onVoiceLeft, takeVoice } from './carriedVoice';
 import { clock } from './types';
 
 /**
  * Somebody's voice on a post or a comment: a round button, the voice as bars as loud as it was, and how long it runs.
- * Nothing is fetched until it is pressed, and one plays at a time. A press on the bars goes to that place. It stops when
- * its screen or its page is left. Time runs from left to right in every language, as on any player.
+ * Nothing is fetched until it is pressed, and one plays at a time. A press on the bars goes to that place. It plays on
+ * while a post's pages are turned, stops when its screen or its post is left, and goes on where the same post is met
+ * next (carriedVoice.ts). Time runs from left to right in every language, as on any player.
  */
 
 /** Its colours: the theme's own when left out, or a page's ink with the paper's colour in the button. */
@@ -66,7 +68,10 @@ export function VoicePlayer({
   const loaded = useRef<string | null>(null);
   const { url } = voice;
   const seconds = voice.ms > 0 ? voice.ms / 1000 : status.duration || 0;
-  const at = loaded.current && seconds > 0 ? Math.min(1, status.currentTime / seconds) : 0;
+  // Where it is to begin, until it has.
+  const [from, setFrom] = useState<number | null>(null);
+  const now = asked && !status.playing && from !== null ? from : status.currentTime;
+  const at = loaded.current && seconds > 0 ? Math.min(1, now / seconds) : 0;
 
   const stop = useCallback(() => {
     setAsked(false);
@@ -76,7 +81,7 @@ export function VoicePlayer({
       // Let go of with its screen.
     }
   }, [player]);
-  const play = (from?: number): void => {
+  const play = (second?: number): void => {
     if (!url) return;
     if (quiet !== stop) quiet?.();
     quiet = stop;
@@ -84,7 +89,8 @@ export function VoicePlayer({
       loaded.current = url;
       player.replace({ uri: url });
     }
-    if (from !== undefined) void player.seekTo(from * seconds);
+    setFrom(second ?? null);
+    if (second !== undefined) void player.seekTo(second);
     else if (at >= 0.99) void player.seekTo(0);
     player.play();
     setAsked(true);
@@ -95,16 +101,38 @@ export function VoicePlayer({
     else play();
   };
 
+  // Left with its screen while it played, not with its post or with the app.
+  const leave = useEffectEvent(() => {
+    if (url && asked && front && AppState.currentState !== 'background') leaveVoice(url, now);
+  });
+  const takeUp = useEffectEvent(() => {
+    const second = url && !asked ? takeVoice(url) : null;
+    if (second !== null) play(second);
+  });
   useEffect(() => {
-    if (!awake) stop();
+    if (!awake) {
+      leave();
+      stop();
+      return undefined;
+    }
+    takeUp();
+    return onVoiceLeft(() => takeUp());
   }, [awake, stop]);
   useEffect(
     () => () => {
+      leave();
       if (quiet === stop) quiet = null;
     },
     [stop],
   );
   const { didJustFinish, isLoaded } = status;
+  // Some phones forget a place asked for before the sound was there.
+  const settle = useEffectEvent(() => {
+    if (asked && from !== null && status.currentTime < from - 1) void player.seekTo(from);
+  });
+  useEffect(() => {
+    if (isLoaded) settle();
+  }, [isLoaded]);
   useEffect(() => {
     if (!didJustFinish) return;
     stop();
@@ -122,7 +150,7 @@ export function VoicePlayer({
 
   const ink = look?.ink ?? colors.textPrimary;
   const size = large ? LARGE : SMALL;
-  const time = digits(clock(asked || at > 0 ? status.currentTime : seconds));
+  const time = digits(clock(asked || at > 0 ? now : seconds));
   const button = (
     <Pressable
       onPress={press}
@@ -144,7 +172,7 @@ export function VoicePlayer({
     <Pressable
       onPress={(e) => {
         const { locationX } = e.nativeEvent;
-        if (wide.current > 0) play(Math.min(1, Math.max(0, locationX / wide.current)));
+        if (wide.current > 0) play(seconds * Math.min(1, Math.max(0, locationX / wide.current)));
       }}
       disabled={!url}
       reach="open"

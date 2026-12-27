@@ -37,9 +37,8 @@ appId: app.hevalo.mobile
 - swipe: { start: "50%,30%", end: "50%,90%", duration: 500 }
 - extendedWaitUntil: { visible: { id: roj-mine }, timeout: 10000 }
 - tapOn: { id: roj-mine }
-- extendedWaitUntil: { visible: { id: roj-seen-by }, timeout: 15000 }
-- takeScreenshot: 13-mine
-- tapOn: { id: roj-seen-by }
+# At once: a day goes on by itself, sooner than a slow Mac looks twice. Under the sheet it stands still.
+- tapOn: { id: roj-seen-by, waitToSettleTimeoutMs: 300 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 13-who
 - assertVisible: { id: roj-seen-person }

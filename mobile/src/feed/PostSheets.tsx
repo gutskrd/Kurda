@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PAPER_TEXT, drawnOn, evenText, pageDecor, slideDots, writtenPages, type LetterDecor } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -30,12 +30,12 @@ export function sheetsFor({ id, title, body, decor }: { id: string; title?: stri
   return sheets.map((sheet, i) => (size(sheet) > most[i]! ? { ...sheet, decor: { ...sheet.decor, paper: { ...sheet.decor.paper, text: most[i]! } } } : sheet));
 }
 
-export function PostSheets({ sheets, title, snug, testID }: { sheets: readonly PostSheet[]; title: string | null; snug: boolean; testID: string }): React.JSX.Element {
+export function PostSheets({ sheets, start = 0, title, snug, testID }: { sheets: readonly PostSheet[]; start?: number; title: string | null; snug: boolean; testID: string }): React.JSX.Element {
   const [first] = sheets;
-  return sheets.length === 1 ? <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} testID={testID} /> : <Sheets sheets={sheets} title={title} testID={testID} />;
+  return sheets.length === 1 ? <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} testID={testID} /> : <Sheets sheets={sheets} start={Math.min(start, sheets.length - 1)} title={title} testID={testID} />;
 }
 
-function Sheets({ sheets, title, testID }: { sheets: readonly PostSheet[]; title: string | null; testID: string }): React.JSX.Element {
+function Sheets({ sheets, start, title, testID }: { sheets: readonly PostSheet[]; start: number; title: string | null; testID: string }): React.JSX.Element {
   const { t, digits } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -45,8 +45,15 @@ function Sheets({ sheets, title, testID }: { sheets: readonly PostSheet[]; title
   const width = measured || screen;
   /** How high the sheets are: all the same, once each has told its length. */
   const [height, setHeight] = useState(0);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(start);
   const pages = useRef<PageTurnerHandle>(null);
+  // Opened on the page that was being read elsewhere, once the sheets have their width.
+  const opened = useRef(start === 0);
+  useEffect(() => {
+    if (measured <= 0 || opened.current) return;
+    opened.current = true;
+    pages.current?.toPage(start, false);
+  }, [measured, start]);
   const look = useMemo(() => sheetLook(sheets[0]!.decor.paper), [sheets]);
   const last = sheets.length - 1;
   const [lengths, setLengths] = useState<Readonly<Record<number, number>>>({});

@@ -79,7 +79,7 @@ import { SealedName } from '../social/SealedName';
  * author has closed replies to this reader, a quiet line with a lock takes the composer's place. Arriving from a gift's
  * notice (`openGift`), its author sees that gift open over the post.
  */
-export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string; openGift?: string; onExit: () => void }): React.JSX.Element {
+export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { postId: string; openGift?: string; page?: number; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -342,12 +342,12 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 {sided ? (
                   <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? plainWords : null)} />
                 ) : (
-                  <PostPictures images={postImages(post)} by={owner} />
+                  <PostPictures images={postImages(post)} start={page} by={owner} />
                 )}
                 {spoken ? alone ? <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} /> : <VoicePlayer voice={spoken} /> : null}
                 {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
                 {sheets ? (
-                  <PostSheets sheets={sheets} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
+                  <PostSheets sheets={sheets} start={page} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
                 ) : sided ? null : decor && post.body ? (
                   <PostStrip decor={decor} testID="post-strip">
                     <StripWords decor={decor} text={post.body} />

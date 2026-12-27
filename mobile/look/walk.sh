@@ -53,7 +53,7 @@ for number in "$@"; do
     case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps is running already (hand.sh). It keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
-    within 420 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
+    within 600 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
       failed=1 left=1
       echo "failed: $name"
       tail -25 "$name.log"

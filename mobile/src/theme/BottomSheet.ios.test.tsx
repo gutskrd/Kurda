@@ -335,6 +335,20 @@ describe('the sheet on an iPhone', () => {
     expect(system.sheet.gestureEnabled).toBe(true);
   });
 
+  it('stays however long the finger that pulled the page is down, and still closes at a tap', async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose} pulledUp>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await rises();
+    expect(system.sheet.gestureEnabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    tell('onDismissed');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('comes back when it is taken down before it was up, and only then may be swiped away', async () => {
     const onClose = vi.fn();
     renderWithProviders(

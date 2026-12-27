@@ -6121,4 +6121,5 @@ export const fr: Catalog = {
   'settings.visibility.followersHint': 'Les personnes que tu as acceptées',
   'roj.who.followers': 'Tes abonnés peuvent le voir pendant 24 heures.',
   'roj.make.sharedFollowers': 'Tes abonnés peuvent le voir maintenant.',
+  'post.wheel.clear': 'Vue dégagée',
 };

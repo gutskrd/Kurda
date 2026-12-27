@@ -109,11 +109,11 @@ const comment = (id: string, over: Partial<LibraryComment> = {}): LibraryComment
 const THREAD = 'GET /library/posts/p1/comments?sort=newest';
 const REPLIES = 'GET /library/comments/c1/replies?limit=50';
 
-function open(routes: Parameters<typeof fakeClient>[0] = {}, comments: LibraryComment[] = []) {
+function open(routes: Parameters<typeof fakeClient>[0] = {}, comments: LibraryComment[] = [], page?: number) {
   const client = fakeClient({ 'GET /library/posts/p1': ok(POST), [THREAD]: ok({ comments }), ...routes });
   testAuth.client = client;
   const onExit = vi.fn();
-  renderWithProviders(<LibraryPostScreen postId="p1" onExit={onExit} />);
+  renderWithProviders(<LibraryPostScreen postId="p1" page={page} onExit={onExit} />);
   return { client, onExit };
 }
 
@@ -684,6 +684,15 @@ describe('a post written on paper', () => {
     expect(screen.getByTestId('post-paper-1-stickers')).toBeTruthy();
     expect(screen.queryByTestId('post-paper-0-stickers')).toBeNull();
     expect(screen.getAllByText('Çîrok')).toHaveLength(1);
+  });
+
+  it('opens on the page that was being read on Home, and on its last where that page is gone', async () => {
+    const post = { 'GET /library/posts/p1': ok({ ...POST, body: `Yek${PAGE_BREAK}Du${PAGE_BREAK}Sê`, decor: { paper, strokes: [], notes: [], pages: [] } }) };
+    open(post, [], 1);
+    expect((await screen.findByTestId('post-paper-dots')).getAttribute('aria-label')).toBe('Page 2 of 3');
+    cleanup();
+    open(post, [], 9);
+    expect((await screen.findByTestId('post-paper-dots')).getAttribute('aria-label')).toBe('Page 3 of 3');
   });
 
   it('puts the words of a post with pictures on a strip of its paper colour, in its face', async () => {
