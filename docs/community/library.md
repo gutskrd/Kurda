@@ -29,7 +29,8 @@ post at most.
 - **Voice** (`shared/src/post-voice.ts`): one recording a post, made in the app, at most two minutes. The phone sends it
   to `POST /media/voice?bars=…` with how loud it was along the way as forty digits, which is how it is drawn; the server
   measures its length itself. Answers carry `voice: { url, ms, bars }`, with `url: null` while a person has yet to listen
-  to it, which only its writer is told. The phone fetches a recording when it is played, never before.
+  to it, which only its writer is told. The phone fetches a recording when it is played, never before. It plays on while the post's
+  pages are turned, and from the same second when the post is opened from Home or left again (`carriedVoice.ts`).
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.
 - `source_credit`: an optional "Source / credit" line shown under the post.

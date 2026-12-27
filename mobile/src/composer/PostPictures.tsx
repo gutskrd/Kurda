@@ -48,11 +48,14 @@ const shown = (image: SlideImage): image is SlideImage & { url: string } => imag
 
 export function PostPictures({
   images,
+  start = 0,
   onPress,
   by,
   wall = false,
 }: {
   images: readonly SlideImage[];
+  /** The one to show first. */
+  start?: number;
   /** Opening the post (on the wall); left out where the post is already open, where a tap opens the picture full screen. */
   onPress?: () => void;
   /** Whose pictures they are, said beside them where they fill the screen. */
@@ -65,7 +68,7 @@ export function PostPictures({
   const dir = useDirection();
   const [viewing, setViewing] = useState<number | null>(null);
   // where the slideshow should be after the full-screen view closes on another picture
-  const [land, setLand] = useState<{ at: number } | null>(null);
+  const [land, setLand] = useState<{ at: number } | null>(() => (start > 0 && start < images.length ? { at: start } : null));
   const { arrived, onArrived } = useArrived();
   // The picture's width until it is measured, as the slideshow guesses it.
   const guessWidth = Math.min(MAX_WIDTH, usePageWidth() - 2 * layout.gutter);
@@ -176,8 +179,11 @@ function Slideshow({
     if (next && shown(next)) fetchAhead([next.url]);
   }, [images, index]);
 
+  const landed = useRef<typeof land>(null);
   useEffect(() => {
-    if (!land || width <= 0) return;
+    // Once each time: a phone turned on its side stays on the picture it shows.
+    if (!land || width <= 0 || landed.current === land) return;
+    landed.current = land;
     setIndex(land.at);
     pages.current?.toPage(land.at, false);
   }, [land, width]);

@@ -225,8 +225,8 @@ export type RootStackParamList = {
   WordSet: { set: string; script?: AlphabetScript };
   Saved: undefined;
   EditProfile: undefined;
-  /** `openGift`: the reader's own gift given onto it, opened as the post shows (from its notice). */
-  LibraryPost: { postId: string; openGift?: string };
+  /** `openGift`: the reader's own gift given onto it, opened as the post shows (from its notice). `page`: which of its pages was being read. */
+  LibraryPost: { postId: string; openGift?: string; page?: number };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
    * and `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `meme` makes the

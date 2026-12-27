@@ -304,6 +304,14 @@ describe('a text written over several pages', () => {
     fireEvent.click(screen.getByTestId('page-more'));
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
+
+  it('opens on the page that was being read', async () => {
+    open(page(of('Yek', 'Du', long.repeat(30))));
+    slideTo(1);
+    expect(await screen.findByText('Du')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('page-more'));
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1', page: 1 });
+  });
 });
 
 describe('a post with two sides', () => {

@@ -89,6 +89,7 @@ export function PageLeaves({
   dots,
   front,
   onCut,
+  onShown,
   ...page
 }: LeafSetting & {
   leaves: readonly Leaf[];
@@ -101,6 +102,8 @@ export function PageLeaves({
   /** The post is the one on screen. */
   front: boolean;
   onCut: (cut: boolean) => void;
+  /** Told which of them is shown. */
+  onShown?: (index: number) => void;
 }): React.JSX.Element {
   const { paper, width, height, room } = page;
   const titled = Boolean(leaves[0]?.title);
@@ -125,6 +128,7 @@ export function PageLeaves({
       look={look}
       front={front}
       changed={mentions}
+      onShown={onShown}
       testID="page-leaves"
     />
   );

@@ -131,8 +131,11 @@ export const PostPage = memo(function PostPage({
   const { answering, mine, shown } = engage;
   const shut = answering.row === 'shut';
   const coming = useComing(!shut);
+  // The page being read is the one the post opens on.
+  const reading = useRef(0);
+  const onShown = useCallback((index: number) => void (reading.current = index), []);
   const open = useCallback(() => {
-    if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
+    if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id, ...(reading.current > 0 ? { page: reading.current } : null) });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id]);
   const gone = item.author.unavailable === true;
@@ -408,12 +411,12 @@ export const PostPage = memo(function PostPage({
                 <>
                   <PictureBed paper={album} />
                   <View style={StyleSheet.absoluteFill}>
-                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} />
+                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} onShown={onShown} />
                   </View>
                   {shade}
                 </>
               ) : paged ? (
-                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} />
+                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} onShown={onShown} />
               ) : drawn ? (
                 <DrawnLeaf
                   paper={paper}

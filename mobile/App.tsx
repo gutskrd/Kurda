@@ -996,7 +996,7 @@ function SignedInRoot() {
         {({ route, navigation }) => <CommunityPostScreen postKey={route.params.postKey} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="LibraryPost" options={card} getId={libraryPostRouteId}>
-        {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} onExit={backFrom(navigation)} />}
+        {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} page={Math.max(0, Math.floor(Number(route.params.page) || 0))} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* A guest's two ways to an account, over the app: claiming this one, or signing in to another. Both close once the session belongs to an account. */}
       <RootStack.Screen name="ClaimAccount" options={{ presentation: 'fullScreenModal' }}>
