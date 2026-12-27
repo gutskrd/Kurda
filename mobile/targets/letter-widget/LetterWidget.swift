@@ -22,6 +22,7 @@ import WidgetKit
 @main
 struct HevaloWidgets: WidgetBundle {
   var body: some Widget {
+    WindowWidget()
     LetterWidget()
   }
 }

@@ -6057,4 +6057,8 @@ export const fa: Catalog = {
   'profile.about': 'دربارهٔ این حساب',
   'plus.priceOf': 'به قیمت {count} ماه',
   'edit.sections.games': 'دوستانتان می‌بینند الان چه بازی‌ای می‌کنید.',
+  'windowWidget.title': 'روی صفحهٔ اصلی گوشی',
+  'windowWidget.body': 'بدون باز کردن برنامه ببینید الان چه کسی لب پنجرهٔ Hevalo است و زنجیره‌تان چند روزه است.',
+  'windowWidget.android3': 'Hevalo را پیدا کنید، بعد پنجره را نگه دارید و بکشید تا سر جایش بنشیند.',
+  'windowWidget.lock': 'یک کوچکش روی صفحهٔ قفل هم جا می‌شود.',
 };

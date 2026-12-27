@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Brief";
 "description" = "Der neueste Brief von einem Brieffreund – oder der, den du hier behalten möchtest.";
 "sealed" = "Ein Brief von {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Hier erscheinen deine Briefe";
 "pinned" = "Auf deinem Widget angeheftet";
 "off" = "Deine Eltern haben Briefe ausgeschaltet";
+"window.name" = "Hevalos Fenster";
+"window.description" = "Wer gerade am Fenster ist, und deine Serie.";
+"window.dawn.open.1" = "Schon wach? Der Hahn auch.";
+"window.dawn.open.2" = "Der Hahn kann nur ein einziges Wort.";
+"window.dawn.done.1" = "Schon fertig? Die Küken staunen.";
+"window.dawn.done.2" = "Die Henne erzählt allen von dir.";
+"window.day.open.1" = "Hevalo hat dir ein Stück Apfel aufgehoben.";
+"window.day.open.2" = "Fünf Minuten Zeit? Hevalo ist ganz Ohr.";
+"window.day.done.1" = "Fertig für heute. Hevalo ist stolz auf dich.";
+"window.day.done.2" = "Kurdisch steht dir gut.";
+"window.dusk.open.1" = "Der Tee ist fertig. Deine Lektion auch?";
+"window.dusk.open.2" = "Erst Tee, dann eine Lektion.";
+"window.dusk.done.1" = "Fertig! Die Taube hat alles gesehen.";
+"window.dusk.done.2" = "Alles geschafft. Der Abend gehört dir.";
+"window.night.open.1" = "Eine kurze Lektion, dann ab ins Bett.";
+"window.night.open.2" = "Die Taube kann auch nicht schlafen.";
+"window.night.done.1" = "Psst. Deine Wörter schlafen auch.";
+"window.night.done.2" = "Alles geschafft. Schlaf gut.";
+"window.away.1" = "Das Fenster steht dir immer offen.";
+"window.away.2" = "Komm rein. Dein Platz ist noch frei.";
+"window.hello" = "Willkommen! Komm rein und sag rojbaş.";
+"window.day" = "Tag";
+"window.days" = "Tage";
+"window.done" = "Fertig für heute";

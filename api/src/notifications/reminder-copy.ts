@@ -86,16 +86,16 @@ export const REMINDER_COPY: Record<AppLocale, ReminderCopy> = {
     ],
     gentle: [
       m('Çend xulek bi kurdî?', 'Dersek an temrîneke kurt ji bo îro bes e.'),
-      m('Kengî tu amade bî', 'Ji cihê ku te hişt bidomîne. Dersek kurt nêzî pênc xulekan dikişîne.'),
+      m('Kengî tu amade bî', 'Ji cihê ku te hişt bidomîne. Derseke kurt nêzî pênc xulekan dikişîne.'),
       m('Pirseke kevokê heye', 'Ji bo hinekî kurdî pênc xulekên te hene? Ew dikare li ber pencereyê bisekine.'),
       m('Hevalo jî hîn dibe', 'Ew hîn li peyva “sêv” e. Her car wê dixwe. Niha dora te ye?'),
-      m('Ji pariyekî nan biçûktir', 'Dersek kurt: pênc xulek, û destên te jî paqij dimînin.'),
+      m('Ji pariyekî nan biçûktir', 'Derseke kurt: pênc xulek, û destên te jî paqij dimînin.'),
       m('Cûcik peyveke nû hîn bûn', 'Dîsa “çîk” bû. Peyveke te ya çêtir heye?'),
       m('Pênc xulek hatin dîtin', 'Wan xwe di navbera du vîdyoyan de veşartibû. Em wan bidin kurdî?'),
     ],
     welcome: [
       m('Fermo, çay amade ye', 'Dersa te ya pêşîn nêzî pênc xulekan e. Wê çay hîn jî germ be.'),
-      m('Silavê bide hemû gund', 'Dersek kurt peyvên te yên pêşîn ên kurdî hînî te dike. Tu dikarî wan yekser bi kar bînî.'),
+      m('Silavê bide hemû gund', 'Derseke kurt peyvên te yên pêşîn ên kurdî hînî te dike. Tu dikarî wan yekser bi kar bînî.'),
       m('Hevalo cihek ji te re girt', 'Dersên kurt, her yek çend xulek, kengî îro ji te re guncav be. Heke tu bixwazî, sêvekê jî bîne.'),
     ],
     lastChance: [

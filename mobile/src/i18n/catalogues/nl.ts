@@ -6069,4 +6069,8 @@ export const nl: Catalog = {
   'profile.about': 'Over dit account',
   'plus.priceOf': 'voor de prijs van\u00A0{count}',
   'edit.sections.games': 'Vrienden zien welk spel je nu speelt.',
+  'windowWidget.title': 'Op je beginscherm',
+  'windowWidget.body': 'Zie wie er nu bij het raam van Hevalo is, en je reeks, zonder de app te openen.',
+  'windowWidget.android3': 'Zoek Hevalo, houd het raam ingedrukt en sleep het naar zijn plek.',
+  'windowWidget.lock': 'Een kleine past ook op je toegangsscherm.',
 };

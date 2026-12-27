@@ -6068,4 +6068,8 @@ export const es: Catalog = {
   'profile.about': 'Sobre esta cuenta',
   'plus.priceOf': 'por el precio de\u00A0{count}',
   'edit.sections.games': 'Tus amigos ven a qué juegas ahora.',
+  'windowWidget.title': 'En tu pantalla de inicio',
+  'windowWidget.body': 'Mira quién está ahora en la ventana de Hevalo, y tu racha, sin abrir la app.',
+  'windowWidget.android3': 'Busca Hevalo, mantén pulsada la ventana y arrástrala a su sitio.',
+  'windowWidget.lock': 'Uno pequeño cabe también en tu pantalla de bloqueo.',
 };

@@ -302,7 +302,8 @@ describe('keeping the widget in step with the app', () => {
     view.rerender(<LetterWidgetSync />);
     await settle();
     expect(posts(api.calls)).toHaveLength(0);
-    expect(group.size).toBe(0);
+    // Only the language, for the streak's window (window.ts), which a guest may have on the home screen too.
+    expect([...group.keys()]).toEqual(['window.locale']);
   });
 
   it('reloads the widget when a letter’s notification arrives or is tapped, and for nothing else', async () => {

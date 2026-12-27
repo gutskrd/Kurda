@@ -16,8 +16,8 @@ import type { WidgetShows } from './LetterWidget';
  * previous letter.
  */
 
-const DIR = `${FileSystem.documentDirectory ?? ''}letter-widget/`;
-const KEPT = `${DIR}feed.json`;
+const dir = (): string => `${FileSystem.documentDirectory ?? ''}letter-widget/`;
+const keptFile = (): string => `${dir()}feed.json`;
 
 interface Kept {
   /** Whose this is: a fingerprint of the token and the server, never the token itself. */
@@ -36,9 +36,9 @@ export function fingerprint(text: string): string {
 
 async function readKept(): Promise<Kept | null> {
   try {
-    const info = await FileSystem.getInfoAsync(KEPT);
+    const info = await FileSystem.getInfoAsync(keptFile());
     if (!info.exists) return null;
-    const kept = JSON.parse(await FileSystem.readAsStringAsync(KEPT)) as Kept;
+    const kept = JSON.parse(await FileSystem.readAsStringAsync(keptFile())) as Kept;
     return kept && typeof kept.owner === 'string' && kept.feed ? { ...kept, images: kept.images ?? {} } : null;
   } catch {
     return null;
@@ -47,8 +47,8 @@ async function readKept(): Promise<Kept | null> {
 
 async function writeKept(kept: Kept): Promise<void> {
   try {
-    await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
-    await FileSystem.writeAsStringAsync(KEPT, JSON.stringify(kept));
+    await FileSystem.makeDirectoryAsync(dir(), { intermediates: true });
+    await FileSystem.writeAsStringAsync(keptFile(), JSON.stringify(kept));
   } catch {
     // Kept for next time only; this time is drawn either way.
   }
@@ -57,7 +57,7 @@ async function writeKept(kept: Kept): Promise<void> {
 /** Forget the last letter and its pictures, so what is drawn next is whatever the app has left now. */
 export async function dropKept(): Promise<void> {
   try {
-    await FileSystem.deleteAsync(DIR, { idempotent: true });
+    await FileSystem.deleteAsync(dir(), { idempotent: true });
   } catch {
     // nothing kept
   }
@@ -98,12 +98,12 @@ async function pictureFor(config: WidgetConfig, feed: WidgetFeed, place: WidgetP
   // The writer may choose another pigeon for a letter already sent, and the picture shows it.
   const subject = feed.letter ? `letter:${feed.letter.id}:${feed.letter.from.bird}` : `empty:${sky}`;
   const key = `${size.w}x${size.h}@${size.scale}`;
-  const file = `${DIR}picture-${key}.png`;
+  const file = `${dir()}picture-${key}.png`;
   try {
     const onDisk = (await FileSystem.getInfoAsync(file)).exists;
     if (!onDisk || kept.images[key] !== subject) {
       const part = `${file}.part`;
-      await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
+      await FileSystem.makeDirectoryAsync(dir(), { intermediates: true });
       const got = await FileSystem.downloadAsync(widgetImageUrl(config.apiBase, size, sky), part, { headers: { authorization: widgetAuthorization(config.token) } });
       if (got.status === 200) {
         await FileSystem.deleteAsync(file, { idempotent: true });

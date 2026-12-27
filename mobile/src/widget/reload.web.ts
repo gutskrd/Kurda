@@ -2,3 +2,5 @@
 export function reloadLetterWidget(_opts: { unlessWithinMs?: number } = {}): void {}
 
 export function resetReloadClock(): void {}
+
+export function reloadWindowWidget(): void {}

@@ -26,7 +26,7 @@ export const EMAIL_ASSET_ORIGIN = 'https://hevalo.app';
 export type Inline = string | { link: string } | { mailto: string };
 
 /**
- * The scenes a mail may open with (scripts/generate-email-pictures.mjs paints them), all seen from one window: the
+ * The scenes a mail may open with (scripts/generate-window-pictures.mjs paints them), all seen from one window: the
  * pigeon bringing a letter or a key, the shutters closed, a light going on in the village, tea at dusk, a hen with her
  * chicks. Each has the colour that stands in for it until it loads.
  */
@@ -77,7 +77,7 @@ export interface EmailDesign {
   fallback?: string;
 }
 
-/** Zagrosian's wordmark on its tile, as scripts/generate-email-pictures.mjs draws it: shown size, and capital height. */
+/** Zagrosian's wordmark on its tile, as scripts/generate-window-pictures.mjs draws it: shown size, and capital height. */
 export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 48, cap: 16 } as const;
 
 interface Brand {

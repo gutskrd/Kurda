@@ -139,7 +139,7 @@ registered details. The plain text always goes out beside it.
   `layout.ts`): the pigeon with a letter or a key, the shutters closed, a
   light going on in the village, tea at dusk, a hen with her chicks. They are
   painted in `scripts/garden-art/mail-window.js`, and
-  `node scripts/generate-email-pictures.mjs` writes each into
+  `node scripts/generate-window-pictures.mjs` writes each into
   `web/public/email/` twice: `<name>.gif`, which moves two or three times and
   then rests, and `<name>.jpg`, the picture at rest, for a reader who wished
   for less motion. Each GIF stays under 300 kB. An email points at

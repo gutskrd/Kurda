@@ -140,13 +140,10 @@ enum Sky {
 
   /// The next hour the sky changes at: an empty widget asks again then, so its window keeps time.
   static func nextChange(after date: Date) -> Date {
-    let calendar = Calendar.current
-    let hour = calendar.component(.hour, from: date)
-    let startOfDay = calendar.startOfDay(for: date)
-    let next = [5, 8, 17, 20].first { $0 > hour }
-    if let next, let at = calendar.date(byAdding: .hour, value: next, to: startOfDay) { return at }
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? date.addingTimeInterval(86_400)
-    return calendar.date(byAdding: .hour, value: 5, to: tomorrow) ?? tomorrow
+    // by the clock on the wall, so it holds on the days the clocks change too
+    [5, 8, 17, 20]
+      .compactMap { Calendar.current.nextDate(after: date, matching: DateComponents(hour: $0, minute: 0, second: 0), matchingPolicy: .nextTime) }
+      .min() ?? date.addingTimeInterval(3_600)
   }
 }
 

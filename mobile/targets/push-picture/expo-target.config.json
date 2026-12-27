@@ -1,0 +1,7 @@
+{
+  "type": "notification-service",
+  "name": "PushPicture",
+  "displayName": "Hevalo",
+  "bundleIdentifier": ".push",
+  "deploymentTarget": "17.0"
+}

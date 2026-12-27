@@ -68,3 +68,11 @@ afterEach(() => {
   resetSheetTurns();
   resetWebViews();
 });
+
+/*
+ * Home's day and a finished lesson tell the home-screen widget (widget/windowDay.ts), so nearly every screen reaches the
+ * phone's keystore and the Android widget library, which only a phone can load. A test that means to look at either
+ * mocks it itself.
+ */
+vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
+vi.mock('react-native-android-widget', () => ({ requestWidgetUpdate: async () => undefined, registerWidgetTaskHandler: () => undefined }));

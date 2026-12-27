@@ -368,7 +368,7 @@ describe('every email, designed', () => {
     for (const picture of Object.keys(EMAIL_PICTURES)) {
       for (const [kind, most] of [['gif', 300], ['jpg', 80]] as const) {
         const file = `${folder}${picture}.${kind}`;
-        expect(existsSync(file), `${picture}.${kind}: run node scripts/generate-email-pictures.mjs`).toBe(true);
+        expect(existsSync(file), `${picture}.${kind}: run node scripts/generate-window-pictures.mjs`).toBe(true);
         expect(statSync(file).size, `${picture}.${kind} opens at once on a slow phone`).toBeLessThan(most * 1024);
       }
     }

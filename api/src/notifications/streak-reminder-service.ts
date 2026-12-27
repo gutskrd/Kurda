@@ -6,6 +6,7 @@ import {
   familyOf,
   pickTemplate,
   reminderMessage,
+  REMINDER_PICTURES,
   REPEAT_AFTER_DAYS,
   SAVED_DAYS,
   STOP_DAY,
@@ -240,7 +241,11 @@ export class StreakReminderService {
       .filter(({ row, kind }) => fresh.has(`${row.user_id}|${row.local_today}|${kind}`))
       .map(({ row, template }) => ({
         userId: row.user_id,
-        notification: { category: 'streak' as const, ...reminderMessage(template, row.current_streak, row.locale) },
+        notification: {
+          category: 'streak' as const,
+          ...reminderMessage(template, row.current_streak, row.locale),
+          ...(REMINDER_PICTURES.has(template) ? { data: { picture: REMINDER_PICTURES.get(template)! } } : {}),
+        },
       }));
     if (reminders.length > 0) await this.enqueuer.enqueue(reminders);
     return reminders.length;

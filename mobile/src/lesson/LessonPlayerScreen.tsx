@@ -67,6 +67,7 @@ import {
   type Feedback,
   type PutAwayType,
 } from './player';
+import { leaveWindowLesson } from '../widget/windowDay';
 import { NO_MOMENTS, lessonMoments, type LessonMoments, type Standing, type StreakMark } from './moments';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -569,6 +570,7 @@ function SessionPlayerBody({
       setResults(data);
       return;
     }
+    void leaveWindowLesson(data.streak);
     const streakNow: StreakMark = { current: data.streak.current, lastActiveOn: data.streak.lastActiveOn };
     const outcome = { kind, accuracy: data.accuracy, skipped: state.skipped.length };
     const standingRead = readStanding(client, leagueless).then(({ standing }) => {

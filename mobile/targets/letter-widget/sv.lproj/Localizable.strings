@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Brev";
 "description" = "Det nyaste brevet från en brevvän, eller det du sparar här.";
 "sealed" = "Ett brev från {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Dina brev visas här";
 "pinned" = "Sparat på din widget";
 "off" = "Din förälder har stängt av brev";
+"window.name" = "Hevalos fönster";
+"window.description" = "Vem som är vid fönstret just nu, och din svit.";
+"window.dawn.open.1" = "Redan uppe? Det är tuppen också.";
+"window.dawn.open.2" = "Tuppen kan bara ett enda ord.";
+"window.dawn.done.1" = "Redan klar? Kycklingarna häpnar.";
+"window.dawn.done.2" = "Hönan berättar om dig för alla.";
+"window.day.open.1" = "Hevalo har sparat en tugga äpple åt dig.";
+"window.day.open.2" = "Har du fem minuter? Hevalo är idel öra.";
+"window.day.done.1" = "Klart för i dag. Hevalo är stolt över dig.";
+"window.day.done.2" = "Kurdiska klär dig.";
+"window.dusk.open.1" = "Teet är klart. Är din lektion det?";
+"window.dusk.open.2" = "Först te, sedan en lektion.";
+"window.dusk.done.1" = "Klart! Duvan såg allt.";
+"window.dusk.done.2" = "Allt är klart. Kvällen är din.";
+"window.night.open.1" = "En kort lektion, sedan i säng.";
+"window.night.open.2" = "Duvan kan inte heller sova.";
+"window.night.done.1" = "Schh. Dina ord sover också.";
+"window.night.done.2" = "Allt är klart. Sov gott.";
+"window.away.1" = "Fönstret står alltid öppet för dig.";
+"window.away.2" = "Kom in. Din plats är fortfarande ledig.";
+"window.hello" = "Välkommen! Kom in och säg rojbaş.";
+"window.day" = "dag";
+"window.days" = "dagar";
+"window.done" = "Klart för i dag";

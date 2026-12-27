@@ -1,4 +1,5 @@
 import type { AppConfig } from '../config/env.js';
+import { pushPicture, pushPictureUrl } from './pictures.js';
 
 /**
  * Push delivery providers. The pipeline (token lifecycle, queued batching, invalid-token pruning) uses only this
@@ -70,6 +71,10 @@ interface ExpoMessage {
   sound: 'default';
   channelId?: string;
   ttl?: number;
+  /** iPhone: hands the push to the app's extension, which puts the picture named in `data` beside it. */
+  mutableContent?: true;
+  /** Android: the picture's address, which the phone fetches itself. */
+  richContent?: { image: string };
 }
 
 /** One answer per message, in the order the messages were sent. */
@@ -203,6 +208,7 @@ export class ExpoPushProvider implements PushProvider {
 }
 
 function toExpoMessage(m: PushMessage): ExpoMessage {
+  const picture = pushPicture(m.data);
   return {
     to: m.token,
     title: m.title,
@@ -212,6 +218,7 @@ function toExpoMessage(m: PushMessage): ExpoMessage {
     sound: 'default',
     ...(m.platform === 'android' ? { channelId: m.data?.category === 'messages' ? ANDROID_MESSAGES_CHANNEL_ID : ANDROID_CHANNEL_ID } : {}),
     ...(m.ttlSeconds !== undefined ? { ttl: m.ttlSeconds } : {}),
+    ...(picture ? (m.platform === 'android' ? { richContent: { image: pushPictureUrl(picture) } } : { mutableContent: true }) : {}),
   };
 }
 

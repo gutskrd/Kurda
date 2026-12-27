@@ -6073,4 +6073,8 @@ export const ckb: Catalog = {
   'profile.about': 'دەربارەی ئەم هەژمارە',
   'plus.priceOf': 'بە نرخی {count} مانگ',
   'edit.sections.games': 'هاوڕێیەکانت دەبینن ئێستا چ یارییەک دەکەیت.',
+  'windowWidget.title': 'لەسەر شاشەی سەرەکی',
+  'windowWidget.body': 'ببینە ئێستا کێ لەبەر پەنجەرەکەی Hevalo ـیە و زنجیرەکەت چەند ڕۆژە، بێ ئەوەی ئەپەکە بکەیتەوە.',
+  'windowWidget.android3': 'Hevalo بدۆزەرەوە، پاشان پەنجەرەکە بگرە و ڕایبکێشە بۆ شوێنی خۆی.',
+  'windowWidget.lock': 'یەکێکی بچووک لەسەر شاشەی قوفڵکراویش جێی دەبێتەوە.',
 };

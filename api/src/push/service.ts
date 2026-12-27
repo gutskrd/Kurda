@@ -1,6 +1,7 @@
 import type { Redis } from 'ioredis';
 import { localDay } from '@kurda/shared';
 import { batchMessages } from './batching.js';
+import { pushPicture } from './pictures.js';
 import type { PushMessage, PushProvider } from './provider.js';
 import { pushText } from './texts.js';
 import type { DeviceTokenService } from './tokens-service.js';
@@ -122,7 +123,8 @@ export class PushService {
     // Worded at sending in the reader's current language (texts.ts); the notice keeps its English for the list, which the apps word themselves.
     const { title, body } = pushText(notification, { userId, locale, timeZone, minor }) ?? notification;
     // The category rides along so the app can open something sensible for data naming no screen (a streak reminder opens lessons).
-    const data = { ...notification.data, category: notification.category };
+    const picture = pushPicture(notification.data);
+    const data = { ...notification.data, ...(picture ? { picture } : {}), category: notification.category };
     const ttlSeconds = FRESH_FOR[notification.category];
     const messages: PushMessage[] = devices.map((d) => ({
       token: d.token,

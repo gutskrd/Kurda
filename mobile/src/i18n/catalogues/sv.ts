@@ -6069,4 +6069,8 @@ export const sv: Catalog = {
   'profile.about': 'Om det här kontot',
   'plus.priceOf': 'till priset av {count}',
   'edit.sections.games': 'Vänner ser vilket spel du spelar just nu.',
+  'windowWidget.title': 'På din hemskärm',
+  'windowWidget.body': 'Se vem som är vid Hevalos fönster just nu, och din svit, utan att öppna appen.',
+  'windowWidget.android3': 'Leta upp Hevalo, håll sedan in fönstret och dra det på plats.',
+  'windowWidget.lock': 'En liten får plats på låsskärmen också.',
 };

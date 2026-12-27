@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "نامە";
 "description" = "نوێترین نامە لە هاوڕێیەکی نامەوە، یان ئەو نامەیەی لێرە دەیهێڵیتەوە.";
 "sealed" = "نامەیەک لە {name}ەوە";
@@ -8,3 +8,27 @@
 "waiting" = "نامەکانت لێرە دەردەکەون";
 "pinned" = "لەسەر شاشەی سەرەکیت هێڵراوەتەوە";
 "off" = "دایک یان باوکت نامەگۆڕینەوەی کوژاندووەتەوە";
+"window.name" = "پەنجەرەکەی Hevalo";
+"window.description" = "ئێستا کێ لەبەر پەنجەرەکەیە، لەگەڵ زنجیرەکەت.";
+"window.dawn.open.1" = "زوو هەستاویت؟ کەڵەشێرەکەش هەستاوە.";
+"window.dawn.open.2" = "کەڵەشێرەکە تەنیا یەک وشە دەزانێت.";
+"window.dawn.done.1" = "هەر زوو تەواو بوو؟ جووجەڵەکان سەرسامن.";
+"window.dawn.done.2" = "مریشکەکە لای هەمووان باسی تۆ دەکات.";
+"window.day.open.1" = "Hevalo پاروویەک سێوی بۆ هێشتوویتەوە.";
+"window.day.open.2" = "پێنج خولەکت هەیە؟ Hevalo گوێی لێتە.";
+"window.day.done.1" = "بۆ ئەمڕۆ تەواو. Hevalo شانازیت پێوە دەکات.";
+"window.day.done.2" = "کوردی چەند جوان لێت دێت!";
+"window.dusk.open.1" = "چایەکە ئامادەیە. وانەکەشت؟";
+"window.dusk.open.2" = "سەرەتا چا، پاشان وانەیەک.";
+"window.dusk.done.1" = "تەواو! کۆترەکە هەموو شتێکی بینی.";
+"window.dusk.done.2" = "تەواو بوو. ئێوارەکە هی خۆتە.";
+"window.night.open.1" = "وانەیەکی کورت، پاشان نوستن.";
+"window.night.open.2" = "کۆترەکەش خەوی لێ ناکەوێت.";
+"window.night.done.1" = "هێواش! وشەکانیشت نوستوون.";
+"window.night.done.2" = "تەواو بوو. شەوت شاد!";
+"window.away.1" = "پەنجەرەکە هەمیشە بۆت کراوەیە.";
+"window.away.2" = "فەرموو وەرە ژوورەوە. شوێنەکەت هێشتا بەتاڵە.";
+"window.hello" = "بەخێر بێیت! وەرە ژوورەوە و بڵێ ڕۆژباش.";
+"window.day" = "ڕۆژ";
+"window.days" = "ڕۆژ";
+"window.done" = "بۆ ئەمڕۆ تەواو بوو";

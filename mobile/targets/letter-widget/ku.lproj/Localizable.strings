@@ -1,4 +1,4 @@
-/* The letter widget’s own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
+/* The widgets’ own words. Written in mobile/src/widget/widget-strings.json; widget.test.ts holds this file to it. */
 "name" = "Name";
 "description" = "Nameya herî nû ji hevalekî nameyan, an ya ku tu li vir dihêlî.";
 "sealed" = "Nameyek ji {name}";
@@ -8,3 +8,27 @@
 "waiting" = "Nameyên te dê li vir xuya bibin";
 "pinned" = "Li ser ekrana te ya sereke hatiye hiştin";
 "off" = "Dêûbavê te name girtine";
+"window.name" = "Pencereya Hevalo";
+"window.description" = "Niha kî li ber pencereyê ye, û rêzeya te.";
+"window.dawn.open.1" = "Tu zû şiyar bûyî? Dîk jî şiyar e.";
+"window.dawn.open.2" = "Dîk tenê peyvekê dizane.";
+"window.dawn.done.1" = "Te zû qedand! Cûcik matmayî man.";
+"window.dawn.done.2" = "Mirîşk li her derê behsa te dike.";
+"window.day.open.1" = "Hevalo ji te re pariyek sêv hişt.";
+"window.day.open.2" = "Pênc xulekên te hene? Hevalo guhê xwe daye te.";
+"window.day.done.1" = "Ji bo îro temam. Hevalo bi te serbilind e.";
+"window.day.done.2" = "Kurdî çi xweş li te tê!";
+"window.dusk.open.1" = "Çay amade ye. Dersa te jî?";
+"window.dusk.open.2" = "Pêşî çay, paşê dersek.";
+"window.dusk.done.1" = "Temam! Kevokê her tişt dît.";
+"window.dusk.done.2" = "Te qedand. Êvar êdî ya te ye.";
+"window.night.open.1" = "Derseke kurt, paşê xew.";
+"window.night.open.2" = "Xewa kevokê jî nayê.";
+"window.night.done.1" = "Bêdeng! Peyvên te jî razane.";
+"window.night.done.2" = "Te qedand. Şevbaş!";
+"window.away.1" = "Pencere her tim ji te re vekirî ye.";
+"window.away.2" = "Kerem ke, were hundir. Cihê te hîn vala ye.";
+"window.hello" = "Bi xêr hatî! Were hundir û bibêje rojbaş.";
+"window.day" = "roj";
+"window.days" = "roj";
+"window.done" = "Ji bo îro temam";
