@@ -56,11 +56,11 @@ const drawing = (markup: string): HTMLElement | undefined =>
   [...document.querySelectorAll<HTMLElement>('svg[data-markup]')].find((el) => el.getAttribute('data-markup') === markup);
 
 /** How far down his head is from its place, in points. */
-const lowered = (): number => Number(/translateY\((-?[\d.e-]+)px\)/.exec(screen.getByTestId('hevalo-window-figure').style.transform)?.[1] ?? 0);
+const lowered = (): number => Number(/translateY\((-?[\d.e-]+)px\)/.exec(screen.getByTestId('window-figure').style.transform)?.[1] ?? 0);
 /** How big he is, as a share of his size in his place. */
-const grown = (): number => Number(/scale\((-?[\d.e-]+)\)/.exec(screen.getByTestId('hevalo-window-figure').style.transform)?.[1] ?? 1);
+const grown = (): number => Number(/scale\((-?[\d.e-]+)\)/.exec(screen.getByTestId('window-figure').style.transform)?.[1] ?? 1);
 /** How much of his shadow lies on the sill. */
-const shaded = (): number => Number(getComputedStyle(screen.getByTestId('hevalo-window-shadow')).opacity || 1);
+const shaded = (): number => Number(getComputedStyle(screen.getByTestId('window-shadow')).opacity || 1);
 
 /** A device that has said whether it wants motion, known from a window's first frame. */
 async function device({ reduceMotion }: { reduceMotion: boolean }): Promise<void> {
@@ -110,7 +110,7 @@ describe('HevaloWindow', () => {
     expect(springs.asked).toEqual([{ to: 0, kind: 'bouncy', delay: WINDOW_POP.delayMs }]);
     // Growing from the middle of his neck where it comes in over the sill.
     const { through } = WINDOW_PLACE;
-    expect(screen.getByTestId('hevalo-window-figure').style.transformOrigin).toBe(`${shareOrigin(through.x, through.y).join(' ')}px`);
+    expect(screen.getByTestId('window-figure').style.transformOrigin).toBe(`${shareOrigin(through.x, through.y).join(' ')}px`);
   });
 
   it('has him simply there under Reduce Motion, and when asked not to pop', async () => {
@@ -141,7 +141,7 @@ describe('HevaloWindow', () => {
     const framed = screen.getByTestId('hevalo-window');
     for (const layer of [DUSK.back, DUSK.front, DUSK.shadow]) expect(turned(drawing(layer), framed)).toBe(true);
     // And he faces the other way in it.
-    expect(turned(drawing(NECK.body), screen.getByTestId('hevalo-window-figure'))).toBe(true);
+    expect(turned(drawing(NECK.body), screen.getByTestId('window-figure'))).toBe(true);
     cleanup();
     renderWithProviders(<HevaloWindow size={160} />);
     await settle();

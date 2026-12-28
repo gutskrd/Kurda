@@ -2,13 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
-import { isSoraniDialect, nextConversationLine, speakerName, writesNamesInScript, type ConversationLine, type ConversationSpeaker, type RecordingVoice } from '@kurda/shared';
+import { isSoraniDialect, isSpeakerId, nextConversationLine, speakerName, writesNamesInScript, type ConversationLine, type ConversationSpeaker, type RecordingVoice } from '@kurda/shared';
+import { decorative } from '../../a11y/a11y';
 import { AAA_NORMAL } from '../../a11y/contrast';
 import { ensureContrast } from '../../a11y/ensureContrast';
+import { useAuth } from '../../auth/AuthContext';
+import { CharacterFace } from '../../characters/CharacterFace';
 import { ConversationStage, conversationCast } from '../../characters/ConversationStage';
 import type { PlaybackClock } from '../../characters/voice';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
+import { Avatar, ownAvatarUrl } from '../../profile/Avatar';
 import { AVATAR_COLORS, AVATAR_TEXT_COLOR, deriveInitials } from '../../profile/initials';
 import { useDirection } from '../../reports/direction';
 import { ClayButton } from '../../theme/glass';
@@ -48,7 +52,7 @@ const PART_COLOURS = [AVATAR_COLORS[1], AVATAR_COLORS[4], AVATAR_COLORS[2], AVAT
 /** How strongly a part's colour washes its bubbles, as hex alpha; more on the dark page. */
 const WASH = { light: '1F', dark: '3D' } as const;
 
-/** The initial beside each line. */
+/** The face beside each line. */
 const FACE = 40;
 
 /** A bubble's play button, drawn smaller than a fingertip; the Pressable computes its reach from this size. */
@@ -58,7 +62,7 @@ const NONE: readonly never[] = [];
 
 /**
  * A conversation, then a question about it. Lines read as a chat: the first part's at the line start and others' at
- * the end, each in its own colour with an initial, so name, side and colour all tell who is talking. Recorded lines
+ * the end, each in its own colour beside a face, so name, side and colour all tell who is talking. Recorded lines
  * have play buttons. The main button takes the conversation a turn at a time, waiting for the learner to say their own
  * lines ("I said it") before the answer plays, and marks the line heard or waiting.
  *
@@ -119,13 +123,14 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
       {listenable || meanings ? (
         <View style={[styles.controls, { flexDirection: dir.row }]}>
           {listenable ? (
-            <ClayButton label={t(STEP_LABEL[audio.step])} icon="audio-play" tone="primary" variant="outline" onPress={audio.advance} />
+            <ClayButton label={t(STEP_LABEL[audio.step])} icon="audio-play" tone="primary" variant="outline" style={styles.fits} onPress={audio.advance} />
           ) : null}
           {meanings ? (
             <ClayButton
               label={translated ? t('lesson.conversation.hideTranslation') : t('lesson.conversation.showTranslation')}
               icon="translate"
               variant="outline"
+              style={styles.fits}
               onPress={() => setTranslated((shown) => !shown)}
             />
           ) : null}
@@ -147,22 +152,16 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
           const sounding = heard && audio.playing;
           // The learner's own line, waiting for them to say it.
           const waiting = audio.waiting === i;
-          // The first part's initial at the line start and everyone else's at the end.
+          // The first part's face at the line start and everyone else's at the end.
           const row = first ? dir.row : mirrored ? 'row' : 'row-reverse';
           return (
             <View key={i} style={[styles.row, { flexDirection: row }, first !== mirrored ? styles.rowStart : styles.rowEnd]}>
-              <View
-                style={[styles.initial, { backgroundColor: ensureContrast(tint, AVATAR_TEXT_COLOR, AAA_NORMAL) }]}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <Text style={[styles.initialText, { color: AVATAR_TEXT_COLOR }]}>{Array.from(deriveInitials(name))[0]}</Text>
-              </View>
+              <Face id={`said-${i}`} who={speakers[line.speaker]} yours={yours} name={name} tint={tint} />
               <View
                 testID={heard ? 'conversation-heard' : waiting ? 'conversation-turn' : undefined}
                 style={[
                   styles.bubble,
-                  { flexDirection: dir.row, backgroundColor: `${tint}${wash}`, borderColor: heard || waiting ? colors.gold : 'transparent' },
+                  { flexDirection: dir.row, backgroundColor: `${tint}${wash}`, borderColor: heard || waiting ? colors.primary : 'transparent' },
                   waiting ? styles.waiting : null,
                 ]}
               >
@@ -184,11 +183,11 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
                     accessibilityLabel={t('lesson.conversation.playLine', { n: formatNumber(i + 1, locale), name })}
                     style={({ pressed }) => [
                       styles.play,
-                      { backgroundColor: colors.controlTrack, borderColor: sounding ? colors.gold : 'transparent', opacity: pressed ? pressedDim : 1 },
+                      { backgroundColor: colors.controlTrack, borderColor: sounding ? colors.primary : 'transparent', opacity: pressed ? pressedDim : 1 },
                     ]}
                   >
                     {/* The speaker icon points the same way in every language. */}
-                    <Icon name="speaker" size={18} color={sounding ? colors.goldText : colors.primary} />
+                    <Icon name="speaker" size={18} color={colors.primary} />
                   </Pressable>
                 ) : null}
               </View>
@@ -198,6 +197,23 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
       </View>
 
       <MultipleChoiceExercise exercise={exercise} choice={choice} onSelect={onSelect} disabled={disabled} feedback={feedback} standalone={false} />
+    </View>
+  );
+}
+
+/** Who says a line: the learner's own picture, a character's head, or a guest's initial in their colour. */
+function Face({ id, who, yours, name, tint }: { id: string; who: ConversationSpeaker | undefined; yours: boolean; name: string; tint: string }): React.JSX.Element {
+  const { user } = useAuth();
+  if (!yours && isSpeakerId(who?.character)) return <CharacterFace who={who.character} size={FACE} id={id} />;
+  return (
+    <View {...decorative()}>
+      {yours ? (
+        <Avatar name="" size={FACE} photoUrl={ownAvatarUrl(user)} />
+      ) : (
+        <View style={[styles.initial, { backgroundColor: ensureContrast(tint, AVATAR_TEXT_COLOR, AAA_NORMAL) }]}>
+          <Text style={[styles.initialText, { color: AVATAR_TEXT_COLOR }]}>{Array.from(deriveInitials(name))[0]}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -336,11 +352,13 @@ const styles = StyleSheet.create({
   container: { gap: spacing.md },
   title: { ...display(typography.sizes.text) },
   controls: { flexWrap: 'wrap', gap: spacing.sm },
+  // In large letters a label takes a second line rather than leaving the page.
+  fits: { maxWidth: '100%' },
   lines: { gap: spacing.sm },
   row: { alignItems: 'flex-end', gap: spacing.sm, maxWidth: '92%' },
   rowStart: { alignSelf: 'flex-start' },
   rowEnd: { alignSelf: 'flex-end' },
-  initial: { width: FACE, height: FACE, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  initial: { width: FACE, height: FACE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   initialText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   bubble: {
     flexShrink: 1,

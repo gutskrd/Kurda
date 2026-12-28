@@ -720,6 +720,9 @@ export const XEZO_FIGURE: readonly FigurePart[] = [
   { shapes: [HAND_LEFT, HAND_RIGHT, FACE], colour: C.skin },
 ];
 
+/** Her `half` crop's box, which the window places her by. */
+export const XEZO_HALF = { x: 26, y: 98, w: 236, h: 362 } as const;
+
 export function drawXezo(p: string): CharacterArt {
   return {
     id: 'xezo',
@@ -727,7 +730,7 @@ export function drawXezo(p: string): CharacterArt {
     viewBox: { x: 26, y: 98, w: 236, h: 678 },
     bust: { x: 78, y: 101, w: 131, h: 131 },
     // Head to hips: her hands at her belt, and the fall of her dress below it.
-    half: { x: 26, y: 98, w: 236, h: 362 },
+    half: XEZO_HALF,
     headPivot: { x: 143.5, y: 216 },
     body: body(p),
     head: head(p),

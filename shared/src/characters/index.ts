@@ -64,7 +64,7 @@ export {
   type Keys,
 } from './life.js';
 export { CHARACTER_GLOW, stageBackdrop, type StageOptions } from './stage.js';
-export { LEAN_DEGREES, eyeShift, gazeTargets, leanToward, lookAcross, standTogether, standingSpots, togetherBackdrop, type StandingPlace } from './together.js';
+export { LEAN_DEGREES, eyeShift, gazeTargets, leanToward, lookAcross, standTogether, standingSpots, togetherBackdrop, togetherHeight, type StandingPlace } from './together.js';
 export { BLINK_MS, NOD_DEGREES, eyesAt, speakingFrame, voiceTimeline, type SpeakingFrame, type SpeakingInput } from './speaking.js';
 export { WINDOW_PLACE, WINDOW_POP, WINDOW_VIEW, windowArt, type WindowArt, type WindowShare } from './window.js';
 export { PEEK_PLACE, PEEK_POP, PEEK_VIEW, peekArt, type PeekArt } from './peek.js';

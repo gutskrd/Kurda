@@ -619,6 +619,9 @@ export const HAMO_FIGURE: readonly FigurePart[] = [
   { shapes: [MOUSTACHE], colour: C.moustache },
 ];
 
+/** His `half` crop's box, which the window places him by. */
+export const HAMO_HALF = { x: 34, y: 42, w: 278, h: 360 } as const;
+
 export function drawHamo(p: string): CharacterArt {
   return {
     id: 'hamo',
@@ -626,7 +629,7 @@ export function drawHamo(p: string): CharacterArt {
     viewBox: { x: 34, y: 42, w: 278, h: 664 },
     bust: { x: 118, y: 44, w: 134, h: 134 },
     // Head to hips: his hands on his sash, and the top of his trousers.
-    half: { x: 34, y: 42, w: 278, h: 360 },
+    half: HAMO_HALF,
     headPivot: { x: 181, y: 160 },
     body: body(),
     head: head(),

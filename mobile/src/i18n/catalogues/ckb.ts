@@ -6124,4 +6124,5 @@ export const ckb: Catalog = {
   'profile.empty.reposts.body': 'پەنجەت لەسەر پۆستێک ڕابگرە و «دووبارە بڵاوکردنەوە» هەڵبژێرە تا لێرە دەربکەوێت.',
   'empty.typist': 'تا ئێستا تەنها جووجەڵەکە نووسیویەتی.',
   'empty.snail': 'یەکێک لە ڕێگایە. بەهێواشی دێت.',
+  'lesson.fb.whyShort': 'بۆچی؟',
 };

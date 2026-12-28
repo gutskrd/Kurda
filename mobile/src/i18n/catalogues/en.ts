@@ -6112,4 +6112,5 @@ export const en: Catalog = {
   'profile.empty.reposts.body': 'Hold a post and choose Repost to show it here.',
   'empty.typist': 'So far, only the chick has typed.',
   'empty.snail': 'One is on its way. Slowly.',
+  'lesson.fb.whyShort': 'Why?',
 };

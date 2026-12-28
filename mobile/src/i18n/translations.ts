@@ -6135,7 +6135,8 @@ export type TranslationKey =
   | 'profile.empty.likes.body'
   | 'profile.empty.reposts.body'
   | 'empty.typist'
-  | 'empty.snail';
+  | 'empty.snail'
+  | 'lesson.fb.whyShort';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

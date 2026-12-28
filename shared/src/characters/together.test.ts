@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { characterArt } from './index.js';
-import { LEAN_DEGREES, eyeShift, gazeTargets, leanToward, lookAcross, standTogether, standingSpots, togetherBackdrop } from './together.js';
+import { LEAN_DEGREES, eyeShift, gazeTargets, leanToward, lookAcross, standTogether, standingSpots, togetherBackdrop, togetherHeight } from './together.js';
 
 const xezo = characterArt('xezo');
 const hamo = characterArt('hamo');
@@ -30,6 +30,27 @@ describe('standing together', () => {
   it('stands as tall as the stage allows where there is width to spare', () => {
     const [a] = standTogether([xezo, hamo], 900, 260, 16);
     expect((a!.height * xezo.half.h) / xezo.viewBox.h).toBeCloseTo(244, 6);
+  });
+
+  it('stands nobody in the air: the deer a little lower than the people, and every figure going on past the stage’s foot', () => {
+    for (const width of [288, 361, 398]) {
+      for (const cast of [[hamo, xezo, hevalo], [hevalo, hamo], [xezo, hevalo], [hevalo, xezo, hamo, hevalo]]) {
+        for (const height of [180, 260, togetherHeight(cast, width, 260, 16)]) {
+          const places = standTogether(cast, width, height, 16);
+          for (const p of places) expect(p.top + p.height, `${p.id} of ${cast.length} on ${width} by ${height}`).toBeGreaterThan(height + 8);
+          const crown = (id: string): number => Math.min(...places.filter((p) => p.id === id).map((p) => p.top));
+          expect(crown('hevalo')).toBeGreaterThan(Math.min(...places.filter((p) => p.id !== 'hevalo').map((p) => p.top)));
+        }
+      }
+    }
+  });
+
+  it('takes a lower stage for three than for two, and never more than it is given', () => {
+    const three = togetherHeight([hamo, xezo, hevalo], 361, 260, 16);
+    expect(three).toBeLessThan(230);
+    expect(three).toBeGreaterThan(180);
+    expect(togetherHeight([hamo, xezo], 361, 260, 16)).toBe(260);
+    expect(togetherHeight([hamo], 361, 180, 16)).toBe(180);
   });
 
   it('turns a face drawn turned away from the others round, and only that one', () => {

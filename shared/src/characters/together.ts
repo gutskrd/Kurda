@@ -35,21 +35,38 @@ export interface StandingPlace {
   height: number;
 }
 
-/**
- * Where each character stands on a stage `width` by `height` points, in order from the start side (the right on
- * right-to-left pages), all the same size: head to waist as tall as the stage less `headroom`, or smaller where the widest
- * would not fit beside the others. The stage's bottom cuts each off at the waist or below.
- */
-export function standTogether(arts: readonly CharacterArt[], width: number, height: number, headroom: number, rtl = false): StandingPlace[] {
-  const spots = standingSpots(arts.length);
-  // The room each has across: up to halfway to the next one and no further than the stage's edge.
+/** How much lower than the people the deer stands, and how far below the stage's foot everybody goes on, as shares of their size. */
+const DEER_LOWER = 0.1;
+const PAST_FOOT = 0.12;
+
+/** The room each has across, as a share of the width: up to halfway to the next one and no further than the stage's edge. */
+function roomOf(spots: readonly number[]): number {
   let room = 1;
   spots.forEach((spot, i) => {
     room = Math.min(room, spot * 2, (1 - spot) * 2);
     const next = spots[i + 1];
     if (next !== undefined) room = Math.min(room, next - spot);
   });
-  const tall = Math.max(0, Math.min(height - headroom, ...arts.map((a) => (room * width * a.half.h) / a.half.w)));
+  return room;
+}
+
+/** How tall head to waist the widest of them lets them all be on a stage `width` points wide. */
+const widest = (arts: readonly CharacterArt[], room: number, width: number): number => Math.min(...arts.map((a) => (room * width * a.half.h) / a.half.w));
+
+/** How tall a stage they fill, up to `most`: three side by side are drawn smaller, and need less of the page. */
+export function togetherHeight(arts: readonly CharacterArt[], width: number, most: number, headroom: number): number {
+  return arts.length === 0 ? most : Math.min(most, Math.round(headroom + widest(arts, roomOf(standingSpots(arts.length)), width) * 1.3));
+}
+
+/**
+ * Where each character stands on a stage `width` by `height` points, in order from the start side (the right on
+ * right-to-left pages), all the same size: head to waist as tall as the stage less `headroom`, or smaller where the widest
+ * would not fit beside the others. The deer stands a little lower. The stage's bottom cuts each off at the waist or below,
+ * and nobody's feet end above it.
+ */
+export function standTogether(arts: readonly CharacterArt[], width: number, height: number, headroom: number, rtl = false): StandingPlace[] {
+  const spots = standingSpots(arts.length);
+  const tall = Math.max(0, Math.min(height - headroom, widest(arts, roomOf(spots), width)));
   return arts.map((art, part) => {
     const spot = spots[part] ?? 0.5;
     const at = rtl ? 1 - spot : spot;
@@ -57,14 +74,17 @@ export function standTogether(arts: readonly CharacterArt[], width: number, heig
     const unit = tall / art.half.h;
     // Mirrored, the half box lies where its mirror image does, about the middle of the whole figure.
     const halfX = mirrored ? 2 * art.viewBox.x + art.viewBox.w - art.half.x - art.half.w : art.half.x;
+    const top = headroom - (art.half.y - art.viewBox.y) * unit;
+    const drawn = art.viewBox.h * unit;
+    const lower = Math.max(art.rig ? tall * DEER_LOWER : 0, height + tall * PAST_FOOT - (top + drawn), 0);
     return {
       part,
       id: art.id,
       at,
       mirrored,
       left: at * width - (art.half.w * unit) / 2 - (halfX - art.viewBox.x) * unit,
-      top: headroom - (art.half.y - art.viewBox.y) * unit,
-      height: art.viewBox.h * unit,
+      top: top + lower,
+      height: drawn,
     };
   });
 }

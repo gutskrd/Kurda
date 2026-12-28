@@ -208,9 +208,10 @@ describe('feedbackTitle', () => {
 describe('missLine', () => {
   const wrong = { verdict: 'wrong', accepted: false, exerciseType: 'translate' } as const;
 
-  it('turns through four light lines, so two misses in a row never say the same', () => {
-    const lines = [1, 2, 3, 4, 5].map((n) => missLine(wrong, n, false));
-    expect(lines).toEqual(['lesson.missFun.stick', 'lesson.missFun.remember', 'lesson.missFun.teaches', 'lesson.missFun.hevalo', 'lesson.missFun.stick']);
+  it('says first that the question comes back, then turns through four light lines, so two misses in a row never say the same', () => {
+    const lines = [1, 2, 3, 4, 5, 6].map((n) => missLine({ ...wrong, comesBack: true }, n, false));
+    expect(lines).toEqual(['lesson.comesBack', 'lesson.missFun.stick', 'lesson.missFun.remember', 'lesson.missFun.teaches', 'lesson.missFun.hevalo', 'lesson.missFun.stick']);
+    expect(missLine(wrong, 1, false)).toBe('lesson.missFun.stick');
   });
 
   it('says nothing for a right answer, a second try, a look back, a spoken answer or the last heart', () => {

@@ -6108,4 +6108,5 @@ export const fa: Catalog = {
   'profile.empty.reposts.body': 'انگشتتان را روی پستی نگه دارید و «بازنشر» را انتخاب کنید تا اینجا دیده شود.',
   'empty.typist': 'تا حالا فقط جوجه تایپ کرده است.',
   'empty.snail': 'یکی در راه است. آرام‌آرام.',
+  'lesson.fb.whyShort': 'چرا؟',
 };

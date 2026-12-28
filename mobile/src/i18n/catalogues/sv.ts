@@ -6120,4 +6120,5 @@ export const sv: Catalog = {
   'profile.empty.reposts.body': 'Håll in ett inlägg och välj Dela vidare för att visa det här.',
   'empty.typist': 'Hittills har bara kycklingen skrivit.',
   'empty.snail': 'Ett är på väg. Långsamt.',
+  'lesson.fb.whyShort': 'Varför?',
 };

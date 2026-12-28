@@ -186,12 +186,12 @@ describe('the lesson’s speaking characters', () => {
     expect(screen.queryByRole('img', { name: /^Said by/ })).toBeNull();
   });
 
-  it('stands the character on a small stage of their own beside the bubble, and says it again when tapped', async () => {
+  it('stands whoever says the clip at the window beside the bubble, and says it again when tapped', async () => {
     renderWithProviders(<ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} disabled={false} />);
     await settle();
-    expect(within(screen.getByTestId('prompt-scene')).getByTestId('character-stage')).toBeTruthy();
-    // Drawn whole, for the stage's bottom edge to cut at the waist, never only the head.
-    const body = sameIds(characterLayers('xezo', 'full')).body;
+    expect(within(screen.getByTestId('prompt-scene')).getByTestId('character-window')).toBeTruthy();
+    // Head to hips, for the sill to cut, never only the head.
+    const body = sameIds(characterLayers('xezo', 'half')).body;
     expect([...document.querySelectorAll('svg[data-markup]')].some((el) => el.getAttribute('data-markup') === body)).toBe(true);
     fireEvent.click(screen.getByRole('img', { name: 'Said by Xezo' }));
     await settle();

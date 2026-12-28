@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { Pressable } from '../../theme/Pressable';
 import type { RecordingVoice } from '@kurda/shared';
-import { CharacterStage } from '../../characters/CharacterStage';
-import { HevaloWindow } from '../../characters/HevaloWindow';
+import { CharacterWindow } from '../../characters/CharacterWindow';
 import type { CharacterReaction } from '../../characters/SpeakingCharacter';
 import { useDirection } from '../../reports/direction';
 import { display } from '../../theme/fonts';
@@ -13,11 +12,8 @@ import type { AudioControls } from '../useAudio';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
 
-/** The stage the character beside a bubble stands on, head to waist; Hevalo's window is as wide when standing in. */
-const FIGURE = 150;
-const FIGURE_WIDTH = 118;
+/** How tall the window beside a bubble is, and how much smaller on a short phone. */
 const WINDOW = 134;
-/** How much smaller all three are on a short phone. */
 const SMALLER = 0.7;
 
 /** Past this length a bubble holds a scene in sentences rather than a spoken line. */
@@ -72,10 +68,10 @@ function SpeechBubble({
 }
 
 /**
- * Who asks and what they say: a character, head to waist, with a bubble whose tight corner faces them (mirrored in
- * right-to-left languages). The character is whoever says the recording, lip-synced and repeating it when tapped;
- * with nobody chosen, Hevalo listens at his window instead, hidden from screen readers since he says nothing.
- * Either reacts to the verdict: pleased when right, a curious tilt when not.
+ * Who asks and what they say: a character at the window, with a bubble whose tight corner faces them (mirrored in
+ * right-to-left languages). The character is whoever says the recording, lip-synced and repeating it when tapped; with
+ * nobody chosen, Hevalo listens there instead, hidden from screen readers since he says nothing. Either reacts to the
+ * verdict: pleased when right, a curious tilt when not.
  */
 export function PromptScene({
   voice,
@@ -102,27 +98,17 @@ export function PromptScene({
   const dir = useDirection();
   const scale = useShortPhone() ? SMALLER : 1;
   const says = !!voice && !!audio?.supported;
-  const speaker = voice?.speaker ?? 'hevalo';
   return (
     <View style={[styles.scene, { flexDirection: dir.row }]} testID="prompt-scene">
-      {/* On their own small stage and light, cut off at the waist; or Hevalo standing in, at his window. */}
-      <View aria-hidden={!says} style={{ width: FIGURE_WIDTH * scale }}>
-        {!says && speaker === 'hevalo' ? (
-          <HevaloWindow size={Math.round(WINDOW * scale)} flip={dir.rtl} reaction={reaction} />
-        ) : (
-          <CharacterStage
-            speaker={speaker}
-            voice={says ? voice : null}
-            player={says ? audio.clock : null}
-            playing={says ? audio.playing : false}
-            source={says ? audio.source : null}
-            height={Math.round(FIGURE * scale)}
-            quiet={!says}
-            reaction={reaction}
-            onPress={says ? onReplay : undefined}
-          />
-        )}
-      </View>
+      <CharacterWindow
+        speaker={voice?.speaker ?? 'hevalo'}
+        size={Math.round(WINDOW * scale)}
+        flip={dir.rtl}
+        reaction={reaction}
+        speech={says ? { player: audio.clock, playing: audio.playing, source: audio.source, voice } : null}
+        named={says}
+        onPress={says ? onReplay : undefined}
+      />
       <View style={styles.side}>
         <SpeechBubble tail={dir.rtl ? 'right' : 'left'} onPress={bubble?.onPress} accessibilityLabel={bubble?.label}>
           {children}

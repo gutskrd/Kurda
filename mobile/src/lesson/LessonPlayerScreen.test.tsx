@@ -456,8 +456,8 @@ describe('a typed miss', () => {
     renderWithProviders(<SessionPlayer view={typed} paths={paths} onExit={() => undefined} />);
     fireEvent.change(await screen.findByLabelText('Your translation'), { target: { value: 'sev' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByText('You wrote')).toBeTruthy();
-    expect(screen.getByText('Right answer')).toBeTruthy();
+    expect(await screen.findByLabelText('You wrote: sev')).toBeTruthy();
+    expect(screen.getByLabelText('Right answer: sêv')).toBeTruthy();
     expect(screen.getByText('Only the marks differ: e → ê')).toBeTruthy();
     // The differing letter is marked in each, never by colour alone.
     const marked = within(screen.getByTestId('lesson-verdict')).getByText('ê');
@@ -479,7 +479,7 @@ describe('a typed miss', () => {
     expect(client.calls.some((c) => c.path === '/sessions/s1/answers')).toBe(false);
     fireEvent.change(field, { target: { value: 'sev' } });
     fireEvent.keyDown(field, { key: 'Enter' });
-    expect(await screen.findByText('You wrote')).toBeTruthy();
+    expect(await screen.findByLabelText('You wrote: sev')).toBeTruthy();
     expect(client.calls.filter((c) => c.path === '/sessions/s1/answers')).toHaveLength(1);
   });
 });

@@ -6120,4 +6120,5 @@ export const nl: Catalog = {
   'profile.empty.reposts.body': 'Houd een bericht ingedrukt en kies Opnieuw plaatsen om het hier te tonen.',
   'empty.typist': 'Tot nu toe typt alleen het kuiken.',
   'empty.snail': 'Er is er een onderweg. Langzaam.',
+  'lesson.fb.whyShort': 'Waarom?',
 };

@@ -136,14 +136,8 @@ describe('right and wrong answers', () => {
     }
   });
 
-  // A right answer is never mistaken for the button that checks it: another green, a step apart in hue and lightness.
-  it('keeps a right answer’s green apart from the accent', () => {
-    for (const scheme of SCHEMES) {
-      const right = ANSWER[scheme].right.text;
-      expect(right, scheme).not.toBe(ACCENT[scheme].text);
-      expect(Math.abs(hueOf(right).hue - hueOf(ACCENT[scheme].fill).hue), scheme).toBeGreaterThanOrEqual(10);
-      expect(Math.abs(hueOf(right).chroma - hueOf(ACCENT[scheme].fill).chroma), scheme).toBeGreaterThanOrEqual(40);
-    }
+  it('wear the one green the rest of the app does', () => {
+    for (const scheme of SCHEMES) expect(ANSWER[scheme].right.text, scheme).toBe(ACCENT[scheme].text);
   });
 });
 

@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { Text } from '../../theme/Text';
 import { display } from '../../theme/fonts';
-import { typography } from '../../theme/tokens';
+import { fontScaleCap, typography } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useDirection } from '../../reports/direction';
 
@@ -10,7 +10,8 @@ export function ExerciseHeadline({ children }: { children: string }): React.JSX.
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <Text accessibilityRole="header" style={[styles.headline, dir.text, { color: colors.textPrimary }]}>
+    // Large already, so it grows less than the words it asks about, and a long word keeps to its line.
+    <Text accessibilityRole="header" maxFontSizeMultiplier={fontScaleCap.heading} style={[styles.headline, dir.text, { color: colors.textPrimary }]}>
       {children}
     </Text>
   );

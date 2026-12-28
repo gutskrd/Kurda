@@ -1,29 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
-import { Pressable } from '../../theme/Pressable';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { spacing, typography } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
-import { Icon } from '../../theme/Icon';
 import { haptic } from '../../feedback/haptics';
-import { MAX_TAKE_MS, recordingRejection, type Take } from '../recording';
+import { recordingRejection, type Take } from '../recording';
 import type { Exercise, SelfRating } from '../types';
 import { useAudio } from '../useAudio';
 import { useAutoplayOnce } from '../useAutoplay';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { useRecorder } from '../useRecorder';
 import { useI18n } from '../../i18n/I18nContext';
-import { formatNumber } from '../../i18n/format';
 import type { TranslationKey } from '../../i18n/translations';
-import { useDirection } from '../../reports/direction';
 import { knownVoice } from '../../characters/SpeakingCharacter';
-import { CharacterStage } from '../../characters/CharacterStage';
 import { askHeadline } from '../asks';
+import { SaidLine } from './AskParts';
 import { ExerciseHeadline } from './ExerciseHeadline';
-import { ModelButton } from './ModelButton';
 import { PromptScene, saidStyle } from './SpeechBubble';
-import { heldDim } from '../../theme/MotionParts';
+import { TakeButton } from './TakeButton';
 
 interface Props {
   exercise: Exercise;
@@ -68,7 +63,6 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   const model = useAudio(exercise.modelAudioUrl);
   // Heard on its turn, before it is said back, unless Settings keeps recordings to a tap.
   useAutoplayOnce(model, autoplayOn());
-  const dir = useDirection();
   // Who says the native model, when an editor chose someone.
   const voice = knownVoice(exercise.modelAudioVoice);
   const headline = askHeadline(exercise, { lang: locale });
@@ -117,43 +111,25 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
     recorder.stop();
   };
 
-  const staged = model.supported && voice;
-  const line = <Text style={[saidStyle(exercise.prompt), staged ? dir.free : null, { color: colors.textPrimary }]}>{exercise.prompt}</Text>;
+  const say = (): void => model.play(1);
   const micOff = recorder.permission === 'denied';
   const note = message ?? (recorder.failed ? t(FAILED[recorder.failed]) : null);
-  // How much of the take's time is used; it stops by itself at the end.
-  const used = Math.min(1, recorder.durationMs / MAX_TAKE_MS);
 
   return (
     <View style={styles.container}>
       <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.speak.prompt')}</ExerciseHeadline>
-      {!exercise.prompt ? null : staged ? (
-        line
-      ) : (
-        // Nobody to say it first: Hevalo listens at his window instead, as beside every other question.
-        <PromptScene voice={null} audio={null} reaction={selfRating === 'good' ? 'cheer' : null}>
-          {line}
-        </PromptScene>
-      )}
-
-      {staged ? (
-        // Head to waist on its stage, saying the sentence; a tap on it replays it too.
-        <CharacterStage
-          key={exercise.id}
-          speaker={voice.speaker}
+      {exercise.prompt ? (
+        <PromptScene
           voice={voice}
-          text={exercise.prompt}
-          player={model.clock}
-          playing={model.playing}
-          source={exercise.modelAudioUrl}
-          onPress={() => model.play(1)}
+          audio={model}
           // Pleased when the learner rates it good; a near miss is theirs to judge.
           reaction={selfRating === 'good' ? 'cheer' : null}
+          onReplay={model.supported ? say : undefined}
         >
-          <ModelButton playing={model.playing} onPress={() => model.play(1)} />
-        </CharacterStage>
-      ) : model.supported ? (
-        <ModelButton playing={model.playing} onPress={() => model.play(1)} />
+          <SaidLine onSay={model.supported ? say : null} playing={model.playing}>
+            <Text style={[saidStyle(exercise.prompt), { color: colors.textPrimary }]}>{exercise.prompt}</Text>
+          </SaidLine>
+        </PromptScene>
       ) : null}
 
       {!recorder.supported ? (
@@ -165,40 +141,13 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
             <ClayButton label={t('lesson.speak.openSettings')} icon="gear" variant="outline" tone="primary" onPress={recorder.openSettings} />
           ) : null}
         </View>
-      ) : recorder.recording ? (
-        <View style={styles.recordingBox}>
-          <View style={styles.waveform}>
-            {[10, 20, 32, 18, 26, 14, 24].map((h, i) => (
-              <View key={i} style={[styles.bar, { height: h, backgroundColor: colors.danger }]} />
-            ))}
-          </View>
-          <Text style={[styles.dur, { color: colors.textPrimary }]}>{t('games.party.seconds', { count: formatNumber(recorder.durationMs / 1000, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</Text>
-          <View
-            style={[styles.track, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <View style={[styles.used, { width: `${used * 100}%`, backgroundColor: colors.danger }]} />
-          </View>
-          <Pressable
-            onPress={finish}
-            // The only control while recording, with nothing near it, so it answers 8 past every edge.
-            reach="open"
-            style={({ pressed }) => [styles.stop, { backgroundColor: colors.textPrimary }, pressed && heldDim]}
-            accessibilityRole="button"
-            accessibilityLabel={t('lesson.speak.stop')}
-          >
-            <Icon name="stop" size={14} color={colors.background} />
-            <Text style={[styles.stopText, { color: colors.background }]}>{t('lesson.speak.stop')}</Text>
-          </Pressable>
-        </View>
-      ) : status === 'ready' ? (
+      ) : status === 'ready' && !recorder.recording ? (
         <View style={styles.recordingBox}>
           <View style={styles.row}>
             {ownAudio.supported ? (
               <ClayButton label={t('lesson.speak.playOwn')} icon="audio-play" variant="outline" tone="primary" onPress={() => ownAudio.play(1)} />
             ) : null}
-            <ClayButton label={t('lesson.speak.reRecord')} icon="record" variant="outline" disabled={disabled} onPress={record} />
+            <ClayButton label={t('lesson.speak.reRecord')} icon="microphone" variant="outline" disabled={disabled} onPress={record} />
           </View>
           <Text style={[styles.detail, { color: colors.textPrimary }]}>{t('lesson.speak.rateQuestion')}</Text>
           <View style={styles.row}>
@@ -215,7 +164,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
           </View>
         </View>
       ) : (
-        <ClayButton label={t('lesson.speak.start')} icon="record" tone="danger" disabled={disabled} busy={recorder.busy} onPress={record} />
+        <TakeButton recorder={recorder} disabled={disabled} onRecord={record} onStop={finish} />
       )}
 
       {note ? <Text style={[styles.detail, { color: colors.textSecondary }]}>{note}</Text> : null}
@@ -228,11 +177,4 @@ const styles = StyleSheet.create({
   detail: { fontSize: typography.sizes.text, textAlign: 'center' },
   recordingBox: { alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
-  waveform: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36 },
-  bar: { width: 4, borderRadius: radii.pill },
-  dur: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  track: { width: 160, height: 4, borderRadius: radii.pill, overflow: 'hidden' },
-  used: { height: '100%', borderRadius: radii.pill },
-  stop: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radii.md },
-  stopText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

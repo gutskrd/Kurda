@@ -5,6 +5,7 @@ vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
+vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { characterArt, encodeLipsync, type RecordingVoice, type SpeakerId } from '@kurda/shared';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -258,9 +259,10 @@ describe('a conversation in a lesson', () => {
     expect(stage.compareDocumentPosition(screen.getByText(saidLine('Silav, tu çawa yî?'))) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Each drawn whole, for the stage's foot to cut at the waist.
     for (const who of ['xezo', 'hamo'] as const) expect(markups()).toContain(sameIds(characterLayers(who, 'full')).body);
-    // The initials stay beside the lines.
-    expect(screen.getAllByText('X')).toHaveLength(2);
-    expect(screen.getAllByText('H')).toHaveLength(1);
+    // Each line stands beside the face of whoever says it, not a letter.
+    expect(screen.getAllByTestId('face-xezo')).toHaveLength(2);
+    expect(screen.getAllByTestId('face-hamo')).toHaveLength(1);
+    expect(screen.queryByText('X')).toBeNull();
   });
 
   it('has the line’s own character say it with the sound, while the other listens with its mouth still', async () => {
