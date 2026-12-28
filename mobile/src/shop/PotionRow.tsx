@@ -62,7 +62,7 @@ export function PotionRow({ gewher, onGems }: { gewher: number; onGems: (gewher:
   const full = potions !== null && potions >= POTION_CAP;
   const short = Math.max(0, POTION_GEWHER - gewher);
   return (
-    <View style={[styles.row, dir.rtl ? styles.rowMirrored : null, { flexDirection: dir.row, backgroundColor: colors.glassFill }]} testID="shop-potion">
+    <View style={[styles.row, dir.rtl ? styles.rowMirrored : null, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID="shop-potion">
       <View style={styles.art}>
         <PotionFlask size={ART} />
       </View>

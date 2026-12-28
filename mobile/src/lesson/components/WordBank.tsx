@@ -17,6 +17,7 @@ import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
 import type { AnswerMode } from '../answerModePref';
 import { pressedDim } from '../../theme/motion';
+import { useShortPhone } from '../shortPhone';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
 
@@ -64,6 +65,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
   const valley = useValley();
   const { t } = useI18n();
   const reduce = useReducedMotion();
+  const short = useShortPhone();
   const closeUp = useCloseUp();
   const root = useRef<View>(null);
   const slots = useRef(new Map<number, View | null>());
@@ -154,7 +156,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
   const words = rtl ? [styles.word, styles.rtl] : styles.word;
 
   return (
-    <View ref={root} style={styles.wrap}>
+    <View ref={root} style={[styles.wrap, short && styles.closer]}>
       <AnswerMotion verdict={verdict}>
         <View style={{ minHeight: rows * (tileHeight + GAP) }} accessibilityLabel={lineLabel}>
           {Array.from({ length: rows }, (_, r) => (
@@ -261,6 +263,7 @@ export function AnswerModeSwitch({ mode, onChange, end }: { mode: AnswerMode; on
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xl },
+  closer: { gap: spacing.md },
   rule: { position: 'absolute', left: 0, right: 0, height: CARD.edge, borderRadius: radii.pill },
   flow: { flexWrap: 'wrap', gap: GAP },
   bank: { justifyContent: 'center' },

@@ -61,15 +61,15 @@ export interface NoticeRowProps {
   onSettings: () => void;
 }
 
-/** How long the wash under a new one takes to fade once read: the website's 420 ms. */
-const WASH_FADE_MS = 420;
+/** How long a new one's dot takes to fade once read: the website's 420 ms. */
+const DOT_FADE_MS = 420;
 
 /**
  * A notification: who it is from at its start (their face, or Hevalo's mark, with a badge for the kind), what happened
  * with the time after it, and at its end a picture of what it is about where there is one.
  *
- * New is shown three ways, never by colour alone: an ink dot, a faint ink wash across the row, and "Unread" for a
- * screen reader; both fade once read. Pulled toward its start it slides open on the settings and Delete, and pulled
+ * New is shown by an ink dot, which fades once read, a heavier title and "Unread" for a screen reader; a tint across
+ * the row would turn a whole new page grey. Pulled toward its start it slides open on the settings and Delete, and pulled
  * most of the way across it goes at once. A long press opens it too, and a screen reader is offered Delete as an action
  * beside the inline one (Join, Open), which it could not otherwise reach.
  */
@@ -97,7 +97,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
    */
   const titleDir = dir.rtl && RTL_SCRIPT.test(title) ? dir.text : dir.free;
 
-  // The wash and the dot are one value, so they fade out together as the row is read.
+  // The dot fades out as the row is read.
   const fresh = useRef(new Animated.Value(unread ? 1 : 0)).current;
   useEffect(() => {
     const to = unread ? 1 : 0;
@@ -105,14 +105,11 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
       fresh.setValue(to);
       return;
     }
-    const run = timing(fresh, to, WASH_FADE_MS);
+    const run = timing(fresh, to, DOT_FADE_MS);
     run.start();
     return () => run.stop();
   }, [unread, reduce, fresh]);
 
-  // The app's ink at a tenth, as the website mixes it; the face's ring is the same colour made solid.
-  const wash = `${colors.primary}1A`;
-  const ring = unread ? blend(colors.primary, colors.background, 0.1) : colors.background;
   const deleteWhat = t('notifications.deleteWhat', { what: title });
 
   return (
@@ -122,7 +119,6 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
           {swipe.exposed ? <Under offset={swipe.offset} width={swipe.width} open={open} mirrored={mirrored} deleteLabel={deleteWhat} onSettings={onSettings} onDelete={onRemove} /> : null}
           <GestureDetector gesture={swipe.drag}>
             <Moving.View style={[styles.slide, { backgroundColor: swipe.exposed ? colors.background : 'transparent' }, swipe.slide]}>
-              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: wash, opacity: fresh }]} />
               <Animated.View
                 pointerEvents="none"
                 style={[styles.dot, mirrored ? styles.dotRight : styles.dotLeft, { backgroundColor: colors.primary, opacity: fresh, transform: [{ scale: fresh }] }]}
@@ -149,7 +145,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
                 }}
                 style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && !open && { backgroundColor: colors.controlTrack }]}
               >
-                <Face actor={actor} kind={kind} ring={ring} mirrored={mirrored} />
+                <Face actor={actor} kind={kind} ring={colors.background} mirrored={mirrored} />
                 <View style={styles.main}>
                   <Text style={[styles.title, titleDir, { color: colors.textPrimary }, unread && styles.titleUnread]} numberOfLines={2}>
                     {line.before}
@@ -160,7 +156,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
                     <Text style={[styles.time, { color: colors.textSecondary }]}>{` \u2068${time.replace(/ /g, '\u00a0')}\u2069`}</Text>
                   </Text>
                   {body ? (
-                    <Text style={[styles.body, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.body, dir.free, { color: colors.textSecondary }]} numberOfLines={2}>
                       {body}
                     </Text>
                   ) : null}
@@ -413,7 +409,7 @@ const styles = StyleSheet.create({
   badgeLeft: { left: -4 },
   main: { flex: 1, gap: NOTICE.lineGap, justifyContent: 'center' },
   title: { fontSize: typography.sizes.text, lineHeight: NOTICE.titleLine },
-  titleUnread: { fontWeight: typography.weights.medium },
+  titleUnread: { fontWeight: typography.weights.semibold },
   name: { fontWeight: typography.weights.bold },
   time: { fontWeight: typography.weights.regular },
   body: { fontSize: typography.sizes.text, lineHeight: NOTICE.bodyLine },

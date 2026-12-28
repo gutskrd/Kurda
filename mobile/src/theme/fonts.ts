@@ -21,7 +21,3 @@ export const statValue: TextStyle = {
   fontSize: typography.sizes.text,
   fontWeight: typography.weights.semibold,
 };
-
-export const statCaption: TextStyle = {
-  fontSize: typography.sizes.text,
-};

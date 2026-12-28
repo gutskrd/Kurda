@@ -8,6 +8,7 @@ import type { CharacterReaction } from '../../characters/SpeakingCharacter';
 import { useDirection } from '../../reports/direction';
 import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
+import { useShortPhone } from '../shortPhone';
 import type { AudioControls } from '../useAudio';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
@@ -16,6 +17,8 @@ import { CARD } from '../valley';
 const FIGURE = 150;
 const FIGURE_WIDTH = 118;
 const WINDOW = 134;
+/** How much smaller all three are on a short phone. */
+const SMALLER = 0.7;
 
 /** Past this length a bubble holds a scene in sentences rather than a spoken line. */
 const A_LINE = 48;
@@ -97,14 +100,15 @@ export function PromptScene({
   children: ReactNode;
 }): React.JSX.Element {
   const dir = useDirection();
+  const scale = useShortPhone() ? SMALLER : 1;
   const says = !!voice && !!audio?.supported;
   const speaker = voice?.speaker ?? 'hevalo';
   return (
     <View style={[styles.scene, { flexDirection: dir.row }]} testID="prompt-scene">
       {/* On their own small stage and light, cut off at the waist; or Hevalo standing in, at his window. */}
-      <View aria-hidden={!says} style={styles.figure}>
+      <View aria-hidden={!says} style={{ width: FIGURE_WIDTH * scale }}>
         {!says && speaker === 'hevalo' ? (
-          <HevaloWindow size={WINDOW} flip={dir.rtl} reaction={reaction} />
+          <HevaloWindow size={Math.round(WINDOW * scale)} flip={dir.rtl} reaction={reaction} />
         ) : (
           <CharacterStage
             speaker={speaker}
@@ -112,7 +116,7 @@ export function PromptScene({
             player={says ? audio.clock : null}
             playing={says ? audio.playing : false}
             source={says ? audio.source : null}
-            height={FIGURE}
+            height={Math.round(FIGURE * scale)}
             quiet={!says}
             reaction={reaction}
             onPress={says ? onReplay : undefined}
@@ -132,7 +136,6 @@ export function PromptScene({
 const styles = StyleSheet.create({
   // The bubble's foot level with the speaker's, where its tight corner meets them.
   scene: { alignItems: 'flex-end', gap: spacing.sm + 2 },
-  figure: { width: FIGURE_WIDTH },
   side: { flex: 1, gap: spacing.xs },
   bubble: {
     minHeight: BUBBLE,

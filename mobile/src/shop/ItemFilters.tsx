@@ -15,9 +15,8 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
-import { KIND_LABEL, SORT_LABEL, itemsText, kindWithCount } from './format';
+import { SORT_LABEL, itemsText } from './format';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
 
@@ -252,24 +251,6 @@ export function ResultsLine({ count, onClear }: { count: number; onClear?: () =>
   );
 }
 
-/** A section's heading: the kind, and how many there are of it. */
-export function KindHeading({ kind, count, style }: { kind: ItemCategory; count: number; style?: StyleProp<ViewStyle> }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  return (
-    <View
-      style={[styles.heading, { flexDirection: dir.row }, style]}
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={kindWithCount(t, kind, count)}
-    >
-      <Text style={[sectionLabel, { color: colors.textSecondary }]}>{t(KIND_LABEL[kind])}</Text>
-      <Text style={[styles.headingCount, { color: colors.textSecondary }]}>{count}</Text>
-    </View>
-  );
-}
-
 /** The glyph an item without a picture of its own is drawn with: its kind's glyph, as on the Shop's tabs. */
 export const KIND_GLYPH: Record<ItemCategory, IconName> = {
   background: 'image',
@@ -354,8 +335,6 @@ const styles = StyleSheet.create({
   resultsText: { flexShrink: 1, fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   clearFilters: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
   clearText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  heading: { alignItems: 'baseline', gap: spacing.sm },
-  headingCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, fontVariant: ['tabular-nums'] },
   art: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   artWide: { borderRadius: radii.sm },
   artSquare: { borderRadius: radii.md },

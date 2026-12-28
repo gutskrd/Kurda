@@ -219,16 +219,6 @@ export function HeartRow({
   );
 }
 
-/** The heart's bloom alone, `size` across, behind something kept or found: a flawless lesson's hearts, a potion. */
-export function HeartBloom({ size, style }: { size: number; style?: Motion }): React.JSX.Element {
-  const drawing = heartDrawing(size);
-  return (
-    <Animated.View style={[{ width: size, height: size }, style]} pointerEvents="none">
-      <Layer layer={drawing.layers.shine} pivot={drawing.pivots.shine} unit={size / drawing.view.w} />
-    </Animated.View>
-  );
-}
-
 /** The potion standing full, as one picture: for its row and a chest. */
 export function PotionArt({ size, testID }: { size: number; testID?: string }): React.JSX.Element {
   const xml = useMemo(() => potionSvg({ size, idPrefix: `ps${size}` }), [size]);

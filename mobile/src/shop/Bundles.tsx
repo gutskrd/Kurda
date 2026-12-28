@@ -130,7 +130,7 @@ export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: bo
       {compared ? (
         <>
           <Text style={[styles.worth, dir.text, { color: colors.textSecondary }]}>{t('bundle.oneByOne', { zer: formatNumber(worth, locale) })}</Text>
-          <Text style={[styles.save, dir.text, { color: colors.textPrimary }]}>{t('bundle.save', { zer: formatNumber(saving, locale), value: value(saving) })}</Text>
+          <Text style={[styles.save, dir.text, { color: colors.textPrimary }]}>{t('bundle.save', { zer: formatNumber(saving, locale), value: value(saving).replace(' ', '\u00a0') })}</Text>
         </>
       ) : null}
     </View>
@@ -148,7 +148,7 @@ function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleVie
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={t('bundle.openNamed', { name: bundle.name })}
-      style={[styles.card, { width, backgroundColor: colors.glassFill, opacity: quote.complete ? 0.8 : 1 }]}
+      style={[styles.card, { width, backgroundColor: colors.surface, opacity: quote.complete ? 0.8 : 1 }]}
       testID={`bundle-${bundle.id}`}
     >
       <BundleShowcase bundle={bundle} width={width} />

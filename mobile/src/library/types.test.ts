@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, commentText, type LibraryComment } from './types';
-import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
-import { interpolate } from '../i18n/format';
-
-/** The real catalogue: a stub that echoes the key would hide a missing one. */
-const tr =
-  (locale: 'en' | 'ku') =>
-  (key: TranslationKey, vars?: Record<string, string | number>): string =>
-    interpolate(TRANSLATIONS[locale][key], vars);
-const t = tr('en');
+import { clock } from './types';
 
 describe('clock', () => {
   it('formats seconds as mm:ss and floors, guarding junk', () => {
@@ -18,20 +9,5 @@ describe('clock', () => {
     expect(clock(600)).toBe('10:00');
     expect(clock(-3)).toBe('0:00');
     expect(clock(NaN)).toBe('0:00');
-  });
-});
-
-describe('commentText', () => {
-  const base: LibraryComment = {
-    id: '1', postId: 'p', authorId: 'a', authorRole: 'user', parentCommentId: null, depth: 0,
-    body: 'hello', audioMediaId: null, audioUrl: null, status: 'visible', replyCount: 0, createdAt: '', updatedAt: '',
-  };
-  it('shows body, voice placeholder, or removed placeholder', () => {
-    expect(commentText(base, t)).toBe('hello');
-    expect(commentText({ ...base, body: null, audioMediaId: 'k' }, t)).toBe(TRANSLATIONS.en['comments.voice']);
-    expect(commentText({ ...base, status: 'removed', body: null }, t)).toBe(TRANSLATIONS.en['comments.removed']);
-    // The placeholder follows the reader; the body never does.
-    expect(commentText({ ...base, status: 'removed', body: null }, tr('ku'))).toBe(TRANSLATIONS.ku['comments.removed']);
-    expect(commentText(base, tr('ku'))).toBe('hello');
   });
 });

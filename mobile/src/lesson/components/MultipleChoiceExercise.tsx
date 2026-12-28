@@ -13,6 +13,7 @@ import { useDirection } from '../../reports/direction';
 import { knownVoice } from '../../characters/SpeakingCharacter';
 import { askHeadline, optionsAreKurdish } from '../asks';
 import type { Feedback } from '../player';
+import { useShortPhone } from '../shortPhone';
 import type { Exercise } from '../types';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
@@ -50,6 +51,7 @@ interface Props {
 export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, feedback = null, standalone = true }: Props) {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const short = useShortPhone();
   const dir = useDirection();
   const options = exercise.options ?? [];
   const model = useAudio(exercise.modelAudioUrl);
@@ -70,7 +72,7 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
   const meaning = exercise.ask === 'meaning' ? meaningText(exercise.meaningLang) : null;
   const choices = { options, choice, onSelect, disabled, isRight, graded: !!feedback };
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, short && styles.closer]}>
       {standalone ? <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.choose.prompt')}</ExerciseHeadline> : null}
       {ask && exercise.prompt ? (
         <AskScene
@@ -147,6 +149,7 @@ const SPEAKER = 32;
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
+  closer: { gap: spacing.md },
   prompt: { ...display(typography.sizes.text) },
   // The play mark at the top of the bubble's start, however many lines follow.
   said: { alignItems: 'flex-start', gap: spacing.sm + 2 },

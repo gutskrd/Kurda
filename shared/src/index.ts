@@ -1140,8 +1140,6 @@ export {
   type PathKilimOptions,
   type UnitColours,
   pathLandmarkSvg,
-  chapterBannerSvg,
-  type ChapterBannerOptions,
   pathLoopSvg,
   pathSignpostSvg,
   pathStopSvg,
@@ -1339,8 +1337,6 @@ export {
 } from './art/palette.js';
 /** The slate page, the one accent, right and wrong, the reward gold and Hevalo+'s own button, for both apps. */
 export * from './themes.js';
-/** The sign-in page's picture: afternoon light through a window on a blue wall, and the colours that stand on it. */
-export { wallLightInk, wallLightPatch, wallLightSvg, wallLightWall, type WallLightInk, type WallLightOptions } from './art/wall-light.js';
 /** The lesson's tips mark: a lit glass bulb in three layers, its glow, the glass and the light, beside the hearts. */
 export * from './art/tips-bulb.js';
 /** The Hevalo+ page's picture: the sky, and the deer with his crown, as two layers. */

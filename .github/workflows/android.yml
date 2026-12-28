@@ -108,3 +108,6 @@ jobs:
           name: android-3
           path: .look/out/3
           retention-days: 7
+      - name: Large memory pages
+        if: always() && steps.phone.outcome == 'success'
+        run: mobile/look/android-pages.sh

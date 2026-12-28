@@ -31,9 +31,9 @@ export const CHARACTER_SIZE = { answer: 132, row: 72 } as const;
  * `reserve` points are left for the prompt, answer and Check button, never below `min` (a small phone scrolls
  * rather than shrinking the character) nor so large on a tablet that nothing else fits. With the keyboard up it
  * drops to `compact` so the field stays visible. A stage in a card with more than an exercise (a letter, a
- * practice question) is `card` tall on every phone.
+ * practice question) is `card` tall on every phone, and a conversation's `small` on a short one.
  */
-export const STAGE_HEIGHT = { reserve: 500, min: 300, max: 400, compact: 150, card: 260 } as const;
+export const STAGE_HEIGHT = { reserve: 500, min: 300, max: 400, compact: 150, card: 260, small: 180 } as const;
 
 export function stageHeight(windowHeight: number, keyboardShown = false, reserve: number = STAGE_HEIGHT.reserve): number {
   if (keyboardShown) return STAGE_HEIGHT.compact;
