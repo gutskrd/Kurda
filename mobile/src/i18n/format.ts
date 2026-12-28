@@ -32,14 +32,17 @@ export function fromRight(text: string): string {
   return text;
 }
 
-/** Interpolate `{name}` placeholders from a vars map. */
-/** Fills a catalogue string's `{name}` placeholders; a number is written by `digits` where given. */
+/**
+ * Fills a catalogue string's `{name}` placeholders; a number is written by `digits` where given. A word filled in that
+ * ends in a full stop of its own ("45 Min.") also ends the sentence.
+ */
 export function interpolate(template: string, vars?: Record<string, string | number>, digits?: (n: number) => string): string {
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) => {
+  return template.replace(/\{(\w+)\}(\.(?!\.))?/g, (whole, key: string, stop = '') => {
     if (!(key in vars)) return whole;
     const value = vars[key];
-    return typeof value === 'number' && digits ? digits(value) : String(value);
+    const text = typeof value === 'number' && digits ? digits(value) : String(value);
+    return text.endsWith('.') ? text : text + stop;
   });
 }
 

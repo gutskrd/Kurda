@@ -10,6 +10,7 @@ import POTION from '../../assets/sounds/potion.m4a';
 import RUN from '../../assets/sounds/run.m4a';
 import ROUND from '../../assets/sounds/round.m4a';
 import TREE_WATER from '../../assets/sounds/tree-water.m4a';
+import PAINT from '../../assets/sounds/paint.m4a';
 import TREE_GROW from '../../assets/sounds/tree-grow.m4a';
 import TREE_PLANT from '../../assets/sounds/tree-plant.m4a';
 import TREE_TOUCH from '../../assets/sounds/tree-touch.m4a';
@@ -47,6 +48,7 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
  *   round             a game or a practice round over, won or not: three notes coming home
  *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): three notes and the bell
  *   potion            a potion drunk, the lesson's hearts filled again: water into a glass, and three notes rising
+ *   paint             paint poured into a colouring picture: a short, soft pour, since it comes with every part
  *   tree-water        the tree watered
  *   tree-grow         the tree grown a stage: five notes climbing over a breath of leaves
  *   tree-plant        a tree planted or a kind bought: a spade's worth of soil
@@ -84,6 +86,7 @@ export type SoundEvent =
   | 'potion'
   | 'run'
   | 'round'
+  | 'paint'
   | 'tree-water'
   | 'tree-grow'
   | 'tree-plant'
@@ -117,6 +120,7 @@ const FILES = {
   potion: POTION,
   run: RUN,
   round: ROUND,
+  paint: PAINT,
   'tree-water': TREE_WATER,
   'tree-grow': TREE_GROW,
   'tree-plant': TREE_PLANT,

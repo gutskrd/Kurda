@@ -571,14 +571,13 @@ function star() {
   return cutOut(pic, 1.7);
 }
 
-/** The new moon over a bank of cloud, on a round of night. */
+/** The new moon over a bank of cloud, on a round of night, with no stars by it: a crescent with a star is a flag. */
 function moon() {
   const pic = new Picture();
   const night = piece(pic, filled(round(50, 50, 44.6)), '#24405a', { seed: 891, shade: 0 });
   strokes(pic, round(50, 50, 41.2), '#5b7f97', 0.9, { seed: 892, dense: 0.8 });
   const crescent = piece(pic, filled('M59 14.6 C37 14 21.6 29 21.6 48.6 C21.6 68 37 82.6 57 81.6 C66 81 73.6 77 79 70.6 C62.6 73.6 45 63.6 43.6 46 C42.6 33 49 21.6 59 14.6 Z'), '#f0cf7e', { seed: 893, shade: 0.4 });
   strokes(pic, ['M29 54 C28 44 31 34 38 27', 'M34.6 60 C38 68 45 73.6 53 75.4'], '#fbeabb', 1.6, { seed: 894, clip: crescent, dense: 0.7 });
-  dots(pic, [[66, 24, 1.3], [79, 36, 1.7], [60.6, 40, 1.1], [73, 52, 1.2], [15, 41, 1.2], [22, 25, 1.4], [84.6, 53, 1]], '#fbeec9');
   piece(pic, filled('M10 74 C12 67 21 65.6 25.6 70 C29 62.6 41 62.6 44.6 70 C49 67 56 68.4 58 73.6 C64 71 72 73 73.6 78.6 C76 84 72 97 50 97 C28 97 6 90 10 74 Z'), '#8fb0bd', { seed: 896, shade: 0.34, clip: night });
   piece(pic, filled('M32 84 C34 78 42 77 46 81 C50 75 60 75.6 63 82 C68 79 76 80 78 85 C82 90 70 98 50 98 C36 98 29 92 32 84 Z'), '#dfe8e4', { seed: 897, shade: 0.3, clip: night });
   return cutOut(pic, 1.7);

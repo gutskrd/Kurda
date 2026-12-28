@@ -160,6 +160,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /games/who-am-i/couch/deal',
   'GET /games/impostor/couch',
   'POST /games/impostor/couch/deck',
+  'POST /games/colouring/finished',
   'GET /wordle/today',
   'POST /wordle/daily',
   'POST /wordle/practice',

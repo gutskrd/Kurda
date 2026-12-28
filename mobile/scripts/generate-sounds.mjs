@@ -271,6 +271,8 @@ const TUNES = {
 // ── The village: the garden, the letters, the shop
 
 const VILLAGE = {
+  // Paint poured into a colouring picture, up to a dozen times in a round and beside a spoken word: short, round and quiet.
+  paint: make(0.75, 0.032, (to) => play(to, 'pour-soft', 0, 1, { seconds: 0.75, rise: 0.08, fall: 0.25, low: 1400 })),
   // The tree watered, about as long as the can pours.
   'tree-water': make(1.4, 0.09, (to) => play(to, 'water-poured', 0, 1, { from: 0.1, seconds: 1.35, rise: 0.1, fall: 0.5 })),
   // Grown a stage: five warm notes climbing over a breath of leaves, the last left to ring.

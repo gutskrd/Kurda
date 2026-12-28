@@ -26,6 +26,7 @@ export const WEB_PATH_LINKS = {
   Wordle: { path: 'app/games/peyvok', alias: ['app/games/wordle'] },
   Rhyme: 'app/games/rhyme',
   Race: 'app/games/race',
+  Colouring: 'app/games/colouring',
   MemoryThief: 'app/games/memory-thief',
   Detective: 'app/games/detective',
   Flight: 'app/games/flight',

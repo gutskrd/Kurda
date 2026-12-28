@@ -17,6 +17,7 @@
  *   POST /games/who-am-i/couch/deal                     { dialect, difficulty, players }: a card for everyone in the room (10 a minute)
  *   GET  /games/impostor/couch?dialect=                Impostor on one phone: the difficulties and categories it is offered in (both without one)
  *   POST /games/impostor/couch/deck                    { dialect, difficulty, category?, count? }: an evening's cards (10 a minute)
+ *   POST /games/colouring/finished                     a picture of the colouring game was painted to the end (30 a minute)
  *
  * The solo games (Build a Sentence, The Memory Thief, Hear It, Find It, Detective) are engines registered with the solo
  * round, each counting its own availability where rows alone do not say it. What Would You Say? is retired: it has no
@@ -90,6 +91,7 @@ import { ProverbRound } from '../lore/proverb-round.js';
 import { registerLoreRoutes } from '../lore/routes.js';
 import { registerWhoAmICouchRoutes } from './who-am-i.js';
 import { registerGameWordRoutes } from './word-cards.js';
+import { registerColouringRoutes } from './colouring.js';
 import { registerCouchRoutes } from './couch.js';
 import { requirePermission } from '../admin/permissions.js';
 
@@ -219,6 +221,8 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
   registerWhoAmICouchRoutes(server, services.sources);
   // Impostor on one phone passed round a room: where it is offered, and an evening's cards
   registerCouchRoutes(server, services.sources);
+  // the colouring game, played on the phone alone: its day's round
+  registerColouringRoutes(server);
 
   // housekeeping: every 6 hours, and once 5 minutes after boot, like the other sweeps
   const sweep = () =>

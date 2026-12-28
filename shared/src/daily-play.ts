@@ -11,6 +11,7 @@ export const DAILY_PLAY_GAMES = [
   'peyvok',
   'rhyme',
   'race',
+  'colouring',
   'cloud-flight',
   'memory-thief',
   'detective',

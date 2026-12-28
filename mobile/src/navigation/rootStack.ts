@@ -148,6 +148,8 @@ export type RootStackParamList = {
   Race: undefined;
   /** Build a Sentence, an exercise of the lessons' practice (games/BuildSentenceScreen). */
   BuildSentence: undefined;
+  /** Rengok, the colouring game (colouring/ColouringScreen). */
+  Colouring: undefined;
   /** The Memory Thief (games/MemoryThiefScreen). */
   MemoryThief: undefined;
   /** Hear It, Find It, an exercise of the lessons' practice (games/HearItScreen). */

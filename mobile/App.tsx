@@ -163,6 +163,7 @@ import { RaceScreen } from './src/race/RaceScreen';
 import { BuildSentenceScreen } from './src/games/BuildSentenceScreen';
 import { WhoAmIScreen } from './src/whoami/WhoAmIScreen';
 import { QuizScreen } from './src/quiz/QuizScreen';
+import { ColouringScreen } from './src/colouring/ColouringScreen';
 import { MemoryThiefScreen } from './src/games/MemoryThiefScreen';
 import { HearItScreen } from './src/games/HearItScreen';
 import { DetectiveScreen } from './src/games/DetectiveScreen';
@@ -814,6 +815,9 @@ function SignedInRoot() {
         {({ navigation }) => <HearItScreen onExit={() => leaveLinked(navigation, 'PracticeHub', ['Learn'])} />}
       </RootStack.Screen>
       {/* A learning game is learning, like a lesson, so guests play it too (api/src/games). */}
+      <RootStack.Screen name="Colouring" options={card}>
+        {({ navigation }) => <ColouringScreen onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
       <RootStack.Screen name="MemoryThief" options={card}>
         {({ navigation }) => <MemoryThiefScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>

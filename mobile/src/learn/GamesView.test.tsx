@@ -237,7 +237,7 @@ describe('the games list', () => {
       expect(screen.queryByTestId(`game-${id}`), id).toBeNull();
     }
     for (const name of ['Don’t Say the Word!', 'Kurdish Bluff', 'The Village', 'What Would You Say?']) expect(screen.queryByText(name), name).toBeNull();
-    expect(GAME_CARDS.flatMap((c) => c.ways.map((w) => w.key))).toEqual(['wordle', 'battle', 'rhyme', 'rhymeMatch', 'race']);
+    expect(GAME_CARDS.flatMap((c) => c.ways.map((w) => w.key))).toEqual(['wordle', 'battle', 'rhyme', 'rhymeMatch', 'race', 'colouring']);
   });
 
   it('calls a game by its Kurmancî name and says what the name means under it; Peyvok means only itself', async () => {
@@ -260,7 +260,7 @@ describe('the games list', () => {
     renderWithProviders(<GamesView />);
     await settled(client);
     // One stamp for the game, not one for each way to play it, and its ways offered only while it is in front.
-    expect(screen.getAllByTestId(/^ring-/).map((el) => el.getAttribute('data-testid'))).toEqual(['ring-wordle', 'ring-rhyme', 'ring-race']);
+    expect(screen.getAllByTestId(/^ring-/).map((el) => el.getAttribute('data-testid'))).toEqual(['ring-wordle', 'ring-rhyme', 'ring-race', 'ring-colouring']);
     expect(screen.queryByText('Pêşbaziya Peyvan')).toBeNull();
     expect(screen.queryByTestId('game-wordle')).toBeNull();
     // A side stamp pressed comes round to the front.
