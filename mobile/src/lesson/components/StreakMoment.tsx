@@ -743,7 +743,7 @@ function FreezeLine({ streak, filled }: { streak: Streak; filled: Clocked }): Re
       <View style={styles.freezeBody}>
         <Text style={[styles.freezeText, dir.text, { color: colors.textPrimary }]}>{words}</Text>
         {freeze.kind === 'toward' ? (
-          <View style={[styles.track, { backgroundColor: colors.controlTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          <View style={[styles.track, { backgroundColor: colors.meterTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             <Animated.View style={[styles.fill, { backgroundColor: ICE, opacity: width > 0 ? 1 : 0, transform: [{ translateX }] }]} />
           </View>
         ) : null}

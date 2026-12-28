@@ -80,7 +80,7 @@ export function UnitDownload({
     line = (
       <View style={styles.going} accessible accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} testID="unit-download-progress">
         <Text style={[styles.words, dir.text, { color: colors.textSecondary }]}>{t('offline.downloading', { percent: formatNumber(percent, locale) })}</Text>
-        <View style={[styles.track, { backgroundColor: colors.controlTrack }]}>
+        <View style={[styles.track, { backgroundColor: colors.meterTrack }]}>
           <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.accent }]} />
         </View>
       </View>

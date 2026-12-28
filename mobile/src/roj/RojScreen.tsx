@@ -236,7 +236,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         />
       ) : null}
       <RojSaid text={said} onGone={() => setSaid(null)} />
-      <RojActions visible={more !== null} title={more ? nameOf(more.day.user) : ''} actions={actions} onClose={() => setMore(null)} />
+      <RojActions visible={more !== null} title={more ? nameOf(more.day.user) : ''} plain actions={actions} onClose={() => setMore(null)} />
     </>
   );
 }
@@ -512,7 +512,7 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
         foot={() => null}
       />
       <RojSaid text={said} onGone={() => setSaid(null)} />
-      <RojActions visible={more !== null} title={open.memory.title} actions={actions} onClose={() => setMore(null)} />
+      <RojActions visible={more !== null} title={open.memory.title} plain actions={actions} onClose={() => setMore(null)} />
       <MemoryRename memory={open.memory} up={naming} onClose={() => setNaming(false)} onRenamed={(title) => setOpen({ ...open, memory: { ...open.memory, title } })} />
       <MemoryDelete memory={open.memory} up={deleting} onClose={() => setDeleting(false)} onDelete={() => void put([])} />
     </>

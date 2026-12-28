@@ -69,7 +69,7 @@ export function Meter({
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { height, backgroundColor: colors.controlTrack }, style]}
+      style={[styles.track, { height, backgroundColor: colors.meterTrack }, style]}
     >
       {width > 0 ? (
         <Animated.View style={[styles.fill, { width, transform: [{ translateX }] }]}>

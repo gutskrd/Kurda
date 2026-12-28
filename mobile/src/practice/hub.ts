@@ -3,9 +3,8 @@
  * row for every other kind, ready or saying in one line why not. The two lesson exercises with their own screens
  * (practice/exercises.ts) sit beside their nearest kind when available. Pure.
  */
-import { ACCURACY_BONUS_XP, BASE_LESSON_XP, type HueName, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
+import { ACCURACY_BONUS_XP, BASE_LESSON_XP, type CoverName, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
-import type { IconName } from '../theme/Icon';
 import type { ExerciseRoute, PhoneExercise } from './exercises';
 
 /**
@@ -39,7 +38,6 @@ export type RowAction = { kind: 'start'; mode: PracticeMode } | { kind: 'pick' }
 
 export interface HubRow {
   key: 'mistakes' | 'words' | 'listen' | 'speak' | 'unit' | PhoneExercise['key'];
-  icon: IconName;
   title: TranslationKey;
   detail: Line;
   /** Something is waiting in it (mistakes to fix), shown in the ink as well as in words. */
@@ -58,11 +56,10 @@ export interface HubRow {
 export function hubRows(hub: PracticeHub, { micRefused, exercises = [] }: { micRefused: boolean; exercises?: readonly PhoneExercise[] }): HubRow[] {
   const count = (n: number, one: TranslationKey, many: TranslationKey): Line => (n === 1 ? { key: one } : { key: many, count: n });
   const exercise = (key: PhoneExercise['key']): HubRow[] =>
-    exercises.filter((e) => e.key === key).map((e) => ({ key: e.key, icon: e.icon, title: e.title, detail: { key: e.detail }, waiting: false, action: { kind: 'open', route: e.route } }));
+    exercises.filter((e) => e.key === key).map((e) => ({ key: e.key, title: e.title, detail: { key: e.detail }, waiting: false, action: { kind: 'open', route: e.route } }));
   return [
     {
       key: 'mistakes',
-      icon: 'target',
       title: 'practice.hub.mistakes',
       detail: hub.mistakes > 0 ? count(hub.mistakes, 'practice.hub.mistakesOne', 'practice.hub.mistakesCount') : { key: 'practice.hub.mistakesNone' },
       waiting: hub.mistakes > 0,
@@ -70,7 +67,6 @@ export function hubRows(hub: PracticeHub, { micRefused, exercises = [] }: { micR
     },
     {
       key: 'words',
-      icon: 'text',
       title: 'practice.hub.words',
       detail: { key: hub.words ? 'practice.hub.wordsDetail' : 'practice.hub.wordsNone' },
       waiting: false,
@@ -79,7 +75,6 @@ export function hubRows(hub: PracticeHub, { micRefused, exercises = [] }: { micR
     ...exercise('sentence'),
     {
       key: 'listen',
-      icon: 'headphones',
       title: 'practice.hub.listen',
       detail: { key: hub.listen ? 'practice.hub.listenDetail' : 'practice.hub.listenNone' },
       waiting: false,
@@ -89,7 +84,6 @@ export function hubRows(hub: PracticeHub, { micRefused, exercises = [] }: { micR
     speakRow(hub, micRefused),
     {
       key: 'unit',
-      icon: 'trophy',
       title: 'practice.hub.unit',
       detail: hub.units.length > 0 ? count(hub.units.length, 'practice.hub.unitOne', 'practice.hub.unitCount') : { key: 'practice.hub.unitNone' },
       waiting: false,
@@ -99,7 +93,7 @@ export function hubRows(hub: PracticeHub, { micRefused, exercises = [] }: { micR
 }
 
 function speakRow(hub: PracticeHub, micRefused: boolean): HubRow {
-  const row = { key: 'speak', icon: 'microphone', title: 'practice.hub.speak', waiting: false } as const;
+  const row = { key: 'speak', title: 'practice.hub.speak', waiting: false } as const;
   if (hub.skipSpeaking) return { ...row, detail: { key: 'practice.hub.speakOff' }, action: null };
   if (!hub.speak) return { ...row, detail: { key: 'practice.hub.speakNone' }, action: null };
   if (micRefused) return { ...row, detail: { key: 'practice.hub.micOff' }, action: { kind: 'settings' } };
@@ -119,8 +113,13 @@ export function practiceXpRange(): { min: number; max: number } {
   };
 }
 
-/**
- * Each kind's badge hue (shared `hues.ts`): distinct so rows are told apart, from one family so they read as one
- * list. Violet is left out: on this screen it belongs to the top card and its button.
- */
-export const ROW_HUES: Record<HubRow['key'], HueName> = { mistakes: 'pink', words: 'gold', sentence: 'blue', listen: 'green', hear: 'indigo', speak: 'orange', unit: 'teal' };
+/** Each kind's picture (shared `game-covers.ts`), no two alike: an exercise wears the one its own round opens on. */
+export const ROW_COVERS: Record<HubRow['key'], CoverName> = {
+  mistakes: 'practice-mistakes',
+  words: 'practice-words',
+  sentence: 'build-sentence',
+  listen: 'practice-listen',
+  hear: 'hear-it',
+  speak: 'practice-speak',
+  unit: 'practice-chapter',
+};

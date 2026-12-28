@@ -165,7 +165,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
           </View>
           <Text style={[styles.dur, { color: colors.textPrimary }]}>{t('games.party.seconds', { count: formatNumber(recorder.durationMs / 1000, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</Text>
           <View
-            style={[styles.track, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}
+            style={[styles.track, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >

@@ -21,6 +21,5 @@ describe('the lessons’ exercises on the phone', () => {
     const [sentence, hear] = exercisesOf(answer([['build-sentence', true], ['hear-it', true]]));
     expect(sentence).toMatchObject({ title: 'games.sentence.name', detail: 'learn.tools.sentenceHint' });
     expect(hear).toMatchObject({ title: 'games.hear.name', detail: 'learn.tools.hearHint' });
-    expect(sentence!.tone).not.toBe(hear!.tone);
   });
 });

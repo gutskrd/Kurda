@@ -918,6 +918,189 @@ const colouring: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── the kinds of practice
+
+const BLUSH = '#f0aba0';
+const POOL = '#93c6e6';
+const LEAFY = '#9fd0a8';
+const PEACH = '#f3b47c';
+const JADE = '#86bdb9';
+
+/** `word` in letters `height` tall from x on, their tops at y, and where each one starts. */
+function spelled(dr: Drawing, word: string, x: number, y: number, height: number, hex: string, weight: number): void {
+  [...word].forEach((ch, i) => write(dr, ch, x + i * (letterWidth(height) + height * 0.16), y, height, hex, weight));
+}
+
+/** A red pencil pointing down, its lead at the origin. */
+function redPencil(dr: Drawing): void {
+  const body = tones(RED);
+  form(dr, rr(-7, -54, 14, 13, 4), tones('#f0a2ab'), 0, 1.6);
+  fill(dr, 'M-7 -46H7V-40H-7Z', STEEL);
+  form(dr, 'M-7 -41H7V-17H-7Z', body, 0, 2.4);
+  fill(dr, 'M3 -41H7V-17H3Z', body.shade);
+  form(dr, 'M-7 -17.400H7L0 0Z', WOOD, 0, 1.6);
+  fill(dr, 'M-2.600 -6.500H2.600L0 0Z', RED);
+}
+
+/** Mistakes put right: a word written without its hat, and the red pencil that has just given it one. */
+const practiceMistakes: Cover = {
+  title: 'Şaşî',
+  loopMs: 5200,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, BLUSH, [58, 62, 50]);
+        placed(dr, 55, 68, -4, 1, () => {
+          form(dr, rr(-41, -38, 82, 78, 8), CREAM, 3.4, 1.8);
+          line(dr, 'M-29 -24H-4', WRITING, 4);
+          line(dr, 'M-29 27H22', WRITING, 4);
+          spelled(dr, 'SEV', -29, -8, 23, INK, 4.6);
+        });
+      },
+    },
+    {
+      draw: (dr) => placed(dr, 55, 68, -4, 1, () => line(dr, 'M-7.500 -14.500L-0.800 -20L5.900 -14.500', RED, 4.4)),
+      pivot: [54, 51],
+      keys: popsIn(0.34),
+    },
+    {
+      draw: (dr) => placed(dr, 65, 49, 41, 1, () => redPencil(dr)),
+      pivot: [65, 49],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.18, { x: 3, y: -5 }, 'inOut'], [0.28, { x: -14, y: 1, r: -5 }, 'inOut'], [0.35, { x: -8, y: -4, r: 2 }, 'inOut'], [0.42, { x: -1, y: 1, r: -3 }, 'inOut'], [0.54, { x: 0, y: 0, r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+  ],
+};
+
+/** Words: a card with an apple on it, and the card that says what it is. */
+const practiceWords: Cover = {
+  title: 'Peyv',
+  loopMs: 5200,
+  parts: [
+    { draw: (dr) => ground(dr, POOL, [60, 60, 50]) },
+    {
+      draw: (dr) =>
+        placed(dr, 85, 64, 6, 1, () => {
+          form(dr, rr(-26, -33, 52, 66, 8), CREAM, 3.4, 1.8);
+          spelled(dr, 'SÊV', -17.500, -5, 13, INK, 3);
+          line(dr, 'M-15 20H15', WRITING, 3.6);
+        }),
+      pivot: [85, 97],
+      keys: [[0, {}], [0.34, {}, 'hold'], [0.42, { y: -5, r: 4 }, 'out'], [0.52, { y: 0, r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+    {
+      draw: (dr) =>
+        placed(dr, 34, 58, -6, 1, () => {
+          form(dr, rr(-26, -34, 52, 68, 8), CREAM, 3.4, 1.8);
+          placed(dr, -36.500, -52, 0, 0.76, () => {
+            form(dr, PAINTED_APPLE, tones(RED), 0, 2.4);
+            line(dr, 'M48 61C48 56 50 52 53 49', BROWN, 3.6);
+            fill(dr, 'M51 54C55 47 62 46 67 48C64 54 58 57 51 54Z', GREEN);
+          });
+        }),
+      pivot: [34, 92],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.18, { y: -5, r: -4 }, 'out'], [0.28, { y: 0, r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+  ],
+};
+
+/** Listening: an old wooden radio, its cloth woven like a kilim, and the voice coming out of it. */
+const practiceListen: Cover = {
+  title: 'Guhdarî',
+  loopMs: 4800,
+  parts: [
+    { draw: (dr) => ground(dr, LEAFY, [60, 60, 50], [56, 105, 44, 4.4]) },
+    {
+      draw: (dr) => {
+        const wood = tones(BROWN);
+        for (const x of [24, 76]) fill(dr, rr(x, 97, 12, 8, 3), wood.shade);
+        form(dr, 'M12 62C12 45 21 38 34 38H78C91 38 100 45 100 62V94C100 97.500 97.500 100 94 100H18C14.500 100 12 97.500 12 94Z', wood, 0, 2.6);
+        fill(dr, rr(20, 47, 72, 27, 8), wood.shade);
+        fill(dr, rr(20, 49, 72, 25, 7), CREAM.base);
+        // the weave over the loudspeaker
+        for (const x of [32, 56, 80]) {
+          fill(dr, `M${x} 52L${x + 9} 61.500L${x} 71L${x - 9} 61.500Z`, RED);
+          fill(dr, `M${x} 57L${x + 4.4} 61.500L${x} 66L${x - 4.4} 61.500Z`, CREAM.base);
+        }
+        fill(dr, rr(38, 81, 36, 11, 4), CREAM.light);
+        for (const x of [44, 50, 62, 68]) line(dr, `M${x} 84.500V88.500`, CREAM.shade, 1.8);
+        line(dr, 'M56 83V90', RED, 2.4);
+        for (const x of [27, 85]) form(dr, ring(x, 86.500, 6.500), CREAM, 1.8, 1.2);
+      },
+      pivot: [56, 100],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.15, { sy: 0.97, sx: 1.015 }, 'in'], [0.21, { sy: 1.02, sx: 0.99 }, 'out'], [0.27, { sy: 0.98, sx: 1.01 }, 'inOut'], [0.33, { sy: 1.02, sx: 0.99 }, 'inOut'], [0.4, { sy: 1, sx: 1 }, 'inOut'], [1, {}, 'hold']],
+    },
+    ...[0, 1].map(
+      (i): Part => ({
+        draw: (dr) => line(dr, i === 0 ? 'M72 29A17 17 0 0 1 91 33.500' : 'M75 15.500A31 31 0 0 1 104 25', CREAM.light, 5.4),
+        pivot: [70, 46],
+        keys: [[0, {}], [0.1, {}, 'hold'], [0.13, { s: 0.8, o: 0 }, 'in'], [0.17 + i * 0.06, { s: 0.8, o: 0 }, 'hold'], [0.25 + i * 0.06, { s: 1, o: 1 }, 'out'], [1, {}, 'hold']],
+      }),
+    ),
+  ],
+};
+
+/** A microphone standing on the end of its handle at the origin. */
+function microphone(dr: Drawing): void {
+  form(dr, 'M-9 -44H9L6 -3C5.700 1 -5.700 1 -6 -3Z', tones(NIGHT), 0, 2.4);
+  form(dr, rr(-13, -52, 26, 10, 4), tones(RED), 2.4, 1.4);
+  const mesh = tones('#c3ccd6');
+  form(dr, 'M-18 -68C-18 -95 18 -95 18 -68C18 -60 15 -54 11 -52H-11C-15 -54 -18 -60 -18 -68Z', mesh, 0, 2.4);
+  for (const y of [-79, -70, -61]) line(dr, `M-13.500 ${y}H13.500`, mesh.shade, 2);
+  for (const x of [-6, 6]) line(dr, `M${x} -84V-56`, mesh.shade, 2);
+}
+
+/** Speaking: a microphone, and the voice going into it. */
+const practiceSpeak: Cover = {
+  title: 'Biaxive',
+  loopMs: 4800,
+  parts: [
+    { draw: (dr) => ground(dr, PEACH, [60, 60, 50]) },
+    {
+      draw: (dr) => placed(dr, 95, 109, -36, 0.98, () => microphone(dr)),
+      pivot: [95, 109],
+      keys: [[0, {}], [0.12, {}, 'hold'], [0.19, { r: -4 }, 'out'], [0.27, { r: 2 }, 'inOut'], [0.35, { r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+    ...[0, 1].map(
+      (i): Part => ({
+        draw: (dr) => line(dr, i === 0 ? 'M29 39A29 29 0 0 1 47 25.500' : 'M18.500 32A41 41 0 0 1 42.500 13.500', CREAM.light, 5.4),
+        pivot: [56, 55],
+        keys: [[0, {}], [0.1, {}, 'hold'], [0.13, { s: 0.8, o: 0 }, 'in'], [0.17 + i * 0.06, { s: 0.8, o: 0 }, 'hold'], [0.25 + i * 0.06, { s: 1, o: 1 }, 'out'], [1, {}, 'hold']],
+      }),
+    ),
+  ],
+};
+
+/** A finished chapter gone over again: its book, and the seal that says it is done. */
+const practiceChapter: Cover = {
+  title: 'Beş',
+  loopMs: 4800,
+  parts: [
+    {
+      draw: (dr) => {
+        const cover = tones(GREEN);
+        ground(dr, JADE, [60, 58, 50], [58, 105, 40, 4.4]);
+        fill(dr, rr(26, 20, 66, 84, 6), cover.shade);
+        fill(dr, 'M36 23H88V100H36Z', CREAM.light);
+        for (const y of [94, 97.500]) line(dr, `M38 ${y}H86`, CREAM.shade, 1.2);
+        form(dr, rr(26, 16, 62, 76, 6), cover, 0, 2.2);
+        fill(dr, 'M36 16H39.500V92H36Z', cover.shade);
+        // a woven diamond, as on the doors of the road
+        fill(dr, 'M63.500 27L82 49L63.500 71L45 49Z', CREAM.base);
+        fill(dr, 'M63.500 36L74.500 49L63.500 62L52.500 49Z', RED);
+        fill(dr, 'M63.500 43L68.500 49L63.500 55L58.500 49Z', CREAM.base);
+      },
+    },
+    {
+      draw: (dr) => {
+        form(dr, ring(86, 84, 18), tones(GOLD), 3, 2);
+        line(dr, 'M77.500 84.500L83.500 90.500L94.500 78.500', WHITE, 5);
+      },
+      pivot: [86, 84],
+      keys: [[0, {}], [0.14, {}, 'hold'], [0.24, { s: 1.16, r: -10 }, 'inOut'], [0.32, { s: 0.94, r: 0 }, 'in'], [0.4, { s: 1 }, 'back'], [1, {}, 'hold']],
+    },
+  ],
+};
+
 /** The colour each cover's square is filled with: what a page goes on in round the picture. */
 export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
   peyvok: MEADOW,
@@ -934,6 +1117,11 @@ export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
   'hear-it': MIST,
   proverbs: CLAY,
   riddles: SAGE,
+  'practice-mistakes': BLUSH,
+  'practice-words': POOL,
+  'practice-listen': LEAFY,
+  'practice-speak': PEACH,
+  'practice-chapter': JADE,
   colouring: SHALLOWS,
 };
 
@@ -953,5 +1141,10 @@ export const COVERS = {
   'hear-it': hearIt,
   proverbs,
   riddles,
+  'practice-mistakes': practiceMistakes,
+  'practice-words': practiceWords,
+  'practice-listen': practiceListen,
+  'practice-speak': practiceSpeak,
+  'practice-chapter': practiceChapter,
   colouring,
 } as const satisfies Record<string, Cover>;

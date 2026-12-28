@@ -366,7 +366,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             <View style={styles.stats}>
               <Stopwatch since={startedAt} />
               <View
-                style={[styles.track, { backgroundColor: colors.controlTrack }]}
+                style={[styles.track, { backgroundColor: colors.meterTrack }]}
                 accessibilityRole="progressbar"
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
               >

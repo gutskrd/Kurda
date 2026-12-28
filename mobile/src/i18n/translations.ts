@@ -1758,8 +1758,6 @@ export type TranslationKey =
   | 'shop.confirmPurchase'
   | 'shop.spendOn'
   | 'shop.finalNote'
-  | 'bundle.heading'
-  | 'bundle.subtitle'
   | 'bundle.oneByOne'
   | 'bundle.save'
   | 'bundle.bestValue'

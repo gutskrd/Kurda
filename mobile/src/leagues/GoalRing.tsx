@@ -86,7 +86,7 @@ export function GoalRing({
             <Stop offset="1" stopColor={tint[1]} />
           </LinearGradient>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? colors.controlTrack} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? colors.meterTrack} strokeWidth={stroke} fill="none" />
         {f > 0 ? (
           <AnimatedCircle
             cx={size / 2}

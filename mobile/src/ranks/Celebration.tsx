@@ -106,7 +106,7 @@ export function Celebration({
                 <Animated.View style={{ opacity, transform: [{ scale }] }}>{art}</Animated.View>
               </Pressable>
               <Animated.View style={[styles.words, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
-                <Text style={[sectionLabel, styles.kicker, { color: glow }]}>{kicker}</Text>
+                <Text style={[sectionLabel, { color: glow }]}>{kicker}</Text>
                 <Text style={styles.title} accessibilityRole="header">
                   {title}
                 </Text>
@@ -132,7 +132,6 @@ const styles = StyleSheet.create({
   column: { width: '100%', alignItems: 'center' },
   artStage: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
-  kicker: { letterSpacing: 2 },
   title: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },
   detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.08)' },

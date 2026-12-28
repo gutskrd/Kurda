@@ -108,7 +108,7 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{body}</Text>
         <View style={[styles.progress, { flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.track, { backgroundColor: colors.controlTrack }]}>
+          <View style={[styles.track, { backgroundColor: colors.meterTrack }]}>
             <View style={[styles.fill, { width: `${total > 0 ? Math.round((Math.min(seen, total) / total) * 100) : 0}%`, backgroundColor: colors.primary }, dir.rtl && styles.fillEnd]} />
           </View>
           <Text style={[styles.count, { color: all ? colors.primary : colors.textSecondary }]}>{digits(`${Math.min(seen, total)}/${total}`)}</Text>

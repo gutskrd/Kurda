@@ -373,7 +373,6 @@ export function NotificationHeading({ title, first, action }: { title: string; f
       </Text>
       {action ? (
         <Pressable onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => [styles.markAll, pressed && styles.pressed]}>
-          {/* Violet, as what can be pressed is: it is the one thing on the list's head that does something. */}
           <Text style={[styles.markAllText, { color: colors.primary }]} numberOfLines={1}>
             {action.label}
           </Text>
@@ -435,8 +434,9 @@ const styles = StyleSheet.create({
   bodyBar: { height: NOTICE.bodyLine, justifyContent: 'center' },
   heading: { minHeight: NOTICE.heading, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: NOTICE.padH, gap: spacing.md },
   headingLater: { marginTop: spacing.sm },
-  headingText: { ...sectionLabel, flexShrink: 1 },
-  markAll: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  headingText: { ...sectionLabel, flexShrink: 0 },
+  // The button gives way before the heading does: the stretch's name is always whole.
+  markAll: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', flexShrink: 1 },
   markAllText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   pressed: { opacity: pressedDim },
 });

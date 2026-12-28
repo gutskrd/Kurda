@@ -401,7 +401,7 @@ function QuestsChip({ quests, from, onOpen }: { quests: QuestToday; from?: Recor
             return (
               // Turned so the arc starts at its place from twelve o'clock; a shortened dash is its filled share.
               <G key={q.id} transform={`rotate(${arc.turn - 90} ${mid} ${mid})`}>
-                <Circle cx={mid} cy={mid} r={ring.r} stroke={colors.controlTrack} strokeWidth={ring.stroke} strokeLinecap="round" strokeDasharray={dash} fill="none" />
+                <Circle cx={mid} cy={mid} r={ring.r} stroke={colors.meterTrack} strokeWidth={ring.stroke} strokeLinecap="round" strokeDasharray={dash} fill="none" />
                 {now > 0 ? (
                   <AnimatedCircle
                     cx={mid}

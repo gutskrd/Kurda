@@ -142,7 +142,7 @@ function NearRing({ share, testID }: { share: number; testID: string }): React.J
   return (
     <View style={styles.ring} testID={testID}>
       <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-        <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.controlTrack} strokeWidth={RING_LINE} fill="none" />
+        <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.meterTrack} strokeWidth={RING_LINE} fill="none" />
         <Circle
           cx={RING / 2}
           cy={RING / 2}

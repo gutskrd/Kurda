@@ -123,7 +123,7 @@ export function Progress({ explored, total }: { explored: number; total: number 
     : t('words.explored', { n: formatNumber(explored, locale), total: formatNumber(total, locale) });
   return (
     <View style={[styles.progress, { flexDirection: dir.row }]}>
-      <View style={[styles.track, { backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.track, { backgroundColor: colors.meterTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={[styles.fill, { width: `${Math.round((explored / total) * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.fillEnd]} />
       </View>
       <Text style={[styles.progressText, { color: all ? colors.primary : colors.textSecondary }, all && styles.progressDone]} accessibilityLiveRegion="polite">

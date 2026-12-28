@@ -84,6 +84,8 @@ export interface Palette {
   softShadow: string; // Outer drop-shadow colour.
 
   controlTrack: string; // Inactive segmented control track.
+  /** What is still to fill of a bar or a ring: a step darker than `controlTrack`, which a thin line of cannot be seen. */
+  meterTrack: string;
   /**
    * A switch's track and knob, on and off. On is the accent; a right answer has its own green. Each track clears 3:1 on every surface and each knob 3:1 on its track (WCAG 1.4.11), and the knob's side
    * also shows the state. The knob has its own colour on every platform, since iOS's white knob vanished on a white
@@ -218,6 +220,7 @@ export const LIGHT: Palette = {
   softShadow: '#17242B',
 
   controlTrack: 'rgba(23,36,43,0.06)',
+  meterTrack: 'rgba(23,36,43,0.15)',
   switchOn: DAY.fill,
   switchOnThumb: DAY.ink,
   switchOff: '#71838B',
@@ -297,6 +300,7 @@ export const DARK: Palette = {
   softShadow: '#05080A',
 
   controlTrack: 'rgba(156,190,204,0.1)',
+  meterTrack: 'rgba(156,190,204,0.22)',
   switchOn: NIGHT.fill,
   switchOnThumb: NIGHT.ink,
   switchOff: '#6B7E87',

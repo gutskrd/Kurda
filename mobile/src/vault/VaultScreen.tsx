@@ -290,7 +290,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
         <Text style={[styles.meterLeft, dir.text, { color: colors.textPrimary }]}>{left}</Text>
       </View>
       <View
-        style={[styles.track, { backgroundColor: colors.controlTrack }]}
+        style={[styles.track, { backgroundColor: colors.meterTrack }]}
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={left}

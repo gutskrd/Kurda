@@ -56,12 +56,15 @@ export function RojActionRow({ action }: { action: RojAction }): React.JSX.Eleme
 export function RojActions({
   visible,
   title,
+  plain,
   note,
   actions,
   onClose,
 }: {
   visible: boolean;
   title: string;
+  /** Only the actions, the title kept for screen readers: what a “⋯” opens. */
+  plain?: boolean;
   /** A line under the title, for what one of them means. */
   note?: string;
   actions: readonly RojAction[];
@@ -70,7 +73,7 @@ export function RojActions({
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={title} testID="roj-actions">
+    <BottomSheet visible={visible} onClose={onClose} title={title} plain={plain} testID="roj-actions">
       {note ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{note}</Text> : null}
       {actions.map((a) => (
         <RojActionRow key={a.key} action={a} />
