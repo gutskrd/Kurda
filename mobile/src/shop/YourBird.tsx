@@ -310,12 +310,12 @@ function BirdSheet({
       </View>
       {/* The bird picked, by its colour; the one that is yours says so, and again once a new one is. */}
       <View style={[styles.picked, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-        {same ? <Icon name="check" size={18} color={colors.primary} /> : null}
+        {same ? <Icon name="check" size={18} color={colors.primary} grows /> : null}
         <Text style={[styles.pickedText, { color: colors.textPrimary }]}>{same ? t('letters.bird.yours', { name: name(picked) }) : name(picked)}</Text>
       </View>
       {isMembersBird(picked) && !same ? (
         <View style={[styles.picked, { flexDirection: dir.row }]}>
-          {price === null ? <Icon name="lock" size={15} color={colors.textSecondary} /> : null}
+          {price === null ? <Icon name="lock" size={15} color={colors.textSecondary} grows /> : null}
           <Text style={[styles.lead, { color: colors.textSecondary }]}>{price === null ? t('bundle.plus.locked') : t('letters.bird.goldFree')}</Text>
         </View>
       ) : null}

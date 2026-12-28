@@ -55,15 +55,17 @@ export const typography = {
 /**
  * How far the reader's text size may grow text inside something that cannot grow with it, as a
  * `maxFontSizeMultiplier`. Body text, rows and button labels are never capped, since they wrap and their boxes grow;
- * only text in a box sized in points is, where a larger letter would be pushed out of it.
+ * only titles are, being large already, and text in a box sized in points, where a larger letter would be pushed out.
  */
 export const fontScaleCap = {
   /** A letter or count in a fixed-size box: a tile, a key, a badge, one segment of a control. */
   fixedBox: 1.2,
   /** A title kept to one line at an already large size. */
   heading: 1.3,
-  /** Words on one of Home's pages, which is one screen high and leaves the rest to the post's own page. */
+  /** Words on one of Home's pages, which is one screen high and leaves the rest to the post's own page, and a small button's in its row. */
   page: 1.35,
+  /** A page's title or a large figure. `theme/Text` holds every one to it, since a title twice its size breaks its words. */
+  title: 1.4,
 } as const;
 
 /** One of the two sizes, shrunk but never grown, so a word fits a box that cannot grow with it on a narrow phone. */

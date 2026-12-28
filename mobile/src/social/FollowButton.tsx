@@ -8,7 +8,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePageWidth } from '../theme/pageWidth';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { followLabel } from './format';
 import { ROOMY_ROW } from './PersonRow';
 import type { Followed, Following } from './useFollow';
@@ -36,8 +36,8 @@ export function FollowButton({ person, following }: { person: Followed; followin
       style={[styles.button, !roomy && styles.snug, { flexDirection: dir.row, backgroundColor: done ? colors.controlTrack : colors.primary }]}
     >
       {/* What there is to do has a picture where the name keeps its room beside it; what is done says so in a word. */}
-      {done || !roomy ? null : <Icon name="user-plus" size={20} color={ink} />}
-      <Text style={[styles.word, { color: ink }]} numberOfLines={1}>
+      {done || !roomy ? null : <Icon name="user-plus" size={20} color={ink} grows />}
+      <Text style={[styles.word, { color: ink }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
         {t(key)}
       </Text>
     </PressableScale>

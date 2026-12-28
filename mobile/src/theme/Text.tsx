@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode, type Ref } from 'react';
 import {
   Animated,
+  PixelRatio,
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
@@ -10,6 +11,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { lineRoom } from './lineRoom';
+import { fontScaleCap, typography } from './tokens';
 
 /**
  * The app's text and text field. Arabic-script languages (Soranî, Arabic) are set larger and with taller lines, since
@@ -60,6 +62,13 @@ function noArabic(children: ReactNode): boolean {
   return false;
 }
 
+/** A text's cap on the reader's size: its own, or a title's. The style is read only where the letters are large enough to need it. */
+export function titleCap(style: StyleProp<TextStyle>, cap: number | null | undefined): number | null | undefined {
+  if (cap !== undefined || PixelRatio.getFontScale() <= fontScaleCap.title) return cap;
+  const size = StyleSheet.flatten(style)?.fontSize;
+  return typeof size === 'number' && size >= typography.sizes.title ? fontScaleCap.title : undefined;
+}
+
 const isNumber = (child: ReactNode): child is number => typeof child === 'number';
 
 export type Text = NativeText;
@@ -73,9 +82,9 @@ export function Text({ said, ...props }: TextProps & { ref?: Ref<NativeText>; sa
   if (digits !== String && Array.isArray(children) && children.some(isNumber)) {
     return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
   }
-  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(props.style)} />;
+  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(props.style)} maxFontSizeMultiplier={titleCap(props.style, props.maxFontSizeMultiplier)} />;
   const style = arabic(props.style, boxed(props.maxFontSizeMultiplier));
-  return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(titleCap(props.style, props.maxFontSizeMultiplier))} />;
 }
 
 /** A field shows it is being written in by its caret and the keyboard, as on a phone; a browser adds a line round it. */

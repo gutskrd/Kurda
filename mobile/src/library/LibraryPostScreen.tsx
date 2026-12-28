@@ -424,7 +424,7 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
   const footBar = useFootBar(behind);
   return (
     <View onLayout={footBar} style={[styles.closed, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]} testID="replies-closed">
-      <Icon name="lock" size={16} color={colors.textSecondary} />
+      <Icon name="lock" size={16} color={colors.textSecondary} grows />
       <Text style={[styles.closedText, dir.text, { color: colors.textSecondary }]}>{t(repliesClosedKey(rule))}</Text>
     </View>
   );

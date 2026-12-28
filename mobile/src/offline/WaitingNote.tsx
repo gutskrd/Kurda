@@ -34,7 +34,7 @@ export function WaitingNote({ opens = false }: { opens?: boolean }): React.JSX.E
       testID="offline-waiting"
       style={({ pressed }) => [styles.line, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
     >
-      <Icon name="clock" size={18} color={colors.textSecondary} />
+      <Icon name="clock" size={18} color={colors.textSecondary} grows />
       <Text style={[styles.words, dir.text, { color: colors.textSecondary }]}>{words}</Text>
     </Pressable>
   );

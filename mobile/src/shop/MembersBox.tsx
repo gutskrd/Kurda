@@ -51,7 +51,7 @@ export function MembersBox(): React.JSX.Element | null {
         </View>
         <View style={styles.main}>
           <View style={[styles.line, { flexDirection: dir.row }]}>
-            <Icon name="coin" size={16} color={colors.gold} />
+            <Icon name="coin" size={16} color={colors.gold} grows />
             <Text style={[styles.text, { color: colors.textPrimary }]}>{t('shop.box.zer', { zer: n(box.zer) })}</Text>
             <ZerValue zer={box.zer} />
           </View>

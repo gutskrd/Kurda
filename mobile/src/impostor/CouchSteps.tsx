@@ -84,7 +84,7 @@ export function UndoBar({ onUndo }: { onUndo: () => void }): React.JSX.Element {
       >
         {/* Back, the way the reader's language reads. */}
         <View style={dir.flip}>
-          <Icon name="chevron-left" size={18} color={colors.textPrimary} />
+          <Icon name="chevron-left" size={18} color={colors.textPrimary} grows />
         </View>
         <Text style={[styles.undoText, { color: colors.textPrimary }]}>{t('common.undo')}</Text>
       </Pressable>

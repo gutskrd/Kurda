@@ -187,7 +187,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
           </Text>
           {NOTICE.map((n) => (
             <View key={n.key} style={[styles.point, { flexDirection: dir.row }]}>
-              <Icon name={n.icon} size={20} color={colors.textSecondary} />
+              <Icon name={n.icon} size={20} color={colors.textSecondary} grows />
               <Text style={[styles.pointText, dir.text, { color: colors.textPrimary }]}>{t(n.key)}</Text>
             </View>
           ))}

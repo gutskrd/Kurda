@@ -67,7 +67,7 @@ function SnackRow({ snack, leave }: { snack: Snack; leave: () => void }): React.
   const dir = useDirection();
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
-      {snack.icon ? <Icon name={snack.icon} size={20} /> : null}
+      {snack.icon ? <Icon name={snack.icon} size={20} grows /> : null}
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
         {snack.text}
       </Text>

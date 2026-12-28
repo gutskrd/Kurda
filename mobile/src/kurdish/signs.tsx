@@ -110,7 +110,7 @@ export function OwnSignRow({ shown, onPress }: { shown: KurdishSign | null; onPr
     >
       <SignPicture sign={shown ?? 'speak'} size={ROW_ART} />
       <Text style={[styles.friendText, styles.ownText, dir.text, { color: colors.textPrimary }]}>{t(shown ? SIGN_WORDS[shown].label : 'kurdishYou.title')}</Text>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} tone="secondary" />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} tone="secondary" grows />
     </Pressable>
   );
 }

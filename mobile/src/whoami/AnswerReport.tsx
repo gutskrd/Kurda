@@ -92,7 +92,7 @@ export function ReportAnswer({ answer, reports, ink }: { answer: ReportedAnswer;
           accessibilityLabel={t('games.whoAmI.report')}
           style={({ pressed }) => [styles.button, { flexDirection: dir.row }, pressed && heldDim]}
         >
-          <Icon name="flag" size={16} color={ink} />
+          <Icon name="flag" size={16} color={ink} grows />
           <Text style={[styles.text, styles.link, { color: ink }]}>{t('games.whoAmI.report')}</Text>
         </Pressable>
       )}

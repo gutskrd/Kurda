@@ -534,7 +534,7 @@ function ConversationRow({
           {when ? <Text style={[styles.when, { color: unread ? colors.textPrimary : colors.textSecondary }]}>{when}</Text> : null}
         </View>
         <View style={[styles.rowTop, { flexDirection: dir.row }]}>
-          {mark ? <Icon name={mark} size={14} color={unread ? colors.textPrimary : colors.textSecondary} /> : null}
+          {mark ? <Icon name={mark} size={14} color={unread ? colors.textPrimary : colors.textSecondary} grows /> : null}
           <Text
             style={[styles.rowPreview, dir.free, { color: unread ? colors.textPrimary : colors.textSecondary }]}
             numberOfLines={1}
@@ -625,7 +625,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
         <Text style={[styles.rowName, lit && styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
           {t('letters.title')}
         </Text>
-        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
           {line}
         </Text>
       </View>
@@ -636,7 +636,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
           </Text>
         </View>
       ) : null}
-      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </PressableScale>
   );
 }

@@ -336,7 +336,7 @@ function Balance({ icon, shown, label, ink }: { icon: IconName; shown: string; l
   const dir = useDirection();
   return (
     <View style={[styles.balance, { flexDirection: dir.row, backgroundColor: 'rgba(0,0,0,0.14)' }]} accessible accessibilityLabel={label}>
-      <Icon name={icon} size={18} color={colors.gold} />
+      <Icon name={icon} size={18} color={colors.gold} grows />
       <Text style={[styles.balanceText, { color: ink }]}>{shown}</Text>
     </View>
   );

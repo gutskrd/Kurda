@@ -305,5 +305,5 @@ const styles = StyleSheet.create({
   band: { position: 'absolute', top: -8, bottom: -8, left: 0, backgroundColor: SHINE },
   // 50, which iOS gives a screen's full-width main button.
   buttonFace: { minHeight: 50, alignSelf: 'stretch' },
-  buttonLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3 },
+  buttonLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3, textAlign: 'center' },
 });

@@ -107,7 +107,7 @@ function ReportRow({ report }: { report: MyReport }): React.JSX.Element {
       </View>
       <Text style={[styles.category, dir.text, { color: colors.textSecondary }]}>{t(CATEGORY_LABEL[report.category])}</Text>
       <View style={[styles.status, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-        <Icon name={STATUS_ICON[report.status]} size={18} color={statusColor} />
+        <Icon name={STATUS_ICON[report.status]} size={18} color={statusColor} grows />
         <Text style={[styles.statusText, dir.text, { color: colors.textPrimary }]}>{t(REPORT_STATUS_LABEL[report.status])}</Text>
       </View>
       {filed ? (

@@ -81,7 +81,7 @@ export function CodeTicket({ game, code, note, storyTitle, children }: TicketPro
     <GlassCard>
       <View style={styles.top}>
         <View style={[styles.heading, { flexDirection: dir.row }]}>
-          <Icon name="ticket" size={16} color={codeTone(colors, game).face} />
+          <Icon name="ticket" size={16} color={codeTone(colors, game).face} grows />
           <Text style={[sectionLabel, { color: colors.textSecondary }]} accessibilityRole="header">
             {t('stories.lobby.code')}
           </Text>

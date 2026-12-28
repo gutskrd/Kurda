@@ -437,7 +437,7 @@ function StepButton({ step, onChest, onZer, onLesson }: { step: HomeStep; onChes
   const { t } = useI18n();
   const [label, onPress] =
     step.kind === 'chest' ? [t('quests.openChest'), onChest] : step.kind === 'zer' ? [t('daily.claimNow'), onZer] : [t('learn.continue.button'), onLesson];
-  return <ClayButton label={label} tone="primary" size="compact" onPress={onPress} testID="today-row-step" />;
+  return <ClayButton label={label} tone="primary" size="compact" onPress={onPress} style={styles.step} testID="today-row-step" />;
 }
 
 /**
@@ -497,6 +497,8 @@ const styles = StyleSheet.create({
   alone: { gap: spacing.xs },
   pressed: { opacity: pressedDim },
   gap: { flex: 1 },
+  // In large letters its words take two lines rather than leaving the page.
+  step: { flexShrink: 1 },
   // As wide as its drawing, and raised a little, as a young flame stands low in its box.
   fire: { height: ROW_FIRE, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   number: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },

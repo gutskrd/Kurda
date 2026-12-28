@@ -171,7 +171,7 @@ function EvidenceCard({
         </>
       ) : null}
       <View style={[styles.cardKind, { flexDirection: dir.row }]}>
-        <Icon name={KIND_ICON[card.kind]} size={16} color={INK.ink2} />
+        <Icon name={KIND_ICON[card.kind]} size={16} color={INK.ink2} grows />
         <Text style={[styles.cardKindText, { color: INK.ink2 }]}>
           {t(KIND_KEY[card.kind])}
           {from ? <Text style={[styles.cardFrom, { color: INK.ink3 }]}>{` · ${t('games.detective.from', { name: from })}`}</Text> : null}
@@ -196,7 +196,7 @@ function EvidenceCard({
           accessibilityLabel={t('games.detective.listen')}
           style={[styles.listen, { flexDirection: dir.row, backgroundColor: room.paperWhite, borderColor: player.playing ? colors.gold : INK.edge }]}
         >
-          <Icon name="speaker" size={18} color={INK.ink} />
+          <Icon name="speaker" size={18} color={INK.ink} grows />
           <Text style={[styles.listenText, { color: INK.ink }]}>{t('games.detective.listen')}</Text>
         </PressableScale>
       ) : null}
@@ -213,7 +213,7 @@ function EvidenceCard({
             accessibilityState={{ disabled: !canSpend }}
             style={[styles.translate, { flexDirection: dir.row, borderColor: INK.edge, opacity: canSpend ? 1 : 0.5 }]}
           >
-            <Icon name="lightbulb" size={16} color={INK.ink} />
+            <Icon name="lightbulb" size={16} color={INK.ink} grows />
             <Text style={{ color: INK.ink, fontSize: typography.sizes.text }}>{t('games.detective.translate')}</Text>
           </PressableScale>
         </View>
@@ -539,7 +539,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
 
         <PaperSheet style={styles.panel}>
           <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-            <Icon name="lightbulb" size={20} color={INK.ink} />
+            <Icon name="lightbulb" size={20} color={INK.ink} grows />
             <Text style={[...text, styles.panelTitle]}>{t('games.detective.hintsLeft', { n: board.hintsLeft })}</Text>
           </View>
           <Text style={muted}>{t('games.detective.hintsFew')}</Text>
@@ -558,7 +558,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
           <MarginLine side={mirror ? 'right' : 'left'} at={18} />
           <RuledLines top={NOTEBOOK_TOP} bottom={NOTEBOOK_BOTTOM} />
           <View style={[styles.notebookTitle, { flexDirection: dir.row }]}>
-            <Icon name="notebook" size={20} color={INK.ink} />
+            <Icon name="notebook" size={20} color={INK.ink} grows />
             <Text style={[...text, styles.panelTitle, styles.lined]}>{t('games.detective.notebook')}</Text>
           </View>
           {board.notebook.length === 0 ? <Text style={[...muted, styles.lined]}>{t('games.detective.notebookEmpty')}</Text> : null}

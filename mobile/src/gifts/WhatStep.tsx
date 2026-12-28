@@ -321,12 +321,12 @@ export function WhatStep({
       <View style={[styles.balance, { flexDirection: dir.row }]} accessible accessibilityLabel={t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}>
         <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>{t('gift.picker.youHave')}</Text>
         <View style={[styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-          <Icon name="coin" size={14} color={colors.gold} />
+          <Icon name="coin" size={14} color={colors.gold} grows />
           <Text style={[styles.chipText, { color: colors.textPrimary }]}>{formatCompact(catalog.balance.zer, locale)}</Text>
         </View>
         {catalog.freeGifts > 0 ? (
           <View style={[styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-            <Icon name="gift" size={14} color={colors.gold} />
+            <Icon name="gift" size={14} color={colors.gold} grows />
             <Text
               style={[styles.chipText, { color: colors.textPrimary }]}
               numberOfLines={1}
@@ -410,7 +410,7 @@ export function WhatStep({
                   ) : count !== null ? (
                     <>
                       <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>
-                        <Icon name="coin" size={14} color={colors.gold} />
+                        <Icon name="coin" size={14} color={colors.gold} grows />
                         <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.confirm.zer', { zer: amount(total) })}</Text>
                         <ZerValue zer={total} />
                       </View>

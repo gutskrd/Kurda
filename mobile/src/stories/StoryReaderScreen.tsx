@@ -479,7 +479,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.continueChip, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
               >
-                <Icon name="move-down" size={16} color={colors.primary} />
+                <Icon name="move-down" size={16} color={colors.primary} grows />
                 <Text style={[styles.continueChipText, { color: colors.primary }]}>{t('stories.reader.continueFrom', { n: continueFrom + 1 })}</Text>
               </Pressable>
             ) : null}

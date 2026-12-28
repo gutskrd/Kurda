@@ -67,7 +67,7 @@ export function SheetHeader({
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
-          <Icon name="chevron-left" size={16} color={colors.textSecondary} style={dir.flip} />
+          <Icon name="chevron-left" size={16} color={colors.textSecondary} style={dir.flip} grows />
         </Pressable>
       ) : icon ? (
         <Icon name={icon} size={18} color={colors.textSecondary} />

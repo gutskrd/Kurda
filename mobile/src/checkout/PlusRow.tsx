@@ -35,16 +35,16 @@ export function PlusRow(): React.JSX.Element | null {
         style={[styles.member, { flexDirection: dir.row, backgroundColor: colors.surface }]}
         testID="shop-plus-member"
       >
-        <Icon name="crown" size={20} color={gold} />
+        <Icon name="crown" size={20} color={gold} grows />
         <Text style={[styles.text, styles.grow, dir.text, { color: colors.textPrimary }]}>{t('plus.member.title')}</Text>
-        <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />
+        <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
       </PressableScale>
     );
   }
   return (
     <View style={[styles.offer, { backgroundColor: colors.surface, borderColor: colors.gold }]} testID="shop-plus-offer">
       <View style={[styles.title, { flexDirection: dir.row }]}>
-        <Icon name="crown" size={20} color={gold} />
+        <Icon name="crown" size={20} color={gold} grows />
         <Text style={[styles.name, { color: gold }]}>{t('profile.premium')}</Text>
       </View>
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>

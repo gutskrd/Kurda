@@ -72,7 +72,7 @@ export function GoalsCard({ goals, number, onAnimal, onAlbum }: { goals: GardenG
             <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.visitor', { name: visitorNamed(t, goals.visitor.kind).name })}</Text>
             <Likes kind={goals.visitor.kind} />
           </View>
-          <Icon name="chevron-right" size={20} color={colors.textSecondary} style={dir.flip} />
+          <Icon name="chevron-right" size={20} color={colors.textSecondary} style={dir.flip} grows />
         </Pressable>
       ) : (
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.allCame')}</Text>

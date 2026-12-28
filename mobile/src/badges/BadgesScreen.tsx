@@ -11,6 +11,7 @@ import { useIntents } from '../api/optimistic';
 import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -20,7 +21,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { display, sectionLabel } from '../theme/fonts';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber, sideBySide } from '../i18n/format';
 import { Note, Sheet } from '../stories/ui';
@@ -161,7 +162,7 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                   </Text>
                   {data.legacy.map((l) => (
                     <View key={l.key} style={[styles.legacy, { flexDirection: dir.row }, { backgroundColor: colors.controlTrack }]}>
-                      <Icon name="trophy" size={20} color={colors.gold} />
+                      <Icon name="trophy" size={20} color={colors.gold} grows />
                       <Text style={[styles.legacyText, dir.text, { color: colors.textPrimary }]}>{t('badges.legacy.tournamentWin')}</Text>
                     </View>
                   ))}
@@ -202,12 +203,14 @@ function Showcase({ data, onPick, onOpen }: { data: BadgesResponse; onPick: () =
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const { slot, medal, empty, onLayout } = useShowcaseSlots();
+  const large = useLargeText();
   const earned = data.badges.filter((b) => b.tier > 0).length;
   const chosen = data.showcase.map((k) => data.badges.find((b) => b.key === k)).filter((b): b is BadgeView => !!b);
   return (
     <GlassCard>
       <View style={[styles.showHead, { flexDirection: dir.row }]}>
-        <View style={styles.flex}>
+        {/* In large letters the words take the row and the button stands under them. */}
+        <View style={[styles.flex, large && styles.wholeRow]}>
           <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
             {t('badges.showcase')}
           </Text>
@@ -239,7 +242,7 @@ function Showcase({ data, onPick, onOpen }: { data: BadgesResponse; onPick: () =
           return (
             <PressableScale key={b.key} onPress={() => onOpen(b)} accessibilityRole="button" accessibilityLabel={badgeLabel(t, b)} style={[styles.slot, { width: slot }]}>
               <BadgeMedal badgeKey={b.key} tier={b.tier} tierCount={b.tierCount} size={medal} label={badgeLabel(t, b)} shine="loop" />
-              <Text style={[styles.slotName, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.slotName, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
                 {badgeName(t, b.key)}
               </Text>
             </PressableScale>
@@ -259,7 +262,7 @@ function MonthlyChallenge({ month }: { month: BadgesResponse['monthlyChallenge']
   return (
     <View style={[styles.month, { backgroundColor: colors.controlTrack }]}>
       <View style={[styles.monthHead, { flexDirection: dir.row }]}>
-        <Icon name="calendar" size={16} color={colors.textSecondary} />
+        <Icon name="calendar" size={16} color={colors.textSecondary} grows />
         <Text style={[styles.monthText, dir.text, { color: colors.textPrimary }]}>
           {t('badges.monthly', { days: formatNumber(Math.min(month.days, month.goal), locale), goal: formatNumber(month.goal, locale) })}
         </Text>
@@ -365,7 +368,7 @@ function BadgeTile({ badge, width, fresh = false, onPress }: { badge: BadgeView;
         <BadgeMedal badgeKey={badge.key} tier={badge.tier} tierCount={badge.tierCount} hidden={badge.hidden} size={size} label={label} />
         {fresh && badge.tier > 0 ? <NewChip /> : null}
       </View>
-      <Text style={[styles.tileName, { color: badge.tier > 0 ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
+      <Text style={[styles.tileName, { color: badge.tier > 0 ? colors.textPrimary : colors.textSecondary }]} numberOfLines={/\s/.test(name) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
         {name}
       </Text>
       {tier ? <Text style={[styles.tileTier, { color: colors.textSecondary }]}>{tier}</Text> : null}
@@ -595,7 +598,8 @@ function dateOf(iso: string | null | undefined, locale: string): string {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingVertical: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
   flex: { flex: 1, gap: 2 },
-  showHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  wholeRow: { flexBasis: '100%' },
+  showHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   summary: { ...display(typography.sizes.text) },
   slots: { flexDirection: 'row', justifyContent: 'space-around', marginTop: spacing.md },
   slot: { alignItems: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET },

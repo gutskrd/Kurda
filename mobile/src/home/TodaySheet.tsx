@@ -237,7 +237,7 @@ function LeagueLine(): React.JSX.Element | null {
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]}>{detail}</Text>
       </View>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} grows />
     </Pressable>
   );
 }

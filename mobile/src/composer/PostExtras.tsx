@@ -62,7 +62,7 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
   const dir = useDirection();
   return (
     <View style={[styles.credit, { flexDirection: dir.row }]}>
-      <Icon name="quotes" size={14} color={colors.textSecondary} />
+      <Icon name="quotes" size={14} color={colors.textSecondary} grows />
       <Text style={[styles.creditText, dir.text, { color: colors.textSecondary }]}>{t('composer.source', { source: text })}</Text>
     </View>
   );

@@ -225,7 +225,7 @@ function QuestRow({ quest, busy, fresh, onClaim }: { quest: QuestView; busy: boo
           <View style={styles.reward} accessible accessibilityLabel={rewardSpoken(quest.reward, t, (n) => formatNumber(n, locale))}>
             {parts.map((p) => (
               <View key={p.currency} style={styles.rewardPart}>
-                <Icon name="coin" size={16} color={colors.gold} />
+                <Icon name="coin" size={16} color={colors.gold} grows />
                 <Text style={[styles.rewardText, { color: colors.textSecondary }]}>{formatCompact(p.amount, locale)}</Text>
               </View>
             ))}
@@ -270,7 +270,7 @@ function ClaimedMark({ fresh, seed }: { fresh: boolean; seed: number }): React.J
     <View style={styles.claimedWrap}>
       {burst ? <ConfettiBurst progress={sparks} count={8} seed={seed} colours={[colors.gold, '#FFE16A', '#FFBD1F']} reach={44} testID="event-claim-sparks" /> : null}
       <View style={[styles.claimedRow, { flexDirection: dir.row }]}>
-        <Icon name="check" size={14} color={colors.success} />
+        <Icon name="check" size={14} color={colors.success} grows />
         <Text style={[styles.claimed, { color: colors.success }]}>{t('events.claimed')}</Text>
       </View>
     </View>

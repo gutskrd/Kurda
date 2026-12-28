@@ -183,7 +183,7 @@ export function SellSheet({
               <Stepper count={count} max={max} onChange={choose} />
               <Text style={[styles.note, { color: colors.textSecondary }]}>{capped ? counted(t, 'allowance', max, n(max)) : counted(t, 'most', max, n(max))}</Text>
               <View style={[styles.get, { backgroundColor: colors.controlTrack }]}>
-                <Icon name="coin" size={20} color={colors.gold} />
+                <Icon name="coin" size={20} color={colors.gold} grows />
                 <Text style={[styles.getText, { color: colors.textPrimary }]}>{t('vault.sell.get', { zer: n(zer) })}</Text>
               </View>
               <ClayButton

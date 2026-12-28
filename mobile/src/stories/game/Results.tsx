@@ -186,7 +186,7 @@ export function Results({
           <RoundMarks marks={bySlot(results.review).map((q) => (q.myChoice === null ? 'open' : q.myChoice === q.correctIndex ? 'right' : 'wrong'))} />
           <View style={[styles.more, { flexDirection: ui.row }]}>
             <Text style={[styles.moreText, { color: colors.textPrimary }]}>{t('stories.results.review')}</Text>
-            <Icon name="chevron-right" size={18} color={colors.textSecondary} style={ui.flip} />
+            <Icon name="chevron-right" size={18} color={colors.textSecondary} style={ui.flip} grows />
           </View>
         </PressableScale>
       ) : null}

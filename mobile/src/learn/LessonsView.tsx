@@ -440,7 +440,7 @@ export function LessonsView({
             accessibilityLabel={jumpWord}
             style={({ pressed }) => [styles.jump, { flexDirection: dir.row, backgroundColor: colors.primary, opacity: pressed ? pressedDim : 1 }]}
           >
-            <Icon name={away === 'up' ? 'move-up' : 'move-down'} size={18} color={colors.textOnPrimary} />
+            <Icon name={away === 'up' ? 'move-up' : 'move-down'} size={18} color={colors.textOnPrimary} grows />
             <Text style={[styles.jumpText, { color: colors.textOnPrimary }]}>{jumpWord}</Text>
           </Pressable>
         </View>

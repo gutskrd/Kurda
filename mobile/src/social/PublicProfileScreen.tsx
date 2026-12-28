@@ -10,6 +10,7 @@ import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import type { RootNavigation } from '../navigation/rootStack';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useLargeText } from '../a11y/useFontScale';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { VisitGarden } from '../garden/ProfileGarden';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -127,6 +128,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   // In right-to-left languages the numbers start on the right, as reading does.
   const dir = useDirection();
   const windowWidth = usePageWidth();
+  const large = useLargeText();
   const [profile, setProfile] = useKept<Profile | null>(`profile:${userId}`, null);
   // Who they know, read with the profile so the line arrives with the rest.
   const [circle, setCircle] = useKept<{ friends: FriendOf[]; total: number }>(`profile:${userId}:friends`, { friends: [], total: 0 });
@@ -320,10 +322,11 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       actions={
                         profile.friendStatus !== 'self' ? (
                           <View style={styles.actions}>
-                            <View style={[styles.actions, { flexDirection: dir.row }]}>
+                            <View style={[styles.actions, styles.wraps, { flexDirection: dir.row }]}>
                               {status === 'friends' ? (
                                 <>
-                                  <View style={styles.action}>
+                                  {/* In large letters "Message" has a row of its own, over the other two. */}
+                                  <View style={[styles.action, large && styles.wholeRow]}>
                                     <ClayButton
                                       label={t('profile.message')}
                                       icon="send"
@@ -376,7 +379,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       {(!profile.private || profile.asks) && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
                       {profile.private && !profile.asks ? (
                         <View style={[styles.private, { flexDirection: dir.row }]}>
-                          <Icon name="lock" size={15} tone="secondary" />
+                          <Icon name="lock" size={15} tone="secondary" grows />
                           <Text style={[styles.dim, dir.text, { color: colors.textSecondary }]}>{t('profile.private')}</Text>
                         </View>
                       ) : null}
@@ -513,6 +516,8 @@ const styles = StyleSheet.create({
   dim: { fontSize: typography.sizes.text, textAlign: 'center' },
   // Two buttons share the row evenly, as a social app's do.
   actions: { gap: spacing.sm },
+  wraps: { flexWrap: 'wrap' },
+  wholeRow: { flexBasis: '100%' },
   action: { flex: 1, minWidth: 0 },
   friend: { width: LARGE_BUTTON, height: LARGE_BUTTON, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center' },
 });

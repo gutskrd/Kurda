@@ -34,7 +34,7 @@ function Vote({ names, voter, suspect, label }: { names: readonly string[]; vote
     <View accessible accessibilityLabel={label} style={[styles.vote, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
       <Counter seat={voter} name={names[voter]!} size={32} />
       <View style={dir.flip}>
-        <Icon name="chevron-right" size={16} color={colors.textSecondary} />
+        <Icon name="chevron-right" size={16} color={colors.textSecondary} grows />
       </View>
       {suspect === null ? <View style={[styles.nobody, { borderColor: colors.textSecondary }]} /> : <Counter seat={suspect} name={names[suspect]!} size={32} />}
     </View>

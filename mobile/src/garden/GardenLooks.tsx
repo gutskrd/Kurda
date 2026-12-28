@@ -108,7 +108,7 @@ export function GardenLooks({
         </View>
         {chosen === wearing ? (
           <View style={[styles.on, { flexDirection: dir.row }]} testID="garden-looks-wearing">
-            <Icon name="check" size={16} color={colors.success} />
+            <Icon name="check" size={16} color={colors.success} grows />
             <Text style={[styles.line, { color: colors.textPrimary }]}>{t('garden.looks.wearing')}</Text>
           </View>
         ) : owned.has(chosen) ? (
@@ -181,7 +181,7 @@ export function GardenLooks({
                 {lookName(t, key)}
               </Text>
               <View style={[styles.state, { flexDirection: dir.row }]}>
-                {key === wearing ? <Icon name="check" size={12} color={colors.success} /> : !mine ? <Icon name="gem" size={12} /> : null}
+                {key === wearing ? <Icon name="check" size={12} color={colors.success} grows /> : !mine ? <Icon name="gem" size={12} /> : null}
                 <Text style={[styles.stateText, { color: mine ? colors.primary : colors.textSecondary }]}>
                   {key === wearing ? t('garden.looks.wearingShort') : mine ? t('garden.looks.owned') : number(GARDEN_THEME_KINDS[key].gewher)}
                 </Text>

@@ -96,7 +96,7 @@ export function PinField({
       />
       {error ? (
         <View style={[styles.error, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-          <Icon name="alert" size={16} color={colors.danger} />
+          <Icon name="alert" size={16} color={colors.danger} grows />
           <Text style={[styles.errorText, dir.text, { color: colors.danger }]}>{error}</Text>
         </View>
       ) : null}
@@ -115,7 +115,7 @@ export function FormError({ text, testID }: { text: string; testID?: string }): 
   const dir = useDirection();
   return (
     <View style={[styles.error, { flexDirection: dir.row }]} accessibilityLiveRegion="polite" testID={testID}>
-      <Icon name="alert" size={16} color={colors.danger} />
+      <Icon name="alert" size={16} color={colors.danger} grows />
       <Text style={[styles.errorText, dir.text, { color: colors.danger }]}>{text}</Text>
     </View>
   );

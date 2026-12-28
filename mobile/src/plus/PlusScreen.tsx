@@ -369,7 +369,7 @@ export function PlusScreen({
           >
             {mark}
             <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{way.text}</Text>
-            <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+            <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
           </Pressable>
         ) : (
           <View key={perk.key} style={[styles.perk, { flexDirection: dir.row }]}>

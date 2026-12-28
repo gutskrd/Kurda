@@ -82,7 +82,7 @@ export function RestRow({ holds, today, onOpen }: { holds: StreakHolds; today: s
         <Text style={[styles.rowWords, dir.text, { color: colors.textPrimary }]}>{t('daily.rest.row')}</Text>
         <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{note}</Text>
       </View>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} grows />
     </Pressable>
   );
 }

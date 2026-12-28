@@ -109,7 +109,7 @@ function GiftBanner({
         accessibilityLabel={`${t('gift.banner.open')}: ${text}`}
         style={[styles.open, { flexDirection: dir.row, backgroundColor: colors.primary }]}
       >
-        <Icon name="gift" size={16} color={colors.textOnPrimary} />
+        <Icon name="gift" size={16} color={colors.textOnPrimary} grows />
         <Text style={[styles.openText, { color: colors.textOnPrimary }]}>{t('gift.banner.open')}</Text>
       </PressableScale>
     </View>

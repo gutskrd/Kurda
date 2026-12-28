@@ -801,7 +801,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                       testID="letters-bird-change"
                       style={[styles.change, dir.row === 'row-reverse' ? { left: corner } : { right: corner }, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]}
                     >
-                      <Icon name="palette" size={15} color={colors.textPrimary} />
+                      <Icon name="palette" size={15} color={colors.textPrimary} grows />
                       <Text style={[styles.changeText, { color: colors.textPrimary }]}>{t('letters.bird.change')}</Text>
                     </PressableScale>
                   ) : null}
@@ -918,7 +918,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                           <Text style={[styles.newText, { color: colors.textOnPrimary }]}>{t('letters.new')}</Text>
                         </View>
                       ) : null}
-                      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+                      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
                     </PressableScale>
                   ))
                 )}
@@ -933,7 +933,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                     testID="letters-how"
                     style={[styles.howHead, { flexDirection: dir.row }]}
                   >
-                    <Icon name="question" size={18} color={colors.textSecondary} />
+                    <Icon name="question" size={18} color={colors.textSecondary} grows />
                     <Text style={[styles.howTitle, dir.text, { color: colors.textPrimary }]}>{t('letters.how.title')}</Text>
                     <Icon name="chevron-down" size={16} color={colors.textSecondary} style={howOpen ? styles.flipped : undefined} />
                   </PressableScale>

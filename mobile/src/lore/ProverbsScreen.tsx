@@ -114,7 +114,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
             <Text style={[styles.roundTitle, dir.text, { color: colors.textPrimary }]}>{t('lore.round.play')}</Text>
             <Text style={[styles.roundLine, dir.text, { color: colors.textSecondary }]}>{t('lore.round.blurb')}</Text>
           </View>
-          <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+          <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
         </PressableScale>
         ) : null}
 
@@ -220,7 +220,7 @@ function TodayProverb({ proverb, onOpen }: { proverb: ProverbView; onOpen: () =>
       testID="proverb-today"
     >
       <View style={[styles.kicker, { flexDirection: dir.row }]}>
-        <Icon name="calendar" size={14} color={colors.textSecondary} />
+        <Icon name="calendar" size={14} color={colors.textSecondary} grows />
         <Text style={[sectionLabel, { color: colors.textSecondary }]}>{t('lore.proverbs.today')}</Text>
       </View>
       <Text {...ku.props} style={[styles.todayText, { color: colors.textPrimary }, ku.style]}>
@@ -233,7 +233,7 @@ function TodayProverb({ proverb, onOpen }: { proverb: ProverbView; onOpen: () =>
       ) : null}
       <View style={[styles.todayFoot, { flexDirection: dir.row }]}>
         <Text style={[styles.go, { color: colors.primary }]}>{t('lore.proverbs.read')}</Text>
-        <Icon name="chevron-right" size={16} color={colors.primary} style={dir.flip ?? undefined} />
+        <Icon name="chevron-right" size={16} color={colors.primary} style={dir.flip ?? undefined} grows />
       </View>
     </PressableScale>
   );
@@ -267,7 +267,7 @@ function ProverbRow({ proverb, first, onOpen }: { proverb: ProverbView; first: b
         ) : null}
         {mark ? <Text style={[styles.rowMark, dir.text, { color: colors.textSecondary }]}>{mark}</Text> : null}
       </View>
-      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </Pressable>
   );
 }

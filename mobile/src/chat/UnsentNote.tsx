@@ -32,7 +32,7 @@ export function UnsentNote({ onRetry, onDiscard, style }: { onRetry: () => void;
   return (
     <View style={[styles.row, plate, { flexDirection: dir.row }, style]} accessibilityLiveRegion="polite">
       <View style={[styles.said, { flexDirection: dir.row }]}>
-        <Icon name="alert" size={13} color={colors.danger} />
+        <Icon name="alert" size={13} color={colors.danger} grows />
         <Text style={[styles.text, { color: colors.danger }]}>{t('chat.notSent')}</Text>
       </View>
       <ReachGroup gap={GAP}>

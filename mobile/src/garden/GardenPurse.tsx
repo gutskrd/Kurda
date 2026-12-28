@@ -172,7 +172,7 @@ function Chip({
       accessible
       accessibilityLabel={label}
     >
-      <Icon name={icon} size={18} />
+      <Icon name={icon} size={18} grows />
       <Text style={[styles.chipText, { color: colors.textPrimary }]}>{number(drawn)}</Text>
     </Animated.View>
   );

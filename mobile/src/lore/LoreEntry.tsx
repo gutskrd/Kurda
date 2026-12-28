@@ -10,6 +10,7 @@ import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useLargeText } from '../a11y/useFontScale';
 import { PROVERBS_NAME, RIDDLES_NAME, collectionName } from './labels';
 
 /**
@@ -33,6 +34,8 @@ function Shelf({ cover, kurmanci, localized, onPress, testID }: { cover: 'riddle
   const { locale } = useI18n();
   const dir = useDirection();
   const { name, beside, lang } = collectionName(kurmanci, localized, locale);
+  // In large letters a name of two words takes two lines.
+  const large = useLargeText();
   return (
     <PressableScale
       onPress={onPress}
@@ -43,9 +46,9 @@ function Shelf({ cover, kurmanci, localized, onPress, testID }: { cover: 'riddle
     >
       <View style={[styles.head, { flexDirection: dir.row }]}>
         <GameArt game={cover} size={64} />
-        <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip ?? undefined} />
+        <Icon name="chevron-right" size={14} grows color={colors.textSecondary} style={dir.flip ?? undefined} />
       </View>
-      <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} accessibilityLanguage={lang} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+      <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} accessibilityLanguage={lang} numberOfLines={large ? 2 : 1} adjustsFontSizeToFit={!large} minimumFontScale={0.85}>
         {name}
       </Text>
       {beside ? (

@@ -234,7 +234,7 @@ function Under({
         accessibilityLabel={deleteLabel}
         style={({ pressed }) => [styles.underButton, end, pressed && styles.pressed]}
       >
-        <Icon name="trash" size={20} color={colors.textOnPrimary} />
+        <Icon name="trash" size={20} color={colors.textOnPrimary} grows />
         <Text style={[styles.underText, { color: colors.textOnPrimary }]} numberOfLines={1}>
           {t('notifications.delete')}
         </Text>
@@ -247,7 +247,7 @@ function Under({
           // Solid, not the track's see-through grey: the red runs under it.
           style={({ pressed }) => [styles.underFill, { backgroundColor: blend(colors.controlTrack, colors.background) }, pressed && styles.pressed]}
         >
-          <Icon name="gear" size={20} color={colors.textPrimary} />
+          <Icon name="gear" size={20} color={colors.textPrimary} grows />
           <Text style={[styles.underText, { color: colors.textPrimary }]} numberOfLines={1}>
             {t('settings.title')}
           </Text>

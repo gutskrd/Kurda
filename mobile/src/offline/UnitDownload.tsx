@@ -147,7 +147,7 @@ function Line({ icon, words, tint, onPress, testID }: { icon: IconName; words: s
       testID={testID}
       style={({ pressed }) => [styles.line, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
     >
-      <Icon name={icon} size={18} color={tint} />
+      <Icon name={icon} size={18} color={tint} grows />
       <Text style={[styles.words, dir.text, { color: tint }]}>{words}</Text>
     </Pressable>
   );

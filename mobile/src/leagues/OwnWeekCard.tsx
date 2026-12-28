@@ -32,7 +32,7 @@ export function OwnWeekCard({ league, onOpen }: { league: LeagueView; onOpen: ()
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.meta, dir.text, { color: colors.textSecondary }]}>{xp}</Text>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} grows />
     </PressableScale>
   );
 }

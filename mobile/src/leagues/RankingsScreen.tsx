@@ -135,7 +135,7 @@ function LeagueTitle({ league, onOpen }: { league: LeagueView | null; onOpen: ()
           <Text style={[styles.name, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
             {t('leagues.leagueName', { tier: leagueName(t, tier) })}
           </Text>
-          <Icon name="chevron-right" size={18} weight="bold" color={colors.textSecondary} style={dir.flip} />
+          <Icon name="chevron-right" size={18} weight="bold" color={colors.textSecondary} style={dir.flip} grows />
         </View>
         {line ? <Text style={[styles.line, { color: colors.textSecondary }]}>{line}</Text> : null}
       </PressableScale>

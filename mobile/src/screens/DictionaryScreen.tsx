@@ -128,7 +128,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
       >
         <Icon name="text" size={22} color={colors.textPrimary} />
         <Text style={[styles.alphabetText, dir.text, { color: colors.textPrimary }]}>{t('alphabet.link')}</Text>
-        <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+        <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
       </Pressable>
 
       {recents.length > 0 ? (
@@ -154,7 +154,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
       {saved.length > 0 ? (
         // The heading's icon in grey: gold is for what is earned, and saving a word is not.
         <View style={[styles.savedHeading, { flexDirection: dir.row }]}>
-          <Icon name="bookmark" size={13} color={colors.textSecondary} />
+          <Icon name="bookmark" size={13} color={colors.textSecondary} grows />
           <Text style={[styles.recentsTitle, dir.text, { color: colors.textSecondary }]}>{t('saved.title')}</Text>
         </View>
       ) : null}

@@ -11,7 +11,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { FriendCodeArt } from './FriendCodeScreen';
 
 /** The picture on each way. */
@@ -36,14 +36,14 @@ export function AddFriendWays(): React.JSX.Element {
             <View style={[styles.art, { backgroundColor: FRIEND_CODE_INK.paper }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
               <FriendCodeArt text={friendCodeText(friendCodeUrl(SITE_ORIGIN, user.id))} size={ART - spacing.sm} label="" />
             </View>
-            <Text style={[styles.word, { color: colors.textPrimary }]}>{t('friendCode.title')}</Text>
+            <Text style={[styles.word, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('friendCode.title')}</Text>
           </PressableScale>
         ) : null}
         <PressableScale style={way} onPress={() => navigation.navigate('ScanCode')} accessibilityRole="button" accessibilityLabel={t('friendCode.scan')} testID="friends-scan">
           <View style={[styles.art, { backgroundColor: colors.accentSoft }]}>
             <Icon name="scan" size={36} color={colors.accentText} />
           </View>
-          <Text style={[styles.word, { color: colors.textPrimary }]}>{t('friendCode.scan')}</Text>
+          <Text style={[styles.word, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('friendCode.scan')}</Text>
         </PressableScale>
       </View>
     </ReachGroup>

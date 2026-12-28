@@ -66,7 +66,7 @@ export function VisitGarden({ garden, onPress }: { garden: GardenGlimpse; onPres
     >
       <GardenEmblem garden={garden} size={26} />
       <Text style={[styles.visitText, dir.text, { color: colors.textPrimary }]}>{t('garden.friend.visit')}</Text>
-      <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </Pressable>
   );
 }

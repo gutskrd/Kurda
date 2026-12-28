@@ -504,7 +504,7 @@ function Result({
         >
           <Icon name="keyboard" size={24} color={colors.textPrimary} />
           <Text style={[styles.nudgeText, dir.text, { color: colors.textPrimary }]}>{t(keyboardTitle)}</Text>
-          <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+          <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} grows />
         </PressableScale>
       ) : null}
     </>

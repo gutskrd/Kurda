@@ -93,7 +93,7 @@ export function PostTags({ tags }: { tags: readonly PostTag[] }): React.JSX.Elem
               testID={`post-tag-${tag}`}
               style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
             >
-              <Icon name={tagIcon(tag)} size={18} color={colors.textPrimary} />
+              <Icon name={tagIcon(tag)} size={18} color={colors.textPrimary} grows />
               <Text style={[styles.chipText, { color: colors.textPrimary }]}>{t(tagLabel(tag))}</Text>
             </Pressable>
           ))}

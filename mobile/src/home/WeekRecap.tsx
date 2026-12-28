@@ -13,6 +13,7 @@ import {
   type WeekRecapStatKey,
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { useAuth } from '../auth/AuthContext';
 import type { TodayView } from '../daily/today';
 import { haptic } from '../feedback/haptics';
@@ -141,6 +142,7 @@ export function WeekRecapCard({ recap, onPutAway }: { recap: WeekRecap; onPutAwa
       : null;
   const leagueLine = league ? [lastWeekLine(t, league), place].filter(Boolean).join(' ') : null;
   const words = [styles.text, dir.text];
+  const large = useLargeText();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]} testID="week-recap">
@@ -197,7 +199,7 @@ export function WeekRecapCard({ recap, onPutAway }: { recap: WeekRecap; onPutAwa
             return (
               <View
                 key={s.key}
-                style={[styles.stat, { backgroundColor: colors.surfaceRaised, borderColor: colors.separator }]}
+                style={[styles.stat, large && styles.statAlone, { backgroundColor: colors.surfaceRaised, borderColor: colors.separator }]}
                 accessible
                 accessibilityLabel={`${label}: ${number(s.value)}`}
               >
@@ -241,4 +243,6 @@ const styles = StyleSheet.create({
   notes: { gap: spacing.xs },
   // Two to a row, so a longer name in any language keeps its two lines whole.
   stat: { flexGrow: 1, flexBasis: '40%', paddingVertical: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth },
+  // Large letters need the whole row, or a long name breaks inside a word.
+  statAlone: { flexBasis: '100%' },
 });

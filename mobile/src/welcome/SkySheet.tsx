@@ -209,7 +209,7 @@ function Bar({ frame }: { frame: FlowFrame }): React.JSX.Element {
     <View style={[styles.bar, { flexDirection: dir.row }]}>
       {frame.back ? (
         <Pressable onPress={frame.back} accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.round} testID="step-back">
-          <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} />
+          <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} grows />
         </Pressable>
       ) : (
         <View style={styles.roundSpace} />

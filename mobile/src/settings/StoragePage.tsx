@@ -123,7 +123,7 @@ function CacheSection(): React.JSX.Element {
       </SettingsSection>
       {cleared ? (
         <Animated.View style={[styles.cleared, { flexDirection: dir.row, opacity: note }]} accessibilityLiveRegion="polite" testID="storage-cleared">
-          <Icon name="check" size={18} color={colors.success} />
+          <Icon name="check" size={18} color={colors.success} grows />
           <Text style={[styles.clearedText, dir.text, { color: colors.textSecondary }]}>{t('storage.cleared')}</Text>
         </Animated.View>
       ) : null}
@@ -198,7 +198,7 @@ function ExportSection(): React.JSX.Element {
       )}
       {data.failed ? (
         <View style={[styles.failed, { flexDirection: dir.row, backgroundColor: colors.dangerFill }]} accessibilityLiveRegion="polite" testID="export-failed">
-          <Icon name="alert" size={16} color={colors.danger} />
+          <Icon name="alert" size={16} color={colors.danger} grows />
           <Text style={[styles.failedText, dir.text, { color: colors.danger }]}>{data.failed}</Text>
         </View>
       ) : null}

@@ -325,7 +325,7 @@ function GiftTile({
         </Text>
         {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
         <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>
-          <Icon name={lock ? 'lock' : 'coin'} size={14} color={lock ? colors.textSecondary : colors.gold} />
+          <Icon name={lock ? 'lock' : 'coin'} size={14} color={lock ? colors.textSecondary : colors.gold} grows />
           <Text style={[pickerStyles.price, { color: colors.textPrimary }]} accessibilityLabel={formatNumber(item.price, locale)}>
             {formatCompact(item.price, locale)}
           </Text>

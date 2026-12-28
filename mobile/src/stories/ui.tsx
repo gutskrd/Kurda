@@ -118,7 +118,7 @@ export function Pill({
   const bg = tone === 'success' ? colors.successFill : colors.controlTrack;
   return (
     <View style={[styles.pill, { backgroundColor: bg, flexDirection: dir.row }]} accessible accessibilityLabel={accessibilityLabel ?? label}>
-      {icon ? <Icon name={icon} size={13} color={fg} /> : null}
+      {icon ? <Icon name={icon} size={13} color={fg} grows /> : null}
       <Text style={[styles.pillText, { color: fg }]} numberOfLines={1}>
         {label}
       </Text>
@@ -201,7 +201,7 @@ export function Note({
       style={[styles.note, { flexDirection: dir.row, backgroundColor: tone === 'danger' ? colors.dangerFill : colors.controlTrack }, style]}
       {...(live ? { accessibilityRole: 'alert' as const, accessibilityLiveRegion: 'polite' as const } : null)}
     >
-      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      {icon ? <Icon name={icon} size={16} color={fg} grows /> : null}
       <Text style={[styles.noteText, dir.text, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]}>{children}</Text>
     </View>
   );

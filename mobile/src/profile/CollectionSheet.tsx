@@ -544,7 +544,7 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
       <Text style={[styles.centre, { color: colors.textPrimary }]}>{t(badgeTextKey(shown.key, 'how'))}</Text>
       {facts.map((f) => (
         <View key={f.icon} style={styles.fact}>
-          <Icon name={f.icon} size={16} tone="secondary" />
+          <Icon name={f.icon} size={16} tone="secondary" grows />
           <Text style={[styles.factText, { color: colors.textSecondary }]}>{f.text}</Text>
         </View>
       ))}

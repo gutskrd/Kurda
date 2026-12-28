@@ -104,7 +104,7 @@ export function CheckoutNote({ kind }: { kind: CheckoutNoteKind }): React.JSX.El
   return (
     <View style={[styles.note, { backgroundColor: colors.controlTrack }]} testID="checkout-note">
       <View style={[styles.line, { flexDirection: dir.row }]}>
-        <Icon name={words.tone === 'done' ? 'check' : words.tone === 'trouble' ? 'alert' : 'clock'} size={18} color={words.tone === 'trouble' ? colors.danger : colors.textPrimary} />
+        <Icon name={words.tone === 'done' ? 'check' : words.tone === 'trouble' ? 'alert' : 'clock'} size={18} color={words.tone === 'trouble' ? colors.danger : colors.textPrimary} grows />
         <Text style={[styles.text, dir.text, { color: colors.textPrimary }]} accessibilityLiveRegion="polite" accessibilityRole={words.tone === 'trouble' ? 'alert' : undefined}>
           {words.text}
         </Text>

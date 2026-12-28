@@ -124,7 +124,7 @@ export function TogetherLink(): React.JSX.Element {
         <Icon name="people" size={34} color={colors.accentText} />
       </View>
       <Text style={[styles.linkWord, dir.text, { color: colors.textPrimary }]}>{t('together.eyebrow')}</Text>
-      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} grows />
     </PressableScale>
   );
 }

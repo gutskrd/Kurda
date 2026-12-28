@@ -95,7 +95,7 @@ export function TeenPage({ teenId }: { teenId: string }): React.JSX.Element {
       {detail.leaveEndsAt ? (
         <View style={[styles.leaving, { backgroundColor: colors.controlTrack }]} accessibilityRole="summary" testID="teen-leaving">
           <View style={[styles.leavingLine, { flexDirection: dir.row }]}>
-            <Icon name="parental" size={20} color={colors.textSecondary} />
+            <Icon name="parental" size={20} color={colors.textSecondary} grows />
             <Text style={[styles.leavingText, dir.text, { color: colors.textPrimary }]}>
               {t('parental.leave.asked', { name, date: formatDate(detail.leaveEndsAt, locale) })}
             </Text>

@@ -76,7 +76,7 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
         {name}
       </Text>
       <View style={dir.flip} {...decorative()}>
-        <Icon name="chevron-right" size={14} color={colors.textSecondary} />
+        <Icon name="chevron-right" size={14} color={colors.textSecondary} grows />
       </View>
       <Pressable
         onPress={onChip}

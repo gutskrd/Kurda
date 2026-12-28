@@ -50,7 +50,7 @@ export function PersonRow({
         ) : null}
         {!onPress && action ? <View style={[styles.action, { alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start' }]}>{action}</View> : null}
       </View>
-      {onPress ? <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null}
+      {onPress ? <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} grows /> : null}
     </View>
   );
   if (!onPress) return testID ? <View testID={testID}>{body}</View> : body;

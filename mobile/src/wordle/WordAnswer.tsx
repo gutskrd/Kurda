@@ -98,7 +98,7 @@ export function WordAnswer({
           // One 20-point line (its style says so), answered at a fingertip's reach above and below it.
           style={({ pressed }) => [styles.saveRow, { flexDirection: dir.row }, pressed && heldDim]}
         >
-          <Icon name={save.saved ? 'bookmark-fill' : 'bookmark'} size={16} color={save.saved ? colors.saved : colors.primary} edge={save.saved ? colors.savedEdge : undefined} />
+          <Icon name={save.saved ? 'bookmark-fill' : 'bookmark'} size={16} color={save.saved ? colors.saved : colors.primary} edge={save.saved ? colors.savedEdge : undefined} grows />
           <Text style={[styles.saveText, { color: colors.primary }]}>{save.saved ? t('dictionary.savedWord') : t('dictionary.saveWord')}</Text>
         </Pressable>
       ) : null}

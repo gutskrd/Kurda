@@ -285,7 +285,7 @@ function Row({ label, onPress, children, testID }: { label: string; onPress: () 
     >
       {children}
       <Text style={[styles.rowWords, dir.text, { color: colors.textPrimary }]}>{label}</Text>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} grows />
     </Pressable>
   );
 }
@@ -352,7 +352,7 @@ function LatestBadge({ badge }: { badge: TodayBadge }): React.JSX.Element | null
         <Text style={[styles.rowWords, dir.text, { color: colors.textPrimary }]}>{title}</Text>
         {meaning ? <Text style={[styles.badgeLabel, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
       </View>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} grows />
     </Pressable>
   );
 }
@@ -373,7 +373,7 @@ function FreezeLine({ streak }: { streak: Streak }): React.JSX.Element | null {
         : t('lesson.streak.freezeReady', { count: n(freeze.count) });
   return (
     <View style={[styles.quietRow, { flexDirection: dir.row }]} accessible accessibilityLabel={words}>
-      <Icon name="ice" size={16} color={hueSteps(scheme, 'blue').base} />
+      <Icon name="ice" size={16} color={hueSteps(scheme, 'blue').base} grows />
       <Text style={[styles.quiet, { color: colors.textSecondary }]}>{words}</Text>
     </View>
   );

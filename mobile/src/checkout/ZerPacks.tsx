@@ -104,7 +104,7 @@ function PackCard({
     >
       {enough ? <Text style={[styles.enough, { color: colors.goldText }]}>{t('checkout.pack.enough')}</Text> : null}
       <View style={[styles.amount, { flexDirection: dir.row }]}>
-        <Icon name="coin" size={20} color={colors.gold} />
+        <Icon name="coin" size={20} color={colors.gold} grows />
         <Text style={[styles.zer, { color: colors.textPrimary }]}>{n(pack.zer)}</Text>
       </View>
       {busy ? <ActivityIndicator color={colors.textPrimary} /> : <Text style={[styles.price, { color: colors.textPrimary }]}>{price}</Text>}

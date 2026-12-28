@@ -182,7 +182,7 @@ export function WordChoices({ options, choice, onSelect, disabled, isRight, grad
               >
                 {(ink) => (
                   <>
-                    {right && !chosen ? <Icon name="check" size={16} color={ink} /> : null}
+                    {right && !chosen ? <Icon name="check" size={16} color={ink} grows /> : null}
                     <Text style={[styles.wordText, { color: ink }]}>{option}</Text>
                   </>
                 )}

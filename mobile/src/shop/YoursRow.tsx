@@ -50,7 +50,7 @@ export function YoursRow({
           {value}
         </Text>
       </View>
-      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </PressableScale>
   );
 }

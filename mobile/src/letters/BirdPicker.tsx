@@ -134,7 +134,7 @@ export function BirdPicker({
       </View>
       {isMembersBird(picked) && !same ? (
         <View style={[styles.note, { flexDirection: dir.row }]}>
-          {price === null ? <Icon name="lock" size={15} color={colors.textSecondary} /> : null}
+          {price === null ? <Icon name="lock" size={15} color={colors.textSecondary} grows /> : null}
           <Text style={[styles.status, { color: colors.textSecondary }]}>{price === null ? t('bundle.plus.locked') : t('letters.bird.goldFree')}</Text>
         </View>
       ) : null}
