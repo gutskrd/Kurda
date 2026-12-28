@@ -100,6 +100,8 @@ export {
   type LetterViewKey,
 } from './letter-view.js';
 export { letterEdgeSvg, letterPaperSvg, type LetterPaperOptions } from './letter-paper.js';
+export { TOOL_PICTURE, drawToolSvg, type ToolPicture } from './draw-tools.js';
+export { GRAIN_SIDE, grainCover, grainHref, grainId, grainTile } from './paper-grain.js';
 export { PIGEON_FLIGHT, PIGEON_POSES, type PigeonPose } from './pigeon.js';
 export { RHYME_BIRD, RHYME_BOUGH, RHYME_ENDING, rhymeBirdSvg, rhymeBoughSvg } from './rhyme-scene.js';
 export type { SongbirdPose } from './songbird.js';

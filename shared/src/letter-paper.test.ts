@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { walkLine } from './ink.js';
 import {
   DECOR_BYTES_MAX,
   DECOR_POINTS_MAX,
@@ -39,7 +40,7 @@ import {
   paperOf,
   printBelow,
   simplifyStroke,
-  strokePath,
+  strokeLayers,
   widgetExcerpt,
   type DecorProblem,
   type LetterDecor,
@@ -76,9 +77,9 @@ describe('the page', () => {
 
   it('gives each tool its own widths, the brush wider than the pen', () => {
     for (const tool of DRAW_TOOLS) expect(STROKE_WIDTHS[tool][0]).toBeLessThan(STROKE_WIDTHS[tool][1]);
-    expect(STROKE_WIDTHS.pen).toEqual([2, 10]);
-    expect(STROKE_WIDTHS.brush).toEqual([12, 60]);
-    expect(STROKE_WIDTHS.marker).toEqual([8, 30]);
+    expect(STROKE_WIDTHS.pen).toEqual([2, 24]);
+    expect(STROKE_WIDTHS.brush).toEqual([10, 90]);
+    expect(STROKE_WIDTHS.marker).toEqual([8, 60]);
   });
 });
 
@@ -155,15 +156,15 @@ describe('checking a decor', () => {
   it('takes a paper, a drawing and notes, and gives them back as they will be kept', () => {
     const r = checkLetterDecor(decor(), { strokes: true });
     expect(r).toEqual({ ok: true, value: decor() });
-    // missing lists are empty; unknown fields go; numbers come back in whole units, the turn to a tenth
+    // missing lists are empty; unknown fields go; numbers come back in whole units, a turn and a line’s points to a tenth
     const loose = checkLetterDecor(
       { paper: { ...paper, extra: 1 }, notes: [{ ...note(), x: 10.4, y: 20.6, turn: 3.14, colour: 'x' }], junk: true },
       { strokes: false },
     );
     expect(loose).toEqual({ ok: true, value: { paper, strokes: [], notes: [{ ...note(), x: 10, y: 21, turn: 3.1 }] } });
-    expect(checkLetterDecor(decor({ strokes: [line({ width: 4.4, points: [1.2, 2.7] })] }), { strokes: true })).toMatchObject({
+    expect(checkLetterDecor(decor({ strokes: [line({ width: 4.4, points: [1.24, 2.66] })] }), { strokes: true })).toMatchObject({
       ok: true,
-      value: { strokes: [{ width: 4, points: [1, 3] }] },
+      value: { strokes: [{ width: 4, points: [1.2, 2.7] }] },
     });
   });
 
@@ -210,7 +211,7 @@ describe('checking a decor', () => {
 
   it('refuses the whole of it past its size as JSON', () => {
     // under the stroke and point counts, but notes and long lines together over the bytes
-    const wide = Array.from({ length: 7900 * 2 }, (_, i) => (i % 2 ? 2000 + (i % 800) : 1000));
+    const wide = Array.from({ length: 7900 * 2 }, (_, i) => (i % 2 ? 2000.5 + (i % 800) : 100.5 + (i % 90)));
     const big = decor({ strokes: [line({ points: wide })] });
     expect(decorBytes(big)).toBeGreaterThan(DECOR_BYTES_MAX);
     expect(problem(big)).toBe('too-big');
@@ -309,11 +310,10 @@ describe('where a new sticker lands', () => {
 
 describe('drawing a line', () => {
   it('curves smoothly through the points: from the first, through the middle of every step, to the last', () => {
-    expect(strokePath({ points: [] })).toBe('');
-    expect(strokePath({ points: [10, 20] })).toBe('M10 20h0.1');
-    expect(strokePath({ points: [10, 20, 30, 40] })).toBe('M10 20L30 40');
-    expect(strokePath({ points: [0, 0, 10, 10, 20, 0, 30, 10] })).toBe('M0 0Q10 10 15 5Q20 0 25 5L30 10');
-    expect(strokePath({ points: [0, 0, 1, 1, 2, 2] })).toBe('M0 0Q1 1 1.5 1.5L2 2');
+    const drawn = (...points: number[]): string[] => strokeLayers(line({ points })).map((layer) => layer.d);
+    expect(drawn(10, 20)).toEqual(['M10 20L10.1 20']);
+    expect(drawn(10, 20, 30, 40)).toEqual(['M10 20L30 40']);
+    expect(drawn(0, 0, 10, 10, 20, 0, 30, 10)).toEqual(['M0 0Q10 10 15 5Q20 0 25 5L30 10']);
   });
 
   it('keeps a line as it is worth keeping: on the page, without the points that add nothing', () => {
@@ -327,10 +327,16 @@ describe('drawing a line', () => {
     const kept = simplifyStroke(arc);
     expect(kept.length).toBeLessThan(arc.length);
     expect(kept.length).toBeGreaterThan(10);
-    expect(kept.every(Number.isInteger)).toBe(true);
+    expect(kept.every((v) => Number.isInteger(Math.round(v * 1000) / 100))).toBe(true);
     // off the page is brought back to its edge
     expect(simplifyStroke([-20, 5, 2000, 9999])).toEqual([0, 5, PAPER_W, PAPER_H * PAPER_PAGES]);
-    expect(simplifyStroke([3.4, 4.6])).toEqual([3, 5]);
+    expect(simplifyStroke([3.42, 4.68])).toEqual([3.4, 4.7]);
+    // a corner stays one, though a line is drawn round through its points
+    const corner = [...Array.from({ length: 60 }, (_, i) => [100 + i * 5, 300]), ...Array.from({ length: 60 }, (_, i) => [400, 300 + i * 5])].flat();
+    const bent = simplifyStroke(corner, { minStep: 2 });
+    expect(bent.length / 2).toBeLessThan(8);
+    const walk = walkLine(bent, undefined, 1);
+    expect(Math.min(...walk.flatMap((x, i) => (i % 3 ? [] : [Math.hypot(x - 400, walk[i + 1]! - 300)])))).toBeLessThan(2);
     // and what it gives back always passes the check
     expect(checkLetterDecor(decor({ strokes: [line({ points: simplifyStroke([-5, -5, 3000, 3000, 20, 40]) })] }), { strokes: true }).ok).toBe(true);
   });

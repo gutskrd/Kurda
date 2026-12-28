@@ -1,4 +1,4 @@
-# The new post page: pulled away at once while it is empty, held still under the pen, and asking once it has words.
+# The new post page: pulled away at once while it is empty, drawn on over a page of its own, and asking once it has words.
 # Its title says that it is open, since an empty text box has no name the tapping tool can see.
 appId: app.hevalo.mobile
 ---
@@ -23,11 +23,32 @@ appId: app.hevalo.mobile
 - tapOn: Draw
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-draw
-# On the paper itself, which starts below the tools: a line down it, which pulls neither the page nor its sheet along.
-- swipe: { start: "40%,58%", end: "70%,78%", duration: 1500 }
+# A line with each tool on the page to draw on, a meadow poured up to one of them, and a rub through all of it.
+- swipe: { start: "20%,28%", end: "80%,32%", duration: 700 }
+- tapOn: { id: composer-paper-draw-paint-poppy }
+- tapOn: { id: composer-paper-draw-tool-crayon }
+- swipe: { start: "20%,35%", end: "80%,39%", duration: 700 }
+- tapOn: { id: composer-paper-draw-tool-brush }
+- swipe: { start: "20%,42%", end: "80%,46%", duration: 700 }
+- tapOn: { id: composer-paper-draw-tool-watercolour }
+- swipe: { start: "20%,49%", end: "80%,53%", duration: 700 }
+- tapOn: { id: composer-paper-draw-tool-pencil }
+- swipe: { start: "20%,55%", end: "80%,57%", duration: 700 }
+- tapOn: { id: composer-paper-draw-paint-leaf }
+- tapOn: { id: composer-paper-draw-tool-marker }
+- swipe: { start: "1%,62%", end: "99%,62%", duration: 900 }
+- tapOn: { id: composer-paper-draw-tool-bucket }
+- tapOn: { point: "50%,69%" }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 10-drawn
-- tapOn: Write
+- tapOn: { id: composer-paper-draw-tool-eraser }
+- swipe: { start: "50%,26%", end: "50%,72%", duration: 1200 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 10-rubbed
+- tapOn: { id: composer-paper-draw-undo }
+- tapOn: { id: composer-paper-draw-done }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 10-sheet
 - runFlow: leave-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-asks

@@ -4,7 +4,6 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Moving from 'react-native-reanimated';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
-  DRAW_TOOLS,
   NOTES_MAX,
   NOTE_MAX,
   NOTE_SIZES,
@@ -18,12 +17,10 @@ import {
   paperInsets,
   paperLay,
   isDarkTone,
-  type DrawTool,
   type LetterDecor,
   type LetterPaper,
   type Paint,
   type PaperNote,
-  type PaperStroke,
   type PaperTone,
   type StickerKind,
 } from '@kurda/shared';
@@ -41,36 +38,23 @@ import type { Limits } from '../theme/holding';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import type { Drawing } from '../draw/drawKit';
+import { DrawPage } from '../draw/Drawing';
 import { useCourseDialect } from '../learn/courseDialect';
 import { haptic } from '../feedback/haptics';
 import {
   DRAWING_DEEPEST,
-  EMPTY_DRAWING,
-  PEN_SIZES,
-  RUB_REACH,
-  Rub,
-  addStroke,
-  canDrawMore,
-  clearDrawing,
-  eraseStrokes,
   moveNote,
   sheetLength,
   placeForNote,
   pointsLeft,
-  redo,
   strokesLeft,
   turnNote,
-  undo,
-  widthFor,
-  type Drawing,
-  type PenSize,
 } from './paperKit';
 import {
-  LiveLines,
   NoteMark,
   PAINT_NAME,
   PaperPicture,
-  RUBBED,
   StrokeLines,
   describePaper,
   noteReach,
@@ -82,7 +66,7 @@ import {
 } from './PaperSheet';
 import { LeavesWhole } from './LeavesWhole';
 import { PaperChoices } from './PaperChoices';
-import { Choice, EraserSample, Glyph, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
+import { Choice, PaintDot, ReadyPapers, SwatchRow, ToolAction, ToolBar, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
 import { Carriage, lampOf, machineReach, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
@@ -94,24 +78,21 @@ import { TypedInk } from '../writing/TypedInk';
 import { fontOf, hasArabic, useWritingFaces } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
-import { usePen } from './usePen';
 import { StickerBoard } from './StickerBoard';
 import { StickerSheet } from './StickerTray';
 import { freeInSight, keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck } from './stickerKit';
 
 /**
  * The desk a sheet of paper is written on, for a letter (LetterComposer.tsx) and a post (composer/ComposeScreen.tsx)
- * alike. Five tools sit above the sheet, where a drawing hand does not cover them: Write (type on the rules, a
- * typewriter's carriage riding the line being written, with ready-made papers to change to in a tap), Paper (its colour,
- * lines, face and ink, one by one), Stickers (slapped on from a tray, then dragged, sized and turned; StickerBoard.tsx),
- * Draw (pen, brush, marker, pencil or crayon and an eraser, with undo, redo and an undoable clear) and Text (notes placed
- * by a tap, dragged, and restyled). An empty page
- * offers a first line in the writer's Kurdish (writing/FirstLine.tsx).
+ * alike. Five tools sit above the sheet: Write (type on the rules, a typewriter's carriage riding the line being written,
+ * with ready-made papers to change to in a tap), Paper (its colour, lines, face and ink, one by one), Stickers (slapped on
+ * from a tray, then dragged, sized and turned; StickerBoard.tsx), Draw (a whole page to draw on; draw/DrawPage.tsx) and Text
+ * (notes placed by a tap, dragged, and restyled). An empty page offers a first line in the writer's Kurdish
+ * (writing/FirstLine.tsx).
  *
  * What is written is the host's to keep (words, paper, drawing, notes and stickers come in and go out as props), so each host
- * saves and sends it its own way; the desk keeps only what the hands are doing. Drawing holds the page still; two
- * fingers scroll it instead, and a hand resting on the glass is ignored. Where drawing is not allowed, Draw is locked
- * and says why. The page keeps what is being typed above the keyboard (`host`).
+ * saves and sends it its own way; the desk keeps only what the hands are doing. Where drawing is not allowed, Draw is
+ * locked and says why. The page keeps what is being typed above the keyboard (`host`).
  *
  * A post may be written over several pages, one on the desk at a time (`page`): turning to another slides its sheet in,
  * with the same tool still in hand and the keyboard where it was.
@@ -132,9 +113,6 @@ export const placedFrom = (notes: readonly PaperNote[]): Placed[] => notes.map((
 const LETTER = /\p{L}/u;
 /** The notes worth keeping: those with words. */
 export const keptNotes = (placed: readonly Placed[]): PaperNote[] => placed.filter(hasWords).map((p) => p.note);
-
-/** A kept drawing replayed stroke by stroke, so it can be undone as it was made. */
-export const drawingFrom = (strokes: readonly PaperStroke[]): Drawing => strokes.reduce(addStroke, EMPTY_DRAWING);
 
 /** The paper with what is drawn and stuck on it, as it is sent; stickers are left out when there are none. */
 export function decorOf(paper: LetterPaper, drawing: Drawing, placed: readonly Placed[], stuck: readonly Stuck[] = []): LetterDecor {
@@ -165,25 +143,6 @@ const LETTER_WORDS: DeskWords = {
 
 /** How far a screen reader's move action takes a note, in page units: a line down, or a little along it. */
 const NUDGE = { x: 60, y: PAPER_RULE } as const;
-
-/** What a finger on the paper holds: a drawing tool, or the eraser. */
-type PenTool = DrawTool | 'eraser';
-const PEN_TOOLS: readonly PenTool[] = [...DRAW_TOOLS, 'eraser'];
-
-/** Each drawing tool by name, for its choice. */
-const PEN_NAME: Readonly<Record<DrawTool, TranslationKey>> = {
-  pen: 'letters.paper.pen',
-  brush: 'letters.paper.brush',
-  marker: 'letters.paper.marker',
-  pencil: 'letters.paper.pencil',
-  crayon: 'letters.paper.crayon',
-};
-
-/** No lines under the eraser. */
-const NONE_RUBBED: ReadonlySet<number> = new Set();
-
-/** Whether two lists hold the same lines in the same places, so an eraser's pass still lines up with the drawing. */
-const sameLines = (a: readonly PaperStroke[], b: readonly PaperStroke[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
 
 export interface PaperDeskProps {
   /** The sheet's name, said before its paper is described. */
@@ -280,9 +239,8 @@ export function PaperDesk({
   const id = (part: string): string | undefined => (testID ? `${testID}-${part}` : undefined);
 
   const [tool, setTool] = useState<PaperTool>('write');
-  const [pen, setPen] = useState<{ tool: PenTool; size: PenSize; paint: Paint }>({ tool: 'pen', size: 'm', paint: paper.ink });
   const [chosen, setChosen] = useState<number | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [drawingOn, setDrawingOn] = useState(false);
   const [picking, setPicking] = useState(false);
   const [notesFull, setNotesFull] = useState(false);
   // The height of the writing alone, in points (measured by its twin).
@@ -326,8 +284,7 @@ export function PaperDesk({
   const written = (writing + lay.foot) * scale;
   // A short sheet has one line's room under the writing where a page has two.
   const length = sheetLength(writing + lay.foot - (short ? lay.rule : 0), { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
-  const room = useMemo(() => canDrawMore(whole ?? decor, page), [whole, decor, page]);
-  const drawingOn = tool === 'draw' && canDraw;
+  const room = useMemo(() => pointsLeft(whole ?? decor, page), [whole, decor, page]);
 
   // The keyboard rises a moment after opening, once the paper is in place, unless another tool was picked meanwhile.
   const toolNow = useRef(tool);
@@ -357,11 +314,8 @@ export function PaperDesk({
   };
   useTypewriterFeel(body, font, { keys: focused, typingOut: typeOut.typing, page });
 
-  // The page holds still while the pen is in hand, and is released when the paper is put away.
-  useEffect(() => {
-    host?.lock(drawingOn);
-    return () => host?.lock(false);
-  }, [host, drawingOn]);
+  // The page is let go of when the paper is put away, whatever held it.
+  useEffect(() => () => host?.lock(false), [host]);
 
   /** Puts the current note down; a note left without words is removed. */
   const putDown = (): void => {
@@ -370,10 +324,16 @@ export function PaperDesk({
   };
 
   const choose = (next: PaperTool): void => {
-    setAsking(false);
     setNotesFull(false);
     setOffering(false);
     if (next !== 'text') putDown();
+    // Drawing has a page of its own over this one, and leads back to where the writer was.
+    if (next === 'draw' && canDraw) {
+      input.current?.blur();
+      Keyboard.dismiss();
+      setDrawingOn(true);
+      return;
+    }
     setTool(next);
     if (next === 'write') {
       setTimeout(() => input.current?.focus(), 0);
@@ -382,8 +342,8 @@ export function PaperDesk({
     input.current?.blur();
     Keyboard.dismiss();
     if (next === 'stickers') setPicking(true);
-    // Brings the tools and the sheet into sight together, to draw, stick on or choose a paper.
-    if (next === 'draw' || next === 'stickers' || next === 'paper') host?.reveal(canvas.current, { once: true });
+    // Brings the tools and the sheet into sight together, to stick on or choose a paper.
+    if (next === 'stickers' || next === 'paper') host?.reveal(canvas.current, { once: true });
   };
 
   const chooseNow = useRef(choose);
@@ -400,69 +360,6 @@ export function PaperDesk({
   useLayoutEffect(() => onTools?.(bar), [onTools, bar]);
   useLayoutEffect(() => () => onTools?.(null), [onTools]);
 
-  // ── drawing
-
-  // Lines under the eraser, shown faint while it is on them and faded out as it lifts.
-  const [rubbed, setRubbed] = useState<ReadonlySet<number>>(NONE_RUBBED);
-  const fade = useRef(new Animated.Value(RUBBED)).current;
-  // A pass of the eraser fading out: the lines it took, from the drawing as it was when the pass began.
-  const going = useRef<{ touched: ReadonlySet<number>; strokes: readonly PaperStroke[]; from: PaperDeskProps['onDrawing'] } | null>(null);
-  /**
-   * Takes the faded lines out as one undoable step, unless the drawing changed meanwhile, and readies the next pass;
-   * returns the lines left, for a pass that begins before the drawing has caught up.
-   */
-  const finishRub = (): readonly PaperStroke[] => {
-    const g = going.current;
-    going.current = null;
-    fade.stopAnimation();
-    setRubbed(NONE_RUBBED);
-    fade.setValue(RUBBED);
-    if (!g) return drawing.strokes;
-    g.from((d) => (sameLines(d.strokes, g.strokes) ? eraseStrokes(d, g.touched) : d));
-    return g.strokes.filter((_, i) => !g.touched.has(i));
-  };
-
-  /** The eraser's pass under way. */
-  const rub = useRef<Rub | null>(null);
-  const showRubbed = (): void => setRubbed(rub.current?.touched.size ? new Set(rub.current.touched) : NONE_RUBBED);
-
-  const line = { tool: pen.tool === 'eraser' ? DRAW_TOOLS[0] : pen.tool, color: pen.paint, width: pen.tool === 'eraser' ? 0 : widthFor(pen.tool, pen.size) };
-  const left = useMemo(() => pointsLeft(whole ?? decor, page), [whole, decor, page]);
-  const hand = usePen(
-    drawingOn ? { pen: pen.tool === 'eraser' ? null : line, scale, length, room: left, strokes: strokesLeft(whole ?? decor) } : null,
-    {
-      onStroke: (stroke) => {
-        // A pass still fading out is taken out first, as its places are those of the drawing it was made on.
-        finishRub();
-        setDrawing((d) => addStroke(d, stroke));
-      },
-      onPage: (dy) => host?.by(dy),
-      onRub: (x, y) => {
-        // Begun again at another finger, it is the same pass; one still fading out is done with first.
-        rub.current = new Rub(rub.current?.strokes ?? finishRub(), RUB_REACH[pen.size], x, y);
-        showRubbed();
-      },
-      onRubTo: (x, y) => {
-        if (rub.current?.to(x, y)) showRubbed();
-      },
-      onRubOff: () => {
-        rub.current = null;
-        showRubbed();
-      },
-      onRubbed: () => {
-        const pass = rub.current;
-        rub.current = null;
-        if (!pass || pass.touched.size === 0) return;
-        going.current = { touched: new Set(pass.touched), strokes: pass.strokes, from: setDrawing };
-        if (reduce) finishRub();
-        else
-          timing(fade, 0, duration.base).start(({ finished }) => {
-            if (finished) finishRub();
-          });
-      },
-    },
-  );
-
   // ── turning to another page
 
   const [turned, setTurned] = useState(page);
@@ -470,7 +367,6 @@ export function PaperDesk({
   if (turned !== page) {
     setTurned(page);
     setChosen(null);
-    setAsking(false);
     setNotesFull(false);
     setOffering(false);
     setCaretAt(null);
@@ -478,9 +374,8 @@ export function PaperDesk({
   const before = useRef(page);
   const turnPage = useRef<(on: boolean) => void>(() => undefined);
   turnPage.current = (on) => {
-    // What was under way belongs to the page before: a line typing itself out, an eraser's pass still fading.
+    // A line still typing itself out belongs to the page before.
     typeOut.stop();
-    if (going.current) finishRub();
     if (typing.current) host?.reveal(caret.current);
     else host?.reveal(canvas.current, { once: true });
     if (reduce) return;
@@ -591,12 +486,6 @@ export function PaperDesk({
 
   // ── the paper
 
-  const changePaper = (next: LetterPaper): void => {
-    // A pen in the writing's ink follows the ink when it changes.
-    if (next.ink !== paper.ink && pen.paint === paper.ink) setPen((p) => ({ ...p, paint: next.ink }));
-    onPaper(next);
-  };
-
   const described = describePaper(t, decor);
   const sheetLabel = `${label}. ${described}`;
   // The line being written and its carriage are kept above the keyboard, with the line before it, or on the first line
@@ -638,84 +527,11 @@ export function PaperDesk({
         <Text style={[styles.quiet, styles.fill, dir.text, { color: colors.textSecondary }]}>{t(drawLocked)}</Text>
       </View>
     );
-  } else if (tool === 'draw') {
-    const erasing = pen.tool === 'eraser';
-    panel = (
-      <View style={styles.panel}>
-        <SwatchRow label={t('letters.paper.draw')} testID={id('pens')}>
-          {PEN_TOOLS.map((each) => (
-            <Choice
-              key={each}
-              label={t(each === 'eraser' ? 'letters.paper.eraser' : PEN_NAME[each])}
-              checked={pen.tool === each}
-              onPress={() => setPen((p) => ({ ...p, tool: each }))}
-              testID={id(`pen-${each}`)}
-            >
-              {each === 'eraser' ? <EraserSample tone={paper.tone} /> : <ToolSample tool={each} paint={pen.paint} tone={paper.tone} />}
-            </Choice>
-          ))}
-        </SwatchRow>
-        {asking ? (
-          <View style={styles.ask} accessibilityLiveRegion="polite">
-            <Text style={[styles.quiet, dir.text, { color: colors.textPrimary }]}>{t('letters.paper.clearAsk')}</Text>
-            <View style={[styles.askActions, { flexDirection: dir.row }]}>
-              <ClayButton
-                label={t('letters.paper.clearYes')}
-                onPress={() => {
-                  setDrawing((d) => clearDrawing(d));
-                  setAsking(false);
-                }}
-                variant="outline"
-                style={styles.askAction}
-                testID={id('clear-yes')}
-              />
-              <ClayButton label={t('letters.paper.clearKeep')} onPress={() => setAsking(false)} variant="outline" style={styles.askAction} testID={id('clear-keep')} />
-            </View>
-          </View>
-        ) : (
-          <View style={[styles.line, { flexDirection: dir.row }]}>
-            <View style={[styles.group, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.size')}>
-              {PEN_SIZES.map((size) => (
-                <Choice
-                  key={size}
-                  label={t(`letters.paper.size.${size}`)}
-                  checked={pen.size === size}
-                  onPress={() => setPen((p) => ({ ...p, size }))}
-                  testID={id(`size-${size}`)}
-                >
-                  <SizeDot tool={pen.tool} size={size} paint={pen.paint} tone={paper.tone} />
-                </Choice>
-              ))}
-            </View>
-            <View style={[styles.group, { flexDirection: dir.row }]}>
-              <ToolAction label={t('common.undo')} onPress={() => setDrawing((d) => undo(d))} disabled={drawing.done.length === 0} testID={id('undo')}>
-                <Glyph kind={rtl ? 'redo' : 'undo'} color={colors.textPrimary} size={20} />
-              </ToolAction>
-              <ToolAction label={t('letters.paper.redo')} onPress={() => setDrawing((d) => redo(d))} disabled={drawing.undone.length === 0} testID={id('redo')}>
-                <Glyph kind={rtl ? 'undo' : 'redo'} color={colors.textPrimary} size={20} />
-              </ToolAction>
-              <ToolAction label={t('letters.paper.clear')} onPress={() => setAsking(true)} disabled={drawing.strokes.length === 0} testID={id('clear')}>
-                <Icon name="trash" size={19} color={colors.textPrimary} />
-              </ToolAction>
-            </View>
-          </View>
-        )}
-        {/* The eraser has no colour; it says how it works instead. */}
-        {erasing ? null : paints(pen.paint, (paint) => setPen((p) => ({ ...p, paint })))}
-        <Text
-          style={[styles.caption, dir.text, { color: room || erasing ? colors.textSecondary : colors.danger }]}
-          accessibilityLiveRegion="polite"
-          testID={id('draw-note')}
-        >
-          {erasing ? t('letters.paper.eraserHint') : room ? t('letters.paper.twoFingers') : t('letters.paper.full')}
-        </Text>
-      </View>
-    );
   } else if (tool === 'write') {
     panel = (
       <View style={[styles.writeRow, { flexDirection: dir.row }]}>
         <View style={styles.writeFaces}>
-          <ReadyPapers paper={paper} onPaper={changePaper} arabic={arabic} testID={id('ready')} />
+          <ReadyPapers paper={paper} onPaper={onPaper} arabic={arabic} testID={id('ready')} />
         </View>
         <LampSwitch on={lightsOut} onChange={setLightsOut} testID={id('lights')} />
       </View>
@@ -797,7 +613,7 @@ export function PaperDesk({
       </View>
     );
   } else if (tool === 'paper') {
-    panel = <PaperChoices paper={paper} onPaper={changePaper} arabic={arabic} id={id} />;
+    panel = <PaperChoices paper={paper} onPaper={onPaper} arabic={arabic} id={id} />;
   }
 
   // ── the writing and its carriage
@@ -844,8 +660,7 @@ export function PaperDesk({
         >
           <PaperPicture paper={paper} length={length} width={width} bent={curved && !paper.feel && !typewriter} />
           {lamp ? <RoomGlow at={carriage.at} lamp={lampOf(font, lineFrame, width)} width={width} night={night} /> : null}
-          <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
-          {drawingOn && pen.tool !== 'eraser' ? <LiveLines lines={hand.lines} first={hand.first} pen={line} tone={paper.tone} length={length} width={width} /> : null}
+          <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} />
 
           {/* The writing, on the rules, in the paper's ink and the face chosen; set at the sheet's measure in every language. */}
           <ArabicScript.Provider value={false}>
@@ -945,7 +760,7 @@ export function PaperDesk({
               style={StyleSheet.absoluteFill}
               testID={id('paper-tap')}
             />
-          ) : tool !== 'write' && tool !== 'stickers' && !drawingOn ? (
+          ) : tool !== 'write' && tool !== 'stickers' ? (
             <Pressable accessible={false} importantForAccessibility="no" onPress={() => choose('write')} style={StyleSheet.absoluteFill} testID={id('paper-tap')} />
           ) : null}
 
@@ -1003,11 +818,6 @@ export function PaperDesk({
             />
           ) : null}
 
-          {drawingOn ? (
-            <GestureDetector gesture={hand.gesture}>
-              <View accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
-            </GestureDetector>
-          ) : null}
         </View>
         {curved ? <SheetTop width={width} edge={edge} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
       </Animated.View>
@@ -1019,6 +829,20 @@ export function PaperDesk({
         fullSaid={t(words.stickersFull, { max: STICKERS_MAX })}
         testID={id('stickers')}
       />
+      {drawingOn ? (
+        <DrawPage
+          decor={decor}
+          body={body}
+          length={Math.min(length, DRAWING_DEEPEST)}
+          label={sheetLabel}
+          drawing={drawing}
+          onDrawing={setDrawing}
+          room={room}
+          strokes={strokesLeft(whole ?? decor)}
+          onDone={() => setDrawingOn(false)}
+          testID={id('draw')}
+        />
+      ) : null}
     </View>
   );
 }
@@ -1112,9 +936,6 @@ const styles = StyleSheet.create({
   reason: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
   quiet: { fontSize: typography.sizes.text, lineHeight: 21 },
   caption: { fontSize: typography.sizes.text, lineHeight: 23 },
-  ask: { gap: spacing.sm },
-  askActions: { flexWrap: 'wrap', gap: spacing.sm },
-  askAction: { flexGrow: 1 },
   sizeA: { fontWeight: typography.weights.semibold },
   tiltLeft: { transform: [{ rotate: '-15deg' }] },
   tiltRight: { transform: [{ rotate: '15deg' }] },

@@ -2819,8 +2819,11 @@ describe('a letter’s paper', () => {
     PAINTS.map((color, j) => ({ tool, color, width: tool === 'pen' ? 4 : tool === 'brush' ? 30 : 16, points: [40 + j * 60, 300 + i * 200, 80 + j * 60, 360 + i * 200, 60 + j * 60, 420 + i * 200] })),
   );
 
+  // The one kind of picture a drawing holds is the paper’s tooth, written into it.
+  const TOOTH = /<image href="data:image\/png;base64,[A-Za-z0-9+/]+=*" width="\d+" height="\d+"\/>/g;
+
   function paperChecks(svg: string, viewBox: string): El {
-    const root = parse(svg);
+    const root = parse(svg.replace(TOOTH, ''));
     expect(root.name).toBe('svg');
     expect(root.attrs.xmlns).toBe('http://www.w3.org/2000/svg');
     expect(root.attrs.viewBox).toBe(viewBox);
@@ -2830,7 +2833,7 @@ describe('a letter’s paper', () => {
     expect(root.attrs['aria-labelledby']).toBe(title?.attrs.id);
     const ids = new Set<string>();
     walk(root, (e) => {
-      expect(ALLOWED.has(e.name), e.name).toBe(true);
+      expect(ALLOWED.has(e.name) || ['pattern', 'mask'].includes(e.name), e.name).toBe(true);
       for (const [k, v] of Object.entries(e.attrs)) {
         expect(k.startsWith('on') || /href$/i.test(k), k).toBe(false);
         if (k !== 'xmlns') expect(v, `${k} on <${e.name}>`).not.toMatch(/NaN|Infinity|undefined|null/);
@@ -2840,14 +2843,15 @@ describe('a letter’s paper', () => {
         ids.add(e.attrs.id);
       }
     });
-    expect(svg.replace('xmlns="http://www.w3.org/2000/svg"', '')).not.toMatch(/https?:|\/\/|<image|<script|<style|<text|<use|<foreignObject|data:|javascript:/i);
+    expect(svg.replace(TOOTH, '').replace('xmlns="http://www.w3.org/2000/svg"', '')).not.toMatch(/https?:|\/\/|<image|<script|<style|<text|<use|<foreignObject|data:|javascript:/i);
     return root;
   }
 
   it('draws every style on every tone, with every tool and paint, as a sound picture with no text', () => {
     for (const style of PAPER_STYLES) {
       for (const tone of PAPER_TONES) {
-        paperChecks(letterPaperSvg({ paper: { style, tone, ink: 'navy' }, strokes }), `0 0 ${PAPER_W} ${PAPER_H}`);
+        // A sheet's paints change with its tone alone, so they are all laid on one style of each.
+        paperChecks(letterPaperSvg({ paper: { style, tone, ink: 'navy' }, strokes: style === 'plain' ? strokes : strokes.slice(0, 1) }), `0 0 ${PAPER_W} ${PAPER_H}`);
       }
     }
     // twice as long for a letter running onto a second page, and as small as a widget
@@ -2882,14 +2886,15 @@ describe('a letter’s paper', () => {
     expect(plain.children.map((e) => e.name)).toEqual(['title', 'rect']);
   });
 
-  it('lays the brush’s soft edge under it, the marker translucent, and the pencil and crayon grainy', () => {
-    const svg = (tool: PaperStroke['tool']): string => letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' }, strokes: [{ tool, color: 'sea', width: 20, points: [10, 10, 90, 90] }] });
-    expect((svg('pen').match(/<path /g) ?? []).length).toBe(1);
-    expect((svg('brush').match(/<path /g) ?? []).length).toBe(2);
-    expect(svg('marker')).toContain('stroke-opacity="0.45"');
-    // the pencil's grain and the crayon's two waxy passes are broken lines over a soft body
-    expect((svg('pencil').match(/<path /g) ?? []).length).toBe(2);
-    expect((svg('crayon').match(/stroke-dasharray=/g) ?? []).length).toBe(2);
+  it('lays each tool’s passes, poured paint under them all, and the paper’s tooth once for a colour', () => {
+    const paper = { style: 'plain', tone: 'cream', ink: 'navy' } as const;
+    const one = (tool: PaperStroke['tool']): PaperStroke => ({ tool, color: 'sea', width: 20, points: [10, 10, 90, 90, 10, 90] });
+    const svg = (...tools: PaperStroke['tool'][]): string => letterPaperSvg({ paper, strokes: tools.map(one) });
+    const paths = (text: string): number => (text.match(/<path /g) ?? []).length;
+    expect([paths(svg('pen')), paths(svg('marker')), paths(svg('crayon')), paths(svg('watercolour'))]).toEqual([1, 1, 3, 4]);
+    expect(svg('marker')).toContain('fill-opacity="0.84"');
+    expect((svg('crayon', 'crayon').match(/<pattern /g) ?? []).length).toBe(3);
+    expect(svg('pen', 'fill').indexOf('stroke="none"')).toBeLessThan(svg('pen', 'fill').indexOf('stroke-width'));
   });
 
   it('sticks the stickers over the lines and the drawing, each placed by its centre, turn and width', () => {

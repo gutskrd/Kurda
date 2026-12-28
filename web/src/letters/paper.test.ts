@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DECOR_POINTS_MAX, DECOR_STROKES_MAX, DEFAULT_PAPER, PAPER_W, decorBytes, type LetterDecor, type PaperStroke } from '@kurda/shared';
+import { DECOR_BYTES_MAX, DECOR_POINTS_MAX, DECOR_STROKES_MAX, DEFAULT_PAPER, PAPER_W, decorBytes, type LetterDecor, type PaperStroke } from '@kurda/shared';
 import { ERASER_REACH, PAGE_FOOT, START_WIDTH, eraseAlong, onPage, pagePoint, pointsLeft, pointsUsed, widthFor } from './paper';
 
 /* The paper's arithmetic: pointer positions on the page, the eraser's reach, and how much more drawing a letter can carry. */
@@ -19,8 +19,8 @@ describe('the letter’s paper, in sums', () => {
   });
 
   it('keeps each tool to the widths it draws', () => {
-    expect(widthFor('pen', 40)).toBe(10);
-    expect(widthFor('brush', 2)).toBe(12);
+    expect(widthFor('pen', 40)).toBe(24);
+    expect(widthFor('brush', 2)).toBe(10);
     expect(widthFor('marker', 16.4)).toBe(16);
   });
 
@@ -28,7 +28,7 @@ describe('the letter’s paper, in sums', () => {
     expect(widthFor('pencil', START_WIDTH.pencil)).toBe(START_WIDTH.pencil);
     expect(widthFor('crayon', START_WIDTH.crayon)).toBe(START_WIDTH.crayon);
     expect(START_WIDTH.crayon).toBeGreaterThan(START_WIDTH.pencil * 4);
-    expect(widthFor('pencil', 30)).toBe(8);
+    expect(widthFor('pencil', 30)).toBe(14);
   });
 
   it('rubs out every line the eraser passes over, whole, and leaves the rest', () => {
@@ -51,7 +51,7 @@ describe('the letter’s paper, in sums', () => {
     expect(pointsUsed(half.strokes)).toBe(2000);
     // whichever limit comes first: the points, or the bytes they would take
     expect(pointsLeft(half)).toBeLessThanOrEqual(DECOR_POINTS_MAX - 2000);
-    expect(decorBytes(half) + pointsLeft(half) * 10).toBeLessThanOrEqual(64 * 1024);
+    expect(decorBytes(half) + pointsLeft(half) * 13).toBeLessThanOrEqual(DECOR_BYTES_MAX);
     expect(pointsLeft(decor([line(DECOR_POINTS_MAX)]))).toBe(0);
     expect(pointsLeft(decor(Array.from({ length: DECOR_STROKES_MAX }, () => line(2))))).toBe(0);
   });

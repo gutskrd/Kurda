@@ -390,7 +390,7 @@ describe('the letters screen', () => {
     await write(LETTER);
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
     expect(screen.getByText('Drawings only travel between pen pals: you can draw once someone writes back.')).toBeTruthy();
-    expect(screen.queryByTestId('letters-paper-canvas')).toBeNull();
+    expect(screen.queryByTestId('letters-paper-draw')).toBeNull();
     fireEvent.click(screen.getByTestId('letters-paper-send'));
     await waitFor(() => expect(client.calls.find((c) => c.path === '/letters/out')?.body).toEqual({ body: LETTER, decor: { paper: sage, strokes: [], notes: [] } }));
   });
@@ -400,7 +400,7 @@ describe('the letters screen', () => {
     renderWithProviders(<LettersScreen onExit={() => undefined} />);
     await screen.findByTestId('letters-visitor');
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    expect(screen.getByTestId('letters-visitor-answer-canvas')).toBeTruthy();
+    expect(screen.getByTestId('letters-visitor-answer-draw')).toBeTruthy();
     expect(screen.queryByTestId('letters-visitor-answer-draw-locked')).toBeNull();
   });
 

@@ -1,7 +1,6 @@
 import {
   DEFAULT_PAPER,
   DEFAULT_WRITING_FONT,
-  DRAW_TOOLS,
   INKS,
   NOTE_SIZES,
   PAINTS,
@@ -16,6 +15,7 @@ import {
   POST_TITLE_MAX,
   DEFAULT_REPLY_RULE,
   STICKERS,
+  STROKE_TOOLS,
   PAGE_BREAK,
   bindPages,
   cleanPostBody,
@@ -32,6 +32,7 @@ import {
   postSides,
   readPostSides,
   isPaperText,
+  isPress,
   isWritingFont,
   pollRequest,
   postBodyLength,
@@ -396,7 +397,7 @@ function decorKey(decor: LetterDecor | null): string {
     ink,
     font ?? DEFAULT_WRITING_FONT,
     paperPages(decor).map((page) => [
-      page.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
+      page.strokes.map((s) => [s.tool, s.color, s.width, s.points, s.press ?? null]),
       page.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
       (page.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
       ...(page.poll ? ['poll'] : page.picture === undefined ? [] : [page.picture]),
@@ -471,10 +472,11 @@ const unsizedPage = ({ text: _text, ...page }: PaperPage): Omit<PaperPage, 'text
 /** What is on one page, as this phone kept it. */
 function readStoredPage(raw: Record<string, unknown>): PaperPage {
   const strokes = (Array.isArray(raw.strokes) ? raw.strokes : []).flatMap((s: unknown): PaperStroke[] => {
-    if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
+    if (!isRecord(s) || !oneOf(STROKE_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
     const points: unknown[] = s.points;
     if (points.length < 2 || points.length % 2 !== 0 || !points.every(isNum)) return [];
-    return [{ tool: s.tool, color: s.color, width: s.width, points: points as number[] }];
+    const press = isPress(s.press, points.length / 2) ? { press: s.press } : {};
+    return [{ tool: s.tool, color: s.color, width: s.width, points: points as number[], ...press }];
   });
   const notes = (Array.isArray(raw.notes) ? raw.notes : []).flatMap((n: unknown): PaperNote[] => {
     if (!isRecord(n) || typeof n.text !== 'string' || !oneOf(NOTE_SIZES, n.size) || !oneOf(PAINTS, n.color) || !isNum(n.x) || !isNum(n.y) || !isNum(n.turn)) return [];

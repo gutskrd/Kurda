@@ -38,8 +38,8 @@ describe('usePaperScroll', () => {
   });
 
   it('goes back up to something above, and keeps what is being typed in sight as the keyboard takes room', () => {
-    const { host, scrollTo, tall } = pageOf(300, 900);
-    host.by(400);
+    const { host, scrollTo, tall, scrolled } = pageOf(300, 900);
+    scrolled(400);
     host.reveal(at(200, 40));
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 176, animated: false });
     host.reveal(at(400, 40), { room: 0 });
@@ -78,9 +78,9 @@ describe('usePaperScroll', () => {
   });
 
   it('brings something taller than the page back to its head, which its foot had scrolled away', () => {
-    const { host, scrollTo } = pageOf(300, 900, true);
+    const { host, scrollTo, scrolled } = pageOf(300, 900, true);
     host.row?.('who')(at(0, 40));
-    host.by(250);
+    scrolled(250);
     // Kept at the top of the page, and measured there.
     host.row?.('tools')(at(250, 50));
     host.row?.('choices')(at(106, 72));

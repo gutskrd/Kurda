@@ -41,11 +41,11 @@ export async function drag(
 }
 
 /** Fingers as a browser reports them. */
-export function touch(target: Element, kind: 'touchstart' | 'touchmove' | 'touchend', fingers: readonly At[], lifted: readonly At[] = []): void {
+export function touch(target: Element, kind: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', fingers: readonly At[], lifted: readonly At[] = []): void {
   const of = ([x, y]: At, identifier: number) => ({ identifier, target, clientX: x, clientY: y, pageX: x, pageY: y });
   const event = new Event(kind, { bubbles: true, cancelable: true });
   const now = fingers.map(of);
-  Object.assign(event, { touches: now, targetTouches: now, changedTouches: (kind === 'touchend' ? lifted : fingers).map(of) });
+  Object.assign(event, { touches: now, targetTouches: now, changedTouches: (kind === 'touchend' || kind === 'touchcancel' ? lifted : fingers).map(of) });
   act(() => void target.dispatchEvent(event));
 }
 

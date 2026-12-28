@@ -15,8 +15,8 @@ vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => check.known
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   DECOR_POINTS_MAX,
+  DECOR_STROKES_MAX,
   DEFAULT_PAPER,
-  DRAW_TOOLS,
   NOTES_MAX,
   NOTE_TURN_MAX,
   PAPER_H,
@@ -24,10 +24,6 @@ import {
   TYPED_TEXT,
   letterThreadPath,
   paperColors,
-  strokeEnd,
-  strokeLayers,
-  strokePasses,
-  strokeStart,
   type LetterDecor,
   type LetterItem,
   type LetterThread,
@@ -36,6 +32,7 @@ import {
 } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { putToolsBack } from '../draw/DrawPage';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { reloadLetterWidget } from '../widget/reload';
 import { LetterComposer, type ComposedLetter } from './LetterComposer';
@@ -43,27 +40,17 @@ import { LetterSheet } from './LetterParts';
 import { LetterThreadScreen } from './LetterThreadScreen';
 import type { PaperHost } from './usePaperScroll';
 import {
-  EMPTY_DRAWING,
-  RUB_REACH,
-  Rub,
-  addStroke,
-  clearDrawing,
-  drawTo,
-  eraseStrokes,
-  finishedStroke,
-  hasMoved,
   moveNote,
   SHORTEST_SHEET,
   pagesFor,
   sheetLength,
   pointsLeft,
-  redo,
-  startLine,
   turnNote,
-  undo,
 } from './paperKit';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { memoryStore } from '../keyboard/deviceStore';
+import { drag } from '../testing/finger';
+import { doneDrawing, drawLine, drawOn, openDrawing } from '../draw/testing/hand';
 import { DarkScheme } from '../theme/ThemeProvider';
 import { resetLightsOut } from '../writing/lightsOut';
 
@@ -81,107 +68,20 @@ afterEach(() => {
   cleanup();
   resetCourseDialect();
   resetLightsOut();
+  putToolsBack();
   globalThis.localStorage?.clear();
 });
 
 describe('the paper’s arithmetic', () => {
-  it('undoes and redoes lines one at a time, and a clear comes back with one undo', () => {
-    const a = line([10, 10, 50, 50]);
-    const b = line([60, 60, 90, 90]);
-    let d = addStroke(addStroke(EMPTY_DRAWING, a), b);
-    expect(d.strokes).toEqual([a, b]);
-    d = undo(d);
-    expect(d.strokes).toEqual([a]);
-    d = redo(d);
-    expect(d.strokes).toEqual([a, b]);
-    d = clearDrawing(d);
-    expect(d.strokes).toEqual([]);
-    d = undo(d);
-    expect(d.strokes).toEqual([a, b]);
-    // Drawing after an undo starts a new branch, so the undone stroke cannot be redone.
-    d = addStroke(undo(d), line([1, 1, 2, 2]));
-    expect(d.undone).toEqual([]);
-    expect(redo(d)).toBe(d);
-    // Nothing to clear adds no undo step.
-    expect(clearDrawing(EMPTY_DRAWING)).toBe(EMPTY_DRAWING);
-  });
-
-  it('rubs out the lines one pass of the eraser touched as one step, and an undo puts each back in its place', () => {
-    const a = line([10, 10, 50, 50]);
-    const b = line([100, 100, 200, 100]);
-    const c = line([300, 300, 400, 400]);
-    let d = [a, b, c].reduce(addStroke, EMPTY_DRAWING);
-    // Places named twice or not in the drawing are taken once or not at all.
-    d = eraseStrokes(d, [2, 0, 0, 9]);
-    expect(d.strokes).toEqual([b]);
-    d = undo(d);
-    expect(d.strokes).toEqual([a, b, c]);
-    d = redo(d);
-    expect(d.strokes).toEqual([b]);
-    // Rubbing nothing adds no step, and a rub after an undo starts a new branch.
-    expect(eraseStrokes(d, [])).toBe(d);
-    d = eraseStrokes(undo(d), [1]);
-    expect(d.strokes).toEqual([a, c]);
-    expect(d.undone).toEqual([]);
-    // A clear after a rub undoes to the rubbed drawing, and a second undo brings the rubbed line back.
-    d = undo(undo(clearDrawing(d)));
-    expect(d.strokes).toEqual([a, b, c]);
-  });
-
-  it('finds the lines an eraser passes over, by their painted width and its reach, testing only its newest step', () => {
-    const across = line([100, 100, 300, 100], { width: 10 });
-    const far = line([100, 400, 300, 400]);
-    const wide = line([500, 200, 700, 200], { tool: 'brush', width: 40 });
-    // Forty units above the line is out of the small eraser's reach, and in the large one's.
-    const rub = new Rub([across, far, wide], RUB_REACH.s, 200, 60);
-    expect(rub.touched.size).toBe(0);
-    expect(new Rub([across], RUB_REACH.l, 200, 60).touched.has(0)).toBe(true);
-    // Crossing the line between two of its points touches it.
-    expect(rub.to(200, 140)).toBe(true);
-    expect([...rub.touched]).toEqual([0]);
-    // Over it again tells nothing new.
-    expect(rub.to(200, 60)).toBe(false);
-    // A wide brush line is touched at its painted edge, not only its middle.
-    expect(rub.to(600, 232)).toBe(true);
-    expect([...rub.touched].sort()).toEqual([0, 2]);
-    expect(rub.touched.has(1)).toBe(false);
-  });
-
-  it('takes a finger’s points only as far apart as a line needs, on the sheet, and no more than the letter can carry', () => {
-    const pen = startLine({ tool: 'pen', color: 'navy', width: 5 }, 100.4, 200.6, PAPER_H, 3);
-    expect(pen.points).toEqual([100, 201]);
-    expect(drawTo(pen, 101, 201)).toBe(false);
-    expect(hasMoved(pen)).toBe(false);
-    expect(drawTo(pen, 120, 201)).toBe(true);
-    expect(hasMoved(pen)).toBe(true);
-    expect(drawTo(pen, -40, 99999)).toBe(true);
-    expect(pen.points.slice(-2)).toEqual([0, PAPER_H]);
-    // The third point used the letter's last room.
-    expect(drawTo(pen, 300, 300)).toBe(false);
-    // A touch that never moved is a dot.
-    expect(finishedStroke(startLine({ tool: 'brush', color: 'sun', width: 28 }, 50, 50, PAPER_H, 100)).points).toEqual([50, 50, 50, 50]);
-  });
-
-  it('shows a line under the finger just as the same points are drawn once it is done, for every tool', () => {
-    for (const tool of DRAW_TOOLS) {
-      const live = startLine({ tool, color: 'navy', width: 12 }, 100, 100, PAPER_H, 100);
-      for (const [x, y] of [[130, 104], [170, 150], [150, 210], [90, 230], [40, 180]] as const) {
-        drawTo(live, x, y);
-        const shown = strokePasses(live).map(({ dx, dy }, i) => strokeStart(live.points, dx, dy) + live.curves[i] + strokeEnd(live.points, dx, dy));
-        expect(shown).toEqual(strokeLayers(live).map((layer) => layer.d));
-      }
-    }
-  });
-
   it('counts what a letter can still carry, by its points and by its size', () => {
     const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [] };
     expect(pointsLeft(decor)).toBeGreaterThan(5000);
     expect(pointsLeft(decor)).toBeLessThanOrEqual(DECOR_POINTS_MAX);
     // Three thousand points: the size limit binds before the point limit.
-    const heavy = { ...decor, strokes: [line(Array.from({ length: 2 * 3000 }, (_, i) => 100 + (i % 800)))] };
+    const heavy = { ...decor, strokes: [line(Array.from({ length: 2 * 3000 }, (_, i) => 100.5 + (i % 800)))] };
     expect(pointsLeft(heavy)).toBeGreaterThan(0);
     expect(pointsLeft(heavy)).toBeLessThan(DECOR_POINTS_MAX - 3000);
-    const many = { ...decor, strokes: Array.from({ length: 300 }, () => line([1, 1, 2, 2])) };
+    const many = { ...decor, strokes: Array.from({ length: DECOR_STROKES_MAX }, () => line([1, 1, 2, 2])) };
     expect(pointsLeft(many)).toBe(0);
   });
 
@@ -226,46 +126,8 @@ function compose({ canDraw = true, paper = DEFAULT_PAPER, host }: { canDraw?: bo
 /** The page under the sheet, recording what the sheet asks of it. */
 const pageHost = () => ({
   lock: vi.fn<PaperHost['lock']>(),
-  by: vi.fn<PaperHost['by']>(),
   reveal: vi.fn<PaperHost['reveal']>(),
 });
-
-/** Fingers on the glass: each touch by id and position, those that changed now, and all that are down. */
-async function touch(target: HTMLElement, type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', changed: number[], down: Record<number, [number, number]>): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 3));
-  const of = (id: number) => {
-    const [x, y] = down[id]!;
-    return { identifier: id, clientX: x, clientY: y, pageX: x, pageY: y, target, force: 1 };
-  };
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  const ended = type === 'touchend' || type === 'touchcancel';
-  Object.assign(event, {
-    changedTouches: changed.map(of),
-    touches: Object.keys(down)
-      .map(Number)
-      .filter((id) => !(ended && changed.includes(id)))
-      .map(of),
-  });
-  fireEvent(target, event);
-  if (ended) fireEvent.click(target);
-}
-
-/**
- * A finger dragged across the sheet, in screen points. The gesture system skips a move stamped with the same time
- * as the last, and this page stamps to the millisecond, so the finger pauses briefly between points.
- */
-async function drag(target: HTMLElement, path: [number, number][]): Promise<void> {
-  const [first, ...rest] = path;
-  fireEvent.mouseDown(target, { clientX: first![0], clientY: first![1], button: 0, buttons: 1 });
-  for (const [x, y] of rest) {
-    await new Promise((resolve) => setTimeout(resolve, 3));
-    fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
-  }
-  fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
-  // As a browser does after every press; the gesture takes it.
-  fireEvent.click(target);
-}
-const draw = (path: [number, number][]): Promise<void> => drag(screen.getByTestId('c-canvas'), path);
 
 const linesDrawn = (): number => screen.getByTestId('letter-paper-strokes').querySelectorAll('path').length;
 
@@ -276,6 +138,26 @@ async function writeAndSend(body = 'Silav Baran!'): Promise<void> {
 }
 
 describe('the composer', () => {
+  it('opens a page to draw on over the writing, and sends what was drawn there', async () => {
+    const sent = compose();
+    openDrawing('c');
+    // The writer comes back to the tool they were at.
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Brush' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Sunflower yellow' }));
+    await drawLine('c', [[100, 200], [200, 200], [300, 300], [400, 300]]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('c-draw')).toBeNull();
+    expect(linesDrawn()).toBeGreaterThan(0);
+    // The sheet says it has a drawing on it.
+    expect(screen.getByTestId('c-input').getAttribute('aria-label')).toContain('Your letter');
+    await writeAndSend();
+    const [stroke] = sent[0]!.decor.strokes;
+    expect(stroke).toMatchObject({ tool: 'brush', color: 'sun' });
+    expect(stroke!.points.slice(0, 2)).toEqual([100, 200]);
+    expect(stroke!.points.slice(-2)).toEqual([400, 300]);
+  });
+
   it('offers five tools over the sheet, and sends the words with the paper they are on', async () => {
     const sent = compose();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Write', 'Paper', 'Stickers', 'Draw', 'Text']);
@@ -293,7 +175,7 @@ describe('the composer', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
     expect(screen.getByTestId('c-draw-locked').textContent).toBe('Drawings only travel between pen pals: you can draw once someone writes back.');
     // No canvas to draw on and no pen.
-    expect(screen.queryByTestId('c-canvas')).toBeNull();
+    expect(screen.queryByTestId('c-draw')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Brush' })).toBeNull();
     // Notes still travel on a first letter.
     fireEvent.click(screen.getByRole('tab', { name: 'Text' }));
@@ -304,47 +186,12 @@ describe('the composer', () => {
     expect(sent[0]!.decor.notes).toHaveLength(1);
   });
 
-  it('draws a line where a finger goes, in the pen, paint and size chosen', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Brush' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Sunflower yellow' }));
-    await draw([
-      [34, 68],
-      [68, 68],
-      [102, 102],
-      [136, 102],
-    ]);
-    // The brush has a soft edge: two paths for one line.
-    await waitFor(() => expect(linesDrawn()).toBe(2));
-    // The sheet says it has a drawing on it.
-    expect(screen.getByTestId('c-canvas').getAttribute('aria-label')).toBe('Your letter. Paper: Cream, Lined. There’s a drawing on it.');
-    await writeAndSend();
-    const [stroke] = sent[0]!.decor.strokes;
-    expect(stroke).toMatchObject({ tool: 'brush', color: 'sun', width: 44 });
-    // The sheet is 340 points across here, so a screen point is 1000 / 340 page units.
-    expect(stroke!.points.slice(0, 2)).toEqual([100, 200]);
-    expect(stroke!.points.slice(-2)).toEqual([400, 300]);
-  });
-
-  it('holds the page still while the pen is in hand, and lets it go when the pen is put down', () => {
-    const host = pageHost();
-    compose({ host });
-    expect(host.lock).toHaveBeenLastCalledWith(false);
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    expect(host.lock).toHaveBeenLastCalledWith(true);
-    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
-    expect(host.lock).toHaveBeenLastCalledWith(false);
-  });
-
   it('asks once whether a drawing may be checked, and sends nothing on a no', async () => {
     Object.assign(check, { known: false, allows: false, asked: 0 });
     const sent = compose();
     await writeAndSend();
     expect([sent.length, check.asked]).toEqual([1, 0]);
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    await draw([[40, 60], [90, 80], [140, 120]]);
+    await drawOn('c');
     fireEvent.click(screen.getByTestId('c-send'));
     await waitFor(() => expect(check.asked).toBe(1));
     expect(sent).toHaveLength(1);
@@ -353,144 +200,6 @@ describe('the composer', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]!.decor!.strokes).toHaveLength(1);
     check.known = true;
-  });
-
-  it('moves the page for two fingers, and draws nothing with them', async () => {
-    const host = pageHost();
-    compose({ host });
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    const canvas = screen.getByTestId('c-canvas');
-    const down: Record<number, [number, number]> = { 1: [100, 300], 2: [180, 300] };
-    await touch(canvas, 'touchstart', [1, 2], down);
-    Object.assign(down, { 1: [100, 260], 2: [180, 260] });
-    await touch(canvas, 'touchmove', [1, 2], down);
-    Object.assign(down, { 1: [100, 200], 2: [180, 200] });
-    await touch(canvas, 'touchmove', [1, 2], down);
-    await touch(canvas, 'touchend', [1, 2], down);
-    // The fingers moved up the glass, so the page scrolls down.
-    expect(host.by).toHaveBeenCalledWith(60);
-    expect(linesDrawn()).toBe(0);
-  });
-
-  it('leaves a hand resting on the glass alone, and draws with the finger that moves', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    const canvas = screen.getByTestId('c-canvas');
-    // The side of a hand lands first and stays still.
-    const down: Record<number, [number, number]> = { 1: [300, 450] };
-    await touch(canvas, 'touchstart', [1], down);
-    down[2] = [34, 68];
-    await touch(canvas, 'touchstart', [2], down);
-    for (const [x, y] of [
-      [68, 68],
-      [102, 102],
-      [136, 102],
-    ] as const) {
-      down[2] = [x, y];
-      await touch(canvas, 'touchmove', [2], down);
-    }
-    await touch(canvas, 'touchend', [1, 2], down);
-    await waitFor(() => expect(linesDrawn()).toBe(1));
-    await writeAndSend();
-    // The line is the finger's alone, with nothing where the hand rested.
-    const points = sent[0]!.decor.strokes[0]!.points;
-    expect(points.slice(-2)).toEqual([400, 300]);
-    expect(points.some((v, i) => i % 2 === 0 && v > 800)).toBe(false);
-  });
-
-  /** The lines under a finger now, as they are seen before the app has them. */
-  const underFinger = (): string[] => [...screen.getByTestId('letter-paper-live').querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '').filter(Boolean);
-
-  it('shows the line under the finger as it goes, and puts it in the drawing once the finger lifts', async () => {
-    compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    const canvas = screen.getByTestId('c-canvas');
-    fireEvent.mouseDown(canvas, { clientX: 34, clientY: 68, button: 0, buttons: 1 });
-    expect(underFinger()).toEqual(['M100 200h0.1']);
-    fireEvent.mouseMove(canvas, { clientX: 68, clientY: 68, buttons: 1 });
-    fireEvent.mouseMove(canvas, { clientX: 102, clientY: 102, buttons: 1 });
-    expect(underFinger()).toEqual(['M100 200Q200 200 250 250L300 300']);
-    expect(linesDrawn()).toBe(0);
-    fireEvent.mouseUp(canvas, { clientX: 102, clientY: 102, button: 0 });
-    fireEvent.click(canvas);
-    expect(underFinger()).toEqual([]);
-    expect(linesDrawn()).toBe(1);
-  });
-
-  it('loses nothing of a second line begun before the app has drawn the first', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    const canvas = screen.getByTestId('c-canvas');
-    const stroke = (y: number): void => {
-      fireEvent.mouseDown(canvas, { clientX: 34, clientY: y, button: 0, buttons: 1 });
-      fireEvent.mouseMove(canvas, { clientX: 102, clientY: y, buttons: 1 });
-      fireEvent.mouseUp(canvas, { clientX: 102, clientY: y, button: 0 });
-    };
-    // The app is busy, and draws nothing until all three are done.
-    act(() => {
-      stroke(34);
-      stroke(68);
-      stroke(102);
-    });
-    expect(linesDrawn()).toBe(3);
-    expect(underFinger()).toEqual([]);
-    await draw([
-      [34, 170],
-      [102, 170],
-    ]);
-    await writeAndSend();
-    expect(sent[0]!.decor.strokes.map((s) => s.points)).toEqual([
-      [100, 100, 300, 100],
-      [100, 200, 300, 200],
-      [100, 300, 300, 300],
-      [100, 500, 300, 500],
-    ]);
-  });
-
-  it('makes a dot of a touch that never moves, and keeps a line the phone interrupts as far as it got', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    const canvas = screen.getByTestId('c-canvas');
-    await draw([[34, 34]]);
-    const down: Record<number, [number, number]> = { 1: [34, 68] };
-    await touch(canvas, 'touchstart', [1], down);
-    down[1] = [102, 68];
-    await touch(canvas, 'touchmove', [1], down);
-    await touch(canvas, 'touchcancel', [1], down);
-    await writeAndSend();
-    expect(sent[0]!.decor.strokes.map((s) => s.points)).toEqual([
-      [100, 100, 100, 100],
-      [100, 200, 300, 200],
-    ]);
-  });
-
-  it('undoes, redoes and clears the drawing, and asks once before clearing', async () => {
-    compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true');
-    await draw([
-      [20, 20],
-      [80, 80],
-    ]);
-    await draw([
-      [100, 20],
-      [160, 80],
-    ]);
-    await waitFor(() => expect(linesDrawn()).toBe(2));
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(linesDrawn()).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
-    expect(linesDrawn()).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(screen.getByText('Clear the whole drawing? Your words and notes stay.')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('c-clear-keep'));
-    expect(linesDrawn()).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    fireEvent.click(screen.getByTestId('c-clear-yes'));
-    expect(linesDrawn()).toBe(0);
-    // A clear can be undone like anything else.
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(linesDrawn()).toBe(2);
   });
 
   it('chooses the paper’s lines, colour and ink, each a small picture of itself, and a pen in the ink follows it', async () => {
@@ -505,8 +214,9 @@ describe('the composer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Gold' }));
     const night = { style: 'grid', tone: 'night', ink: 'gold' } as const;
     expect(screen.getByTestId('c-sheet').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(night).sheet);
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    expect(screen.getByRole('radio', { name: 'Gold' }).getAttribute('aria-checked')).toBe('true');
+    openDrawing('c');
+    expect(within(screen.getByTestId('c-draw')).getByRole('radio', { name: 'Gold' }).getAttribute('aria-checked')).toBe('true');
+    doneDrawing('c');
     await writeAndSend();
     expect(sent[0]!.decor.paper).toEqual(night);
   });
@@ -566,11 +276,7 @@ describe('the composer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Sea blue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tilt right' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tilt right' }));
-    await drag(screen.getByLabelText('Note: Ji te hez dikim'), [
-      [100, 100],
-      [117, 125],
-      [134, 151],
-    ]);
+    await drag(screen.getByLabelText('Note: Ji te hez dikim'), [34, 51]);
     fireEvent.click(screen.getByTestId('c-note-done'));
     await writeAndSend();
     const [stuck] = sent[0]!.decor.notes;
@@ -757,88 +463,6 @@ describe('the composer', () => {
     expect(screen.queryByRole('button', { name: /^Silav!/ })).toBeNull();
   });
 
-  it('draws with a pencil’s grain and a crayon’s wax, each in passes of its own', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Pencil' }));
-    await draw([
-      [20, 20],
-      [80, 40],
-    ]);
-    // A soft graphite line and the grain over it.
-    await waitFor(() => expect(linesDrawn()).toBe(2));
-    fireEvent.click(screen.getByRole('radio', { name: 'Crayon' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
-    await draw([
-      [20, 120],
-      [80, 140],
-    ]);
-    // A faint middle and two waxy passes either side of it.
-    await waitFor(() => expect(linesDrawn()).toBe(5));
-    await writeAndSend();
-    expect(sent[0]!.decor.strokes.map((s) => [s.tool, s.width])).toEqual([
-      ['pencil', 4],
-      ['crayon', 12],
-    ]);
-  });
-
-  it('rubs out the lines a finger passes over with the eraser, as one step that undo brings back', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    await draw([
-      [20, 20],
-      [80, 20],
-    ]);
-    await draw([
-      [20, 200],
-      [80, 200],
-    ]);
-    await waitFor(() => expect(linesDrawn()).toBe(2));
-    fireEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
-    // The eraser has no colour; it says how it works instead.
-    expect(screen.queryByTestId('c-paints')).toBeNull();
-    expect(screen.getByTestId('c-draw-note').textContent).toBe('Drag across a line to rub it out. Undo brings it back.');
-    await draw([
-      [50, 5],
-      [50, 40],
-    ]);
-    await waitFor(() => expect(linesDrawn()).toBe(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(linesDrawn()).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
-    expect(linesDrawn()).toBe(1);
-    await writeAndSend();
-    // The line left is the lower one.
-    expect(sent[0]!.decor.strokes).toHaveLength(1);
-    expect(sent[0]!.decor.strokes[0]!.points[1]).toBeGreaterThan(500);
-  });
-
-  it('rubs out only what the moving finger passes over when a hand rests on another line', async () => {
-    const sent = compose();
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    await draw([
-      [20, 20],
-      [80, 20],
-    ]);
-    await draw([
-      [20, 200],
-      [80, 200],
-    ]);
-    fireEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
-    const canvas = screen.getByTestId('c-canvas');
-    const down: Record<number, [number, number]> = { 1: [50, 200] };
-    await touch(canvas, 'touchstart', [1], down);
-    down[2] = [50, 60];
-    await touch(canvas, 'touchstart', [2], down);
-    for (const y of [40, 10]) {
-      down[2] = [50, y];
-      await touch(canvas, 'touchmove', [2], down);
-    }
-    await touch(canvas, 'touchend', [1, 2], down);
-    await waitFor(() => expect(linesDrawn()).toBe(1));
-    await writeAndSend();
-    expect(sent[0]!.decor.strokes[0]!.points[1]).toBeGreaterThan(500);
-  });
 });
 
 const letter = (over: Partial<LetterItem> = {}): LetterItem => ({
@@ -978,12 +602,8 @@ describe('a letter on your widget', () => {
     } as never);
     testAuth.client = client;
     renderWithProviders(<LetterThreadScreen threadId={THREAD} onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Draw' }));
-    await drag(screen.getByTestId('letters-reply-canvas'), [
-      [20, 20],
-      [55, 40],
-      [90, 60],
-    ]);
+    await screen.findByRole('tab', { name: 'Draw' });
+    await drawOn('letters-reply');
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     fireEvent.change(screen.getByTestId('letters-reply-input'), { target: { value: 'Spas!' } });
     fireEvent.click(screen.getByTestId('letters-reply-send'));

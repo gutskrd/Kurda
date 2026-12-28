@@ -11,7 +11,7 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, mentionInk, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_PAPER, PAPER_H, PAPER_W, mentionInk, type LetterDecor } from '@kurda/shared';
 import { AccessibilityInfo } from 'react-native';
 import { StackActions, navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -19,6 +19,7 @@ import { NO_ENGAGEMENT } from '../types';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { doubleTap } from '../../testing/finger';
+import { laidOut } from '../../testing/layout';
 import { fadeOut } from '../../testing/sheets';
 import { choosePetal, openMore, petals, withWheel } from '../../testing/wheel';
 import { resetWheel } from '../../theme/Wheel';
@@ -215,6 +216,19 @@ describe('a post as a page', () => {
     open(page({ decor: { ...decor, notes: [{ text: 'Ha!', x: 400, y: 500, size: 'm', color: 'sea', turn: 3 }] } }));
     expect(screen.getByTestId('page-paper-words').textContent).toBe('Words p1');
     expect(screen.getByText('Ha!')).toBeTruthy();
+  });
+
+  it('shows a drawing that goes down its sheet whole, and one at its head on as much paper as it takes', () => {
+    const tall = (down: number): number => {
+      open(page({ decor: { paper: DEFAULT_PAPER, strokes: [{ tool: 'pen', color: 'navy', width: 6, points: [200, 300, 700, down] }], notes: [] } }));
+      laidOut(screen.getByTestId('page-paper'), { width: 200 });
+      expect(screen.queryByTestId('page-more')).toBeNull();
+      const { height } = screen.getByTestId('page-paper').style;
+      cleanup();
+      return Math.round((parseFloat(height) / 200) * PAPER_W);
+    };
+    expect(tall(1400)).toBe(PAPER_H);
+    expect(tall(600)).toBeLessThan(700);
   });
 
   it('lets a poll be answered on its page', () => {

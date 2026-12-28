@@ -69,6 +69,9 @@ function deepestOf(decor: LetterDecor): number {
 /** A post's sheets are shown as they were laid out, whole and never grown or cut, where several people made it or photos lie on them. */
 export const madeWhole = (post: { makers?: readonly unknown[] }, decor: Pick<LetterDecor, 'photos'>): boolean => Boolean(post.makers?.length || decor.photos?.length);
 
+/** What is on the sheet goes down past what a card shows of it. */
+export const fillsSheet = (decor: LetterDecor): boolean => deepestOf(decor) > CARD_MOST;
+
 /** A post on its paper: on a card (`card`), or whole on its own page. */
 export const PostOnPaper = memo(function PostOnPaper({
   title,
@@ -102,7 +105,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   bare?: boolean;
   /** The least it is long, in page units, and what it is told of the length its own page needs. */
   least?: number;
-  /** The sheet is one page long whatever is on it (`madeWhole`). */
+  /** The sheet is one page long whatever is on it (`madeWhole`, `fillsSheet`). */
   whole?: boolean;
   /** The post's pictures, some of which may lie on this sheet as prints. */
   pictures?: readonly SlideImage[];
@@ -130,7 +133,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   const own = whole ? PAPER_H : card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
   const length = fill !== undefined && scale > 0 ? fill / scale : Math.max(own, least);
   useEffect(() => void onLength?.(own), [own, onLength]);
-  const cut = card && !whole && reach > CARD_MOST;
+  const cut = card && (whole ? words > PAPER_H : reach > CARD_MOST);
   useEffect(() => void onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);
   const called = useContext(PaperMentions);

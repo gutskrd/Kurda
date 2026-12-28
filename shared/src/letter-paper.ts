@@ -9,6 +9,7 @@
  * letter's rules (`letterProblem`) and are word-filtered like the body. The widget shows the newest or pinned letter from
  * a pen pal and reads with its own token (`Authorization: Widget <token>`) that can see nothing else of the account.
  */
+import { drawPass, inkPasses, isPress, pathText, type InkPass, type InkStroke } from './ink.js';
 import { letterProblem } from './letters.js';
 import { normalizeKurdish } from './kurdish-text.js';
 import { isRecord, stripControlChars } from './sanitize.js';
@@ -68,16 +69,25 @@ export type PaperEdge = (typeof PAPER_EDGES)[number];
 export const INKS = ['navy', 'charcoal', 'sepia', 'forest', 'crimson', 'plum', 'teal', 'gold'] as const;
 export type Ink = (typeof INKS)[number];
 
-/** The drawing colours: the inks, so a line can match the writing, and six paints. */
-export const PAINTS = [...INKS, 'sun', 'leaf', 'rosehip', 'sea', 'sand', 'white'] as const;
+/** The drawing colours: the inks, so a line can match the writing, and paints. */
+export const PAINTS = [
+  ...INKS, 'sun', 'leaf', 'rosehip', 'sea', 'sand', 'white', 'poppy', 'orange', 'pink', 'violet', 'sky', 'spring', 'grey', 'apricot', 'honey', 'brown',
+] as const;
 export type Paint = (typeof PAINTS)[number];
 
 /**
- * pen: a fine line; brush: wide, soft paint; marker: translucent, like a highlighter; pencil: thin graphite with a grain;
- * crayon: a broad waxy line that lets the paper show through. `strokeLayers` says how each is drawn.
+ * pen: a fine, even line; pencil: graphite that catches on the paper; crayon: broad wax that lets the paper through; marker:
+ * a slanted felt tip, clear enough to darken where it crosses itself; brush: paint that covers, swelling with the hand;
+ * watercolour: a broad, clear wash. ink.ts says how each is laid down.
  */
-export const DRAW_TOOLS = ['pen', 'brush', 'marker', 'pencil', 'crayon'] as const;
+export const DRAW_TOOLS = ['pen', 'brush', 'marker', 'pencil', 'crayon', 'watercolour'] as const;
 export type DrawTool = (typeof DRAW_TOOLS)[number];
+/**
+ * Everything a drawing is made of: the tools' lines; `fill`, the shapes poured from the bucket (bucket.ts), whose points go
+ * round them; and `eraser`, which takes away what was drawn before it, there where it went and no further.
+ */
+export const STROKE_TOOLS = [...DRAW_TOOLS, 'fill', 'eraser'] as const;
+export type StrokeTool = (typeof STROKE_TOOLS)[number];
 
 export interface LetterPaper {
   style: PaperStyle;
@@ -183,10 +193,12 @@ export function paperInsets({ style, text }: Pick<LetterPaper, 'style' | 'text'>
 
 /** One line drawn on the page; `points` is x,y,x,y… in whole page units. */
 export interface PaperStroke {
-  tool: DrawTool;
+  tool: StrokeTool;
   color: Paint;
   width: number;
   points: number[];
+  /** How hard the brush was pressed at each point (ink.ts), a digit a point; left out for a line as wide all along. */
+  press?: string;
 }
 
 export const NOTE_SIZES = ['s', 'm', 'l'] as const;
@@ -261,16 +273,19 @@ export type PaperPage = Pick<LetterPaper, 'text'> & Pick<LetterDecor, 'strokes' 
 // ───────────────────────────────────────────────────────────── limits
 
 /** Lines drawn on one letter. */
-export const DECOR_STROKES_MAX = 300;
+export const DECOR_STROKES_MAX = 500;
 /** Points in all the lines of one letter together. */
 export const DECOR_POINTS_MAX = 8000;
 /** How wide each tool draws, in page units, at its thinnest and widest. */
-export const STROKE_WIDTHS: Readonly<Record<DrawTool, readonly [min: number, max: number]>> = {
-  pen: [2, 10],
-  brush: [12, 60],
-  marker: [8, 30],
-  pencil: [2, 8],
-  crayon: [10, 34],
+export const STROKE_WIDTHS: Readonly<Record<StrokeTool, readonly [min: number, max: number]>> = {
+  pen: [2, 24],
+  brush: [10, 90],
+  marker: [8, 60],
+  pencil: [2, 14],
+  crayon: [8, 70],
+  watercolour: [16, 120],
+  fill: [1, 1],
+  eraser: [8, 160],
 };
 /** Notes on one letter. */
 export const NOTES_MAX = 8;
@@ -316,10 +331,10 @@ export function stickerSpot(centre: { x: number; y: number }, area: { width: num
 export const PICTURE_W = 1000;
 const PICTURE_DEEP = PICTURE_W * 4;
 /**
- * The whole decor as compact JSON, in bytes. A point costs about ten bytes, so a drawing may reach this before the points
- * limit; the apps show either as a full page.
+ * The whole decor as compact JSON, in bytes. A point costs up to thirteen bytes, so a drawing may reach this before the
+ * points limit; the apps show either as a full page.
  */
-export const DECOR_BYTES_MAX = 64 * 1024;
+export const DECOR_BYTES_MAX = 96 * 1024;
 
 /** How much one sheet may carry, or all the sheets of a post together. */
 export interface DecorLimits {
@@ -345,18 +360,6 @@ export const photoRatio = ({ width, height }: { width: number | null; height: nu
   width && height ? Math.min(PHOTO_RATIOS[1], Math.max(PHOTO_RATIOS[0], width / height)) : 4 / 3;
 /** Prints on one sheet. */
 export const PHOTOS_MAX = 6;
-
-/**
- * How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. The pencil's and crayon's
- * texture is more than one line; `strokeLayers` draws every tool in full and is what a renderer should use.
- */
-export const STROKE_LOOK: Readonly<Record<DrawTool, { opacity: number; halo: { width: number; opacity: number } | null }>> = {
-  pen: { opacity: 1, halo: null },
-  brush: { opacity: 0.9, halo: { width: 1.3, opacity: 0.28 } },
-  marker: { opacity: 0.45, halo: null },
-  pencil: { opacity: 0.6, halo: null },
-  crayon: { opacity: 0.5, halo: null },
-};
 
 // ───────────────────────────────────────────────────────────── colours
 
@@ -430,6 +433,16 @@ const PAINT_FIXED: Readonly<Record<Exclude<Paint, Ink>, string>> = {
   sea: '#3b8bd0',
   sand: '#d8b886',
   white: '#ffffff',
+  poppy: '#df3b2c',
+  orange: '#ef8a35',
+  pink: '#f09ab5',
+  violet: '#8468b8',
+  sky: '#8dc6ea',
+  spring: '#b2cf55',
+  grey: '#9a9c9b',
+  apricot: '#f5cba9',
+  honey: '#cf9462',
+  brown: '#7d4e32',
 };
 
 /** The least contrast writing has against its sheet: the WCAG AA level for body text. */
@@ -575,11 +588,13 @@ export function cleanNoteText(text: string): string {
 }
 
 const PAGE_BOTTOM = PAPER_H * PAPER_PAGES;
+/** A point of a line as it is kept: to a tenth of a page unit, for what is drawn from close. */
+const fine = (v: number): number => Math.round(v * 10) / 10 || 0;
 const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >= 0 && y <= PAGE_BOTTOM;
 
 /**
- * Checks a decor as received and returns it as it will be kept: only known fields, whole-unit numbers (a turn to a tenth of
- * a degree), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing;
+ * Checks a decor as received and returns it as it will be kept: only known fields, whole-unit numbers (a line's points and
+ * a turn to a tenth), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing;
  * `pictures` is how many pictures stickers may be stuck on (none on a letter). The cheap counts run before the walks over
  * every point, so an oversized decor is refused at once.
  */
@@ -605,9 +620,11 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   const strokes: PaperStroke[] = [];
   let total = 0;
   for (const s of rawStrokes) {
-    if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return fail('shape');
+    if (!isRecord(s) || !oneOf(STROKE_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return fail('shape');
     const pts = s.points as unknown[];
-    if (pts.length < 2 || pts.length % 2 !== 0) return fail('shape');
+    if (pts.length < (s.tool === 'fill' ? 6 : 2) || pts.length % 2 !== 0) return fail('shape');
+    const press = s.press ?? undefined;
+    if (press !== undefined && (s.tool !== 'brush' || !isPress(press, pts.length / 2))) return fail('shape');
     total += pts.length / 2;
     if (total > limits.points) return fail('too-many-points');
     const width = Math.round(s.width);
@@ -617,12 +634,12 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
     for (let i = 0; i < pts.length; i += 2) {
       const [x, y] = [pts[i], pts[i + 1]];
       if (!isNum(x) || !isNum(y)) return fail('shape');
-      const [rx, ry] = [Math.round(x), Math.round(y)];
+      const [rx, ry] = [fine(x), fine(y)];
       if (!onPage(rx, ry)) return fail('off-page');
       points[i] = rx;
       points[i + 1] = ry;
     }
-    strokes.push({ tool: s.tool, color: s.color, width, points });
+    strokes.push({ tool: s.tool, color: s.color, width, points, ...(press !== undefined ? { press } : {}) });
   }
 
   const notes: PaperNote[] = [];
@@ -721,96 +738,18 @@ export const paperOf = (decor: LetterDecor | null | undefined): LetterPaper => d
 
 // ───────────────────────────────────────────────────────────── drawing a line
 
-/** A coordinate as written into a path: at most a tenth of a unit, never "-0". */
-function num(v: number): string {
-  'worklet';
-  const x = Math.round(v * 10) / 10;
-  return String(Object.is(x, -0) ? 0 : x);
-}
-
-/**
- * A line's SVG path as a smooth curve: quadratic curves through each point to the middle of the next step, then straight
- * to the end. A single point is a dot, a step a tenth of a unit long with round caps. Its parts are apart so the phone can
- * lengthen a line under a finger by its newest curve; each is told how far off the line's middle it is laid.
- */
-export function strokePath(stroke: Pick<PaperStroke, 'points'>, dx = 0, dy = 0): string {
-  const p = stroke.points;
-  if (p.length < 2) return '';
-  let d = strokeStart(p, dx, dy);
-  for (let i = 1; i < Math.floor(p.length / 2) - 1; i++) d += strokeCurve(p, i, dx, dy);
-  return d + strokeEnd(p, dx, dy);
-}
-
-export function strokeStart(p: readonly number[], dx = 0, dy = 0): string {
-  'worklet';
-  return `M${num(p[0]! + dx)} ${num(p[1]! + dy)}`;
-}
-
-/** The curve through point `i`, settled once the point after it is known. */
-export function strokeCurve(p: readonly number[], i: number, dx = 0, dy = 0): string {
-  'worklet';
-  const [x, y] = [p[i * 2]! + dx, p[i * 2 + 1]! + dy];
-  return `Q${num(x)} ${num(y)} ${num((x + p[i * 2 + 2]! + dx) / 2)} ${num((y + p[i * 2 + 3]! + dy) / 2)}`;
-}
-
-export function strokeEnd(p: readonly number[], dx = 0, dy = 0): string {
-  'worklet';
-  const last = Math.floor(p.length / 2) - 1;
-  return last === 0 ? 'h0.1' : `L${num(p[last * 2]! + dx)} ${num(p[last * 2 + 1]! + dy)}`;
-}
-
-/** One pass of paint along a line: its path, width and opacity in page units, its cap, and for a broken line its dash and gap. */
-export interface StrokeLayer {
+/** One pass of a stroke's paint with its path: a line to be drawn `width` wide with round ends, or a shape to be filled. */
+export interface StrokeLayer extends Omit<InkPass, 'shape'> {
   d: string;
-  width: number;
-  opacity: number;
-  cap: 'round' | 'butt';
-  dash: [number, number] | null;
+  filled?: true;
 }
 
-/** A pass of paint before its line is known, with how far off the line's middle it is laid. */
-export interface StrokePass extends Omit<StrokeLayer, 'd'> {
-  dx: number;
-  dy: number;
-}
-
-/**
- * Every pass of paint a tool lays down, bottom first, so the website, the phone and the server's drawing picture draw each
- * alike: a pencil is a soft graphite line with a broken grain over it, a crayon two waxy passes either side of a faint
- * middle with gaps where the paper shows through.
- */
-export function strokePasses({ tool, width: w }: Pick<PaperStroke, 'tool' | 'width'>): StrokePass[] {
-  'worklet';
-  const plain = { dx: 0, dy: 0, cap: 'round', dash: null } as const;
-  switch (tool) {
-    case 'brush':
-      return [
-        { ...plain, width: w * 1.3, opacity: 0.28 },
-        { ...plain, width: w, opacity: 0.9 },
-      ];
-    case 'marker':
-      return [{ ...plain, width: w, opacity: 0.45 }];
-    case 'pencil':
-      return [
-        { ...plain, width: w, opacity: 0.45 },
-        { ...plain, width: w * 0.6, opacity: 0.55, cap: 'butt', dash: [w * 1.4, w * 0.9] },
-      ];
-    case 'crayon': {
-      const [dx, dy] = [w * 0.18, w * 0.12];
-      return [
-        { ...plain, width: w * 0.8, opacity: 0.32 },
-        { dx: -dx, dy: -dy, width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.9, w * 0.35] },
-        { dx, dy, width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.7, w * 0.45] },
-      ];
-    }
-    default:
-      return [{ ...plain, width: w, opacity: 1 }];
-  }
-}
-
-/** Every pass that draws `stroke`, bottom first, each with its path. */
-export function strokeLayers(stroke: Pick<PaperStroke, 'tool' | 'width' | 'points'>): StrokeLayer[] {
-  return strokePasses(stroke).map(({ dx, dy, ...pass }) => ({ d: strokePath(stroke, dx, dy), ...pass }));
+/** Every pass that draws `stroke`, bottom first, so the website, the phone and the server's picture draw each alike. */
+export function strokeLayers(stroke: InkStroke): StrokeLayer[] {
+  return inkPasses(stroke).flatMap(({ shape, ...pass }) => {
+    const d = pathText((to) => drawPass(to, { shape, ...pass }, stroke));
+    return d ? [{ ...pass, d, ...(shape === 'line' ? {} : { filled: true as const }) }] : [];
+  });
 }
 
 /** The distance from point p to the segment a–b. */
@@ -821,50 +760,97 @@ function offSegment(px: number, py: number, ax: number, ay: number, bx: number, 
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+/** The least two kept points lie apart, and how far the line may come to lie from where the hand went, in page units. */
+export interface Thinning {
+  minStep?: number;
+  tolerance?: number;
+}
+
 /**
- * A line as worth keeping: points in whole units and on the page, dropping points closer than `minStep` and points on a
- * straight run within `tolerance`, always keeping the first and last. The apps run it on each finished line.
+ * Which of a line's points to keep: as few as draw it again, curves and all, within `tolerance` of where the hand went. A
+ * line is drawn round through its points, so a corner keeps some close beside it and a straight run none along it.
  */
-export function simplifyStroke(points: readonly number[], opts: { minStep?: number; tolerance?: number } = {}): number[] {
-  const minStep = opts.minStep ?? 4;
-  const tolerance = opts.tolerance ?? 1.2;
-  const pts: Array<[number, number]> = [];
-  for (let i = 0; i + 1 < points.length; i += 2) {
-    const [x, y] = [points[i] as number, points[i + 1] as number];
-    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    pts.push([Math.max(0, Math.min(PAPER_W, Math.round(x))), Math.max(0, Math.min(PAGE_BOTTOM, Math.round(y)))]);
-  }
-  if (pts.length <= 2) return pts.flat();
-  const spaced: Array<[number, number]> = [pts[0]!];
-  for (let i = 1; i < pts.length; i++) {
-    const [last, here] = [spaced[spaced.length - 1]!, pts[i]!];
-    if (Math.hypot(here[0] - last[0], here[1] - last[1]) >= minStep) spaced.push(here);
+export function pointsKept(points: readonly number[], { minStep = 4, tolerance = 1.2 }: Thinning = {}): number[] {
+  const count = Math.floor(points.length / 2);
+  const x = (i: number): number => points[i * 2]!;
+  const y = (i: number): number => points[i * 2 + 1]!;
+  const spaced = [0];
+  for (let i = 1; i < count; i++) {
+    const last = spaced[spaced.length - 1]!;
+    if (Math.hypot(x(i) - x(last), y(i) - y(last)) >= minStep) spaced.push(i);
   }
   // The line ends where the finger lifted, even a hair from the last point kept.
-  const end = pts[pts.length - 1]!;
-  const kept = spaced[spaced.length - 1]!;
-  if (kept[0] !== end[0] || kept[1] !== end[1]) {
-    if (spaced.length > 1 && Math.hypot(end[0] - kept[0], end[1] - kept[1]) < minStep) spaced[spaced.length - 1] = end;
-    else spaced.push(end);
+  const last = spaced[spaced.length - 1]!;
+  if (count > 1 && (x(last) !== x(count - 1) || y(last) !== y(count - 1))) {
+    if (spaced.length > 1 && Math.hypot(x(last) - x(count - 1), y(last) - y(count - 1)) < minStep) spaced.pop();
+    spaced.push(count - 1);
   }
+  if (spaced.length <= 2) return spaced;
   // Straight runs: Ramer–Douglas–Peucker, iteratively, so a long line cannot overflow the stack.
-  const keep = new Array<boolean>(spaced.length).fill(false);
-  keep[0] = true;
-  keep[spaced.length - 1] = true;
-  const spans: Array<[number, number]> = [[0, spaced.length - 1]];
+  const keep = new Set([0, spaced.length - 1]);
+  const spans: [number, number][] = [[0, spaced.length - 1]];
   while (spans.length) {
     const [a, b] = spans.pop()!;
-    let [far, at] = [0, -1];
+    let [far, at] = [tolerance, -1];
     for (let i = a + 1; i < b; i++) {
-      const d = offSegment(spaced[i]![0], spaced[i]![1], spaced[a]![0], spaced[a]![1], spaced[b]![0], spaced[b]![1]);
+      const d = offSegment(x(spaced[i]!), y(spaced[i]!), x(spaced[a]!), y(spaced[a]!), x(spaced[b]!), y(spaced[b]!));
       if (d > far) [far, at] = [d, i];
     }
-    if (at !== -1 && far > tolerance) {
-      keep[at] = true;
-      spans.push([a, at], [at, b]);
-    }
+    if (at < 0) continue;
+    keep.add(at);
+    spans.push([a, at], [at, b]);
   }
-  return spaced.filter((_, i) => keep[i]).flat();
+  // Then the points where the round line would leave the hand's: the farthest between two kept ones each time.
+  for (;;) {
+    const kept = [...keep].sort((a, b) => a - b);
+    const curve = kept.map((k) => [x(spaced[k]!), y(spaced[k]!)] as const);
+    const off = (i: number, span: number): number => {
+      let least = Infinity;
+      for (let piece = Math.max(1, span - 1); piece <= Math.min(curve.length - 1, span + 2); piece++) {
+        const [from, by, to] = curvePiece(curve, piece);
+        let [ax, ay] = from;
+        for (let step = 1; step <= CURVE_STEPS; step++) {
+          const t = step / CURVE_STEPS;
+          const u = 1 - t;
+          const [bx, by2] = [u * u * from[0] + 2 * u * t * by[0] + t * t * to[0], u * u * from[1] + 2 * u * t * by[1] + t * t * to[1]];
+          least = Math.min(least, offSegment(x(spaced[i]!), y(spaced[i]!), ax, ay, bx, by2));
+          [ax, ay] = [bx, by2];
+        }
+      }
+      return least;
+    };
+    const missed: number[] = [];
+    for (let span = 0; span + 1 < kept.length; span++) {
+      let [far, at] = [tolerance, -1];
+      for (let i = kept[span]!; i <= kept[span + 1]!; i++) {
+        const d = off(i, span);
+        if (d > far && !keep.has(i)) [far, at] = [d, i];
+        // A corner that is itself kept is reached by keeping what lies beside it.
+        else if (d > far && i > 0 && i < spaced.length - 1) [far, at] = [d, keep.has(i + 1) ? (keep.has(i - 1) ? -1 : i - 1) : i + 1];
+      }
+      if (at >= 0) missed.push(at);
+    }
+    if (missed.length === 0) return kept.map((k) => spaced[k]!);
+    for (const at of missed) keep.add(at);
+  }
+}
+
+/** The part of a line's curve that a kept point draws, from halfway before it to halfway after, as every tool curves (ink.ts). */
+function curvePiece(curve: readonly (readonly [number, number])[], i: number): readonly [readonly [number, number], readonly [number, number], readonly [number, number]] {
+  const at = curve[i]!;
+  const half = (other: readonly [number, number] | undefined): readonly [number, number] => (other ? [(at[0] + other[0]) / 2, (at[1] + other[1]) / 2] : at);
+  return [i === 1 ? curve[0]! : half(curve[i - 1]), at, half(curve[i + 1])];
+}
+const CURVE_STEPS = 6;
+
+/** A drawn line with as few points as draw it again (`pointsKept`), each on the page and to a tenth of its units. */
+export function simplifyStroke(points: readonly number[], thinning?: Thinning): number[] {
+  const real: number[] = [];
+  for (let i = 0; i + 1 < points.length; i += 2) {
+    const [x, y] = [points[i]!, points[i + 1]!];
+    if (Number.isFinite(x) && Number.isFinite(y)) real.push(Math.max(0, Math.min(PAPER_W, fine(x))), Math.max(0, Math.min(PAGE_BOTTOM, fine(y))));
+  }
+  return pointsKept(real, thinning).flatMap((i) => [real[i * 2]!, real[i * 2 + 1]!]);
 }
 
 // ───────────────────────────────────────────────────────────── the widget

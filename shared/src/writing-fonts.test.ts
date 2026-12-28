@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WRITING_FACES, WRITING_FONTS, writingFace, writingFaceFiles } from './writing-fonts.js';
-import { checkLetterDecor, isPlainDecor, strokeLayers, DEFAULT_PAPER, DRAW_TOOLS, STROKE_LOOK, STROKE_WIDTHS } from './letter-paper.js';
+import { checkLetterDecor, isPlainDecor, strokeLayers, DEFAULT_PAPER, DRAW_TOOLS, STROKE_WIDTHS } from './letter-paper.js';
 import { checkPostDecor, postProblems } from './post-composer.js';
 
 const decor = (paper: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ paper: { ...DEFAULT_PAPER, ...paper }, strokes: [], notes: [], ...extra });
@@ -44,23 +44,18 @@ describe('a letter’s face', () => {
 });
 
 describe('the pencil and the crayon', () => {
-  it('are tools with widths and a look, and draw within their widths', () => {
+  it('are tools with widths, and draw within them', () => {
     for (const tool of DRAW_TOOLS) {
       expect(STROKE_WIDTHS[tool]).toBeDefined();
-      expect(STROKE_LOOK[tool]).toBeDefined();
       expect(strokeLayers({ tool, width: STROKE_WIDTHS[tool][0], points: [0, 0, 10, 10] }).length).toBeGreaterThan(0);
     }
     expect(checkLetterDecor(decor({}, { strokes: [line] }), { strokes: true }).ok).toBe(true);
     expect(checkLetterDecor(decor({}, { strokes: [{ ...line, width: 20 }] }), { strokes: true })).toEqual({ ok: false, problem: 'stroke-width' });
   });
 
-  it('lay a pencil’s grain and a crayon’s wax as broken passes over a soft line', () => {
-    const pencil = strokeLayers(line as never);
-    expect(pencil.some((l) => l.dash)).toBe(true);
-    const crayon = strokeLayers({ ...line, tool: 'crayon', width: 20 } as never);
-    expect(crayon).toHaveLength(3);
-    expect(new Set(crayon.map((l) => l.d)).size).toBe(3);
-    expect(strokeLayers({ ...line, tool: 'pen' } as never)).toEqual([{ d: expect.any(String), width: 4, opacity: 1, cap: 'round', dash: null }]);
+  it('let the paper show through, and a pen does not', () => {
+    for (const tool of ['pencil', 'crayon'] as const) expect(strokeLayers({ ...line, tool } as never).every((layer) => layer.grain)).toBe(true);
+    expect(strokeLayers({ ...line, tool: 'pen' } as never)).toEqual([{ d: expect.any(String), width: 4, opacity: 1 }]);
   });
 });
 

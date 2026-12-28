@@ -44,6 +44,9 @@ vi.mock('react-native-keyboard-controller', () => import('./keyboard'));
 /* Pictures from the internet are drawn by the phone's own picture engine; every test gets react-native's image in its place. */
 vi.mock('expo-image', () => import('./picture'));
 
+/* Drawings are painted with Skia, which tests cannot run; every test gets a stand-in that shows them as SVG paths. */
+vi.mock('@shopify/react-native-skia', () => import('./skia'));
+
 /* The welcome's glass is drawn with Skia, which tests cannot run; every test gets a stand-in that draws nothing. */
 vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 

@@ -31,6 +31,7 @@ import { useMemoryOwner } from '../lib/useApi';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
+import { Grains, inkOf } from './Ink';
 import { BaselineProbe, PaperArt, noteStyle, sheetStyle, useBaseline, useScheme, useUnitsTall } from './PaperSheet';
 import { DrawPanel, PaperPanel, StickersPanel, TextPanel, ToolSwitch, WritePanel, type Pen, type Tool } from './PaperTools';
 import { PaperStickers, StickerBoard, newSticker } from './Stickers';
@@ -164,6 +165,7 @@ function LetterPaperComposer({
   const t = useT();
   const digits = useDigits();
   const id = useId();
+  const grains = `${id.replace(/[^A-Za-z0-9_-]/g, '')}live`;
   const scheme = useScheme();
   const who = useMemoryOwner();
   const form = useRef<HTMLFormElement>(null);
@@ -250,11 +252,11 @@ function LetterPaperComposer({
       if (!el) return;
       el.setAttribute('d', layer?.d ?? '');
       if (!layer) return;
+      const ink = inkOf(paintColor(paint, paper.tone), layer, grains);
+      el.setAttribute('fill', layer.filled ? ink : 'none');
+      el.setAttribute('stroke', layer.filled ? 'none' : ink);
       el.setAttribute('stroke-width', String(layer.width));
-      el.setAttribute('stroke-opacity', String(layer.opacity));
-      el.setAttribute('stroke-linecap', layer.cap);
-      if (layer.dash) el.setAttribute('stroke-dasharray', layer.dash.join(' '));
-      else el.removeAttribute('stroke-dasharray');
+      el.setAttribute('opacity', String(layer.opacity));
     });
   }
   function drawSoon(): void {
@@ -530,7 +532,6 @@ function LetterPaperComposer({
 
   const drawn = drawing.strokes.length > 0;
   const reasonId = `${id}-reason`;
-  const color = paintColor(paint, paper.tone);
   const width = pen === 'eraser' ? 0 : widthFor(pen, widths[pen]);
   const font = paper.font ?? DEFAULT_WRITING_FONT;
 
@@ -566,7 +567,8 @@ function LetterPaperComposer({
           />
           {tool !== 'stickers' && <PaperStickers stickers={stickers} />}
           <svg className="paper-live" viewBox={`0 0 ${PAPER_W} ${length}`} aria-hidden="true">
-            <g fill="none" stroke={color} strokeLinejoin="round">
+            <Grains of={[{ tool: pen === 'eraser' ? 'pen' : pen, color: paint, width: 1 }]} tone={paper.tone} id={grains} />
+            <g strokeLinecap="round" strokeLinejoin="round">
               {Array.from({ length: LIVE_PASSES }, (_, i) => (
                 <path
                   key={i}
