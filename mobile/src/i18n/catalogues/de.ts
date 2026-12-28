@@ -3443,7 +3443,6 @@ export const de: Catalog = {
   'scanner.yours': 'Das ist dein eigener Code.',
   'scanner.cameraOff': 'Die Kamera ist für Hevalo aus. Du kannst sie in den Einstellungen deines Handys einschalten oder Freunde über ihren Namen suchen.',
   'scanner.unavailable': 'Die Kamera ist auf diesem Handy nicht verfügbar.',
-  'postStart.photos': 'Fotos auswählen',
   'postStart.write': 'Schreiben',
   'postCamera.take': 'Foto aufnehmen',
   'postCamera.flip': 'Kamera wechseln',
@@ -6112,4 +6111,9 @@ export const de: Catalog = {
   'chat.preview.day': 'Ein geteilter Tag',
   'roj.closed': 'Dieser Tag lässt sich nicht öffnen.',
   'roj.share.friends': 'Nur wer mit {name} befreundet ist, kann ihn öffnen.',
+  'postStart.poll': 'Umfrage',
+  'postCamera.rest': 'Tippe, um die Kamera zu öffnen',
+  'roj.make.dayLasts': '24 Stunden',
+  'roj.make.postStays': 'Bleibt',
+  'composer.dayLong': '„Mein Tag“ hat Platz für {max} Zeichen.',
 };

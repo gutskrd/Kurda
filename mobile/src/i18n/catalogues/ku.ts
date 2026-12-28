@@ -3440,7 +3440,6 @@ export const ku: Catalog = {
   'scanner.yours': 'Ev koda te bi xwe ye.',
   'scanner.cameraOff': 'Kamera ji bo Hevalo girtî ye. Tu dikarî wê di mîhengên telefona xwe de vekî, an jî li hevalan bi navê wan bigerî.',
   'scanner.unavailable': 'Kamera li vê telefonê nayê bikaranîn.',
-  'postStart.photos': 'Wêneyan hilbijêre',
   'postStart.write': 'Binivîse',
   'postCamera.take': 'Wêneyekî bikişîne',
   'postCamera.flip': 'Kamerayê biguherîne',
@@ -6104,4 +6103,9 @@ export const ku: Catalog = {
   'chat.preview.day': 'Rojeke parvekirî',
   'roj.closed': 'Ev roj nayê vekirin.',
   'roj.share.friends': 'Tenê hevalên {name} dikarin wê vekin.',
+  'postStart.poll': 'Rapirsî',
+  'postCamera.rest': 'Bitikîne da ku kamera vebe',
+  'roj.make.dayLasts': '24 saet',
+  'roj.make.postStays': 'Dimîne',
+  'composer.dayLong': 'Di Roja min de ji bo {max} tîpan cih heye.',
 };

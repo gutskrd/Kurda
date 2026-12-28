@@ -31,6 +31,8 @@ export function repliesClosedKey(rule: ReplyRule | undefined): TranslationKey {
 
 /** What the chip holds beside its word: its padding, the two pictures and the gaps, and a point to spare. */
 const AROUND_WORD = 2 * spacing.ms + 16 + 12 + 2 * spacing.xs + 1;
+/** The chip with its picture alone. */
+export const REPLY_PICTURE = 2 * spacing.ms + 16 + 12 + spacing.xs;
 
 /**
  * The chip at the start of the composer's foot, saying who may reply; a press opens the sheet. It has the room the

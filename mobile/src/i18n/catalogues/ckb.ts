@@ -3438,7 +3438,6 @@ export const ckb: Catalog = {
   'scanner.yours': 'ئەمە کۆدی خۆتە.',
   'scanner.cameraOff': 'کامێرا بۆ Hevalo داخراوە. دەتوانیت لە ڕێکخستنەکانی مۆبایلەکەت بیکەیتەوە، یان بە ناو بەدوای هاوڕێکانتدا بگەڕێیت.',
   'scanner.unavailable': 'کامێرا لەم مۆبایلەدا بەردەست نییە.',
-  'postStart.photos': 'وێنە هەڵبژێرە',
   'postStart.write': 'بنووسە',
   'postCamera.take': 'وێنەیەک بگرە',
   'postCamera.flip': 'گۆڕینی کامێرا',
@@ -6111,4 +6110,9 @@ export const ckb: Catalog = {
   'chat.preview.day': 'ڕۆژێکی هاوبەشکراو',
   'roj.closed': 'ئەم ڕۆژە ناکرێتەوە.',
   'roj.share.friends': 'تەنیا هاوڕێکانی {name} دەتوانن بیکەنەوە.',
+  'postStart.poll': 'ڕاپرسی',
+  'postCamera.rest': 'بۆ کردنەوەی کامێرا دەستی لێبدە',
+  'roj.make.dayLasts': '٢٤ کاتژمێر',
+  'roj.make.postStays': 'دەمێنێتەوە',
+  'composer.dayLong': 'ڕۆژی من جێی {max} پیتی تێدایە.',
 };

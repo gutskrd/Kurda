@@ -3418,7 +3418,6 @@ export type TranslationKey =
   | 'scanner.yours'
   | 'scanner.cameraOff'
   | 'scanner.unavailable'
-  | 'postStart.photos'
   | 'postStart.write'
   | 'postCamera.take'
   | 'postCamera.flip'
@@ -6122,7 +6121,12 @@ export type TranslationKey =
   | 'garden.step.bake'
   | 'chat.preview.day'
   | 'roj.closed'
-  | 'roj.share.friends';
+  | 'roj.share.friends'
+  | 'postStart.poll'
+  | 'postCamera.rest'
+  | 'roj.make.dayLasts'
+  | 'roj.make.postStays'
+  | 'composer.dayLong';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

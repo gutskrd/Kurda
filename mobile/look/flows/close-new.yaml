@@ -1,0 +1,8 @@
+# The page the "+" opened, still there once the post over it is gone without being posted or kept.
+appId: app.hevalo.mobile
+---
+- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- extendedWaitUntil: { visible: { id: roj-camera-close }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: roj-camera-close }
+- extendedWaitUntil: { notVisible: { id: roj-camera-close }, timeout: 10000 }

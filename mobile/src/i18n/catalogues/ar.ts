@@ -3432,7 +3432,6 @@ export const ar: Catalog = {
   'scanner.yours': 'هذا رمزك أنت.',
   'scanner.cameraOff': 'الكاميرا متوقفة لـ Hevalo. يمكنك تشغيلها من إعدادات هاتفك، أو البحث عن أصدقائك بأسمائهم.',
   'scanner.unavailable': 'الكاميرا غير متاحة على هذا الهاتف.',
-  'postStart.photos': 'اختر صورًا',
   'postStart.write': 'اكتب',
   'postCamera.take': 'التقط صورة',
   'postCamera.flip': 'بدّل الكاميرا',
@@ -6095,4 +6094,9 @@ export const ar: Catalog = {
   'chat.preview.day': 'يوم تمت مشاركته',
   'roj.closed': 'لا يمكن فتح هذا اليوم.',
   'roj.share.friends': 'لا يستطيع فتحه إلا أصدقاء {name}.',
+  'postStart.poll': 'استطلاع',
+  'postCamera.rest': 'اضغط لفتح الكاميرا',
+  'roj.make.dayLasts': '24 ساعة',
+  'roj.make.postStays': 'يبقى',
+  'composer.dayLong': 'يتسع «يومي» لـ{max} حرف.',
 };

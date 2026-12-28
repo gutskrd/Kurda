@@ -49,6 +49,7 @@ export const NavigationRouteContext = createContext<unknown>({ key: 'screen', na
 /** The stack's actions, as plain records a test can read back from `navigation.dispatch`. */
 export const StackActions = {
   popTo: (name: string, params?: object) => ({ type: 'POP_TO', payload: { name, params } }),
+  pop: (count = 1) => ({ type: 'POP', payload: { count } }),
 };
 
 /** Every screen under test with a focus effect, each told when a test returns to it. */
@@ -101,8 +102,8 @@ export function usePreventRemove(prevent: boolean, ask: Ask): void {
 }
 
 /** Back, as the navigator takes it: to the screen while it prevents removal, else away (`navigation.goBack`). */
-export function backOut(type = 'GO_BACK'): void {
-  if (held.prevent && held.ask) held.ask({ data: { action: { type } } });
+export function backOut(type = 'GO_BACK', payload?: object): void {
+  if (held.prevent && held.ask) held.ask({ data: { action: { type, ...(payload ? { payload } : {}) } } });
   else navigation.goBack();
 }
 

@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PostLink, PostTag, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
+import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PostLink, PostTag, PracticeMode, ProverbRoundMode, ReportCategory, WritingFont } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
@@ -23,8 +23,14 @@ export type TabParamList = {
   Profile: undefined;
 };
 
-/** How a new post starts from the "+": on the camera, or with the words ready to type. */
-export type ComposeStart = 'camera' | 'write';
+/** How a new post starts: with the words ready to type, or as a poll. */
+export type ComposeStart = 'write' | 'poll';
+
+/** Words on their way between a post's paper and a day's painted ground, and the face they were written in. */
+export interface DayWords {
+  text: string;
+  font?: WritingFont;
+}
 
 /** The root stack above the tab navigator, so screens like a lesson are pushed full screen over the tabs. */
 export type RootStackParamList = {
@@ -97,9 +103,10 @@ export type RootStackParamList = {
   Roj: { userId?: string; memoryId?: string; itemId?: string; only?: true } | undefined;
   /**
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
-   * `made` opens one again that could not be shared as it was.
+   * `made` opens one again that could not be shared as it was. With `post`, from the "+", what is made may go on your
+   * day or become a post, and `words` come back from the post's paper to go on the day.
    */
-  RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made } | undefined;
+  RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made; post?: true; words?: DayWords } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /**
@@ -235,10 +242,11 @@ export type RootStackParamList = {
   LibraryPost: { postId: string; openGift?: string; page?: number };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
-   * and `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `meme` makes the
-   * pictures a meme.
+   * `start` says how it begins, `meme` makes the pictures a meme, and `pictures` and `words` are in it as it opens.
+   * `over` is a post made on the "+" screen, which waits under it: closed with nothing written it shows again, and once
+   * the post is up or kept as a draft both go.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean; pictures?: PickedPicture[] } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean; pictures?: PickedPicture[]; words?: string; over?: true } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

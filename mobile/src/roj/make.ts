@@ -221,6 +221,13 @@ export const traded = ({ first, ...page }: RojPage): RojPage => (first ? page : 
 
 const textsOf = (things: readonly Thing[]): (Thing & { kind: 'text' })[] => things.filter((t) => t.kind === 'text');
 
+/** All the words, read from the top down. */
+export const saidBy = (things: readonly Thing[]): string =>
+  textsOf(things)
+    .sort((a, b) => a.at.y - b.at.y)
+    .map((t) => t.at.text)
+    .join('\n');
+
 /** The words on a ground of their own as one page, read from the top down, for the photo that comes beside them; null without any, or with more than a page holds. */
 export function pageOf(things: readonly Thing[], ground: RojGround): RojPage | null {
   const texts = textsOf(things).sort((a, b) => a.at.y - b.at.y);

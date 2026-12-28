@@ -3437,7 +3437,6 @@ export const tr: Catalog = {
   'scanner.yours': 'Bu senin kendi kodun.',
   'scanner.cameraOff': 'Hevalo için kamera kapalı. Telefon ayarlarından açabilir ya da arkadaşlarını adlarıyla arayabilirsin.',
   'scanner.unavailable': 'Bu telefonda kamera kullanılamıyor.',
-  'postStart.photos': 'Fotoğraf seç',
   'postStart.write': 'Yaz',
   'postCamera.take': 'Fotoğraf çek',
   'postCamera.flip': 'Kamerayı değiştir',
@@ -6100,4 +6099,9 @@ export const tr: Catalog = {
   'chat.preview.day': 'Paylaşılan bir gün',
   'roj.closed': 'Bu gün açılamıyor.',
   'roj.share.friends': 'Bunu yalnızca {name} ile arkadaş olanlar açabilir.',
+  'postStart.poll': 'Anket',
+  'postCamera.rest': 'Kamerayı açmak için dokun',
+  'roj.make.dayLasts': '24 saat',
+  'roj.make.postStays': 'Kalıcı',
+  'composer.dayLong': 'Günüm’e en fazla {max} harf sığar.',
 };

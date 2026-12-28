@@ -46,11 +46,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 30000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
-- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- runFlow: begin-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - inputText: "Sibe bi @zel"
 - extendedWaitUntil: { visible: { id: "mention-pick-.*" }, timeout: 15000 }

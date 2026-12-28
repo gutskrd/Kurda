@@ -6,21 +6,36 @@ import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
 /**
  * Whether the camera may be used for a picture that will be shared. The person first agrees, once ever, to pictures
- * being checked (legal/pictureCheck.ts); then the phone asks its own question, with no screen of ours before it. Once
+ * being checked (legal/pictureCheck.ts); then the phone asks its own question, with no screen of ours before it. A page
+ * that is for more than photos `rests` until the first tap on its camera, so nobody who came to write is asked. Once
  * refused, the answer is read again each time the app is come back to, since it may have been changed in the settings.
  */
 export interface CameraAccess {
-  /** `waiting` while a question is open, `on`, or `off` once refused. */
-  state: 'waiting' | 'on' | 'off';
+  /** `resting` until it is opened for the first time, `waiting` while a question is open, `on`, or `off` once refused. */
+  state: 'resting' | 'waiting' | 'on' | 'off';
   /** Refused, but the phone will still ask again; otherwise only its settings can change it. */
   mayAsk: boolean;
   ask: () => void;
+  /** Opens a resting camera. */
+  open: () => void;
 }
 
-export function useCameraAccess({ wanted = true, onNoCheck }: { wanted?: boolean; /** The picture check was refused, so there is nothing to use a camera for. */ onNoCheck: () => void }): CameraAccess {
+export function useCameraAccess({
+  wanted = true,
+  rests = false,
+  onNoCheck,
+}: {
+  wanted?: boolean;
+  /** Asks nothing until `open`. */
+  rests?: boolean;
+  /** The picture check was refused, so there is nothing to use a camera for. */
+  onNoCheck: () => void;
+}): CameraAccess {
   const { t } = useI18n();
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [checked, setChecked] = useState(pictureCheckAllowed);
+  const [opened, setOpened] = useState(!rests);
+  const asks = wanted && opened;
   const checking = useRef(false);
   const asked = useRef(false);
   const alive = useRef(true);
@@ -34,22 +49,25 @@ export function useCameraAccess({ wanted = true, onNoCheck }: { wanted?: boolean
   }, []);
 
   useEffect(() => {
-    if (!wanted || checked || checking.current) return;
+    if (!asks || checked || checking.current) return;
     checking.current = true;
     void allowsPictureCheck(t).then((allowed) => {
       checking.current = false;
       if (!alive.current) return;
       if (allowed) setChecked(true);
-      else refusedCheck.current();
+      else {
+        setOpened(!rests);
+        refusedCheck.current();
+      }
     });
-  }, [wanted, checked, t]);
+  }, [asks, rests, checked, t]);
 
   // Asked as the camera first opens: the tap that opened it is the reason.
   useEffect(() => {
-    if (!wanted || !checked || !permission || permission.granted || permission.status !== 'undetermined' || !permission.canAskAgain || asked.current) return;
+    if (!asks || !checked || !permission || permission.granted || permission.status !== 'undetermined' || !permission.canAskAgain || asked.current) return;
     asked.current = true;
     void requestPermission();
-  }, [wanted, checked, permission, requestPermission]);
+  }, [asks, checked, permission, requestPermission]);
 
   // Back from the phone's settings, the camera may be on now.
   useEffect(() => {
@@ -61,5 +79,11 @@ export function useCameraAccess({ wanted = true, onNoCheck }: { wanted?: boolean
   }, [permission?.granted, getPermission]);
 
   const refused = !!permission && !permission.granted && permission.status !== 'undetermined';
-  return { state: permission?.granted ? (checked ? 'on' : 'waiting') : refused ? 'off' : 'waiting', mayAsk: permission?.canAskAgain ?? false, ask: () => void requestPermission() };
+  const resting = wanted && !opened && !!permission && !refused && !(permission.granted && checked);
+  return {
+    state: resting ? 'resting' : permission?.granted ? (checked ? 'on' : 'waiting') : refused ? 'off' : 'waiting',
+    mayAsk: permission?.canAskAgain ?? false,
+    ask: () => void requestPermission(),
+    open: () => setOpened(true),
+  };
 }

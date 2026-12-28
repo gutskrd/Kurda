@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View, type TextStyle } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { POST_ALT_MAX, type WrittenPostType } from '@kurda/shared';
@@ -32,24 +32,29 @@ export function kindLabel(type: WrittenPostType): TranslationKey {
   return KINDS.find((k) => k.type === type)?.label ?? 'civak.kind.saying';
 }
 
+export interface BodyCounted {
+  counter: { show: boolean; left: number; over: boolean };
+  max: number;
+}
+
 /**
  * The text's count against its limit, always in sight at the foot as the server counts it, small and grey until it is
  * over. Read as what is left, and spoken as it changes only near the end, so a screen reader is not interrupted at every
  * letter.
  */
-export function BodyCount({ counter, max }: { counter: { show: boolean; left: number; over: boolean }; max: number }): React.JSX.Element {
+export function BodyCount({ counter, max, brief = false }: BodyCounted & { /** Only what is written, in a foot too narrow for the limit beside it. */ brief?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const count = (n: number): string => formatNumber(n, locale);
   return (
     <Text
-      style={[styles.count, styles.bodyCount, { color: counter.over ? colors.danger : colors.textSecondary }]}
+      style={[bodyCountText, { color: counter.over ? colors.danger : colors.textSecondary }]}
       accessibilityLabel={counter.over ? t('composer.charsOver', { count: count(-counter.left) }) : t('composer.charsLeft', { count: count(counter.left) })}
       accessibilityLiveRegion={counter.show ? 'polite' : 'none'}
       numberOfLines={1}
       testID="composer-count"
     >
-      {t('composer.charCount', { count: count(max - counter.left), max: count(max) })}
+      {brief ? count(max - counter.left) : t('composer.charCount', { count: count(max - counter.left), max: count(max) })}
     </Text>
   );
 }
@@ -332,6 +337,9 @@ export function OldDraftsSheet({
   );
 }
 
+/** How the count is written; its figures are all one width. */
+export const bodyCountText = { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'], letterSpacing: 0.3 } as const satisfies TextStyle;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   plusLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
@@ -351,7 +359,6 @@ const styles = StyleSheet.create({
   tool: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  bodyCount: { letterSpacing: 0.3 },
   ask: { gap: spacing.sm, paddingBottom: spacing.sm },
   draftRow: { minHeight: MIN_TOUCH_TARGET, padding: spacing.md, borderRadius: radii.md, gap: 2 },
   // The ScrollView keeps the gutter, so the form scrolls edge to edge while the keyboard is up.

@@ -3438,7 +3438,6 @@ export const fr: Catalog = {
   'scanner.yours': 'C’est ton propre code.',
   'scanner.cameraOff': 'L’appareil photo est désactivé pour Hevalo. Tu peux l’activer dans les réglages du téléphone, ou chercher tes amis par leur nom.',
   'scanner.unavailable': 'L’appareil photo n’est pas disponible sur ce téléphone.',
-  'postStart.photos': 'Choisir des photos',
   'postStart.write': 'Écrire',
   'postCamera.take': 'Prendre une photo',
   'postCamera.flip': 'Changer de caméra',
@@ -6107,4 +6106,9 @@ export const fr: Catalog = {
   'chat.preview.day': 'Une journée partagée',
   'roj.closed': 'Cette journée ne peut pas être ouverte.',
   'roj.share.friends': 'Seuls les amis de {name} peuvent l’ouvrir.',
+  'postStart.poll': 'Sondage',
+  'postCamera.rest': 'Touche pour ouvrir l’appareil photo',
+  'roj.make.dayLasts': '24 heures',
+  'roj.make.postStays': 'Reste',
+  'composer.dayLong': '« Ma journée » a de la place pour {max} lettres.',
 };

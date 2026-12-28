@@ -1,30 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { RojCorner, RojGround, RojPage } from '@kurda/shared';
+import { slideshowMaxPictures, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
 import { haptic } from '../feedback/haptics';
+import { isPlusMember } from '../gifts/nudges';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
-import type { RootNavigation } from '../navigation/rootStack';
+import type { DayWords, RootNavigation, RootStackParamList } from '../navigation/rootStack';
 import { ownAvatarUrl } from '../profile/Avatar';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { useDirection } from '../reports/direction';
+import { canPicture, pictureOf } from '../share/cardPicture';
 import { ClayButton } from '../theme/glass';
+import type { IconName } from '../theme/Icon';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { groundFor, onGround, pageOf, traded, withPage, type Thing } from './make';
-import { RojCamera, type RojWay } from './RojCamera';
+import { groundFor, onGround, pageOf, saidBy, traded, withPage, withText, type Thing } from './make';
+import { RojCamera, type RojStart, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
 import { inkFor } from './RojGround';
+import { RojOrPost } from './RojOrPost';
 import { RojActions } from './RojSheets';
 import { useRojWho, WhoButton, WhoSheet } from './RojWho';
 import { sendRoj, useSender, type Made, type MadeCard } from './sending';
@@ -36,10 +40,16 @@ import { stageFor } from './stage';
  * up behind whatever comes next (sending.ts). A card of something finished comes painted, so it opens past the camera,
  * ready to share. A photo can have words as its other side, written after it or before it. Leaving with something made
  * asks first.
+ *
+ * With `post`, from Home's "+", it is where everything new begins: a photo, a Rûbirû, words or a poll. A photo is made
+ * first and then goes on the day or into a post, whichever of two equal buttons is pressed. Words and polls are written on
+ * the post's own page, which opens over this one (composer/ComposeScreen.tsx) and hands short words back for the day.
  */
 
 /** The room under the picture for the ways in, and later the button that shares it. */
 const PANEL = 116;
+/** And with two buttons over who sees it. */
+const PANEL_TWO = 132;
 /** The way in chosen last, so the camera opens as it was left. */
 const WAY_KEY = 'hevalo_roj_way_v1';
 /** Set once someone under 18 has read who sees their day, per account. */
@@ -59,11 +69,15 @@ interface Props {
   card?: MadeCard;
   /** One that could not be shared, opened again as it was. */
   made?: Made;
+  /** What is made may become a post instead. */
+  post?: boolean;
+  /** Written on the post's page, to go on the day after all. */
+  words?: DayWords;
   onExit: () => void;
 }
 
 export function RojMakeScreen(props: Props): React.JSX.Element {
-  const { onExit } = props;
+  const { onExit, post } = props;
   const insets = useSafeAreaInsets();
   const held = useAccountHeld();
   const { t } = useI18n();
@@ -78,18 +92,20 @@ export function RojMakeScreen(props: Props): React.JSX.Element {
   }
   return (
     <ReachReset>
-      <Told onExit={onExit}>
+      {post ? (
         <Maker {...props} />
-      </Told>
+      ) : (
+        <Told onExit={onExit}>
+          <Maker {...props} />
+        </Told>
+      )}
     </ReachReset>
   );
 }
 
-/** Under 18, who will see a day and for how long stands before the camera opens, once; nothing is made until they start. */
-function Told({ children, onExit }: { children: React.ReactNode; onExit: () => void }): React.JSX.Element {
+/** Whether someone under 18 has read who sees their day; null until the phone says, and true for everyone else. */
+function useTold(): { told: boolean | null; read: () => void } {
   const { user } = useAuth();
-  const { t } = useI18n();
-  const insets = useSafeAreaInsets();
   const key = user?.minor ? `${TOLD_KEY}:${user.id}` : null;
   const [told, setTold] = useState<boolean | null>(key ? null : true);
   useEffect(() => {
@@ -100,35 +116,53 @@ function Told({ children, onExit }: { children: React.ReactNode; onExit: () => v
       live = false;
     };
   }, [key]);
-  if (told || !key) return <>{children}</>;
+  const read = (): void => {
+    setTold(true);
+    if (key) void deviceStore.set(key, '1');
+  };
+  return { told: key ? told : true, read };
+}
+
+/** Under 18, who will see a day and for how long stands before the camera opens, once; nothing is made until they start. */
+function Told({ children, onExit }: { children: React.ReactNode; onExit: () => void }): React.JSX.Element {
+  const { told, read } = useTold();
+  return told ? <>{children}</> : <WhoSees blank={told === null} onRead={read} onExit={onExit} />;
+}
+
+function WhoSees({
+  blank = false,
+  icon = 'camera',
+  onRead,
+  onExit,
+}: {
+  /** Not known yet whether it is needed. */
+  blank?: boolean;
+  /** What comes after it: the camera, or the day going out. */
+  icon?: IconName;
+  onRead: () => void;
+  onExit: () => void;
+}): React.JSX.Element {
+  const { user } = useAuth();
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: layout.gutter }]}>
       <StatusBar style="light" />
       <MediaGlassButton icon="close" label={t('common.close')} onPress={onExit} testID="roj-told-close" />
-      {told === null ? null : (
+      {blank ? null : (
         <>
           <View style={styles.told}>
             <RojFace name="" photoUrl={ownAvatarUrl(user)} size={TOLD_FACE} ring={{ fresh: true }} />
             <Text style={styles.toldText}>{t('roj.make.who')}</Text>
           </View>
-          <ClayButton
-            label={t('roj.share')}
-            icon="camera"
-            tone="primary"
-            size="large"
-            onPress={() => {
-              setTold(true);
-              void deviceStore.set(key, '1');
-            }}
-            testID="roj-told-start"
-          />
+          <ClayButton label={t('roj.share')} icon={icon} tone="primary" size="large" onPress={onRead} testID="roj-told-start" />
         </>
       )}
     </View>
   );
 }
 
-function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element {
+function Maker({ start, card: brought, made, post = false, words: handed, onExit }: Props): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const sender = useSender();
   const { user } = useAuth();
@@ -137,10 +171,11 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const foot = Math.max(insets.bottom, spacing.sm);
-  const stage = stageFor({ width, height: height - PANEL - foot }, insets.top);
+  const panel = post ? PANEL_TWO : PANEL;
+  const stage = stageFor({ width, height: height - panel - foot }, insets.top);
 
   const card = made?.card ?? brought ?? null;
-  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' ? made.kind : start === 'words' ? 'words' : 'rubiru');
+  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' ? made.kind : start === 'words' ? 'words' : post ? 'photo' : 'rubiru');
   const [shots, setShots] = useState<Shots | null>(made?.view ? { view: made.view, face: made.face } : null);
   /** The picture is on the screen, so the camera whose last sight stood in for it is gone. */
   const [covered, setCovered] = useState(shots !== null);
@@ -176,9 +211,9 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
     return () => clearTimeout(timer);
   }, [said]);
 
-  // The way in as it was left, unless this opening says which.
-  const camera = useRef<Exclude<RojWay, 'words'>>(made?.kind === 'photo' ? 'photo' : 'rubiru');
-  const asLeft = !start && !made && !card;
+  // The way in as it was left, unless this opening says which; from the "+" always the same, so a hand can learn it.
+  const camera = useRef<Exclude<RojWay, 'words'>>(made?.kind === 'photo' || post ? 'photo' : 'rubiru');
+  const asLeft = !start && !made && !card && !post;
   useEffect(() => {
     if (!asLeft) return;
     void deviceStore.get(WAY_KEY).then((was) => {
@@ -187,7 +222,11 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
       setWay((now) => (now === 'rubiru' ? 'photo' : now));
     });
   }, [asLeft]);
-  const goTo = (next: RojWay): void => {
+  /** The post's own page over this one, with what was made here in it. */
+  const compose = (what: RootStackParamList['Compose']): void => navigation.navigate('Compose', { ...what, over: true });
+  const goTo = (next: RojStart): void => {
+    if (next === 'poll') return compose({ start: 'poll' });
+    if (next === 'words' && post) return compose({ start: 'write' });
     setWay(next);
     if (next === 'words') {
       if (!page) return;
@@ -197,7 +236,7 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
       return;
     }
     camera.current = next;
-    void deviceStore.set(WAY_KEY, next);
+    if (!post) void deviceStore.set(WAY_KEY, next);
   };
   /** From words to their photo: what is written becomes its other side, large as it was. */
   const addPhoto = (): void => {
@@ -210,13 +249,17 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
   };
 
   const take = useCallback((view: PickedPicture, face: PickedPicture | null): void => setShots({ view, face }), []);
+  const room = post ? slideshowMaxPictures(isPlusMember(user)) : 1;
   const library = useCallback(async (): Promise<void> => {
     if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
-    const [picked] = await pickFromLibrary(1);
+    const several = await pickFromLibrary(room);
+    const [picked] = several;
     if (!picked || !alive.current) return;
+    // A day holds one photo, so several can only be a post.
+    if (several.length > 1) return navigation.navigate('Compose', { pictures: several, over: true });
     if (picked.contentType === 'image/gif' || typeOf(picked.uri) === 'image/gif') return say(t('composer.noGif'));
     take(picked, null);
-  }, [t, say, take]);
+  }, [t, say, take, room, navigation]);
   const opened = useRef(false);
   useEffect(() => {
     if (start !== 'photos' || opened.current) return;
@@ -229,7 +272,7 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
   const leaving = useRef(false);
   const [headed, setHeaded] = useState<NavigationAction | null>(null);
   usePreventRemove(begun, ({ data }) => {
-    if (leaving.current) return navigation.dispatch(data.action);
+    if (leaving.current || closesBoth(data.action)) return navigation.dispatch(data.action);
     setHeaded(data.action);
     setAsking(true);
   });
@@ -242,8 +285,46 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
   const close = (): void => (begun ? setAsking(true) : onExit());
 
   const words = way === 'words' && !card;
-  const share = (): void => {
+  const layDown = useEffectEvent(({ text, font = 'clean' }: DayWords) => {
+    setShots(null);
+    setPage(null);
+    setThings(withText([], { text, font, ink: inkFor(ground), plate: false }));
+    setWay('words');
+  });
+  useEffect(() => {
+    if (handed) layDown(handed);
+  }, [handed]);
+
+  const { told, read } = useTold();
+  const [telling, setTelling] = useState(false);
+  const whole = useRef<View>(null);
+  const taking = useRef(false);
+  /** Into a post: words as words, a photo as it was taken, and one with something on it or beside it as it looks here. */
+  const toPost = async (): Promise<void> => {
+    if (taking.current) return;
+    const written = saidBy(things);
+    if (words && things.every((thing) => thing.kind === 'text')) {
+      compose({ words: written });
+      // They are the post's now: closed again, it leaves the camera here rather than the same words twice.
+      setThings([]);
+      setWay(camera.current);
+      return;
+    }
+    const taken = [swapped && shots?.face ? shots.face : shots?.view, swapped ? shots?.view : shots?.face].filter((shot) => shot != null);
+    if (!words && !page && things.length === 0 && taken.length === 1) return compose({ pictures: taken });
+    taking.current = true;
+    const whatIsSeen = await pictureOf(whole, [page?.text, written].filter(Boolean).join('\n'));
+    taking.current = false;
+    if (!alive.current) return;
+    if (whatIsSeen) return compose({ pictures: [whatIsSeen] });
+    if (!canPicture && taken.length > 0) return compose({ pictures: taken });
+    haptic('error');
+    say(t('error.generic'));
+  };
+
+  const share = (justRead = false): void => {
     if (!sender || leaving.current) return;
+    if (post && !told && !justRead) return setTelling(true);
     if (words && !things.some((thing) => thing.kind === 'text')) {
       haptic('error');
       return say(t('roj.make.empty'));
@@ -261,6 +342,18 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
   };
 
   const editing = card !== null || way === 'words' || shots !== null;
+  if (telling && !told) {
+    return (
+      <WhoSees
+        icon="send"
+        onRead={() => {
+          read();
+          share(true);
+        }}
+        onExit={() => setTelling(false)}
+      />
+    );
+  }
   return (
     <View style={styles.screen} testID="roj-make">
       <StatusBar style="light" />
@@ -279,6 +372,7 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
           onLibrary={() => void library()}
           onClose={close}
           done={shots !== null}
+          post={post}
         />
       ) : null}
       {editing ? (
@@ -308,9 +402,18 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
           onWriting={setWriting}
           onSaid={say}
           onClose={close}
+          onBack={post && shots ? again : undefined}
+          whole={whole}
         />
       ) : null}
-      {editing && !writing ? (
+      {editing && !writing && post ? (
+        <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
+          <View style={{ width: Math.min(width - 2 * layout.gutter, layout.column) }}>
+            <RojOrPost who={who} onWho={() => setChoosing(true)} onDay={() => share()} onPost={() => void toPost()} />
+          </View>
+        </View>
+      ) : null}
+      {editing && !writing && !post ? (
         <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
           <View style={[styles.actions, { flexDirection: dir.row, width: Math.min(width - 2 * layout.gutter, layout.column) }]}>
             {card ? null : (
@@ -323,14 +426,14 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
               />
             )}
             <View style={styles.share}>
-              <ClayButton label={t('roj.share')} icon="send" tone="primary" size="large" onPress={share} testID="roj-make-share" />
+              <ClayButton label={t('roj.share')} icon="send" tone="primary" size="large" onPress={() => share()} testID="roj-make-share" />
             </View>
           </View>
           <WhoButton who={who} onPress={() => setChoosing(true)} />
         </View>
       ) : null}
       {said ? (
-        <View style={[styles.saidPlace, { bottom: PANEL + foot + spacing.md }]} pointerEvents="none" testID="roj-make-said">
+        <View style={[styles.saidPlace, { bottom: panel + foot + spacing.md }]} pointerEvents="none" testID="roj-make-said">
           <View style={styles.said}>
             <Text style={styles.saidText}>{said}</Text>
           </View>
@@ -349,6 +452,9 @@ function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element
     </View>
   );
 }
+
+/** The post over this page is up or kept, and both go together. */
+const closesBoth = ({ type, payload }: NavigationAction): boolean => type === 'POP' && ((payload as { count?: number } | undefined)?.count ?? 1) > 1;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0B1013' },

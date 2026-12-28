@@ -3432,7 +3432,6 @@ export const fa: Catalog = {
   'scanner.yours': 'این کد خودتان است.',
   'scanner.cameraOff': 'دوربین برای Hevalo خاموش است. می‌توانید آن را در تنظیمات گوشی روشن کنید، یا دوستانتان را با نام جستجو کنید.',
   'scanner.unavailable': 'دوربین در این گوشی در دسترس نیست.',
-  'postStart.photos': 'انتخاب عکس',
   'postStart.write': 'نوشتن',
   'postCamera.take': 'گرفتن عکس',
   'postCamera.flip': 'عوض کردن دوربین',
@@ -6095,4 +6094,9 @@ export const fa: Catalog = {
   'chat.preview.day': 'یک روزِ به‌اشتراک‌گذاشته',
   'roj.closed': 'این روز باز نمی‌شود.',
   'roj.share.friends': 'فقط دوستان {name} می‌توانند بازش کنند.',
+  'postStart.poll': 'نظرسنجی',
+  'postCamera.rest': 'برای باز کردن دوربین بزنید',
+  'roj.make.dayLasts': '۲۴ ساعت',
+  'roj.make.postStays': 'می‌ماند',
+  'composer.dayLong': '«روز من» برای {max} حرف جا دارد.',
 };

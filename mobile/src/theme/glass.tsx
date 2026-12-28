@@ -140,6 +140,7 @@ export function ClayButton({
   variant = 'solid',
   size = 'regular',
   icon,
+  picture,
   badge,
   busy = false,
   done = false,
@@ -167,6 +168,8 @@ export function ClayButton({
   size?: 'regular' | 'large' | 'compact';
   /** An icon before the label. */
   icon?: IconName;
+  /** Drawn instead of the label, in a row too narrow for the word; a screen reader still says it. */
+  picture?: ReactNode;
   /** A count worth interrupting for, drawn as a pill at the end. */
   badge?: string;
   /**
@@ -255,14 +258,14 @@ export function ClayButton({
           style={[
             styles.clay,
             size === 'large' && styles.clayLargeFace,
-            size === 'compact' && styles.clayCompactFace,
+            size === 'compact' && (picture ? styles.clayPictureFace : styles.clayCompactFace),
             { flexDirection: dir.row, backgroundColor: fill, borderColor: edge, borderRadius: radius, transform: [{ translateY: press.sink }] },
           ]}
         >
           {/* The words stay laid out under a spinner or a check, so the button keeps its width throughout. */}
           <View style={[styles.clayWords, { flexDirection: dir.row }, waiting && styles.clayWordsAway]}>
             {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
-            <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>
+            {picture ?? <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>}
           </View>
           {busy ? (
             <View style={styles.clayOver}>
@@ -545,6 +548,7 @@ const styles = StyleSheet.create({
   // As wide as its row, so its words need only clear the rounded corners.
   clayLargeFace: { minHeight: CLAY_SIZE.large.height, paddingHorizontal: spacing.sm + spacing.xs },
   clayCompactFace: { paddingHorizontal: 14 },
+  clayPictureFace: { paddingHorizontal: spacing.sm },
   clayWords: { flexShrink: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   clayWordsAway: { opacity: 0 },
   clayOver: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

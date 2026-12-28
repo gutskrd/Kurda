@@ -123,6 +123,24 @@ export function LibraryButton({ onPress, testID }: { onPress: () => void; testID
   );
 }
 
+/** In the camera's place until it is opened for the first time: a tap anywhere opens it, and only then does the phone ask. */
+export function CameraRest({ onOpen, testID }: { onOpen: () => void; testID: string }): React.JSX.Element {
+  const { t } = useI18n();
+  const art = useMemo(() => postWaySvg({ way: 'camera', dark: true, size: 120 }), []);
+  return (
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={t('postCamera.rest')}
+      testID={`${testID}-rest`}
+      style={({ pressed }) => [StyleSheet.absoluteFill, styles.off, pressed && heldDim]}
+    >
+      <SvgXml xml={art} width={120} height={120} />
+      <Text style={[styles.offText, { color: ON_MEDIA.ink }]}>{t('postCamera.rest')}</Text>
+    </Pressable>
+  );
+}
+
 /** In the camera's place while it is off or will not start: where to turn it on, and the photos on the phone instead. */
 export function CameraOff({ broken, mayAsk, onAsk, onLibrary, dark, testID }: { broken: boolean; mayAsk: boolean; onAsk: () => void; onLibrary: () => void; /** on a dark screen whatever the app's theme */ dark?: boolean; testID: string }): React.JSX.Element {
   const { t } = useI18n();

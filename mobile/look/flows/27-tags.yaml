@@ -6,11 +6,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
-- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- runFlow: begin-post.yaml
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { id: composer-tags }
 - extendedWaitUntil: { visible: { id: tag-food }, timeout: 10000 }
@@ -26,7 +22,7 @@ appId: app.hevalo.mobile
 - takeScreenshot: 27-composer
 - runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
 - tapOn: { text: Delete draft, optional: true }
-- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- runFlow: close-new.yaml
 # Home may stand at a riddle or a story, which take no comments.
 - scrollUntilVisible: { element: { id: page-comment }, direction: DOWN, timeout: 30000, speed: 60 }
 - waitForAnimationToEnd: { timeout: 6000 }

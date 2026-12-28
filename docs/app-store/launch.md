@@ -321,7 +321,8 @@ the provisioning profile and the push notification key itself.
       right-to-left language.
 - [ ] Scan a friend code from Friends (camera prompt), and once more with the
       camera refused, to see the scanner offer the phone's settings.
-- [ ] Take a photo for a post from the "+" on Home, and once more with the
+- [ ] Take a photo from the "+" on Home, put it on the day, take another and
+      make a post of it, and once more with the
       camera refused, to see it offer the phone's settings and the photos
       already on the phone.
 - [ ] Opened once in airplane mode: the launch says the phone is offline and

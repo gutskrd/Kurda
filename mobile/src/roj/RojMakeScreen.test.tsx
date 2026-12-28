@@ -5,14 +5,19 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
-vi.mock('expo-image-picker', () => ({}));
+const library = vi.hoisted(() => ({ picks: [] as object[], room: 0 }));
+vi.mock('../composer/useComposerPictures', () => ({ pickFromLibrary: async (room: number) => { library.room = room; return library.picks; } }));
+vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => true, allowsPictureCheck: async () => true }));
+/** A picture of what is seen, which a browser cannot take. */
+const seen = vi.hoisted(() => ({ can: true, take: vi.fn() }));
+vi.mock('../share/cardPicture', () => ({ get canPicture() { return seen.can; }, pictureOf: seen.take }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 /** The camera as this page sees it: what it was given last, whose `onShots` a test calls with the photos. */
-const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onWay: (way: string) => void; onClose: () => void; onShots: (view: unknown, face: unknown) => void } }));
+const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onWay: (way: string) => void; onClose: () => void; onLibrary: () => void; onShots: (view: unknown, face: unknown) => void } }));
 vi.mock('./RojCamera', () => ({
   RojCamera: (props: NonNullable<typeof camera.now>) => {
     camera.now = props;
@@ -22,18 +27,19 @@ vi.mock('./RojCamera', () => ({
 const sent = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('./sending', async (real) => ({ ...(await real<object>()), sendRoj: sent.run }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { backOut } from '../play/testing/navigation';
+import { backOut, navigation } from '../play/testing/navigation';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
 import { RojMakeScreen } from './RojMakeScreen';
+import type { DayWords } from '../navigation/rootStack';
 import type { Made, MadeCard } from './sending';
 
 patchReactNativeWeb({ reduceMotion: true });
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 const FACE = { uri: 'file:///face.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 
-function open(props: { start?: 'words'; made?: Made; card?: MadeCard } = {}) {
+function open(props: { start?: 'words'; made?: Made; card?: MadeCard; post?: boolean; words?: DayWords } = {}) {
   const onExit = vi.fn();
   renderWithProviders(<RojMakeScreen {...props} onExit={onExit} />);
   return onExit;
@@ -42,6 +48,10 @@ const settle = () => act(async () => undefined);
 beforeEach(() => {
   camera.now = null;
   sent.run.mockReset();
+  seen.can = true;
+  seen.take.mockReset();
+  library.picks = [];
+  navigation.navigate.mockReset();
 });
 afterEach(cleanup);
 
@@ -249,5 +259,110 @@ describe('who a day is for', () => {
     expect(choice('roj-answers-everyone')).toBeNull();
     fireEvent.click(screen.getByTestId('roj-answers-nobody'));
     expect(shared()).toEqual({ audience: 'friends', answers: 'nobody' });
+  });
+});
+
+describe('making something new from the “+”', () => {
+  const composed = () => navigation.navigate.mock.calls.filter(([name]) => name === 'Compose').map(([, params]) => params);
+
+  it('always opens on a photo, and puts it on the day or into a post, neither chosen beforehand', async () => {
+    const onExit = open({ post: true });
+    await settle();
+    expect(camera.now).toMatchObject({ way: 'photo', post: true });
+    act(() => camera.now!.onShots(VIEW, null));
+    expect(screen.queryByTestId('roj-make-share')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Post, Stays' }));
+    // As it was taken, and still here should the post be thought better of.
+    expect(composed()).toEqual([{ pictures: [VIEW], over: true }]);
+    expect(seen.take).not.toHaveBeenCalled();
+    expect(onExit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'My day, 24 hours' }));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'photo', view: VIEW, face: null });
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes one picture of a Rûbirû for a post, as it looks here', async () => {
+    const one = { uri: 'file:///seen.jpg', contentType: 'image/jpeg' };
+    seen.take.mockResolvedValue(one);
+    open({ post: true });
+    await settle();
+    act(() => camera.now!.onShots(VIEW, FACE));
+    fireEvent.click(screen.getByTestId('roj-make-post'));
+    await waitFor(() => expect(composed()).toEqual([{ pictures: [one], over: true }]));
+  });
+
+  it('says so when that picture could not be made, and stays', async () => {
+    seen.take.mockResolvedValue(null);
+    open({ post: true });
+    await settle();
+    act(() => camera.now!.onShots(VIEW, FACE));
+    fireEvent.click(screen.getByTestId('roj-make-post'));
+    expect(await screen.findByText('That didn’t work this time. Please try again.')).toBeTruthy();
+    expect(composed()).toEqual([]);
+  });
+
+  it('leads to the post’s own page for words and a poll', async () => {
+    open({ post: true });
+    await settle();
+    act(() => camera.now!.onWay('words'));
+    act(() => camera.now!.onWay('poll'));
+    expect(composed()).toEqual([
+      { start: 'write', over: true },
+      { start: 'poll', over: true },
+    ]);
+    expect(camera.now!.way).toBe('photo');
+  });
+
+  it('takes one photo of the phone’s here, and several straight into a post', async () => {
+    library.picks = [VIEW, FACE];
+    open({ post: true });
+    await settle();
+    await act(async () => camera.now!.onLibrary());
+    expect(library.room).toBe(10);
+    expect(composed()).toEqual([{ pictures: [VIEW, FACE], over: true }]);
+    library.picks = [VIEW];
+    await act(async () => camera.now!.onLibrary());
+    expect(screen.getByTestId('roj-make-day')).toBeTruthy();
+  });
+
+  it('lays words handed back from the post on a ground, and gives them to the post again', async () => {
+    open({ post: true, words: { text: 'Roj baş!', font: 'typewriter' } });
+    await settle();
+    expect(screen.getByText('Roj baş!')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('roj-make-post'));
+    expect(composed()).toEqual([{ words: 'Roj baş!', over: true }]);
+    // They are the post's now, so the camera is here again.
+    expect(screen.queryByText('Roj baş!')).toBeNull();
+    expect(camera.now!.way).toBe('photo');
+  });
+
+  it('tells someone under 18 who sees a day before their first one goes out, not before the camera', async () => {
+    const adult = testAuth.user;
+    testAuth.user = { ...adult, id: 'teen-new', minor: true } as never;
+    try {
+      const onExit = open({ post: true });
+      await settle();
+      act(() => camera.now!.onShots(VIEW, null));
+      fireEvent.click(screen.getByTestId('roj-make-day'));
+      expect(screen.getByText('Your friends can see it for 24 hours.')).toBeTruthy();
+      expect(sent.run).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId('roj-told-start'));
+      expect(sent.run).toHaveBeenCalledTimes(1);
+      expect(onExit).toHaveBeenCalledTimes(1);
+    } finally {
+      testAuth.user = adult;
+    }
+  });
+
+  it('lets a finished post close it too, and asks about any other way out', async () => {
+    open({ post: true });
+    await settle();
+    act(() => camera.now!.onShots(VIEW, null));
+    navigation.dispatch.mockReset();
+    act(() => backOut('POP', { count: 2 }));
+    expect(navigation.dispatch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Throw away' })).toBeNull();
+    act(() => backOut());
+    expect(await screen.findByRole('button', { name: 'Throw away' })).toBeTruthy();
   });
 });
