@@ -1,4 +1,5 @@
 /** Puts the road's first chapter online and makes the learner a member, so that the Hevalo book can be opened and read. */
+import { Redis } from 'ioredis';
 import pg from 'pg';
 
 const database = new pg.Client({ connectionString: process.env.LOOK_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:54329/postgres' });
@@ -10,3 +11,8 @@ await database.query(
 );
 await database.query("UPDATE users SET premium_until = now() + interval '30 days' WHERE username = 'rojda.look'");
 await database.end();
+
+// The api keeps which chapters are online for some minutes, and another walk has opened the stories page before this one.
+const kept = new Redis(process.env.LOOK_REDIS_URL ?? 'redis://127.0.0.1:63799');
+await kept.del('kurda:book:out');
+await kept.quit();

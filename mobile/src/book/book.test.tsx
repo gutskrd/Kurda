@@ -150,6 +150,14 @@ describe('the book’s cover and contents', () => {
     expect(screen.getByLabelText(`${en['book.blurb']} ${en['book.maker']}`)).toBeTruthy();
   });
 
+  it('say in the middle of the page that it is still being written, while no chapter is online', async () => {
+    testAuth.client = books({ ...CONTENTS, chapters: [] });
+    renderWithProviders(<BookScreen onExit={() => undefined} />);
+    expect(await screen.findByText(en['book.empty'])).toBeTruthy();
+    expect(screen.getByText(en['empty.hen'])).toBeTruthy();
+    expect(screen.queryByTestId('book-read')).toBeNull();
+  });
+
   it('lead everyone else to Hevalo+, whichever chapter they tap', async () => {
     testAuth.client = books({ ...CONTENTS, open: false });
     renderWithProviders(inShop(<BookScreen onExit={() => undefined} />));

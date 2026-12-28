@@ -13,7 +13,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { PLUS_PAGE_OPEN } from '../plus/open';
 import { useDirection } from '../reports/direction';
-import { EmptyNote } from '../theme/EmptyState';
+import { EmptyState } from '../theme/EmptyState';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
@@ -40,7 +40,7 @@ export function BookScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   return (
     <BookPaper>
       <ScreenHeader title={t('book.title')} onBack={onExit} />
-      <AsyncBoundary loading={!contents && !error} error={error} onRetry={load} skeleton={<Loading />} isEmpty={contents?.chapters.length === 0} empty={<EmptyNote scene="stork">{t('book.empty')}</EmptyNote>}>
+      <AsyncBoundary loading={!contents && !error} error={error} onRetry={load} skeleton={<Loading />} isEmpty={contents?.chapters.length === 0} empty={<EmptyState scene="hen" title={t('book.empty')} />}>
         {() => <Contents contents={contents!} />}
       </AsyncBoundary>
     </BookPaper>
