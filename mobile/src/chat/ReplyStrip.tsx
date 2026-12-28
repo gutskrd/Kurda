@@ -14,7 +14,7 @@ import { Picture } from '../theme/Picture';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing } from '../theme/tokens';
-import { shownName } from '../social/format';
+import { madeBy } from '../social/Makers';
 import { QuoteBody, QuotedLines, quoteName, quoteWords } from './MessageQuote';
 import { useShared } from './shared';
 
@@ -62,7 +62,7 @@ export function PostStrip({ link, onClose }: { link: PostLink; onClose: () => vo
   const { t } = useI18n();
   const card = useShared(link);
   const post = card && card !== 'unread' && 'gone' in card && !card.gone ? card : null;
-  const name = post ? shownName(post.author) : '';
+  const name = post ? madeBy(post, t) : '';
   const words = (post?.title || post?.excerpt || t('chat.preview.post')).replace(/\s+/g, ' ');
   return (
     <FieldStrip label={[t('chat.reply'), name, words].filter(Boolean).join(': ')} icon="reply" onClose={onClose}>

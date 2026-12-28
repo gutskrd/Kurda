@@ -34,7 +34,7 @@ export function RepostedBy({ by, ink }: { by: NonNullable<FeedItem['repostedBy']
   const count = by.count - (by.people.length - people.length);
   const name = shownName(first);
   // Several names say enough beside the glyph, and leave no room for more.
-  const said = !second ? t('repost.by', { name }) : count === 2 ? t('repost.two', { name, other: shownName(second) }) : t('repost.many', { name, count: count - 1 });
+  const said = !second ? t('repost.by', { name }) : count === 2 ? t('people.two', { name, other: shownName(second) }) : t('people.many', { name, count: count - 1 });
   return (
     <Pressable
       onPress={() => navigation.navigate('UserProfile', { userId: first.id })}

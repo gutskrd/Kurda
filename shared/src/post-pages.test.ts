@@ -56,6 +56,8 @@ describe('a post’s pages', () => {
     const whole = decor([{ text: 44, strokes: [line()], notes: [], stickers: [rose] }]);
     expect(pageDecor(whole, 0)).toEqual({ paper, strokes: [], notes: [] });
     expect(pageDecor(whole, 1)).toEqual({ paper: { ...paper, text: 44 }, strokes: [line()], notes: [], stickers: [rose] });
+    const print = { picture: 1, x: 400, y: 400, size: 520, turn: 0 };
+    expect(pageDecor({ paper, strokes: [], notes: [], pages: [{ strokes: [], notes: [], photos: [print] }] }, 1)?.photos).toEqual([print]);
     expect(pageDecor(whole, 2)).toEqual({ paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [] });
   });
 

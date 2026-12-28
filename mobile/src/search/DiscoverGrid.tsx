@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { getFeed } from '../feed/api';
 import { feedImages, spokenKind, type FeedItem } from '../feed/types';
 import { useI18n } from '../i18n/I18nContext';
+import { madeBy } from '../social/Makers';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
@@ -83,8 +84,7 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
         {items.map((item) => {
           const pictures = withStickers(feedImages(item), item.decor);
           const first = pictures[0]!;
-          const who = item.author.displayName || item.author.username;
-          const label = first.alt?.trim() || `${t(spokenKind(item))} — ${who}`;
+          const label = first.alt?.trim() || `${t(spokenKind(item))} — ${madeBy(item, t)}`;
           return (
             <PressableScale
               key={item.key}

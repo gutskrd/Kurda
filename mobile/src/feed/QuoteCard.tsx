@@ -10,7 +10,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
-import { shownName } from '../social/format';
+import { MakerFaces, madeBy, makersOf } from '../social/Makers';
 import { clock } from '../library/types';
 import { Icon, type IconName } from '../theme/Icon';
 import { inked } from '../theme/inked';
@@ -84,7 +84,9 @@ export function QuoteCard({
     );
   }
 
-  const name = quoted.author.unavailable ? t('account.unavailableByline') : shownName(quoted.author);
+  const makers = makersOf(quoted);
+  const name = madeBy(quoted, t);
+  const gone = quoted.author.unavailable && !makers;
   const extra = quoted.pictures - 1;
   const runs = quoted.voice ? digits(clock(quoted.voice.ms / 1000)) : null;
   const chips: { icon: IconName; text: string }[] = [
@@ -94,15 +96,15 @@ export function QuoteCard({
   const body = (
     <>
       <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Avatar name={name} size={FACE} photoUrl={quoted.author.unavailable ? null : quoted.author.avatarUrl} />
+        {makers ? <MakerFaces people={makers} size={FACE} ground={under ?? 'transparent'} row /> : <Avatar name={name} size={FACE} photoUrl={gone ? null : quoted.author.avatarUrl} />}
         <View style={[styles.byline, { flexDirection: dir.row }]}>
-          <SealedName member={quoted.author.member} size={14}>
-            <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: quoted.author.unavailable ? soft : strong }]} numberOfLines={1}>
+          <SealedName member={!makers && quoted.author.member} size={14}>
+            <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: gone ? soft : strong }]} numberOfLines={1}>
               {name}
             </Text>
           </SealedName>
           <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
-            {quoted.author.unavailable || under ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
+            {gone || makers || under ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
           </Text>
         </View>
       </View>

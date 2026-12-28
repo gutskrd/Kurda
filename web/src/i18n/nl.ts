@@ -6333,4 +6333,11 @@ export const nl: Catalogue = {
   'garden.kind.sindoq.about': 'Een beschilderde kist vol stoffen die thuis geweven zijn.',
   'garden.keepsake.cart': 'Komt mee met de dorpskar.',
   'chat.preview.day': 'Een gedeelde dag',
+  'post.made.title': 'Samen gemaakt',
+  'post.made.two': '{name} en {other}',
+  'post.made.many': '{name} en nog {count}',
+  'notify.jointAsked.title': '{name} wil met je tekenen ✏️',
+  'notify.jointAsked.body': 'Eén vel, veel handen. Pas op je ellebogen!',
+  'notify.jointPosted.title': 'Jullie bericht staat erop 🎉',
+  'notify.jointPosted.body': 'Die hoort op de koelkast.',
 };

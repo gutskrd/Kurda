@@ -103,6 +103,25 @@ describe('a reported letter in the case', () => {
     expect(within(screen.getByRole('region', { name: 'Page 1 of 4' })).getByRole('button', { name: 'Show drawing' })).toBeTruthy();
   });
 
+  it('shows a post made together maker by maker, each picture with whoever laid it', () => {
+    const line = decor.strokes[0]!;
+    const print = (picture: number) => ({ picture, x: 400, y: 500, size: 520, turn: 0 });
+    const parts = [
+      { id: 'u-1', username: 'rojda', decor: { paper: decor.paper, strokes: Array.from({ length: 320 }, () => line), notes: [] }, pictures: [] },
+      { id: 'u-2', username: 'baran', decor: { paper: decor.paper, strokes: [], notes: [], photos: [print(0)] }, pictures: ['image/b.webp'] },
+    ] as NonNullable<EvidenceSnapshot['parts']>;
+    const whole = { paper: decor.paper, strokes: [], notes: [], photos: [print(0)] } as LetterDecor;
+    const pictures = [{ mediaKey: 'image/b.webp', altText: null }];
+    renderUi(<Snapshot snapshot={snapshot({ targetType: 'library_post', decor: whole, parts, pictures, mediaKeys: ['image/b.webp'] })} media={[]} sensitive={false} />);
+    // More lines than one person's sheet carries are still drawn.
+    const rojda = within(screen.getByRole('region', { name: 'What @rojda added' }));
+    expect(rojda.getByText('Drawn on: 320 lines')).toBeTruthy();
+    const baran = screen.getByRole('region', { name: 'What @baran added' });
+    expect(baran.querySelector('.evidence-media')?.children).toHaveLength(1);
+    expect(baran.querySelector('.letter-sheet')).toBeNull();
+    expect(document.querySelectorAll('.evidence-media')).toHaveLength(1);
+  });
+
   it('asks first when the case may be about the abuse of a child', async () => {
     renderUi(<Snapshot snapshot={snapshot()} media={[]} sensitive={true} />);
     const user = userEvent.setup();

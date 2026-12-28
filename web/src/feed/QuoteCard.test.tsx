@@ -35,6 +35,12 @@ describe('a quoted post', () => {
     expect(card.querySelector('.qcard-chip')).toHaveTextContent('Poll');
   });
 
+  it('names two who made it together, without a handle', () => {
+    renderApp(<QuoteCard quote={quote({ makers: [{ id: 'a2', username: 'baran', displayName: 'Baran', avatarUrl: null }] })} />);
+    expect(screen.getByRole('link')).toHaveTextContent('Dîlan and Baran');
+    expect(screen.getByRole('link')).not.toHaveTextContent('@dilan');
+  });
+
   it('keeps an author who is gone out of view', () => {
     renderApp(<QuoteCard quote={quote({ author: { id: 'a1', username: 'dilan', displayName: 'Dîlan', avatarUrl: null, unavailable: true } })} />);
     expect(screen.getByRole('link')).not.toHaveTextContent('Dîlan');

@@ -6328,4 +6328,11 @@ export const fr: Catalogue = {
   'garden.kind.sindoq.about': 'Un coffre peint, plein d’étoffes tissées à la maison.',
   'garden.keepsake.cart': 'Arrive avec la charrette du village.',
   'chat.preview.day': 'Une journée partagée',
+  'post.made.title': 'Fait ensemble',
+  'post.made.two': '{name} et {other}',
+  'post.made.many': '{name} et {count} autres',
+  'notify.jointAsked.title': '{name} veut dessiner avec toi ✏️',
+  'notify.jointAsked.body': 'Une feuille, plein de mains. Gare aux coudes !',
+  'notify.jointPosted.title': 'Votre publication est en ligne 🎉',
+  'notify.jointPosted.body': 'Celle-là mérite le frigo.',
 };

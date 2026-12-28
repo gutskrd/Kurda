@@ -95,6 +95,8 @@ export interface FeedItem {
   id: string;
   kind: string;
   author: FeedAuthor;
+  /** The others who made it with its author, in the order they joined; absent for one person's post. */
+  makers?: FeedAuthor[];
   title: string | null;
   excerpt: string | null;
   /** How many pages its text is written over, where there is more than one; `excerpt` is of the first. */

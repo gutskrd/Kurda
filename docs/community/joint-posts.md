@@ -38,6 +38,15 @@ The board stays beside its post, so that a part can come out later (`DELETE /lib
 shows who made what. When the last of the others has gone, the board goes and the post is an ordinary one. An open board
 nobody touched for 30 days is deleted.
 
+## Reading it
+
+A sheet several people made is always shown whole, as it was laid out: on Home, on its own page, small on a card, on a
+profile and in a chat. Photos lie on it as prints with a white edge, under everything drawn, and a tap on one opens it large.
+In the place of a writer's face and name stand two faces and "Rojda and Zelal" or "Rojda and 2 more"; a tap on them shows
+everybody. Whoever can no longer be shown is named last, as unavailable. Nobody edits such a post: its author may delete it
+or change who may reply, and each of the others may take their own part out from the post's menu. The team sees a reported
+one maker by maker, each picture with whoever laid it, so that nobody answers for what another drew.
+
 ## Keeping it safe
 
 - Notes go through the chat's word filter and a letter's rules about links and addresses.

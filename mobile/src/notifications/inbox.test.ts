@@ -137,11 +137,12 @@ describe('progress notifications', () => {
     for (const kind of ['followed', 'friends_now', 'let_in']) expect(resolveDeepLink({ kind, ...by })).toEqual({ screen: 'Profile', params: { userId: 'u2' } });
     expect(resolveDeepLink({ kind: 'friend_day', what: 'day', ...by })).toEqual({ screen: 'Roj', params: { userId: 'u2' } });
     expect(resolveDeepLink({ kind: 'reacted', where: 'day', rojId: 'r1', ...by })).toEqual({ screen: 'Roj' });
-    for (const kind of ['friend_post', 'commented', 'answered', 'reacted']) {
+    for (const kind of ['friend_post', 'commented', 'answered', 'reacted', 'joint_posted']) {
       expect(resolveDeepLink({ kind, postId: 'p1', postType: 'library', ...by })).toEqual({ screen: 'LibraryPost', params: { postId: 'p1' } });
       expect(resolveDeepLink({ kind, postId: 'i1', postType: 'image', ...by })).toEqual({ screen: 'MemeDetail', params: { postId: 'i1' } });
       expect(resolveDeepLink({ kind, ...by })).toBeNull();
     }
+    for (const kind of ['joint_ask', 'joint_posted']) expect(noticeKind({ category: 'friends', data: { kind } })).toEqual({ icon: 'people', reward: false });
     expect(noticeActor({ data: { kind: 'commented', ...by } })).toEqual({ name: 'Berîvan', photoUrl: null });
     expect(noticeKind({ category: 'posts', data: { kind: 'reacted' } })).toEqual({ icon: 'heart', reward: false });
   });

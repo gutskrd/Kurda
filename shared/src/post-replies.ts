@@ -43,6 +43,8 @@ export type PostQuoteView =
       gone: false;
       id: string;
       author: QuotedAuthor;
+      /** the others who made it with its author; absent for one person's */
+      makers?: QuotedAuthor[];
       kind: 'gotin' | 'story' | 'poem';
       title: string | null;
       /** the start of its words, cut for the small card */

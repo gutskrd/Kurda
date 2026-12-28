@@ -93,8 +93,8 @@ export function isTogetherNotice(data: Record<string, unknown>): boolean {
   return (TOGETHER_NOTICES as readonly unknown[]).includes(data.kind);
 }
 
-/** News about a post: a friend's new one, a comment or an answer under one, a reaction. */
-const POST_NOTICES = ['friend_post', 'commented', 'answered', 'reacted'] as const;
+/** News about a post: a friend's new one, a comment or an answer under one, a reaction, or one made together that is out. */
+const POST_NOTICES = ['friend_post', 'commented', 'answered', 'reacted', 'joint_posted'] as const;
 
 function isPostNotice(data: Record<string, unknown>): boolean {
   return (POST_NOTICES as readonly unknown[]).includes(data.kind);
@@ -308,6 +308,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'together_built':
     case 'together_reached':
     case 'together_cheer':
+    case 'joint_ask':
+    case 'joint_posted':
       return { icon: 'people', reward: false };
     case 'mention':
       return { icon: 'at', reward: false };

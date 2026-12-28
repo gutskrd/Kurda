@@ -242,10 +242,12 @@ function togetherText(data: Record<string, unknown>, t: Translate): { title: str
     : { title: t('notifications.togetherCheered.title'), body: t('notifications.togetherCheered.body', { name }) };
 }
 
-/** Being let in, a comment, an answer or a reaction, naming who it is from; without the name the server's line stays. */
+/** A post made together, being let in, a comment, an answer or a reaction, naming who it is from; without the name the server's line stays. */
 function postText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  if (data.kind === 'joint_posted') return { title: t('notifications.jointPosted.title'), body: t('notifications.jointPosted.body') };
   const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
   if (!name) return null;
+  if (data.kind === 'joint_ask') return { title: t('notifications.jointAsked.title', { name }), body: t('notifications.jointAsked.body') };
   if (data.kind === 'let_in') return { title: t('notifications.letIn.title', { name }), body: t('notifications.letIn.body') };
   if (data.kind === 'commented') return { title: t('notifications.commented.title', { name }), body: t('notifications.commented.body') };
   if (data.kind === 'answered') return { title: t('notifications.answered.title', { name }), body: t('notifications.answered.body') };

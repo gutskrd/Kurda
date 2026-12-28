@@ -149,7 +149,7 @@ export function LibraryPostPage(): React.JSX.Element {
               said={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.whole(post.viewCount) })}
             />
           </span>
-          {mine && !mixed && (
+          {mine && !mixed && !post.makers?.length && (
             <button type="button" className="post-edit" onClick={() => setEditing(true)} aria-haspopup="dialog">
               {t('post.edit')}
             </button>
@@ -164,6 +164,7 @@ export function LibraryPostPage(): React.JSX.Element {
         {mine && post.review === 'held' && <HeldPost />}
         <PostAuthor
           author={post.author}
+          makers={post.makers}
           at={post.publishedAt ?? post.createdAt}
           trailing={
             // A member's post has the wall's ⋯, its author's too; the Hevalo team's own posts can only be reported.
@@ -197,9 +198,9 @@ export function LibraryPostPage(): React.JSX.Element {
 
         {/* Pre-wrap keeps a poem's line breaks; dir=auto lets the post's language set its direction. */}
         {mixed ? (
-          <MixedPages pages={mixed} decor={post.decor!} pictures={mine ? ownSlides : pictures} poll={post.poll && <PollBlock postId={post.id} poll={post.poll} />} />
+          <MixedPages pages={mixed} decor={post.decor!} pictures={mine ? ownSlides : pictures} makers={post.makers} poll={post.poll && <PollBlock postId={post.id} poll={post.poll} />} />
         ) : onSheet ? (
-          <PostSheets body={post.body} decor={decor} />
+          <PostSheets body={post.body} decor={decor} whole={Boolean(post.makers?.length)} />
         ) : (
           post.body &&
           (decor ? (

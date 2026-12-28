@@ -17,6 +17,7 @@ import { Bloom, type Bloomed } from '../Bloom';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
 import { spokenKind, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
+import { MakerFaces, madeBy, makersOf } from '../../social/Makers';
 import { SealedName } from '../../social/SealedName';
 
 /** From this many on, how many people reacted is worth showing; one or two would say that nobody did. */
@@ -40,7 +41,7 @@ function CardFace({ item, width, picture, lines }: { item: FeedItem } & CardBox)
   const small = useMemo(() => smallPost(item), [item]);
   const ground = useSmallGround(small);
   const { author, engagement } = item;
-  const who = author.unavailable ? t('account.unavailableByline') : author.displayName || author.username;
+  const makers = makersOf(item);
   const reacted = engagement.reacted.count + (engagement.reaction ? 1 : 0);
   const counted = reacted >= REACTED_FROM;
   return (
@@ -55,11 +56,11 @@ function CardFace({ item, width, picture, lines }: { item: FeedItem } & CardBox)
         </Text>
       ) : null}
       <View style={[styles.byline, { flexDirection: dir.row }]}>
-        <Avatar name="" size={FACE} photoUrl={author.unavailable ? null : author.avatarUrl} />
+        {makers ? <MakerFaces people={makers} size={FACE} ground={colors.background} row /> : <Avatar name="" size={FACE} photoUrl={author.unavailable ? null : author.avatarUrl} />}
         <View style={styles.whose}>
-          <SealedName member={author.member} size={14}>
+          <SealedName member={!makers && author.member} size={14}>
             <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: colors.textSecondary }]}>
-              {who}
+              {madeBy(item, t)}
             </Text>
           </SealedName>
         </View>
@@ -98,8 +99,7 @@ export const CommunityCard = memo(function CommunityCard({
 } & CardBox): React.JSX.Element {
   const { t } = useI18n();
   const card = useRef<View>(null);
-  const who = item.author.unavailable ? t('account.unavailableByline') : item.author.displayName || item.author.username;
-  const said = [`${t(spokenKind(item))} — ${who}${item.author.member ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
+  const said = [`${t(spokenKind(item))} — ${madeBy(item, t)}${item.author.member && !item.makers ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
   const hold = useWheelHold(HOLD_MS, (at) => onHold(item, at));
   /** From a screen reader there is no finger, so the menu opens over the card's middle. */
   const holdMiddle = (): void => card.current?.measureInWindow((left, top, wide, tall) => onHold(item, { x: left + wide / 2, y: top + tall / 2 }));

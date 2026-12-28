@@ -28,7 +28,7 @@ import { voiceOfPost, type LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
-import { PostStrip, decorated, useStripType } from '../feed/PostPaper';
+import { PostStrip, decorated, madeWhole, useStripType } from '../feed/PostPaper';
 import { PostSheets, sheetsFor } from '../feed/PostSheets';
 import { PostTags } from '../feed/postTags';
 import { faceFamily, fontOf } from '../writing/faces';
@@ -44,7 +44,7 @@ import { Avatar } from '../profile/Avatar';
 import { DayFace } from '../roj/DayFace';
 import { useDirection } from '../reports/direction';
 import { noticeTime } from '../notifications/inbox';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useAccountGate } from '../auth/AccountGate';
 import { useParentalOff } from '../parental/supervision';
 import { useAccountHeld } from '../reports/HeldNotice';
@@ -59,6 +59,7 @@ import { SidesCard } from '../feed/SidesCard';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
 import { shownName } from '../social/format';
+import { MakerFaces, madeBy, useMakers } from '../social/Makers';
 import { MentionText, PaperMentions } from '../social/MentionText';
 import { useMentionsOf } from '../social/mentions';
 import { PollBlock } from '../feed/PollBlock';
@@ -149,6 +150,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
       const { picture, poll: asks } = holds?.[i] ?? {};
       return {
         ...sheet,
+        ...(madeWhole(post, sheet.decor) ? { whole: true, prints: images } : null),
         ...(picture === undefined ? null : { picture: images[picture] }),
         ...(asks && poll ? { poll: (ink: string) => <PollBlock postId={post.id} poll={poll} ink={ink} /> } : null),
       };
@@ -221,9 +223,12 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
     }
   }, [draft, voice, say, t]);
 
+  const made = { author: post?.author ?? NOBODY, makers: post?.makers };
+  const makers = useMakers(made);
   const owner = post?.author && !post.author.unavailable ? { name: shownName(post.author), photoUrl: post.author.avatarUrl } : undefined;
   const openAuthor = (): void => {
-    if (post?.author) navigation.navigate('UserProfile', { userId: post.author.id });
+    if (makers) makers.open();
+    else if (post?.author) navigation.navigate('UserProfile', { userId: post.author.id });
   };
   // A newcomer's first post asks for a greeting until this reader has said something, or enough others have.
   const greet =
@@ -258,6 +263,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
         replyRule: post.replyRule,
         mayWrite: post.mayWrite,
         mentions: post.mentions,
+        makers: post.makers,
       }}
     />
   ) : (
@@ -316,7 +322,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                   />
                 ) : null}
                 {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
-                {post.author?.unavailable ? (
+                {post.author?.unavailable && !makers ? (
                   // Kept words of a suspended or banned account: no face, no name, nothing to open.
                   <View style={[styles.byline, { flexDirection: dir.row, alignSelf: edge }]} testID="library-post-author">
                     <Avatar name="" size={BYLINE_FACE} photoUrl={null} />
@@ -330,19 +336,26 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 ) : post.author ? (
                   <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
                     <ReachGroup gap={BYLINE_GAP}>
-                      <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
-                        <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
-                      </DayFace>
+                      {makers ? (
+                        // Hidden from a screen reader, which reads the names beside them.
+                        <Pressable onPress={openAuthor} {...decorative()} testID="post-makers" style={({ pressed }) => pressed && heldDim}>
+                          <MakerFaces people={makers.people} size={BYLINE_FACE} ground={colors.background} />
+                        </Pressable>
+                      ) : (
+                        <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
+                          <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
+                        </DayFace>
+                      )}
                       <Pressable
                         onPress={openAuthor}
                         accessibilityRole="button"
-                        accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
+                        accessibilityLabel={makers ? madeBy(made, t) : t('friends.openProfile', { username: shownName(post.author) })}
                         testID="library-post-author"
                         style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
                       >
-                        <SealedName member={post.author.member}>
+                        <SealedName member={!makers && post.author.member}>
                           <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                            {shownName(post.author)}
+                            {madeBy(made, t)}
                           </Text>
                         </SealedName>
                         <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -425,6 +438,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
       </PaperMentions.Provider>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
+      {makers?.sheet}
     </GradientBackground>
   );
 }
@@ -490,6 +504,8 @@ const BODY_LINE = 24;
 
 /** The face in the byline: as big as the wall's. */
 const BYLINE_FACE = 28;
+/** Until the post is read. */
+const NOBODY = { id: '', username: '', avatarUrl: null };
 /** The room to the name, which keeps clear of the ring round a face with a day. */
 const BYLINE_GAP = spacing.ms;
 

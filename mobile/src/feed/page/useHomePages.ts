@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import type { ApiError } from '../../api/types';
 import type { ComposerPost } from '../../composer/api';
 import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted';
-import { onPostShared } from '../../composer/postSaved';
+import { onPostSaved, onPostShared } from '../../composer/postSaved';
 import { asFeedItem } from '../../library/asFeedItem';
 import { ownAvatarUrl } from '../../profile/Avatar';
 import { quietKey, useNotInterested, useQuieted } from '../quiet';
@@ -209,6 +209,19 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     () =>
       onEngaged((key, engagement) => {
         const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.post.key === key ? { ...p, post: { ...p.post, engagement } } : p);
+        setPages((was) => was && was.map(changed));
+        setMine((was) => was.map(changed));
+      }),
+    [],
+  );
+
+  // Written anew, or somebody took their part out of it.
+  useEffect(
+    () =>
+      onPostSaved((saved) => {
+        const { key, title, excerpt, pages: many, images, imageUrl, decor, makers } = asFeedItem(saved);
+        const now = { title, excerpt, pages: many, images, imageUrl, decor, makers, words: pageWords(saved.body, many) };
+        const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.post.key === key ? { ...p, post: { ...p.post, ...now } } : p);
         setPages((was) => was && was.map(changed));
         setMine((was) => was.map(changed));
       }),

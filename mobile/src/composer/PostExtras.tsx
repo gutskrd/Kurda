@@ -20,6 +20,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { SheetSlot } from '../theme/SheetSlot';
 import { useI18n } from '../i18n/I18nContext';
 import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
+import { postSaved } from './postSaved';
 import { useDirection } from '../reports/direction';
 import { useAccountGate } from '../auth/AccountGate';
 import { useBlock } from '../social/blocks';
@@ -29,7 +30,7 @@ import { useQuiet } from '../feed/quiet';
 import { useReport } from '../reports/ask';
 import { useParentalOff } from '../parental/supervision';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
-import { updateWrittenPost } from './api';
+import { getWrittenPost, leaveMade, updateWrittenPost } from './api';
 import { ReplyRuleSheet } from './ReplyRule';
 
 /**
@@ -73,7 +74,7 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
  * where their account cannot be shown), what is passed on with its link, who may reply to it (absent from an older
  * API), and whether the reader may write to its author. Its `href` is absent while nobody else may open it.
  */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'mentions'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule; mayWrite?: true };
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'mentions' | 'makers'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule; mayWrite?: true };
 
 /** One from a list. Nobody else can open a post whose picture is still being checked, so it has no link to give yet. */
 export const menuPostOf = (item: FeedItem): MenuPost => ({
@@ -87,6 +88,7 @@ export const menuPostOf = (item: FeedItem): MenuPost => ({
   replyRule: item.replyRule,
   mayWrite: item.mayWrite,
   mentions: item.mentions,
+  makers: item.makers,
 });
 
 export interface PostMenu {
@@ -102,10 +104,11 @@ export interface PostMenu {
 
 /**
  * What a post's "⋯" offers: one sheet (feed/PostSheet.tsx) with round buttons over the people to pass it
- * on to. On your own: Edit and who may reply for a written post (captions are not edited on the phone; the rule is saved
+ * on to. On your own: Edit and who may reply for a written post (captions and what several people made together are not
+ * edited; the rule is saved
  * as its sheet closes, and every card showing the post follows it) and Delete, which the system asks about first; a
  * deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its page can close. On anybody
- * else's: taking one's name out where it mentions the reader, Not interested and Less from its author on a wall (`onWall`),
+ * else's: taking one's part out of a post one helped make, or one's name out where it mentions the reader, Not interested and Less from its author on a wall (`onWall`),
  * Report, then Mute on a wall and Block, asked about first. The blocked author's posts leave every wall at once and
  * `onBlocked` runs, from here or from the end of a report. A guest gets the link alone.
  *
@@ -178,10 +181,23 @@ export function usePostMenu(
       { text: yes, style: 'destructive', onPress: then },
     ]);
 
+  const helped = !!user && !!post.makers?.some((p) => p.id === user.id);
+  /** The post stays with what the others made, so it is read anew wherever it is shown. */
+  const takePartOut = async (): Promise<void> => {
+    const res = await leaveMade(client, post.id);
+    if (!res.ok) {
+      haptic('error');
+      say(res.error);
+      return;
+    }
+    const now = await getWrittenPost(client, post.id);
+    if (now.ok) postSaved(now.data);
+  };
+
   const own = (): PostWay[] => [
     ...(post.targetType === 'library'
       ? ([
-          { key: 'edit', icon: 'pencil', label: t('composer.edit'), onPress: () => navigation.navigate('Compose', { postId: post.id }) },
+          ...(post.makers?.length ? [] : [{ key: 'edit', icon: 'pencil', label: t('composer.edit'), onPress: () => navigation.navigate('Compose', { postId: post.id }) } as const]),
           { key: 'replies', icon: 'chat', label: t('replyRule.title'), onPress: () => setChoosing(rule ?? DEFAULT_REPLY_RULE) },
         ] as const)
       : []),
@@ -207,6 +223,7 @@ export function usePostMenu(
         label: t('rail.messageWho', { name }),
         onPress: () => navigation.navigate('Chat', { userId: post.authorId, username: '', displayName: name, aboutPost: { type: post.targetType, id: post.id } }),
       },
+      helped && { key: 'part', icon: 'user-minus', label: t('post.part.takeOut'), danger: true, onPress: () => askFirst(t('post.part.ask'), t('post.part.note'), t('common.remove'), () => void takePartOut()) },
       takeOut && { key: 'mention', icon: 'at', label: t('mention.takeOut'), onPress: takeOut },
       onWall && { key: 'not', icon: 'eye-off', label: t('feed.notInterested'), onPress: () => quiet.notInterested(post) },
       onWall && name && { key: 'less', icon: 'user-minus', label: t('feed.lessFrom', { name }), onPress: () => quiet.less(post) },

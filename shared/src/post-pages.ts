@@ -92,8 +92,8 @@ function withText(paper: LetterPaper, text: LetterPaper['text']): LetterPaper {
 
 /** One page's paper with what is on it, as a decor of its own; `page` counts from 0. */
 export function pageDecor(decor: LetterDecor, page: number): LetterDecor {
-  const { text, strokes, notes, stickers } = paperPages(decor)[page] ?? BARE_PAGE;
-  return { paper: withText(decor.paper, text), strokes, notes, ...(stickers ? { stickers } : {}) };
+  const { text, strokes, notes, stickers, photos } = paperPages(decor)[page] ?? BARE_PAGE;
+  return { paper: withText(decor.paper, text), strokes, notes, ...(stickers ? { stickers } : {}), ...(photos ? { photos } : {}) };
 }
 
 /** A page as it is written: its words, and what is on its paper. */

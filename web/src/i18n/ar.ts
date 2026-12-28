@@ -6301,4 +6301,11 @@ export const ar: Catalogue = {
   'garden.kind.sindoq.about': 'صندوق مزخرف مليء بأقمشة نُسجت في البيت.',
   'garden.keepsake.cart': 'تأتي مع عربة القرية.',
   'chat.preview.day': 'يوم تمت مشاركته',
+  'post.made.title': 'صُنع معًا',
+  'post.made.two': '{name} و{other}',
+  'post.made.many': '{name} و{count} آخرون',
+  'notify.jointAsked.title': 'دعوة من {name} للرسم معًا ✏️',
+  'notify.jointAsked.body': 'ورقة واحدة وأيدٍ كثيرة.',
+  'notify.jointPosted.title': 'منشوركم المشترك نُشر 🎉',
+  'notify.jointPosted.body': 'مكانه على باب الثلاجة.',
 };

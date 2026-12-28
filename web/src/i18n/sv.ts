@@ -6333,4 +6333,11 @@ export const sv: Catalogue = {
   'garden.kind.sindoq.about': 'En målad kista full av tyger som vävts hemma.',
   'garden.keepsake.cart': 'Kommer med bykärran.',
   'chat.preview.day': 'En delad dag',
+  'post.made.title': 'Gjort tillsammans',
+  'post.made.two': '{name} och {other}',
+  'post.made.many': '{name} och {count} till',
+  'notify.jointAsked.title': '{name} vill rita med dig ✏️',
+  'notify.jointAsked.body': 'Ett papper, många händer. Akta armbågarna!',
+  'notify.jointPosted.title': 'Ert inlägg är uppe 🎉',
+  'notify.jointPosted.body': 'Det hör hemma på kylskåpet.',
 };

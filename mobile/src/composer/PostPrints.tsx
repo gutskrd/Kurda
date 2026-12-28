@@ -23,6 +23,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
 import { Choice, Glyph, SwatchRow, ToneDot } from '../letters/PaperTools';
 import { PictureStickerLayer } from '../letters/StickerArt';
+import { PRINT_WHITE } from '../letters/PaperPrint';
 import { TONE_NAME, useSheetColors, writingDirection } from '../letters/PaperSheet';
 import { FontChips } from '../writing/FontChips';
 import { faceStyle, fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
@@ -300,8 +301,7 @@ function Print({
 /** A print's width before its page is measured. */
 const PRINT_GUESS = 290;
 
-/** A print's card is white whatever the theme, and what is written on it dark, as on the camera's print. */
-export const PRINT_WHITE = '#FFFFFF';
+/** What is written on a print is dark whatever the theme, as on the camera's print. */
 const PRINT_INK = '#1F1F1F';
 
 /** How long a small print is held before it lifts, and how much larger it is then. */

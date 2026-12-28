@@ -6325,4 +6325,11 @@ export const tr: Catalogue = {
   'garden.kind.sindoq.about': 'Evde dokunan kumaşlarla dolu, boyalı bir sandık.',
   'garden.keepsake.cart': 'Köy arabasıyla gelir.',
   'chat.preview.day': 'Paylaşılan bir gün',
+  'post.made.title': 'Birlikte yapıldı',
+  'post.made.two': '{name} ve {other}',
+  'post.made.many': '{name} ve {count} kişi daha',
+  'notify.jointAsked.title': '{name} seninle çizmek istiyor ✏️',
+  'notify.jointAsked.body': 'Bir kâğıt, bir sürü el. Dirseklere dikkat!',
+  'notify.jointPosted.title': 'Ortak gönderiniz yayında 🎉',
+  'notify.jointPosted.body': 'Bunun yeri buzdolabının üstü.',
 };

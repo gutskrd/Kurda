@@ -40,6 +40,8 @@ export interface LibraryPost {
   sourceCredit?: string | null;
   /** Who wrote it: a face and a name, as the wall shows them; an older API leaves it out. */
   author?: { id: string; username: string; displayName?: string | null; avatarUrl: string | null; unavailable?: true; member?: true; day?: RojSign } | null;
+  /** The others who made it with its author; absent for one person's post. */
+  makers?: { id: string; username: string; displayName: string | null; avatarUrl: string | null; unavailable?: true; member?: true }[];
   /** Your own post while its pictures wait for a person: nobody else sees it until then. */
   review?: 'held';
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */

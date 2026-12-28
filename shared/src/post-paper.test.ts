@@ -129,6 +129,7 @@ describe('the sheet a post is read on', () => {
     expect(sheetOfPost({ id: 'a', decor: drawn }, 'Roj baş!')).toBe(drawn);
     expect(drawnOn({ ...plain, stickers: [{ kind: 'tea', x: 1, y: 1, size: 100, turn: 0 }] })).toBe(true);
     expect(drawnOn({ ...plain, stickers: [{ kind: 'tea', x: 1, y: 1, size: 100, turn: 0, on: 0 }] })).toBe(false);
+    expect(drawnOn({ ...plain, photos: [{ picture: 0, x: 400, y: 400, size: 520, turn: 0 }] })).toBe(true);
     expect(drawnOn(null)).toBe(false);
   });
 

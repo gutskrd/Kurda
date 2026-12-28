@@ -22,6 +22,7 @@ import { HeldNote } from '../../pictures/PictureReview';
 import { useDirection } from '../../reports/direction';
 import { DayFace } from '../../roj/DayFace';
 import { FaceRow, useComing } from '../../roj/FaceRow';
+import { MakerFaces, madeBy, useMakers } from '../../social/Makers';
 import { MentionText, OVER_PICTURE, PaperMentions } from '../../social/MentionText';
 import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../../social/mentions';
 import { heldDim } from '../../theme/MotionParts';
@@ -46,7 +47,7 @@ import { PagePictures, pictureBox } from './PagePictures';
 import { useClearView, type ClearRoom } from './ClearView';
 import { ClearWords } from './ClearWords';
 import { AskedOnPaper, settleAsk, settlePoll, useAsked, type AskedPage } from './asked';
-import { DrawnLeaf, PageLeaves, leavesOf, settleLeaves } from './leaves';
+import { DrawnLeaf, isDrawn, PageLeaves, leavesOf, settleLeaves } from './leaves';
 import { usePageLetters } from './letters';
 import { ClearMixed, MixedLeaves, mixedLeavesOf, useSettledMixed } from './mixed';
 import { DOTS_ROOM, DOTS_UNDER } from './PageSlides';
@@ -150,7 +151,8 @@ export const PostPage = memo(function PostPage({
     if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id, ...(reading.current > 0 ? { page: reading.current } : null) });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id]);
-  const gone = item.author.unavailable === true;
+  const makers = useMakers(item);
+  const gone = item.author.unavailable === true && !makers;
   const menu = usePostMenu(menuPostOf(item), { onActivate: open, onWall: true });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
@@ -164,7 +166,7 @@ export const PostPage = memo(function PostPage({
   const leaves = useMemo(() => (pictured ? [] : (mixed ?? leavesOf(item))), [pictured, mixed, item]);
   const paged = leaves.length > 1;
   // Something drawn on the sheet keeps its measure, so the sheet is shown as it was written.
-  const drawn = paged ? null : (leaves[0]?.drawn ?? null);
+  const drawn = !paged && isDrawn(leaves[0]) ? leaves[0] : null;
   const album = useMemo(() => albumPaper(item.id), [item.id]);
   const text = item.words?.text ?? item.excerpt;
   const sides = useMemo(() => sidesOf(item), [item]);
@@ -261,8 +263,8 @@ export const PostPage = memo(function PostPage({
     [spread, twice, hold],
   );
 
-  const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
-  const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
+  const who = madeBy(item, t);
+  const openAuthor = (): void => (makers ? makers.open() : navigation.navigate('UserProfile', { userId: item.author.id }));
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
   const spoken = voice ? t('voice.label', { time: digits(clock(voice.ms / 1000)) }) : null;
   const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
@@ -390,13 +392,18 @@ export const PostPage = memo(function PostPage({
           <ReachGroup gap={spacing.sm}>
             {gone ? (
               <Avatar name="" size={FACE} photoUrl={null} />
+            ) : makers ? (
+              // Hidden from a screen reader, which reads the names beside them.
+              <Pressable onPress={openAuthor} {...decorative()} testID="post-makers" style={({ pressed }) => pressed && heldDim}>
+                <MakerFaces people={makers.people} size={FACE} ground={paperColors(paper).sheet} />
+              </Pressable>
             ) : (
               <DayFace userId={item.author.id} name={who} sign={item.author.day} size={FACE} onPress={openAuthor}>
                 <Avatar name={who} size={FACE} photoUrl={item.author.avatarUrl} />
               </DayFace>
             )}
-            <Pressable onPress={gone ? undefined : openAuthor} disabled={gone} accessibilityRole="link" testID="post-author" reach="open" style={({ pressed }) => [styles.names, pressed && heldDim]}>
-              <SealedName member={item.author.member} size={17}>
+            <Pressable onPress={gone ? undefined : openAuthor} disabled={gone} accessibilityRole={makers ? 'button' : 'link'} testID="post-author" reach="open" style={({ pressed }) => [styles.names, pressed && heldDim]}>
+              <SealedName member={!makers && item.author.member} size={17}>
                 <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
                   {who}
                 </Text>
@@ -494,9 +501,9 @@ export const PostPage = memo(function PostPage({
               ) : drawn ? (
                 <DrawnLeaf
                   paper={paper}
-                  title={item.title}
-                  text={text}
-                  drawn={drawn}
+                  leaf={drawn}
+                  width={width}
+                  height={height}
                   mentions={mentions}
                   room={under ? { ...words, bottom: to + under + spacing.md } : words}
                   onCut={setPaperCut}
@@ -526,6 +533,7 @@ export const PostPage = memo(function PostPage({
         <ReactionFlight ref={flight} lands={MINE_SIZE} />
         {sheets}
         {menu.sheet}
+        {makers?.sheet}
         {wheel}
         {view}
       </View>

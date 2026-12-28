@@ -57,6 +57,18 @@ afterEach(() => {
 });
 
 describe('LibraryPostPage', () => {
+  it('shows a post made together with everybody’s names and its photos as prints on the sheet, and nothing to edit', async () => {
+    const paper = { style: 'dotted', tone: 'cream', ink: 'forest' };
+    const media = [{ kind: 'image', url: 'https://cdn.test/a.webp', alt: null, altText: null, width: 1200, height: 900 }];
+    const decor = { paper, strokes: [], notes: [], photos: [{ picture: 0, x: 400, y: 420, size: 520, turn: -4 }] };
+    serve(post({ body: '', media, decor, makers: [{ id: 'a2', username: 'baran', displayName: null, avatarUrl: null }, { id: 'a3', username: 'zelal', displayName: 'Zelal', avatarUrl: null }] }), AUTHOR);
+    const { container } = show();
+    expect(await screen.findByRole('button', { name: /^dilan and 2 more/ })).toHaveAttribute('title', 'Made together: dilan, baran, Zelal');
+    expect(container.querySelectorAll('.paper-print')).toHaveLength(1);
+    expect(container.querySelector('.post-pictures')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
   it('shows a saying without a title, badged as a saying, with the way back to the wall', async () => {
     serve(post());
     show();

@@ -6334,4 +6334,11 @@ export const es: Catalogue = {
   'garden.kind.sindoq.about': 'Un arcón pintado, lleno de telas tejidas en casa.',
   'garden.keepsake.cart': 'Llega con el carro del pueblo.',
   'chat.preview.day': 'Un día compartido',
+  'post.made.title': 'Hecho entre todos',
+  'post.made.two': '{name} y {other}',
+  'post.made.many': '{name} y {count} más',
+  'notify.jointAsked.title': '{name} quiere dibujar contigo ✏️',
+  'notify.jointAsked.body': 'Una hoja, muchas manos. ¡Ojo con los codos!',
+  'notify.jointPosted.title': 'Vuestra publicación ya está 🎉',
+  'notify.jointPosted.body': 'Esta merece estar en la nevera.',
 };
