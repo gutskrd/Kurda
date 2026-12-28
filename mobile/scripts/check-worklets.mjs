@@ -9,6 +9,8 @@
  * - a ref's `.current` is not read: that thread keeps the copy it was first given. What changes goes in a shared value;
  * - what it uses is written above it. It is made ready with everything it needs where it stands, and it is no longer
  *   lifted to the top of its file as an ordinary function is: a name from further down closes the app as it starts;
+ * - a function handed to one of the app's own marked functions is marked too: the engine only moves by itself what is
+ *   written in its own calls, and it is on that thread that it will be called;
  * - a parameter's default is a plain value: what the function carries with it is unpacked in its body, after the defaults.
  *
  * Runs inside `npm run lint --workspace @kurda/mobile`.
@@ -182,6 +184,19 @@ for (const path of [...sources(join(ROOT, 'src')), ...sources(SHARED_SRC)]) {
     say(call, `${name}() is ordinary app code called on the phone's thread: mark it 'worklet' where it is written, or reach it with scheduleOnRN.`);
   };
 
+  /** What is handed on from ordinary code to a marked function of the app, such as what to do once a movement is over. */
+  const checkHanded = (call) => {
+    const called = call.expression;
+    if (!ts.isIdentifier(called)) return;
+    const from = imports.get(called.text);
+    const fn = declaration(called, called.text, null)?.fn ?? (from && !ENGINE.has(from.from) ? given(fileOf(from.from, path), from.name) : null);
+    if (!marked(fn)) return;
+    for (const one of call.arguments) {
+      const handed = ts.isIdentifier(one) ? declaration(one, one.text, null)?.fn : isFunction(one) ? one : null;
+      if (handed && !runsThere(handed)) say(one, `${called.text}() calls this on the phone's thread, where it does not live: mark it 'worklet'.`);
+    }
+  };
+
   /** Names from outside in a parameter's default, on its own or inside a pattern. */
   const checkDefaults = (node, fn) => {
     if (isUse(node) && (imports.has(node.text) || declaration(node, node.text, fn)?.inside === false)) {
@@ -194,7 +209,7 @@ for (const path of [...sources(join(ROOT, 'src')), ...sources(SHARED_SRC)]) {
     const next = isFunction(node) && !there && runsThere(node) ? node : there;
     if (next !== there) looked += 1;
     if (isFunction(node) && runsThere(node)) for (const one of node.parameters) checkDefaults(one, node);
-    if (next && ts.isCallExpression(node)) check(node, next);
+    if (ts.isCallExpression(node)) (next ? check : checkHanded)(node, next);
     if (isUse(node)) {
       const own = next && declaration(node, node.text, next)?.inside;
       const lifted = !next && marked(declaration(node, node.text, file)?.fn);
