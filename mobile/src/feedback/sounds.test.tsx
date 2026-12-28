@@ -45,6 +45,7 @@ describe('which chime a moment plays', () => {
     const own: SoundEvent[] = [
       'run',
       'potion',
+      'paint',
       'tree-water',
       'tree-grow',
       'tree-plant',

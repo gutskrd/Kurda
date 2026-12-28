@@ -28,6 +28,7 @@ import { tabsAreGone, tabsAreUp } from '../navigation/tabsUp';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
+import { ColouringScreen } from '../colouring/ColouringScreen';
 import { RaceScreen } from '../race/RaceScreen';
 import { DictionaryScreen } from '../screens/DictionaryScreen';
 import { EntryDetail } from '../dictionary/EntryDetail';
@@ -165,6 +166,9 @@ export function ChildRoot(): React.JSX.Element {
         </ChildStack.Screen>
         <ChildStack.Screen name="Wordle" options={card}>
           {({ navigation }) => <WordleScreen onExit={backFrom(navigation)} />}
+        </ChildStack.Screen>
+        <ChildStack.Screen name="Colouring" options={card}>
+          {({ navigation }) => <ColouringScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="Race" options={card}>
           {({ navigation }) => <RaceScreen onExit={backFrom(navigation)} />}

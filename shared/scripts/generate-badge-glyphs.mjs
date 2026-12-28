@@ -53,7 +53,7 @@ const MAP = {
   pela: { glyph: 'Waves', note: 'the wave of the highest league' },
   cay: { glyph: 'Coffee', note: 'tea: the day’s glass, steaming' },
   'gula-hefte': { glyph: 'Flower', note: 'the flower of a full week' },
-  'heyva-cardehe': { glyph: 'MoonStars', note: 'the moon of a full month' },
+  'heyva-cardehe': { glyph: 'Moon', note: 'the moon of a full month; never with a star, or it is a flag' },
   // games
   peyvzan: { glyph: 'GridFour', note: 'the word-knower: the grid of Peyvok' },
   helbestvan: { glyph: 'Guitar', note: 'the poet: verse is sung to strings' },

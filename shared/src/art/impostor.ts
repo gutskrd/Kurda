@@ -689,13 +689,10 @@ const classic: Draw = (dr) => {
   card(dr, 40, 22, 40, 58, tones(NIGHT), 0, (on) => headOnCard(dr, 'wolf', on, 0.53));
 };
 
-/** In the dark: the impostor is told nothing. A night with a moon. */
+/** In the dark: the impostor is told nothing. A night with a moon, and no star beside it, or it is a flag. */
 const blind: Draw = (dr) => {
   form(dr, ring(60, 60, 46), tones(NIGHT), 5, 2.8);
   form(dr, 'M70 26C52 30 42 46 46 64C50 80 66 90 84 86C76 96 62 100 48 96C30 90 20 72 26 52C30 36 48 24 70 26Z', tones(MOON), 0, 2.4);
-  dot(dr, 78, 50, 2.8, MOON);
-  dot(dr, 92, 70, 2, MOON);
-  dot(dr, 64, 40, 2, MOON);
 };
 
 /** Odd word out: three deer in a row, and the last one's card a different colour, tipped out of line. */

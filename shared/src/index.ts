@@ -1517,3 +1517,8 @@ export * from './family.js';
 export * from './glyphs.js';
 /** When staff may read letters and private chats: reports, automatic flags, and safety reviews, each on the Access log. */
 export * from './message-access.js';
+
+/** The colouring game: its pictures, and which colour each part of one asks for. */
+export { COLOURING_PICTURES, PAINT_IDS, type ColouringPart, type ColouringPicture, type PaintId } from './art/colouring/pictures.js';
+export { OUTLINE as COLOURING_OUTLINE, SHEET as COLOURING_SHEET, type Layer as ColouringLayer } from './art/colouring/draw.js';
+export { FIRST_PAINTS, dealColouring, onlyHeard, paintsAt, picturesAt, type ColouringRound } from './games/colouring/rules.js';

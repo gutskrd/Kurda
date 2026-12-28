@@ -301,8 +301,8 @@ function sack(dr: Drawing): void {
 }
 
 /**
- * The memory thief: night, a crescent moon, and an open book on the grass with a word missing. The word floats into
- * the thief's sack, and the next one lifts off the page.
+ * The memory thief: night, a crescent moon (with no stars, or it is a flag), and an open book on the grass with a word
+ * missing. The word floats into the thief's sack, and the next one lifts off the page.
  */
 const thief: Cover = {
   title: GAME_NAMES['memory-thief'],
@@ -312,10 +312,6 @@ const thief: Cover = {
       draw: (dr) => {
         ground(dr, DARK, [60, 64, 52]);
         form(dr, 'M30 12C20 14 14 23 16 33C18 42 27 48 37 46C33 51 26 53 19 51C10 48 4 39 6 29C8 19 18 11 30 12Z', tones(MOON), 0, 1.6);
-        dot(dr, 58, 18, 1.7, MOON);
-        dot(dr, 108, 30, 1.4, MOON);
-        dot(dr, 80, 14, 1.3, MOON);
-        dot(dr, 44, 32, 1, MOON);
         openBook(dr);
       },
     },
@@ -815,6 +811,56 @@ const proverbs: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── the colouring game
+
+const SHALLOWS = '#8fd0cf';
+/** An apple on the sheet, a dip at its top and foot. */
+const PAINTED_APPLE = 'M48 62C52 55 61 54 66 59C71 65 71 77 65 85C60 91 53 92 48 89C43 92 36 91 31 85C25 77 25 65 30 59C35 54 44 55 48 62Z';
+
+const EARTHEN: Tones = { light: '#e6b48a', base: '#c98b5c', shade: '#8f5c38' };
+/** The earthen pot being emptied, its mouth to the lower left at the origin. */
+function pouringPot(dr: Drawing): void {
+  form(dr, 'M-3 -14C14 -20 34 -17 41 -8C46 -1 46 7 41 13C33 21 13 21 -3 14Z', EARTHEN, 2.6, 1.8);
+  line(dr, 'M22 -14C26 -6 26 8 22 16', CREAM.base, 4.4);
+  form(dr, 'M-3 -16C1 -16 4 -9 4 0C4 9 1 16 -3 16C-7 16 -10 9 -10 0C-10 -9 -7 -16 -3 -16Z', tones('#dda374'), 0, 1.4);
+  fill(dr, 'M-3.500 -12C-0.500 -12 1.500 -7 1.500 0C1.500 7 -0.500 12 -3.500 12C-6.500 12 -8 7 -8 0C-8 -7 -6.500 -12 -3.500 -12Z', RED);
+}
+
+/** The colouring game: a pot is tipped over a sheet, and the apple on it fills up with red. */
+const colouring: Cover = {
+  title: GAME_NAMES.colouring,
+  loopMs: 5600,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, SHALLOWS, [58, 62, 50], [52, 109, 40, 4.4]);
+        turned(dr, -5, 48, 68, () => form(dr, rr(12, 28, 74, 76, 7), CREAM, 3.6, 2));
+        fill(dr, PAINTED_APPLE, '#e4d5b9');
+        line(dr, 'M48 61C48 56 49 52 52 49', BROWN, 3);
+      },
+    },
+    {
+      draw: (dr) => inside(dr, PAINTED_APPLE, () => fill(dr, 'M20 72C27 69 33 69 40 72S54 75 61 72S72 69 78 72V100H20Z', RED)),
+      pivot: [48, 92],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.16, { sy: 0 }, 'in'], [0.34, { sy: 0 }, 'hold'], [0.68, { sy: 1 }, 'out'], [1, {}, 'hold']],
+    },
+    {
+      draw: (dr) => placed(dr, 70, 33, -28, 1, () => pouringPot(dr)),
+      pivot: [88, 26],
+      keys: [[0, {}], [0.11, {}, 'hold'], [0.2, { r: 34, y: -3 }, 'inOut'], [0.24, { r: 34, y: -3 }, 'hold'], [0.33, { r: 0, y: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+    {
+      // In front of the pot, so that the paint is seen to come from inside it and run over its lip.
+      draw: (dr) => {
+        fill(dr, 'M66 37C65 39 64.200 40.800 63.200 43.500C61.400 49 60.800 56 60.800 66C60.800 70.200 67.200 70.200 67.200 66C67.200 58.500 68.400 53 71.400 49.200C72.600 47.600 72.300 45.500 71.300 43.500L69 39Z', RED);
+        line(dr, 'M64 50.500C63.300 55 63 59 63 63.500', tint(RED, 0.28), 1.5);
+      },
+      pivot: [68, 39],
+      keys: [[0, {}], [0.06, {}, 'hold'], [0.11, { sy: 0, o: 0 }, 'in'], [0.32, { sy: 0, o: 0 }, 'hold'], [0.33, { o: 1 }, 'hold'], [0.4, { sy: 1 }, 'in'], [1, {}, 'hold']],
+    },
+  ],
+};
+
 /** The colour each cover's square is filled with: what a page goes on in round the picture. */
 export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
   peyvok: MEADOW,
@@ -830,6 +876,7 @@ export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
   'build-sentence': LAGOON,
   'hear-it': MIST,
   proverbs: CLAY,
+  colouring: SHALLOWS,
 };
 
 /** Every game's cover, by its Games page name. */
@@ -847,4 +894,5 @@ export const COVERS = {
   'build-sentence': buildSentence,
   'hear-it': hearIt,
   proverbs,
+  colouring,
 } as const satisfies Record<string, Cover>;

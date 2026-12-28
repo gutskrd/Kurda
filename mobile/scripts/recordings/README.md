@@ -18,6 +18,7 @@ The things and the weather are moments out of recordings on <https://freesound.o
 | --- | --- | --- |
 | `water-poured.flac` | Water poured out | <https://freesound.org/s/423488/> |
 | `water-glass.flac` | Water poured into a glass | <https://freesound.org/s/420867/> |
+| `pour-soft.flac` | The last of a drink poured into a glass | <https://freesound.org/s/432350/> |
 | `rain.flac` | Light rain | <https://freesound.org/s/137022/> |
 | `stream.flac` | A stream | <https://freesound.org/s/412748/> |
 | `leaves.flac` | Wind in leaves | <https://freesound.org/s/390849/> |

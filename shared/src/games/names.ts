@@ -17,4 +17,5 @@ export const GAME_NAMES = {
   impostor: 'Xapînok',
   'who-am-i': 'Ez kî me?',
   quiz: 'Şeva Pirsan',
+  colouring: 'Rengok',
 } as const;

@@ -6,7 +6,7 @@ import type { GameEmblem } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { LearnGameRoute } from './learnGames';
 
-export type GameRoute = 'Wordle' | 'WordleBattle' | 'Rhyme' | 'RhymeMatch' | 'Race' | LearnGameRoute;
+export type GameRoute = 'Wordle' | 'WordleBattle' | 'Rhyme' | 'RhymeMatch' | 'Race' | 'Colouring' | LearnGameRoute;
 export type GameMode = 'solo' | 'friends' | 'both';
 
 /**
@@ -17,6 +17,7 @@ export type GameMode = 'solo' | 'friends' | 'both';
 export const GAME_MEANING: Partial<Record<GameEmblem, TranslationKey>> = {
   rhyme: 'games.rhyme.meaning',
   race: 'games.race.meaning',
+  colouring: 'games.colouring.meaning',
   'memory-thief': 'games.memory.meaning',
   detective: 'games.detective.meaning',
   'last-letter': 'games.lastLetter.meaning',
@@ -78,6 +79,7 @@ export const GAME_CARDS: readonly GameCard[] = [
     mode: 'both',
   },
   { key: 'race', emblem: 'race', name: 'games.race.name', line: 'games.card.race', ways: [{ key: 'race', route: 'Race', label: 'games.play' }], mode: 'solo' },
+  { key: 'colouring', emblem: 'colouring', name: 'games.colouring.name', line: 'games.card.colouring', ways: [{ key: 'colouring', route: 'Colouring', label: 'games.play' }], mode: 'solo' },
 ];
 
 /** What the learning games' register says of one of them, as much as a card needs (games/learnGames.ts `PhoneGame`). */

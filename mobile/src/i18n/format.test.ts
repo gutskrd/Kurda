@@ -58,6 +58,11 @@ describe('interpolate', () => {
     expect(interpolate('no vars')).toBe('no vars');
   });
 
+  it('ends a sentence once where the word filled in has a full stop of its own', () => {
+    expect(interpolate('Neue Runden in {time}.', { time: '23 Std. 45 Min.' })).toBe('Neue Runden in 23 Std. 45 Min.');
+    expect(interpolate('New rounds in {time}. {n}...', { time: '45m', n: 3 })).toBe('New rounds in 45m. 3...');
+  });
+
   it('writes a number in the reader’s own digits, ungrouped, and leaves words as they are', () => {
     expect(interpolate('{n} لە {total}', { n: 3, total: 12 }, plainDigits('ckb'))).toBe('٣ لە ١٢');
     expect(interpolate('{n} of {total}', { n: 3, total: 2026 }, plainDigits('en'))).toBe('3 of 2026');

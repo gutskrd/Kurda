@@ -225,6 +225,16 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the day’s round of each game (in
     expect((await plays(someone)).used).toEqual(['impostor']);
   });
 
+  it('counts a coloured picture once the phone says it is painted, and says so when there was one today', async () => {
+    const someone = await register('paint');
+    expect((await call(someone, 'POST', '/games/colouring/finished', {})).status).toBe(200);
+    expect((await plays(someone)).used).toEqual(['colouring']);
+    const second = await call(someone, 'POST', '/games/colouring/finished', {});
+    expect(second.status).toBe(429);
+    expect(second.body.code).toBe(DAILY_PLAY_USED);
+    expect((await app.inject({ method: 'POST', url: '/games/colouring/finished', payload: {} })).statusCode).toBe(401);
+  });
+
   it('counts a game with friends for its host once it is played, and never for the one who joins', async () => {
     const [host, friend] = await friends('join');
     // a lobby nobody plays in costs nothing, however many are opened

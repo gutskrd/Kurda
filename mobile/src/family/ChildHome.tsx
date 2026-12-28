@@ -41,6 +41,7 @@ const LEARN: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey
   { route: 'Proverbs', icon: 'quotes', label: 'child.tile.proverbs' },
 ];
 const PLAY: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey }> = [
+  { route: 'Colouring', icon: 'palette', label: 'games.colouring.name' },
   { route: 'Wordle', icon: 'grid', label: 'games.wordle.name' },
   { route: 'BuildSentence', icon: 'tiles', label: 'games.sentence.name' },
   { route: 'HearIt', icon: 'ear', label: 'games.hear.name' },

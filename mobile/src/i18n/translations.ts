@@ -6104,7 +6104,17 @@ export type TranslationKey =
   | 'book.maker'
   | 'book.meanings.hide'
   | 'book.meanings.show'
-  | 'book.meanings.hidden';
+  | 'book.meanings.hidden'
+  | 'games.colouring.name'
+  | 'games.colouring.meaning'
+  | 'games.card.colouring'
+  | 'games.colouring.how.asks'
+  | 'games.colouring.how.pour'
+  | 'games.colouring.how.check'
+  | 'games.colouring.again'
+  | 'games.colouring.new'
+  | 'games.colouring.write'
+  | 'games.colouring.part';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

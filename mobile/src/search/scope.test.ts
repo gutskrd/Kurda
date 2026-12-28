@@ -87,7 +87,7 @@ describe('the registries', () => {
   /* Search reads the cards the Games screen shows, so every way into a game is a search row. */
   it('finds every way into every game that has a card', () => {
     expect(GAMES.map((g) => g.key)).toEqual(GAME_CARDS.flatMap((c) => c.ways.map((w) => w.key)));
-    expect(GAMES.map((g) => g.route)).toEqual(['Wordle', 'WordleBattle', 'Rhyme', 'RhymeMatch', 'Race']);
+    expect(GAMES.map((g) => g.route)).toEqual(['Wordle', 'WordleBattle', 'Rhyme', 'RhymeMatch', 'Race', 'Colouring']);
   });
 
   it('keeps the name a way into a game is known by, and the game’s own for the rest', () => {

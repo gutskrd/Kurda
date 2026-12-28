@@ -1,0 +1,25 @@
+# A picture of the colouring game painted in one colour, checked, and what was wrong asked for again.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/games/colouring
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: colouring-start }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 31-front
+- tapOn: { id: colouring-start }
+- extendedWaitUntil: { visible: { id: colouring-word }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 31-asks
+# A picture has at most six parts at this level; once all are painted a pot does nothing more.
+- repeat:
+    times: 6
+    commands:
+      - tapOn: { id: pot-yellow, retryTapIfNoChange: false }
+      - waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 31-painted
+- tapOn: { id: colouring-check }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 31-checked
+- tapOn: { id: colouring-again, optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 31-again
