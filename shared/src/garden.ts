@@ -40,6 +40,7 @@ export const GARDEN_KEYS = [
   'flowerBush', 'bench', 'birdhouse', 'beehive', 'well', 'anvil', 'dahol',
   'payiz', 'miraz', 'sev',
   'flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl',
+  'mesk', 'destar', 'sindoq',
   ...CIRCLE_WORKS,
 ] as const;
 export type GardenKey = (typeof GARDEN_KEYS)[number];
@@ -119,6 +120,10 @@ export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
   kilim: kind('kilim', 'keepsake', 0, 0),
   appleCup: kind('appleCup', 'keepsake', 0, 0),
   fireBowl: kind('fireBowl', 'keepsake', 0, 0),
+  // Sent by the village with its cart (garden-cart.ts).
+  mesk: kind('mesk', 'keepsake', 0, 0),
+  destar: kind('destar', 'keepsake', 0, 0),
+  sindoq: kind('sindoq', 'keepsake', 0, 0),
   // Built with a circle that learns together (circle-works.ts).
   kani: kind('kani', 'keepsake', 0, 0),
   pir: kind('pir', 'keepsake', 0, 0),
@@ -333,8 +338,8 @@ export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolea
  */
 export const KEEPSAKES: Readonly<
   Record<
-    'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl' | CircleWorkKey,
-    { days?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
+    'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl' | 'mesk' | 'destar' | 'sindoq' | CircleWorkKey,
+    { days?: number; poured?: number; promotion?: true; road?: true; newroz?: true; carts?: number; circle?: true }
   >
 > = {
   flag: { days: 7 },
@@ -343,6 +348,9 @@ export const KEEPSAKES: Readonly<
   kilim: { days: 30 },
   appleCup: { road: true },
   fireBowl: { newroz: true },
+  mesk: { carts: 5 },
+  destar: { carts: 15 },
+  sindoq: { carts: 30 },
   kani: { circle: true },
   pir: { circle: true },
   colan: { circle: true },
@@ -422,7 +430,7 @@ type OpenLand = { level: GardenLevel; things: ReadonlyArray<Pick<GardenThing, 'k
 const at = <T extends { u: number | null; v: number | null }>(s: { things: readonly T[] }, u: number, v: number): T | undefined => s.things.find((t) => t.u === u && t.v === v);
 
 /** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
-const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers', 'kani', 'colan', 'kepir', 'tevn', 'kevokxane', 'kela']);
+const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers', 'mesk', 'sindoq', 'kani', 'colan', 'kepir', 'tevn', 'kevokxane', 'kela']);
 const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(key);
 
 /**
@@ -790,18 +798,19 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 /**
  * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the
  * drops poured into the garden, whether they have moved up a league, whether they have finished the whole lesson road,
- * by the rule that earns its first certificate, whether they have just finished a lesson during Newroz, and what they
- * have built with a circle.
+ * by the rule that earns its first certificate, whether they have just finished a lesson during Newroz, how many of the
+ * village's carts they have unpacked, and what they have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
-  facts: { days?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
+  facts: { days?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; carts?: number; built?: ReadonlySet<string> },
 ): KeepsakeKey[] {
   return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
     if (held.has(key)) return false;
     const rule = KEEPSAKES[key];
     if (rule.days !== undefined) return (facts.days ?? 0) >= rule.days;
     if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
+    if (rule.carts !== undefined) return (facts.carts ?? 0) >= rule.carts;
     if (rule.road === true) return facts.road === true;
     if (rule.newroz === true) return facts.newroz === true;
     if (rule.circle === true) return facts.built?.has(key) === true;

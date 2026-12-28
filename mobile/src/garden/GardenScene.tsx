@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  GARDEN_CART_LAID,
   GARDEN_MAIL_LAID,
   GARDEN_PICTURES,
   GARDEN_SHADOW_ALPHA,
@@ -28,6 +29,7 @@ import {
   pictureBox,
   gardenBuildOver,
   gardenBuildsLaid,
+  gardenCartOver,
   gardenPlacesLaid,
   squareAt,
   squareCorners,
@@ -40,6 +42,7 @@ import {
   type GardenAsking,
   type GardenBox,
   type GardenBuild,
+  type GardenCart,
   type GardenPlaced,
   type GardenPlaceLaid,
   type GardenLevel,
@@ -73,6 +76,7 @@ import { lightOn, seenIn } from './light';
 import { Lit, UNSEEN } from './Lit';
 import { MailPigeon } from './MailPigeon';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { VillageCart } from './VillageCart';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
@@ -96,8 +100,8 @@ export function thingPoint(level: GardenLevel, width: number, things: readonly S
   return { x: (p.box.left + p.box.width / 2 - view.left) * k, y: (p.box.top + p.box.height * 0.3 - view.top) * k };
 }
 
-/** A place on the meadow a tap opens: the hut, the stall, the apple tree and the fire, and what the stones build. */
-export type MeadowPlace = GardenMeadowSpot | GardenBuild | 'mail';
+/** A place on the meadow a tap opens: the hut, the stall, the apple tree and the fire, what the stones build, the pigeon with a card, and the village's cart. */
+export type MeadowPlace = GardenMeadowSpot | GardenBuild | 'mail' | 'cart';
 
 /** Nothing being made and nothing ready, for a garden seen by somebody else. */
 const IDLE = { waiting: [], making: {}, goods: {} };
@@ -109,6 +113,15 @@ const buildsOf = (asking: GardenAsking | null, stones: number): ReadonlyArray<Ga
 /** Where a building of the meadow stands in a scene `width` points wide: its middle, for what flies to it. */
 export function buildPoint(level: GardenLevel, width: number, stones: number, build: GardenBuild): { x: number; y: number } | null {
   const box = gardenBuildsLaid(stones).find((p) => p.place === build)?.box;
+  if (!box) return null;
+  const view = gardenCamera(level);
+  const k = width / view.width;
+  return { x: (box.left + box.width / 2 - view.left) * k, y: (box.top + box.height / 2 - view.top) * k };
+}
+
+/** Where something stands in the village's cart in a scene `width` points wide: the middle of its picture, for what flies in or out. */
+export function cartPoint(level: GardenLevel, width: number, cart: GardenCart, picture: GardenPictureName): { x: number; y: number } | null {
+  const box = gardenCartOver(cart).find((o) => o.picture === picture)?.box;
   if (!box) return null;
   const view = gardenCamera(level);
   const k = width / view.width;
@@ -501,10 +514,16 @@ export function GardenScene({
     [laid, thirsty, pointAt],
   );
   const builds = useMemo(() => buildsOf(asking, stones), [asking, stones]);
-  // The oven stands on the meadow just behind the apple tree; the mill at the back, behind all that grows.
+  const cart = asking?.cart ?? null;
+  const carted = cart !== null && cart.at !== 'away';
+  const [cartMoves, setCartMoves] = useState(false);
+  // The oven stands on the meadow just behind the apple tree, the cart in front of it; the mill at the back, behind all that grows.
   const places = useMemo(
-    () => gardenPlacesLaid(fire).flatMap<GardenPlaceLaid<MeadowPlace>>((p) => (p.place === 'orchard' ? [...builds.filter((b) => b.place === 'oven'), ...(mail ? [GARDEN_MAIL_LAID] : []), p] : [p])),
-    [fire, builds, mail],
+    () => [
+      ...gardenPlacesLaid(fire).flatMap<GardenPlaceLaid<MeadowPlace>>((p) => (p.place === 'orchard' ? [...builds.filter((b) => b.place === 'oven'), ...(mail ? [GARDEN_MAIL_LAID] : []), p] : [p])),
+      ...(carted ? [GARDEN_CART_LAID] : []),
+    ],
+    [fire, builds, mail, carted],
   );
   const behind = useMemo(() => builds.filter((b) => b.place === 'mill'), [builds]);
   const baking = asking?.making.oven !== undefined;
@@ -743,7 +762,8 @@ export function GardenScene({
   /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
   const choosing = onSquare !== undefined || onPaint !== undefined;
   const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
-  const pointedPlace = pointAtPlace && placing && !away ? ([...behind, ...places].find((p) => p.place === pointAtPlace) ?? null) : null;
+  // Over a cart still on its way the pin would stand over bare grass.
+  const pointedPlace = pointAtPlace && placing && !away && !(pointAtPlace === 'cart' && cartMoves) ? ([...behind, ...places].find((p) => p.place === pointAtPlace) ?? null) : null;
   /** The oven or the mill, with what is made there over it. */
   const building = (p: GardenPlaceLaid<GardenBuild>): React.JSX.Element => (
     <GardenBuilding
@@ -815,7 +835,7 @@ export function GardenScene({
       ) : null}
       {refused ? <RedFlash key={refused.n} u={refused.u} v={refused.v} view={view} k={k} /> : null}
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
-        {[...behind, ...places].map((p) => (p.shadow && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
+        {[...behind, ...places].map((p) => (p.shadow && p.place !== 'cart' && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
         {laid.map((p, i) => {
           if (!p.shadow) return null;
           const box = placed(p.shadow.box);
@@ -866,12 +886,13 @@ export function GardenScene({
       {places.map((p) =>
         p.place === 'oven' ? (
           builds.filter((b) => b.place === 'oven').map(building)
-        ) : p.place === 'mail' ? null : !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
+        ) : p.place === 'mail' || p.place === 'cart' || !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
           <VillageFire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
         ) : (
           <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
         ),
       )}
+      {cart ? <VillageCart cart={cart} placed={placed} light={tint} onWay={setCartMoves} /> : null}
       {critters ? (
         <GardenCritters
           spots={perches}
@@ -1109,13 +1130,13 @@ function onPlacePin({ places, behind, pinnedPlace, k }: Ground, x: number, y: nu
 /** How far round the pigeon a finger still means it, in units of the scene: it is small, and nothing else stands so near. */
 const MAIL_ROOM = 8;
 
-/** The place under a point, the front-most first: where it is painted, for one still being built anywhere it will stand, and for the pigeon close by it too. */
+/** The place under a point, the front-most first: where it is painted, for one still being built and for the cart anywhere they stand, and for the pigeon close by it too. */
 function meadowUnder(spots: Ground['places'], x: number, y: number): MeadowPlace | null {
   'worklet';
   for (let i = spots.length - 1; i >= 0; i--) {
     const { place, box, picture } = spots[i]!;
     const room = place === 'mail' ? MAIL_ROOM : 0;
-    const whole = place === 'oven' || place === 'mill' || place === 'mail';
+    const whole = place === 'oven' || place === 'mill' || place === 'mail' || place === 'cart';
     if (whole ? x >= box.left - room && x < box.left + box.width + room && y >= box.top - room && y < box.top + box.height + room : paintedUnder({ box, picture }, x, y)) return place;
   }
   return null;

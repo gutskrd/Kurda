@@ -6112,7 +6112,29 @@ export type TranslationKey =
   | 'games.colouring.again'
   | 'games.colouring.new'
   | 'games.colouring.write'
-  | 'games.colouring.part';
+  | 'games.colouring.part'
+  | 'garden.kind.mesk.name'
+  | 'garden.kind.mesk.meaning'
+  | 'garden.kind.mesk.about'
+  | 'garden.kind.destar.name'
+  | 'garden.kind.destar.meaning'
+  | 'garden.kind.destar.about'
+  | 'garden.kind.sindoq.name'
+  | 'garden.kind.sindoq.meaning'
+  | 'garden.kind.sindoq.about'
+  | 'garden.keepsake.cart'
+  | 'garden.cart.name'
+  | 'garden.cart.meaning'
+  | 'garden.cart.about'
+  | 'garden.cart.brings'
+  | 'garden.cart.goal'
+  | 'garden.cart.load'
+  | 'garden.cart.unpack'
+  | 'garden.cart.part'
+  | 'garden.cart.off'
+  | 'garden.step.load'
+  | 'garden.step.unpack'
+  | 'garden.step.bake';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -7,6 +7,7 @@ import { Animated, Easing, View } from 'react-native';
 import { GARDEN_MAIL_FLYING, GARDEN_MAIL_LAID, type GardenBox, type GardenLight } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ANIMAL_MOVES, moveOf } from './animalMoves';
+import { byTurns } from './beats';
 import { useGardenStill } from './calm';
 import { Lit, UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
@@ -21,10 +22,7 @@ const FADE_MS = 220;
 const STEPS = Array.from({ length: 13 }, (_, i) => i / 12);
 /** It lifts slowly and leaves quickly: the flight as one timing, sampled along its curve. */
 const gone = (p: number): number => p ** 1.6;
-/** One beat after the other: a frame shows for half a beat, then the other. */
-const BEAT = Array.from({ length: AWAY.beats * 2 }, (_, i) => i / (AWAY.beats * 2));
-const beatRange = [...BEAT.flatMap((at, i) => (i === 0 ? [0] : [at - 0.0001, at])), 1];
-const beatOf = (frame: 0 | 1): number[] => [...BEAT.flatMap((_, i) => (i === 0 ? [i % 2 === frame ? 1 : 0] : [(i - 1) % 2 === frame ? 1 : 0, i % 2 === frame ? 1 : 0])), (BEAT.length - 1) % 2 === frame ? 1 : 0];
+const WINGS = byTurns(AWAY.beats * 2);
 
 export interface PlacedBox {
   position: 'absolute';
@@ -99,7 +97,7 @@ export function MailPigeon({ here, placed, light, lively }: { here: boolean; pla
       {GARDEN_MAIL_FLYING.map(({ picture, box }, i) => {
         const at = placed(box);
         return (
-          <Animated.View key={picture} style={[at, { transform, opacity: Animated.multiply(fading, away.interpolate({ inputRange: beatRange, outputRange: beatOf(i as 0 | 1) })) }]}>
+          <Animated.View key={picture} style={[at, { transform, opacity: Animated.multiply(fading, away.interpolate({ inputRange: WINGS.range, outputRange: WINGS.of(i as 0 | 1) })) }]}>
             <Lit source={GARDEN_PICTURE_FILES[picture]} style={{ ...at, left: 0, top: 0 }} light={light} />
           </Animated.View>
         );

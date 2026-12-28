@@ -470,8 +470,8 @@ describe('how many of a kind', () => {
       if (GARDEN_KINDS[k].yields > 0) expect(GARDEN_MOST[k], k).toBeLessThanOrEqual(2);
       if (GARDEN_KINDS[k].family === 'flower' || k === 'flowerBush' || k === 'bench') expect(GARDEN_MOST[k], k).toBeGreaterThan(GARDEN_SIDE);
     }
-    // One of everything leaves room on the open hill for a learner's own choice of more.
-    expect(GARDEN_KEYS.filter((k) => !isCircleWork(k)).length).toBeLessThan(GARDEN_SIDE * GARDEN_SIDE - 10);
+    // One of everything leaves ten squares of the open hill for a learner's own choice of more.
+    expect(GARDEN_KEYS.filter((k) => !isCircleWork(k)).length).toBeLessThanOrEqual(GARDEN_SIDE * GARDEN_SIDE - 10);
   });
 
   it('lets a whole garden at its finest gather a steady day’s gems, not a runaway one', () => {

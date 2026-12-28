@@ -155,8 +155,8 @@ function useLanded(n: number | undefined, held: number | null): number | undefin
   return held ?? count ?? n;
 }
 
-/** The steps this page can offer: what Hevalo asks for is answered in the app, and is left out of the garden shown here. */
-type PageStep = Exclude<GardenStep, 'give' | 'make'>;
+/** The steps this page can offer: what Hevalo and the village ask for is answered in the app, and is left out of the garden shown here. */
+type PageStep = Exclude<GardenStep, 'give' | 'make' | 'unpack' | 'load' | 'bake'>;
 
 /**
  * Words for the one thing most worth doing next, said under the garden and by Hevalo under the apple tree; but fetching,

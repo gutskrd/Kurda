@@ -33,6 +33,9 @@ import {
   TREE_HARVEST_ZER,
   TREE_ZER_CROPS_A_DAY,
   TREE_GEM_CROPS_A_DAY,
+  cartBrings,
+  cartComes,
+  cartsDone,
   changeFloor,
   fetchWater,
   gardenGlimpse,
@@ -48,6 +51,7 @@ import {
   isGardenTileKey,
   keepsakesDue,
   landingFor,
+  loadCart,
   newrozOn,
   newrozStart,
   soldOn,
@@ -60,6 +64,7 @@ import {
   raiseThing,
   stageOf,
   topLevelOf,
+  unpackCart,
   visitorsByBeauty,
   waitingVisitor,
   wearLook,
@@ -309,8 +314,8 @@ export const cameTo = (raw: unknown, s: GardenState, floor: GardenFloor): Garden
  * Loads the garden under its row lock, inside the caller's transaction, after the purse's locks. A finished lesson or
  * practice (`learned`) counts the learner's day once: the first of each of their own days gathers for every grown harvest
  * kind, has Hevalo ask for something more, and counts a learning day of the first week, whose fifth brings stones to lay
- * the first paths with. Every one of them finishes what the oven and the mill were making and brings the animal that
- * found what it likes. A visit counts no day, so the garden's gems come from learning and never from coming by; the
+ * the first paths with. Every one of them finishes what the oven and the mill were making, brings the village's cart and
+ * the animal that found what it likes. A visit counts no day, so the garden's gems come from learning and never from coming by; the
  * first visit after a week or more without fetching water brings a shower of rain instead, once for each time away. A
  * garden somehow without its well is given one, so water can always be had.
  */
@@ -339,13 +344,15 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
     return { ...base, state: wet, rain };
   }
   const rain = row.rain_on === day ? GARDEN_RAIN : 0;
-  const { asking: finished, made } = finishMaking(base.asking);
+  const baked = finishMaking(base.asking);
+  const made = baked.made;
+  const finished = cartComes(baked.asking, state.things);
   const before = base.visitors ?? cameTo(row.visitors, state, await loadFloor(db, userId));
   const next = row.learned_days >= GARDEN_WEEK.visitors ? waitingVisitor({ things: state.things.map((t) => ({ ...t, stage: stageOf(t) })), asking: finished }, before) : null;
   const came = next?.ready ? next.kind : null;
   const visitors = came ? [...before, came] : before;
   if (woke) {
-    if (made.length > 0 || came) await keepAsking(db, userId, finished, visitors);
+    if (finished !== base.asking || came) await keepAsking(db, userId, finished, visitors);
     return { ...base, state, rain, asking: finished, made, visitors, came };
   }
   const fresh = gardenNewDay(state);
@@ -443,7 +450,7 @@ async function setDown(
 /**
  * Sets down the keepsakes the learner has come to and does not hold: seven and thirty days learned, with breaks or without,
  * a hundred drops poured, a league promotion, the whole lesson road finished, a lesson during Newroz (`newroz`, which
- * only a finished lesson tells), and what they built with a circle. Asked whenever the garden is opened or watered, so
+ * only a finished lesson tells), the village's carts unpacked (`carts`), and what they built with a circle. Asked whenever the garden is opened or watered, so
  * a keepsake earned elsewhere arrives the next time the learner is here. The road is only asked about while its trophy
  * is still to come, since it is the dearest of these to work out.
  */
@@ -451,7 +458,7 @@ async function bringKeepsakes(
   db: Executor,
   userId: string,
   s: GardenState,
-  newroz = false,
+  { newroz = false, carts }: { newroz?: boolean; carts: number },
 ): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[]; days: number }> {
   const facts = await db.query<{ days: number | null; promoted: boolean; built: string[] }>(
     `SELECT (SELECT days_learned FROM user_streaks WHERE user_id = $1) AS days,
@@ -468,6 +475,7 @@ async function bringKeepsakes(
     promoted: facts.rows[0]?.promoted ?? false,
     road: !holds.has('appleCup') && (await roadDone(db, userId)),
     newroz,
+    carts,
     built: new Set(facts.rows[0]?.built ?? []),
   });
   let state = s;
@@ -496,7 +504,7 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
   const made = await ensureGarden(db, userId);
   const day = await load(db, userId, now, true);
   const gewher = day.child ? (made ? await welcomeChild(db, wallet, userId) : 0) + (await payChildLesson(db, wallet, userId, refId, day.zone)) : 0;
-  const kept = await bringKeepsakes(db, userId, day.state, newrozOn(day.day) !== null);
+  const kept = await bringKeepsakes(db, userId, day.state, { newroz: newrozOn(day.day) !== null, carts: cartsDone(day.asking.cart) });
   const cards = bringPostcard(day.cards, kept.days, day.day);
   if (cards) await keepCards(db, userId, cards);
   return {
@@ -678,7 +686,7 @@ export class GardenService {
   /** The garden, made on first sight, with any keepsake that has arrived since it was last opened. */
   async mine(userId: string, now: Date = new Date()): Promise<GardenChange> {
     return this.change(userId, false, now, async (db, s, at) => {
-      const kept = await bringKeepsakes(db, userId, s);
+      const kept = await bringKeepsakes(db, userId, s, { carts: cartsDone(at.asking.cart) });
       return { ...NOTHING, arrived: kept.arrived, garden: await this.view(db, userId, kept.state, at) };
     });
   }
@@ -696,7 +704,7 @@ export class GardenService {
       await save(db, userId, s, pour.state);
       // The keepsake for water poured comes with the drops that reach it, and is asked about on no other pour.
       const reached = pouredKeepsake(s.poured) !== pouredKeepsake(pour.state.poured);
-      const kept = reached ? await bringKeepsakes(db, userId, pour.state) : { state: pour.state, arrived: [] };
+      const kept = reached ? await bringKeepsakes(db, userId, pour.state, { carts: cartsDone(at.asking.cart) }) : { state: pour.state, arrived: [] };
       return { ...NOTHING, grew: pour.grew, ready: pour.ready, poured: pour.poured, arrived: kept.arrived, garden: await this.view(db, userId, kept.state, at) };
     });
   }
@@ -1024,6 +1032,39 @@ export class GardenService {
       if (started === 'full') throw new AppError('GARDEN_SHELF_FULL', 409, 'there is as much of this as can be kept');
       await keepAsking(db, userId, started.asking);
       return { ...NOTHING, garden: await this.view(db, userId, s, { ...at, asking: started.asking }) };
+    });
+  }
+
+  /**
+   * Loads the village's cart `n` with everything the garden has for it: plants, which stay, and what the oven or the mill
+   * made, which is used up. Full, it drives off until the next finished lesson. One that has left already is a request
+   * tried again and answers the garden as it is. 404 GARDEN_CART_NOT_HERE, 409 GARDEN_NOT_READY.
+   */
+  async loadCart(userId: string, n: number, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const asking = loadCart(at.asking, s.things, n);
+      if (asking === 'missing' && n <= (at.asking.cart?.n ?? 0)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      if (asking === 'missing') throw new AppError('GARDEN_CART_NOT_HERE', 404, 'the cart is not here');
+      if (asking === 'unready') throw new AppError('GARDEN_NOT_READY', 409, 'there is nothing to load yet');
+      await keepAsking(db, userId, asking);
+      return { ...NOTHING, garden: await this.view(db, userId, s, { ...at, asking }) };
+    });
+  }
+
+  /**
+   * Unpacks what the village's cart `n` brought back: its gems, and the keepsake when it completes the count. It then asks
+   * for the next things. One unpacked before is a request tried again and answers the garden as it is.
+   * 404 GARDEN_CART_NOT_HERE.
+   */
+  async unpackCart(userId: string, n: number, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const got = unpackCart(at.asking, s.things, n);
+      if (got === 'missing' && n <= cartsDone(at.asking.cart)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      if (got === 'missing') throw new AppError('GARDEN_CART_NOT_HERE', 404, 'the cart has not brought anything');
+      await keepAsking(db, userId, got.asking);
+      const paid = await earnGewherWithin(db, this.wallet, { userId, amount: got.gewher, source: 'cart', refId: String(n), idempotencyKey: `garden-cart:${userId}:${n}` });
+      const kept = cartBrings({ n }).keepsake ? await bringKeepsakes(db, userId, s, { carts: cartsDone(got.asking.cart) }) : { state: s, arrived: [] };
+      return { ...NOTHING, gewher: paid.granted, arrived: kept.arrived, garden: await this.view(db, userId, kept.state, { ...at, asking: got.asking }) };
     });
   }
 

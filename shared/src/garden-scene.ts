@@ -7,7 +7,7 @@
  * means nothing.
  */
 import { GARDEN_SIDE, inBed, isGardenKey, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
-import { BUILD_STONES, buildAt, type GardenAsking, type GardenBuild, type GardenGood, type GardenWant } from './garden-asks.js';
+import { BUILD_STONES, buildAt, type GardenAsking, type GardenBuild, type GardenCart, type GardenGood, type GardenWant } from './garden-asks.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import type { GardenVisitorKey, VisitorLike } from './garden-visitors.js';
@@ -355,6 +355,52 @@ export function gardenBuildOver(build: GardenBuild, a: GardenAsking): ReadonlyAr
 
 /** What he asks for, painted large by itself: for his bubble, his card, and the moment it is handed to him. */
 export const wantPictureOf = (want: GardenWant): GardenPictureName => `good-${want}` as GardenPictureName;
+
+/** The village’s cart on the grass in front of Hevalo’s tree, inside a young garden’s closest view, clear of the Newroz fire. */
+const CART_AT: readonly [number, number] = [261, 393];
+const CART_SCALE = 1.08;
+export const GARDEN_CART_LAID: GardenPlaceLaid<'cart'> = laidAt('cart', 'cart', CART_AT, CART_SCALE);
+
+/** Where things stand in the cart, from its foot and in the painting's units: along its bed, heaped up behind its near side, and how large each may be. */
+const BED = { from: 9.6, to: 18.6, floor: -12.2, wide: 10.5, high: 13 };
+
+export interface GardenPainted {
+  picture: GardenPictureName;
+  box: GardenBox;
+  /** still to come: painted pale, to show what the village would like */
+  wished?: boolean;
+}
+
+/** What the village would like, or the bundle it brings back, each standing inside the cart; the near side and the wheel are painted over them. */
+function cartLoadAt(cart: GardenCart, [x, y]: readonly [number, number], k: number, bundle: { picture: GardenPictureName; scale: number }): GardenPainted[] {
+  if (cart.at === 'back') return [{ picture: bundle.picture, box: pictureBox(bundle.picture, x, y, k * bundle.scale) }];
+  return cart.wants.map((want, i) => {
+    const picture = wantPictureOf(want);
+    const { w, h } = GARDEN_PICTURES[picture];
+    const fits = Math.min((BED.wide * GARDEN_ART_SCALE) / w, (BED.high * GARDEN_ART_SCALE) / h);
+    const along = cart.wants.length === 1 ? 0.5 : i / (cart.wants.length - 1);
+    return { picture, box: pictureBox(picture, x + (BED.from + (BED.to - BED.from) * along) * k, y + BED.floor * k, fits * k), wished: !cart.loaded.includes(want) };
+  });
+}
+
+const CART_K = depthScale(CART_AT[1]) * CART_SCALE;
+/** What is painted over the empty cart on the meadow, back to front: what stands in it, its near side and the wheel. */
+export const gardenCartOver = (cart: GardenCart): GardenPainted[] => [
+  ...cartLoadAt(cart, CART_AT, CART_K, { picture: 'cart-bundle', scale: 1 }),
+  ...(['cart-side', 'cart-wheel'] as const).map((picture) => ({ picture, box: pictureBox(picture, ...CART_AT, CART_K) })),
+];
+
+/** The cart painted large on its own page: how many times finer than the garden those pictures are, and the whole of it from its corner, one unit of the painting a point. */
+const CART_CARD_FINER = 4;
+export function gardenCartCard(cart: GardenCart): { width: number; height: number; parts: GardenPainted[] } {
+  const k = 1 / CART_CARD_FINER;
+  const large = pictureBox('cart-card', 0, 0, k);
+  // What stands in the cart may reach over the donkey's ears.
+  const load = cartLoadAt(cart, [0, 0], 1, { picture: 'cart-bundle-card', scale: k });
+  const [left, top] = [large.left, Math.min(large.top, ...load.map((l) => l.box.top))];
+  const all: GardenPainted[] = [{ picture: 'cart-card', box: large }, ...load, { picture: 'cart-front-card', box: pictureBox('cart-front-card', 0, 0, k) }];
+  return { width: large.width, height: large.top + large.height - top, parts: all.map(({ box, ...part }) => ({ ...part, box: { ...box, left: box.left - left, top: box.top - top } })) };
+}
 
 /** What an animal likes, as its own picture: any flower as a tulip, the mill as it stands, and all else grown. */
 export function likePictureOf(like: VisitorLike): GardenPictureName {

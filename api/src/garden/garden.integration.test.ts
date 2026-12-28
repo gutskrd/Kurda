@@ -11,6 +11,7 @@ import pg from 'pg';
 import {
   ASK_GEWHER,
   BUILD_STONES,
+  CART_GEWHER,
   FIRST_CHEST_GEWHER,
   GARDEN_FIRST_PATCH,
   GARDEN_FIRST_WELL,
@@ -37,6 +38,7 @@ import {
   WELL_LOOKS,
   CHILD_LESSONS_A_DAY,
   CHILD_LESSON_GEWHER,
+  type GardenCart,
 } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
@@ -300,6 +302,48 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect([full.statusCode, full.json().code]).toEqual([409, 'GARDEN_SHELF_FULL']);
     expect((await call(dara, 'POST', '/me/garden/make', { place: 'tower' })).statusCode).toBe(400);
     expect(await new GdprService(pool).buildExport(dara.id)).toMatchObject({ garden: { asking: { stones: BUILD_STONES.oven } } });
+  });
+
+  it('loads the village’s cart, which a lesson brings back with a present, and sends a keepsake with the fifth', async () => {
+    const evin = await learner('cart');
+    await playLesson(evin, lessons[0]!);
+    const cart = async (path: 'load' | 'unpack', n: number) => call(evin, 'POST', `/me/garden/cart/${path}`, { cart: n });
+    const cartNow = async () => ((await asking(evin)) as unknown as { cart: GardenCart }).cart;
+    expect((await cart('load', 1)).json().code).toBe('GARDEN_CART_NOT_HERE');
+    await pool.query(`INSERT INTO garden_things (user_id, kind, u, v, growth, source) VALUES ($1, 'poppies', 2, 4, 1000, 'bought')`, [evin.id]);
+    await pool.query(`UPDATE garden_things SET growth = 1000 WHERE user_id = $1 AND kind <> 'well'`, [evin.id]);
+    // the oven stands, and the next lesson brings the cart for the first time
+    await setAsking(evin, { asked: 9, waiting: [], lately: [], stones: BUILD_STONES.oven, making: {}, goods: {} });
+    await playLesson(evin, lessons[1]!);
+    const came = await cartNow();
+    expect(came).toMatchObject({ n: 1, at: 'here', loaded: [] });
+    expect(came.wants).toHaveLength(2);
+    expect(came.wants[1]).toBe('bread');
+    const [plant] = came.wants;
+
+    const some = await cart('load', 1);
+    expect(some.statusCode, some.body).toBe(200);
+    expect(some.json()).toMatchObject({ gewher: 0, garden: { asking: { cart: { at: 'here', loaded: [plant] } } } });
+    expect(some.json().garden.things.some((t: Thing) => t.kind === plant && t.u !== null)).toBe(true);
+    expect([(await cart('load', 1)).statusCode, (await cart('load', 2)).statusCode, (await cart('unpack', 1)).statusCode]).toEqual([409, 404, 404]);
+    await pool.query(`UPDATE gardens SET asking = jsonb_set(asking, '{goods}', '{"bread": 2}') WHERE user_id = $1`, [evin.id]);
+    const full = await cart('load', 1);
+    expect(full.json()).toMatchObject({ garden: { asking: { goods: { bread: 1 }, cart: { at: 'away' } } } });
+    // tried again, it is on its way and nothing more is used up
+    const again = await cart('load', 1);
+    expect([again.statusCode, again.json().garden.asking.goods]).toEqual([200, { bread: 1 }]);
+
+    await learnOn(evin, 1);
+    expect(await cartNow()).toMatchObject({ n: 1, at: 'back' });
+    const had = await gems(evin);
+    expect((await cart('unpack', 1)).json()).toMatchObject({ gewher: CART_GEWHER, arrived: [], garden: { gewher: had + CART_GEWHER, asking: { cart: { n: 2, at: 'here', loaded: [] } } } });
+    expect((await cart('unpack', 1)).json()).toMatchObject({ gewher: 0, garden: { gewher: had + CART_GEWHER, asking: { cart: { n: 2 } } } });
+
+    await pool.query(`UPDATE gardens SET asking = jsonb_set(asking, '{cart}', '{"n": 5, "at": "back", "wants": ["bread"], "loaded": ["bread"]}') WHERE user_id = $1`, [evin.id]);
+    const fifth = await cart('unpack', 5);
+    expect(fifth.json().arrived).toHaveLength(1);
+    expect(fifth.json().garden.things.find((t: Thing) => t.id === fifth.json().arrived[0])).toMatchObject({ kind: 'mesk' });
+    expect((await garden(evin)).things.filter((t) => t.kind === 'mesk')).toHaveLength(1);
   });
 
   const visitors = async (who: Learner) => ((await garden(who)) as unknown as { visitors: string[] }).visitors;

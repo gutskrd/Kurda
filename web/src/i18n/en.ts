@@ -6411,6 +6411,16 @@ export const en = {
   'notify.letIn.body': 'Come and see what they post.',
   'plus.perk.grounds': 'Your own background in up to {count} chats. It stays when your membership ends.',
   'plus.perk.book': 'Read the Hevalo book: your whole road as one story.',
+  'garden.kind.mesk.name': 'Meşk',
+  'garden.kind.mesk.meaning': 'Butter churn',
+  'garden.kind.mesk.about': 'A goatskin that swings until the butter comes.',
+  'garden.kind.destar.name': 'Destar',
+  'garden.kind.destar.meaning': 'Hand mill',
+  'garden.kind.destar.about': 'Two stones that grind the wheat, a handful at a time.',
+  'garden.kind.sindoq.name': 'Sindoqa bûkê',
+  'garden.kind.sindoq.meaning': 'Bride’s chest',
+  'garden.kind.sindoq.about': 'A painted chest, full of what was woven at home.',
+  'garden.keepsake.cart': 'Comes with the village cart.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -84,6 +84,24 @@ garden leaves it out). The rules live in `shared/src/garden-asks.ts` and are kep
 
 Nothing here has a clock, is lost or is sold. An app that does not know a thing he asks for is not shown that ask.
 
+## The village cart
+
+Once the oven stands, the next lesson brings the village's cart, drawn by a donkey, onto the grass in front of the apple
+tree (`shared/src/garden-cart.ts`). What the village would like stands pale in it: at first one kind that grows in the
+garden and bread, later two kinds and something the oven or the mill makes. At most one of the kinds is still growing.
+
+- One press loads everything there is, each thing flying into the cart. Plants stay in the garden; bread, flour and
+  biscuits are used up, and the oven bakes biscuits for the village as it does for Hevalo.
+- Full, the cart drives off by itself, and the learner's next lesson, of any kind, brings it back with a bundle.
+- Opening the bundle pays 15 gems, and the 5th, 15th and 30th cart each bring a keepsake: a butter churn, a hand mill and
+  a bride's chest. A tap on the cart shows from the start what it brings and how far the next keepsake is.
+- It waits as long as it takes, and nothing is lost while it does. It sends no notification and has no badge or sound of
+  its own.
+
+The cart is kept with what Hevalo asks for (`gardens.asking`), so it takes no column and no query of its own. Loading and
+unpacking name the cart by its number (`POST /me/garden/cart/load`, `POST /me/garden/cart/unpack`), so a request sent
+twice is counted once. A friend visiting does not see it.
+
 ## The land
 
 - A diamond of 7 by 7 squares on the hilltop. A new garden has the middle 3 by 3 open; two more rings open later.
@@ -211,6 +229,8 @@ Three places stand on the grass below the hill, painted like the well (`GARDEN_P
   empty, it says what will wait there.
 - **Hamo's stall** opens the seed shop.
 - **The old apple tree**, with Hevalo beneath it, opens what he asks for, the place being built, and the goals.
+
+The village's cart stands in front of the tree while it is here, and opens what the village would like.
 
 A tap answers the painted shape of each place, not its box, and screen readers get a button for each. While paths are
 being laid, the places only stand there.
@@ -367,6 +387,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | Kilim with tea | thirty days learned, one after another or not |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
 | Fire bowl | a lesson finished during Newroz |
+| Butter churn, hand mill, bride's chest | the 5th, 15th and 30th cart from the village unpacked |
 | Spring, bridge, swing, vine shelter, loom, dovecote, stone pen, small castle | built with a circle (`docs/community/circles.md`) |
 
 ## Earning Gewher
@@ -379,6 +400,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | League promotion | 75 |
 | Harvest kinds | what they gathered, as above |
 | What Hevalo asks for | 10, a feast 25; one ask on each learning day |
+| The village's cart | 15; at most one cart a lesson |
 | Watering a friend's plant | 2, at most 5 times a day |
 | A child's first two lessons of the day | 10 each |
 

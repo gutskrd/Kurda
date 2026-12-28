@@ -66,6 +66,16 @@ import buildKulice from '../../assets/garden/build-kulice.webp';
 import buildStone from '../../assets/garden/build-stone.webp';
 import cabbage from '../../assets/garden/cabbage.webp';
 import cabbageShadow from '../../assets/garden/cabbage.shadow.webp';
+import cart from '../../assets/garden/cart.webp';
+import cartBundle from '../../assets/garden/cart-bundle.webp';
+import cartBundleCard from '../../assets/garden/cart-bundle-card.webp';
+import cartCard from '../../assets/garden/cart-card.webp';
+import cartFrontCard from '../../assets/garden/cart-front-card.webp';
+import cartSide from '../../assets/garden/cart-side.webp';
+import cartWalk1 from '../../assets/garden/cart-walk-1.webp';
+import cartWalk2 from '../../assets/garden/cart-walk-2.webp';
+import cartWheel from '../../assets/garden/cart-wheel.webp';
+import cartShadow from '../../assets/garden/cart.shadow.webp';
 import clouds from '../../assets/garden/clouds.webp';
 import cloudsAutumn from '../../assets/garden/clouds-autumn.webp';
 import cloudsCandy from '../../assets/garden/clouds-candy.webp';
@@ -104,6 +114,8 @@ import daisiesLook4Shadow from '../../assets/garden/daisies-look4.shadow.webp';
 import daisiesLook5 from '../../assets/garden/daisies-look5.webp';
 import daisiesLook5Shadow from '../../assets/garden/daisies-look5.shadow.webp';
 import daisiesShadow from '../../assets/garden/daisies.shadow.webp';
+import destar from '../../assets/garden/destar.webp';
+import destarShadow from '../../assets/garden/destar.shadow.webp';
 import fireBowl from '../../assets/garden/fireBowl.webp';
 import fireBowlShadow from '../../assets/garden/fireBowl.shadow.webp';
 import flag from '../../assets/garden/flag.webp';
@@ -211,6 +223,8 @@ import meadowLook2 from '../../assets/garden/meadow-look2.webp';
 import meadowLook3 from '../../assets/garden/meadow-look3.webp';
 import meadowLook4 from '../../assets/garden/meadow-look4.webp';
 import meadowLook5 from '../../assets/garden/meadow-look5.webp';
+import mesk from '../../assets/garden/mesk.webp';
+import meskShadow from '../../assets/garden/mesk.shadow.webp';
 import mill0 from '../../assets/garden/mill-0.webp';
 import mill1 from '../../assets/garden/mill-1.webp';
 import mill1Shadow from '../../assets/garden/mill-1.shadow.webp';
@@ -345,6 +359,8 @@ import sev1 from '../../assets/garden/sev-1.webp';
 import sev1Shadow from '../../assets/garden/sev-1.shadow.webp';
 import sev2 from '../../assets/garden/sev-2.webp';
 import sev2Shadow from '../../assets/garden/sev-2.shadow.webp';
+import sindoq from '../../assets/garden/sindoq.webp';
+import sindoqShadow from '../../assets/garden/sindoq.shadow.webp';
 import spindar0 from '../../assets/garden/spindar-0.webp';
 import spindar0Shadow from '../../assets/garden/spindar-0.shadow.webp';
 import spindar1 from '../../assets/garden/spindar-1.webp';
@@ -506,6 +522,16 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'build-stone': buildStone,
   'cabbage': cabbage,
   'cabbage.shadow': cabbageShadow,
+  'cart': cart,
+  'cart-bundle': cartBundle,
+  'cart-bundle-card': cartBundleCard,
+  'cart-card': cartCard,
+  'cart-front-card': cartFrontCard,
+  'cart-side': cartSide,
+  'cart-walk-1': cartWalk1,
+  'cart-walk-2': cartWalk2,
+  'cart-wheel': cartWheel,
+  'cart.shadow': cartShadow,
   'clouds': clouds,
   'clouds-autumn': cloudsAutumn,
   'clouds-candy': cloudsCandy,
@@ -544,6 +570,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'daisies-look5': daisiesLook5,
   'daisies-look5.shadow': daisiesLook5Shadow,
   'daisies.shadow': daisiesShadow,
+  'destar': destar,
+  'destar.shadow': destarShadow,
   'fireBowl': fireBowl,
   'fireBowl.shadow': fireBowlShadow,
   'flag': flag,
@@ -651,6 +679,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'meadow-look3': meadowLook3,
   'meadow-look4': meadowLook4,
   'meadow-look5': meadowLook5,
+  'mesk': mesk,
+  'mesk.shadow': meskShadow,
   'mill-0': mill0,
   'mill-1': mill1,
   'mill-1.shadow': mill1Shadow,
@@ -785,6 +815,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'sev-1.shadow': sev1Shadow,
   'sev-2': sev2,
   'sev-2.shadow': sev2Shadow,
+  'sindoq': sindoq,
+  'sindoq.shadow': sindoqShadow,
   'spindar-0': spindar0,
   'spindar-0.shadow': spindar0Shadow,
   'spindar-1': spindar1,
