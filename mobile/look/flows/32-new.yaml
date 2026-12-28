@@ -1,0 +1,57 @@
+# Where everything new begins, from Home's "+": a poll and back, short words given to the day, and on a phone with a camera a photo that may be either.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Home
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: roj-way-poll }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 32-new
+- tapOn: { id: roj-way-poll }
+- extendedWaitUntil: { visible: { id: composer-poll }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 32-poll
+- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: roj-way-words }
+- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- inputText: "Roj bash hevalno"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 32-words
+- tapOn: { id: composer-day }
+- extendedWaitUntil: { visible: { id: roj-make-day }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 32-ground
+- tapOn: { id: roj-make-post }
+- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 32-paper
+- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Delete draft
+- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { id: roj-camera-rest, optional: true }
+      - tapOn: { text: "Allow", optional: true }
+      - extendedWaitUntil: { visible: { id: roj-camera-shutter }, timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 32-camera
+      - tapOn: { id: roj-camera-shutter }
+      - extendedWaitUntil: { visible: { id: roj-make-post }, timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 32-photo
+      - tapOn: { id: roj-make-post }
+      - extendedWaitUntil: { visible: New post, timeout: 10000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 32-photo-post
+      - tapOn: { id: composer-close }
+      - extendedWaitUntil: { visible: { id: roj-edit-back }, timeout: 10000 }
+      - tapOn: { id: roj-edit-back }
+- runFlow: close-new.yaml

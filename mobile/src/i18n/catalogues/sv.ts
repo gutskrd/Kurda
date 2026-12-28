@@ -3434,7 +3434,6 @@ export const sv: Catalog = {
   'scanner.yours': 'Det är din egen kod.',
   'scanner.cameraOff': 'Kameran är avstängd för Hevalo. Slå på den i mobilens inställningar, eller sök vänner på namn.',
   'scanner.unavailable': 'Kameran finns inte på den här mobilen.',
-  'postStart.photos': 'Välj foton',
   'postStart.write': 'Skriv',
   'postCamera.take': 'Ta ett foto',
   'postCamera.flip': 'Byt kamera',
@@ -6107,4 +6106,9 @@ export const sv: Catalog = {
   'chat.preview.day': 'En delad dag',
   'roj.closed': 'Den här dagen går inte att öppna.',
   'roj.share.friends': 'Bara vänner till {name} kan öppna den.',
+  'postStart.poll': 'Omröstning',
+  'postCamera.rest': 'Tryck för att öppna kameran',
+  'roj.make.dayLasts': '24 timmar',
+  'roj.make.postStays': 'Stannar kvar',
+  'composer.dayLong': 'Min dag rymmer {max} tecken.',
 };

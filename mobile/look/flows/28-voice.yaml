@@ -6,10 +6,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
+- runFlow: begin-post.yaml
 - extendedWaitUntil: { visible: { id: composer-voice-add }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 28-tools
@@ -21,4 +18,4 @@ appId: app.hevalo.mobile
 - takeScreenshot: 28-kept
 - runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
 - tapOn: { text: Delete draft, optional: true }
-- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- runFlow: close-new.yaml

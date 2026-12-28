@@ -125,9 +125,9 @@ export function useComposerPictures({
 
   /** Pictures chosen or taken: the day's checks for them, then each kept on the phone and uploaded. */
   const addPicked = useCallback(
-    async (chosen: PickedPicture[]): Promise<void> => {
+    async (chosen: PickedPicture[], brought = false): Promise<void> => {
       // A photo taken over a drawing (a draft brought back under the camera) waits for the writer to choose.
-      if (drawnNow.current) return unlessDrawn(() => void addPicked(chosen));
+      if (drawnNow.current) return unlessDrawn(() => void addPicked(chosen, brought));
       // The server takes no GIFs, so they are left out here, before they spend a daily check or fail an upload.
       const picked = chosen.filter((p) => p.contentType !== 'image/gif' && typeOf(p.uri) !== 'image/gif');
       if (picked.length < chosen.length && alive.current) setNotice(t('composer.noGif'));
@@ -142,6 +142,7 @@ export function useComposerPictures({
         progress: 0,
         error: null,
         existing: false,
+        ...(brought ? { brought: p.altText ?? '' } : {}),
         ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
       }));
       setState((s) =>
@@ -150,8 +151,8 @@ export function useComposerPictures({
           pictures: [...s.pictures, ...added.slice(0, Math.max(0, maxRef.current - s.pictures.length))],
         }),
       );
-      // The new print comes to the front.
-      setShown(Number.MAX_SAFE_INTEGER);
+      // The new print comes to the front; of those a new post opens with, the first.
+      setShown(brought ? 0 : Number.MAX_SAFE_INTEGER);
       // Checks for all of them, or none stay: a slideshow is never left half uploaded by the limit.
       const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: added.length });
       const left = checks.ok ? null : checksLeftOf(checks.error.details);

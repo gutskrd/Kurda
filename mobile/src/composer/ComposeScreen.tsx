@@ -7,9 +7,11 @@ import {
   DEFAULT_REPLY_RULE,
   POST_BODY_MAX_PLUS,
   POST_PAGES_MAX_PLUS,
+  ROJ_TEXT_MAX,
   SLIDESHOW_MAX_PICTURES_PLUS,
   STICKERS_MAX,
   canPost,
+  cleanRojText,
   derivePostType,
   emptyPollDraft,
   pageCount,
@@ -27,7 +29,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
 import { formatNumber } from '../i18n/format';
-import type { ComposeStart, RootNavigation } from '../navigation/rootStack';
+import type { ComposeStart, DayWords, RootNavigation } from '../navigation/rootStack';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -54,6 +56,7 @@ import {
   emptyComposer,
   hasChanges,
   isEmptyComposerDraft,
+  onlyBrought,
   movePicture,
   postContent,
   roomForPictures,
@@ -85,7 +88,7 @@ import { decorative } from '../a11y/a11y';
 import { PaperPlane } from './PaperPlane';
 import { ComposerBar } from './ComposerBar';
 import { AuthorLine, ComposerFoot, ComposerTopBar, PictureCount, SourceField, TitleField } from './ComposerFields';
-import { AltSheet, BodyCount, DrawingAsk, KindChips, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard, kindLabel } from './ComposerParts';
+import { AltSheet, DrawingAsk, KindChips, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard, kindLabel } from './ComposerParts';
 import type { PickedPicture } from './picked';
 import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
@@ -115,11 +118,6 @@ const POST_WORDS: DeskWords = {
   stickersFull: 'composer.paper.stickersFull',
 };
 
-/** How the composer comes up: the system's page sheet, or the whole screen when it opens on the camera. */
-export function composePresentation(start: ComposeStart | undefined): 'modal' | 'fullScreenModal' {
-  return start === 'camera' ? 'fullScreenModal' : 'modal';
-}
-
 /**
  * Writing a post: your face and name with a chip for a title and the kind of post, then the words across the whole
  * width. The way out is at the top; at the foot, above the keyboard, which is up as it opens, stand the tools and Post
@@ -137,6 +135,9 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * A new post may carry a poll instead of pictures, its question the post's words. The chip at the foot says who may
  * reply to it.
  *
+ * Opened from the "+" it lies over the page where new things begin (roj/RojMakeScreen.tsx), with what was made there in
+ * it. Closed with nothing written that page shows again; a few plain words can go on the writer's day from here instead.
+ *
  * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
  * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding its small print and dragging,
  * by a screen reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
@@ -152,15 +153,21 @@ export function ComposeScreen(props: ComposeScreenProps): React.JSX.Element {
 
 interface ComposeScreenProps {
   postId?: string;
-  /** Pictures the app made for the post (a painted card), in it as it opens. */
+  /** Pictures the app made for the post (a painted card), or made on the "+" screen, in it as it opens. */
   pictures?: PickedPicture[];
+  /** Words written on the "+" screen, in it as it opens. */
+  words?: string;
   /** Open the photo library as it opens: the way in from "Choose a picture". */
   startWithPictures?: boolean;
-  /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
+  /** How a new post begins. */
   start?: ComposeStart;
   /** Pictures added make a meme to start with (from Memes); the switch can still turn it off. */
   asMeme?: boolean;
   onExit: () => void;
+  /** The post is up or kept as a draft, where that closes more than this page: the "+" screen under it goes too. */
+  onDone?: () => void;
+  /** Puts the words on the writer's day instead. */
+  onDay?: (words: DayWords) => void;
   pick?: (room: number) => Promise<PickedPicture[]>;
   upload?: typeof uploadPicture;
   /** Where the draft is kept; this phone's storage when left out. */
@@ -170,7 +177,10 @@ interface ComposeScreenProps {
 function Composer({
   postId,
   pictures: brought,
+  words: written,
   onExit,
+  onDone,
+  onDay,
   pick = pickFromLibrary,
   upload = uploadPicture,
   store,
@@ -190,7 +200,7 @@ function Composer({
   // In right-to-left languages the rows start on the right and typing runs right to left, as on every other screen.
   const dir = useDirection();
   // On iPhone the page is a sheet, which starts below the status bar.
-  const sheet = Platform.OS === 'ios' && composePresentation(start) === 'modal';
+  const sheet = Platform.OS === 'ios';
   const foot = useBarRoom(spacing.sm);
 
   const [state, setState] = useState<ComposerState>(() => emptyComposer());
@@ -214,9 +224,8 @@ function Composer({
   // The paper's own tool the Stickers button last asked for.
   const [asked, setAsked] = useState<PaperDeskProps['asked']>(null);
   // The camera over the composer; never for an account that may not post, which is told why instead.
-  const [shooting, setShooting] = useState(start === 'camera' && !postId);
+  const [shooting, setShooting] = useState(false);
   const cameraUp = shooting && !held && !postsOff;
-  const took = useRef(false);
 
   // The paper and what is on it, joined to the draft (`full`) to save and to send; each picture keeps its own stickers.
   const setBody = useCallback((change: (body: string) => string) => setState((s) => ({ ...s, draft: { ...s.draft, body: change(s.draft.body) } })), []);
@@ -303,13 +312,22 @@ function Composer({
   const broughtIn = useRef(false);
   const bring = useEffectEvent(async (pictures: PickedPicture[]): Promise<void> => {
     if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
-    if (alive.current) await addPicked(pictures);
+    if (alive.current) await addPicked(pictures, !!onDone);
   });
   useEffect(() => {
     if (!brought || !ready || mode !== 'new' || held || postsOff || broughtIn.current) return;
     broughtIn.current = true;
     void bring(brought);
   }, [brought, ready, mode, held, postsOff]);
+
+  // Words and a poll begun on the "+" screen join the draft once it is open; the words come after any already there.
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!ready || mode !== 'new' || held || postsOff || begun.current) return;
+    begun.current = true;
+    if (written) setBody((body) => (body.trim() ? `${body}\n${written}` : written));
+    if (start === 'poll') setState((s) => (s.draft.poll || s.pictures.length > 0 ? s : { ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
+  }, [written, start, ready, mode, held, postsOff, setBody]);
 
   /*
    * The cursor goes into the words once the composer is in, so the keyboard is up at once, as the library waits above.
@@ -332,7 +350,9 @@ function Composer({
   const uploading = state.pictures.filter((p) => p.status === 'uploading').length;
   const failedAt = state.pictures.findIndex((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
-  const changed = mic.recording || (mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch));
+  // A picture from the "+" screen is still there under this page, so alone it is nothing to ask about.
+  const bare = onDone && onlyBrought(full);
+  const changed = mic.recording || (mode === 'new' ? !bare && !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch));
   const kind = derivePostType(state.draft);
   const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || !!mic.voice || drawnOrNoted(decor);
   // With pictures the post is its prints and a caption; without, a sheet of paper.
@@ -474,6 +494,13 @@ function Composer({
     if (headedTo) navigation.dispatch(headedTo);
     else onExit();
   }, [headedTo, navigation, onExit]);
+  /** Out with the post up or kept: a sheet pulled down was headed only for the page under it, which goes as well. */
+  const finish = useCallback(() => {
+    if (!onDone || (headedTo && headedTo.type !== 'POP')) return leave();
+    leaving.current = true;
+    setClosing(false);
+    onDone();
+  }, [onDone, headedTo, leave]);
   const stay = () => {
     setClosing(false);
     setHeadedTo(null);
@@ -542,8 +569,8 @@ function Composer({
     }
     if (mode === 'edit') postSaved(res.data);
     else postShared(res.data);
-    if (flying && alive.current) flight.fly(leave);
-    else leave();
+    if (flying && alive.current) flight.fly(finish);
+    else finish();
   };
 
   const requestClose = useCallback(() => {
@@ -553,11 +580,7 @@ function Composer({
     return true;
   }, [changed, ready, posting, plane, leave]);
 
-  // The camera's ways out. Shut with nothing taken from the "+", it was the whole errand: back to where it began.
-  const closeCamera = useCallback(() => {
-    if (start === 'camera' && !took.current && !changed) leave();
-    else setShooting(false);
-  }, [start, changed, leave]);
+  const closeCamera = useCallback(() => setShooting(false), []);
   const openCamera = () => {
     Keyboard.dismiss();
     setNotice(null);
@@ -565,7 +588,6 @@ function Composer({
   };
   const tookPhoto = useCallback(
     (picture: PickedPicture) => {
-      took.current = true;
       setNotice(null);
       void addPicked([picture]);
     },
@@ -583,6 +605,20 @@ function Composer({
 
   // Android's back asks too rather than dropping an edit, only while the composer is in front; over it, the camera goes.
   useHardwareBack(cameraUp ? closeCamera : requestClose);
+
+  // Left with no more than it was opened with, it is no draft to keep: the "+" screen still has it.
+  const letGo = useRef<(() => void) | null>(null);
+  letGo.current = ready && mode === 'new' && bare ? () => [forgetDraft(), ...state.pictures.map((p) => dropPicture(p.localUri))] : null;
+  useEffect(() => () => letGo.current?.(), []);
+
+  // A few plain words can go on the writer's day instead; anything a day cannot carry is a post's alone.
+  const plain = onDay && mode === 'new' && !prints && !poll && !mic.voice && !mic.recording && !state.draft.title.trim() && desk.keys.length === 1 && !drawnOrNoted(decor);
+  const dayText = plain ? cleanRojText(state.draft.body) : '';
+  const toDay = async () => {
+    leaving.current = true;
+    await forgetDraft();
+    onDay?.({ text: dayText, font: fontOf(paper) });
+  };
 
   const deleteDraft = async () => {
     setClosing(false);
@@ -787,7 +823,7 @@ function Composer({
                     onStuck={desk.setStuck}
                     canDraw
                     maxLength={maxBody + 200}
-                    autoFocus={mode === 'new' && start !== 'camera'}
+                    autoFocus={mode === 'new'}
                     host={page.host}
                     words={POST_WORDS}
                     inputRef={bodyRef}
@@ -897,11 +933,19 @@ function Composer({
                 )
               }
               rule={<ReplyRuleChip rule={rule} onPress={() => setRuleOpen(true)} />}
-              count={<BodyCount counter={bodyCounter} max={maxBody} />}
+              count={{ counter: bodyCounter, max: maxBody }}
               postLabel={postLabel}
               posting={posting}
               postable={postable}
               whyDisabled={whyDisabled}
+              day={
+                plain
+                  ? {
+                      why: !dayText ? t('roj.make.empty') : [...dayText].length > ROJ_TEXT_MAX ? t('composer.dayLong', { max: formatNumber(ROJ_TEXT_MAX, locale) }) : null,
+                      onPress: () => void toDay(),
+                    }
+                  : null
+              }
               bottom={foot.bottom}
               behind={foot.behind}
               onPost={() => void submit()}
@@ -914,7 +958,7 @@ function Composer({
 
       {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
-      <LeaveSheet visible={closing} isNew={mode === 'new'} onKeep={leave} onDelete={() => void deleteDraft()} onStay={stay} />
+      <LeaveSheet visible={closing} isNew={mode === 'new'} onKeep={finish} onDelete={() => void deleteDraft()} onStay={stay} />
       {desk.asking ? <DrawingAsk onKeep={desk.keepDrawing} onDrop={desk.dropDrawing} /> : null}
 
       {stickerPicture ? (

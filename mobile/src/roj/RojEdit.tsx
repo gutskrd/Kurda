@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { RojCard, RojCorner, RojGround, RojPage, RojText, StickerKind } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
@@ -57,6 +57,8 @@ export function RojEdit({
   onWriting,
   onSaid,
   onClose,
+  onBack,
+  whole,
 }: {
   stage: Stage;
   picture: PickedPicture | null;
@@ -86,6 +88,10 @@ export function RojEdit({
   onWriting: (writing: boolean) => void;
   onSaid: (text: string) => void;
   onClose: () => void;
+  /** Back to the camera, in the way out's place, where the camera is the page before this one. */
+  onBack?: () => void;
+  /** All that is seen of it and nothing of the tools, for a picture of it. */
+  whole?: Ref<View>;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -142,40 +148,46 @@ export function RojEdit({
   return (
     <>
       <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} testID="roj-edit">
-        {card ? (
-          <RojCardArt card={card} width={stage.width} owner={owner} />
-        ) : ground ? (
-          <RojGroundArt ground={ground} width={stage.width} />
-        ) : (
-          <RojShots
-            sides={sides}
-            scale={stage.scale}
-            corner={corner}
-            swapped={page ? pageLarge : swapped}
-            onSwap={onSwap}
-            swapLabel={t(page ? 'roj.swapPage' : 'roj.swap')}
-            onCorner={onCorner}
-            onPage={() => setPaging(page)}
-            pageLabel={page ? `${t('roj.make.words')}: ${page.text}` : undefined}
-            arrives={came}
-            onLoad={onPicture}
-            onError={onPicture}
-          />
-        )}
-        <WithPhoto away={pageLarge}>
-          <RojBoard
-            things={shown}
-            stage={stage}
-            onChange={(thing) => onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)))}
-            onTouch={(key) => (latest.current[latest.current.length - 1]?.key === key ? undefined : onThings((all) => raised(all, key)))}
-            onRemove={(key) => onThings((all) => all.filter((thing) => thing.key !== key))}
-            onEdit={(key, { text, font, ink, plate }: RojText) => setWriting({ key, start: { text, font, ink, plate } })}
-            onHolding={setHolding}
-          />
-        </WithPhoto>
+        <View ref={whole} collapsable={false} style={StyleSheet.absoluteFill}>
+          {card ? (
+            <RojCardArt card={card} width={stage.width} owner={owner} />
+          ) : ground ? (
+            <RojGroundArt ground={ground} width={stage.width} />
+          ) : (
+            <RojShots
+              sides={sides}
+              scale={stage.scale}
+              corner={corner}
+              swapped={page ? pageLarge : swapped}
+              onSwap={onSwap}
+              swapLabel={t(page ? 'roj.swapPage' : 'roj.swap')}
+              onCorner={onCorner}
+              onPage={() => setPaging(page)}
+              pageLabel={page ? `${t('roj.make.words')}: ${page.text}` : undefined}
+              arrives={came}
+              onLoad={onPicture}
+              onError={onPicture}
+            />
+          )}
+          <WithPhoto away={pageLarge}>
+            <RojBoard
+              things={shown}
+              stage={stage}
+              onChange={(thing) => onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)))}
+              onTouch={(key) => (latest.current[latest.current.length - 1]?.key === key ? undefined : onThings((all) => raised(all, key)))}
+              onRemove={(key) => onThings((all) => all.filter((thing) => thing.key !== key))}
+              onEdit={(key, { text, font, ink, plate }: RojText) => setWriting({ key, start: { text, font, ink, plate } })}
+              onHolding={setHolding}
+            />
+          </WithPhoto>
+        </View>
         {tools ? (
           <View style={[styles.bar, { flexDirection: dir.row, left: gap, right: gap }]} pointerEvents="box-none">
-            <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} size={size} testID="roj-edit-close" />
+            {onBack ? (
+              <MediaGlassButton icon="undo" label={t('roj.make.again')} onPress={onBack} size={size} testID="roj-edit-back" />
+            ) : (
+              <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} size={size} testID="roj-edit-close" />
+            )}
             <ReachGroup gap={gap}>
               <View style={{ flexDirection: dir.row, gap }}>
                 {pageLarge ? null : (

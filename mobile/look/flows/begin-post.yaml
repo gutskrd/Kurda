@@ -1,0 +1,8 @@
+# From Home to the new post page: the "+" opens where everything new begins, and Write is one of its four.
+appId: app.hevalo.mobile
+---
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: roj-way-words }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: roj-way-words }
+- extendedWaitUntil: { visible: New post, timeout: 10000 }

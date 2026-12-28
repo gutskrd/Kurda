@@ -67,6 +67,8 @@ import { decorWithStickers, numberedStickers, paperStickers, stickersOn } from '
 export type PictureStatus = 'uploading' | 'done' | 'failed';
 
 export interface ComposerPicture extends PostPictureDraft {
+  /** It came with the post as it opened, described like this; nothing the writer did here. */
+  brought?: string;
   /** Stable while the picture is on screen, so a finished upload finds its tile. */
   id: string;
   status: PictureStatus;
@@ -268,6 +270,12 @@ export function withPictureStickers(state: ComposerState): ComposerState {
   const decor = state.draft.decor ?? (onPictures.length > 0 ? { paper: DEFAULT_PAPER, strokes: [], notes: [] } : null);
   if (!decor) return state;
   return { ...state, draft: { ...state.draft, decor: decorWithStickers(decor, [...paperStickers(decor.stickers), ...onPictures]) } };
+}
+
+/** Whether a new post holds no more than the pictures it was opened with, as they were. */
+export function onlyBrought(state: ComposerState): boolean {
+  const theirs = state.pictures.every((p) => p.brought !== undefined && p.altText === p.brought && !p.stickers?.length);
+  return theirs && isEmptyComposerDraft(toStoredDraft({ ...state, pictures: [] }));
 }
 
 /** Whether a draft holds nothing to keep: the shared test, and no sticker either. */

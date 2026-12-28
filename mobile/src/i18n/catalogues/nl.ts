@@ -3434,7 +3434,6 @@ export const nl: Catalog = {
   'scanner.yours': 'Dat is je eigen code.',
   'scanner.cameraOff': 'De camera staat uit voor Hevalo. Je kunt hem aanzetten in de instellingen van je telefoon, of vrienden op naam zoeken.',
   'scanner.unavailable': 'De camera is niet beschikbaar op deze telefoon.',
-  'postStart.photos': 'Foto’s kiezen',
   'postStart.write': 'Schrijven',
   'postCamera.take': 'Foto maken',
   'postCamera.flip': 'Andere camera',
@@ -6107,4 +6106,9 @@ export const nl: Catalog = {
   'chat.preview.day': 'Een gedeelde dag',
   'roj.closed': 'Deze dag kan niet worden geopend.',
   'roj.share.friends': 'Alleen vrienden van {name} kunnen hem openen.',
+  'postStart.poll': 'Peiling',
+  'postCamera.rest': 'Tik om de camera te openen',
+  'roj.make.dayLasts': '24 uur',
+  'roj.make.postStays': 'Blijft staan',
+  'composer.dayLong': 'In Mijn dag is plaats voor {max} tekens.',
 };

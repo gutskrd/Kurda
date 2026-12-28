@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { RojCorner } from '@kurda/shared';
 import type { LensShot, LensSide } from '../../modules/hevalo-lens';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
-import { CameraOff, LibraryButton, LightButton, NearButton, ROUND, Shutter } from '../camera/CameraParts';
+import { CameraOff, CameraRest, LibraryButton, LightButton, NearButton, ROUND, Shutter } from '../camera/CameraParts';
 import { LensPicture } from '../camera/LensPicture';
 import { LensTouch } from '../camera/LensTouch';
 import { useCameraAccess } from '../camera/useCameraAccess';
@@ -21,7 +21,8 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { WordRuler } from '../theme/WordRuler';
 import { RojLens, otherSide } from './RojLens';
 import type { Stage } from './stage';
 
@@ -29,16 +30,25 @@ import type { Stage } from './stage';
  * The camera for a day. A Rûbirû is two photos: what you see, and you. Either may be the large one, before it is taken
  * as well as after. A phone that can run both cameras shows both and takes both at the same moment; another takes the
  * large one first and the other right after, on a count from three that starts by itself. A photo is one picture from
- * either side, and words need no camera at all. What the camera sees stays on the phone until the day is shared.
+ * either side, and words need no camera at all. What the camera sees stays on the phone until the day is shared. Opened
+ * from the "+", where a post can come of it too, the row under it leads to a poll as well.
  */
 
 export type RojWay = 'rubiru' | 'photo' | 'words';
 
-const WAYS: readonly { way: RojWay; icon: IconName; label: TranslationKey }[] = [
-  { way: 'rubiru', icon: 'rubiru', label: 'roj.make.rubiru' },
-  { way: 'photo', icon: 'camera', label: 'roj.make.photo' },
-  { way: 'words', icon: 'text-t', label: 'roj.make.words' },
-];
+/** What the row under the camera can start: a way to make a day, or a poll, which only a post can be. */
+export type RojStart = RojWay | 'poll';
+interface Start {
+  way: RojStart;
+  icon: IconName;
+  label: TranslationKey;
+  /** It opens a page of its own instead of changing this one. */
+  leads?: true;
+}
+const PHOTO: Start = { way: 'photo', icon: 'camera', label: 'roj.make.photo' };
+const RUBIRU: Start = { way: 'rubiru', icon: 'rubiru', label: 'roj.make.rubiru' };
+const DAY_STARTS: readonly Start[] = [RUBIRU, PHOTO, { way: 'words', icon: 'text-t', label: 'roj.make.words' }];
+const POST_STARTS: readonly Start[] = [PHOTO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }];
 
 /** What the second photo is of, said as the camera turns to it. */
 const NOW: Readonly<Record<LensSide, TranslationKey>> = { front: 'roj.make.face', back: 'roj.make.view' };
@@ -60,13 +70,14 @@ export function RojCamera({
   onLibrary,
   onClose,
   done = false,
+  post = false,
 }: {
   /** The frame the picture is taken in, the same one it is dressed in after. */
   stage: Stage;
   /** Kept free at the screen's foot, for the phone's own bar. */
   foot: number;
   way: Exclude<RojWay, 'words'>;
-  onWay: (way: RojWay) => void;
+  onWay: (way: RojStart) => void;
   /** You are the large one, or the only one; how the pictures stand here is how they stand after. */
   swapped: boolean;
   onSwapped: (swapped: boolean) => void;
@@ -77,6 +88,8 @@ export function RojCamera({
   onClose: () => void;
   /** Its photos are taken and coming up over it: the last picture stays, and the controls are gone. */
   done?: boolean;
+  /** A post can come of it too. */
+  post?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
@@ -96,12 +109,13 @@ export function RojCamera({
     };
   }, []);
 
-  // Without the picture check there are still words, which no picture service sees.
-  const access = useCameraAccess({ onNoCheck: () => onWay('words') });
+  // Without the picture check there are still words, which no picture service sees; from the "+" the camera rests again.
+  const access = useCameraAccess({ rests: post, onNoCheck: () => (post ? undefined : onWay('words')) });
   const both = way === 'rubiru';
   const large: LensSide = swapped ? 'front' : 'back';
   const side = first ? otherSide(large) : large;
-  const lens = useLens({ live: access.state === 'on', side, both, light, onButton: () => void shoot() });
+  // Another page over this one, such as the post being written, has the camera off meanwhile.
+  const lens = useLens({ live: access.state === 'on' && awake, side, both, light, onButton: () => void shoot() });
   const live = access.state === 'on' && !lens.broken;
   const { ready, take } = lens;
   // A face in the dark is lit by the screen itself, white from edge to edge.
@@ -182,6 +196,15 @@ export function RojCamera({
         )}
         {!live && (lens.broken || access.state === 'off') ? <CameraOff dark broken={lens.broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="roj-camera" /> : null}
 
+        {access.state === 'resting' ? (
+          <>
+            <CameraRest onOpen={access.open} testID="roj-camera" />
+            <View style={[styles.foot, styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
+              <LibraryButton onPress={onLibrary} testID="roj-camera-library" />
+            </View>
+          </>
+        ) : null}
+
         {first && live && !done ? (
           <View style={styles.middle} pointerEvents="none">
             <Text style={styles.now}>{t(NOW[side])}</Text>
@@ -224,7 +247,7 @@ export function RojCamera({
             <Text style={styles.oneText}>{t('roj.make.one')}</Text>
           </Pressable>
         ) : (
-          <RojWays way={way} onWay={onWay} width={stage.width} />
+          <RojWays starts={post ? POST_STARTS : DAY_STARTS} way={way} onWay={onWay} stage={stage.width} />
         )}
       </View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.light, { opacity: flash }]} />
@@ -234,13 +257,34 @@ export function RojCamera({
 
 const pictureOf = ({ uri, width, height }: LensShot): PickedPicture => ({ uri, contentType: 'image/jpeg', width, height });
 
-/** What a day can be made of: a picture and a word each, the chosen one lit. */
-export function RojWays({ way, onWay, width }: { way: RojWay; onWay: (way: RojWay) => void; width: number }): React.JSX.Element {
+/** Between the ways, and either side of a word. */
+const WAY_GAP = spacing.xs;
+const WAY_PAD = spacing.xs;
+const WAYS_LEAST = 360;
+
+/** The ways stand evenly while every word fits its share; else each takes what its word needs, all of them shrunk alike if they must. */
+export function waysFit(widths: readonly number[], room: number): { fit: number; even: boolean } {
+  if (widths.length === 0) return { fit: 1, even: true };
+  const free = room - (widths.length - 1) * WAY_GAP - widths.length * 2 * WAY_PAD;
+  // A point to spare each, since a word drawn alone can need a little more than it measured.
+  const needs = widths.map((width) => width + 1);
+  if (Math.max(...needs) <= free / widths.length) return { fit: 1, even: true };
+  return { fit: Math.min(1, Math.max(0.7, free / needs.reduce((sum, width) => sum + width, 0))), even: false };
+}
+
+/** What can be made here: a picture and a word each, the chosen one lit. */
+function RojWays({ starts, way, onWay, stage }: { starts: readonly Start[]; way: RojWay; onWay: (way: RojStart) => void; /** How wide the picture over them is. */ stage: number }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
+  // A low screen's picture is narrower than the words need, and there the row reaches past it.
+  const { width } = useWindowDimensions();
+  const room = Math.min(width - 2 * spacing.ms, Math.max(stage - 2 * spacing.ms, WAYS_LEAST));
+  const [widths, setWidths] = useState<readonly number[]>([]);
+  const { fit, even } = waysFit(widths, room);
   return (
-    <View style={[styles.ways, { flexDirection: dir.row, width: Math.min(width - 2 * spacing.ms, layout.column) }]} accessibilityRole="tablist">
-      {WAYS.map((w) => {
+    <View style={[styles.ways, { flexDirection: dir.row, width: room }]} accessibilityRole="tablist">
+      <WordRuler words={starts.map((w) => t(w.label))} style={styles.wayText} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} />
+      {starts.map((w) => {
         const on = w.way === way;
         return (
           <Pressable
@@ -250,14 +294,14 @@ export function RojWays({ way, onWay, width }: { way: RojWay; onWay: (way: RojWa
               haptic('select');
               onWay(w.way);
             }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            accessibilityRole={w.leads ? 'button' : 'tab'}
+            accessibilityState={w.leads ? {} : { selected: on }}
             accessibilityLabel={t(w.label)}
             testID={`roj-way-${w.way}`}
-            style={({ pressed }) => [styles.way, on && styles.wayOn, pressed && { opacity: pressedDim }]}
+            style={({ pressed }) => [styles.way, !even && styles.wayOwn, on && styles.wayOn, pressed && { opacity: pressedDim }]}
           >
             <Icon name={w.icon} size={28} color={on ? '#17242B' : ON_MEDIA.ink} />
-            <Text style={[styles.wayText, { color: on ? '#17242B' : ON_MEDIA.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            <Text style={[styles.wayText, { color: on ? '#17242B' : ON_MEDIA.ink, fontSize: fitted(typography.sizes.text, fit) }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
               {t(w.label)}
             </Text>
           </Pressable>
@@ -301,11 +345,12 @@ const styles = StyleSheet.create({
   light: { backgroundColor: '#FFFFFF' },
   gone: { opacity: 0 },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ways: { gap: spacing.sm },
-  way: { flex: 1, minHeight: 64, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
+  ways: { gap: WAY_GAP },
+  way: { flex: 1, minHeight: 64, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: WAY_PAD },
+  wayOwn: { flexBasis: 'auto' },
   wayOn: { backgroundColor: ON_MEDIA.ink },
   // As wide as its button, as in `Segmented`: measured to its own words it can lose the second one on Android.
-  wayText: { alignSelf: 'stretch', textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  wayText: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   one: { minHeight: 56, borderRadius: radii.pill, borderWidth: 2, borderColor: ON_MEDIA.rim, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   oneText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

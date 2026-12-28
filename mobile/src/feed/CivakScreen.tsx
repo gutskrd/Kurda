@@ -7,7 +7,7 @@ import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope, type
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
-import { usePostChooser } from '../composer/PostChooser';
+import { useNewPost } from '../composer/newPost';
 import { learnedToday } from '../daily/today';
 import { refreshFelt } from '../feedback/haptics';
 import { TodayDaySheet, useHomeDay } from '../home/TodayRow';
@@ -84,7 +84,7 @@ export function CivakScreen({
   const { refresh: refreshBadges } = useUnread();
   const day = useHomeDay();
   const navigation = useNavigation<TabNavigation>();
-  const { open: compose, sheet: chooser } = usePostChooser();
+  const compose = useNewPost();
   const { require: mayDo } = useAccountGate();
   const reduce = useReducedMotion();
   const focused = useIsFocused();
@@ -427,7 +427,6 @@ export function CivakScreen({
       <SheetSlot>{talk ? <PageComments item={talk} onChanged={replace} onClose={() => setTalk(null)} /> : null}</SheetSlot>
       <FeedFilterSheet visible={filtering} value={filter} plain={plainSort} ends={wallEnds} onApply={choose} onClose={() => setFiltering(false)} />
       {day ? <TodayDaySheet day={day} /> : null}
-      {chooser}
     </View>
   );
 }

@@ -6,11 +6,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
-- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- runFlow: begin-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Add a poll
 - waitForAnimationToEnd: { timeout: 4000 }
@@ -42,7 +38,7 @@ appId: app.hevalo.mobile
 - runFlow: { file: leave-post.yaml, env: { FROM: "50%,10%" } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
-- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- runFlow: close-new.yaml
 - extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: home-scope-community }

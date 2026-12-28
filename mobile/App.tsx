@@ -175,7 +175,8 @@ import { ChangeUsernameScreen } from './src/username/ChangeUsernameScreen';
 import { ChangePasswordScreen } from './src/security/ChangePasswordScreen';
 import { DevicesScreen } from './src/security/DevicesScreen';
 import { LibraryPostScreen } from './src/library/LibraryPostScreen';
-import { ComposeScreen, composePresentation } from './src/composer/ComposeScreen';
+import { ComposeScreen } from './src/composer/ComposeScreen';
+import { overNew } from './src/composer/newPost';
 import { StoriesScreen } from './src/stories/StoriesScreen';
 import { BookChapterScreen } from './src/book/BookChapterScreen';
 import { BookScreen } from './src/book/BookScreen';
@@ -883,11 +884,8 @@ function SignedInRoot() {
       <RootStack.Screen name="ProverbRound" options={heldCard}>
         {({ route, navigation }) => <ProverbRoundScreen dialect={route.params.dialect} mode={route.params.mode} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
-      {/*
-       * Writing or editing a post: a page sheet, or the whole screen when it opens on the camera. The composer says
-       * itself when it may be pulled down.
-       */}
-      <RootStack.Screen name="Compose" options={({ route }) => ({ presentation: composePresentation(route.params?.start), gestureEnabled: false })}>
+      {/* Writing or editing a post, as a page sheet: the composer says itself when it may be pulled down. */}
+      <RootStack.Screen name="Compose" options={{ presentation: 'modal', gestureEnabled: false }}>
         {({ route, navigation }) => (
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ComposeScreen
@@ -896,7 +894,9 @@ function SignedInRoot() {
               start={route.params?.start}
               asMeme={route.params?.meme}
               pictures={route.params?.pictures}
+              words={route.params?.words}
               onExit={backFrom(navigation)}
+              {...(route.params?.over ? overNew(navigation) : null)}
             />
           </GuestWall>
         )}
@@ -910,7 +910,14 @@ function SignedInRoot() {
         {({ route, navigation }) => (
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ParentalWall part="posts" onBack={backFrom(navigation)}>
-              <RojMakeScreen start={route.params?.with} card={route.params?.card} made={route.params?.made} onExit={backFrom(navigation)} />
+              <RojMakeScreen
+                start={route.params?.with}
+                card={route.params?.card}
+                made={route.params?.made}
+                post={route.params?.post}
+                words={route.params?.words}
+                onExit={backFrom(navigation)}
+              />
             </ParentalWall>
           </GuestWall>
         )}

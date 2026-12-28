@@ -22,13 +22,13 @@ const REFUSED = { granted: false, status: 'denied', canAskAgain: false };
 
 let access: CameraAccess;
 const onNoCheck = vi.fn();
-function Camera({ wanted }: { wanted?: boolean }): null {
-  access = useCameraAccess({ wanted, onNoCheck });
+function Camera({ wanted, rests }: { wanted?: boolean; rests?: boolean }): null {
+  access = useCameraAccess({ wanted, rests, onNoCheck });
   return null;
 }
-async function open(permission: typeof camera.permission, wanted?: boolean): Promise<void> {
+async function open(permission: typeof camera.permission, wanted?: boolean, rests?: boolean): Promise<void> {
   camera.permission = permission;
-  renderWithProviders(<Camera wanted={wanted} />);
+  renderWithProviders(<Camera wanted={wanted} rests={rests} />);
   await act(async () => undefined);
 }
 beforeEach(() => {
@@ -68,6 +68,29 @@ describe('whether the camera may be used', () => {
     await open(UNASKED, false);
     expect(check.ask).not.toHaveBeenCalled();
     expect(camera.request).not.toHaveBeenCalled();
+  });
+
+  it('rests until it is opened where it need not be used, and rests again after a no to the picture check', async () => {
+    check.known = false;
+    await open(UNASKED, undefined, true);
+    expect(access.state).toBe('resting');
+    expect(check.ask).not.toHaveBeenCalled();
+    expect(camera.request).not.toHaveBeenCalled();
+    check.ask.mockResolvedValueOnce(false);
+    await act(async () => access.open());
+    expect(onNoCheck).toHaveBeenCalledTimes(1);
+    expect(access.state).toBe('resting');
+    expect(camera.request).not.toHaveBeenCalled();
+    await act(async () => access.open());
+    expect(camera.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not rest for someone who has used it before, nor for one who refused it', async () => {
+    await open(ON, undefined, true);
+    expect(access.state).toBe('on');
+    cleanup();
+    await open(REFUSED, undefined, true);
+    expect(access.state).toBe('off');
   });
 
   it('reads a refusal again when the app is come back to', async () => {

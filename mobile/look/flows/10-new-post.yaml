@@ -7,22 +7,18 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
-- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- runFlow: begin-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-page
 # Once more, for a phone still bringing its keyboard up.
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-page-still
 - runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+# Empty, it goes without a question, and the page the "+" opened shows again.
 - extendedWaitUntil: { notVisible: New post, timeout: 10000 }
-- tapOn: { id: home-plus }
-- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: post-way-write }
+- takeScreenshot: 10-under
+- tapOn: { id: roj-way-words }
 - extendedWaitUntil: { visible: New post, timeout: 10000 }
 - tapOn: Draw
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -36,4 +32,4 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-asks
 - tapOn: Delete draft
-- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- runFlow: close-new.yaml

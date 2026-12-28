@@ -1,8 +1,11 @@
-import type { ReactNode, RefObject } from 'react';
+import { useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { postWaySvg } from '@kurda/shared';
 import { Text, TextInput } from '../theme/Text';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import { HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { useFootBar } from '../navigation/footRoom';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
@@ -14,7 +17,9 @@ import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import type { SheetAction } from '../theme/actionSheet';
 import { radii, spacing, typography } from '../theme/tokens';
-import { Counter } from './ComposerParts';
+import { WordRuler } from '../theme/WordRuler';
+import { BodyCount, bodyCountText, Counter, type BodyCounted } from './ComposerParts';
+import { REPLY_PICTURE } from './ReplyRule';
 
 /**
  * The composer's frame and fields: the bar at the top, the line naming who writes, the title and source fields, the
@@ -89,6 +94,22 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
   );
 }
 
+const DAY_ART = 26;
+/** Post's least width, and what surrounds the words of the two buttons: their padding and their edge. */
+const POST_WIDTH = 88;
+const AROUND_LABEL = 2 * 14 + 2;
+
+/**
+ * What stands in a foot `room` wide with the day's button in it: who may reply as a picture alone, the count, the two
+ * buttons. The day's word gives way to its picture first, then the count keeps only what is written.
+ */
+export function footFits(room: number, widths: readonly number[]): 'whole' | 'picture' | 'brief' {
+  const [count = 0, day = 0, post = 0] = widths;
+  const without = REPLY_PICTURE + count + Math.max(POST_WIDTH, post + AROUND_LABEL) + 3 * spacing.sm;
+  if (without + day + AROUND_LABEL <= room) return 'whole';
+  return without + DAY_ART + 2 * spacing.sm + 2 <= room ? 'picture' : 'brief';
+}
+
 /**
  * The foot, above the keyboard: who may reply at the start, and the text's count beside Post at the end, a pill in the
  * accent once there is something to post. Held back, Post stays in reach and a press says what it waits for, above it.
@@ -102,6 +123,7 @@ export function ComposerFoot({
   posting,
   postable,
   whyDisabled,
+  day = null,
   bottom,
   behind,
   onPost,
@@ -110,12 +132,14 @@ export function ComposerFoot({
   tools: ReactNode;
   /** The chip saying who may reply (ReplyRule.tsx). */
   rule: ReactNode;
-  count: ReactNode;
+  count: BodyCounted;
   postLabel: string;
   posting: boolean;
   postable: boolean;
   /** What an empty post waits for, said over Post when it is pressed. */
   whyDisabled: string | null;
+  /** The words may go on the writer's day instead; `why` says what is in the way, over the button as over Post. */
+  day?: { why: string | null; onPress: () => void } | null;
   /** The room kept under it for the home indicator while the keyboard is down. */
   bottom: number;
   /** How much of it goes behind the keyboard while that is up. */
@@ -124,13 +148,40 @@ export function ComposerFoot({
   onWhy: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const { t, locale } = useI18n();
   const dir = useDirection();
+  const [room, setRoom] = useState(0);
+  const [widths, setWidths] = useState<readonly number[]>([]);
+  const fits = day && room > 0 && widths.length > 0 ? footFits(room, widths) : 'whole';
+  const art = useMemo(() => postWaySvg({ way: 'day', dark: false, size: DAY_ART }), []);
+  // Any figure is as wide as another, so the count is measured anew only as it grows by one.
+  const zeros = (n: number): string => formatNumber(n, locale).replace(/\p{Nd}/gu, formatNumber(0, locale));
+  const counted = t('composer.charCount', { count: zeros(count.max - count.counter.left), max: zeros(count.max) });
   return (
     <View style={[styles.footWrap, { borderTopColor: colors.separator, paddingBottom: bottom }]} onLayout={useFootBar(behind)}>
       <View style={styles.column}>{tools}</View>
-      <View style={[styles.foot, styles.column, { flexDirection: dir.row }]}>
+      <View
+        style={[styles.foot, day && styles.footFull, styles.column, { flexDirection: dir.row }]}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * spacing.md)}
+      >
+        {day ? <WordRuler words={[counted, t('roj.mine'), postLabel]} style={styles.measured} onWidths={setWidths} /> : null}
         {rule}
-        <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>{count}</View>
+        <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>
+          <BodyCount counter={count.counter} max={count.max} brief={fits === 'brief'} />
+        </View>
+        {day ? (
+          <ClayButton
+            label={t('roj.mine')}
+            picture={fits === 'whole' ? undefined : <SvgXml xml={art} width={DAY_ART} height={DAY_ART} />}
+            size="compact"
+            disabled={posting || day.why !== null}
+            whyDisabled={day.why}
+            whyPlace="above"
+            onWhy={onWhy}
+            onPress={day.onPress}
+            testID="composer-day"
+          />
+        ) : null}
         <ClayButton
           label={postLabel}
           tone={postable || posting ? 'primary' : 'neutral'}
@@ -281,5 +332,7 @@ const styles = StyleSheet.create({
   foot: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
   // The count keeps its one line beside Post; the reply chip gives up room first.
   footCount: { flexShrink: 0 },
-  post: { minWidth: 88 },
+  footFull: { gap: spacing.sm },
+  measured: { ...bodyCountText, fontWeight: typography.weights.semibold },
+  post: { minWidth: POST_WIDTH },
 });

@@ -73,8 +73,8 @@ export function useRojWho(start?: RojWho): { who: RojWho; choose: (who: RojWho) 
   return { who: settledRojWho(who, adult), choose };
 }
 
-/** Beside Share: who sees it, and who may react to it. A press opens the sheet. */
-export function WhoButton({ who, onPress }: { who: RojWho; onPress: () => void }): React.JSX.Element {
+/** Beside Share: who sees it, and who may react to it. A press opens the sheet. `brief` shows only who sees it, where there is less room. */
+export function WhoButton({ who, onPress, brief = false }: { who: RojWho; onPress: () => void; brief?: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const closed = useClosedAccount();
@@ -91,9 +91,13 @@ export function WhoButton({ who, onPress }: { who: RojWho; onPress: () => void }
       <Text style={styles.buttonText} numberOfLines={1}>
         {t(wordOf(who.audience, closed))}
       </Text>
-      <View style={styles.rule} />
-      <Icon name="smiley-fill" size={20} color={ON_MEDIA.ink} />
-      <Icon name={glyphOf(who.answers, closed)} size={18} color={ON_MEDIA.ink} />
+      {brief ? null : (
+        <>
+          <View style={styles.rule} />
+          <Icon name="smiley-fill" size={20} color={ON_MEDIA.ink} />
+          <Icon name={glyphOf(who.answers, closed)} size={18} color={ON_MEDIA.ink} />
+        </>
+      )}
       <Icon name="chevron-down" size={14} color={ON_MEDIA.ink} />
     </Pressable>
   );

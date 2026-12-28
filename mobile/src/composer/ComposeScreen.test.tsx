@@ -354,14 +354,14 @@ describe('the ways in from the “+”', () => {
     camera.view = null;
   });
 
-  it('opens on the camera, and a photo taken goes through the day’s checks, up, and into the post with room for a caption', async () => {
+  it('opens the camera over the words, and a photo taken goes through the day’s checks, up, and into the post with room for a caption', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     testAuth.client = client;
     const p = pictures();
-    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
     expect(screen.getByTestId('post-camera')).toBeTruthy();
-    // The words wait behind the camera without the keyboard.
-    expect(document.activeElement).not.toBe(await screen.findByLabelText('Your post'));
 
     await takePhoto();
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
@@ -401,35 +401,6 @@ describe('the ways in from the “+”', () => {
     expect(screen.getByText(/all the pictures that can be checked today/)).toBeTruthy();
   });
 
-  it('goes back where it began from the camera’s ✕ or Android’s back when nothing was taken', async () => {
-    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
-    const onExit = vi.fn();
-    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
-    await screen.findByLabelText('Your post');
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onExit).toHaveBeenCalledTimes(1);
-
-    cleanup();
-    onExit.mockClear();
-    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
-    await screen.findByLabelText('Your post');
-    expect(pressBack()).toBe(true);
-    expect(onExit).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps a draft waiting under the camera: shut, the camera leaves the draft to be finished', async () => {
-    const store = memoryStore({
-      [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: 'Ji duh ve', pictures: [], meme: false, sourceCredit: '', savedAt: Date.now() }),
-    });
-    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
-    const onExit = vi.fn();
-    renderWithProviders(<ComposeScreen onExit={onExit} store={store} start="camera" />);
-    await waitFor(() => expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Ji duh ve'));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByTestId('post-camera')).toBeNull();
-    expect(onExit).not.toHaveBeenCalled();
-  });
-
   it('opens the camera from beside "Add pictures", and back closes only the camera', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     const onExit = vi.fn();
@@ -452,8 +423,9 @@ describe('the ways in from the “+”', () => {
   it('goes from the camera to the photos already on the phone', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     const p = pictures('file:///one.jpg');
-    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
     await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Choose from photos' }));
     await waitFor(() => expect(p.pick).toHaveBeenCalledWith(10));
     expect(screen.queryByTestId('post-camera')).toBeNull();
@@ -469,17 +441,106 @@ describe('the ways in from the “+”', () => {
     expect(screen.queryByTestId('post-camera')).toBeNull();
   });
 
-  it('never opens the camera for a held account, which is told why instead', async () => {
+  it('starts nothing for a held account, which is told why instead', async () => {
     testAuth.user = { ...testAuth.user, accountHold: { reason: 'possible_return', since: '2026-11-19T10:00:00.000Z' } };
     try {
       testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
-      renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="camera" />);
-      expect(screen.queryByTestId('post-camera')).toBeNull();
+      renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="poll" />);
       expect(await screen.findByText(/^Your account is being checked before you can post/)).toBeTruthy();
-      expect(camera.view).toBeNull();
+      expect(screen.queryByLabelText('Your post')).toBeNull();
     } finally {
       testAuth.user = { ...testAuth.user, accountHold: null };
     }
+  });
+});
+
+describe('a post made on the “+” screen', () => {
+  const PHOTO: PickedPicture = { uri: 'file:///cache/Camera/shot.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
+  function over(props: Partial<React.ComponentProps<typeof ComposeScreen>> = {}, store = memoryStore()) {
+    const p = pictures();
+    const ways = { onExit: vi.fn(), onDone: vi.fn(), onDay: vi.fn() };
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen store={store} pick={p.pick} upload={p.upload} {...ways} {...props} />);
+    return { ...ways, p, client, store };
+  }
+  const caption = (text: string) => fireEvent.change(screen.getByLabelText('Your post'), { target: { value: text } });
+
+  it('closes without a question while it holds only the photo from there, and keeps no draft of it', async () => {
+    const { onExit, onDone, store } = over({ pictures: [PHOTO] });
+    await screen.findByTestId('composer-print-0');
+    await act(pastSaveDelay);
+    expect(await store.get(KEY)).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    cleanup();
+    await waitFor(async () => expect(await store.get(KEY)).toBeNull());
+  });
+
+  it('asks once words are written: a kept draft closes that screen too, a deleted one goes back to it', async () => {
+    const { onExit, onDone } = over({ pictures: [PHOTO] });
+    await screen.findByTestId('composer-print-0');
+    caption('Çiya');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete draft' }));
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
+    expect(onDone).not.toHaveBeenCalled();
+
+    cleanup();
+    const again = over({ words: 'Silav hevalno' });
+    await waitFor(() => expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Silav hevalno'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep draft' }));
+    await waitFor(() => expect(again.onDone).toHaveBeenCalledTimes(1));
+    expect(again.onExit).not.toHaveBeenCalled();
+  });
+
+  it('closes that screen with it once the post is up', async () => {
+    const { onExit, onDone, p } = over({ pictures: [PHOTO] });
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await act(async () => p.done(0));
+    fireEvent.click(postButton());
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('gives a few plain words to the day, in the face they were written in, and keeps no draft of them', async () => {
+    const { onDay, store } = over({ start: 'write' });
+    await screen.findByLabelText('Your post');
+    // Nothing to give yet: a press says so.
+    fireEvent.click(screen.getByRole('button', { name: 'My day' }));
+    expect(await screen.findByText('Write something first.')).toBeTruthy();
+    caption('  Roj baş! ');
+    await act(pastSaveDelay);
+    fireEvent.click(screen.getByRole('button', { name: 'My day' }));
+    await waitFor(() => expect(onDay).toHaveBeenCalledWith({ text: 'Roj baş!', font: 'typewriter' }));
+    expect(await store.get(KEY)).toBeNull();
+  });
+
+  it('says when words are too many for a day, and offers it nothing a day cannot carry', async () => {
+    const { onDay } = over({ start: 'write' });
+    await screen.findByLabelText('Your post');
+    caption('a'.repeat(201));
+    fireEvent.click(screen.getByRole('button', { name: 'My day' }));
+    expect(await screen.findByText('My day has room for 200 letters.')).toBeTruthy();
+    expect(onDay).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    expect(screen.queryByRole('button', { name: 'My day' })).toBeNull();
+  });
+
+  it('opens as a poll, which alone is nothing to ask about', async () => {
+    const { onExit } = over({ start: 'poll' });
+    expect(await screen.findByTestId('composer-poll')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is offered to no day from anywhere else', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" />);
+    await screen.findByLabelText('Your post');
+    expect(screen.queryByRole('button', { name: 'My day' })).toBeNull();
   });
 });
 
