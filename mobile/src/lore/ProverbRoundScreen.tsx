@@ -369,7 +369,7 @@ function RoundItem({
             style={({ pressed }) => [styles.about, { flexDirection: dir.row }, pressed && heldDim]}
           >
             <Text style={[styles.aboutText, { color: colors.primary }]}>{t('lore.round.about')}</Text>
-            <Icon name="chevron-right" size={14} color={colors.primary} style={dir.flip ?? undefined} />
+            <Icon name="chevron-right" size={14} color={colors.primary} style={dir.flip ?? undefined} grows />
           </Pressable>
         </View>
       ) : null}

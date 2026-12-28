@@ -1138,7 +1138,7 @@ function SectionCard({ section, here, onOpen, onJump }: { section: Section; here
             testID="lp-section-jump"
             style={({ pressed }) => [styles.cardJump, { flexDirection: dir.row, borderColor: colors.primary, opacity: pressed ? pressedDim : 1 }, dir.rtl ? styles.cardJumpEnd : null]}
           >
-            <Icon name="skip-forward" size={18} color={colors.primary} style={dir.flip} />
+            <Icon name="skip-forward" size={18} color={colors.primary} style={dir.flip} grows />
             <Text style={[styles.cardJumpText, { color: colors.primary }]}>{t('coursemap.jump.bubble')}</Text>
           </Pressable>
         ) : null}
@@ -1156,7 +1156,7 @@ function SectionCard({ section, here, onOpen, onJump }: { section: Section; here
       <View style={[styles.cardRow, { flexDirection: dir.row }]}>
         {badge}
         {words}
-        <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={20} color={colors.textSecondary} />
+        <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={20} color={colors.textSecondary} grows />
       </View>
     </Pressable>
   );

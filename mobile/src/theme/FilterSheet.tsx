@@ -242,7 +242,7 @@ export function FilterChip({
         // Drawn 36 tall: it reaches up and down to 48, or to half the gap where its group says so.
         style={({ pressed }) => [styles.chipMain, { flexDirection: dir.row }, mirrored ? styles.chipLeadRight : styles.chipLeadLeft, pressed && heldDim]}
       >
-        {icon ? <Icon name={icon} size={16} color={colors.textPrimary} /> : null}
+        {icon ? <Icon name={icon} size={16} color={colors.textPrimary} grows /> : null}
         <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
           {label}
         </Text>

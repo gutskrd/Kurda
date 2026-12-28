@@ -13,7 +13,7 @@ appId: app.hevalo.mobile
 # Once more, for a phone still bringing its keyboard up.
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-page-still
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 # Empty, it goes without a question, and the page the "+" opened shows again.
 - extendedWaitUntil: { notVisible: New post, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -28,7 +28,7 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 10-drawn
 - tapOn: Write
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-asks
 - tapOn: Delete draft

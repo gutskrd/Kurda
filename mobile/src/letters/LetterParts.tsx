@@ -100,7 +100,7 @@ export function LetterSheet({
               testID={`letter-widget-${letter.id}`}
               style={[styles.action, { flexDirection: dir.row }]}
             >
-              <Icon name="pin" size={14} color={colors.textSecondary} />
+              <Icon name="pin" size={14} color={colors.textSecondary} grows />
               <Text style={[styles.actionText, { color: colors.textSecondary }]}>{widget.pinned ? t('letters.pin.remove') : t('letters.pin.show')}</Text>
             </PressableScale>
           ) : null}
@@ -112,7 +112,7 @@ export function LetterSheet({
               testID={`letter-report-${letter.id}`}
               style={[styles.action, { flexDirection: dir.row }]}
             >
-              <Icon name="flag" size={14} color={colors.textSecondary} />
+              <Icon name="flag" size={14} color={colors.textSecondary} grows />
               <Text style={[styles.actionText, { color: colors.textSecondary }]}>{t('letters.reportLetter')}</Text>
             </PressableScale>
           ) : null}

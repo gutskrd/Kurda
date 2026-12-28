@@ -86,6 +86,7 @@ export function useRowSwipe({
       // A throw finishes on the release spring; anything else on the interface spring.
       offset.set(
         settle(to, speed, speed ? 'release' : 'chrome', (finished) => {
+          'worklet';
           if (finished && to === 0 && resting.get() === 0) scheduleOnRN(covered);
         }),
       );

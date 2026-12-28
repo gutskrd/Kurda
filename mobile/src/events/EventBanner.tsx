@@ -76,7 +76,7 @@ export function EventBanner() {
         <Text style={[styles.subtitle, dir.text, { color: ink }]}>{t('events.bannerSubtitle')}</Text>
       </View>
       <View style={dir.flip}>
-        <Icon name="chevron-right" size={20} color={ink} />
+        <Icon name="chevron-right" size={20} color={ink} grows />
       </View>
     </PressableScale>
   );

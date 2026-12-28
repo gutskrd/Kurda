@@ -40,7 +40,7 @@ import { PressableScale, Rise, heldDim } from '../theme/MotionParts';
 import { SearchField } from '../theme/SearchField';
 import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
 import { StoryCover } from './covers';
 import { BookRow } from '../book/BookRow';
@@ -705,7 +705,7 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
         {/* Progress in the ink, like the course's bar; gold is for what is earned. */}
         <Ring fraction={fraction} size={64} color={colors.primary} />
         <View style={styles.ringCenter} pointerEvents="none">
-          <Text style={[styles.ringText, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.ringText, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
             {digits(`${percent}%`)}
           </Text>
         </View>
@@ -757,7 +757,7 @@ function ContinueCard({ game, onOpen }: { game: StoryGameSummary; onOpen: () => 
       </View>
       <Text style={[styles.continueText, { color: colors.primary }]}>{t('stories.continueButton')}</Text>
       <View style={dir.flip}>
-        <Icon name="chevron-right" size={16} color={colors.primary} />
+        <Icon name="chevron-right" size={16} color={colors.primary} grows />
       </View>
     </PressableScale>
   );

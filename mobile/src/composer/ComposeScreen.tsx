@@ -887,7 +887,7 @@ function Composer({
           <SendErrorNotice error={refusal} onDismiss={() => setRefusal(null)} style={styles.column} heldShownBeside />
           {error ? (
             <View style={[styles.banner, styles.column, { flexDirection: dir.row, backgroundColor: colors.dangerFill }]} accessibilityLiveRegion="assertive" accessibilityRole="alert">
-              <Icon name="alert" size={18} color={colors.danger} />
+              <Icon name="alert" size={18} color={colors.danger} grows />
               <Text style={[styles.bannerText, dir.text, { color: colors.textPrimary }]}>{error}</Text>
             </View>
           ) : null}

@@ -216,7 +216,7 @@ export function SortChip({ value, onChange }: { value: ItemSort; onChange: (sort
           accessibilityLabel={t('shop.sort.label', { sort: current })}
           style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
         >
-          <Icon name="sort" size={16} color={colors.textPrimary} />
+          <Icon name="sort" size={16} color={colors.textPrimary} grows />
           <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
             {current}
           </Text>

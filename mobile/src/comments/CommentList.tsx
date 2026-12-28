@@ -233,7 +233,7 @@ function CommentRow({
               </View>
             ) : voiceOnly ? (
               <View style={[styles.voice, { flexDirection: dir.row }]}>
-                <Icon name="speaker" size={16} color={colors.textPrimary} />
+                <Icon name="speaker" size={16} color={colors.textPrimary} grows />
                 <Text style={[styles.body, styles.voiceText, dir.text, { color: colors.textPrimary }]}>{text}</Text>
               </View>
             ) : (

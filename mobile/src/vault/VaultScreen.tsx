@@ -176,7 +176,7 @@ function Open({
           accessible
           accessibilityLabel={`${t('vault.sold.balance')}: ${balance === null ? '–' : n(balance)} Zêr`}
         >
-          <Icon name="coin" size={20} color={colors.gold} />
+          <Icon name="coin" size={20} color={colors.gold} grows />
           <Text style={[styles.purseSum, { color: colors.textPrimary }]}>{balance === null ? '–' : n(balance)}</Text>
           <Text style={[styles.lead, { color: colors.textSecondary }]}>Zêr</Text>
         </View>
@@ -286,7 +286,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
   return (
     <GlassCard contentStyle={styles.meter}>
       <View style={[styles.meterHead, { flexDirection: dir.row }]}>
-        <Icon name="coin" size={20} color={colors.gold} />
+        <Icon name="coin" size={20} color={colors.gold} grows />
         <Text style={[styles.meterLeft, dir.text, { color: colors.textPrimary }]}>{left}</Text>
       </View>
       <View
@@ -309,7 +309,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
       </View>
       {allowance.left === 0 ? <Text style={[styles.meterLeft, dir.text, { color: colors.textPrimary }]}>{t('vault.allowance.full')}</Text> : null}
       <View style={[styles.meterHead, { flexDirection: dir.row }]}>
-        <Icon name="calendar" size={16} color={colors.textSecondary} />
+        <Icon name="calendar" size={16} color={colors.textSecondary} grows />
         <Text style={[styles.quiet, { color: colors.textSecondary }]}>{resets}</Text>
       </View>
     </GlassCard>
@@ -338,7 +338,7 @@ function GiftRow({ item, first, allowance, now, onSell }: { item: VaultItem; fir
         <Text style={[styles.facts, dir.text, { color: colors.textSecondary }]}>{sideBySide(facts.map((fact) => fact.replace(/ /g, '\u00a0')), locale)}</Text>
         {item.zerEach != null ? (
           <View style={[styles.each, { flexDirection: dir.row }]}>
-            <Icon name="coin" size={14} color={colors.gold} />
+            <Icon name="coin" size={14} color={colors.gold} grows />
             <Text style={[styles.eachText, { color: max > 0 ? colors.goldText : colors.textSecondary }]}>{t('vault.item.each', { zer: n(item.zerEach) })}</Text>
           </View>
         ) : null}

@@ -430,7 +430,7 @@ export function PairingPage({ teenId: childId, onExit }: { teenId: string; onExi
         </View>
         {code && left === 0 ? <ClayButton label={t('family.pair.again')} tone="primary" size="large" onPress={() => void make()} /> : null}
         <View style={[styles.waiting, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-          <Icon name="lock" size={18} color={colors.textSecondary} />
+          <Icon name="lock" size={18} color={colors.textSecondary} grows />
           <Text style={[styles.lead, styles.stepText, dir.text, { color: colors.textSecondary }]}>{t('family.pair.once')}</Text>
         </View>
       </View>

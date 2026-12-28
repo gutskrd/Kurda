@@ -122,7 +122,7 @@ function GameFallback({ onReport }: { onReport?: () => void }): React.JSX.Elemen
   const report = useReportAction(onReport);
   return (
     <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report}>
-      <Icon name="game" size={18} color={colors.textSecondary} />
+      <Icon name="game" size={18} color={colors.textSecondary} grows />
       <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameCard')}</Text>
     </View>
   );
@@ -144,7 +144,7 @@ function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; on
         </View>
       ) : null}
       <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report} testID="retired-game">
-        <Icon name="game" size={18} color={colors.textSecondary} />
+        <Icon name="game" size={18} color={colors.textSecondary} grows />
         <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameRetired')}</Text>
       </View>
     </View>
@@ -158,7 +158,7 @@ function GoneCard({ onReport }: { onReport?: () => void }): React.JSX.Element {
   const report = useReportAction(onReport);
   return (
     <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report}>
-      <Icon name="gift" size={18} color={colors.textSecondary} />
+      <Icon name="gift" size={18} color={colors.textSecondary} grows />
       <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.preview.gift')}</Text>
     </View>
   );

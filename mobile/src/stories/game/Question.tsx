@@ -174,7 +174,7 @@ export function Question({
               accessibilityRole="button"
               style={[styles.storyButton, { flexDirection: ui.row, backgroundColor: colors.controlTrack }]}
             >
-              <Icon name="story" size={16} color={colors.primary} />
+              <Icon name="story" size={16} color={colors.primary} grows />
               <Text style={[styles.storyButtonText, { color: colors.primary }]}>{t('stories.question.story')}</Text>
             </PressableScale>
           ) : null}
@@ -198,7 +198,7 @@ export function Question({
           {status ? (
             <View style={[styles.statusRow, { flexDirection: ui.row }]}>
               {/* Sent but not judged: ink, so no tick says "right" before the reveal. */}
-              {locked ? <Icon name="check" size={16} color={colors.primary} /> : null}
+              {locked ? <Icon name="check" size={16} color={colors.primary} grows /> : null}
               <Text style={[styles.status, { color: colors.textPrimary }]}>{status}</Text>
             </View>
           ) : null}

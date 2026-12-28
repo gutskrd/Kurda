@@ -91,7 +91,7 @@ export function AskCard({
         accessibilityLabel={stone ? t('garden.ask.pays', { count: pays }) : t('garden.gems', { count: pays })}
         testID="garden-ask-pays"
       >
-        <Icon name="gem" size={20} />
+        <Icon name="gem" size={20} grows />
         <Text style={[styles.title, { color: colors.textPrimary }]}>{pays}</Text>
         {stone ? <Image source={GARDEN_PICTURE_FILES['build-stone']} style={styles.stone} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
       </View>

@@ -145,7 +145,7 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
             hitSlop={{ top: 4, bottom: 4 }}
             style={({ pressed }) => [styles.toggle, { flexDirection: dir.row }, pressed && heldDim]}
           >
-            <Icon name="translate" size={16} color={colors.primary} />
+            <Icon name="translate" size={16} color={colors.primary} grows />
             <Text style={[styles.toggleText, { color: colors.primary }]}>{translated ? t('lore.translations.hide') : t('lore.translations.show')}</Text>
           </Pressable>
         </View>
@@ -256,7 +256,7 @@ function DailyRiddle({ riddle, translated, onOpen }: { riddle: RiddleCard; trans
     >
       {/* A label in the page's quiet ink, as the website has it: gold is for what is earned. */}
       <View style={[styles.dailyKicker, { flexDirection: dir.row }]}>
-        <Icon name="calendar" size={14} color={colors.textSecondary} />
+        <Icon name="calendar" size={14} color={colors.textSecondary} grows />
         <Text style={[sectionLabel, { color: colors.textSecondary }]}>{t('lore.riddles.daily')}</Text>
       </View>
       <Text {...ku.props} style={[styles.dailyQuestion, { color: colors.textPrimary }, ku.style]}>
@@ -272,7 +272,7 @@ function DailyRiddle({ riddle, translated, onOpen }: { riddle: RiddleCard; trans
         {riddle.state !== 'new' ? <Pill label={t(STATE_KEY[riddle.state])} tone={riddle.state === 'solved' ? 'success' : 'plain'} /> : null}
         <View style={styles.flex} />
         <Text style={[styles.dailyGo, { color: colors.primary }]}>{riddle.state === 'solved' || riddle.state === 'revealed' ? t('lore.riddle.seeAnswer') : t('lore.riddles.go')}</Text>
-        <Icon name="chevron-right" size={16} color={colors.primary} style={dir.flip ?? undefined} />
+        <Icon name="chevron-right" size={16} color={colors.primary} style={dir.flip ?? undefined} grows />
       </View>
     </PressableScale>
   );
@@ -321,7 +321,7 @@ function RiddleRow({
           </Text>
         ) : null}
       </View>
-      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </Pressable>
   );
 }
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   dailyFoot: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minHeight: MIN_TOUCH_TARGET - spacing.sm },
   dailyGo: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   flex: { flex: 1 },
-  listHead: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: -spacing.sm },
+  listHead: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: -spacing.sm },
   toggle: { alignItems: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   group: { gap: spacing.sm },

@@ -203,7 +203,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
         {seeAll ? (
           <Pressable onPress={seeAll} accessibilityRole="button" reach="open" style={[styles.all, { flexDirection: dir.row }]} testID={`story-shelf-${shelf}-all`}>
             <Text style={[styles.allText, { color: colors.textSecondary }]}>{t('feed.seeAllSaved')}</Text>
-            <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip} />
+            <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip} grows />
           </Pressable>
         ) : null}
       </View>
@@ -252,7 +252,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
         <Progress story={current} />
       ) : (
         <View style={[styles.facts, { flexDirection: dir.row }]} testID="story-display-facts">
-          {done ? <Icon name="check" size={15} color={colors.primary} /> : null}
+          {done ? <Icon name="check" size={15} color={colors.primary} grows /> : null}
           <Text style={[styles.factsText, { color: colors.textSecondary }]}>
             {done ? (
               <>

@@ -72,7 +72,7 @@ function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: (
           accessibilityLiveRegion="polite"
           testID="delete-account-error"
         >
-          <Icon name="alert" size={16} color={colors.danger} />
+          <Icon name="alert" size={16} color={colors.danger} grows />
           <Text style={[styles.errorText, dir.text, { color: colors.danger }]}>{error}</Text>
         </Animated.View>
       ) : null}

@@ -58,7 +58,7 @@ export function SendErrorNotice({
       accessibilityRole="alert"
     >
       <View style={[styles.row, { flexDirection: dir.row }]}>
-        <Icon name={restriction ? 'shield' : 'alert'} size={18} color={restriction ? colors.textSecondary : colors.danger} />
+        <Icon name={restriction ? 'shield' : 'alert'} size={18} color={restriction ? colors.textSecondary : colors.danger} grows />
         <Text style={[styles.text, dir.text, { color: tone }]}>{message}</Text>
         {onDismiss ? (
           <Pressable

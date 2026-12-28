@@ -45,7 +45,7 @@ export function HeldNotice({
   return (
     <View style={[styles.notice, { backgroundColor: colors.controlTrack }, style]} testID="held-notice">
       <View style={[styles.row, { flexDirection: dir.row }]}>
-        <Icon name="shield" size={18} color={colors.textSecondary} />
+        <Icon name="shield" size={18} color={colors.textSecondary} grows />
         <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>{t('hold.title')}</Text>
       </View>
       <View style={[styles.ways, inset, { flexDirection: dir.row }]}>

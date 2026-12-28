@@ -229,7 +229,7 @@ export function StoryText({
                   hitSlop={TRANSLATION_TOGGLE_REACH}
                   style={({ pressed }) => [styles.translationToggle, pressed && heldDim]}
                 >
-                  <Icon name="translate" size={14} color={colors.textSecondary} />
+                  <Icon name="translate" size={14} color={colors.textSecondary} grows />
                   <Text style={[styles.translationToggleText, { color: colors.textSecondary }]}>
                     {showTranslation ? t('stories.reader.hideTranslation') : t('stories.reader.translation')}
                   </Text>

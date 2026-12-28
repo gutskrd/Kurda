@@ -85,7 +85,7 @@ export function BundleMoment({
               <View style={styles.actions}>
                 {worn === 'yes' ? (
                   <View style={[styles.done, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-                    <Icon name="check" size={18} color={colors.textPrimary} />
+                    <Icon name="check" size={18} color={colors.textPrimary} grows />
                     <Text style={[styles.line, { color: colors.textPrimary }]}>{t('bundle.wearing')}</Text>
                   </View>
                 ) : (

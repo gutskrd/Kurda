@@ -11,6 +11,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import type { RootNavigation } from '../navigation/rootStack';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { sectionLabel } from '../theme/fonts';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { Chips } from '../theme/Chips';
@@ -79,6 +80,7 @@ interface LessonRow {
  */
 export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
+  const large = useLargeText();
   const searcher = user?.id ?? null;
   /*
    * Guests search words, lessons and games but not people: finding someone leads to befriending or messaging,
@@ -311,12 +313,12 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           {marked(title, found)}
         </Text>
         {sub ? (
-          <Text style={[styles.rowSub, dir.free, { color: colors.textSecondary }]} numberOfLines={/\s/.test(sub) ? 2 : 1}>
+          <Text style={[styles.rowSub, dir.free, { color: colors.textSecondary }]} numberOfLines={large ? 3 : /\s/.test(sub) ? 2 : 1}>
             {marked(sub, found)}
           </Text>
         ) : null}
       </View>
-      {onward ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null}
+      {onward ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows /> : null}
     </Pressable>
   );
 
@@ -403,7 +405,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                     accessibilityLabel={term}
                     style={({ pressed }) => [styles.recent, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
                   >
-                    <Icon name="history" size={20} color={colors.textSecondary} />
+                    <Icon name="history" size={20} color={colors.textSecondary} grows />
                     <Text style={[styles.rowTitle, styles.rowMain, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
                       {term}
                     </Text>

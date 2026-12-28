@@ -13,7 +13,7 @@ export function PersonalBest({ style }: { style?: StyleProp<ViewStyle> }): React
   const dir = useDirection();
   return (
     <View style={[styles.best, { flexDirection: dir.row, backgroundColor: colors.gold }, style]}>
-      <Icon name="trophy" size={16} color={colors.textOnGold} />
+      <Icon name="trophy" size={16} color={colors.textOnGold} grows />
       <Text style={[styles.text, { color: colors.textOnGold }]}>{t('games.race.personalBest')}</Text>
     </View>
   );

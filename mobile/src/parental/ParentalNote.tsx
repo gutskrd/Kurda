@@ -32,7 +32,7 @@ export function ParentalNote({ part, style, testID = 'parental-note' }: { part: 
   const rule = useClosedHere(part);
   return (
     <View style={[styles.note, { backgroundColor: colors.controlTrack, flexDirection: dir.row }, style]} testID={testID} accessibilityRole="text">
-      <Icon name={rule ? 'globe' : 'parental'} size={20} color={colors.textSecondary} />
+      <Icon name={rule ? 'globe' : 'parental'} size={20} color={colors.textSecondary} grows />
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>{rule ? hereSentence(rule, t) : t('parental.off')}</Text>
     </View>
   );

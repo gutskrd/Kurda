@@ -146,7 +146,7 @@ function LeagueHead({ league }: { league: LeagueView }): React.JSX.Element {
         {meaning ? <Text style={[styles.heroMeaning, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
         {/* How long the week has left, as a quiet pill: whole days, never a clock running down. */}
         <View style={[styles.ends, styles.daysPill, { flexDirection: dir.row, backgroundColor: colors.controlTrack, alignSelf: dir.rtl ? 'flex-end' : 'flex-start' }]}>
-          <Icon name="timer" size={16} color={colors.textSecondary} />
+          <Icon name="timer" size={16} color={colors.textSecondary} grows />
           <Text style={[styles.left, dir.text, { color: colors.textSecondary }]}>{weekLeftText(t, league.endsAt, locale)}</Text>
         </View>
       </View>
@@ -163,7 +163,7 @@ function LeagueHead({ league }: { league: LeagueView }): React.JSX.Element {
             </Text>
             {league.safe ? (
               <View style={[styles.safe, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: colors.successFill }]} accessibilityLiveRegion="polite">
-                <Icon name="seal-check" size={16} color={colors.success} />
+                <Icon name="seal-check" size={16} color={colors.success} grows />
                 <Text style={[styles.safeText, { color: colors.success }]}>{t('leagues.safe')}</Text>
               </View>
             ) : (
@@ -402,7 +402,7 @@ function PersonalWeek({
                 </Text>
               ) : null}
               <View style={styles.ends}>
-                <Icon name="calendar" size={14} color={colors.textSecondary} />
+                <Icon name="calendar" size={14} color={colors.textSecondary} grows />
                 <Text style={[styles.endsText, { color: colors.textSecondary }]}>{t('leagues.endsAt', { time: weekEndText(league.endsAt, locale) })}</Text>
               </View>
             </View>

@@ -77,7 +77,7 @@ export function StagePill({ icon, children, testID }: { icon: IconName; children
   const dir = useDirection();
   return (
     <View style={[styles.pill, { flexDirection: dir.row }]} testID={testID}>
-      <Icon name={icon} size={20} color={colors.textPrimary} />
+      <Icon name={icon} size={20} color={colors.textPrimary} grows />
       <Text style={[styles.pillText, { color: colors.textPrimary }]}>{children}</Text>
     </View>
   );
@@ -128,7 +128,7 @@ function PickerFace({ icon, label }: { icon: IconName; label: string }): React.J
   const { colors } = useTheme();
   return (
     <>
-      <Icon name={icon} size={20} color={colors.textPrimary} />
+      <Icon name={icon} size={20} color={colors.textPrimary} grows />
       <Text style={[styles.pillText, { color: colors.textPrimary }]}>{label}</Text>
       <Icon name="chevron-down" size={14} weight="bold" color={colors.textPrimary} />
     </>

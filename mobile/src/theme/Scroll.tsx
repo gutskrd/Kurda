@@ -3,6 +3,7 @@ import {
   FlatList as NativeFlatList,
   ScrollView as NativeScrollView,
   SectionList as NativeSectionList,
+  StyleSheet,
   type FlatListProps,
   type ScrollViewProps,
   type SectionListProps,
@@ -17,10 +18,15 @@ const TAPS = 'handled';
 
 /**
  * A row that scrolls sideways is as tall as what it holds. The platform's own takes all the height its page has left,
- * on a phone though not in a browser, and pushes what follows it off the screen. Pages turned sideways still fill.
+ * on a phone though not in a browser, and pushes what follows it off the screen. Pages turned sideways still fill, and so
+ * does a row that says itself how it grows: beside its `flex: 1`, a phone would take this for its size and draw it flat.
  */
 const ROW = { flexGrow: 0 } as const;
-const rowOf = ({ horizontal, pagingEnabled, style }: ScrollViewProps): ScrollViewProps['style'] => (horizontal && !pagingEnabled ? [ROW, style] : style);
+const rowOf = ({ horizontal, pagingEnabled, style }: ScrollViewProps): ScrollViewProps['style'] => {
+  if (!horizontal || pagingEnabled) return style;
+  const own = StyleSheet.flatten(style);
+  return own?.flex !== undefined || own?.flexGrow !== undefined ? style : [ROW, style];
+};
 
 export type ScrollView = NativeScrollView;
 export function ScrollView(props: ScrollViewProps & { ref?: Ref<NativeScrollView> }): React.JSX.Element {

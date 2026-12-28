@@ -43,7 +43,7 @@ export function Fold({
         aria-expanded={open}
         style={({ pressed }) => [styles.foldHead, { flexDirection: dir.row }, bare ? [styles.foldHeadBare, { backgroundColor: colors.glassFill }] : null, pressed && heldDim]}
       >
-        {icon ? <Icon name={icon} size={18} color={colors.textSecondary} /> : null}
+        {icon ? <Icon name={icon} size={18} color={colors.textSecondary} grows /> : null}
         <Text style={[styles.foldTitle, dir.text, { color: colors.textPrimary }]}>{title}</Text>
         <View style={open ? styles.turned : null}>
           <Icon name="chevron-down" size={18} color={colors.textSecondary} />

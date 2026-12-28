@@ -59,7 +59,7 @@ export function NewPostsPill({ count, onPress }: { count: number; onPress: () =>
           pressed && heldDim,
         ]}
       >
-        <Icon name="move-up" size={16} color={colors.textOnAccent} />
+        <Icon name="move-up" size={16} color={colors.textOnAccent} grows />
         <Text style={[styles.label, { color: colors.textOnAccent }]} numberOfLines={1}>
           {t('feed.newPosts')}
         </Text>

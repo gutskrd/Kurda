@@ -85,9 +85,9 @@ function Plain({ link, onHold, a11y }: { link: PostLink } & Hold): React.JSX.Ele
       style={[styles.plain, { flexDirection: dir.row, backgroundColor: colors.surface }]}
       testID="post-card"
     >
-      <Icon name={link.type === 'library' ? 'book' : 'image'} size={18} color={colors.textPrimary} />
+      <Icon name={link.type === 'library' ? 'book' : 'image'} size={18} color={colors.textPrimary} grows />
       <Text style={[styles.plainText, dir.text, { color: colors.textPrimary }]}>{label}</Text>
-      {day ? null : <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip} />}
+      {day ? null : <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip} grows />}
     </PressableScale>
   );
 }

@@ -48,7 +48,7 @@ export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onCh
   return (
     <View style={[styles.card, { borderColor: colors.separator }]} testID="composer-poll">
       <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Icon name="poll" size={18} color={colors.textSecondary} />
+        <Icon name="poll" size={18} color={colors.textSecondary} grows />
         <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]}>{t('poll.name')}</Text>
         <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={t('composer.poll.remove')} reach="open" style={({ pressed }) => [styles.close, pressed && heldDim]}>
           <Icon name="close" size={18} color={colors.textSecondary} />
@@ -104,7 +104,7 @@ export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onCh
           accessibilityLabel={t('composer.poll.addChoice')}
           style={({ pressed }) => [styles.add, { flexDirection: dir.row, alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start' }, pressed && heldDim]}
         >
-          <Icon name="plus" size={16} color={colors.primary} />
+          <Icon name="plus" size={16} color={colors.primary} grows />
           <Text style={[styles.addText, { color: colors.primary }]}>{t('composer.poll.addChoice')}</Text>
         </Pressable>
       ) : null}
@@ -127,7 +127,7 @@ export function PollLocked({ choices }: { choices: readonly string[] }): React.J
   return (
     <View style={[styles.card, { borderColor: colors.separator }]} testID="composer-poll-locked">
       <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Icon name="poll" size={18} color={colors.textSecondary} />
+        <Icon name="poll" size={18} color={colors.textSecondary} grows />
         <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]}>{t('poll.name')}</Text>
       </View>
       {choices.map((choice, i) => (

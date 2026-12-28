@@ -55,7 +55,7 @@ export function BigGiftConfirm({
       </Text>
       <Text style={[styles.confirmMoney, { color: colors.textPrimary }]}>{value(details.total)}</Text>
       <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>
-        <Icon name="coin" size={14} color={colors.gold} />
+        <Icon name="coin" size={14} color={colors.gold} grows />
         <Text style={[pickerStyles.price, { color: colors.textPrimary }]}>{t('gift.confirm.zer', { zer: formatNumber(details.total, locale) })}</Text>
       </View>
       <Text style={[pickerStyles.note, pickerStyles.center, { color: colors.textSecondary }]}>{t('gift.confirm.note')}</Text>

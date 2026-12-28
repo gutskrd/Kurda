@@ -68,7 +68,7 @@ function Offer({ unit, tone, lead, onStart }: { unit: PathUnit<SkillNode>; tone:
       <View style={styles.facts}>
         {facts.map((fact) => (
           <View key={fact.icon} style={[styles.fact, { flexDirection: dir.row }]}>
-            <Icon name={fact.icon} size={18} color={tone.text} />
+            <Icon name={fact.icon} size={18} color={tone.text} grows />
             <Text style={[styles.factText, dir.text, { color: colors.textPrimary }]}>{fact.words}</Text>
           </View>
         ))}

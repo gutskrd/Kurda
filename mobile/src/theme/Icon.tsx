@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { HEVALO_GLYPHS, coinSvg, facesForward, gemSvg, waterDropSvg, type HevaloGlyph } from '@kurda/shared';
+import { useFontScale } from '../a11y/useFontScale';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
@@ -32,15 +33,26 @@ interface IconProps {
   edge?: string;
   /** `bold` beside bold words, as on a button: the line thickened by half, the family's bold stroke. */
   weight?: 'regular' | 'bold';
+  /** Beside words that grow with the phone's text size: it grows with them, up to `GROWS_TO`. */
+  grows?: boolean;
   style?: StyleProp<ViewStyle>;
 }
+
+/** How far an icon beside words follows them: past this it would push the words out of their row. */
+const GROWS_TO = 1.6;
 
 /**
  * The app's icons, from the same family at the same weight as the website's, drawn flat in one tint. The path data
  * is generated, not written: see `icon-paths.ts` and the script named in its header.
  */
-export function Icon(props: IconProps): React.JSX.Element {
+export function Icon({ grows, ...props }: IconProps): React.JSX.Element {
+  if (grows) return <GrowingIcon {...props} />;
   return facesForward(props.name) ? <ForwardGlyph {...props} /> : <Glyph {...props} />;
+}
+
+function GrowingIcon({ size = 24, ...rest }: Omit<IconProps, 'grows'>): React.JSX.Element {
+  const scale = useFontScale({ min: 1, max: GROWS_TO });
+  return <Icon {...rest} size={Math.round(size * scale)} />;
 }
 
 /** A glyph that flies the way the reader reads: mirrored in a right-to-left language. */

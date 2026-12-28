@@ -182,7 +182,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
       {/* Announced once by the announcer, not also by a live region here. */}
       {message ? (
         <View style={[styles.message, { backgroundColor: colors.dangerFill, flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="join-message">
-          <Icon name="alert" size={16} color={colors.danger} />
+          <Icon name="alert" size={16} color={colors.danger} grows />
           <Text style={[styles.messageText, { color: colors.danger, writingDirection: rtl ? 'rtl' : 'ltr' }]}>{message}</Text>
         </View>
       ) : null}
@@ -386,7 +386,7 @@ export function JoinCodeCard({
           {/* No line limit: cut at three lines, German lost the end of the sentence. */}
           <Text style={[styles.cardLine, dir.text, { color: colors.textSecondary }]}>{line}</Text>
         </View>
-        <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+        <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} grows />
       </PressableScale>
       <SheetSlot>
         {open ? (

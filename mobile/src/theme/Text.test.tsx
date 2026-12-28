@@ -9,7 +9,8 @@ vi.mock('react-native', () => {
     drawn.push({ kind, ...props, style: flatten(props.style) });
     return props.children ?? null;
   };
-  return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, Animated: { createAnimatedComponent: (c: unknown) => c } };
+  const PixelRatio = { getFontScale: () => 1 };
+  return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, PixelRatio, Animated: { createAnimatedComponent: (c: unknown) => c } };
 });
 import { cleanup, render } from '@testing-library/react';
 import { figureDigits } from '@kurda/shared';

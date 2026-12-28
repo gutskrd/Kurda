@@ -63,7 +63,7 @@ export function GiftSentNote({
           accessibilityRole="button"
           style={[styles.open, { backgroundColor: colors.primary }]}
         >
-          <Icon name="chat" size={16} color={colors.textOnPrimary} />
+          <Icon name="chat" size={16} color={colors.textOnPrimary} grows />
           <Text style={[styles.openText, { color: colors.textOnPrimary }]}>{t('gift.shop.openChat')}</Text>
         </PressableScale>
       </MenuIn>

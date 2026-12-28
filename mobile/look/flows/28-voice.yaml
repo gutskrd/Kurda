@@ -16,6 +16,6 @@ appId: app.hevalo.mobile
 - tapOn: { id: composer-voice-stop }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 28-kept
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - tapOn: { text: Delete draft, optional: true }
 - runFlow: close-new.yaml

@@ -232,7 +232,7 @@ export function CouchSetup({
             aria-expanded={rulesOpen}
             style={({ pressed }) => [styles.rulesHead, { flexDirection: dir.row }, pressed && heldDim]}
           >
-            <Icon name="filter" size={18} color={colors.textPrimary} />
+            <Icon name="filter" size={18} color={colors.textPrimary} grows />
             <Text style={[styles.rulesTitle, { color: colors.textPrimary }]}>{t('games.couch.rules')}</Text>
             <View style={styles.rulesNow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {[digits(`× ${settings.rounds}`), clueNow, talkNow].map((now, i) => (

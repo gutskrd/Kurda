@@ -284,7 +284,7 @@ function Tips({ skill, colour, onTips }: { skill: SkillNode; colour: string; onT
       accessibilityLabel={t('coursemap.path.tipsFor', { skill: skill.title })}
       style={({ pressed }) => [styles.tips, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
     >
-      <Icon name="book" size={18} color={colour} />
+      <Icon name="book" size={18} color={colour} grows />
       <Text style={[styles.tipsText, { color: colour }]}>{t('grammar.title')}</Text>
     </Pressable>
   );
@@ -337,7 +337,7 @@ function PanelCard({
   // "Chapter complete", in gold as something won.
   const complete = (
     <View style={[styles.won, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: colors.gold }]} testID="lp-chapter-complete">
-      <Icon name="check" size={14} color={colors.textOnGold} />
+      <Icon name="check" size={14} color={colors.textOnGold} grows />
       <Text style={[styles.wonText, { color: colors.textOnGold }]}>{t('coursemap.path.trophyDone')}</Text>
     </View>
   );
@@ -455,7 +455,7 @@ function PanelCard({
       {stop.state !== 'locked' && !stop.launch ? line(t('coursemap.path.notYet')) : null}
       {xp ? (
         <View style={[styles.xp, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: colors.controlTrack }]} testID="lp-stop-xp">
-          <Icon name="bolt" size={14} color={colors.goldText} />
+          <Icon name="bolt" size={14} color={colors.goldText} grows />
           <Text style={[styles.xpText, { color: colors.textPrimary }]}>{xp}</Text>
         </View>
       ) : null}

@@ -23,6 +23,12 @@ describe('a row that scrolls sideways', () => {
     expect(FlatList({ horizontal: true, data: [], renderItem: row }).props.style).toEqual([{ flexGrow: 0 }, undefined]);
   });
 
+  it('fills its place when its own style says so, as the reactions over a held message do', () => {
+    const fills = { flex: 1 };
+    expect(ScrollView({ horizontal: true, style: fills }).props.style).toBe(fills);
+    expect(FlatList({ horizontal: true, data: [], renderItem: row, style: [{ marginTop: 8 }, { flexGrow: 1 }] }).props.style).toEqual([{ marginTop: 8 }, { flexGrow: 1 }]);
+  });
+
   it('fills when it turns whole pages, as a list down the page does', () => {
     expect(ScrollView({ horizontal: true, pagingEnabled: true }).props.style).toBeUndefined();
     expect(ScrollView({}).props.style).toBeUndefined();

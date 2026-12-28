@@ -73,7 +73,7 @@ function RoyalLine({ state }: { state: RoyalState }): React.JSX.Element {
   if (state === 'member') return <Text style={[s.note, dir.text, { color: colors.textSecondary }]}>{t('bundle.plus.yours')}</Text>;
   return (
     <View style={[styles.locked, { flexDirection: dir.row }]}>
-      <Icon name="lock" size={15} color={colors.textSecondary} />
+      <Icon name="lock" size={15} color={colors.textSecondary} grows />
       <Text style={[styles.lockedText, dir.text, { color: colors.textSecondary }]}>{t('bundle.plus.locked')}</Text>
     </View>
   );

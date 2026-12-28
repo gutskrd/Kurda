@@ -121,7 +121,7 @@ export function LobbyInvites({ game, lobbyId, refreshKey = 0 }: { game: PlayGame
                 </Text>
                 {key && !joined ? (
                   <View style={[styles.state, { flexDirection: dir.row }]}>
-                    <Icon name={STATE_ICON[i.status]} size={12} color={colors.textSecondary} />
+                    <Icon name={STATE_ICON[i.status]} size={12} color={colors.textSecondary} grows />
                     <Text style={[styles.stateText, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
                       {t(key)}
                     </Text>

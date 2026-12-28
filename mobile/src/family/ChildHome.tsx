@@ -127,11 +127,11 @@ export function ChildHome(): React.JSX.Element {
               {t('child.hello', { name })}
             </Text>
             <View style={[styles.stats, { flexDirection: dir.row }]}>
-              <Icon name="flame" size={18} color={colors.textSecondary} />
+              <Icon name="flame" size={18} color={colors.textSecondary} grows />
               <Text style={[styles.stat, { color: colors.textSecondary }]}>
                 {streak > 0 ? `${formatNumber(streak, locale)} ${streak === 1 ? t('daily.view.unitOne') : t('daily.view.unit')}` : t('child.streakNone')}
               </Text>
-              <Icon name="bolt" size={18} color={colors.textSecondary} />
+              <Icon name="bolt" size={18} color={colors.textSecondary} grows />
               <Text style={[styles.stat, { color: colors.textSecondary }]} accessibilityLabel={t('family.board.xp', { xp: formatNumber(mine?.xp ?? 0, locale) })}>
                 {t('family.board.xp', { xp: formatCompact(mine?.xp ?? 0, locale) })}
               </Text>
@@ -162,7 +162,7 @@ export function ChildHome(): React.JSX.Element {
             style={({ pressed }) => [styles.back, pressed && heldDim]}
             testID="child-back"
           >
-            <Icon name="lock" size={16} color={colors.textSecondary} />
+            <Icon name="lock" size={16} color={colors.textSecondary} grows />
             <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('child.back.link', { name: parent })}</Text>
           </Pressable>
         ) : null}

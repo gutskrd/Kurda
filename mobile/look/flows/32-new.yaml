@@ -14,7 +14,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: composer-poll }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 32-poll
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - extendedWaitUntil: { notVisible: New post, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: roj-way-words }
@@ -31,7 +31,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: New post, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 32-paper
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
 - extendedWaitUntil: { notVisible: New post, timeout: 10000 }

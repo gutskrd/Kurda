@@ -42,7 +42,7 @@ export function GardenGift({ busy, onChoose }: { busy: GiftFlower | null; onChoo
               </Text>
               <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{kindAbout(t, kind)}</Text>
             </View>
-            <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+            <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
           </Pressable>
         );
       })}

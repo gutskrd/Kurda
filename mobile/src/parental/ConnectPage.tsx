@@ -133,7 +133,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
         </Animated.View>
         {error ? (
           <View style={[styles.error, { flexDirection: dir.row }]} accessibilityLiveRegion="polite" testID="parent-code-error">
-            <Icon name="alert" size={16} color={colors.danger} />
+            <Icon name="alert" size={16} color={colors.danger} grows />
             <Text style={[styles.errorText, dir.text, { color: colors.danger }]}>{error}</Text>
           </View>
         ) : (
@@ -163,7 +163,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
               <View style={styles.promises}>
                 {PROMISES.map((p) => (
                   <View key={p.key} style={[styles.promise, { flexDirection: dir.row }]}>
-                    <Icon name={p.icon} size={20} color={colors.textSecondary} />
+                    <Icon name={p.icon} size={20} color={colors.textSecondary} grows />
                     <Text style={[styles.promiseText, dir.text, { color: colors.textPrimary }]}>{t(p.key)}</Text>
                   </View>
                 ))}

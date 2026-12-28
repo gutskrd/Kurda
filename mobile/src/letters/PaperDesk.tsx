@@ -634,7 +634,7 @@ export function PaperDesk({
   if (tool === 'draw' && !canDraw) {
     panel = (
       <View style={[styles.reason, { flexDirection: dir.row }]} accessibilityLiveRegion="polite" testID={id('draw-locked')}>
-        <Icon name="lock" size={15} color={colors.textSecondary} />
+        <Icon name="lock" size={15} color={colors.textSecondary} grows />
         <Text style={[styles.quiet, styles.fill, dir.text, { color: colors.textSecondary }]}>{t(drawLocked)}</Text>
       </View>
     );

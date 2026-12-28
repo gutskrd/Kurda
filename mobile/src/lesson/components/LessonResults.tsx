@@ -741,7 +741,7 @@ function Rows({
       ) : null}
       {league ? (
         <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} accessible accessibilityLabel={leagueWords!}>
-          <Icon name="trophy" size={18} color={colors.goldText} />
+          <Icon name="trophy" size={18} color={colors.goldText} grows />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{leagueWords}</Text>
           {league.toRank < league.fromRank ? (
             // A place won is earned, in the trophy's gold beside it.
@@ -751,7 +751,7 @@ function Rows({
       ) : null}
       {moments.level !== null ? (
         <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]}>
-          <Icon name="star-fill" size={18} color={colors.gold} />
+          <Icon name="star-fill" size={18} color={colors.gold} grows />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('lesson.levelUp', { level: formatNumber(moments.level, locale) })}</Text>
         </Animated.View>
       ) : null}
@@ -805,7 +805,7 @@ function Rows({
       ))}
       {news.map((line, i) => (
         <Animated.View key={line} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID={`lesson-garden-new-${i}`}>
-          <Icon name="gift" size={18} color={colors.primary} />
+          <Icon name="gift" size={18} color={colors.primary} grows />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{line}</Text>
         </Animated.View>
       ))}

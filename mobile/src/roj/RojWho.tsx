@@ -87,7 +87,7 @@ export function WhoButton({ who, onPress, brief = false }: { who: RojWho; onPres
       reachSize={{ height: BUTTON }}
       style={({ pressed }) => [styles.button, { flexDirection: dir.row }, pressed && heldDim]}
     >
-      <Icon name={glyphOf(who.audience, closed)} size={20} color={ON_MEDIA.ink} />
+      <Icon name={glyphOf(who.audience, closed)} size={20} color={ON_MEDIA.ink} grows />
       <Text style={styles.buttonText} numberOfLines={1}>
         {t(wordOf(who.audience, closed))}
       </Text>

@@ -44,7 +44,7 @@ export function ChapterLine({
       testID="story-chapter-line"
     >
       <View style={[styles.chapterLineHead, { flexDirection: ui.row }]}>
-        <Icon name="menu" size={16} color={colors.primary} />
+        <Icon name="menu" size={16} color={colors.primary} grows />
         <Text style={[styles.chapterLineWhere, { color: colors.primary }]}>{where}</Text>
         {current ? (
           <Text {...storyTextProps(story.dialect)} style={[styles.chapterLineTitle, { color: colors.textPrimary }, ui.text]} numberOfLines={1}>

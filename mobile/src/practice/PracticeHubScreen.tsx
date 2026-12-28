@@ -262,7 +262,7 @@ const PracticeRow = memo(function PracticeRow({ row, detail, onPress }: { row: H
         <Text style={[styles.rowTitle, dir.text, { color: off ? colors.textSecondary : colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.rowDetail, dir.text, { color: row.waiting ? colors.primary : colors.textSecondary }]}>{detail}</Text>
       </View>
-      {off ? null : <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />}
+      {off ? null : <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} grows />}
     </PressableScale>
   );
 });
@@ -305,7 +305,7 @@ function UnitPicker({
                 <Text style={[styles.eyebrow, dir.text, { color: tone.text }]}>{name}</Text>
                 <Text style={[styles.rowTitle, dir.text, { color: colors.textPrimary }]}>{unit.title}</Text>
               </View>
-              <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />
+              <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
             </PressableScale>
           );
         })}

@@ -44,7 +44,7 @@ export function VaultEntry({ onOpen }: { onOpen?: () => void }): React.JSX.Eleme
         </Text>
         <Text style={[styles.line, dir.text, { color: entry === 'locked' ? colors.goldText : colors.textSecondary }]}>{line}</Text>
       </View>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} grows />
     </PressableScale>
   );
 }

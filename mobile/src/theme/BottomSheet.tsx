@@ -199,7 +199,12 @@ export function BottomSheet({
       const { gone: to } = limits.get();
       leaving.set(true);
       // A timed move rather than a spring, so it is over as it leaves the screen, not most of a second later (`leaveMs`).
-      y.set(glide(to, leaveMs(to - from, velocity, duration.base, duration.quick), (finished) => finished && scheduleOnRN(closed)));
+      y.set(
+        glide(to, leaveMs(to - from, velocity, duration.base, duration.quick), (finished) => {
+          'worklet';
+          if (finished) scheduleOnRN(closed);
+        }),
+      );
     },
     [y, limits, leaving, closed],
   );
@@ -247,7 +252,12 @@ export function BottomSheet({
       'worklet';
       if (offset !== rest.get()) scheduleOnRN(changes, offset);
       rest.set(offset);
-      y.set(settle(offset, velocity, 'release', (finished) => finished && scheduleOnRN(setHidden, offset)));
+      y.set(
+        settle(offset, velocity, 'release', (finished) => {
+          'worklet';
+          if (finished) scheduleOnRN(setHidden, offset);
+        }),
+      );
     },
     [y, rest, changes],
   );

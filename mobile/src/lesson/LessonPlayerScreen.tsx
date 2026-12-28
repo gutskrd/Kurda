@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
 import { SubmitAnswerContext } from './components/submitAnswer';
+import { MeltsUnderBar, PageSlid } from './components/UnderBar';
 import {
   answerMarkedInPlace,
   costsHeart,
@@ -663,6 +664,8 @@ function SessionPlayerBody({
   // where the options and the answer are: neither the choice nor the right one is left hidden. The next starts at its top.
   const scroller = useRef<ScrollView>(null);
   const [covered, setCovered] = useState(0);
+  const slid = useRef(new Animated.Value(0)).current;
+  const onSlide = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: slid } } }], { useNativeDriver: false }), [slid]);
   const grading = state.status === 'feedback';
   const keepAnswerInView = useCallback(() => {
     if (grading) scroller.current?.scrollToEnd({ animated: !reduceMotion });
@@ -993,49 +996,61 @@ function SessionPlayerBody({
         </Modal>
       ) : null}
 
-      <ScrollView ref={scroller} onLayout={keepAnswerInView} onContentSizeChange={keepAnswerInView} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {/* One line over the questions: the lesson's name, or what this one is. It is always kept, so nothing under it moves. */}
-        <View style={styles.kickerRow}>
-          {note ? (
-            <AskNoteBadge note={note} />
-          ) : fresh ? (
-            <NewWordBadge words={fresh} />
-          ) : title ? (
-            <Text style={[styles.kicker, dir.free, { color: valley.redText }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading} testID="lesson-title">
-              {title}
-            </Text>
-          ) : null}
-        </View>
-        {/*
-          Only the exercise turns, as the intro's slides do; the bar above and the footer below stay. Each step is its own
-          slide, held as it leaves rather than redrawn, so it goes exactly as it stood (ExerciseSlide).
-        */}
-        <SubmitAnswerContext.Provider value={submitTyped}>
-          <SlideSwap id={String(state.index)} direction="forward" mirrored={dir.rtl} held>
-            {ex && !passedOver && !outOfHearts ? (
-              <ExerciseSlide
-                exercise={ex}
-                dialect={view.dialect}
-                answering={state.status === 'answering'}
-                feedback={state.feedback}
-                verdict={verdict}
-                draft={{
-                  choice,
-                  onChoice: setChoice,
-                  text,
-                  onText: setText,
-                  match,
-                  onMatch: setMatch,
-                  selfRating,
-                  onRate: setSelfRating,
-                  onRecorded: setRecorded,
-                }}
-              />
-            ) : null}
-          </SlideSwap>
-        </SubmitAnswerContext.Provider>
-        <View style={{ height: covered }} />
-      </ScrollView>
+      <PageSlid.Provider value={slid}>
+        <ScrollView
+          ref={scroller}
+          onLayout={keepAnswerInView}
+          onContentSizeChange={keepAnswerInView}
+          onScroll={onSlide}
+          scrollEventThrottle={16}
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* One line over the questions: the lesson's name, or what this one is. It is always kept, so nothing under it moves. */}
+          <MeltsUnderBar from={KICKER_MELT.from} to={KICKER_MELT.to}>
+            <View style={styles.kickerRow}>
+              {note ? (
+                <AskNoteBadge note={note} />
+              ) : fresh ? (
+                <NewWordBadge words={fresh} />
+              ) : title ? (
+                <Text style={[styles.kicker, dir.free, { color: valley.redText }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading} testID="lesson-title">
+                  {title}
+                </Text>
+              ) : null}
+            </View>
+          </MeltsUnderBar>
+          {/*
+            Only the exercise turns, as the intro's slides do; the bar above and the footer below stay. Each step is its own
+            slide, held as it leaves rather than redrawn, so it goes exactly as it stood (ExerciseSlide).
+          */}
+          <SubmitAnswerContext.Provider value={submitTyped}>
+            <SlideSwap id={String(state.index)} direction="forward" mirrored={dir.rtl} held>
+              {ex && !passedOver && !outOfHearts ? (
+                <ExerciseSlide
+                  exercise={ex}
+                  dialect={view.dialect}
+                  answering={state.status === 'answering'}
+                  feedback={state.feedback}
+                  verdict={verdict}
+                  draft={{
+                    choice,
+                    onChoice: setChoice,
+                    text,
+                    onText: setText,
+                    match,
+                    onMatch: setMatch,
+                    selfRating,
+                    onRate: setSelfRating,
+                    onRecorded: setRecorded,
+                  }}
+                />
+              ) : null}
+            </SlideSwap>
+          </SubmitAnswerContext.Provider>
+          <View style={{ height: covered }} />
+        </ScrollView>
+      </PageSlid.Provider>
 
         {outOfHearts ? null : stall ? (
           // It gives under the finger, so the tap is answered before the server is.
@@ -1230,6 +1245,9 @@ async function readStanding(client: ApiClient, leagueless = false): Promise<{ st
     },
   };
 }
+
+/** The page's slide over which the line above the question melts: gone by the time it reaches the bar. */
+const KICKER_MELT = { from: 4, to: 20 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

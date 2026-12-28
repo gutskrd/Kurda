@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from './Icon';
 import { useTheme } from './ThemeProvider';
-import { radii, spacing, typography } from './tokens';
+import { fontScaleCap, radii, spacing, typography } from './tokens';
 import { pressedDim } from './motion';
 import { GlassFill, useGlassShape } from './LiquidGlass';
 
@@ -61,7 +61,7 @@ export const SearchField = forwardRef<TextInput, {
       ]}
     >
       {lifted ? <GlassFill /> : null}
-      <Icon name="search" size={18} color={colors.textSecondary} />
+      <Icon name="search" size={18} color={colors.textSecondary} grows />
       <TextInput
         ref={input}
         value={value}
@@ -76,6 +76,8 @@ export const SearchField = forwardRef<TextInput, {
         maxLength={maxLength}
         onKeyPress={onEscape ? (e) => e.nativeEvent.key === 'Escape' && onEscape() : undefined}
         accessibilityLabel={label}
+        // One line in a bar: letters any larger and the words that say what to search for would be cut.
+        maxFontSizeMultiplier={fontScaleCap.heading}
         style={[styles.input, dir.text, { color: colors.textPrimary }]}
       />
       {clearable ? (

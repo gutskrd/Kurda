@@ -114,7 +114,7 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
           <Text style={[styles.count, { color: all ? colors.primary : colors.textSecondary }]}>{digits(`${Math.min(seen, total)}/${total}`)}</Text>
         </View>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </PressableScale>
   );
 }

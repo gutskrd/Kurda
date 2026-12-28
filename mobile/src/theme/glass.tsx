@@ -98,7 +98,7 @@ export function GlassRow({
           {subtitle ? <Text style={[styles.rowSubtitle, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>{subtitle}</Text> : null}
         </View>
         {value ? <Text style={[styles.rowValue, { color: colors.textSecondary }]} numberOfLines={1}>{value}</Text> : null}
-        {trailing ?? (onPress ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip} /> : null)}
+        {trailing ?? (onPress ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip} grows /> : null)}
       </View>
     </>
   );
@@ -264,8 +264,13 @@ export function ClayButton({
         >
           {/* The words stay laid out under a spinner or a check, so the button keeps its width throughout. */}
           <View style={[styles.clayWords, { flexDirection: dir.row }, waiting && styles.clayWordsAway]}>
-            {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
-            {picture ?? <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>}
+            {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" grows /> : null}
+            {/* A small button shares its row, so its word grows only as far as the row lets it. */}
+            {picture ?? (
+              <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]} maxFontSizeMultiplier={size === 'compact' ? fontScaleCap.page : undefined}>
+                {label}
+              </Text>
+            )}
           </View>
           {busy ? (
             <View style={styles.clayOver}>
@@ -278,7 +283,7 @@ export function ClayButton({
           ) : null}
           {badge ? (
             <View style={[styles.clayBadge, { backgroundColor: colors.gold }]}>
-              <Text style={[styles.clayBadgeText, { color: colors.textOnGold }]}>{badge}</Text>
+              <Text style={[styles.clayBadgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.heading}>{badge}</Text>
             </View>
           ) : null}
         </Animated.View>
@@ -556,7 +561,7 @@ const styles = StyleSheet.create({
   clayText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, flexShrink: 1, textAlign: 'center' },
   // The main button's word is as chunky as the button.
   clayTextMain: { fontWeight: typography.weights.bold },
-  clayBadge: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  clayBadge: { minWidth: 20, minHeight: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   clayBadgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   segTrack: { borderRadius: radii.pill, padding: SEG_PAD },
   // Absolute, so it slides independently of the row; a wash rather than a raised fill, since a shadow under a

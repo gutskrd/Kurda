@@ -121,7 +121,7 @@ export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: bo
   return (
     <View style={styles.priceBlock}>
       <View style={[styles.priceRow, { flexDirection: dir.row }]}>
-        <Icon name="coin" size={16} color={colors.gold} />
+        <Icon name="coin" size={16} color={colors.gold} grows />
         <Text style={[styles.price, { color: colors.textPrimary }]} accessibilityLabel={`${formatNumber(price, locale)} ${ZER}`}>
           {`${formatCompact(price, locale)} ${ZER}`}
         </Text>

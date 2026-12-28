@@ -235,7 +235,7 @@ function Print({
         {held ? (
           <View style={styles.heldPlace} pointerEvents="none" testID="composer-tile-held">
             <View style={[styles.pill, { backgroundColor: colors.background }]}>
-              <Icon name="clock" size={12} color={colors.textSecondary} />
+              <Icon name="clock" size={12} color={colors.textSecondary} grows />
               <Text style={[styles.pillText, styles.shrink, { color: colors.textPrimary }]} numberOfLines={2}>
                 {t('picture.held.upload')}
               </Text>
@@ -273,7 +273,7 @@ function Print({
             style={({ pressed }) => [styles.alt, pressed && heldDim]}
           >
             <View style={[styles.pill, { backgroundColor: colors.controlTrack }]}>
-              {described ? <Icon name="check" size={12} color={colors.success} /> : null}
+              {described ? <Icon name="check" size={12} color={colors.success} grows /> : null}
               <Text style={[styles.pillText, styles.altText, { color: PRINT_INK }]}>{t('composer.alt.badge')}</Text>
             </View>
           </Pressable>

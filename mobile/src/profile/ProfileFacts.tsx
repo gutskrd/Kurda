@@ -10,7 +10,7 @@ import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /**
  * The figures of a profile, laid out as on the website (web/src/profile/FullProfile.tsx): a row of them beside the
@@ -64,6 +64,7 @@ function Fact({ fact, head }: { fact: ProfileFact; head: boolean }): React.JSX.E
           <Text
             style={[head ? styles.figureHead : styles.figure, { color: colors.textPrimary }]}
             numberOfLines={1}
+            maxFontSizeMultiplier={head ? fontScaleCap.fixedBox : undefined}
             adjustsFontSizeToFit={head}
             minimumFontScale={0.5}
           >
@@ -74,6 +75,7 @@ function Fact({ fact, head }: { fact: ProfileFact; head: boolean }): React.JSX.E
       <Text
         style={[styles.label, { color: colors.textSecondary }, fact.onPress && !head ? styles.labelLink : null]}
         numberOfLines={1}
+        maxFontSizeMultiplier={head ? fontScaleCap.fixedBox : undefined}
         adjustsFontSizeToFit={head}
         minimumFontScale={0.75}
       >
@@ -123,18 +125,18 @@ export function OnlyYou({ title, children }: { title: string; children: ReactNod
         style={({ pressed }) => [styles.yoursRow, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
       >
         <View style={styles.yoursText}>
-          <Text style={[styles.yoursTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.yoursTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
             {title}
           </Text>
           <View style={[styles.onlyYou, { flexDirection: dir.row }]}>
-            <Icon name="lock" size={12} tone="secondary" />
-            <Text style={[styles.onlyYouText, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Icon name="lock" size={12} tone="secondary" grows />
+            <Text style={[styles.onlyYouText, { color: colors.textSecondary }]} numberOfLines={2}>
               {t('profile.onlyYou')}
             </Text>
           </View>
         </View>
         <View style={dir.flip}>
-          <Icon name="chevron-right" size={16} tone="secondary" />
+          <Icon name="chevron-right" size={16} tone="secondary" grows />
         </View>
       </Pressable>
       <BottomSheet visible={open} onClose={() => setOpen(false)} title={title} contentStyle={styles.yoursSheet}>

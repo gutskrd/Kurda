@@ -60,7 +60,7 @@ function ReviewItem({ item, view, story, total }: { item: StoryGameReviewItem; v
       accessible
       accessibilityLabel={`${t(right ? 'stories.reveal.rightAnswer' : 'stories.reveal.yourAnswer')}: ${text ?? ''}`}
     >
-      <Icon name={right ? 'check' : 'close'} size={20} color={right ? colors.success : colors.danger} />
+      <Icon name={right ? 'check' : 'close'} size={20} color={right ? colors.success : colors.danger} grows />
       <Text {...props} style={[styles.answerText, { color: colors.textPrimary }, dir]}>
         {text}
       </Text>

@@ -362,7 +362,7 @@ export function GamesScreen({
               </Text>
               <Text style={[styles.entryDetail, dir.text, { color: colors.textSecondary }]}>{t('learn.rankingsSub')}</Text>
             </View>
-            <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+            <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} grows />
           </PressableScale>
         </View>
 

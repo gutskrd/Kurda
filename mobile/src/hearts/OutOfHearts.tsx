@@ -253,7 +253,7 @@ export function OutOfHearts({
             style={({ pressed }) => [styles.leave, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }, working && styles.leaveOff]}
             testID="out-leave"
           >
-            <Icon name="sign-out" size={20} color={colors.textSecondary} style={dir.flip} />
+            <Icon name="sign-out" size={20} color={colors.textSecondary} style={dir.flip} grows />
             <Text style={[styles.leaveText, { color: colors.textSecondary }]}>{t('hearts.out.leave')}</Text>
           </Pressable>
         </View>

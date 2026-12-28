@@ -62,7 +62,7 @@ export function SuggestedQuestions({
                   <Text style={[styles.suggestMeaning, dir.text]}>{meaning}</Text>
                 </View>
                 <View style={dir.flip}>
-                  <Icon name="chevron-right" size={20} color={TABLE.go} />
+                  <Icon name="chevron-right" size={20} color={TABLE.go} grows />
                 </View>
               </View>
             )}

@@ -363,7 +363,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       <SmallMark small={small} width={size.width} />
       {item.viewCount > 0 ? (
         <Foot onArt={small.picture !== null}>
-          <Icon name="eye" size={14} color={small.ink} />
+          <Icon name="eye" size={14} color={small.ink} grows />
           <Text style={[styles.footText, { color: small.ink }]} numberOfLines={1}>
             {formatCompact(item.viewCount, locale)}
           </Text>

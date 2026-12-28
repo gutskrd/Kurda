@@ -104,7 +104,7 @@ function Balance({ icon, count, words }: { icon: 'gem' | 'coin'; count: number; 
   const dir = useDirection();
   return (
     <View style={[styles.balance, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]} accessible accessibilityLabel={words}>
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={16} grows />
       <Text style={[styles.balanceText, { color: colors.textPrimary }]} numberOfLines={1}>
         {formatCompact(count, locale)}
       </Text>

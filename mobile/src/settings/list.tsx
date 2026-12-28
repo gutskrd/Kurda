@@ -8,7 +8,7 @@ import { timing } from '../theme/animate';
 import { PressableScale } from '../theme/MotionParts';
 import { duration } from '../theme/motion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { useFontScale } from '../a11y/useFontScale';
+import { useFontScale, useLargeText } from '../a11y/useFontScale';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -19,7 +19,7 @@ import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
 import { ToggleRow } from '../theme/Toggle';
 import { cardLift } from '../theme/floating';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 
 /**
@@ -317,6 +317,7 @@ export function SettingsCategory({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const large = useLargeText();
   const ink = destructive ? colors.destructive : colors.textPrimary;
   return (
     <Pressable
@@ -329,16 +330,16 @@ export function SettingsCategory({
     >
       <Icon name={icon} size={24} color={attention ? colors.primary : ink} />
       <View style={styles.words}>
-        <Text style={[styles.categoryTitle, dir.text, { color: ink }]} numberOfLines={1}>
+        <Text style={[styles.categoryTitle, dir.text, { color: ink }]} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, dir.text, { color: attention ? colors.primary : colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.subtitle, dir.text, { color: attention ? colors.primary : colors.textSecondary }]} numberOfLines={large ? 4 : 2}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {opens ? <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null}
+      {opens ? <Icon name="chevron-right" size={18} grows color={colors.textSecondary} style={dir.flip ?? undefined} /> : null}
     </Pressable>
   );
 }
@@ -399,10 +400,10 @@ export function QuickTile({
       style={[styles.tile, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]}
     >
       <Icon name={icon} size={26} color={colors.textPrimary} />
-      <Text style={[styles.tileName, { color: colors.textPrimary }]} numberOfLines={1}>
+      <Text style={[styles.tileName, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
         {name}
       </Text>
-      <AnimatedText style={[styles.tileValue, { color: colors.textSecondary, opacity: fade }]} numberOfLines={1}>
+      <AnimatedText style={[styles.tileValue, { color: colors.textSecondary, opacity: fade }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
         {shown}
       </AnimatedText>
     </PressableScale>

@@ -35,7 +35,7 @@ import { isKnownAdult, isPlusMember } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground, Segmented } from '../theme/glass';
@@ -45,6 +45,7 @@ import { SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { useDirection } from '../reports/direction';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
 import { canAfford, canGift, ZER, needsConfirmation, type Balances, type ShopItem } from './format';
@@ -125,7 +126,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   // A folded phone's cover screen leaves the title little room beside the purse.
-  const narrow = useNarrowPage();
+  const small = useNarrowPage();
+  const narrow = useLargeText() || small;
   const [items, setItems] = useKept<ShopItem[]>('shop', NO_ITEMS);
   const [balances, setBalances] = useState<Balances>({ zer: 0 });
   // Whether the purse has been read: until it has, the bird goes by the Zêr its own read reports.
@@ -503,7 +505,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           title={t('profile.shop')}
           onBack={onExit}
           right={
-            // The purse names its currency; on the narrowest phones the coin alone names it, leaving the title room.
+            // The purse names its currency; on the narrowest phones and in large letters the coin alone names it, leaving the title room.
             <View style={styles.balances}>
               {/* Where Zêr can be bought here, the purse opens the packs, as a wallet's balance does. */}
               <Pressable
@@ -520,7 +522,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                 {loading ? (
                   <SkeletonText size={typography.sizes.text} width={40} />
                 ) : (
-                  <Counted value={balances.zer} style={[styles.balance, { color: colors.textPrimary }]} />
+                  <Counted value={balances.zer} cap={fontScaleCap.heading} style={[styles.balance, { color: colors.textPrimary }]} />
                 )}
                 {narrow ? null : (
                   <Text style={[styles.balanceUnit, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -532,7 +534,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
               {typeof balances.gewher === 'number' ? (
                 <View style={styles.balanceChip} accessible accessibilityLabel={t('gems.balance', { count: formatNumber(balances.gewher, locale) })} testID="shop-gems">
                   <Icon name="gem" size={18} />
-                  <Counted value={balances.gewher} style={[styles.balance, { color: colors.textPrimary }]} />
+                  <Counted value={balances.gewher} cap={fontScaleCap.heading} style={[styles.balance, { color: colors.textPrimary }]} />
                 </View>
               ) : null}
             </View>
@@ -719,13 +721,13 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
  * A number in the purse, moving to its new value when it changes (straight there under Reduce Motion), in the reader's
  * own digits: short once it is large (12.3K) so the header never crowds its title, whole to a screen reader.
  */
-function Counted({ value, style }: { value: number; style: StyleProp<TextStyle> }): React.JSX.Element {
+function Counted({ value, cap, style }: { value: number; cap?: number; style: StyleProp<TextStyle> }): React.JSX.Element {
   const { locale } = useI18n();
   const [span, setSpan] = useState({ from: value, to: value });
   if (span.to !== value) setSpan({ from: span.to, to: value });
   const shown = useCountUp(span.to, { from: span.from });
   return (
-    <Text style={style} accessibilityLabel={formatNumber(value, locale)} numberOfLines={1}>
+    <Text style={style} accessibilityLabel={formatNumber(value, locale)} numberOfLines={1} maxFontSizeMultiplier={cap}>
       {formatCompact(shown, locale)}
     </Text>
   );
@@ -821,7 +823,7 @@ function ItemDetail({
         <>
           {/* Yours now: ticked in the ink of what is yours and chosen, not the green of a right answer. */}
           <View style={[styles.yours, { flexDirection: dir.row }]} accessibilityLiveRegion="polite" testID="shop-bought">
-            <Icon name="check" size={20} color={colors.primary} />
+            <Icon name="check" size={20} color={colors.primary} grows />
             <Text style={[styles.yoursText, { color: colors.textPrimary }]}>{t('shop.itemIsYours', { name: item.name })}</Text>
           </View>
           {item.price > 0 ? (
@@ -861,7 +863,7 @@ function ItemDetail({
               onPress={() => onGift(item)}
               accessibilityRole="button"
             >
-              <Icon name="gift" size={16} color={colors.gold} />
+              <Icon name="gift" size={16} color={colors.gold} grows />
               <Text style={[styles.giftText, { color: colors.textSecondary }]}>{t('shop.sendGift')}</Text>
             </PressableScale>
           ) : null}

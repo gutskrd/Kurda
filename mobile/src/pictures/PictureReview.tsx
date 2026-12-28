@@ -69,7 +69,7 @@ export function PictureRefusal({
               style={[styles.help, { flexDirection: dir.row, backgroundColor: colors.successFill }]}
               testID="picture-helpline"
             >
-              <Icon name="lifebuoy" size={18} color={colors.success} />
+              <Icon name="lifebuoy" size={18} color={colors.success} grows />
               <Text style={[styles.helpText, { color: colors.textPrimary }]}>{t('report.help.find')}</Text>
             </PressableScale>
           ) : null}
@@ -148,7 +148,7 @@ export function HeldChip({ style }: { style?: StyleProp<ViewStyle> }): React.JSX
   const { t } = useI18n();
   return (
     <View style={[styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, alignSelf: dir.rtl ? 'flex-end' : 'flex-start' }, style]}>
-      <Icon name="clock" size={14} color={colors.textSecondary} />
+      <Icon name="clock" size={14} color={colors.textSecondary} grows />
       <Text style={[styles.chipText, { color: colors.textPrimary }]}>{t('picture.held.chip')}</Text>
     </View>
   );

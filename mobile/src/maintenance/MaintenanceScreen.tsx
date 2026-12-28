@@ -160,7 +160,7 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
 
             {backBy ? (
               <View style={[styles.pill, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-                <Icon name="clock" size={16} color={colors.textSecondary} />
+                <Icon name="clock" size={16} color={colors.textSecondary} grows />
                 <Text style={[styles.pillText, dir.text, { color: colors.textPrimary }]}>{t('maintenance.backBy', { time: backBy })}</Text>
               </View>
             ) : null}

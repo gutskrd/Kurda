@@ -251,7 +251,7 @@ export function SentFan({ holders, text }: { holders: readonly TicketHolder[]; t
         })}
       </View>
       <View style={[styles.sentLine, { flexDirection: dir.row }]}>
-        <Icon name="check" size={16} color={colors.success} />
+        <Icon name="check" size={16} color={colors.success} grows />
         <Text style={[styles.sentText, { color: colors.success }]} accessibilityLiveRegion="polite">
           {text}
         </Text>

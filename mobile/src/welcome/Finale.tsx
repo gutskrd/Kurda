@@ -295,7 +295,7 @@ export function Finale({
     <View style={StyleSheet.absoluteFill} testID="welcome-end">
       {onBack ? (
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={[styles.back, { top: insets.top + 10 }, dir.rtl ? { right: 18 } : { left: 18 }]} testID="step-back">
-          <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} />
+          <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} grows />
         </Pressable>
       ) : null}
 

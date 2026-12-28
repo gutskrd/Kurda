@@ -103,7 +103,7 @@ export function ZoneLine({ zone }: { zone: 'promotion' | 'demotion' }): React.JS
   return (
     <View style={[styles.line, { flexDirection: dir.row }]} accessible accessibilityLabel={t(up ? 'leagues.zone.promotion' : 'leagues.zone.demotion')}>
       <View style={[styles.rule, { backgroundColor: colors.separator }]} />
-      <Icon name={up ? 'move-up' : 'move-down'} size={14} color={ink} />
+      <Icon name={up ? 'move-up' : 'move-down'} size={14} color={ink} grows />
       <Text style={[styles.lineText, { color: ink }]}>{t(up ? 'leagues.zone.promotion' : 'leagues.zone.demotion')}</Text>
       <View style={[styles.rule, { backgroundColor: colors.separator }]} />
     </View>

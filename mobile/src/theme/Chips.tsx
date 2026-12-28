@@ -120,7 +120,7 @@ export function Chips<T extends string>({
                   { backgroundColor: active ? colors.chosenFill : colors.controlTrack, borderColor: active ? colors.chosenEdge : 'transparent', opacity: pressed ? pressedDim : 1 },
                 ]}
               >
-                {icon ? <Icon name={icon} size={18} color={ink} /> : null}
+                {icon ? <Icon name={icon} size={18} color={ink} grows /> : null}
                 <Text style={[styles.text, { color: ink }]} numberOfLines={1}>
                   {label}
                 </Text>

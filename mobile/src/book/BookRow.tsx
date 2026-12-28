@@ -49,7 +49,7 @@ export function BookRow(): React.JSX.Element | null {
         <Text style={[faceStyle('book', title, typography.sizes.text, 26), dir.text, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.under, dir.text, { color: colors.textSecondary }]}>{under}</Text>
       </View>
-      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={20} color={colors.textSecondary} />
+      <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={20} color={colors.textSecondary} grows />
     </PressableScale>
   );
 }
