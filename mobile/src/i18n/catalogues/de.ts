@@ -3664,7 +3664,6 @@ export const de: Catalog = {
   'alphabet.next.wordle': 'Peyvok spielen',
   'alphabet.listen': 'Anhören',
   'alphabet.listenWord': 'Das Wort anhören',
-  'alphabet.voiceNote': 'Computerstimme – eine Hilfe, kein Muttersprachler.',
   'alphabet.explored': '{n} von {total} entdeckt',
   'alphabet.exploredAll': 'Alle {total} Buchstaben entdeckt',
   'nav.alphabet': 'Alphabet',

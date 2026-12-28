@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LATIN_LETTERS, SYNTHESISED_WORD_CLIPS, wordSet, type AlphabetAudioResponse, type AlphabetScript, type WordSetId } from '@kurda/shared';
+import { ALPHABET_CLIPS, LATIN_LETTERS, wordSet, type AlphabetAudioResponse, type AlphabetScript, type WordSetId } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -19,10 +19,11 @@ import { onHaptic, setHapticDriver } from '../feedback/haptics';
 import { WordSetScreen } from './WordSetScreen';
 import { WordsScreen } from './WordsScreen';
 
-/** Where the phone plays a word's synthesised clip from: the website, at the file the manifest names. */
-const synthesised = (key: string) => `https://hevalo.app/audio/words/${SYNTHESISED_WORD_CLIPS[key]}`;
+/** Every word recorded, and where the one under `key` plays from. */
+const said = (key: string) => `https://media.test/${encodeURIComponent(key)}.wav`;
+const RECORDED: AlphabetAudioResponse = { clips: Object.fromEntries(ALPHABET_CLIPS.map(({ key }) => [key, said(key)])) };
 
-function serve(answer: AlphabetAudioResponse = { clips: {} }): void {
+function serve(answer: AlphabetAudioResponse = RECORDED): void {
   testAuth.client = fakeClient({ 'GET /alphabet/audio': ok(answer) });
 }
 
@@ -116,8 +117,7 @@ describe('a word set', () => {
     expect(within(card).getByText('sûr')).toBeTruthy();
     expect(within(card).getByText('gula sor')).toBeTruthy();
     expect(within(card).getByText('a red rose')).toBeTruthy();
-    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
-    await waitFor(() => expect(FakeAudio.of(synthesised('words:colours:kmr:red'))?.paused).toBe(false));
+    await waitFor(() => expect(FakeAudio.of(said('words:colours:kmr:red'))?.paused).toBe(false));
 
     // Stepping on is a tick, as moving through a picker is, and the next word says itself.
     const felt: string[] = [];
@@ -125,7 +125,7 @@ describe('a word set', () => {
     await press('Next word', { inside: card });
     expect(felt).toEqual(['select']);
     expect(within(card).getByRole('heading', { name: 'şîn, blue' })).toBeTruthy();
-    await waitFor(() => expect(FakeAudio.of(synthesised('words:colours:kmr:blue'))?.paused).toBe(false));
+    await waitFor(() => expect(FakeAudio.of(said('words:colours:kmr:blue'))?.paused).toBe(false));
     stop();
 
     // Both are ticked, and kept on this phone.
@@ -134,7 +134,7 @@ describe('a word set', () => {
   });
 
   it('switches to Soranî: the script with its Latin letters, and no play button where there is no sound yet', async () => {
-    serve();
+    serve({ clips: { 'words:colours:ckb:black': said('words:colours:ckb:black') } });
     await show('colours');
     await press('Soranî', { role: 'radio' });
     await press('ڕەش, black');
@@ -144,12 +144,11 @@ describe('a word set', () => {
     expect(within(card).getByRole('button', { name: 'Listen' })).toBeTruthy();
     await press('Close', { inside: card });
 
-    // Grey's dark ł has no synthesised voice: nothing to press until it is recorded.
+    // Nobody has recorded grey: nothing to press until somebody does.
     await press('خۆڵەمێشی, grey');
     card = await sheet();
     expect(within(card).getByText('xołemêşî')).toBeTruthy();
     expect(within(card).queryByRole('button', { name: 'Listen' })).toBeNull();
-    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
   });
 
   it('plays a recording an editor made, said by its character', async () => {
@@ -159,7 +158,6 @@ describe('a word set', () => {
     const card = await sheet();
     await waitFor(() => expect(FakeAudio.of('https://media.test/sor.wav')?.paused).toBe(false));
     expect(await within(card).findByRole('img', { name: 'Said by Hevalo' })).toBeTruthy();
-    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
   });
 
   it('shows a number in both kinds of digit for Soranî, and spells any number typed', async () => {

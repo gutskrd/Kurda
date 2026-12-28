@@ -79,18 +79,18 @@ export interface WordSetSounds {
 
 /**
  * The words' sounds, with `recorded` (from `wordSetRecordings`) in place of their synthesised clips, and those clips found
- * under `base`: the website's own path, or the same path on the website's address for the phone.
+ * under `base`. With no `base` only people's recordings play, as on the phone, and a word nobody has recorded answers null.
  */
-export function wordSetSounds(recorded: Readonly<Record<string, string>> = {}, base: string = SYNTHESISED_WORDS_PATH): WordSetSounds {
+export function wordSetSounds(recorded: Readonly<Record<string, string>> = {}, base: string | null = SYNTHESISED_WORDS_PATH): WordSetSounds {
   const url = (key: string | null): string | null => {
     if (!key) return null;
     if (Object.hasOwn(recorded, key)) return recorded[key]!;
-    return Object.hasOwn(WORD_CLIPS, key) ? base + WORD_CLIPS[key] : null;
+    return base && Object.hasOwn(WORD_CLIPS, key) ? base + WORD_CLIPS[key] : null;
   };
   return {
     url,
     of: (word, dialect) => url(wordClipKey(word, dialect)),
-    isSynthesised: (src) => !!src && src.startsWith(base),
+    isSynthesised: (src) => !!src && !!base && src.startsWith(base),
   };
 }
 

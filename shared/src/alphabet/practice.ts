@@ -167,7 +167,8 @@ function formQuestion(target: SoraniLetter, rand: Random): Question {
 
 /**
  * A round of eight. `focus` narrows it to letters missed last time, `rand` is injectable for tests, and `sounds` is where
- * each sound plays from (`alphabetSounds`), so a round started after the recordings arrive asks with them.
+ * each sound plays from (`alphabetSounds`), so a round started after the recordings arrive asks with them. A question with
+ * nothing to hear gives way to one that is only read.
  */
 export function makeRound(
   script: Script,
@@ -187,10 +188,10 @@ export function makeRound(
       : (['hear', 'spell', 'pair', 'script', 'hear', 'spell', 'pair', 'script'] as const);
     let i = 0;
     const next = (): LatinLetter => pool[i++ % pool.length]!;
-    for (const kind of pattern) {
-      let q: Question | null = null;
-      for (let tries = 0; !q && tries < pool.length + 2; tries++) {
+    const ask = (kind: (typeof pattern)[number]): Question | null => {
+      for (let tries = 0; tries < pool.length + 2; tries++) {
         const l = next();
+        let q: Question | null = null;
         if (kind === 'hear') {
           const clip = sounds.latinSound(l.id);
           q = clip ? { kind, clip, options: latinOptions(l, rand), answer: l.id, topic: { script: 'kmr', id: l.id } } : null;
@@ -205,7 +206,12 @@ export function makeRound(
           const partner = SHARED.find((s) => s.latin === l.id) ?? shuffle(SHARED, rand)[0]!;
           q = scriptQuestion(partner, locale === 'ckb', rand);
         }
+        if (q) return q;
       }
+      return null;
+    };
+    for (const kind of pattern) {
+      const q = ask(kind) ?? (lang ? ask('like') : null) ?? ask('script');
       if (q) out.push(q);
     }
     return out;
@@ -224,7 +230,8 @@ export function makeRound(
         q = clip ? { kind, clip, options: soraniOptions(l, rand), answer: l.id, topic: { script: 'ckb', id: l.id } } : null;
       } else q = formQuestion(l, rand);
     }
-    if (q) out.push(q);
+    q ??= formQuestion(pool[i++ % pool.length]!, rand);
+    out.push(q);
   }
   return out;
 }

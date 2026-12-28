@@ -23,8 +23,5 @@ const WORDS = Object.fromEntries(PAINT_IDS.map((id) => [id, findWord('colours', 
 
 export const paintWord = (id: PaintId): WordColour => WORDS[id];
 
-/** A person saying the colour, or null where none has been recorded: the synthesised voice buzzes, so the game only writes the word then. */
-export function recordedOf(audio: WordsAudio, id: PaintId, dialect: WordDialect): string | null {
-  const src = audio.sounds.of(paintWord(id), dialect);
-  return audio.sounds.isSynthesised(src) ? null : src;
-}
+/** Somebody saying the colour, or null where nobody has been recorded: the game only writes the word then. */
+export const saidIn = (audio: WordsAudio, id: PaintId, dialect: WordDialect): string | null => audio.sounds.of(paintWord(id), dialect);

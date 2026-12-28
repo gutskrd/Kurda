@@ -107,8 +107,8 @@ export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScr
   const [chosen, setChosen] = useState<AlphabetScript | null>(asked === 'kmr' || asked === 'ckb' ? asked : null);
   const script: AlphabetScript = chosen ?? roadVariety(user?.road?.dialect) ?? (locale === 'ckb' ? 'ckb' : 'kmr');
 
-  // Generated clips from the first frame, replaced by recordings once the server names them.
-  const [audio, setAudio] = useState<AlphabetAudio>(GENERATED);
+  // The letters are there from the first frame, and their voices once the server names them.
+  const [audio, setAudio] = useState<AlphabetAudio>(SILENT);
   useEffect(() => {
     let live = true;
     let again: ReturnType<typeof setTimeout> | null = null;
@@ -376,8 +376,8 @@ const SUMMARY_LINE = Math.round(typography.sizes.text * 1.3);
 /** How long to wait before retrying the recordings when the first request got no answer. */
 const ASK_AGAIN_MS = 20_000;
 
-/** Only the generated clips from the website: what every letter plays until the recordings are known. */
-const GENERATED = alphabetAudio(null);
+/** Before the recordings are known. */
+const SILENT = alphabetAudio(null);
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

@@ -3661,7 +3661,6 @@ export const nl: Catalog = {
   'alphabet.next.wordle': 'Peyvok spelen',
   'alphabet.listen': 'Luisteren',
   'alphabet.listenWord': 'Luister naar het woord',
-  'alphabet.voiceNote': 'Computerstem: een hulp, geen moedertaalspreker.',
   'alphabet.explored': '{n} van {total} verkend',
   'alphabet.exploredAll': 'Alle {total} letters verkend',
   'nav.alphabet': 'Alfabet',

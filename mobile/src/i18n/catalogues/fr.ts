@@ -3660,7 +3660,6 @@ export const fr: Catalog = {
   'alphabet.next.wordle': 'Jouer à Peyvok',
   'alphabet.listen': 'Écouter',
   'alphabet.listenWord': 'Écouter le mot',
-  'alphabet.voiceNote': 'Voix d’ordinateur : un repère, pas un locuteur natif.',
   'alphabet.explored': '{n} sur {total} découvertes',
   'alphabet.exploredAll': 'Tu as découvert les {total} lettres',
   'nav.alphabet': 'Alphabet',

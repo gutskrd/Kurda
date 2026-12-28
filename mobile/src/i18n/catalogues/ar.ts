@@ -3653,7 +3653,6 @@ export const ar: Catalog = {
   'alphabet.next.wordle': 'العب Peyvok',
   'alphabet.listen': 'استمع',
   'alphabet.listenWord': 'استمع إلى الكلمة',
-  'alphabet.voiceNote': 'صوت حاسوبي: للاسترشاد فقط، وليس متحدثًا أصليًا.',
   'alphabet.explored': 'استكشفت {n} من {total}',
   'alphabet.exploredAll': 'استكشفت الحروف الـ{total} كلها',
   'nav.alphabet': 'الأبجدية',

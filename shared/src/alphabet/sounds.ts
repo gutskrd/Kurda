@@ -39,16 +39,16 @@ export interface AlphabetSounds {
 
 /**
  * The sounds, with `recorded` (from `alphabetRecordings`) in place of their synthesised clips, and those clips found under
- * `base`: the website's own path, or the same path on the website's address for the phone.
+ * `base`. With no `base` only people's recordings play, as on the phone, and a sound nobody has recorded answers null.
  */
 export function alphabetSounds(
   recorded: Readonly<Record<string, string>> = {},
-  base: string = SYNTHESISED_ALPHABET_PATH,
+  base: string | null = SYNTHESISED_ALPHABET_PATH,
 ): AlphabetSounds {
   const url = (key: string | null): string | null => {
     if (!key) return null;
     if (Object.hasOwn(recorded, key)) return recorded[key]!;
-    return Object.hasOwn(CLIPS, key) ? base + CLIPS[key] : null;
+    return base && Object.hasOwn(CLIPS, key) ? base + CLIPS[key] : null;
   };
   return {
     url,
@@ -57,7 +57,7 @@ export function alphabetSounds(
     pairWord: (word) => url(pairWordKey(word)),
     soraniSound: (letter) => url(soraniSoundKey(letter)),
     soraniWord: (letter) => url(soraniWordKey(letter)),
-    isSynthesised: (src) => !!src && src.startsWith(base),
+    isSynthesised: (src) => !!src && !!base && src.startsWith(base),
   };
 }
 

@@ -213,8 +213,6 @@ function Card({ word, dialect, audio, player }: { word: SetWord; dialect: Alphab
       {word.id === 'mar' || word.id === 'xakelewe' ? (
         <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('words.months.newroz', { date: dateIn(NEWROZ, locale, t) })}</Text>
       ) : null}
-
-      {audio.sounds.isSynthesised(sound) ? <Text style={[styles.voiceNote, dir.text, { color: colors.textSecondary }]}>{t('alphabet.voiceNote')}</Text> : null}
     </>
   );
 }
@@ -317,7 +315,6 @@ const styles = StyleSheet.create({
   meaning: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.3) },
   gloss: { fontSize: typography.sizes.text },
   note: { fontSize: typography.sizes.text, lineHeight: 22 },
-  voiceNote: { fontSize: typography.sizes.text },
   also: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.2) },
 
   make: { alignSelf: 'stretch', gap: spacing.xs + 2 },

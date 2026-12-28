@@ -1,28 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
-import { SYNTHESISED_ALPHABET_CLIPS } from '@kurda/shared';
-import { SYNTHESISED_BASE, alphabetAudio } from './audio';
+import { alphabetAudio } from './audio';
 import { TILE_GAP, tileGrid } from './grid';
 import { parseSeen } from './seen';
 
 describe('the sounds on the phone', () => {
-  it('plays the synthesised clips from the website, under the files the manifest names', () => {
-    const { sounds } = alphabetAudio({ clips: {} });
-    expect(SYNTHESISED_BASE).toBe('https://hevalo.app/audio/alphabet/');
-    expect(sounds.latinSound('c')).toBe(`https://hevalo.app/audio/alphabet/${SYNTHESISED_ALPHABET_CLIPS['kmr:sound:c']}`);
-    expect(sounds.isSynthesised(sounds.latinSound('c'))).toBe(true);
+  it('plays nothing nobody has recorded', () => {
+    expect(alphabetAudio({ clips: {} }).sounds.latinSound('c')).toBeNull();
+    expect(alphabetAudio(null).sounds.latinWord('ç')).toBeNull();
   });
 
-  it('plays a recording in its place, and says who says it with the words it says', () => {
+  it('plays a recording, and says who says it with the words it says', () => {
     const audio = alphabetAudio({
       clips: { 'kmr:sound:b': 'https://media.test/b.wav', 'kmr:word:b': 'https://media.test/bav.wav' },
       voices: { 'kmr:sound:b': { speaker: 'hevalo' } },
     });
     expect(audio.sounds.latinSound('b')).toBe('https://media.test/b.wav');
     expect(audio.voiceOf('https://media.test/b.wav')).toEqual({ voice: { speaker: 'hevalo' }, text: 'ba' });
-    // A recording with no assigned speaker, and a synthesised clip, have no speaker.
+    // A recording with no assigned speaker.
     expect(audio.voiceOf('https://media.test/bav.wav')).toBeNull();
-    expect(audio.voiceOf(audio.sounds.latinSound('c'))).toBeNull();
     expect(audio.voiceOf(null)).toBeNull();
   });
 
@@ -33,8 +29,7 @@ describe('the sounds on the phone', () => {
       voices: { 'kmr:sound:b': { speaker: 'rojda' as never }, 'kmr:sound:c': { speaker: 'hamo' } },
     });
     expect(audio.voiceOf('https://media.test/b.wav')).toBeNull();
-    expect(audio.sounds.latinSound('c')).toMatch(/^https:\/\/hevalo\.app\//);
-    expect(alphabetAudio(null).sounds.latinWord('ç')).toMatch(/^https:\/\/hevalo\.app\//);
+    expect(audio.sounds.latinSound('c')).toBeNull();
   });
 });
 

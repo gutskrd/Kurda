@@ -186,15 +186,6 @@ function Note({ children }: { children: string }): React.JSX.Element {
   return <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{children}</Text>;
 }
 
-/** Said under the card when a sound on it is a computer's: honest about it, and only then. */
-function VoiceNote({ srcs, audio }: { srcs: Array<string | null>; audio: AlphabetAudio }): React.JSX.Element | null {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  if (!srcs.some((src) => audio.sounds.isSynthesised(src))) return null;
-  return <Text style={[styles.voiceNote, dir.text, { color: colors.textSecondary }]}>{t('alphabet.voiceNote')}</Text>;
-}
-
 function LatinCard({ letter, audio, player }: { letter: LatinLetter; audio: AlphabetAudio; player: ClipPlayer }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -242,7 +233,6 @@ function LatinCard({ letter, audio, player }: { letter: LatinLetter; audio: Alph
       </Row>
       {letter.note === 'long' ? <Note>{t('alphabet.note.long')}</Note> : null}
       {letter.note === 'rolled' ? <Note>{t('alphabet.note.rolled')}</Note> : null}
-      <VoiceNote srcs={[sound, word]} audio={audio} />
     </>
   );
 }
@@ -306,7 +296,6 @@ function SoraniCard({ letter, audio, player }: { letter: SoraniLetter; audio: Al
         />
       </Row>
       {letter.alsoVowel ? <Note>{t('alphabet.alsoVowel', { letter: letter.alsoVowel.latin, word: letter.alsoVowel.word })}</Note> : null}
-      <VoiceNote srcs={[sound, word]} audio={audio} />
     </>
   );
 }
@@ -372,7 +361,6 @@ const styles = StyleSheet.create({
   partnerArabic: { fontSize: typography.sizes.title, lineHeight: Math.round(typography.sizes.title * 1.5) },
   wordArabic: { fontSize: typography.sizes.title, lineHeight: Math.round(typography.sizes.title * 1.5) },
   note: { fontSize: typography.sizes.text, lineHeight: 22 },
-  voiceNote: { fontSize: typography.sizes.text },
 
   forms: { alignSelf: 'stretch', gap: spacing.sm },
   form: { flex: 1, alignItems: 'center', gap: 2, borderRadius: radii.md, paddingTop: spacing.sm, paddingBottom: spacing.sm - 2 },

@@ -3656,7 +3656,6 @@ export const en: Catalog = {
   'alphabet.next.wordle': 'Play Peyvok',
   'alphabet.listen': 'Listen',
   'alphabet.listenWord': 'Listen to the word',
-  'alphabet.voiceNote': 'Computer voice: a guide, not a native speaker.',
   'alphabet.explored': '{n} of {total} explored',
   'alphabet.exploredAll': 'All {total} letters explored',
   'nav.alphabet': 'Alphabet',

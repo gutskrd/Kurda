@@ -1,23 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined }));
-import { SYNTHESISED_WORD_CLIPS, WORD_COLOURS, WORD_SET_IDS } from '@kurda/shared';
+import { WORD_COLOURS, WORD_SET_IDS } from '@kurda/shared';
 import { TILE_GAP } from '../alphabet/grid';
-import { WORDS_BASE, wordsAudio } from './audio';
+import { wordsAudio } from './audio';
 import { wordGrid } from './grid';
 import { countSeen } from './seen';
 
 const red = WORD_COLOURS[0]!;
 
 describe('the words on the phone', () => {
-  it('plays the synthesised clips from the website, under the files the manifest names', () => {
-    const { sounds } = wordsAudio({ clips: {} });
-    expect(WORDS_BASE).toBe('https://hevalo.app/audio/words/');
-    expect(sounds.of(red, 'kmr')).toBe(`https://hevalo.app/audio/words/${SYNTHESISED_WORD_CLIPS['words:colours:kmr:red']}`);
-    expect(sounds.isSynthesised(sounds.of(red, 'kmr'))).toBe(true);
+  it('plays nothing nobody has recorded', () => {
+    expect(wordsAudio({ clips: {} }).sounds.of(red, 'kmr')).toBeNull();
+    expect(wordsAudio(null).sounds.of(red, 'ckb')).toBeNull();
   });
 
-  it('plays a recording in its place, says who says it, and ignores the letters', () => {
+  it('plays a recording, says who says it, and ignores the letters', () => {
     const audio = wordsAudio({
       clips: { 'words:colours:kmr:red': 'https://media.test/sor.wav', 'kmr:sound:b': 'https://media.test/b.wav' },
       voices: { 'words:colours:kmr:red': { speaker: 'hamo' }, 'kmr:sound:b': { speaker: 'xezo' } },
@@ -25,8 +23,7 @@ describe('the words on the phone', () => {
     expect(audio.sounds.of(red, 'kmr')).toBe('https://media.test/sor.wav');
     expect(audio.voiceOf('https://media.test/sor.wav')).toEqual({ voice: { speaker: 'hamo' }, text: 'sor' });
     expect(audio.voiceOf('https://media.test/b.wav')).toBeNull();
-    expect(audio.voiceOf(audio.sounds.of(red, 'ckb'))).toBeNull();
-    expect(wordsAudio(null).sounds.of(red, 'ckb')).toMatch(/^https:\/\/hevalo\.app\/audio\/words\//);
+    expect(audio.sounds.of(red, 'ckb')).toBeNull();
   });
 });
 

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  SYNTHESISED_WORDS_PATH,
   alphabetClipText,
   wordSetRecordings,
   wordSetSounds,
@@ -8,20 +7,17 @@ import {
   type WordSetSounds,
 } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
-import { assetUrl } from '../api/env';
 import type { Spoken } from '../alphabet/audio';
 import { knownVoice } from '../characters/voice';
 
 /**
- * The word sets' sounds, as for the alphabet (alphabet/audio.ts): a synthesised clip from the website where one
- * exists, an admin-panel recording in its place, and its speaker. Recordings come with the alphabet's own GET
- * /alphabet/audio, under the words' keys.
+ * The word sets' sounds, as for the alphabet (alphabet/audio.ts): people's recordings and who speaks them. They come with
+ * the alphabet's own GET /alphabet/audio, under the words' keys.
  */
-export const WORDS_BASE = assetUrl(SYNTHESISED_WORDS_PATH) ?? SYNTHESISED_WORDS_PATH;
 
 export interface WordsAudio {
   sounds: WordSetSounds;
-  /** The speaker of the recording at `src`; null for a synthesised clip or a recording without one. */
+  /** The speaker of the recording at `src`; null for a recording without one. */
   voiceOf: (src: string | null) => Spoken | null;
 }
 
@@ -34,23 +30,22 @@ export function wordsAudio(answer: Partial<AlphabetAudioResponse> | null | undef
     if (voice) voices.set(url, { voice, text: alphabetClipText(key) });
   }
   return {
-    sounds: wordSetSounds(recorded, WORDS_BASE),
+    sounds: wordSetSounds(recorded, null),
     voiceOf: (src) => (src ? (voices.get(src) ?? null) : null),
   };
 }
 
-/** The synthesised clips alone: what every word plays until the recordings are known. */
-const GENERATED = wordsAudio(null);
+/** Before the recordings are known. */
+const SILENT = wordsAudio(null);
 
 /** How long to wait before retrying the recordings when the first request got no answer. */
 const ASK_AGAIN_MS = 20_000;
 
 /**
- * The words' sounds for a screen: synthesised clips from the first frame, replaced by recordings once the server
- * names them, retried once if the first request gets no answer.
+ * The words' sounds for a screen, once the server names them; asked for once more if the first request gets no answer.
  */
 export function useWordsAudio(client: ApiClient): WordsAudio {
-  const [audio, setAudio] = useState<WordsAudio>(GENERATED);
+  const [audio, setAudio] = useState<WordsAudio>(SILENT);
   useEffect(() => {
     let live = true;
     let again: ReturnType<typeof setTimeout> | null = null;
