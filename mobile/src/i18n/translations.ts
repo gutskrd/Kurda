@@ -3379,7 +3379,6 @@ export type TranslationKey =
   | 'games.hear.struck'
   | 'games.hear.notThis'
   | 'games.hear.typeLabel'
-  | 'games.hear.hintStruck'
   | 'games.hear.hintTyped'
   | 'games.hear.said'
   | 'games.hear.typo'

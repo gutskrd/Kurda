@@ -152,7 +152,7 @@ describe('HearItScreen', () => {
     fireEvent.click(within(choices).getByRole('button', { name: 'dar' }));
     await waitFor(() => expect(client.calls.filter((c) => c.path.endsWith('/answers'))).toHaveLength(1));
     expect(client.calls.find((c) => c.path.endsWith('/answers'))!.body).toEqual({ index: 0, answer: { choice: 1 }, attempt: 1 });
-    expect(await screen.findByText('Not that one. Listen again and choose another.')).toBeTruthy();
+    expect(await screen.findByText('Not quite. You have one more try.')).toBeTruthy();
     expect(await within(choices).findByRole('button', { name: 'dar, not this one' })).toBeTruthy();
     fireEvent.click(within(choices).getByRole('button', { name: 'bar' }));
     expect(await screen.findByLabelText('What was said: Bar')).toBeTruthy();

@@ -3395,7 +3395,6 @@ export const nl: Catalog = {
   'games.hear.struck': 'niet deze',
   'games.hear.notThis': 'hier niet goed',
   'games.hear.typeLabel': 'Wat je hoorde',
-  'games.hear.hintStruck': 'Die niet. Luister nog eens en kies een andere.',
   'games.hear.hintTyped': 'De aangevinkte woorden staan goed. Luister nog eens voor de rest.',
   'games.hear.said': 'Wat er gezegd werd',
   'games.hear.typo': 'Goedgekeurd, let op de tekens',

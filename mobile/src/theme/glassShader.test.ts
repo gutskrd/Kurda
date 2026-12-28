@@ -88,4 +88,11 @@ describe('the Android glass shader', () => {
     const mid = Math.round((255 * 100) / (w - 1)) * (1 - GLASS.veil.middle);
     expect(Math.abs((at(100, 32)[0] ?? 0) - mid)).toBeLessThanOrEqual(2);
   });
+
+  it('tints a round button evenly, so it is no smudge on a bright page', () => {
+    const px = draw(43, 43, 21.5);
+    // How much of the stripes' own colour is left, near the edge and half way in, away from the lit top.
+    const left = (y: number) => (px[(y * 43 + 21) * 4] ?? 0) / Math.round((255 * 21) / 42);
+    expect(Math.abs(left(36) - left(28))).toBeLessThan(0.06);
+  });
 });

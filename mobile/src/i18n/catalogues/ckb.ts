@@ -3399,7 +3399,6 @@ export const ckb: Catalog = {
   'games.hear.struck': 'ئەمە نا',
   'games.hear.notThis': 'لێرەدا ڕاست نییە',
   'games.hear.typeLabel': 'ئەوەی بیستت',
-  'games.hear.hintStruck': 'ئەوە نا. دووبارە گوێ بگرە و یەکێکی تر هەڵبژێرە.',
   'games.hear.hintTyped': 'وشە نیشانکراوەکان لە شوێنی خۆیاندا ڕاستن. بۆ ئەوانی تر دووبارە گوێ بگرە.',
   'games.hear.said': 'چی وترا',
   'games.hear.typo': 'وەرگیرا، ئاگاداری نیشانەکان بە',

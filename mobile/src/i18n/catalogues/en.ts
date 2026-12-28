@@ -3395,7 +3395,6 @@ export const en: Catalog = {
   'games.hear.struck': 'not this one',
   'games.hear.notThis': 'not right here',
   'games.hear.typeLabel': 'What you heard',
-  'games.hear.hintStruck': 'Not that one. Listen again and choose another.',
   'games.hear.hintTyped': 'Ticked words are right where they stand. Listen again for the rest.',
   'games.hear.said': 'What was said',
   'games.hear.typo': 'Accepted, but mind the marks',

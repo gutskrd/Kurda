@@ -3399,7 +3399,6 @@ export const fr: Catalog = {
   'games.hear.struck': 'pas celle-ci',
   'games.hear.notThis': 'pas juste ici',
   'games.hear.typeLabel': 'Ce que tu as entendu',
-  'games.hear.hintStruck': 'Pas celle-là. Réécoute et choisis-en une autre.',
   'games.hear.hintTyped': 'Les mots cochés sont justes à leur place. Réécoute pour le reste.',
   'games.hear.said': 'Ce qui a été dit',
   'games.hear.typo': 'Accepté, attention aux accents',

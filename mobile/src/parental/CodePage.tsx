@@ -17,6 +17,7 @@ import { Pressable } from '../theme/Pressable';
 import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { cardLift } from '../theme/floating';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { makeParentCode, nameOf, readParental, type ParentCode, type PersonRef } from './api';
 import { keepParentalOverview } from './overview';
@@ -154,10 +155,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   code: { fontSize: typography.sizes.title, fontWeight: typography.weights.semibold, letterSpacing: 6, fontVariant: ['tabular-nums'] },
   codeWait: { height: 34 },

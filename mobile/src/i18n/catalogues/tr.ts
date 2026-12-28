@@ -3398,7 +3398,6 @@ export const tr: Catalog = {
   'games.hear.struck': 'bu değil',
   'games.hear.notThis': 'burada doğru değil',
   'games.hear.typeLabel': 'Duyduğun',
-  'games.hear.hintStruck': 'O değil. Yeniden dinle ve başka birini seç.',
   'games.hear.hintTyped': 'İşaretli kelimeler bulundukları yerde doğru. Geri kalanı için yeniden dinle.',
   'games.hear.said': 'Söylenen',
   'games.hear.typo': 'Kabul edildi, işaretlere dikkat',

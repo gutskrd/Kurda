@@ -3395,7 +3395,6 @@ export const sv: Catalog = {
   'games.hear.struck': 'inte den',
   'games.hear.notThis': 'inte rätt här',
   'games.hear.typeLabel': 'Det du hörde',
-  'games.hear.hintStruck': 'Inte den. Lyssna igen och välj en annan.',
   'games.hear.hintTyped': 'De avbockade orden står rätt. Lyssna igen efter resten.',
   'games.hear.said': 'Det som sades',
   'games.hear.typo': 'Godkänt, men tänk på tecknen',

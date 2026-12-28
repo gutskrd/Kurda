@@ -21,6 +21,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
+import { cardLift } from '../theme/floating';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useOpenLegal } from '../legal/links';
 import { addChild, type ChildSummary } from './api';
@@ -238,10 +239,7 @@ const styles = StyleSheet.create({
     gap: spacing.ms,
     padding: spacing.md,
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   point: { alignItems: 'flex-start', gap: spacing.ms },
   pointText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },

@@ -36,6 +36,7 @@ for number in "$@"; do
     case "$name" in 30-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) still true >/dev/null 2>&1 ;; esac
+    restless "$name" && still true >/dev/null 2>&1
     echo "$(date +%T) $name"
     strip= left=
     case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
@@ -55,6 +56,7 @@ for number in "$@"; do
     # What a flow that failed left open, such as a question over the screen, would stand in the next one's way.
     [ -n "$left" ] && close_app >/dev/null 2>&1
     case "$name" in 01-*) still false >/dev/null 2>&1 ;; esac
+    restless "$name" && still false >/dev/null 2>&1
     case "$name" in *large*) letters usual && still false >/dev/null 2>&1 ;; esac
   done
 done

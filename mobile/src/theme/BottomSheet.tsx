@@ -15,6 +15,7 @@ import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Pressable, ReachReset } from './Pressable';
+import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -339,7 +340,13 @@ export function BottomSheet({
         <ReachReset>
           <KeyboardAvoidingView style={styles.fill} behavior={KEYBOARD_ROOM}>
             <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim }, dim]}>
-              <Pressable style={styles.fill} onPress={onScrim} accessibilityRole="button" accessibilityLabel={t('social.close')} />
+              {/* Beside the header's ✕ it would be a second "Close" to a screen reader, so only a sheet without one says it. */}
+              <Pressable
+                style={styles.fill}
+                onPress={onScrim}
+                testID="sheet-scrim"
+                {...(plain ? { accessibilityRole: 'button', accessibilityLabel: t('social.close') } : decorative())}
+              />
             </Animated.View>
             <GestureDetector gesture={drag}>
               <Animated.View

@@ -3393,7 +3393,6 @@ export const ar: Catalog = {
   'games.hear.struck': 'ليس هذا',
   'games.hear.notThis': 'ليست صحيحة هنا',
   'games.hear.typeLabel': 'ما سمعته',
-  'games.hear.hintStruck': 'ليس هذا. استمع مجددًا واختر غيره.',
   'games.hear.hintTyped': 'الكلمات التي بجانبها علامة صح هي في مكانها الصحيح. استمع مجددًا للبقية.',
   'games.hear.said': 'ما قيل',
   'games.hear.typo': 'مقبول، انتبه إلى العلامات',

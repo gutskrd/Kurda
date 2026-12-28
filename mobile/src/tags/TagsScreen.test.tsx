@@ -9,6 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -47,6 +48,27 @@ describe('showing a tag on your profile', () => {
     expect(sent()).toEqual([{ key: 'coffee', displayed: false }]);
     await act(async () => answers[0]!({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
     expect(toggle().getAttribute('aria-checked')).toBe('true');
+    expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
+  });
+});
+
+describe('removing a tag', () => {
+  it('takes it off the list at once, and puts a refused one back with the reason', async () => {
+    const said = watchNotices();
+    let answer: (r: unknown) => void = () => undefined;
+    testAuth.client = fakeClient({
+      'GET /me/tags': ok({ main: null, claimable: [] }),
+      'GET /me/tags/claimed': ok({ tags: [COFFEE] }),
+      'GET /tags': ok({ tags: [] }),
+      'DELETE /me/tags/coffee': () => new Promise((resolve) => (answer = resolve)),
+    } as never);
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    renderWithProviders(<TagsScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Remove/ }));
+    await act(async () => void alert.mock.calls[0]![2]!.find((b) => b.text === 'Remove')!.onPress!());
+    expect(screen.queryByRole('switch')).toBeNull();
+    await act(async () => answer({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
+    expect(await screen.findByRole('switch', { name: 'Show Coffee lover on profile' })).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
   });
 });

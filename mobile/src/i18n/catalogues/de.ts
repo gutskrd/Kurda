@@ -3404,7 +3404,6 @@ export const de: Catalog = {
   'games.hear.struck': 'nicht diese',
   'games.hear.notThis': 'hier nicht richtig',
   'games.hear.typeLabel': 'Was du gehört hast',
-  'games.hear.hintStruck': 'Das war es nicht. Hör noch einmal hin und wähle eine andere.',
   'games.hear.hintTyped': 'Die abgehakten Wörter stehen richtig. Hör für den Rest noch einmal hin.',
   'games.hear.said': 'Was gesagt wurde',
   'games.hear.typo': 'Akzeptiert – achte auf die Zeichen',

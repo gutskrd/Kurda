@@ -11,6 +11,7 @@ import { useDirection } from '../reports/direction';
 import { SettingsPage, SettingsRow, SettingsSection } from '../settings/list';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
+import { cardLift } from '../theme/floating';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { PinPrompt } from './PinSheet';
 
@@ -65,10 +66,7 @@ const styles = StyleSheet.create({
     gap: spacing.ms,
     alignItems: 'flex-start',
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   noteText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
 });

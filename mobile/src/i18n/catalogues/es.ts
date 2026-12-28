@@ -3398,7 +3398,6 @@ export const es: Catalog = {
   'games.hear.struck': 'esta no',
   'games.hear.notThis': 'aquí no es correcta',
   'games.hear.typeLabel': 'Lo que oíste',
-  'games.hear.hintStruck': 'Esa no. Escucha otra vez y elige otra.',
   'games.hear.hintTyped': 'Las palabras marcadas están en su sitio. Escucha otra vez para el resto.',
   'games.hear.said': 'Lo que se dijo',
   'games.hear.typo': 'Aceptado, pero ojo con los acentos',

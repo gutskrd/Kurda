@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { AccessibilityInfo, Alert, type AlertButton } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import type { ApiResult } from '../api/types';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { GroupMembersScreen } from './GroupMembersScreen';
@@ -79,6 +80,19 @@ describe('removing or banning a member', () => {
     berfinMenu();
     await press(shown[0]!.buttons, 'Remove from group');
     expect(shown[1]!.message).toBe('Remove berfin from Newroz club? berfin can be added again.');
+  });
+
+  it('takes a removed member off the list at once, and puts them back if the group says no', async () => {
+    let answer: (res: ApiResult<unknown>) => void = () => undefined;
+    info({ 'GET /groups/g1': detail('moderator'), 'DELETE /groups/g1/members/u-member': () => new Promise<ApiResult<unknown>>((done) => (answer = done)) });
+    await screen.findByText('berfin');
+    const shown = alerts();
+    berfinMenu();
+    await press(shown[0]!.buttons, 'Remove from group');
+    await press(shown[1]!.buttons, 'Remove');
+    expect(screen.queryByText('berfin')).toBeNull();
+    await act(async () => answer(fail({ code: 'FORBIDDEN', status: 403, message: 'no' })));
+    expect(await screen.findByText('berfin')).toBeTruthy();
   });
 
   it('bans for as long as is chosen, with a reason they will see, and their messages too if asked', async () => {

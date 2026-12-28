@@ -48,6 +48,14 @@ import { heldDim } from '../theme/MotionParts';
 import { PendingPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 
+const withRole =
+  (who: GroupMember, role: Role) =>
+  (group: GroupDetail): GroupDetail => ({ ...group, members: group.members.map((m) => (m.userId === who.userId ? { ...m, role } : m)) });
+
+const without =
+  (who: GroupMember) =>
+  (group: GroupDetail): GroupDetail => ({ ...group, memberCount: group.memberCount - 1, members: group.members.filter((m) => m.userId !== who.userId) });
+
 /**
  * A group's own page, for members only (anyone else is told there is no such group): the group as it presents itself,
  * then always in this order its members (with "Add friends" first for the owner and admins), the requests to come back
@@ -111,16 +119,22 @@ export function GroupMembersScreen({
   // Pulled down, the group and its members are read again.
   const pull = usePullRefresh(load);
 
-  const act = async (key: string, run: () => Promise<{ ok: boolean; error?: ApiError }>): Promise<boolean> => {
-    setBusy(key);
+  /** Asks the server; what `atOnce` already shows of it stands meanwhile, and goes back on a no. */
+  const act = async (key: string, run: () => Promise<{ ok: boolean; error?: ApiError }>, atOnce?: (group: GroupDetail) => GroupDetail): Promise<boolean> => {
+    const before = detail;
+    if (atOnce && before) {
+      haptic('tap');
+      setDetail(atOnce(before));
+    } else setBusy(key);
     setError(null);
     const res = await run();
     setBusy(null);
     if (res.ok) {
-      haptic('tap');
+      if (!atOnce) haptic('tap');
       void load();
       return true;
     }
+    if (atOnce) setDetail(before);
     haptic('error');
     setError(res.error ? groupError(res.error, t) : t('error.generic'));
     return false;
@@ -138,8 +152,8 @@ export function GroupMembersScreen({
     if (myRole && m.userId !== me && m.role !== 'owner' && canSetRole(myRole, 'moderator')) {
       actions.push(
         m.role === 'moderator'
-          ? { label: t('groups.removeAdmin'), onPress: () => void act(m.userId, () => setMemberRole(client, groupId, m.userId, 'member')) }
-          : { label: t('groups.makeAdmin'), onPress: () => void act(m.userId, () => setMemberRole(client, groupId, m.userId, 'moderator')) },
+          ? { label: t('groups.removeAdmin'), onPress: () => void act(m.userId, () => setMemberRole(client, groupId, m.userId, 'member'), withRole(m, 'member')) }
+          : { label: t('groups.makeAdmin'), onPress: () => void act(m.userId, () => setMemberRole(client, groupId, m.userId, 'moderator'), withRole(m, 'moderator')) },
       );
     }
     if (myRole === 'owner' && m.userId !== me) {
@@ -168,7 +182,7 @@ export function GroupMembersScreen({
                   // Removed, they can be added again; banned, they come back only by asking.
                   Alert.alert(t('groups.removeMember'), t('groups.removeConfirm', { name: m.username, group: groupName }), [
                     { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('groups.remove'), style: 'destructive', onPress: () => void act(m.userId, () => removeMember(client, groupId, m.userId)) },
+                    { text: t('groups.remove'), style: 'destructive', onPress: () => void act(m.userId, () => removeMember(client, groupId, m.userId), without(m)) },
                   ]),
               },
               { label: t('groups.ban.action'), destructive: true, onPress: () => setBanning(m) },

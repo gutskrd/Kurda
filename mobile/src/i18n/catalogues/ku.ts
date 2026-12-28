@@ -3401,7 +3401,6 @@ export const ku: Catalog = {
   'games.hear.struck': 'ne ev',
   'games.hear.notThis': 'li vir ne rast e',
   'games.hear.typeLabel': 'Ya ku te bihîst',
-  'games.hear.hintStruck': 'Ne ew. Dîsa guhdarî bike û yeke din hilbijêre.',
   'games.hear.hintTyped': 'Peyvên nîşankirî li cihê xwe rast in. Ji bo yên din dîsa guhdarî bike.',
   'games.hear.said': 'Çi hate gotin',
   'games.hear.typo': 'Hate pejirandin, hay ji nîşanan hebe',

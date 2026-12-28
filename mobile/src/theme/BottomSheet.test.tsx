@@ -38,17 +38,14 @@ describe('the bottom sheet', () => {
     expect(screen.getByText('Name')).toBeTruthy();
   });
 
-  it('closes from its ✕ and from a tap on the page behind it', () => {
+  it('closes from its ✕, the one "Close" a screen reader is told of beside the dimmed page', () => {
     const onClose = vi.fn();
     renderWithProviders(
       <BottomSheet visible onClose={onClose} title="New club">
         <Text>Name</Text>
       </BottomSheet>,
     );
-    const closers = screen.getAllByRole('button', { name: 'Close' });
-    // The dimmed page, then the ✕.
-    expect(closers).toHaveLength(2);
-    fireEvent.click(closers[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -60,9 +57,7 @@ describe('the bottom sheet', () => {
       </BottomSheet>,
     );
     expect(screen.queryByRole('heading')).toBeNull();
-    const closers = screen.getAllByRole('button', { name: 'Close' });
-    expect(closers).toHaveLength(2);
-    fireEvent.click(closers[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -86,10 +81,11 @@ describe('the bottom sheet', () => {
         <Text>Deleting</Text>
       </BottomSheet>,
     );
-    const [scrim, x] = screen.getAllByRole('button', { name: 'Close' });
-    expect(x!.getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(scrim!);
-    fireEvent.click(x!);
+    const scrim = screen.getByTestId('sheet-scrim');
+    const x = screen.getByRole('button', { name: 'Close' });
+    expect(x.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(scrim);
+    fireEvent.click(x);
     expect(onClose).not.toHaveBeenCalled();
 
     // Answered: it closes again like any sheet.
@@ -98,7 +94,7 @@ describe('the bottom sheet', () => {
         <Text>Deleting</Text>
       </BottomSheet>,
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +127,7 @@ describe('the bottom sheet', () => {
       );
       // The device's motion setting is read once the sheet is drawn; the tap comes while it is on its way up.
       await act(() => new Promise((done) => setTimeout(done, 20)));
-      const scrim = screen.getAllByRole('button', { name: 'Close' })[0]!;
+      const scrim = screen.getByTestId('sheet-scrim');
       fireEvent.click(scrim);
       await act(() => new Promise((done) => setTimeout(done, 40)));
       expect(onClose).not.toHaveBeenCalled();
@@ -341,7 +337,7 @@ describe('a tap on the page just above the bottom sheet', () => {
       </BottomSheet>,
     );
     layOut(screen.getByTestId('sheet'), { x: 0, y: 500, width: 390, height: 300 });
-    const scrim = screen.getAllByRole('button', { name: 'Close' })[0]!;
+    const scrim = screen.getByTestId('sheet-scrim');
     // A grabber tap that landed a little high.
     fireEvent.click(scrim, { clientX: 195, clientY: 492 });
     fireEvent.click(scrim, { clientX: 195, clientY: 489 });
@@ -360,7 +356,7 @@ describe('a tap on the page just above the bottom sheet', () => {
     const [medium, large] = detentHeights(['medium', 'large'], 800);
     // Laid out at full height but resting at medium, so what shows starts below the laid-out top.
     layOut(screen.getByTestId('sheet'), { x: 0, y: 800 - large!, width: 390, height: large! });
-    const scrim = screen.getAllByRole('button', { name: 'Close' })[0]!;
+    const scrim = screen.getByTestId('sheet-scrim');
     fireEvent.click(scrim, { clientX: 195, clientY: 800 - medium! - 6 });
     expect(onClose).not.toHaveBeenCalled();
     // Above what shows, though below the laid-out top: the page, so a close.
@@ -376,7 +372,7 @@ describe('a tap on the page just above the bottom sheet', () => {
       </BottomSheet>,
     );
     layOut(screen.getByTestId('sheet'), { x: 200, y: 500, width: 600, height: 300 });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!, { clientX: 120, clientY: 600 });
+    fireEvent.click(screen.getByTestId('sheet-scrim'), { clientX: 120, clientY: 600 });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -387,7 +383,7 @@ describe('a tap on the page just above the bottom sheet', () => {
         <Text>Name</Text>
       </BottomSheet>,
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!, { clientX: 195, clientY: 795 });
+    fireEvent.click(screen.getByTestId('sheet-scrim'), { clientX: 195, clientY: 795 });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -237,10 +237,8 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
         <Radio item={item} url={url} done={done} />
       </View>
 
-      {!done && result && !result.correct ? (
-        <Text style={[styles.hint, reads, { color: colors.textPrimary }]}>
-          {typeof result.hint?.struck === 'number' ? t('games.hear.hintStruck') : t('games.hear.hintTyped')}
-        </Text>
+      {!done && result && !result.correct && typeof result.hint?.struck !== 'number' ? (
+        <Text style={[styles.hint, reads, { color: colors.textPrimary }]}>{t('games.hear.hintTyped')}</Text>
       ) : null}
       {marks && marks.length > 0 ? (
         // One mark per typed word, running the way the words run.
@@ -282,7 +280,7 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
                 disabled={locked || struck.includes(i)}
                 onPress={() => choose(i)}
                 accessibilityLabel={struck.includes(i) && !done ? `${c.text}, ${t('games.hear.struck')}` : c.text}
-                textStyle={c.kurdish && rtl ? styles.rtl : null}
+                textStyle={[c.kurdish && rtl ? styles.rtl : null, struck.includes(i) && !done ? styles.struck : null]}
               />
             );
           })}
@@ -319,6 +317,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 }
 
 const styles = StyleSheet.create({
+  struck: { textDecorationLine: 'line-through' },
   // The radio stands in the middle of what the answers leave.
   stage: { flexGrow: 1, justifyContent: 'center' },
   asks: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },

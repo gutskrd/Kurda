@@ -3393,7 +3393,6 @@ export const fa: Catalog = {
   'games.hear.struck': 'این یکی نیست',
   'games.hear.notThis': 'اینجا درست نیست',
   'games.hear.typeLabel': 'آنچه شنیدید',
-  'games.hear.hintStruck': 'این نبود. دوباره گوش کنید و یکی دیگر را انتخاب کنید.',
   'games.hear.hintTyped': 'واژه‌های تیک‌خورده سر جایشان درست‌اند. برای بقیه دوباره گوش کنید.',
   'games.hear.said': 'آنچه گفته شد',
   'games.hear.typo': 'قبول است، ولی حواستان به نشانه‌های حرف‌ها باشد',
