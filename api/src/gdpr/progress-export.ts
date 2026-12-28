@@ -26,7 +26,7 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     xpLedger: await q(
       `SELECT source, amount, counted, created_at FROM xp_ledger WHERE user_id = $1 ORDER BY created_at`,
     ),
-    league: (await q(`SELECT tier, peak_tier, season_key, updated_at FROM user_league WHERE user_id = $1`))[0] ?? null,
+    league: (await q(`SELECT tier, peak_tier, updated_at FROM user_league WHERE user_id = $1`))[0] ?? null,
     // Each week as they raced it: tier, place, XP and result, not who else was there.
     leagueWeeks: await q(
       `SELECT week_key, mode, tier, tier_after, outcome, rank, group_size, weekly_xp, goal_xp, goal_met, trophy, zer

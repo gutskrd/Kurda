@@ -62,8 +62,6 @@ export const NO_DEMOTION_TIERS: readonly LeagueTier[] = ['dilop', 'kani'];
 export const TROPHY_PLACES = 3;
 /** The default weekly XP goal: meet it and a promotion counts and demotion cannot happen. The API's setting can change it. */
 export const DEFAULT_WEEKLY_GOAL_XP = 150;
-/** At each new season everyone drops this many tiers (never below Dilop), so the top stays reachable. */
-export const SEASON_TIER_DROP = 2;
 /** Groups still under `LEAGUE_GROUP_MIN` at 00:00 on this UTC weekday (3: Wednesday) are merged. */
 export const MERGE_WEEKDAY = 3;
 /** Groups form from people whose clocks are within this many minutes. */
@@ -86,12 +84,6 @@ export function tierAbove(tier: LeagueTier): LeagueTier {
 /** One tier down, clamped at Dilop. */
 export function tierBelow(tier: LeagueTier): LeagueTier {
   return LEAGUE_TIERS[Math.max(leagueTierIndex(tier) - 1, 0)]!;
-}
-
-/** Where a tier lands after `seasons` season resets of `SEASON_TIER_DROP` each. */
-export function seasonDrop(tier: LeagueTier, seasons = 1): LeagueTier {
-  const steps = Math.max(0, seasons) * SEASON_TIER_DROP;
-  return LEAGUE_TIERS[Math.max(leagueTierIndex(tier) - steps, 0)]!;
 }
 
 /** A stored tier that may be an old key or junk, read as a current key. */
@@ -142,7 +134,7 @@ export function weekMergeAt(weekKey: string): Date {
   return new Date(Date.parse(`${weekKey}T00:00:00Z`) + (MERGE_WEEKDAY - 1) * DAY_MS);
 }
 
-/** The season a moment belongs to, calendar quarters in UTC ('2026-Q4'); leagues drop tiers when a week's Monday is in a new one. */
+/** The season a moment belongs to, calendar quarters in UTC ('2026-Q4'). */
 export function seasonKeyFor(at: Date): string {
   return `${at.getUTCFullYear()}-Q${Math.floor(at.getUTCMonth() / 3) + 1}`;
 }
@@ -168,18 +160,6 @@ export function seasonStartsAt(season: string): Date {
 export function seasonEndsAt(season: string): Date {
   const [year, quarter] = season.split('-Q').map(Number) as [number, number];
   return seasonStartsAt(quarter === 4 ? `${year + 1}-Q1` : `${year}-Q${quarter + 1}`);
-}
-
-/** How many seasons lie between two season keys; 0 when `to` is not later. */
-export function seasonsBetween(from: string, to: string): number {
-  const parse = (k: string): number | null => {
-    const m = /^(\d{4})-Q([1-4])$/.exec(k);
-    return m ? Number(m[1]) * 4 + Number(m[2]) - 1 : null;
-  };
-  const a = parse(from);
-  const b = parse(to);
-  if (a === null || b === null) return 0;
-  return Math.max(0, b - a);
 }
 
 // ---- the weekly result -----------------------------------------------------------

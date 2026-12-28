@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { weekSeason } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
@@ -535,7 +534,7 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
     let cohortId = '';
     for (let i = 0; i < size; i++) {
       const p = await makeLearner(pool, `qbl${suffix}${tier}${i}`);
-      await pool.query(`INSERT INTO user_league (user_id, tier, season_key) VALUES ($1, $2, $3)`, [p.id, tier, weekSeason(LEAGUE_WEEK)]);
+      await pool.query(`INSERT INTO user_league (user_id, tier) VALUES ($1, $2)`, [p.id, tier]);
       cohortId = (await leagues.ensureMembership(p.id, at)).cohortId;
       await pool.query(
         `INSERT INTO xp_ledger (user_id, source, amount, ref_id, created_at, counted) VALUES ($1, 'test_xp', $2, $3, $4, $2)`,

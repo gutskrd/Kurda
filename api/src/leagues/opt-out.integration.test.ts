@@ -7,7 +7,6 @@ import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
 import { LeagueService } from './service.js';
-import { weekSeason } from '@kurda/shared';
 import { weekStart } from './league-logic.js';
 import { learningAward } from '../test/progress.js';
 
@@ -167,12 +166,7 @@ describe.skipIf(!DATABASE_URL)('league opt-out (integration)', () => {
     for (let i = 0; i < 12; i++) members.push(await signUp(`w${i}`));
     for (let i = 0; i < members.length; i++) {
       const id = members[i]!.id;
-      // their tier as of that week's season, so no season reset is involved
-      await pool.query(
-        `INSERT INTO user_league (user_id, tier, season_key) VALUES ($1, 'gol', $2)
-         ON CONFLICT (user_id) DO UPDATE SET tier = 'gol', season_key = $2`,
-        [id, weekSeason(week)],
-      );
+      await pool.query(`INSERT INTO user_league (user_id, tier) VALUES ($1, 'gol') ON CONFLICT (user_id) DO UPDATE SET tier = 'gol'`, [id]);
       await leagues.ensureMembership(id, at);
       await pool.query(
         `INSERT INTO xp_ledger (user_id, source, amount, ref_id, created_at)

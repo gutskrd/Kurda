@@ -1,11 +1,11 @@
 /**
  * Learning Leagues against real Postgres: joining, grouping, the Wednesday merge, the Monday settle, promotion and
- * demotion with the weekly goal, promotion Zêr, the season reset, personal mode and the table. Most tests run in closed 2025
+ * demotion with the weekly goal, promotion Zêr, a whole busy week, personal mode and the table. Most tests run in closed 2025
  * weeks of their own with the clock passed in, so nothing reaches another suite's weeks.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { nextWeek, weekSeason, type LeagueTier } from '@kurda/shared';
+import { nextWeek, tierAbove, tierBelow, type LeagueTier } from '@kurda/shared';
 import { LeagueService, type LeagueNotices } from './service.js';
 import { weekStart } from './league-logic.js';
 import { EarnService } from '../earn/service.js';
@@ -36,13 +36,8 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
     return makeLearner(pool, `lg${suffix}${n}`, opts);
   };
 
-  /** Their tier, as of the season of `week` (so no reset is involved unless a test wants one). */
-  const setTier = async (userId: string, tier: LeagueTier, week: string) => {
-    await pool.query(
-      `INSERT INTO user_league (user_id, tier, season_key) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id) DO UPDATE SET tier = $2, season_key = $3`,
-      [userId, tier, weekSeason(week)],
-    );
+  const setTier = async (userId: string, tier: LeagueTier) => {
+    await pool.query(`INSERT INTO user_league (user_id, tier) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET tier = $2`, [userId, tier]);
   };
 
   const tierOf = async (userId: string): Promise<string> =>
@@ -65,7 +60,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
     for (const xp of xps) {
       const p = await learner(opts);
       await member(p.id);
-      await setTier(p.id, tier, week);
+      await setTier(p.id, tier);
       await leagues.ensureMembership(p.id, at(week));
       if (xp > 0) await addXp(pool, p.id, xp, at(week, 1));
       people.push(p);
@@ -363,7 +358,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       await member(climber.id);
       const others = async (week: string, tier: LeagueTier, xps: number[]) => group(week, tier, xps);
       // week 1: up from Kanî to Çem
-      await setTier(climber.id, 'kani', weeks[0]!);
+      await setTier(climber.id, 'kani');
       await leagues.ensureMembership(climber.id, at(weeks[0]!));
       await addXp(pool, climber.id, 900, at(weeks[0]!, 1));
       await others(weeks[0]!, 'kani', [100, 90, 80, 70, 60, 50, 40]);
@@ -371,7 +366,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       expect(await tierOf(climber.id)).toBe('cem');
       expect(await zerOf(climber.id)).toBe(5);
       // week 2: down to Kanî (last, no goal) — set straight, as the settle would
-      await setTier(climber.id, 'kani', weeks[1]!);
+      await setTier(climber.id, 'kani');
       // week 3: up to Çem again — no Zêr this season
       await leagues.ensureMembership(climber.id, at(weeks[2]!));
       await addXp(pool, climber.id, 900, at(weeks[2]!, 1));
@@ -403,34 +398,53 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
     });
   });
 
-  describe('the season reset', () => {
-    it('moves everyone two tiers down at the first settle of a new quarter, never below Dilop, once', async () => {
-      const q = '2025-06-23'; // the last week of Q2
-      const top = await learner();
-      const low = await learner();
-      await setTier(top.id, 'okyanus', q);
-      await setTier(low.id, 'kani', q);
-      const firstOfQ3 = '2025-06-30'; // Monday of the week holding 1 July: still Q2's
-      expect(weekSeason(firstOfQ3)).toBe('2025-Q2');
-      await leagues.settleDue(at(firstOfQ3, 0, 0.3), { force: true });
-      expect(await tierOf(top.id)).toBe('okyanus');
-      await leagues.settleDue(at('2025-07-07', 0, 0.3), { force: true });
-      expect(await tierOf(top.id)).toBe('gol');
-      expect(await tierOf(low.id)).toBe('dilop');
-      await leagues.settleDue(at('2025-07-07', 0, 0.4), { force: true });
-      expect(await tierOf(top.id)).toBe('gol');
+  describe('a busy week', () => {
+    it('fills one group after another as people start, moves each group’s top up and its bottom down, and starts them there on Monday', async () => {
+      const week = '2025-06-23';
+      // Fifty in Çem, one starting every ten minutes; within each group whoever starts later earns less, from 390 XP to 10.
+      const people: string[] = [];
+      for (let i = 0; i < 50; i++) {
+        const p = await learner();
+        await setTier(p.id, 'cem');
+        const start = new Date(at(week, 0, 6).getTime() + i * 600_000);
+        await leagues.onXp({ ...learningAward(p.id), counted: 10 }, start);
+        const last = i < 40 ? 19 : 9;
+        await addXp(pool, p.id, 10 + Math.round(((last - (i % 20)) * 380) / last), start);
+        people.push(p.id);
+      }
+      const groups = await Promise.all(people.map((id) => groupOf(id, week)));
+      expect(new Set(groups).size).toBe(3);
+      // Whoever started one after the other races together: the first twenty, the next twenty, the last ten.
+      for (const [from, to] of [[0, 20], [20, 40], [40, 50]] as const) expect(new Set(groups.slice(from, to)).size).toBe(1);
+
+      await leagues.settleDue(at(nextWeek(week), 0, 0.1), { force: true });
+      const tiers = await Promise.all(people.map(tierOf));
+      const moved = (from: number, to: number, tier: LeagueTier) => tiers.slice(from, to).filter((t) => t === tier).length;
+      // Of twenty the first five go up and the last three, short of the goal, go down; of ten, two up and one down.
+      for (const [from, to, up, down] of [[0, 20, 5, 3], [20, 40, 5, 3], [40, 50, 2, 1]] as const) {
+        expect(tiers.slice(from, from + up)).toEqual(Array(up).fill(tierAbove('cem')));
+        expect(moved(from, to, 'cem')).toBe(to - from - up - down);
+        expect(tiers.slice(to - down, to)).toEqual(Array(down).fill(tierBelow('cem')));
+      }
+
+      // The first lesson of the next week puts each among people of the league they are in now.
+      const monday = at(nextWeek(week), 0, 8);
+      for (const id of [people[0]!, people[10]!, people[19]!]) await leagues.ensureMembership(id, monday);
+      const raced = await pool.query<{ user_id: string; tier: string }>(
+        `SELECT m.user_id, c.tier FROM league_members m JOIN league_cohorts c ON c.id = m.cohort_id WHERE m.week_key = $1 AND m.user_id = ANY($2)`,
+        [nextWeek(week), people],
+      );
+      const next = new Map(raced.rows.map((r) => [r.user_id, r.tier]));
+      expect([people[0]!, people[10]!, people[19]!].map((id) => next.get(id))).toEqual(['gol', 'cem', 'kani']);
     });
 
-    it('applies the reset at the join for someone whose first lesson comes before the settle', async () => {
+    it('a new season, or a long time away, moves nobody', async () => {
       const top = await learner();
-      await setTier(top.id, 'okyanus', '2025-09-22'); // Q3
-      const { tier } = await leagues.ensureMembership(top.id, at('2025-10-06', 0, 0.01)); // Q4, before any settle
-      expect(tier).toBe('gol');
-      // more than a year away is five resets: all the way down
-      const away = await learner();
-      await setTier(away.id, 'okyanus', '2024-09-23');
-      const back = await leagues.ensureMembership(away.id, at('2025-10-06', 1));
-      expect(back.tier).toBe('dilop');
+      await setTier(top.id, 'okyanus');
+      await leagues.settleDue(at('2025-07-07', 0, 0.3), { force: true }); // the first Monday of a quarter
+      expect(await tierOf(top.id)).toBe('okyanus');
+      expect((await leagues.standings(top.id, at('2025-10-06'))).tier).toBe('okyanus');
+      expect((await leagues.ensureMembership(top.id, at('2025-10-06'))).tier).toBe('okyanus');
     });
   });
 
@@ -444,7 +458,7 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       const quitter = await learner();
       // all in a fresh tier-Gol group of this week (Gol, so it is nobody else's)
       for (const p of [me, teen, leaver, gone, quitter]) {
-        await setTier(p.id, 'gol', week);
+        await setTier(p.id, 'gol');
         await leagues.ensureMembership(p.id, new Date());
       }
       expect(new Set(await Promise.all([me, teen, leaver, gone, quitter].map((p) => groupOf(p.id, week)))).size).toBe(1);

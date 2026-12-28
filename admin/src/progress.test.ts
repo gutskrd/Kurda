@@ -60,8 +60,8 @@ describe('a weekly run', () => {
   });
 
   it('says what a settle and a merge did', () => {
-    expect(runResult(run({ result: { cohorts: 1, personal: 1, reset: 5, notified: 0 } }))).toBe(
-      'Settled 1 group · 1 personal week · 5 learners moved down for the new season · 0 told of a promotion or a trophy',
+    expect(runResult(run({ result: { cohorts: 1, personal: 1, notified: 0 } }))).toBe(
+      'Settled 1 group · 1 personal week · 0 told of a promotion or a trophy',
     );
     expect(runResult(run({ kind: 'merge', result: { merged: 2 } }))).toBe('Merged 2 small groups');
     expect(runResult(run({ kind: 'merge', result: {} }))).toBe('Merged 0 small groups');
