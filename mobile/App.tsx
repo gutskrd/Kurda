@@ -406,7 +406,10 @@ function SignedInTabs() {
   return (
     <MenuProvider value={openMenu}>
     <SlideProvider value={openSlide}>
-      <TabShell screens={tabScreens} />
+      {/* Unheard by a screen reader while a panel lies over it; only the iPhone keeps to the panel by itself. */}
+      <View style={styles.root} aria-hidden={menuOpen || slideOpen}>
+        <TabShell screens={tabScreens} />
+      </View>
       {/* The profile menu comes in from the end, the side its button is on. */}
       <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
       {/* Your people, opened by Messages' new-message button: tap a friend to write to them. */}

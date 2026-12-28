@@ -38,7 +38,7 @@ import { RoundPlayed, useDailyRound } from '../dailyRound';
 import { useAvailability } from '../learnGames';
 import { useReader } from '../reader';
 import { FLIGHT_HAPTICS, FLIGHT_KEPT, answerPage, type PhoneFlightHost } from './host';
-import { flightSource, fromFlightPage } from './page';
+import { flightSource, fromFlightPage, saidByFlightPage } from './page';
 import { readFlightPage } from './pageFile';
 
 type LoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithRequest']>>[0];
@@ -207,7 +207,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           // The page alone: a link can never take the view somewhere else.
           onShouldStartLoadWithRequest={(request: LoadRequest) => fromFlightPage(request.url)}
           onMessage={(event) => {
-            if (!fromFlightPage(event.nativeEvent.url) || !host.current) return;
+            if (!saidByFlightPage(event.nativeEvent.url) || !host.current) return;
             const message = readFlightToHost(event.nativeEvent.data);
             if (!message) return;
             if (message.type === 'ready') pageReady.current = true;
@@ -221,7 +221,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         />
       )}
       {open && flying && !unreachable ? null : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} testID="flight-waiting">
           <ScreenHeader title={t('games.flight.name')} onBack={onExit} />
           {spent ? (
             <View style={styles.played}>

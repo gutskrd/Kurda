@@ -406,18 +406,18 @@ const PICTURES = [
     key: 'chat',
     phones: [{ src: 'chat', x: 70, y: 1110, w: 760, turn: -6 }],
     scene: { scene: 'letter', scale: 9, y: 140, z: 5, pose: 'wings-up', tug: 3, pigeon: { x: 2, y: -6, tilt: -10 }, play: { scale: 7.6, y: 300 } },
-    callouts: [{ src: 'chat', crop: { x: 146, y: 722, w: 290, h: 80 }, x: 620, y: 2000, scale: 2.2, turn: 4 }],
+    callouts: [{ src: 'chat', crop: { x: 244, y: 758, w: 192, h: 72 }, x: 570, y: 2304, scale: 2.6, turn: 3 }],
   },
   {
     key: 'road',
     phones: [{ src: 'road', x: 70, y: 760, w: 760, turn: -5 }],
     scene: { scene: 'tea', scale: 7, bottom: true, flip: true, z: 5, cube: 0.5, splash: true, face: { eyes: 'happy', mouth: 'a', brows: 'raised' } },
-    callouts: [{ src: 'road', crop: { x: 6, y: 56, w: 328, h: 40 }, x: 540, y: 640, scale: 2.2, turn: 3 }],
+    callouts: [{ src: 'road', crop: { x: 6, y: 68, w: 334, h: 40 }, x: 540, y: 640, scale: 2.2, turn: 3 }],
   },
   {
     key: 'games',
     phones: [{ src: 'games', x: 420, y: 720, w: 840, turn: 6 }],
-    callouts: [{ src: 'games', crop: { x: 114, y: 219, w: 212, h: 279 }, x: 80, y: 790, scale: 1.9, turn: -8, stamp: true }],
+    callouts: [{ src: 'games', crop: { x: 114, y: 182, w: 212, h: 279 }, x: 80, y: 790, scale: 1.9, turn: -8, stamp: true }],
   },
   {
     key: 'garden',
@@ -528,7 +528,7 @@ function stripHtml({ name, W, H, drop, headTop, headSize }) {
 /** Play's feature graphic: Hevalo biting his apple at its edge, the name and line beside him, and two phones leaning in. */
 function featureHtml() {
   const [W, H] = [1024, 500];
-  let html = sceneHtml({ ...PICTURES[0].scene, scale: 2.35, y: 92 }, { W, H, u: 1, drop: 0 });
+  let html = sceneHtml({ ...PICTURES[0].scene, scale: 2.35, x: -24, y: 92 }, { W, H, u: 1, drop: 0 });
   html += `<div class="headline" style="left:330px;top:150px;width:340px;text-align:left;font-size:76px">${esc(copy.feature.title)}</div>`;
   html += `<div class="headline" style="left:332px;top:240px;width:340px;text-align:left;font-size:29px;font-weight:600;letter-spacing:-0.01em;
     color:#E6F6EA">${esc(copy.feature.line)}</div>`;

@@ -157,6 +157,18 @@ describe('adding friends to a group', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'They can’t join this group yet. When someone in a group is under 18, everyone else in it has to be their friend.',
     );
+    // Shown as added when pressed, and back to be added since they were not.
+    expect(screen.getByRole('button', { name: 'Add roj' })).toBeTruthy();
+  });
+
+  it('shows a friend as added at the press, before the group has answered', async () => {
+    testAuth.client = fakeClient({ 'GET /friends?limit=500': ok({ friends }), 'POST /groups/g1/invite': () => new Promise(() => undefined) });
+    sheet();
+    const add = await screen.findByRole('button', { name: 'Add roj' });
+    await act(async () => {
+      fireEvent.click(add);
+    });
+    expect(screen.getByRole('button', { name: 'roj added' })).toBeTruthy();
   });
 
   it('says so when every friend is in the group already', async () => {

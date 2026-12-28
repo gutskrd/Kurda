@@ -88,9 +88,10 @@ jobs:
           name: android-1
           path: .look/out/1
           retention-days: 7
-      - name: 'Walk 2: a day, all that is dragged, the games, the book, a card and what Hevalo asks for'
+      # Not 13-day: a day goes on by itself, sooner than this slow phone can be asked what it shows.
+      - name: 'Walk 2: all that is dragged, the games, the book, a card and what Hevalo asks for'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 13 14 15 30 31 16 19
+        run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 14 15 30 31 16 19
         timeout-minutes: 50
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7

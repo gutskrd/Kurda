@@ -75,7 +75,8 @@ export function useEdgePanel({
         })
         .onEnd((e) => {
           const speed = sign * letGo(e.velocityX, movedAt.get());
-          const to = snapTarget(away.get(), speed, [0, width]);
+          // From where the finger lifted: a slow phone may not have drawn its last steps yet.
+          const to = snapTarget(from.get() + sign * e.translationX, speed, [0, width]);
           bound.set(to);
           away.set(settle(to, speed));
           if (to > 0) scheduleOnRN(close);

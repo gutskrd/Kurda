@@ -2,7 +2,8 @@ package app.hevalo.glass
 
 /**
  * The glass as a runtime shader: the same optics as @kurda/shared's glass.ts, line for line, so the phone and the
- * website bend, tint and light alike. `content` is what lies behind the glass; every length is in pixels.
+ * website bend, tint and light alike; only a small button's tint is its own. `content` is what lies behind the glass;
+ * every length is in pixels.
  * mobile/src/theme/glassShader.test.ts compiles and runs this source in Skia, the engine Android draws with.
  */
 internal const val GLASS_SHADER = """
@@ -21,6 +22,8 @@ const float2 LIGHT = float2(-0.37, -0.93);
 const float VEIL_RIM = 0.12;
 const float VEIL_MIDDLE = 0.88;
 const float VEIL_REACH = 0.45;
+// A round button is nearly all rim: clear there, it would be a dark smudge on a bright page, so its tint is even.
+const float BUTTON = 26.0;
 
 half4 main(float2 p) {
   float2 mid = size * 0.5;
@@ -66,7 +69,8 @@ half4 main(float2 p) {
 
   // The tint is clear on the outer rim, where the page bends most, and deep from there in, where the words are.
   float k = clamp(t / VEIL_REACH, 0.0, 1.0);
-  float veil = (VEIL_RIM + (VEIL_MIDDLE - VEIL_RIM) * k * k * (3.0 - 2.0 * k)) * min(inside, 1.0);
+  float edge = min(mid.x, mid.y) < BUTTON * density ? VEIL_MIDDLE : VEIL_RIM;
+  float veil = (edge + (VEIL_MIDDLE - edge) * k * k * (3.0 - 2.0 * k)) * min(inside, 1.0);
   half3 glass = mix(seen, tint, half(veil));
 
   // A fine line of light on the edge, brightest where it faces the light, and a faint sheen inside it.

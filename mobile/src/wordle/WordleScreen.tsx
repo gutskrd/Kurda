@@ -6,13 +6,13 @@ import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
-import { spacing, typography } from '../theme/tokens';
+import { spacing, typography, wash } from '../theme/tokens';
 import { display } from '../theme/fonts';
 import { ClayButton, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
-import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { ConfettiBurst, GlowRing, PaleDisc, useCelebration } from '../theme/CelebrationParts';
 import { BURST } from '../theme/celebration';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -325,7 +325,9 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const finished = game != null && game.status !== 'playing';
   // The invite banner would sit over the board and its keyboard while a word is being guessed.
   useQuietInvites(game?.status === 'playing');
-  const board = game ? buildBoard(game.guesses, game.targetLength, draft, { finished }) : [];
+  const rows = game ? buildBoard(game.guesses, game.targetLength, draft, { finished }) : [];
+  // Played out, the rows nobody needed go, so the word found stands right over what is said about it.
+  const board = finished ? rows.filter((row) => row.state === 'done') : rows;
   const cellSize = game ? cellSizeFor(game.targetLength) : 48;
 
   const record = stats && stats.played > 0 ? t('games.wordle.statsLine', { played: stats.played, percent: stats.winPercentage, streak: stats.currentStreak }) : null;
@@ -477,7 +479,7 @@ function ResultPanel({
       {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}
       {played ? <RoundPlayed round={played} small /> : null}
       {record ? <Text style={quiet}>{record}</Text> : null}
-      <Text style={quiet}>{t('games.noXpAlone')}</Text>
+      {played ? null : <Text style={quiet}>{t('games.noXpAlone')}</Text>}
     </View>
   );
 }
@@ -499,7 +501,7 @@ function WinMoment({ delayMs, seed }: { delayMs: number; seed: number }): React.
   const opacity = moment.art.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
   return (
     <View style={styles.winStage} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="peyvok-win-moment">
-      <SoftGlow colour={colors.success} size={WIN_STAGE} id="peyvok-win-glow" />
+      <PaleDisc colour={wash(colors.success)} size={WIN_STAGE / 2} />
       {plan.travel ? <GlowRing progress={moment.ring} colour={colors.success} size={WIN_STAGE * 0.5} /> : null}
       {plan.travel ? <ConfettiBurst progress={moment.burst} count={BURST.lesson} seed={seed} colours={[colors.success, colors.gold]} reach={WIN_STAGE} /> : null}
       <Animated.View style={{ opacity, transform: [{ scale }] }}>

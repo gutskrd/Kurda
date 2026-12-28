@@ -13,6 +13,8 @@ still() {
   close_app
 }
 allow_microphone() { limit 60 xcrun simctl privacy "$phone" grant microphone "$hevalo"; }
+# restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through.
+restless() { false; }
 # The program that taps is running already (hand.sh).
 hand() { maestro --device "$phone" "$1" --no-reinstall-driver "${@:2}"; }
 

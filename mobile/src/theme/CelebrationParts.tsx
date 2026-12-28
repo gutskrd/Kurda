@@ -93,11 +93,11 @@ export function useCelebration({ feel = true, sound = 'reward', delayMs = 0 }: {
   return { plan, art, ring, burst, details, playing, skip };
 }
 
-/** A flat paler round behind the art, as on the games' covers. */
-export function PaleDisc({ size }: { size: number }): React.JSX.Element {
+/** A flat round behind the art, as on the games' covers: paler than a coloured page, or the moment's own tint on a plain one. */
+export function PaleDisc({ size, colour }: { size: number; colour?: string }): React.JSX.Element {
   return (
     <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.disc, { width: size, height: size }]} />
+      <View style={[styles.disc, { width: size, height: size }, colour ? { backgroundColor: colour } : null]} />
     </View>
   );
 }

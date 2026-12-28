@@ -7,6 +7,7 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { getFeedbackState, storeReviewPrompted } from './api';
 import { APP_VERSION, appPlatform } from './appInfo';
 import { onGameFinished, onResultsLeft, type GameFinish } from './gameFinished';
+import { isCelebrating, onceCalm } from '../badges/calm';
 import { RatingBox } from './RatingBox';
 import { feedbackSession, type FeedbackSession } from './session';
 import { requestStoreReview } from './storeReview';
@@ -19,8 +20,8 @@ export const STORE_PROMPT_DELAY_MS = 1800;
  * `reportGameFinished` on entering its finished state; this asks the API whether the account is due and decides
  * once per session (session.ts):
  *
- * - the box: after the account's first finished game, about 1.2 s into the results, in a sheet over them. Leaving
- *   those results closes it, and it does not open once they are left;
+ * - the box: after the account's first finished game, about 1.2 s into the results, or after the win and any badge
+ *   have had their moment, in a sheet over them. Leaving those results closes it, and it does not open once they are left;
  * - or the system store prompt: after a win or personal best, when the API allows it for this phone (a few games
  *   over
  *   more than a day, an adult, once per version, months apart);
@@ -42,9 +43,15 @@ export function GameFeedbackHost({ session = feedbackSession }: { session?: Feed
   const currentRoute = useCallback(() => (nav?.isReady() ? nav.getCurrentRoute()?.key : undefined), [nav]);
   const box = useRef<{ leave: () => void }>(null);
 
-  const later = (ms: number, fn: () => void) => {
-    timers.current.push(setTimeout(fn, ms));
-  };
+  const giveUps = useRef<(() => void)[]>([]);
+
+  /** After `ms`, or as long after whatever is celebrated then: a question never lands on a win. */
+  const later = useCallback((ms: number, fn: () => void) => {
+    const wait = (): void => {
+      timers.current.push(setTimeout(() => (isCelebrating() ? void giveUps.current.push(onceCalm(wait)) : fn()), ms));
+    };
+    wait();
+  }, []);
 
   const handle = useCallback(
     async (finish: GameFinish) => {
@@ -80,7 +87,7 @@ export function GameFeedbackHost({ session = feedbackSession }: { session?: Feed
         });
       }
     },
-    [client, user?.minor, session, currentRoute],
+    [client, user?.minor, session, currentRoute, later],
   );
 
   // Leaving the results closes the box unanswered, so the server is not told it was shown and another session may
@@ -105,6 +112,7 @@ export function GameFeedbackHost({ session = feedbackSession }: { session?: Feed
   useEffect(
     () => () => {
       for (const t of timers.current) clearTimeout(t);
+      for (const giveUp of giveUps.current) giveUp();
     },
     [],
   );

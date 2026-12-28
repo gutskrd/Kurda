@@ -347,7 +347,7 @@ function RoundItem({
               onPress={() => onChoose(i)}
               accessibilityLabel={spent && !done ? `${o}, ${t('games.hear.struck')}` : o}
               accessibilityLanguage={optionSet.props.accessibilityLanguage}
-              textStyle={optionSet.style}
+              textStyle={[optionSet.style, spent && !done ? styles.struck : null]}
             />
           );
         })}
@@ -378,6 +378,7 @@ function RoundItem({
 }
 
 const styles = StyleSheet.create({
+  struck: { textDecorationLine: 'line-through' },
   quiet: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   // What is asked stands in the middle of what the answers leave.
   stage: { flexGrow: 1, justifyContent: 'center', gap: spacing.md },

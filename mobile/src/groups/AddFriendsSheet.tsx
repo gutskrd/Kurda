@@ -50,7 +50,6 @@ export function AddFriendsSheet({
   const dir = useDirection();
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
-  const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,18 +67,18 @@ export function AddFriendsSheet({
   }, [client, visible, t]);
 
   const add = async (friend: Friend): Promise<void> => {
-    setAdding(friend.userId);
+    haptic('tap');
     setError(null);
+    // Added as it is pressed, so several friends can be, one after another; the server's no takes one back.
+    setAdded((prev) => new Set(prev).add(friend.userId));
     const res = await addToGroup(client, groupId, friend.userId);
-    setAdding(null);
     if (!res.ok) {
+      setAdded((prev) => new Set([...prev].filter((id) => id !== friend.userId)));
       haptic('error');
       setError(res.error.code === 'MEMBER_BANNED' ? t('groups.addFriends.banned', { name: friend.username }) : groupError(res.error, t));
       return;
     }
-    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.addFriends.addedName', { name: friend.username }));
-    setAdded((prev) => new Set(prev).add(friend.userId));
   };
 
   const shown = (friends ?? []).filter((f) => !memberIds.includes(f.userId) || added.has(f.userId));
@@ -111,8 +110,7 @@ export function AddFriendsSheet({
               <Pill
                 label={done ? t('groups.addFriends.added') : t('groups.addFriends.add')}
                 filled={!done}
-                busy={adding === f.userId}
-                disabled={done || (adding !== null && adding !== f.userId)}
+                disabled={done}
                 onPress={() => void add(f)}
                 accessibilityLabel={done ? t('groups.addFriends.addedName', { name: f.username }) : t('groups.addFriends.addName', { name: f.username })}
               />

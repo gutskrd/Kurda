@@ -22,6 +22,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { RatingBox } from './RatingBox';
 import { APP_FEEDBACK_DELAY_MS } from '@kurda/shared';
+import { setCelebrating } from '../badges/calm';
 import { GameFeedbackHost, STORE_PROMPT_DELAY_MS } from './GameFeedbackHost';
 import { FeedbackSettingsRows } from './FeedbackSettings';
 import { fadeOut } from '../testing/sheets';
@@ -257,6 +258,20 @@ describe('GameFeedbackHost', () => {
     await finished({ moment: 'won' });
     after(APP_FEEDBACK_DELAY_MS);
     expect(screen.getAllByText('How are you enjoying Hevalo?')).toHaveLength(1);
+  });
+
+  it('waits while a win or a badge has its moment, and comes a moment after it', async () => {
+    testAuth.client = fakeClient({ [STATE]: ok({ shouldPrompt: true, storeReviewEligible: false }) });
+    renderWithProviders(<GameFeedbackHost session={new FeedbackSession()} />);
+    setCelebrating(true);
+    await finished({ moment: 'won' });
+    after(APP_FEEDBACK_DELAY_MS * 4);
+    expect(screen.queryByText('How are you enjoying Hevalo?')).toBeNull();
+    act(() => setCelebrating(false));
+    after(APP_FEEDBACK_DELAY_MS - 1);
+    expect(screen.queryByText('How are you enjoying Hevalo?')).toBeNull();
+    after(1);
+    expect(screen.getByText('How are you enjoying Hevalo?')).toBeTruthy();
   });
 
   it('closes when the player leaves the results, and never opens on a screen they already left', async () => {

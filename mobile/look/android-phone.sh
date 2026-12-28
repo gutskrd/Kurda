@@ -33,6 +33,8 @@ on_phone settings put secure show_ime_with_hard_keyboard 1
 on_phone settings put system screen_off_timeout 1800000
 on_phone svc power stayon true
 on_phone input keyevent 82
+# "System UI isn't responding", which a busy machine brings up, would lie over Hevalo. A program that stops is in the phone's log.
+on_phone settings put global hide_error_dialogs 1
 # The same hour and a full battery in every picture.
 on_phone settings put global sysui_demo_allowed 1
 on_phone am broadcast -a com.android.systemui.demo -e command enter >/dev/null

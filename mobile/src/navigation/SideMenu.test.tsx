@@ -21,8 +21,11 @@ window.dispatchEvent(new Event('resize'));
 
 const groups: MenuGroup[] = [{ titleKey: null, links: [{ key: 'friends', labelKey: 'nav.friends', icon: 'people', onPress: () => undefined }] }];
 
-/** A finger on `from`, sideways `dx` points in steps of 20, `msPerStep` apart (without, let go of slowly), and off. */
-function swipe(from: Element, dx: number, msPerStep?: number): void {
+/**
+ * A finger on `from`, sideways `dx` points in steps of 20, `msPerStep` apart (without, let go of slowly), and off. With
+ * `lifted` it had gone that far by the time it lifted, as a phone too slow to tell of every step says.
+ */
+function swipe(from: Element, dx: number, msPerStep?: number, lifted = dx): void {
   let time = 1_000_000;
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => time);
   const at = (x: number) => ({ clientX: x, clientY: 300, pageX: x, pageY: 300, buttons: 1 });
@@ -34,7 +37,7 @@ function swipe(from: Element, dx: number, msPerStep?: number): void {
   fireEvent.mouseMove(from, at(200 + dx));
   // Let go slowly: held still a moment first, so it lifts with no speed.
   if (msPerStep === undefined) time += 200;
-  fireEvent.mouseUp(from, at(200 + dx));
+  fireEvent.mouseUp(from, at(200 + lifted));
   clock.mockRestore();
 }
 
@@ -51,6 +54,13 @@ describe('the side menu under a finger', () => {
     const onClose = vi.fn();
     renderWithProviders(<SideMenu open onClose={onClose} groups={groups} side="end" />);
     swipe(screen.getByText('Friends'), 60, 10);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes by where the finger lifted, not by the last step a slow phone told of', () => {
+    const onClose = vi.fn();
+    renderWithProviders(<SideMenu open onClose={onClose} groups={groups} side="end" />);
+    swipe(screen.getByText('Friends'), 100, undefined, 240);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

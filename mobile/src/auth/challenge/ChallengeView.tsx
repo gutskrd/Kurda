@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
-import { challengeUrl, fromPage, readMessage, type ChallengeAction, type ChallengeMessage } from './page';
+import { challengeUrl, fromPage, readMessage, saidByPage, type ChallengeAction, type ChallengeMessage } from './page';
 
 /** The check runs on the phone; the web build has its own file, where it does not (ChallengeView.web.tsx). */
 export const CHALLENGE_RUNS = true;
@@ -49,7 +49,7 @@ export function ChallengeView({
         // The page itself, and the check's own frames inside it; a link in the tick box does not take the view away.
         onShouldStartLoadWithRequest={(request: LoadRequest) => !request.isTopFrame || fromPage(request.url)}
         onMessage={(event) => {
-          if (!fromPage(event.nativeEvent.url)) return;
+          if (!saidByPage(event.nativeEvent.url)) return;
           const message = readMessage(event.nativeEvent.data);
           if (message) onMessage(message);
         }}

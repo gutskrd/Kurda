@@ -12,6 +12,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { useIntents } from '../api/optimistic';
+import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { Icon } from '../theme/Icon';
@@ -25,6 +26,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { EmptyState } from '../theme/EmptyState';
 import { useDirection } from '../reports/direction';
 import { heldDim } from '../theme/MotionParts';
+import { showNotice } from '../theme/notice';
 
 /**
  * The user's tags: the effective main tag plus claimable and automatic tags. Self-claim tags can be claimed
@@ -106,8 +108,11 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
           text: t('common.remove'),
           style: 'destructive',
           onPress: async () => {
+            // Gone as it is confirmed; a refusal puts it back and says why.
+            setClaimed((list) => list.filter((one) => one.key !== tag.key));
             const res = await unclaimTag(client, tag.key);
-            if (res.ok) await load();
+            if (!res.ok) showNotice(describeError(res.error, t));
+            await load();
           },
         },
       ]);

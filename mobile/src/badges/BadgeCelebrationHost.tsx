@@ -15,6 +15,7 @@ import { getUnseenBadges, markBadgesSeen } from '../ranks/api';
 import { ShareWin } from '../share/ShareWin';
 import { badgeShare } from '../share/winText';
 import { badgeLabel, badgeMeaning, badgeName, badgeTextKey, nextTierLine, tierLabel, unitWord } from './format';
+import { setCelebrating } from './calm';
 import { enqueue, fromEvent, fromUnseen, seenId, type PendingBadge } from './queue';
 
 /**
@@ -112,6 +113,12 @@ export function BadgeCelebrationHost({ children }: { children: ReactNode }): Rea
     const id = setTimeout(() => setReady(true), SETTLE_MS);
     return () => clearTimeout(id);
   }, [head]);
+
+  const busy = holds > 0 || head !== null;
+  useEffect(() => {
+    setCelebrating(busy);
+    return () => setCelebrating(false);
+  }, [busy]);
 
   const gate = useMemo<Gate>(
     () => ({

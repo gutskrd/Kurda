@@ -18,6 +18,7 @@ import { Icon, type IconName } from '../theme/Icon';
 import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { useTheme } from '../theme/ThemeProvider';
 import { ToggleRow } from '../theme/Toggle';
+import { cardLift } from '../theme/floating';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 
@@ -464,10 +465,7 @@ const styles = StyleSheet.create({
     marginHorizontal: layout.gutter,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   header: {
     fontSize: typography.sizes.text,
@@ -514,10 +512,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.md,
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   tileName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.xs },
   tileValue: { fontSize: typography.sizes.text },

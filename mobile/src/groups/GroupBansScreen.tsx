@@ -54,16 +54,19 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
   );
 
   const unban = async (ban: GroupBan): Promise<void> => {
+    haptic('tap');
     setFailed(null);
+    // Gone as it is confirmed; the server's no puts the list back as it was.
+    const before = bans;
+    setBans((list) => (list ?? []).filter((b) => b.userId !== ban.userId));
     const res = await unbanMember(client, groupId, ban.userId);
     if (!res.ok) {
+      setBans(before);
       haptic('error');
       setFailed(groupError(res.error, t));
       return;
     }
-    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.bans.unbanned', { name: ban.username }));
-    setBans((list) => (list ?? []).filter((b) => b.userId !== ban.userId));
   };
 
   const confirmUnban = (ban: GroupBan): void => {

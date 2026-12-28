@@ -12,6 +12,7 @@
  *   both, and
  *   in dark mode the edge is 1.75× the divider.
  * - A colour has a width to draw it.
+ * - A card with the see-through `glassFill` takes `cardLift`, never an `elevation`.
  * - A style a `TextInput` wears declares a minHeight, since a 39 pt field is under the 44 a fingertip needs and a
  *   missed
  *   field dismisses the keyboard or focuses the one above.
@@ -164,6 +165,13 @@ for (const file of sources(SRC)) {
     problems.push(
       `${where}:${line}  [${names.join(', ')}] — a borderColor with no borderWidth behind it draws nothing`,
     );
+  }
+
+  // Android's own shadow lies under the whole card and shows through a see-through fill as a second box.
+  for (const s of styleObjects(src)) {
+    if (!/elevation:/.test(s.body)) continue;
+    const worn = src.split('\n').some((line) => new RegExp(`styles\\.${s.key}\\b`).test(line) && /colors\.glassFill/.test(line));
+    if (worn) problems.push(`${where}:${s.line}  ${s.key} — an elevation under glassFill, which it shows through on Android; use cardLift (theme/floating.ts)`);
   }
 
   // A line on one side only is a divider, and takes the divider colour.

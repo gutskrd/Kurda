@@ -129,15 +129,19 @@ function RestDayPicker({
   const { client } = useAuth();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const chosen = holds.rest?.weekday ?? null;
+  // The day pressed, shown while the server takes it.
+  const [picked, setPicked] = useState<number | null | undefined>(undefined);
+  const chosen = picked === undefined ? (holds.rest?.weekday ?? null) : picked;
 
   async function choose(weekday: number | null): Promise<void> {
     if (busy || weekday === chosen) return;
     haptic('select');
     setBusy(true);
+    setPicked(weekday);
     setProblem(null);
     const res = await client.put<{ holds: StreakHolds }>('/me/streak/rest-day', { weekday });
     setBusy(false);
+    setPicked(undefined);
     if (!res.ok) {
       haptic('error');
       setProblem(describeError(res.error, t));

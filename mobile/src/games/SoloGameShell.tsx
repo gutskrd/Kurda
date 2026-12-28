@@ -336,8 +336,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             : t(pays ? 'games.solo.results.noXp' : 'games.solo.results.notCounted', { needed: num(results.needed), correct: num(results.firstTry) })}
         </Text>
         {pays && results.learningCounted && results.items.some((i) => i.correct && i.repeat) ? <Text style={quiet}>{t('games.solo.results.repeat')}</Text> : null}
-        {/* Said once, quietly, so nobody waits for XP that is not coming. */}
-        {pays ? null : <Text style={quiet}>{t('games.noXpAlone')}</Text>}
+        {/* Said once, quietly, so nobody waits for XP that is not coming; with no round left today there is none to wait for. */}
+        {pays || daily.spent ? null : <Text style={quiet}>{t('games.noXpAlone')}</Text>}
         {resultsExtra}
         {results.day ? <ShareWin text={roundShare(t, { title, score: digits(`${results.correct}/${results.total}`), items: results.items })} style={styles.share} /> : null}
         {wrong}

@@ -22,7 +22,7 @@ import { dialectNameKey } from '../i18n/dialectName';
  * translation set in its own language, and the list of sources.
  */
 
-/** "Metelok · Riddles": the Kurdish name in the display face, the reader's own word after it (`collectionName`). */
+/** A collection's Kurdish name, "Metelok", under a bar that says "Riddles". Where the reader's language is Kurdish the bar says it already. */
 export function CollectionTitle({
   kurmanci,
   localized,
@@ -34,19 +34,19 @@ export function CollectionTitle({
   line?: string | null;
   /** The line still loading: its place held at its height. */
   pending?: boolean;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const { colors } = useTheme();
   const { locale } = useI18n();
   const dir = useDirection();
   const { name, beside, lang } = collectionName(kurmanci, localized, locale);
+  if (!beside && !line && !pending) return null;
   return (
-    <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={beside ? `${name}, ${beside}` : name}>
-      <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-        <Text style={[styles.titleKu, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
+    <View style={styles.title}>
+      {beside ? (
+        <Text style={[styles.titleKu, dir.text, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
           {name}
         </Text>
-        {beside ? <Text style={[styles.titleBeside, dir.text, { color: colors.textSecondary }]}>{beside}</Text> : null}
-      </View>
+      ) : null}
       {line ? (
         <Text style={[styles.titleLine, dir.text, { color: colors.textSecondary }]}>{line}</Text>
       ) : pending ? (
@@ -158,9 +158,7 @@ export function SourcesList({ sources }: { sources: readonly LoreSource[] }): Re
 
 const styles = StyleSheet.create({
   title: { gap: spacing.xs },
-  titleRow: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
   titleKu: { ...display(typography.sizes.title) },
-  titleBeside: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
   titleLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   section: { gap: spacing.sm },
   centre: { textAlign: 'center' },

@@ -9,7 +9,6 @@ import { playSound } from '../../feedback/sounds';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
 import { springTo, timing } from '../../theme/animate';
-import { SoftGlow } from '../../theme/CelebrationParts';
 import { Fire } from '../../theme/Fire';
 import { GradientBackground } from '../../theme/glass';
 import { display } from '../../theme/fonts';
@@ -84,9 +83,6 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
     // The page's own background laid over the lesson, so its edge does not show.
     <GradientBackground style={styles.over}>
       <Pressable onPress={() => done.current()} accessibilityRole="button" accessibilityLabel={words} aria-modal style={styles.moment} testID="lesson-run-moment">
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">
-          <SoftGlow colour={colors.gold} size={360} id="run-moment-glow" />
-        </Animated.View>
         <Animated.View style={[styles.momentBody, { opacity, transform: [{ scale }] }]}>
           <Fire size={RUN_FIRE} level={fire.level} from={fire.from} framed />
           <Text style={[styles.momentText, { color: colors.goldText }]}>{words}</Text>

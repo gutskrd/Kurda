@@ -72,6 +72,8 @@ describe('Peyvok’s result', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
     expect(await screen.findByText('Solved it!')).toBeTruthy();
     expect(screen.getByText('Solved in 2/6')).toBeTruthy();
+    // Two guesses, so two rows of three: the four nobody needed are gone.
+    expect(screen.getAllByLabelText(/^[a-z], /)).toHaveLength(6);
     expect(screen.getByText('In games, XP comes from playing with friends.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();

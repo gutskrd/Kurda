@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, StyleSheet, View, type StyleProp, type Vie
 import { Text } from './Text';
 import { Pressable, type Reach } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
+import { cardLift } from './floating';
 import { fitted, fontScaleCap, radii, spacing, typography } from './tokens';
 import { MIN_REACH, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useTheme } from './ThemeProvider';
@@ -435,6 +436,8 @@ export function Segmented<T extends string>({
                 active && styles.segTextActive,
                 wrap && styles.segTextWrap,
                 mirrored && styles.segTextArabic,
+                // As wide as its share: measured to its own words, Android can lay "This week" a hair too narrow and drop one.
+                !count && styles.segTextFill,
               ]}
               numberOfLines={wrap ? 2 : 1}
               // A label slightly too long for its share is set a little smaller rather than cut.
@@ -469,7 +472,7 @@ export function Segmented<T extends string>({
                 return (
                   <View key={opt} style={[styles.segCopyItem, { flexDirection: dir.row }]}>
                     <Text
-                      style={[styles.segText, { color: active ? colors.chosenInk : colors.textSecondary }, active && styles.segTextActive, wrap && styles.segTextWrap, mirrored && styles.segTextArabic]}
+                      style={[styles.segText, { color: active ? colors.chosenInk : colors.textSecondary }, active && styles.segTextActive, wrap && styles.segTextWrap, mirrored && styles.segTextArabic, !count && styles.segTextFill]}
                       numberOfLines={wrap ? 2 : 1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
@@ -503,15 +506,10 @@ function SegmentCount({ count }: { count: number }): React.JSX.Element {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  // A card sits on the page rather than floating: just enough shadow to lift a near-white card off a near-white page.
-  // Sheets and menus, which do float, keep the deeper one.
+  // A card sits on the page; sheets and menus, which float, keep the deeper shadow.
   shadow: {
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    // Elevation is Android-only; web and iOS use the shadow props above.
-    elevation: 1,
+    ...cardLift,
   },
   clip: { borderRadius: radii.lg, overflow: 'hidden' },
   rim: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
@@ -579,6 +577,7 @@ const styles = StyleSheet.create({
   segText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, lineHeight: SEG_LINE },
   segTextActive: { fontWeight: typography.weights.semibold },
   segTextWrap: { textAlign: 'center' },
+  segTextFill: { flex: 1, textAlign: 'center' },
   // Taller by as much as its margins take back, so the segment and its reach stay as they are.
   segTextArabic: { lineHeight: SEG_LINE + SEG_ARABIC_MORE, marginVertical: -SEG_ARABIC_MORE / 2 },
   errorWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },

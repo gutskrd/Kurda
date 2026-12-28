@@ -18,6 +18,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
+import { cardLift } from '../theme/floating';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useOffline } from '../offline/OfflineContext';
 import { PinPrompt } from './PinSheet';
@@ -191,10 +192,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.ms,
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   tileName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   back: { minHeight: MIN_TOUCH_TARGET, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2, marginTop: spacing.sm },

@@ -11,7 +11,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import type { Streak } from '../streak/format';
 import { repairLastDay, repairRefusal, winBackProgress, wonBackToday, type RepairResult } from '../streak/repair';
-import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
 import { Fire } from '../theme/Fire';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -134,7 +134,6 @@ export function Restored({ streak, wonBack = false }: { streak: Streak; wonBack?
   return (
     <View style={styles.back} testID="streak-restored">
       <View style={styles.backStage} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <SoftGlow colour={colors.gold} size={BACK_STAGE} id="streak-back-glow" />
         {moment.plan.travel ? <GlowRing progress={moment.ring} colour={colors.gold} size={BACK_STAGE * 0.62} /> : null}
         {moment.plan.travel ? (
           <ConfettiBurst progress={moment.burst} count={10} seed={streak.current} colours={[colors.primary, colors.textSecondary]} reach={BACK_STAGE * 0.6} testID="streak-restored-burst" />

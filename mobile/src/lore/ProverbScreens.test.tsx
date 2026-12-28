@@ -43,7 +43,7 @@ describe('the proverbs’ list', () => {
     const today = await screen.findByTestId('proverb-today');
     expect(today.textContent).toContain('Av dilop dilop dibe gol.');
     expect(today.textContent).toContain('Drop by drop, water becomes a lake.');
-    expect(screen.getByRole('heading', { name: 'Gotinên pêşiyan, Proverbs' })).toBeTruthy();
+    expect(screen.getByText('Gotinên pêşiyan')).toBeTruthy();
     // Most are traditional, which goes without saying; a new one is never shown as old.
     expect(screen.queryByText('Traditional')).toBeNull();
     expect(screen.getByText('Newly written')).toBeTruthy();
@@ -153,6 +153,7 @@ describe('the proverbs’ round', () => {
     // A wrong first try is crossed out, and a second one is offered.
     fireEvent.click(screen.getByRole('button', { name: 'Meaning A0' }));
     expect(await screen.findByText('Not that one. It’s crossed out; choose another.')).toBeTruthy();
+    expect(document.querySelectorAll('[class*="textDecorationLine"]')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Meaning B0' }));
     expect(await screen.findByText('Small, steady efforts add up.')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'About this proverb' }));

@@ -9,6 +9,7 @@ import type { PersonRef } from '../parental/api';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
+import { cardLift } from '../theme/floating';
 import { radii, spacing, typography } from '../theme/tokens';
 
 /** The pieces the family pages share: a person as the parental rows take them, a code shown large, and a PIN field. */
@@ -134,10 +135,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
     borderRadius: radii.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    ...cardLift,
   },
   code: { fontSize: typography.sizes.title, fontWeight: typography.weights.semibold, letterSpacing: 6, fontVariant: ['tabular-nums'] },
   valid: { fontSize: typography.sizes.text },
