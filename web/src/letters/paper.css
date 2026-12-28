@@ -54,6 +54,25 @@
   inset: 0 0 auto;
 }
 
+/* a photo laid on the sheet as a print: its centre and width in page units, white all round */
+.paper-print {
+  position: absolute;
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * var(--y));
+  box-sizing: content-box;
+  width: calc(var(--u) * var(--size) * 0.93);
+  padding: calc(var(--u) * var(--size) * 0.035);
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+  transform: translate(-50%, -50%) rotate(var(--turn));
+}
+.paper-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* the words, on the lines: the first line's baseline a hair above the first rule, the writing inset as the page says */
 .paper-body {
   position: relative;

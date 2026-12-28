@@ -2,6 +2,7 @@ import { Avatar } from '../components/Avatar';
 import { useProfileModal } from '../profile/ProfileModal';
 import { dayLabel } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
+import { madeBy, madeByAll, makersOf } from './makers';
 
 /** Who wrote something, and when — shared by posts and comments. */
 export interface Author {
@@ -17,12 +18,15 @@ export interface Author {
 /** The byline on a post or comment; the face and the name open that person's profile. */
 export function PostAuthor({
   author,
+  makers,
   at,
   size = 'md',
   trailing,
 }: {
   /** The server always sends one; undefined only if a response is truncated. */
   author: Author | undefined;
+  /** The others a post was made with. */
+  makers?: readonly Author[];
   /** ISO timestamp shown beside the name. */
   at?: string;
   size?: 'sm' | 'md';
@@ -34,7 +38,7 @@ export function PostAuthor({
   // A missing author must never stop a post from rendering.
   if (!author) return <div className={`byline byline-${size}`} />;
   // Kept content of a suspended or banned account: no face, no name, nothing to open.
-  if (author.unavailable) {
+  if (author.unavailable && !makers?.length) {
     return (
       <div className={`byline byline-${size}`}>
         <span className="byline-who is-unavailable">
@@ -48,16 +52,18 @@ export function PostAuthor({
       </div>
     );
   }
+  const [shown = author] = makersOf({ author, makers }) ?? [];
   return (
     <div className={`byline byline-${size}`}>
       <button
         type="button"
         className="byline-who"
-        onClick={() => openProfile({ kind: 'user', userId: author.id, username: author.username })}
+        title={madeByAll({ author, makers }, t)}
+        onClick={() => openProfile({ kind: 'user', userId: shown.id, username: shown.username })}
       >
-        <Avatar url={author.avatarUrl} glyphSize={size === 'sm' ? 16 : 20} />
+        <Avatar url={shown.avatarUrl} glyphSize={size === 'sm' ? 16 : 20} />
         <span className="byline-text">
-          <span className="byline-name">{author.displayName?.trim() || author.username}</span>
+          <span className="byline-name">{madeBy({ author, makers }, t)}</span>
           {at && <time className="byline-when" dateTime={at}>{whenLabel(at)}</time>}
         </span>
       </button>

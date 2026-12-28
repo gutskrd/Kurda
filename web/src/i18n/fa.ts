@@ -6296,4 +6296,11 @@ export const fa: Catalogue = {
   'garden.kind.sindoq.about': 'صندوقی نقاشی‌شده، پر از پارچه‌هایی که در خانه بافته شده‌اند.',
   'garden.keepsake.cart': 'با گاری روستا می‌آید.',
   'chat.preview.day': 'یک روزِ به‌اشتراک‌گذاشته',
+  'post.made.title': 'با هم ساخته شده',
+  'post.made.two': '{name} و {other}',
+  'post.made.many': '{name} و {count} نفر دیگر',
+  'notify.jointAsked.title': '{name} می‌خواهد با شما نقاشی بکشد ✏️',
+  'notify.jointAsked.body': 'یک کاغذ و چند دست.',
+  'notify.jointPosted.title': 'پست مشترکتان منتشر شد 🎉',
+  'notify.jointPosted.body': 'جایش روی در یخچال است.',
 };

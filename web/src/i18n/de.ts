@@ -6345,4 +6345,11 @@ export const de: Catalogue = {
   'garden.kind.sindoq.about': 'Eine bemalte Truhe voller Stoffe, die zu Hause gewebt wurden.',
   'garden.keepsake.cart': 'Kommt mit dem Dorfkarren.',
   'chat.preview.day': 'Ein geteilter Tag',
+  'post.made.title': 'Zusammen gemacht',
+  'post.made.two': '{name} und {other}',
+  'post.made.many': '{name} und {count} weitere',
+  'notify.jointAsked.title': '{name} will mit dir zeichnen ✏️',
+  'notify.jointAsked.body': 'Ein Blatt, viele Hände. Ellbogen einziehen!',
+  'notify.jointPosted.title': 'Euer Beitrag ist online 🎉',
+  'notify.jointPosted.body': 'Der gehört an den Kühlschrank.',
 };

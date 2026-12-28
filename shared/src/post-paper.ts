@@ -64,7 +64,7 @@ export const underSheet = (paper: LetterPaper): string => (paper.edge ? edgeGrou
 
 /** Whether something is drawn, written or stuck on a post's sheet, which then keeps the measure it was written in. */
 export const drawnOn = (decor: LetterDecor | null | undefined): decor is LetterDecor =>
-  Boolean(decor?.paper) && (decor!.strokes.length > 0 || decor!.notes.length > 0 || (decor!.stickers ?? []).some((s) => s.on === undefined));
+  Boolean(decor?.paper) && (decor!.strokes.length > 0 || decor!.notes.length > 0 || Boolean(decor!.photos?.length) || (decor!.stickers ?? []).some((s) => s.on === undefined));
 
 /** The sheet a post is read on: as it was written where something is drawn on it, else with its words as large as suits them. */
 export function sheetOfPost(post: { id: string; decor?: LetterDecor | null }, words: string, wide = 1): LetterDecor {

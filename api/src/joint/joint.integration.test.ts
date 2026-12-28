@@ -384,6 +384,18 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts made together (integration)'
       await pool.query(`DELETE FROM friendships WHERE $1::uuid IN (user_lo, user_hi)`, [stranger!.id]);
     });
 
+    it('names them all on a card that quotes it, and shows the team what each of them laid', async () => {
+      const { id } = await posted(hamo!, zelal!, narin!);
+      const res = await call('POST', '/library/posts', stranger!.token, { type: 'gotin', body: 'Çi xweş e!', quoteOf: id });
+      expect(res.statusCode, res.body).toBeLessThan(300);
+      const quoting = (await call('GET', `/library/posts/${res.json<{ id: string }>().id}`, stranger!.token)).json<{ quoted: { author: { id: string }; makers?: { id: string }[] } }>();
+      expect([quoting.quoted.author.id, quoting.quoted.makers?.map((m) => m.id)]).toEqual([hamo!.id, [zelal!.id, narin!.id]]);
+      expect((await call('POST', '/reports', stranger!.token, { targetType: 'library_post', targetId: id, category: 'harassment' })).statusCode).toBeLessThan(300);
+      const kept = await pool.query<{ parts: { id: string; decor: { notes: unknown[]; strokes: unknown[] }; pictures: string[] }[] }>(`SELECT evidence->'parts' AS parts FROM reports WHERE target_id = $1`, [id]);
+      expect(kept.rows[0]!.parts.map((p) => p.id).sort()).toEqual([hamo!.id, zelal!.id, narin!.id].sort());
+      expect(kept.rows[0]!.parts.every((p) => Array.isArray(p.pictures))).toBe(true);
+    });
+
     it('is read only by whoever each of them lets read what they write', async () => {
       const { id } = await posted(hamo!, zelal!);
       expect(await reads(stranger!, id)).toBe(true);

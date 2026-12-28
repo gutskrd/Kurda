@@ -6349,4 +6349,11 @@ export const ku: Catalogue = {
   'garden.kind.sindoq.about': 'Sindoqeke rengîn, tije tiştên ku li malê hatine raçandin.',
   'garden.keepsake.cart': 'Bi erebeya gund re tê.',
   'chat.preview.day': 'Rojeke parvekirî',
+  'post.made.title': 'Bi hev re hatiye çêkirin',
+  'post.made.two': '{name} û {other}',
+  'post.made.many': '{name} û {count} kesên din',
+  'notify.jointAsked.title': '{name} dixwaze bi te re xêz bike ✏️',
+  'notify.jointAsked.body': 'Kaxezek û gelek dest. Hay ji enîşkan hebe!',
+  'notify.jointPosted.title': 'Şandiya we ya bi hev re derket 🎉',
+  'notify.jointPosted.body': 'Cihê wê li ser sarincê ye.',
 };

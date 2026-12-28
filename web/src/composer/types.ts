@@ -8,6 +8,8 @@ export interface ComposedPost {
   id: string;
   authorId: string;
   author?: { id: string; username: string; displayName?: string | null; avatarUrl: string | null; unavailable?: true };
+  /** The others who made it with its author; absent for one person's post. */
+  makers?: { id: string; username: string; displayName: string | null; avatarUrl: string | null; unavailable?: true }[];
   type: WrittenPostType;
   /** Null on a saying. */
   title: string | null;

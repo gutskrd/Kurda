@@ -8,6 +8,7 @@ import type { PostQuoteView } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
 import { PollIcon } from '../components/icons';
+import { madeBy, makersOf } from '../library/makers';
 import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
 import { fullDate, postAge } from './postAge';
 import './postAnswers.css';
@@ -41,8 +42,9 @@ export function QuoteCard({
     );
   }
 
-  const { author } = quote;
-  const name = author.unavailable ? t('account.unavailableByline') : author.displayName?.trim() || author.username;
+  const together = makersOf(quote);
+  const [author = quote.author] = together ?? [];
+  const name = madeBy(quote, t);
   const inner = (
     <>
       <span className="qcard-main">
@@ -51,7 +53,7 @@ export function QuoteCard({
           <span className="qcard-name" dir="auto">
             {name}
           </span>
-          {!author.unavailable && <span className="qcard-handle">@{author.username}</span>}
+          {!author.unavailable && !together && <span className="qcard-handle">@{author.username}</span>}
           <span className="qcard-dot" aria-hidden="true">
             ·
           </span>

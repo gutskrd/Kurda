@@ -2,11 +2,14 @@ import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, drawnOn, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
+import { PictureViewer, type PictureOwner } from '../composer/PictureViewer';
+import type { SlideImage } from '../composer/PostPictures';
 import { ArabicScript } from '../theme/Text';
 import { MentionText, PaperMentions, useNamesTouch } from '../social/MentionText';
 import { useI18n } from '../i18n/I18nContext';
 import { radii, spacing, typography } from '../theme/tokens';
-import { NoteMark, PaperPicture, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
+import { PaperPrint } from '../letters/PaperPrint';
+import { NoteMark, PaperPicture, StrokeLines, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
 import { StickerLayer } from '../letters/StickerArt';
 import { paperStickers } from '../letters/stickerKit';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
@@ -52,6 +55,8 @@ const TITLE_SHARE = 1.16;
 /** The room under a typed title, in lines. */
 const TITLE_ROOM = 0.6;
 
+const NO_PICTURES: readonly SlideImage[] = [];
+
 /** How far down the drawing, notes and stickers reach, in page units. */
 function deepestOf(decor: LetterDecor): number {
   let deepest = 0;
@@ -60,6 +65,9 @@ function deepestOf(decor: LetterDecor): number {
   for (const k of paperStickers(decor.stickers)) deepest = Math.max(deepest, k.y + k.size / 2);
   return deepest;
 }
+
+/** A post's sheets are shown as they were laid out, whole and never grown or cut, where several people made it or photos lie on them. */
+export const madeWhole = (post: { makers?: readonly unknown[] }, decor: Pick<LetterDecor, 'photos'>): boolean => Boolean(post.makers?.length || decor.photos?.length);
 
 /** A post on its paper: on a card (`card`), or whole on its own page. */
 export const PostOnPaper = memo(function PostOnPaper({
@@ -72,6 +80,9 @@ export const PostOnPaper = memo(function PostOnPaper({
   fill,
   bare = false,
   least = 0,
+  whole = false,
+  pictures = NO_PICTURES,
+  by,
   onLength,
   onCut,
   testID,
@@ -91,6 +102,12 @@ export const PostOnPaper = memo(function PostOnPaper({
   bare?: boolean;
   /** The least it is long, in page units, and what it is told of the length its own page needs. */
   least?: number;
+  /** The sheet is one page long whatever is on it (`madeWhole`). */
+  whole?: boolean;
+  /** The post's pictures, some of which may lie on this sheet as prints. */
+  pictures?: readonly SlideImage[];
+  /** On the post's own page: whose pictures they are, and a tap shows a print large. */
+  by?: PictureOwner;
   onLength?: (length: number) => void;
   /** Told whether the post goes on past its card, for a page that offers the rest itself. */
   onCut?: (cut: boolean) => void;
@@ -110,16 +127,18 @@ export const PostOnPaper = memo(function PostOnPaper({
   const reach = Math.max(words, card && deepest > 0 ? deepest + UNDER_DRAWING : deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
   const lines = Math.max(lay.top + CARD_LINES * lay.rule + lay.foot * CARD_FOOT, Math.ceil(reach));
-  const own = card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
+  const own = whole ? PAPER_H : card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
   const length = fill !== undefined && scale > 0 ? fill / scale : Math.max(own, least);
   useEffect(() => void onLength?.(own), [own, onLength]);
-  const cut = card && reach > CARD_MOST;
+  const cut = card && !whole && reach > CARD_MOST;
   useEffect(() => void onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);
   const called = useContext(PaperMentions);
   const touch = useNamesTouch();
   const names = mentionInk(paper);
   const typed = fontOf(paper) === 'typewriter' ? colors.ink : undefined;
+  const [seen, setSeen] = useState<number | null>(null);
+  const image = seen === null ? undefined : pictures[seen];
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -127,7 +146,22 @@ export const PostOnPaper = memo(function PostOnPaper({
       style={[styles.sheet, { height: length * scale, backgroundColor: colors.sheet, borderColor: within ? 'transparent' : colors.edge }]}
       testID={testID}
     >
-      {bare ? null : <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />}
+      {bare ? null : (
+        <>
+          <PaperPicture paper={paper} length={length} width={width} />
+          {decor.photos?.map((photo) => (
+            <PaperPrint
+              key={photo.picture}
+              photo={photo}
+              image={pictures[photo.picture]}
+              scale={scale}
+              place={t('composer.picture.label', { n: photo.picture + 1, total: pictures.length })}
+              onPress={by ? () => setSeen(photo.picture) : undefined}
+            />
+          ))}
+          {decor.strokes.length > 0 && width > 0 ? <StrokeLines strokes={decor.strokes} tone={paper.tone} length={length} width={width} /> : null}
+        </>
+      )}
       <View pointerEvents={touch} style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
           <View onLayout={(e) => setWritten(e.nativeEvent.layout.height)}>
@@ -178,6 +212,7 @@ export const PostOnPaper = memo(function PostOnPaper({
           testID={testID ? `${testID}-fade` : undefined}
         />
       ) : null}
+      {image ? <PictureViewer images={[image]} start={0} by={by} onClose={() => setSeen(null)} /> : null}
     </View>
   );
 });

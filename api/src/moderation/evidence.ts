@@ -444,7 +444,10 @@ async function partsOf(db: Executor, postId: string): Promise<NonNullable<Eviden
   if (!board) return [];
   const [things, pages] = [await thingsOf(db, board.id), await pagesOf(db, board.id)];
   const people = await db.query<{ id: string; username: string }>(`SELECT id, username FROM users WHERE id = ANY($1::uuid[])`, [[...new Set(things.map((t) => t.user_id))]]);
-  return people.rows.map(({ id, username }) => ({ id, username, decor: boundOf(board, pages, things.filter((t) => t.user_id === id)).decor }));
+  return people.rows.map(({ id, username }) => {
+    const { decor, mediaKeys } = boundOf(board, pages, things.filter((t) => t.user_id === id));
+    return { id, username, decor, pictures: mediaKeys };
+  });
 }
 
 const resolveImageComment: Resolver = async (db, targetId, ctx) => {

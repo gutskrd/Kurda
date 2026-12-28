@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { letterPaperSvg, pageDecor, paintColor, paperPages, type LetterDecor } from '@kurda/shared';
+import { letterPaperSvg, pageDecor, paintColor, paperPages, type LetterDecor, type PaperPage } from '@kurda/shared';
 import { decorLength, letterDecorOf, notePlacement, paperName } from '../moderation';
 import { Badge, Icon, useDialogs } from '../ui';
 
@@ -7,9 +7,9 @@ import { Badge, Icon, useDialogs } from '../ui';
  * A reported letter as its reader saw it: the paper and drawing from the shared art (`letterPaperSvg`) with the notes
  * placed over it, and the notes again as plain text. The drawing is hidden until the moderator chooses to look, as
  * photos are; the paper and the notes' words show at once. A post written over several pages has a sheet for each,
- * but for the pages its pictures fill, which the case shows with the others.
+ * but for the pages with nothing but its pictures, which the case shows with the others.
  */
-export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitive: boolean }): React.JSX.Element {
+export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitive: boolean }): React.JSX.Element | null {
   const { decor, unreadable } = letterDecorOf(raw);
   if (unreadable) {
     return (
@@ -21,10 +21,11 @@ export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitiv
   }
   if (!decor) return <p className="section-text">Written on the plain default paper, with nothing drawn and no notes.</p>;
   const pages = paperPages(decor);
-  if (pages.length === 1) return <LetterSheet decor={decor} sensitive={sensitive} />;
+  const pictured = (page: PaperPage): boolean => page.picture !== undefined || (Boolean(page.photos) && page.strokes.length + page.notes.length === 0);
+  if (pages.length === 1) return pictured(pages[0]!) ? null : <LetterSheet decor={decor} sensitive={sensitive} />;
   return (
     <>
-      {pages.map((page, i) => page.picture === undefined && (
+      {pages.map((page, i) => pictured(page) ? null : (
         <section key={i} aria-label={`Page ${i + 1} of ${pages.length}`}>
           <h3 className="drawer-sub">{`Page ${i + 1} of ${pages.length}`}</h3>
           <LetterSheet decor={pageDecor(decor, i)} sensitive={sensitive} />

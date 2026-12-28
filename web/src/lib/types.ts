@@ -232,6 +232,7 @@ export interface PublicProfile extends ProfileCosmetics {
 export interface PostAuthorRef {
   id: string;
   username: string;
+  displayName?: string | null;
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;
@@ -273,8 +274,12 @@ export interface FeedItem {
   /** The badge renders from `CARD_LABEL`, which falls back to the raw kind for one the server adds later. */
   kind: 'gotin' | 'story' | 'poem' | 'image' | 'meme';
   author: PostAuthorRef;
+  /** The others who made it with its author; absent for one person's post. */
+  makers?: PostAuthorRef[];
   title: string | null;
   excerpt: string | null;
+  /** How many pages its text is written over, where there is more than one. */
+  pages?: number;
   imageUrl: string | null;
   /** The first picture's description; null when nobody wrote one. */
   imageAlt?: string | null;

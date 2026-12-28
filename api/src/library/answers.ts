@@ -9,6 +9,7 @@ import {
   quoteExcerpt,
   type PostPollView,
   type PostQuoteView,
+  type QuotedAuthor,
   type PostVoice,
   type ReplyRule,
 } from '@kurda/shared';
@@ -157,6 +158,7 @@ export function pollView(r: Pick<PollRow, 'choices' | 'ends_at' | 'counts' | 'mi
 interface QuoteRow {
   id: string;
   author_id: string;
+  made_with: string[] | null;
   type: 'gotin' | 'story' | 'poem';
   title: string | null;
   body: string;
@@ -174,7 +176,7 @@ export async function quotesFor(db: Executor, ids: readonly string[], viewerId: 
   const out = new Map<string, PostQuoteView>();
   if (ids.length === 0) return out;
   const res = await db.query<QuoteRow>(
-    `SELECT q.id, q.author_id, q.type, q.title, q.body, COALESCE(q.published_at, q.created_at) AS at,
+    `SELECT q.id, q.author_id, q.made_with, q.type, q.title, q.body, COALESCE(q.published_at, q.created_at) AS at,
             (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedPostOpenSql('q', '$2::uuid')}
              AND ${notBlockedSql('q.author_id', '$2::uuid')}) AS shown,
             EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = q.id) AS has_poll,
@@ -184,7 +186,7 @@ export async function quotesFor(db: Executor, ids: readonly string[], viewerId: 
   );
   const shown = res.rows.filter((r) => r.shown);
   const [authors, pictures] = await Promise.all([
-    loadAuthors(db as pg.Pool, shown.map((r) => r.author_id), publicUrl),
+    loadAuthors(db as pg.Pool, shown.flatMap((r) => [r.author_id, ...(r.made_with ?? [])]), publicUrl),
     shown.length > 0
       ? db.query<{ post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; small: boolean }>(
           `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, COALESCE(m.small_bytes, 0) > 0 AS small
@@ -197,22 +199,22 @@ export async function quotesFor(db: Executor, ids: readonly string[], viewerId: 
   ]);
   const byPost = new Map<string, typeof pictures.rows>();
   for (const p of pictures.rows) byPost.set(p.post_id, [...(byPost.get(p.post_id) ?? []), p]);
+  const named = (id: string): QuotedAuthor => {
+    const { username, displayName, avatarUrl, unavailable, member } = authors.get(id) ?? unknownAuthor(id);
+    return { id, username, displayName, avatarUrl, ...(unavailable ? { unavailable: true as const } : {}), ...(member ? { member: true as const } : {}) };
+  };
   for (const r of res.rows) {
     if (!r.shown) {
       out.set(r.id, { gone: true, id: r.id });
       continue;
     }
-    const author = authors.get(r.author_id) ?? unknownAuthor(r.author_id);
     const list = byPost.get(r.id) ?? [];
     const first = list.find((p) => publicUrl(p.media_key) !== null);
     out.set(r.id, {
       gone: false,
       id: r.id,
-      author: {
-        id: author.id, username: author.username, displayName: author.displayName, avatarUrl: author.avatarUrl,
-        ...(author.unavailable ? { unavailable: true as const } : {}),
-        ...(author.member ? { member: true as const } : {}),
-      },
+      author: named(r.author_id),
+      ...(r.made_with ? { makers: r.made_with.map(named) } : {}),
       kind: r.type,
       title: r.title,
       excerpt: quoteExcerpt(r.body),

@@ -9,7 +9,8 @@ import { heldDim, PressableScale } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { PRINT_FOOT, PRINT_SHARE, PRINT_WHITE } from './PostPrints';
+import { PRINT_WHITE } from '../letters/PaperPrint';
+import { PRINT_FOOT, PRINT_SHARE } from './PostPrints';
 import type { PageKind } from './usePostPaper';
 
 /**

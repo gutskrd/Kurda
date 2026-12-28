@@ -603,8 +603,8 @@ export interface EvidenceSnapshot {
   } | null;
   /** A reported letter's paper, drawing and notes as sent (letter-paper.ts); null for plain paper with nothing on it. */
   decor?: LetterDecor | null;
-  /** A post made together: what each of its makers laid, on the same pages, so that one is not answered for by another. */
-  parts?: { id: string; username: string; decor: LetterDecor }[];
+  /** A post made together: what each of its makers laid, on the same pages, with their pictures' keys, so that one is not answered for by another. */
+  parts?: { id: string; username: string; decor: LetterDecor; pictures: string[] }[];
   /** anything else a resolver knew, such as the post type, the language or a comment's post id */
   extra?: Record<string, unknown>;
 }

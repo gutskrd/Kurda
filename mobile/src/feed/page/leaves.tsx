@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { drawnOn, evenText, mentionInk, pageDecor, type LetterDecor, type LetterPaper, type Mention, type PageWords } from '@kurda/shared';
+import { PAPER_H, PAPER_W, drawnOn, evenText, mentionInk, pageDecor, type LetterDecor, type LetterPaper, type Mention, type PageWords } from '@kurda/shared';
+import type { SlideImage } from '../../composer/PostPictures';
 import { useDirection } from '../../reports/direction';
 import { MentionText } from '../../social/MentionText';
 import { fontScaleCap, spacing, typography } from '../../theme/tokens';
 import { UnderSheet, WordsOnPaper, inkOver, settleWords, type WordsRoom } from '../PaperPage';
-import { PostOnPaper } from '../PostPaper';
+import { PostOnPaper, madeWhole } from '../PostPaper';
 import { sheetLook } from '../sheetLook';
-import type { FeedItem } from '../types';
+import { feedImages, type FeedItem } from '../types';
 import { PageSlides } from './PageSlides';
 
 /**
@@ -20,14 +21,19 @@ export interface Leaf extends Pick<PageWords, 'text' | 'goesOn'> {
   title: string | null;
   /** The sheet with what is drawn, noted or stuck on it. */
   drawn: LetterDecor | null;
+  /** That sheet is shown whole, with the post's pictures for the prints on it. */
+  whole?: true;
+  prints?: readonly SlideImage[];
 }
 
 /** A post's pages, from what its page was sent of each. */
 export function leavesOf(item: FeedItem & { words?: PageWords }): Leaf[] {
   const { decor, title, words = { text: item.excerpt, goesOn: false } } = item;
+  const prints = feedImages(item);
   return [words, ...(words.more ?? [])].map(({ text, goesOn }, i) => {
     const sheet = decor && pageDecor(decor, i);
-    return { text, goesOn, title: i === 0 ? title : null, drawn: drawnOn(sheet) ? sheet : null };
+    const drawn = drawnOn(sheet) ? sheet : null;
+    return { text, goesOn, title: i === 0 ? title : null, drawn, ...(drawn && madeWhole(item, drawn) ? { whole: true as const, prints } : {}) };
   });
 }
 
@@ -48,26 +54,32 @@ export function settleLeaves(leaves: readonly Leaf[], setting: LeafSetting): { t
   return { textMost: evenText(written), cut: leaves.some((leaf) => leaf.goesOn) || written.some(({ fit }) => fit.cut) };
 }
 
+/** A leaf with something drawn on it. */
+export type Drawn = Leaf & { drawn: LetterDecor };
+export const isDrawn = (leaf: Leaf | undefined): leaf is Drawn => Boolean(leaf?.drawn);
+
 /** A page with something drawn on its sheet, which keeps its measure and lies on the page as it was made. */
 export function DrawnLeaf({
   paper,
-  title,
-  text,
-  drawn,
+  leaf: { title, text, drawn, whole, prints },
+  width,
+  height,
   room,
   mentions,
   onCut,
 }: {
   paper: LetterPaper;
-  title: string | null;
-  text: string | null;
-  drawn: LetterDecor;
+  leaf: Drawn;
+  width: number;
+  height: number;
   room: WordsRoom;
   mentions?: readonly Mention[];
   /** Told whether its words go on past what is shown of the sheet. */
   onCut: (cut: boolean) => void;
 }): React.JSX.Element {
   const dir = useDirection();
+  // A whole sheet is as wide as leaves its foot on the page.
+  const wide = whole ? { width: Math.min(width - room.left - room.right, ((height - room.top - room.bottom) * PAPER_W) / PAPER_H), alignSelf: 'center' as const } : null;
   return (
     <>
       <UnderSheet paper={paper} />
@@ -75,7 +87,9 @@ export function DrawnLeaf({
         {title ? (
           <MentionText text={title} mentions={mentions} look={mentionInk(paper)} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.title, dir.free, { color: inkOver(paper) }]} />
         ) : null}
-        <PostOnPaper body={text ?? ''} decor={drawn} card onCut={onCut} testID="page-paper" />
+        <View style={wide}>
+          <PostOnPaper body={text ?? ''} decor={drawn} card whole={whole} pictures={prints} onCut={onCut} testID="page-paper" />
+        </View>
       </View>
     </>
   );
@@ -115,13 +129,13 @@ export function PageLeaves({
     <PageSlides
       items={leaves}
       keyOf={(_, i) => String(i)}
-      slide={({ title, text, drawn }, i) =>
-        drawn ? (
+      slide={(leaf, i) =>
+        isDrawn(leaf) ? (
           <View style={{ width, height }}>
-            <DrawnLeaf paper={paper} title={title} text={text} drawn={drawn} room={room} mentions={mentions} onCut={onCut} />
+            <DrawnLeaf paper={paper} leaf={leaf} width={width} height={height} room={room} mentions={mentions} onCut={onCut} />
           </View>
         ) : (
-          <WordsOnPaper {...page} title={title} text={text} textMost={textMost[i]} underTitle={titled} />
+          <WordsOnPaper {...page} title={leaf.title} text={leaf.text} textMost={textMost[i]} underTitle={titled} />
         )
       }
       width={width}

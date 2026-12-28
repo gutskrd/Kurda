@@ -98,6 +98,10 @@ export function Snapshot({
 }): React.JSX.Element {
   const byKey = new Map(media.map((m) => [m.key, m]));
   const pictures = s.pictures ?? s.mediaKeys.map((k) => ({ mediaKey: k, altText: null }));
+  // Of a post made together each picture stands with whoever laid it.
+  const parts = s.parts ?? [];
+  const laid = new Set(parts.flatMap((part) => part.pictures ?? []));
+  const loose = pictures.filter((p) => !laid.has(p.mediaKey));
   // What was sent besides its pictures: the voice on a post.
   const others = s.pictures ? s.mediaKeys.filter((k) => !pictures.some((p) => p.mediaKey === k)) : [];
   // A plain text message says nothing by being one, nor a post by being neither a story nor a meme.
@@ -154,7 +158,16 @@ export function Snapshot({
       {/* A letter is its words and the paper they are on: its drawing and its notes are part of what was reported. */}
       {s.targetType === 'letter' && 'decor' in s && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
       {/* So is a post's, whose words stand on paper unless it has pictures. */}
-      {s.targetType === 'library_post' && s.decor && (pictures.length === 0 || holdsAnything(s.decor)) && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
+      {(s.targetType === 'library_post' || s.targetType === 'joint_part') && parts.length === 0 && s.decor && (pictures.length === 0 || holdsAnything(s.decor)) && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
+      {parts.map((part) => (
+        <section key={part.id} aria-label={`What @${part.username} added`}>
+          <h3 className="drawer-sub">
+            What <UserLink user={part} /> added
+          </h3>
+          <LetterPaperEvidence raw={part.decor} sensitive={sensitive} />
+          {part.pictures?.length > 0 && <div className="evidence-media">{part.pictures.map((k) => show(k, null))}</div>}
+        </section>
+      ))}
       {s.caption && (
         <p className="snapshot-caption" dir="auto">
           <span className="subtle">Caption: </span>
@@ -166,7 +179,7 @@ export function Snapshot({
           {all ? 'Hide them all' : `Show all ${pictures.length} pictures`}
         </Button>
       )}
-      {pictures.length > 0 && <div className="evidence-media">{pictures.map((p) => show(p.mediaKey, p.altText))}</div>}
+      {loose.length > 0 && <div className="evidence-media">{loose.map((p) => show(p.mediaKey, p.altText))}</div>}
       {s.context && s.context.length > 0 && <ChatContext messages={s.context} letters={s.targetType === 'letter'} />}
       {flagged && PRIVATE_TARGETS.has(s.targetType) && (!s.context || s.context.length === 0) && (
         <p className="note">

@@ -15,7 +15,7 @@ import { sheetLook, useArrived } from '../sheetLook';
 import type { FeedItem } from '../types';
 import type { ClearRoom } from './ClearView';
 import { AskedOnPaper, settleAsk, settlePoll, useAsked, type PollRoom } from './asked';
-import { DrawnLeaf, leavesOf, type Leaf, type LeafSetting } from './leaves';
+import { DrawnLeaf, isDrawn, leavesOf, type Leaf, type LeafSetting } from './leaves';
 import { PagePicture } from './PagePictures';
 import { PageSlides } from './PageSlides';
 
@@ -128,7 +128,7 @@ export function MixedLeaves({
   const titled = Boolean(leaves[0]?.title);
   const pictures = leaves.filter((leaf) => leaf.picture).length;
   const slide = (leaf: MixedLeaf, i: number): React.JSX.Element => {
-    const { title, text, drawn, picture } = leaf;
+    const { title, text, picture } = leaf;
     if (picture) {
       const n = leaves.slice(0, i + 1).filter((one) => one.picture).length;
       return (
@@ -140,10 +140,10 @@ export function MixedLeaves({
       );
     }
     if (leaf.poll && settled.poll) return <PollLeaf postId={item.id} leaf={leaf} poll={leaf.poll} room={settled.poll} setting={setting} rail={rail} mirrored={rtl} mentions={mentions} onCut={onCut} />;
-    if (drawn)
+    if (isDrawn(leaf))
       return (
         <View style={{ width, height }}>
-          <DrawnLeaf paper={paper} title={title} text={text} drawn={drawn} room={room} mentions={mentions} onCut={onCut} />
+          <DrawnLeaf paper={paper} leaf={leaf} width={width} height={height} room={room} mentions={mentions} onCut={onCut} />
         </View>
       );
     return <WordsOnPaper {...page} room={room} most={most} least={least} title={title} text={text} textMost={settled.textMost[i]} underTitle={titled} />;
@@ -211,7 +211,7 @@ function PollLeaf({
   mentions?: readonly Mention[];
   onCut: (cut: boolean) => void;
 }): React.JSX.Element {
-  const { title, text, drawn } = leaf;
+  const { title, text } = leaf;
   const { paper, width, height, room } = setting;
   const asking = useMemo(() => ({ ...pageAlone(setting), title, text, under }), [setting, title, text, under]);
   const settled = useMemo(() => settleAsk(asking), [asking]);
@@ -219,12 +219,12 @@ function PollLeaf({
   const place = { left: room.left, right: room.right };
   return (
     <View style={{ width, height }}>
-      {drawn ? (
-        <DrawnLeaf paper={paper} title={title} text={text} drawn={drawn} room={{ ...room, bottom: room.bottom + under + spacing.md }} mentions={mentions} onCut={onCut} />
+      {isDrawn(leaf) ? (
+        <DrawnLeaf paper={paper} leaf={leaf} width={width} height={height} room={{ ...room, bottom: room.bottom + under + spacing.md }} mentions={mentions} onCut={onCut} />
       ) : (
         <AskedOnPaper page={asking} settled={settled} {...asked} rail={rail} mirrored={mirrored} />
       )}
-      <View style={[styles.poll, place, drawn ? { bottom: room.bottom } : { top: answers }]} pointerEvents="box-none">
+      <View style={[styles.poll, place, leaf.drawn ? { bottom: room.bottom } : { top: answers }]} pointerEvents="box-none">
         <PollBlock postId={postId} poll={poll} ink={inkOver(paper)} size={size} />
       </View>
     </View>

@@ -302,6 +302,18 @@ describe('a text written over several pages', () => {
     cleanup();
   });
 
+  it('shows a post made together as its whole sheets, each photo a print on the paper, with everybody’s names', async () => {
+    const print = { picture: 0, x: 400, y: 420, size: 520, turn: -4 };
+    const zelal = { id: 'u2', username: 'zelal', displayName: 'Zelal', avatarUrl: null };
+    open(page({ excerpt: null, images: [picture], makers: [zelal], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], photos: [print] } }));
+    expect(screen.getByTestId('paper-print')).toBeTruthy();
+    expect(screen.queryByTestId('page-picture')).toBeNull();
+    expect(screen.getByTestId('maker-faces')).toBeTruthy();
+    expect(screen.getByText('rojda and Zelal')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('post-makers'));
+    expect(await screen.findByTestId('makers-sheet')).toBeTruthy();
+  });
+
   it('leads on to the whole post when any of its pages is cut', () => {
     open(page(of('Yek', long.repeat(30))));
     fireEvent.click(screen.getByTestId('page-more'));

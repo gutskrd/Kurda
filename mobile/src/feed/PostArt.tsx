@@ -127,7 +127,7 @@ export function PostArt({
   return (
     <PaperMentions.Provider value={called}>
       {small.drawn ? (
-        <PostOnPaper body={item.excerpt ?? ''} decor={small.drawn} fill={size.height} />
+        <PostOnPaper body={item.excerpt ?? ''} decor={small.drawn} pictures={feedImages(item)} fill={size.height} />
       ) : (
         <WordsOnPaper
           paper={small.paper}

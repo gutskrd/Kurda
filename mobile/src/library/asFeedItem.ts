@@ -35,6 +35,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
       ...(post.author?.unavailable ? { unavailable: true as const } : {}),
       ...(post.author?.member ? { member: true as const } : {}),
     },
+    ...(post.makers?.length ? { makers: post.makers } : {}),
     title: post.title,
     // As the wall sends a text of several pages: the first one's words, and how many there are.
     excerpt: splitPages(cleanPostBody(body))[0] || null,

@@ -26,6 +26,9 @@ export interface PostSheet {
   words: string;
   decor: LetterDecor;
   picture?: SlideImage;
+  /** It is shown whole, with the post's pictures for the prints on it. */
+  whole?: boolean;
+  prints?: readonly SlideImage[];
   /** Its poll, to stand under its words in this ink. */
   poll?: (ink: string) => React.ReactNode;
 }
@@ -48,10 +51,10 @@ interface SheetsProps {
 }
 
 export function PostSheets({ snug, start = 0, ...props }: SheetsProps & { snug: boolean }): React.JSX.Element {
-  const { sheets, title, testID } = props;
+  const { sheets, title, by, testID } = props;
   const [first] = sheets;
   return sheets.length === 1 ? (
-    <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} testID={testID} />
+    <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} whole={first!.whole} pictures={first!.prints} by={by} testID={testID} />
   ) : (
     <Sheets {...props} start={Math.min(start, sheets.length - 1)} />
   );
@@ -146,10 +149,10 @@ interface SheetProps {
 }
 
 function Sheet(props: SheetProps): React.JSX.Element {
-  const { sheet, title, index, least, bare, onLength, testID } = props;
+  const { sheet, title, index, least, bare, by, onLength, testID } = props;
   const tell = useCallback((length: number) => onLength(index, length), [onLength, index]);
   if (sheet.picture || sheet.poll) return <HeldSheet {...props} />;
-  return <PostOnPaper title={title} body={sheet.words} decor={sheet.decor} least={least} bare={bare} onLength={tell} testID={testID} />;
+  return <PostOnPaper title={title} body={sheet.words} decor={sheet.decor} least={least} bare={bare} whole={sheet.whole} pictures={sheet.prints} by={by} onLength={tell} testID={testID} />;
 }
 
 /** A page that holds a picture or the poll: on the same paper and as long as the others, with what it holds from its top. */

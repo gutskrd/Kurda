@@ -5752,8 +5752,8 @@ export type TranslationKey =
   | 'repost.undone'
   | 'repost.by'
   | 'guest.gate.title.repost'
-  | 'repost.two'
-  | 'repost.many'
+  | 'people.two'
+  | 'people.many'
   | 'letters.paper.tone.azure'
   | 'letters.paper.feel'
   | 'letters.paper.feel.smooth'
@@ -6134,7 +6134,15 @@ export type TranslationKey =
   | 'lessonTip.talk'
   | 'lessonTip.words'
   | 'lessonTip.translate'
-  | 'composer.pages.kind';
+  | 'composer.pages.kind'
+  | 'post.made.title'
+  | 'post.part.takeOut'
+  | 'post.part.ask'
+  | 'post.part.note'
+  | 'notifications.jointAsked.title'
+  | 'notifications.jointAsked.body'
+  | 'notifications.jointPosted.title'
+  | 'notifications.jointPosted.body';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -171,7 +171,20 @@ export const PaperStrokes = memo(function PaperStrokes({
  * The paper and its drawing behind the sheet: decorative when nothing is drawn, otherwise titled `label` so screen
  * readers hear there is a drawing. It ignores the pointer, so the title is never a tooltip.
  */
-export function PaperArt({ paper, strokes, length, label }: { paper: LetterPaper; strokes: readonly PaperStroke[]; length: number; label?: string }): React.JSX.Element {
+export function PaperArt({
+  paper,
+  strokes,
+  length,
+  label,
+  under,
+}: {
+  paper: LetterPaper;
+  strokes: readonly PaperStroke[];
+  length: number;
+  label?: string;
+  /** What lies on the sheet under the drawing. */
+  under?: React.ReactNode;
+}): React.JSX.Element {
   const id = `lp${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const named = Boolean(label) && strokes.length > 0;
   const art = Math.min(PAGE_FOOT, Math.max(PAPER_W / 4, length));
@@ -181,8 +194,9 @@ export function PaperArt({ paper, strokes, length, label }: { paper: LetterPaper
     [paper, art, label, named, id],
   );
   return (
-    <div className="paper-art" aria-hidden={named ? undefined : true}>
+    <div className="paper-art" aria-hidden={named || under ? undefined : true}>
       <div dangerouslySetInnerHTML={svg} />
+      {under}
       <PaperStrokes strokes={strokes} tone={paper.tone} length={art} className="paper-art-strokes" />
     </div>
   );

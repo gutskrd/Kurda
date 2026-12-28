@@ -526,6 +526,37 @@ describe('a post that cannot be read', () => {
   });
 });
 
+describe('a post made together', () => {
+  const zelal = { id: 'u2', username: 'zelal', displayName: 'Zelal', avatarUrl: null };
+
+  it('is edited by nobody, its author either', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, author: me, makers: [zelal] }) });
+    expect(await screen.findByText('rojda and Zelal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
+    expect(waysOpen()).toEqual(['Who can reply', 'Delete post']);
+  });
+
+  it('lets one who helped take their own part out, once they have said yes', async () => {
+    const dialogs = watchDialogs();
+    const theirs = { ...POST, authorId: 'u2', author: zelal };
+    let out = false;
+    const { client } = open({
+      'GET /library/posts/p1': () => ok(out ? theirs : { ...theirs, makers: [me] }),
+      'DELETE /library/posts/p1/part': () => {
+        out = true;
+        return ok({});
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    chooseWay('Take my part out');
+    expect(dialogs.title(0)).toBe('Take your part out?');
+    expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
+    dialogs.press(0, 'Remove');
+    await waitFor(() => expect(screen.queryByText('Zelal and rojda')).toBeNull());
+    expect(screen.getByText('Zelal')).toBeTruthy();
+  });
+});
+
 describe('deleting your own post', () => {
   it('is in the post’s menu with Edit, says it can’t be undone, and goes back once it is gone', async () => {
     const heard: DeletedPost[] = [];

@@ -25,8 +25,9 @@ import { CARD_LABEL_KEY, cardKind } from './postKinds';
 import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
 import { writingFaceStyle } from '../lib/writingFaces';
-import { PostOnPaper, PostStrip, decorated, pictureStickers } from './PostPaper';
-import type { FeedImage, PostPollView, ReplyRule } from '@kurda/shared';
+import { PostOnPaper, PostStrip, decorated, madeWhole, pictureStickers } from './PostPaper';
+import { madeBy, madeByAll, makersOf } from '../library/makers';
+import { pageDecor, pageHolds, type FeedImage, type PostPollView, type ReplyRule } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
 
@@ -84,7 +85,10 @@ export const FeedCard = memo(function FeedCard({
   }
 
   const badge = cardKind(item);
-  const pictures = cardImages(item);
+  // Photos laid on the paper are part of the sheet.
+  const laid = pageHolds(item.decor, item.pages)?.some((page) => page.photos) ?? false;
+  const pictures = laid ? [] : cardImages(item);
+  const [first = item.author] = makersOf(item) ?? [];
   const decor = decorated(item.decor) ? item.decor : null;
   const stuck = pictureStickers(item.decor);
   // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
@@ -119,7 +123,7 @@ export const FeedCard = memo(function FeedCard({
   const body = onSheet ? (
     <>
       {title}
-      <PostOnPaper body={item.excerpt ?? ''} decor={decor} card />
+      <PostOnPaper body={item.excerpt ?? ''} decor={pageDecor(decor, 0)} card whole={madeWhole(item, decor)} pictures={cardImages(item)} />
     </>
   ) : decor ? (
     <PostStrip decor={decor} text={item.excerpt ?? item.title ?? ''}>
@@ -145,7 +149,7 @@ export const FeedCard = memo(function FeedCard({
     <article ref={onPage ? intoPage : fromWall} className={`fcard fcard-${item.kind}${pictures.length > 0 ? ' has-pics' : ''}${onPage ? ' is-page' : ''}`}>
       {/* One line: the author (linking to their profile), the kind and age, and the ⋯ menu. */}
       <header className="fcard-head">
-        {item.author.unavailable ? (
+        {first.unavailable ? (
           // Kept content of a suspended or banned account: no face, no name, nothing to open.
           <span className="fcard-who is-unavailable">
             <Avatar url={null} glyphSize={18} />
@@ -155,10 +159,11 @@ export const FeedCard = memo(function FeedCard({
           <button
             type="button"
             className="fcard-who"
-            onClick={() => openProfile({ kind: 'user', userId: item.author.id, username: item.author.username })}
+            title={madeByAll(item, t)}
+            onClick={() => openProfile({ kind: 'user', userId: first.id, username: first.username })}
           >
-            <Avatar url={item.author.avatarUrl} glyphSize={18} />
-            <span className="fcard-name">{item.author.username}</span>
+            <Avatar url={first.avatarUrl} glyphSize={18} />
+            <span className="fcard-name">{item.makers?.length ? madeBy(item, t) : item.author.username}</span>
           </button>
         )}
         <span className="fcard-meta">

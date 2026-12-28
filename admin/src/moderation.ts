@@ -5,6 +5,8 @@
  * preview (`preview: true` on the same request) checks every rule with the code that will apply it.
  */
 import {
+  JOINT_ALL,
+  JOINT_SHEET,
   NOTE_TEXT,
   OPEN_CASE_STATUSES,
   PAPER_H,
@@ -15,10 +17,7 @@ import {
   REPORT_CATEGORIES,
   SANCTION_DURATION_PRESETS,
   SANCTION_SCOPE,
-  checkLetterDecor,
   checkMixedPages,
-  checkPages,
-  holdsAnything,
   isSanctionKind,
   sanctionHasDuration,
   type BanContentChoice,
@@ -763,19 +762,18 @@ export function historyLine(action: string): string {
  */
 export function letterDecorOf(raw: unknown): { decor: LetterDecor | null; unreadable: boolean } {
   if (raw === null || raw === undefined) return { decor: null, unreadable: false };
-  const checked = holdsAnything(raw) ? checkMixed(raw as PageHold & { pages?: PageHold[] }) : checkSheets(raw);
+  const checked = checkStored(raw as PageHold & { pages?: PageHold[] });
   return checked.ok ? { decor: checked.value, unreadable: false } : { decor: null, unreadable: true };
 }
 
-function checkSheets(raw: unknown): DecorCheck {
-  const sheet = checkLetterDecor(raw, { strokes: true });
-  return sheet.ok ? checkPages((raw as { pages?: unknown }).pages, sheet.value) : sheet;
-}
-
-/** A post with its pictures and its poll on pages of their own: as many as its pages say, since the case has them apart. */
-function checkMixed(raw: PageHold & { pages?: PageHold[] }): DecorCheck {
-  const pages = [raw, ...(raw.pages ?? [])];
-  return checkMixedPages(raw, { pictures: pages.filter((page) => (page.picture ?? null) !== null).length, poll: pages.some((page) => page.poll) });
+/**
+ * Its pages each held to what a sheet made by several people may carry, the most any may, and to as many pictures and polls as
+ * they say themselves, since the case has those apart.
+ */
+function checkStored(raw: PageHold & { pages?: PageHold[] }): DecorCheck {
+  const pages = [raw, ...(Array.isArray(raw.pages) ? raw.pages : [])];
+  const pictures = pages.reduce((n, page) => n + ((page?.picture ?? null) === null ? (page?.photos?.length ?? 0) : 1), 0);
+  return checkMixedPages(raw, { pictures, poll: pages.some((page) => page?.poll), limits: JOINT_SHEET, all: JOINT_ALL });
 }
 
 const STYLE_NAME: Readonly<Record<LetterPaper['style'], string>> = { plain: 'Plain', lined: 'Lined', margin: 'Lined with a margin', grid: 'Squared', dotted: 'Dotted', kilim: 'Kilim', mountains: 'Mountains', pomegranate: 'Pomegranates', tulips: 'Tulips' };

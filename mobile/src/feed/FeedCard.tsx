@@ -35,6 +35,7 @@ import { feedImages, spokenKind, voiceAlone, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { menuPostOf, usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
+import { MakerFaces, madeBy, useMakers } from '../social/Makers';
 import { MentionText, PaperMentions } from '../social/MentionText';
 import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../social/mentions';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -43,7 +44,7 @@ import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
 import { DEFAULT_WRITING_FONT, drawnOn, mentionInk, paperOfPost, type LetterDecor } from '@kurda/shared';
 import { SeveralMark } from './PostArt';
-import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
+import { PostOnPaper, PostStrip, decorated, madeWhole, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
 import { PollBlock } from './PollBlock';
@@ -159,7 +160,8 @@ export const FeedCard = memo(function FeedCard({
   }, [navigation, item.targetType, item.id, standalone]);
   // The post's sheet, behind its "⋯" (and as an action for a screen reader). Blocking the author on its own
   // page closes the page, as deleting does; on a wall the card simply leaves.
-  const gone = item.author.unavailable === true;
+  const makers = useMakers(item);
+  const gone = item.author.unavailable === true && !makers;
   const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onBlocked: standalone ? onDeleted : undefined, onWall });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
@@ -180,7 +182,7 @@ export const FeedCard = memo(function FeedCard({
   const people = usePeopleActions();
   const look = { color: colors.accentText };
   const blocked = useHiddenByBlock();
-  const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
+  const openAuthor = (): void => (makers ? makers.open() : navigation.navigate('UserProfile', { userId: item.author.id }));
 
   /*
    * One tap opens the post; two quick taps react to it, so the first tap waits briefly for a second. A double tap on
@@ -213,7 +215,7 @@ export const FeedCard = memo(function FeedCard({
 
   const said = t(spokenKind(item));
   // Kept content of a suspended or banned account names nobody and opens nothing.
-  const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
+  const who = madeBy(item, t);
   // Each picture with the stickers stuck on it.
   // Of a post whose pages are of several kinds the first page alone, as on a small card (mixed.ts).
   const pictures = withStickers(feedImages(item), item.decor).slice(0, !firstPage(item) ? undefined : openingPicture(item) ? 1 : 0);
@@ -229,7 +231,7 @@ export const FeedCard = memo(function FeedCard({
   }, [item]);
   const words = !sided && (item.title || item.excerpt || drawn);
   // Somebody just blocked leaves the wall at once, before the server has the block (social/blocks.ts).
-  if (blocked.has(item.author.id)) return null;
+  if ([item.author, ...(item.makers ?? [])].some((p) => blocked.has(p.id))) return null;
 
   return (
     <View style={[styles.post, !standalone && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
@@ -241,6 +243,11 @@ export const FeedCard = memo(function FeedCard({
         <ReachGroup gap={spacing.sm}>
           {gone ? (
             <Avatar name="" size={AUTHOR} photoUrl={null} />
+          ) : makers ? (
+            // Hidden from a screen reader, which reads the names beside them.
+            <Pressable onPress={openAuthor} {...decorative()} testID="post-makers" style={({ pressed }) => pressed && heldDim}>
+              <MakerFaces people={makers.people} size={AUTHOR} ground={colors.background} />
+            </Pressable>
           ) : (
             <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} onPress={openAuthor}>
               <Avatar name={who} size={AUTHOR} photoUrl={item.author.avatarUrl} />
@@ -255,12 +262,12 @@ export const FeedCard = memo(function FeedCard({
               // A control of its own, since a pressable run of text cannot reach past its letters.
               <Pressable
                 onPress={openAuthor}
-                accessibilityRole="link"
+                accessibilityRole={makers ? 'button' : 'link'}
                 reachSize={{ height: NAME_LINE }}
                 testID="post-author"
                 style={({ pressed }) => [styles.whoLink, pressed && heldDim]}
               >
-                <SealedName member={item.author.member}>
+                <SealedName member={!makers && item.author.member}>
                   <Text style={[styles.who, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
                     {who}
                   </Text>
@@ -338,6 +345,7 @@ export const FeedCard = memo(function FeedCard({
 
       <PostActions item={item} engage={engage} does={does} />
       {menu.sheet}
+      {makers?.sheet}
       {wheel}
     </View>
   );
@@ -373,7 +381,7 @@ function WordsSheet({ item }: { item: FeedItem }): React.JSX.Element {
         />
       ) : null}
       <View>
-        <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card testID="post-paper" />
+        <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card whole={madeWhole(item, sheet)} pictures={feedImages(item)} testID="post-paper" />
         <SeveralMark item={item} />
       </View>
     </>

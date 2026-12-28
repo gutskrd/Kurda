@@ -6341,4 +6341,11 @@ export const ckb: Catalogue = {
   'garden.kind.sindoq.about': 'سندووقێکی ڕەنگاوڕەنگ، پڕ لەو شتانەی لە ماڵەوە چنراون.',
   'garden.keepsake.cart': 'لەگەڵ عەرەبانەی گوند دێت.',
   'chat.preview.day': 'ڕۆژێکی هاوبەشکراو',
+  'post.made.title': 'پێکەوە دروستکراوە',
+  'post.made.two': '{name} و {other}',
+  'post.made.many': '{name} و {count} کەسی تر',
+  'notify.jointAsked.title': '{name} دەیەوێت لەگەڵت نیگار بکێشێت ✏️',
+  'notify.jointAsked.body': 'یەک کاغەز و چەند دەست. ئاگات لە ئانیشک بێت!',
+  'notify.jointPosted.title': 'پۆستە هاوبەشەکەتان بڵاوبووەوە 🎉',
+  'notify.jointPosted.body': 'جێگای لەسەر سەلاجەیە.',
 };

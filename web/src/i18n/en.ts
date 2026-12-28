@@ -6422,6 +6422,13 @@ export const en = {
   'garden.kind.sindoq.about': 'A painted chest, full of what was woven at home.',
   'garden.keepsake.cart': 'Comes with the village cart.',
   'chat.preview.day': 'A shared day',
+  'post.made.title': 'Made together',
+  'post.made.two': '{name} and {other}',
+  'post.made.many': '{name} and {count} more',
+  'notify.jointAsked.title': '{name} wants to draw with you ✏️',
+  'notify.jointAsked.body': 'One sheet, lots of hands. Mind your elbows!',
+  'notify.jointPosted.title': 'Your post together is up 🎉',
+  'notify.jointPosted.body': 'That one belongs on the fridge.',
 } as const;
 
 export type MessageKey = keyof typeof en;

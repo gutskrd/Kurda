@@ -1,6 +1,7 @@
 import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
+import type { FeedAuthor } from '../feed/types';
 
 /**
  * The composer's calls: a written post with words, pictures or both (`@kurda/shared` post-composer has the request
@@ -11,6 +12,8 @@ import type { ApiResult } from '../api/types';
 export interface ComposerPost {
   id: string;
   authorId: string;
+  /** The others who made it with its author; absent for one person's post. */
+  makers?: FeedAuthor[];
   type: WrittenPostType;
   /** Null on a gotin. */
   title: string | null;
@@ -48,6 +51,9 @@ export const updateWrittenPost = (
 
 export const getWrittenPost = (client: ApiClient, id: string): Promise<ApiResult<ComposerPost>> =>
   client.get(`/library/posts/${id}`);
+
+/** Takes the reader's own part out of a post made by several people. */
+export const leaveMade = (client: ApiClient, id: string): Promise<ApiResult<null>> => client.delete(`/library/posts/${id}/part`);
 
 /** A draft saved on the server by an app from before drafts moved onto the phone. */
 export const listServerDrafts = (client: ApiClient): Promise<ApiResult<{ posts: ComposerPost[] }>> =>

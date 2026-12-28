@@ -337,6 +337,12 @@ export const PHOTO_SIZE = 520;
 export const PHOTO_SIZES: readonly [min: number, max: number] = [240, 960];
 /** How far a print may be turned either way, in degrees. */
 export const PHOTO_TURN_MAX = 45;
+/** The white edge round a print's picture, as a share of the print's width. */
+export const PHOTO_EDGE = 0.035;
+/** A print's picture, width by height: its own shape, a very tall or very wide one cut to these; 4:3 where its size is unknown. */
+const PHOTO_RATIOS: readonly [min: number, max: number] = [0.8, 1.91];
+export const photoRatio = ({ width, height }: { width: number | null; height: number | null }): number =>
+  width && height ? Math.min(PHOTO_RATIOS[1], Math.max(PHOTO_RATIOS[0], width / height)) : 4 / 3;
 /** Prints on one sheet. */
 export const PHOTOS_MAX = 6;
 
