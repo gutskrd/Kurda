@@ -30,6 +30,7 @@ import { exportGifts } from '../gifts/gdpr.js';
 import { eraseChatBackgrounds } from '../chat/backgrounds.js';
 import { exportVault } from '../vault/gdpr.js';
 import { exportCertificates } from '../certificates/gdpr.js';
+import { eraseJoint, exportJoint } from '../joint/gdpr.js';
 import { eraseTogether, exportTogether } from '../together/gdpr.js';
 
 export const DELETION_GRACE_DAYS = 14;
@@ -677,6 +678,7 @@ export class GdprService {
         : null,
       gardenVisitsMade: gardenVisitsMade.rows,
       learningTogether: await exportTogether(this.pool, userId),
+      postsMadeTogether: await exportJoint(this.pool, userId),
       posts,
       // the posts of others they reacted to, saved or reposted
       postsMarked: await exportMarks(this.pool, userId),
@@ -896,6 +898,9 @@ export async function eraseChildProfile(executor: Pick<pg.Pool, 'query'>, childI
  */
 export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<string[]> {
   const q = (sql: string, params: unknown[] = [userId]) => executor.query(sql, params);
+
+  // their part of what they made with others comes out of it, and what they started goes, with the others' pictures on it
+  const shared = await eraseJoint(executor, userId);
 
   // the files, read before the rows that point at them go
   const keys = await executor.query<{ key: string }>(
@@ -1142,10 +1147,11 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
         AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = k.key)
+        AND NOT EXISTS (SELECT 1 FROM joint_things t WHERE t.media_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = k.key)`,
     // Once each: an old picture post's upload is both its picture and their upload, and a duplicate key would fail the
     // marking.
-    [[...new Set([...keys.rows, ...pictures.rows].map((r) => r.key))]],
+    [[...new Set([...[...keys.rows, ...pictures.rows].map((r) => r.key), ...shared])]],
   );
   const evidence = unused.rows.filter((r) => r.evidence).map((r) => r.key);
   const files = [...unused.rows.filter((r) => !r.evidence).map((r) => r.key), ...exports.rows.map((r) => r.key)];

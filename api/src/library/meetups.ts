@@ -10,13 +10,10 @@ import { notKnownAdultSql } from '../users/age.js';
 
 const ASKS_TO_MEET = (post: string): string => `${post}.tags && ARRAY[${ADULT_TAGS.map((tag) => `'${tag}'`).join(', ')}]`;
 
-/** SQL, beside `writtenForSql` wherever posts are listed: `viewer` may see the written post `post` whatever its tags. */
+/** SQL: `viewer` may see the written post `post` whatever its tags (part of `postOpenSql`, library/readable.ts). */
 export const grownUpsSql = (post: string, viewer: string): string =>
   `(NOT ${ASKS_TO_MEET(post)} OR ${post}.author_id IS NOT DISTINCT FROM ${viewer}
     OR EXISTS (SELECT 1 FROM users gu WHERE gu.id = ${viewer} AND NOT ${notKnownAdultSql('gu')}))`;
-
-/** The same for one post opened by its link, which a visitor of the website without an account may read, as any page there. */
-export const linkedGrownUpsSql = (post: string, viewer: string): string => `(${viewer} IS NULL OR ${grownUpsSql(post, viewer)})`;
 
 /** The tags a post of `authorId` gets: the known ones among those sent, without those only a known adult can use. */
 export async function tagsFrom(db: Executor, authorId: string, sent: readonly string[] | undefined): Promise<PostTag[]> {

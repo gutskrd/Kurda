@@ -5,6 +5,8 @@ import { pictureStateSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import { claimFromTakedown } from './takedown.js';
 import type { Executor } from './tx.js';
+import { picturesDecided } from '../joint/pictures.js';
+import { takeOutPart } from '../joint/boards.js';
 import { tellSharedAfter } from '../social/friend-news.js';
 import { tellMentionedAfter } from '../social/mentions.js';
 
@@ -49,6 +51,8 @@ export type RemovalRecord =
   | { type: 'dm_message' | 'group_message'; id: string; previousBody: string | null; kind: string }
   /** a letter between pen pals: taken down for both, its words kept for the case and for an appeal */
   | { type: 'letter'; id: string; previousStatus: string }
+  /** what one person had on an open board, taken off it with them; the others went on without it, so it is never put back */
+  | { type: 'joint_part'; id: string }
   | MediaRemoval
   /**
    * The CSAM action: the reported content and every copy of its media at once. Never restored by an appeal, since the
@@ -246,6 +250,9 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
       await db.query(`UPDATE letters SET status = 'removed' WHERE id = $1::uuid AND status <> 'removed'`, [target.id]);
       return { type: 'letter', id: target.id, previousStatus };
     }
+    case 'joint_part':
+      await takeOutPart(db, target.id);
+      return { type: 'joint_part', id: target.id };
     case 'media':
       return removeMedia(db, target.id);
     default:
@@ -333,7 +340,9 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
   const using = await db.query<{ id: string; status: string; keeps: boolean; waits: boolean }>(
     `SELECT p.id, p.status,
             EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-                     WHERE pm.post_id = p.id AND ${pictureStateSql('m')} <> 'removed') AS keeps,
+                     WHERE pm.post_id = p.id AND ${pictureStateSql('m')} <> 'removed')
+              -- what several people made keeps what else is on it
+              OR EXISTS (SELECT 1 FROM joint_boards jb JOIN joint_things jt ON jt.board_id = jb.id WHERE jb.post_id = p.id AND NOT jt.gone AND jt.kind <> 'photo') AS keeps,
             EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
                      WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held') AS waits
        FROM library_posts p
@@ -393,6 +402,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
     [keys],
   );
   await db.query(`DELETE FROM chat_backgrounds WHERE photo_key = ANY($1::text[])`, [keys]);
+  await picturesDecided(db, keys, 'removed');
   const letters = await db.query<{ id: string }>(
     `UPDATE letters SET status = 'removed' WHERE drawing_key = ANY($1::text[]) AND status = 'held' RETURNING id`,
     [keys],

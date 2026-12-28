@@ -36,6 +36,7 @@ import { assertPostsToday } from '../limits/posts.js';
 import { postDrawingPng } from '../letters/widget-image.js';
 import {
   claimPostPictures,
+  claimedPictures,
   drawingWaitsSql,
   pictureStateSql,
   releasePostPictures,
@@ -48,7 +49,8 @@ import type { Executor } from '../moderation/tx.js';
 import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
-import { grownUpsSql, linkedGrownUpsSql, tagsFrom } from './meetups.js';
+import { tagsFrom } from './meetups.js';
+import { inPostSql, linkedPostOpenSql, postOpenSql } from './readable.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
@@ -117,6 +119,13 @@ export interface CreateInput {
   publish?: boolean; // default true; false = draft
 }
 
+/** A post several people made (joint/service.ts): who besides its author, whose board claimed its pictures already. */
+export interface JointMake {
+  madeWith: readonly string[];
+  /** Runs in the post's transaction once it is written; what it throws leaves no post. */
+  confirm(client: pg.PoolClient, postId: string): Promise<void>;
+}
+
 export interface UpdateInput {
   type?: PostType;
   /** null or empty clears it, which only a gotin may be without */
@@ -176,14 +185,18 @@ export interface LibraryPost {
   pollChoices: string[] | null;
   /** whom its words mention, as its reader may see them; absent when nobody (social/mentions.ts) */
   mentions?: Mention[];
-  /** the author's own copy of a post whose pictures or drawing a person is checking; nobody else is shown it */
+  /** its makers' own copy of a post whose pictures or drawing a person is checking; nobody else is shown it */
   review?: 'held';
+  /** who made it with its author; absent on a post one person wrote */
+  madeWith?: string[];
 }
 
 
 /** A post with its author attached; a separate type because read paths always fill it and write paths never do. */
 export interface LibraryPostWithAuthor extends LibraryPost {
   author: Author;
+  /** everyone who made it with the author */
+  makers?: Author[];
 }
 
 export interface ListFilters {
@@ -203,7 +216,7 @@ export interface DecorRejection {
 }
 
 /** Why a post was refused: its shape (the composer's check), its paper, or one of its pictures. */
-export type PostRejection = PostProblem | DecorRejection | QuoteProblem | { code: PictureClaimFailure; mediaKey: string };
+export type PostRejection = PostProblem | DecorRejection | QuoteProblem | { code: PictureClaimFailure; mediaKey: string } | { code: 'JOINT_POST' };
 
 type Invalid = { ok: false; reason: 'invalid'; problem: PostRejection };
 export type CreateResult = { ok: true; post: LibraryPost } | Invalid;
@@ -218,7 +231,7 @@ interface Row {
   audio_media_id: string | null; language: string; status: PostStatus; view_count: number;
   comment_count: number; created_at: Date; updated_at: Date; published_at: Date | null;
   is_meme: boolean; source_credit: string | null; decor: LetterDecor | null; drawing_key: string | null;
-  reply_rule: ReplyRule; quote_of: string | null; tags: string[];
+  reply_rule: ReplyRule; quote_of: string | null; tags: string[]; made_with: string[] | null;
 }
 
 /**
@@ -226,9 +239,9 @@ interface Row {
  * plain paper, or why it cannot be. A post with pictures may carry paper, a face and stickers on its pictures, but
  * nothing drawn and no notes, unless its pictures and its poll stand on pages of their own.
  */
-export function postDecor(raw: unknown, pictures: number, poll = false): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
+export function postDecor(raw: unknown, pictures: number, poll = false, joint = false): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
   if (raw === undefined || raw === null) return { ok: true, decor: null };
-  const checked = checkPostDecor(raw, { pictures, poll });
+  const checked = checkPostDecor(raw, { pictures, poll, joint });
   if (!checked.ok) return checked;
   return { ok: true, decor: isPlainDecor(checked.value) ? null : checked.value };
 }
@@ -274,11 +287,12 @@ export function strokesKey(decor: Pick<LetterDecor, 'strokes' | 'pages'> | null 
   return JSON.stringify(drawn.map((page) => page.strokes.map((s) => [s.tool, s.color, s.width, s.points])));
 }
 
-/** The shape check for a new post, before anything else is looked at, with the author's own picture limit. */
-export function checkCreate(input: CreateInput, limits: PostLimits = {}): PostCheck {
-  const decor = postDecor(input.decor, input.media?.length ?? 0, input.poll !== undefined);
+/** The shape check for a new post, before anything else is looked at, with the author's own picture limit. One made together may be notes alone. */
+export function checkCreate(input: CreateInput, limits: PostLimits = {}, joint = false): PostCheck {
+  const decor = postDecor(input.decor, input.media?.length ?? 0, input.poll !== undefined, joint);
   if (!decor.ok) return { ok: false, problem: { decor: decor.problem } };
-  const [problem] = postProblems(contentOf(input, decor.decor), limits);
+  const content = contentOf(input, decor.decor);
+  const [problem] = postProblems(joint && notesOn(decor.decor).length > 0 ? { ...content, stuck: true } : content, limits);
   return problem ? { ok: false, problem } : decor;
 }
 
@@ -419,8 +433,8 @@ export class LibraryService {
     return this.deps.pictures.holdVoice(db, authorId, key, words || null);
   }
 
-  async create(authorId: string, authorRole: AuthorRole, input: CreateInput): Promise<CreateResult> {
-    const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)));
+  async create(authorId: string, authorRole: AuthorRole, input: CreateInput, joint?: JointMake): Promise<CreateResult> {
+    const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)), joint !== undefined);
     if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
     const { decor } = checked;
     const type = derivePostType(contentOf(input, decor));
@@ -456,7 +470,7 @@ export class LibraryService {
         if (quote) return { ok: false, reason: 'invalid', problem: quote };
       }
       // the pictures first: they are the part that can still be refused
-      const claim = await claimPostPictures(client, authorId, media.map((m) => m.mediaKey));
+      const claim = joint ? await claimedPictures(client, media.map((m) => m.mediaKey)) : await claimPostPictures(client, authorId, media.map((m) => m.mediaKey));
       if (!claim.ok) return { ok: false, reason: 'invalid', problem: { code: claim.code, mediaKey: claim.mediaKey } };
       // a picture or a drawing a person checks first makes the whole post wait, seen only by its author until then
       const held = [...claim.pictures.filter((p) => p.held).map((p) => p.key), ...(drawing ? [drawing] : [])];
@@ -466,14 +480,15 @@ export class LibraryService {
       const res = await client.query<Row>(
         `INSERT INTO library_posts
            (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit,
-            decor, drawing_key, reply_rule, quote_of, pages, tags)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14, $15, $16)
+            decor, drawing_key, reply_rule, quote_of, pages, tags, made_with)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17::uuid[])
          RETURNING *`,
         [
           authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostBody(input.body),
           input.audioMediaId ?? null, input.language ?? 'kmr', publish ? (held.length > 0 ? 'held' : 'published') : 'draft',
           input.meme === true, cleanPostText(input.sourceCredit) || null, decor ? JSON.stringify(decor) : null, drawing,
           input.replyRule ?? 'anyone', input.quoteOf ?? null, pageCount(input.body, decor), await tagsFrom(client, authorId, input.tags),
+          joint?.madeWith.length ? joint.madeWith : null,
         ],
       );
       const row = res.rows[0]!;
@@ -482,6 +497,7 @@ export class LibraryService {
       if (input.poll !== undefined && poll.ok) await writePoll(client, row.id, poll.value);
       if (held.length > 0) await attachPostContext(client, held, words || null, row.id);
       await saveMentions(client, 'post', row.id, authorId, row.title, row.body);
+      await joint?.confirm(client, row.id);
       return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id]), await pollChoicesFor(client, [row.id])) };
     });
     const told = await this.told(made, authorId);
@@ -499,8 +515,9 @@ export class LibraryService {
 
   /** Attaches authors in one extra query keyed by the ids in hand, rather than joining users into every post statement. */
   async withAuthors(posts: LibraryPost[], publicUrl: PublicUrl = () => null, viewerId: string | null = null): Promise<LibraryPostWithAuthor[]> {
-    const authors = await loadAuthors(this.pool, posts.map((p) => p.authorId), publicUrl, viewerId);
-    return posts.map((p) => ({ ...p, author: authors.get(p.authorId) ?? unknownAuthor(p.authorId) }));
+    const authors = await loadAuthors(this.pool, posts.flatMap((p) => [p.authorId, ...(p.madeWith ?? [])]), publicUrl, viewerId);
+    const named = (id: string): Author => authors.get(id) ?? unknownAuthor(id);
+    return posts.map((p) => ({ ...p, author: named(p.authorId), ...(p.madeWith ? { makers: p.madeWith.map(named) } : {}) }));
   }
 
   /** Browse published posts (paginated, filterable). */
@@ -511,12 +528,12 @@ export class LibraryService {
       // an author's own list shows them their posts still waiting for a person; nobody else ever sees those
       filters.authorId && filters.authorId === filters.viewerId ? `status IN ('published','held')` : `status = 'published'`,
       writtenForSql('library_posts.author_id', '$1::uuid'),
-      grownUpsSql('library_posts', '$1::uuid'),
+      postOpenSql('library_posts', '$1::uuid'),
       notBlockedSql('library_posts.author_id', '$1::uuid'),
     ];
     if (filters.type) { params.push(filters.type); conds.push(`type = $${params.length}`); }
     if (filters.language) { params.push(filters.language); conds.push(`language = $${params.length}`); }
-    if (filters.authorId) { params.push(filters.authorId); conds.push(`author_id = $${params.length}`); }
+    if (filters.authorId) { params.push(filters.authorId); conds.push(inPostSql('library_posts', `$${params.length}::uuid`)); }
     const order = filters.sort === 'popular' ? 'view_count DESC, created_at DESC' : 'created_at DESC';
     const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
     const offset = Math.max(0, filters.offset ?? 0);
@@ -558,8 +575,8 @@ export class LibraryService {
     const res = await this.pool.query<Row>(
       `UPDATE library_posts
           SET view_count = view_count + CASE WHEN author_id IS NOT DISTINCT FROM $2::uuid OR ${countedOnHomeSql('library_posts.id', '$2::uuid')} THEN 0 ELSE 1 END
-       WHERE id = $1 AND (status = 'published' OR (status = 'held' AND author_id IS NOT DISTINCT FROM $2::uuid))
-         AND ${writtenForSql('library_posts.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('library_posts', '$2::uuid')}
+       WHERE id = $1 AND (status = 'published' OR (status = 'held' AND ${inPostSql('library_posts', '$2::uuid')}))
+         AND ${writtenForSql('library_posts.author_id', '$2::uuid')} AND ${linkedPostOpenSql('library_posts', '$2::uuid')}
          AND ${notBlockedSql('library_posts.author_id', '$2::uuid')}
        RETURNING *`,
       [id, viewerId],
@@ -599,6 +616,10 @@ export class LibraryService {
       const current = toPost(row, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id]));
       // Nothing asked for, so nothing changes, not even the edit time.
       if (Object.values(patch).every((v) => v === undefined)) return { ok: true as const, post: current };
+      // What several people made is nobody's alone to write over: its author chooses who may answer it and what it is about.
+      if (row.made_with && [patch.title, patch.body, patch.media, patch.decor, patch.audioMediaId, patch.meme].some((v) => v !== undefined)) {
+        return { ok: false as const, reason: 'invalid' as const, problem: { code: 'JOINT_POST' as const } };
+      }
       const edit = mergeEdit(current, patch);
       const { content: next, media: nextMedia } = edit;
       if (!edit.decor.ok) return { ok: false as const, reason: 'invalid' as const, problem: { decor: edit.decor.problem } };
@@ -663,16 +684,7 @@ export class LibraryService {
         await attachPostContext(client, waiting.rows.map((w) => w.key), words || null, id);
       }
       if (patch.media || redrawn || spoken) {
-        // Taking off the pictures, the drawing or the voice it waited for lets a held post go up with the rest.
-        await client.query(
-          `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now())
-            WHERE p.id = $1 AND p.status = 'held'
-              AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-                               WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
-              AND NOT ${drawingWaitsSql('p')}
-              AND NOT ${voiceWaitsSql('p')}`,
-          [id],
-        );
+        await letUp(client, id);
       }
 
       const res = await client.query<Row>(
@@ -799,6 +811,36 @@ export class LibraryService {
   }
 }
 
+/**
+ * A post several people made as it is without what one of them had on it (joint/boards.ts), inside the caller's
+ * transaction. Nothing new is on it, so nothing is checked again; with nothing left it is taken down.
+ */
+export async function remakePost(client: Executor, id: string, next: { decor: LetterDecor; mediaKeys: readonly string[]; madeWith: readonly string[] }): Promise<void> {
+  const there = await client.query(`SELECT 1 FROM library_posts WHERE id = $1 AND status <> 'removed' FOR UPDATE`, [id]);
+  if (!there.rows[0]) return;
+  const had = await client.query<{ media_key: string; alt_text: string | null }>(`DELETE FROM library_post_media WHERE post_id = $1 RETURNING media_key, alt_text`, [id]);
+  await writeMedia(client, id, next.mediaKeys.flatMap((key) => had.rows.filter((m) => m.media_key === key).map((m) => ({ mediaKey: key, altText: m.alt_text }))));
+  const empty = isPlainDecor(next.decor);
+  await client.query(
+    `UPDATE library_posts SET decor = $2::jsonb, pages = $3, made_with = $4::uuid[], status = CASE WHEN $5 THEN 'removed' ELSE status END, updated_at = now() WHERE id = $1`,
+    [id, empty ? null : JSON.stringify(next.decor), pageCount('', next.decor), next.madeWith.length > 0 ? next.madeWith : null, empty],
+  );
+  await letUp(client, id);
+}
+
+/** Puts a waiting post up once nothing on it waits for a person any more, as when what it waited for was taken off it. */
+async function letUp(client: Executor, id: string): Promise<void> {
+  await client.query(
+    `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now())
+      WHERE p.id = $1 AND p.status = 'held'
+        AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                         WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
+        AND NOT ${drawingWaitsSql('p')}
+        AND NOT ${voiceWaitsSql('p')}`,
+    [id],
+  );
+}
+
 /** The words of a post that can call a name. */
 const postText = (post: Pick<LibraryPost, 'title' | 'body'>): string => `${post.title ?? ''}\n${post.body}`;
 
@@ -849,7 +891,8 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       meme: patch.meme ?? (current.meme && media.length > 0),
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
       drawn: decor.ok && drawnOn(decor.decor),
-      stuck: decor.ok && stuckOn(decor.decor),
+      // Notes alone make no post, but what was made of them together stays one when something else about it changes.
+      stuck: decor.ok && (stuckOn(decor.decor) || (patch.decor === undefined && notesOn(decor.decor).length > 0)),
       voiced: Boolean(patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId),
       // The poll stays as it was posted, so an edit is held to it: words to ask, and no pictures.
       poll: current.pollChoices ? { choices: current.pollChoices } : undefined,
@@ -893,7 +936,7 @@ export function addedPictures(current: LibraryPost, patch: UpdateInput): string[
  * Whether a post has an unresolved report: its moderation case (`library_post:<id>`) is open, or the old table has an
  * open row the queue has not taken in yet.
  */
-async function underReport(executor: Pick<pg.PoolClient, 'query'>, postId: string): Promise<boolean> {
+export async function underReport(executor: Pick<pg.PoolClient, 'query'>, postId: string): Promise<boolean> {
   const res = await executor.query<{ reported: boolean }>(
     // "Open" is written as the partial unique index on (source, source_ref) writes it, so that index alone answers.
     `SELECT EXISTS (SELECT 1 FROM moderation_cases
@@ -957,5 +1000,6 @@ function toPost(r: Row, media: Map<string, PostMedia[]>, polls: Map<string, stri
     media: media.get(r.id) ?? [], meme: r.is_meme, sourceCredit: r.source_credit, decor: r.decor ?? null,
     replyRule: r.reply_rule, quoteOf: r.quote_of, tags: cleanPostTags(r.tags), pollChoices: polls.get(r.id) ?? null,
     ...(r.status === 'held' ? { review: 'held' as const } : {}),
+    ...(r.made_with ? { madeWith: r.made_with } : {}),
   };
 }

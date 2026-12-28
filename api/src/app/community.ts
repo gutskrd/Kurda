@@ -45,6 +45,10 @@ import { registerImageReportRoutes } from '../images/report-routes.js';
 import { registerImagePostRoutes } from '../images/routes.js';
 import { createQueueConnection } from '../jobs/queue.js';
 import { makePushSendJob, pushRecorded } from '../jobs/push-jobs.js';
+import { mayDraw, registerJointLive } from '../joint/live.js';
+import { setJointNews } from '../joint/news.js';
+import { registerJointRoutes } from '../joint/routes.js';
+import { JointService } from '../joint/service.js';
 import { registerFavouriteStickerRoutes } from '../letters/favourite-stickers.js';
 import { registerLetterRoutes } from '../letters/routes.js';
 import { LetterService } from '../letters/service.js';
@@ -53,6 +57,7 @@ import { registerFirstPostRoutes } from '../library/first-post-routes.js';
 import { registerLibraryReportRoutes } from '../library/report-routes.js';
 import { registerLibraryRoutes } from '../library/routes.js';
 import { LibraryService } from '../library/service.js';
+import { PostGate } from '../trust/post-gate.js';
 import { LibraryCommentService } from '../library/comment-service.js';
 import type { MaintenanceService } from '../maintenance/service.js';
 import { mediaLimits } from '../media/mediaLimits.js';
@@ -356,6 +361,24 @@ export function registerLiveSocial(
   registerFavouriteStickerRoutes(app, app.db);
   // and once a person approves it, its reader hears of it the way any letter's reader does
   moderationKit.pictures.useLetters(letterService);
+
+  // Posts several people make at once: what they lay is kept over HTTP, and what moves is passed on over the live connection.
+  setJointNews(realtime);
+  registerJointLive(realtime, (session) => mayDraw(app.db, session));
+  const joint = new JointService(app.db, {
+    library: new LibraryService(app.db, { pictures: moderationKit.pictures }),
+    gate: new PostGate(trust, aiMod, app.log),
+    publicUrl: (key) => (app.hasDecorator('storage') && app.storage ? app.storage.publicUrl(key) : null),
+    storage: () => (app.hasDecorator('storage') ? (app.storage ?? null) : null),
+    realtime,
+    pictures: moderationKit.pictures,
+    moderation,
+    notices: progressNotices({ inbox: deps.inbox, push, jobs: app.jobs }),
+    log: app.log,
+  });
+  registerJointRoutes(app, joint);
+  friends.onBlocked((blocker, blocked) => joint.onBlock(blocker, blocked));
+  friends.onUnfriended((user, other) => joint.onUnfriend(user, other));
 
   // Group chat: per-group room fan-out over the bus, with moderation.
   const groupChat = new GroupChatService(

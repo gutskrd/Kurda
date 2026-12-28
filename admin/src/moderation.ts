@@ -193,6 +193,7 @@ const TARGET_NAME: Readonly<Record<ReportTargetType, string>> = {
   roj: 'Roj shared with friends',
   roj_face: 'Face reaction on a Roj',
   chat_background: 'Photo behind a chat',
+  joint_part: 'Part of a shared page',
 };
 
 export function targetName(target: string | null | undefined): string {

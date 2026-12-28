@@ -44,6 +44,7 @@ export const TARGET_LABEL: Record<ReportTargetType, TranslationKey> = {
   roj: 'reports.target.roj',
   roj_face: 'reports.target.roj',
   chat_background: 'chat.ground',
+  joint_part: 'reports.target.post',
 };
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, TranslationKey> = {

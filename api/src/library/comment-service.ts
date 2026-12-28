@@ -3,7 +3,7 @@ import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/share
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from './service.js';
 import { commentedForSql, writtenForSql } from '../users/age.js';
-import { linkedGrownUpsSql } from './meetups.js';
+import { linkedPostOpenSql } from './readable.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
 import { mayAnswerSql } from './answers.js';
@@ -102,7 +102,7 @@ export class LibraryCommentService {
       // a post the commenter may not read answers as missing, as on reading
       const post = await client.query<{ id: string; open: boolean }>(
         `SELECT id, ${mayAnswerSql('library_posts', '$2::uuid')} AS open FROM library_posts
-          WHERE id = $1 AND status = 'published' AND ${writtenForSql('library_posts.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('library_posts', '$2::uuid')}
+          WHERE id = $1 AND status = 'published' AND ${writtenForSql('library_posts.author_id', '$2::uuid')} AND ${linkedPostOpenSql('library_posts', '$2::uuid')}
             AND ${notBlockedSql('library_posts.author_id', '$2::uuid')}
           FOR UPDATE`,
         [postId, authorId],
@@ -187,7 +187,7 @@ export class LibraryCommentService {
          AND ${notBlockedSql('library_comments.author_id', '$4::uuid')}
          AND EXISTS (
            SELECT 1 FROM library_posts lp
-            WHERE lp.id = library_comments.post_id AND lp.status = 'published' AND ${writtenForSql('lp.author_id', '$4::uuid')} AND ${linkedGrownUpsSql('lp', '$4::uuid')}
+            WHERE lp.id = library_comments.post_id AND lp.status = 'published' AND ${writtenForSql('lp.author_id', '$4::uuid')} AND ${linkedPostOpenSql('lp', '$4::uuid')}
               AND ${notBlockedSql('lp.author_id', '$4::uuid')})
        ORDER BY ${order} LIMIT $2 OFFSET $3`,
       parentId === null ? [postId, limit, offset, viewerId] : [postId, limit, offset, viewerId, parentId],

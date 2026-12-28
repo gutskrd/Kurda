@@ -1,0 +1,51 @@
+# Posts made together
+
+Two to five friends lay lines, notes, stickers and photos on the same pages at the same time, and whoever started it posts
+it as one post of them all (`shared/src/joint.ts`, `api/src/joint/`). Until then it is a *board*, which only they see.
+
+## How five hands never undo each other
+
+- Every line, note, sticker and photo is a *thing* of its own with an id its phone made up. Only whoever laid it can change
+  or take it away; the server refuses anybody else. So going back and forward again walks through one's own things alone,
+  and no two people's changes can meet.
+- The server keeps a batch of changes in one go and numbers it (`seq`). Each phone takes the batches in that order. When a
+  number is missing, or the phone was away, it asks for what changed after the last one it has
+  (`GET /joint/:id?since=`, `shared/src/joint-board.ts`). A batch sent twice changes nothing.
+- A thing keeps the place it was laid at (`n`), also when it is taken away and put back.
+- Photos lie under everything drawn, so nobody's photo covers another's drawing.
+
+What counts goes over HTTP. What only has to be seen now, the line under a pen, a sticker being carried, which page
+somebody is on, goes over the live connection and is kept nowhere (`api/src/joint/live.ts`). It is passed on only between
+people who are on the board, and only while they may post.
+
+## Who can be on one
+
+Friends of whoever asks, five at most. Everybody on it must be friends with everybody else or a known adult, so somebody
+under 18 is only ever among their own friends. No guests, no children's profiles, and a parent's "posts" switch closes it.
+A block parts the two everywhere, also in what is already posted; the person who started a board stays on it.
+
+## Posting it
+
+Each says when they are done. Changing something of one's own takes that back; what others add does not, since anybody can
+take their part out at any time. It can be posted once everybody who laid something is done. Whoever was asked and never
+came, or laid nothing, is not in it. With only one person's things on it, it is an ordinary post of theirs.
+
+The post belongs to whoever started it (`library_posts.author_id`), with the others in `made_with`. It stands on every
+maker's profile and in Following for whoever follows one of them. A reader must be let in by **every** maker
+(`api/src/library/readable.ts`), so one private account keeps it private. Nobody changes its pages afterwards.
+
+The board stays beside its post, so that a part can come out later (`DELETE /library/posts/:id/part`), and so that a report
+shows who made what. When the last of the others has gone, the board goes and the post is an ordinary one. An open board
+nobody touched for 30 days is deleted.
+
+## Keeping it safe
+
+- Notes go through the chat's word filter and a letter's rules about links and addresses.
+- Photos are checked as any upload is. One that waits for a person is shown to the others only when it is cleared.
+- The whole drawing and all its words are checked once more when it is posted.
+- Somebody on a board can report another's part of it (`joint_part`). The team can take that part off and leave the rest.
+
+## What it costs
+
+A drawing hand sends about five small messages a second to four phones at most, and one request about every second. For
+1,000 people a month that comes to about a quarter of a dollar in traffic.

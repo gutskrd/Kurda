@@ -20,7 +20,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { followerSeen, followRequests } from '../friends/follow-lists.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
 import type { JobQueue } from '../jobs/queue.js';
-import { grownUpsSql } from '../library/meetups.js';
+import { postOpenSql } from '../library/readable.js';
 import { availableSql } from '../moderation/availability.js';
 import { afterCommit, type Executor } from '../moderation/tx.js';
 import type { InboxService } from '../notifications/inbox-service.js';
@@ -197,7 +197,7 @@ const friendsToldSql = (opens: string): string => `ARRAY(SELECT u.id FROM users 
 export function tellPosted(type: TargetType, id: string): Promise<void> {
   return tell('posted', async (to) => {
     const p = type === 'library' ? 'l' : 'i';
-    const opens = `${writtenForSql('w.id', 'u.id')} AND ${notBlockedSql('w.id', 'u.id')} AND ${notQuietedSql(p, type, 'u.id')}${type === 'library' ? ` AND ${grownUpsSql('l', 'u.id')}` : ''}`;
+    const opens = `${writtenForSql('w.id', 'u.id')} AND ${notBlockedSql('w.id', 'u.id')} AND ${notQuietedSql(p, type, 'u.id')}${type === 'library' ? ` AND ${postOpenSql('l', 'u.id')} AND NOT u.id = ANY(COALESCE(l.made_with, '{}'))` : ''}`;
     const columns =
       type === 'library'
         ? `l.title, l.body, CASE WHEN EXISTS (SELECT 1 FROM post_polls pp WHERE pp.post_id = l.id) THEN 'poll'
@@ -235,7 +235,7 @@ export function tellSharedAfter(db: Executor, type: TargetType | 'roj', ids: rea
 }
 
 /**
- * A comment is up: whoever wrote the comment it answers hears of an answer, and the post's writer of a comment, unless the
+ * A comment is up: whoever wrote the comment it answers hears of an answer, and whoever made the post of a comment, unless the
  * comment named them, which `tellMentioned` has told them already.
  */
 export function tellCommented(type: TargetType, id: string): Promise<void> {
@@ -246,11 +246,11 @@ export function tellCommented(type: TargetType, id: string): Promise<void> {
               ${areFriendsSql('w.id', 'u.id')} AS friends
          FROM ${comments} c JOIN ${posts} p ON p.id = c.post_id JOIN users w ON w.id = c.author_id
          LEFT JOIN ${comments} a ON a.id = c.parent_comment_id
-         JOIN users u ON u.id IN (p.author_id, a.author_id) AND u.id <> c.author_id
+         JOIN users u ON u.id = ANY(ARRAY[p.author_id, a.author_id]${type === 'library' ? ' || p.made_with' : ''}) AND u.id <> c.author_id
         WHERE c.id = $1 AND c.status = 'visible' AND p.status = 'published' AND w.deleted_at IS NULL AND ${availableSql('w')}
           AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${writtenForSql('p.author_id', 'u.id')} AND ${commentedForSql('w.id', 'u.id')}
           AND ${notBlockedSql('w.id', 'u.id')} AND ${notBlockedSql('p.author_id', 'u.id')} AND NOT ${keptQuietSql('u.id', 'w.id')}
-          ${type === 'library' ? `AND ${grownUpsSql('p', 'u.id')}` : ''}
+          ${type === 'library' ? `AND ${postOpenSql('p', 'u.id')}` : ''}
           AND NOT EXISTS (SELECT 1 FROM mentions m WHERE m.${names} = c.id AND m.user_id = u.id AND m.told_at IS NOT NULL)`,
       [id],
     );

@@ -217,6 +217,19 @@ export interface PaperSticker {
 }
 
 /**
+ * One of a post's pictures laid on the paper as a print, under everything drawn, noted and stuck there: which one, counted
+ * from 0 in the post's order, its centre and its width with the white edge in page units, and how it leans. It is as high as
+ * the picture makes it.
+ */
+export interface PaperPhoto {
+  picture: number;
+  x: number;
+  y: number;
+  size: number;
+  turn: number;
+}
+
+/**
  * A letter's paper, drawing, notes and stickers; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn.
  * `stickers` is left out when there are none, so a decor reads the same to an app from before stickers.
  */
@@ -233,11 +246,13 @@ export interface LetterDecor extends PageHold {
 
 /**
  * What stands on a page of a post whose pages are of several kinds (post-pages.ts), with the page's words as its caption or
- * its question: one of the post's pictures, counted from 0, or its poll.
+ * its question: one of the post's pictures, counted from 0, or its poll. A page made by several people (joint.ts) has the
+ * pictures laid on its paper instead, among what they drew.
  */
 export interface PageHold {
   picture?: number;
   poll?: true;
+  photos?: PaperPhoto[];
 }
 
 /** What is on one page's paper: the size its words are written in, everything drawn, noted and stuck on it, and what the page holds. */
@@ -305,6 +320,25 @@ const PICTURE_DEEP = PICTURE_W * 4;
  * limit; the apps show either as a full page.
  */
 export const DECOR_BYTES_MAX = 64 * 1024;
+
+/** How much one sheet may carry, or all the sheets of a post together. */
+export interface DecorLimits {
+  strokes: number;
+  points: number;
+  notes: number;
+  stickers: number;
+  bytes: number;
+}
+/** What one person writes: a letter, or a post, whose pages share its lines, points and bytes. */
+export const ONE_HAND: DecorLimits = { strokes: DECOR_STROKES_MAX, points: DECOR_POINTS_MAX, notes: NOTES_MAX, stickers: STICKERS_MAX, bytes: DECOR_BYTES_MAX };
+
+/** A print's width in page units: as first laid, and at its smallest and largest. */
+export const PHOTO_SIZE = 520;
+export const PHOTO_SIZES: readonly [min: number, max: number] = [240, 960];
+/** How far a print may be turned either way, in degrees. */
+export const PHOTO_TURN_MAX = 45;
+/** Prints on one sheet. */
+export const PHOTOS_MAX = 6;
 
 /**
  * How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. The pencil's and crayon's
@@ -500,6 +534,7 @@ export type DecorProblem =
   | 'off-page'
   | 'too-many-notes'
   | 'too-many-stickers'
+  | 'too-many-photos'
   | 'note-empty'
   | 'note-long'
   /** a note, or all notes read together, hold a way to be reached */
@@ -542,7 +577,8 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
  * `pictures` is how many pictures stickers may be stuck on (none on a letter). The cheap counts run before the walks over
  * every point, so an oversized decor is refused at once.
  */
-export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number }): DecorCheck {
+export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number; limits?: DecorLimits }): DecorCheck {
+  const { limits = ONE_HAND } = opts;
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
   const { style, tone, ink, font, text: size, feel, edge } = raw.paper;
@@ -555,10 +591,10 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   const rawNotes = raw.notes ?? [];
   const rawStickers = raw.stickers ?? [];
   if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes) || !Array.isArray(rawStickers)) return fail('shape');
-  if (rawStrokes.length > DECOR_STROKES_MAX) return fail('too-many-strokes');
+  if (rawStrokes.length > limits.strokes) return fail('too-many-strokes');
   if (rawStrokes.length > 0 && !opts.strokes) return fail('drawing-not-here');
-  if (rawNotes.length > NOTES_MAX) return fail('too-many-notes');
-  if (rawStickers.length > STICKERS_MAX) return fail('too-many-stickers');
+  if (rawNotes.length > limits.notes) return fail('too-many-notes');
+  if (rawStickers.length > limits.stickers) return fail('too-many-stickers');
 
   const strokes: PaperStroke[] = [];
   let total = 0;
@@ -567,7 +603,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
     const pts = s.points as unknown[];
     if (pts.length < 2 || pts.length % 2 !== 0) return fail('shape');
     total += pts.length / 2;
-    if (total > DECOR_POINTS_MAX) return fail('too-many-points');
+    if (total > limits.points) return fail('too-many-points');
     const width = Math.round(s.width);
     const [min, max] = STROKE_WIDTHS[s.tool];
     if (width < min || width > max) return fail('stroke-width');
@@ -627,8 +663,21 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
   const paper: LetterPaper = { style, tone, ink, ...(font && font !== DEFAULT_WRITING_FONT ? { font } : {}), ...(size ? { text: size as number } : {}), ...(feel ? { feel } : {}), ...(edge ? { edge } : {}) };
   const value: LetterDecor = stickers.length > 0 ? { paper, strokes, notes, stickers } : { paper, strokes, notes };
-  if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
+  if (decorBytes(value) > limits.bytes) return fail('too-big');
   return { ok: true, value };
+}
+
+/** The prints on one sheet as received, in the order the post counts its pictures from `from` on; null when they are not that. */
+export function readPhotos(raw: unknown, from: number): PaperPhoto[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > PHOTOS_MAX) return null;
+  const photos: PaperPhoto[] = [];
+  for (const p of raw as unknown[]) {
+    if (!isRecord(p) || p.picture !== from + photos.length || !isNum(p.x) || !isNum(p.y) || !isNum(p.size) || !isNum(p.turn)) return null;
+    const [x, y, size] = [Math.round(p.x), Math.round(p.y), Math.round(p.size)];
+    if (!onPage(x, y) || size < PHOTO_SIZES[0] || size > PHOTO_SIZES[1] || Math.abs(p.turn) > PHOTO_TURN_MAX) return null;
+    photos.push({ picture: from + photos.length, x, y, size, turn: Math.round(p.turn * 10) / 10 || 0 });
+  }
+  return photos;
 }
 
 /** The error code the server answers a decor problem with: 'note-contact' is DECOR_NOTE_CONTACT. */
@@ -650,6 +699,7 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     !decor.pages?.length &&
     decor.picture === undefined &&
     !decor.poll &&
+    !decor.photos?.length &&
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&

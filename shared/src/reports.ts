@@ -138,6 +138,8 @@ export const REPORT_TARGET_TYPES = [
   'roj',
   'roj_face',
   'chat_background',
+  /** What one person laid on an open board (joint.ts), reported by somebody else on it. */
+  'joint_part',
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 
@@ -601,6 +603,8 @@ export interface EvidenceSnapshot {
   } | null;
   /** A reported letter's paper, drawing and notes as sent (letter-paper.ts); null for plain paper with nothing on it. */
   decor?: LetterDecor | null;
+  /** A post made together: what each of its makers laid, on the same pages, so that one is not answered for by another. */
+  parts?: { id: string; username: string; decor: LetterDecor }[];
   /** anything else a resolver knew, such as the post type, the language or a comment's post id */
   extra?: Record<string, unknown>;
 }

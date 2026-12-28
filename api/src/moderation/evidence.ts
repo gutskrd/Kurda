@@ -18,6 +18,7 @@ import { namedReactorSql } from '../social/post-reactions.js';
 import { chatFaceSeenSql } from '../chat/reactions.js';
 import { commentedForSql, notKnownAdultSql, writtenForSql } from '../users/age.js';
 import { pictureStateSql } from '../media/postMedia.js';
+import { boundOf, pagesOf, thingsOf, type BoardRow } from '../joint/boards.js';
 import type { Executor } from './tx.js';
 import { stickerWords } from '../chat/kinds.js';
 
@@ -31,7 +32,8 @@ import { stickerWords } from '../chat/kinds.js';
  * Resolvers also decide whether the reporter may report it: only what they can see. A chat only from inside it, a group
  * only by a member (groups are private), a post or comment only as a reader would find it (published, not removed, not
  * a minor's friends-only writing, users/age.ts `writtenForSql`), a Roj only by a friend it was shared with, a face to react
- * with only by the owner of a day it stands on, a game player only by someone in that game, and never oneself. Anything
+ * with only by the owner of a day it stands on, a game player only by someone in that game, somebody's part of a shared page
+ * only by the others on it, and never oneself. Anything
  * else is "not found", so an id cannot reveal a draft's title or a private group's name via the receipt or "My reports".
  *
  * Game players are reported by seat; each game registers how seats map to people (`registerGameSeats`), so a new game
@@ -185,6 +187,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
     [p.id],
   );
   const pages = paperPages(p.decor);
+  const parts = await partsOf(db, p.id);
   return {
     targetId: p.id,
     subjectUserId: p.author_id,
@@ -201,6 +204,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       pictures: pictures.rows.map((m) => ({ mediaKey: m.media_key, altText: m.alt_text })),
       // The paper as readers saw it, its drawing included; its notes and whether it was drawn on are listed as a letter's are.
       decor: p.decor ?? null,
+      ...(parts.length > 0 ? { parts } : {}),
       extra: {
         postType: p.type, language: p.language, meme: p.is_meme, sourceCredit: p.source_credit,
         ...(p.decor ? { notes: pages.flatMap((page) => page.notes.map((n) => n.text)), drawn: pages.some((page) => page.strokes.length > 0) } : {}),
@@ -397,6 +401,51 @@ const resolveChatBackground: Resolver = async (db, targetId, ctx) => {
     },
   };
 };
+
+/** What one person laid on an open board, for one of the others on it: their things alone, on the pages they lie on. */
+const resolveJointPart: Resolver = async (db, targetId, ctx) => {
+  if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
+  const r = await db.query<BoardRow & { user_id: string; username: string; joined_at: Date | null; visible: boolean }>(
+    `SELECT b.id, b.starter_id, b.status, b.paper, b.seq, b.laid, b.post_id, p.user_id, u.username, p.joined_at,
+            (EXISTS (SELECT 1 FROM joint_people me WHERE me.board_id = b.id AND me.user_id = $2::uuid AND me.joined_at IS NOT NULL)
+             OR EXISTS (SELECT 1 FROM reports q WHERE q.target_type = 'joint_part' AND q.target_id = p.id::text AND q.reporter_id = $2::uuid)) AS visible
+       FROM joint_people p JOIN joint_boards b ON b.id = p.board_id JOIN users u ON u.id = p.user_id WHERE p.id = $1`,
+    [targetId, ctx.reporterId],
+  );
+  const part = r.rows[0];
+  if (!part) return { refused: 'not_found' };
+  const self = selfRefusal(ctx, part.user_id);
+  if (self) return self;
+  if (!visibleTo(ctx, part.visible)) return { refused: 'not_found' };
+  const things = (await thingsOf(db, part.id)).filter((t) => t.user_id === part.user_id);
+  const { decor, mediaKeys } = boundOf(part, await pagesOf(db, part.id), things);
+  const pages = paperPages(decor);
+  const notes = pages.flatMap((page) => page.notes.map((n) => n.text));
+  return {
+    targetId,
+    subjectUserId: part.user_id,
+    evidence: {
+      ...base('joint_part', targetId, ctx.now),
+      author: { id: part.user_id, username: part.username },
+      text: notes.join('\n') || null,
+      ...(part.joined_at ? { createdAt: iso(part.joined_at) } : {}),
+      mediaKeys,
+      pictures: mediaKeys.map((mediaKey) => ({ mediaKey, altText: null })),
+      decor,
+      extra: { notes, drawn: pages.some((page) => page.strokes.length > 0) },
+    },
+  };
+};
+
+/** What each maker of a post made together laid on it. */
+async function partsOf(db: Executor, postId: string): Promise<NonNullable<EvidenceSnapshot['parts']>> {
+  const r = await db.query<BoardRow>(`SELECT id, starter_id, status, paper, seq, laid, post_id FROM joint_boards WHERE post_id = $1`, [postId]);
+  const board = r.rows[0];
+  if (!board) return [];
+  const [things, pages] = [await thingsOf(db, board.id), await pagesOf(db, board.id)];
+  const people = await db.query<{ id: string; username: string }>(`SELECT id, username FROM users WHERE id = ANY($1::uuid[])`, [[...new Set(things.map((t) => t.user_id))]]);
+  return people.rows.map(({ id, username }) => ({ id, username, decor: boundOf(board, pages, things.filter((t) => t.user_id === id)).decor }));
+}
 
 const resolveImageComment: Resolver = async (db, targetId, ctx) => {
   if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
@@ -766,6 +815,7 @@ const RESOLVERS: Readonly<Record<ReportTargetType, Resolver>> = {
   roj: resolveRoj,
   roj_face: resolveRojFace,
   chat_background: resolveChatBackground,
+  joint_part: resolveJointPart,
 };
 
 /** Snapshot a report's target, or say why it cannot be reported. */

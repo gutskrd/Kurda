@@ -17,7 +17,7 @@ import { pictureStateSql } from '../media/postMedia.js';
 import { smallUrl } from '../media/storage.js';
 import { loadAuthors, unknownAuthor } from '../social/authors.js';
 import { areFriendsSql, writtenForSql } from '../users/age.js';
-import { linkedGrownUpsSql } from './meetups.js';
+import { linkedPostOpenSql } from './readable.js';
 import { notBlockedSql } from '../friends/blocked.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -175,7 +175,7 @@ export async function quotesFor(db: Executor, ids: readonly string[], viewerId: 
   if (ids.length === 0) return out;
   const res = await db.query<QuoteRow>(
     `SELECT q.id, q.author_id, q.type, q.title, q.body, COALESCE(q.published_at, q.created_at) AS at,
-            (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('q', '$2::uuid')}
+            (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedPostOpenSql('q', '$2::uuid')}
              AND ${notBlockedSql('q.author_id', '$2::uuid')}) AS shown,
             EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = q.id) AS has_poll,
             (SELECT COALESCE(v.sound_ms, 0) FROM media_uploads v WHERE v.key = q.audio_media_id AND ${pictureStateSql('v')} = 'clear') AS voice_ms
@@ -234,7 +234,7 @@ export type QuoteProblem = { code: 'QUOTE_NOT_FOUND' } | { code: 'QUOTE_NOT_ALLO
 export async function quoteProblem(db: Executor, quoteOf: string, authorId: string): Promise<QuoteProblem | null> {
   const res = await db.query<{ allowed: boolean }>(
     `SELECT ${mayAnswerSql('q', '$2::uuid')} AS allowed FROM library_posts q
-      WHERE q.id = $1 AND q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('q', '$2::uuid')}
+      WHERE q.id = $1 AND q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedPostOpenSql('q', '$2::uuid')}
         AND ${notBlockedSql('q.author_id', '$2::uuid')}`,
     [quoteOf, authorId],
   );
@@ -255,7 +255,7 @@ export async function castVote(
 ): Promise<{ ok: true; poll: PostPollView } | { ok: false; reason: VoteRefusal }> {
   const found = await db.query<{ choices: string[]; ends_at: Date }>(
     `SELECT p.choices, p.ends_at FROM post_polls p JOIN library_posts l ON l.id = p.post_id
-      WHERE p.post_id = $1 AND l.status = 'published' AND ${writtenForSql('l.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('l', '$2::uuid')}
+      WHERE p.post_id = $1 AND l.status = 'published' AND ${writtenForSql('l.author_id', '$2::uuid')} AND ${linkedPostOpenSql('l', '$2::uuid')}
         AND ${notBlockedSql('l.author_id', '$2::uuid')}`,
     [postId, userId],
   );

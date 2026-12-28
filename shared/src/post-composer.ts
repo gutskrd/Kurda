@@ -8,6 +8,7 @@ import { stripControlChars } from './sanitize.js';
 import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperPage, type PaperSticker } from './letter-paper.js';
 import { POST_PAGES_MAX, checkMixedPages, checkPages, cleanPostBody, holdsAnything, mixedPages, pageCount, paperPages, postBodyLength } from './post-pages.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
+import { JOINT_ALL, JOINT_SHEET } from './joint.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
 import { cleanPostTags, type PostTag } from './post-tags.js';
 import { readVoiceDraft, type VoiceDraft } from './post-voice.js';
@@ -272,9 +273,11 @@ export function postSides(post: { decor?: Pick<LetterDecor, 'sides'> | null; pic
  * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
  * and face, stickers on the pictures themselves and its two sides; lines, notes and stickers on its paper are refused
  * there ('drawing-not-here'). A text of several pages has what is on each of them, and one whose pages are of several
- * kinds has its pictures and its poll on them too (post-pages.ts).
+ * kinds has its pictures and its poll on them too (post-pages.ts). One several people made (`joint`) has their pictures
+ * among what they drew, and room for all their hands (joint.ts).
  */
-export function checkPostDecor(raw: unknown, opts: { pictures: number; poll?: boolean }): DecorCheck {
+export function checkPostDecor(raw: unknown, opts: { pictures: number; poll?: boolean; joint?: boolean }): DecorCheck {
+  if (opts.joint) return checkMixedPages(raw, { pictures: opts.pictures, poll: false, limits: JOINT_SHEET, all: JOINT_ALL });
   if (holdsAnything(raw)) return checkMixedPages(raw, { pictures: opts.pictures, poll: opts.poll ?? false });
   const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
   if (!checked.ok) return checked;
@@ -315,6 +318,11 @@ export function moveStickers(decor: LetterDecor, from: readonly string[], to: re
 /** The same for a post whose pictures stand on pages of their own: each page's picture goes with the stickers on it. */
 function movePages(decor: LetterDecor, from: readonly string[], to: readonly string[]): LetterDecor {
   const moved = <P extends PaperPage>(page: P): P => {
+    if (page.photos) {
+      const { photos, ...rest } = page;
+      const left = photos.flatMap((p) => (to.includes(from[p.picture] ?? '') ? [{ ...p, picture: to.indexOf(from[p.picture]!) }] : []));
+      return { ...rest, ...(left.length > 0 ? { photos: left } : {}) } as P;
+    }
     if (page.picture === undefined) return page;
     const { picture, stickers, ...rest } = page;
     const on = to.indexOf(from[picture!] ?? '');
