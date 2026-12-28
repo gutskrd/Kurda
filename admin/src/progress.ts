@@ -152,7 +152,6 @@ export function runResult(run: LeagueRunStatus): string {
   const r = run.result ?? {};
   if (run.kind === 'merge') return `Merged ${plural(n(r.merged), 'small group', 'small groups')}`;
   const parts = [`Settled ${plural(n(r.cohorts), 'group', 'groups')}`, plural(n(r.personal), 'personal week', 'personal weeks')];
-  if (n(r.reset) > 0) parts.push(`${plural(n(r.reset), 'learner', 'learners')} moved down for the new season`);
   parts.push(`${n(r.notified).toLocaleString()} told of a promotion or a trophy`);
   return parts.join(' · ');
 }

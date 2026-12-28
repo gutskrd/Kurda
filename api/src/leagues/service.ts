@@ -6,7 +6,6 @@ import {
   LEAGUE_PROMOTION_GEWHER,
   LEAGUE_GROUP_TARGET,
   LEAGUE_TIERS,
-  SEASON_TIER_DROP,
   TIMEZONE_WINDOW_MIN,
   demotionPlaces,
   leagueTierIndex,
@@ -14,8 +13,6 @@ import {
   previousWeek,
   promotionPlaces,
   resolveGroup,
-  seasonDrop,
-  seasonsBetween,
   timezoneDistance,
   toLeagueTier,
   weekEndsAt,
@@ -198,9 +195,9 @@ interface MembershipRow {
  *
  * Tables rank league-counted XP (xp/rules.ts) in one query per table. On Wednesday groups under eight merge into the
  * nearest open group; on Monday the week is settled once from the job queue: the top quarter who met the goal move
- * up, those at the bottom who missed it move down, and every result goes in `league_weeks`. A quarter's first settle
- * moves everyone two tiers down. A learner whose first XP of a week arrives before the settle has their own last
- * group settled first (`ensureMembership`), so they join at the tier they earned. Only those taking part
+ * up, those at the bottom who missed it move down, and every result goes in `league_weeks`. Nothing else ever moves
+ * anyone. A learner whose first XP of a week arrives before the settle has their own last group settled first
+ * (`ensureMembership`), so they join at the tier they earned. Only those taking part
  * (`inLeaguesSql`) are placed, shown or moved; the rest are in personal mode and keep their tier.
  */
 export class LeagueService {
@@ -280,7 +277,7 @@ export class LeagueService {
 
   /**
    * Puts the user in a group for the current week, or returns someone who left this week to the same group. Earlier
-   * weeks are settled and the season reset applied first, so they join at the tier they earned.
+   * weeks are settled first, so they join at the tier they earned.
    */
   async ensureMembership(
     userId: string,
@@ -325,7 +322,7 @@ export class LeagueService {
     const band = xpBand(facts.rows[0]?.band_xp ?? 0);
 
     return this.tx(async (client) => {
-      const tier = await this.currentTier(client, userId, weekKey);
+      const tier = await this.currentTier(client, userId);
       // Joins to one tier's groups take turns, so the count read below is the count the insert lands on.
       await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`league-join:${weekKey}:${tier}`]);
       const recheck = await client.query<{ cohort_id: string; tier: string }>(
@@ -388,30 +385,11 @@ export class LeagueService {
     return ranked[0]?.c.id ?? null;
   }
 
-  /**
-   * The learner's tier for `weekKey`, their row locked for the join. A first league starts in Dilop; a learner last
-   * seen in an earlier season drops two tiers for each season begun since.
-   */
-  private async currentTier(client: Executor, userId: string, weekKey: string): Promise<LeagueTier> {
-    const season = weekSeason(weekKey);
-    await client.query(
-      `INSERT INTO user_league (user_id, tier, season_key) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING`,
-      [userId, FIRST_LEAGUE_TIER, season],
-    );
-    const row = await client.query<{ tier: string; season_key: string }>(
-      `SELECT tier, season_key FROM user_league WHERE user_id = $1 FOR UPDATE`,
-      [userId],
-    );
-    const stored = toLeagueTier(row.rows[0]?.tier) ?? FIRST_LEAGUE_TIER;
-    const missed = seasonsBetween(row.rows[0]?.season_key ?? season, season);
-    if (missed === 0) return stored;
-    const dropped = seasonDrop(stored, missed);
-    await client.query(`UPDATE user_league SET tier = $2, season_key = $3, updated_at = now() WHERE user_id = $1`, [
-      userId,
-      dropped,
-      season,
-    ]);
-    return dropped;
+  /** The learner's tier, their row locked for the join. A first league starts in Dilop. */
+  private async currentTier(client: Executor, userId: string): Promise<LeagueTier> {
+    await client.query(`INSERT INTO user_league (user_id, tier) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`, [userId, FIRST_LEAGUE_TIER]);
+    const row = await client.query<{ tier: string }>(`SELECT tier FROM user_league WHERE user_id = $1 FOR UPDATE`, [userId]);
+    return toLeagueTier(row.rows[0]?.tier) ?? FIRST_LEAGUE_TIER;
   }
 
   /** Settles any unsettled earlier-week group the user is in. */
@@ -448,7 +426,7 @@ export class LeagueService {
   }
 
   /**
-   * What `standings` asks about the learner, in one read: taking part, this week's counted XP, their tier and season,
+   * What `standings` asks about the learner, in one read: taking part, this week's counted XP, their tier,
    * this week's place if any, and any earlier-week group still to settle.
    */
   private async ownFacts(
@@ -458,7 +436,6 @@ export class LeagueService {
     takesPart: boolean;
     weeklyXp: number;
     keptTier: string | null;
-    keptSeason: string | null;
     cohortId: string | null;
     memberTier: string | null;
     due: string[];
@@ -467,14 +444,13 @@ export class LeagueService {
       taking_part: boolean | null;
       xp: number;
       kept_tier: string | null;
-      kept_season: string | null;
       cohort_id: string | null;
       member_tier: string | null;
       due: string[];
     }>(
       `SELECT (SELECT ${inLeaguesSql('u')} FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL) AS taking_part,
               (SELECT COALESCE(SUM(${countedXpSql('l')}), 0)::int FROM xp_ledger l WHERE l.user_id = $1 AND ${inWeekSql('l', '$3')}) AS xp,
-              ul.tier AS kept_tier, ul.season_key AS kept_season,
+              ul.tier AS kept_tier,
               m.cohort_id, m.tier AS member_tier,
               ARRAY(SELECT d.cohort_id FROM league_members d JOIN league_cohorts c ON c.id = d.cohort_id
                      WHERE d.user_id = $1 AND d.week_key < $2 AND NOT c.settled
@@ -489,7 +465,6 @@ export class LeagueService {
       takesPart: row.taking_part ?? false,
       weeklyXp: row.xp ?? 0,
       keptTier: row.kept_tier,
-      keptSeason: row.kept_season,
       cohortId: row.cohort_id,
       memberTier: row.member_tier,
       due: row.due,
@@ -522,9 +497,8 @@ export class LeagueService {
     };
     const empty = { rank: 0, groupSize: 0, promoteCount: 0, demoteCount: 0, standings: [] as LeagueStandingRow[] };
 
-    // the tier they will race at: kept while away, less any season reset since
-    const keptTier = toLeagueTier(me.keptTier ?? undefined);
-    const tier = keptTier ? seasonDrop(keptTier, seasonsBetween(me.keptSeason!, weekSeason(weekKey))) : null;
+    // the tier they will race at: kept while away
+    const tier = toLeagueTier(me.keptTier);
 
     if (!takesPart) {
       return { mode: 'personal', optedOut: true, joined: false, tier, safe: false, ...base, ...empty };
@@ -609,29 +583,17 @@ export class LeagueService {
       if (!c || c.settled) return null;
       const members = await this.groupMembers(client, cohortId, c.week_key, null);
       const standings = this.standingsOf(members);
-      const season = weekSeason(c.week_key);
-      // Three statements for the whole group, with members in one order everywhere so two settles never deadlock.
+      // Two statements for the whole group, with members in one order everywhere so two settles never deadlock.
       const ordered = [...standings].sort((a, b) => (a.userId < b.userId ? -1 : 1));
       if (ordered.length > 0) {
-        const kept = await client.query<{ user_id: string; season_key: string }>(
-          `INSERT INTO user_league (user_id, tier, season_key)
-           SELECT m.user_id, m.tier, $3::text FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY AS m(user_id, tier, n) ORDER BY m.n
-           ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
-           RETURNING user_id, season_key`,
-          [ordered.map((s) => s.userId), ordered.map((s) => s.tier), season],
-        );
-        const seasonOf = new Map(kept.rows.map((r) => [r.user_id, r.season_key]));
-        // A season reset that already reached this learner (through a later join) applies here too, so a late settle cannot
-        // undo it.
-        const after = ordered.map((s) => seasonDrop(s.tierAfter, seasonsBetween(season, seasonOf.get(s.userId)!)));
         await client.query(
-          `UPDATE user_league ul SET tier = m.tier, updated_at = now(),
+          `INSERT INTO user_league AS ul (user_id, tier, peak_tier)
+           SELECT m.user_id, m.tier, m.tier FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY AS m(user_id, tier, n) ORDER BY m.n
+           ON CONFLICT (user_id) DO UPDATE SET tier = EXCLUDED.tier, updated_at = now(),
              peak_tier = CASE
-               WHEN ul.peak_tier IS NULL OR array_position($3::text[], m.tier) > array_position($3::text[], ul.peak_tier)
-               THEN m.tier ELSE ul.peak_tier END
-             FROM unnest($1::uuid[], $2::text[]) AS m(user_id, tier)
-            WHERE ul.user_id = m.user_id`,
-          [ordered.map((s) => s.userId), after, LEAGUE_TIERS],
+               WHEN ul.peak_tier IS NULL OR array_position($3::text[], EXCLUDED.tier) > array_position($3::text[], ul.peak_tier)
+               THEN EXCLUDED.tier ELSE ul.peak_tier END`,
+          [ordered.map((s) => s.userId), ordered.map((s) => s.tierAfter), LEAGUE_TIERS],
         );
         await client.query(
           `INSERT INTO league_weeks
@@ -647,7 +609,7 @@ export class LeagueService {
             this.goalXp,
             ordered.map((s) => s.userId),
             ordered.map((s) => s.tier),
-            after,
+            ordered.map((s) => s.tierAfter),
             ordered.map((s) => s.outcome),
             ordered.map((s) => s.rank),
             ordered.map((s) => s.weeklyXp),
@@ -698,7 +660,7 @@ export class LeagueService {
 
   /**
    * The weekly settle (the `league-settle` job, Monday 00:00 UTC and at startup to catch up): settles every group of a
-   * closed week, records personal-mode weeks, applies the season reset when a quarter begins, and tells the promoted.
+   * closed week, records personal-mode weeks, and tells the promoted.
    * Every step is idempotent and the run is recorded per week, so running it twice changes nothing.
    */
   async settleDue(now: Date = new Date(), opts: { force?: boolean } = {}): Promise<LeagueRunStatus> {
@@ -743,9 +705,8 @@ export class LeagueService {
         }
       }
 
-      const reset = await this.applySeasonReset(weekSeason(weekKey));
       const notified = await this.notifyResults(personalWeeks[0]!);
-      const result = { cohorts: due.rows.length, personal, reset, notified };
+      const result = { cohorts: due.rows.length, personal, notified };
       await this.pool.query(
         `UPDATE league_runs SET finished_at = now(), last_error = NULL, result = $3::jsonb WHERE kind = $1 AND week_key = $2`,
         ['settle', weekKey, JSON.stringify(result)],
@@ -761,25 +722,6 @@ export class LeagueService {
         .catch(() => undefined);
       throw err;
     }
-  }
-
-  /**
-   * Everyone moves down two tiers when a season begins (never below Dilop), so the top stays reachable. Applied once
-   * per learner per season: their row records the season it reflects, and a join may have applied it first.
-   */
-  async applySeasonReset(season: string): Promise<number> {
-    // Seasons are 'YYYY-Qn', so year*4+n orders them and the difference counts missed resets.
-    const ordinal = (k: string) => `(split_part(${k}, '-Q', 1)::int * 4 + split_part(${k}, '-Q', 2)::int)`;
-    const moved = await this.pool.query(
-      `UPDATE user_league
-          SET tier = ($2::text[])[GREATEST(
-                array_position($2::text[], tier) - $3::int * GREATEST(${ordinal('$1')} - ${ordinal('season_key')}, 0), 1)],
-              season_key = $1, updated_at = now()
-        WHERE season_key <> $1 AND season_key ~ '^[0-9]{4}-Q[1-4]$'
-          AND ${ordinal('season_key')} < ${ordinal('$1')}`,
-      [season, LEAGUE_TIERS, SEASON_TIER_DROP],
-    );
-    return moved.rowCount ?? 0;
   }
 
   /**

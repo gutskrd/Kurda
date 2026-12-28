@@ -10,12 +10,10 @@ import {
   previousWeek,
   promotionPlaces,
   resolveGroup,
-  seasonDrop,
   seasonKeyFor,
   seasonEndsAt,
   leagueSeasonOf,
   seasonStartsAt,
-  seasonsBetween,
   tierAbove,
   tierBelow,
   timezoneDistance,
@@ -71,13 +69,6 @@ describe('league tiers', () => {
     expect(tierBelow('dilop')).toBe('dilop');
     expect(tierAbove('kani')).toBe('cem');
   });
-
-  it('drops two tiers a season, never below Dilop', () => {
-    expect(seasonDrop('okyanus')).toBe('gol');
-    expect(seasonDrop('kani')).toBe('dilop');
-    expect(seasonDrop('okyanus', 2)).toBe('kani');
-    expect(seasonDrop('cem', 0)).toBe('cem');
-  });
 });
 
 describe('the league week', () => {
@@ -106,10 +97,6 @@ describe('the league week', () => {
     expect(seasonKeyFor(new Date('2026-03-31T23:59:59Z'))).toBe('2026-Q1');
     // the week of 2026-12-28 runs into January but is still Q4's
     expect(weekSeason('2026-12-28')).toBe('2026-Q4');
-    expect(seasonsBetween('2026-Q4', '2027-Q1')).toBe(1);
-    expect(seasonsBetween('2026-Q2', '2027-Q1')).toBe(3);
-    expect(seasonsBetween('2027-Q1', '2026-Q4')).toBe(0);
-    expect(seasonsBetween('junk', '2026-Q4')).toBe(0);
   });
 
   it('opens on the first Monday of its quarter and closes as the next one opens', () => {

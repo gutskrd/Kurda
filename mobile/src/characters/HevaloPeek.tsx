@@ -32,16 +32,14 @@ export interface PeekSpeech {
  * shadow sliding down the page as he comes; under Reduce Motion he is simply there. While his screen is in front he
  * leans with the phone's tilt, his shadows swinging with him, and turns his head toward the side the phone swings back
  * on, as a head in the round would, facing us again as it swings back (usePeekMotion). He blinks, glances, looks where
- * told (`gaze`), cheers as he comes through, and reacts to `reaction`; `resting`, he dozes instead,
- * with no cheer, blinks or glances. `speech` and `text` make him say a line (auth/guide/speech.ts); `flip` mirrors the
- * whole picture. The tear is decorative for screen readers; he is named and answers taps as everywhere. `still` draws
+ * told (`gaze`), cheers as he comes through, and reacts to `reaction`. `speech` and `text` make him say a line
+ * (auth/guide/speech.ts); `flip` mirrors the whole picture. The tear is decorative for screen readers; he is named and answers taps as everywhere. `still` draws
  * him without life or taps, for a picture that only decorates; he still leans and turns with the phone.
  */
 export function HevaloPeek({
   size,
   reaction = null,
   gaze = null,
-  resting = false,
   flip = false,
   pop = true,
   still = false,
@@ -55,7 +53,6 @@ export function HevaloPeek({
   size: number;
   reaction?: CharacterReaction | null;
   gaze?: CharacterPoint | null;
-  resting?: boolean;
   flip?: boolean;
   /** He rises through the tear as it appears; false, he is already there. */
   pop?: boolean;
@@ -85,10 +82,10 @@ export function HevaloPeek({
   // Through the page, he cheers as the spring settles, unless the screen has a reaction of its own for him; asleep, never.
   const [glad, setGlad] = useState<CharacterReaction | null>(null);
   useEffect(() => {
-    if (!pop || reduce || resting) return;
+    if (!pop || reduce) return;
     const id = setTimeout(() => setGlad('cheer'), PEEK_POP.delayMs + PEEK_POP.ms * GLAD_AT);
     return () => clearTimeout(id);
-  }, [pop, reduce, resting]);
+  }, [pop, reduce]);
 
   useEffect(() => {
     // Under Reduce Motion (an answer that may arrive just after he appears) he is simply there.
@@ -189,8 +186,7 @@ export function HevaloPeek({
               size={figureWidth}
               flip={flip}
               gaze={gaze}
-              reaction={reaction ?? (resting ? null : glad)}
-              resting={resting}
+              reaction={reaction ?? glad}
               onPress={onPress}
               turn={turnShown}
             />

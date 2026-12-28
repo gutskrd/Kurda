@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Alert } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PEEK_POP, type LeagueView } from '@kurda/shared';
+import { LEAGUE_TIERS, type LeagueView } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
-import { characterLayers } from '../characters/layers';
-import { sameIds } from '../reports/testing/sameIds';
 import { LeagueScreen } from './LeagueScreen';
 
 vi.mock('react-native', () => import('../play/testing/native'));
@@ -47,9 +45,6 @@ const week = (over: Partial<LeagueView> = {}): LeagueView => ({
   ...over,
 });
 
-/** The drawings on screen now. */
-const drawn = (): string[] => [...document.querySelectorAll('svg[data-markup]')].map((el) => el.getAttribute('data-markup') ?? '');
-
 afterEach(() => {
   cleanup();
   navigation.navigate.mockClear();
@@ -57,38 +52,29 @@ afterEach(() => {
 });
 
 describe('the league page', () => {
-  it('names the league, says the days left, and shows the whole ladder: behind, yours, ahead', async () => {
+  it('names the league, says the days left and how to move up, and shows all six: behind, yours, ahead', async () => {
     testAuth.client = fakeClient({ 'GET /me/league': ok(week()) });
     renderWithProviders(<LeagueScreen onExit={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'Çem League' })).toBeTruthy();
     expect(screen.getByText('2 days left')).toBeTruthy();
-    expect(screen.getByRole('img', { name: /^Dilop League.*, reached$/ })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /^Kanî League.*, reached$/ })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /^Çem League.*, your league$/ })).toBeTruthy();
-    expect(screen.getAllByRole('img', { name: /, still ahead$/ })).toHaveLength(3);
+    expect(screen.getByText('The top 1 with 200 XP or more move up.')).toBeTruthy();
+    expect(LEAGUE_TIERS.map((tier) => screen.getByTestId(`league-way-${tier}`).getAttribute('aria-label')?.split(', ').pop())).toEqual([
+      'reached', 'reached', 'your league', 'still ahead', 'still ahead', 'still ahead',
+    ]);
+    expect(screen.getByLabelText('Weekly goal: 140 of 200 XP')).toBeTruthy();
     // The group's table is the rankings' own.
     expect(screen.queryByText('azad')).toBeNull();
     expect(screen.queryByText('Your week starts with a lesson')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start a lesson' })).toBeNull();
   });
 
-  it('before the week’s first lesson, Hevalo rests and the lesson starts the week', async () => {
+  it('before the week’s first lesson says that a lesson starts it, and leads there', async () => {
     testAuth.client = fakeClient({ 'GET /me/league': ok(week({ joined: false, weeklyXp: 0, standings: [], groupSize: 0, rank: 0 })) });
     renderWithProviders(<LeagueScreen onExit={() => undefined} />);
     expect(await screen.findByText('Your week starts with a lesson')).toBeTruthy();
-    // His head through the page, not the whole of him, and asleep.
-    const peek = screen.getByTestId('hevalo-peek');
-    expect(within(peek).getByRole('img', { name: 'Hevalo is resting' })).toBeTruthy();
-    expect(screen.getAllByRole('img', { name: /^Hevalo/ })).toHaveLength(1);
-    const head = sameIds(characterLayers('hevalo', 'head'));
-    expect(drawn()).toContain(head.eyes.closed);
-    expect(drawn()).not.toContain(sameIds(characterLayers('hevalo', 'full')).body);
-    expect(within(peek).getAllByText('z').length).toBeGreaterThan(0);
-    // Past the moment a peek would cheer, he sleeps on.
-    await act(() => new Promise((r) => setTimeout(r, PEEK_POP.delayMs + PEEK_POP.ms + 200)));
-    expect(drawn()).toContain(head.eyes.closed);
-    expect(drawn()).not.toContain(head.eyes.happy);
-    // One line under him, and the way in.
-    expect(screen.getByText('Your week starts with a lesson')).toBeTruthy();
+    // No goal and no rules before there is a week to count.
+    expect(screen.queryByLabelText(/^Weekly goal/)).toBeNull();
+    expect(screen.queryByText(/move up/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start a lesson' }));
     expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
   });
@@ -117,6 +103,18 @@ describe('the league page', () => {
     await act(async () => buttons[1]!.onPress?.());
     expect(client.calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', path: '/me', body: { leaguesEnabled: false } });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Join the leagues' })).toBeTruthy());
+  });
+
+  it('out of the leagues, shows your own goal and your weeks beside it, and nobody else', async () => {
+    const recentWeeks = [90, 180, 140].map((xp, i) => ({ weekKey: `2026-10-${['05', '12', '19'][i]}`, xp, goalMet: xp >= 200 }));
+    testAuth.client = fakeClient({ 'GET /me/league': ok(week({ mode: 'personal', optedOut: true, joined: false, standings: [], recentWeeks })) });
+    renderWithProviders(<LeagueScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: 'You vs last week' })).toBeTruthy();
+    expect(screen.getByLabelText('Weekly goal: 140 of 200 XP')).toBeTruthy();
+    expect(screen.getByText('Last week: 180 XP')).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Week of .* XP$/)).toHaveLength(3);
+    expect(screen.queryByTestId('league-way-cem')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Leave weekly leagues' })).toBeNull();
   });
 
   it('reads the week again when pulled down', async () => {
