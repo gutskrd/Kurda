@@ -192,33 +192,47 @@ export function PartArt({ part }: { part: BundleView['parts'][number] }): React.
 const CARD_ROOM = reachRoom(spacing.sm);
 
 /**
- * The bundles the shop leads with, in a row scrolled sideways from the reading side, after `lead` (the royal set,
- * PlusPack.tsx) drawn at a card's width where there is one; nothing while there are none.
+ * The bundles the shop leads with, after `lead` (the royal set, PlusPack.tsx) drawn at a card's width where there is one;
+ * nothing while there are none. They stand in a row scrolled sideways from the reading side where more is offered under
+ * them, and one under the other (`stacked`) where they are all the page has.
  */
 export function BundleRow({
   view,
   lead,
+  stacked = false,
   onOpen,
 }: {
   view: BundlesView | null;
   lead?: (width: number) => React.ReactNode;
+  stacked?: boolean;
   onOpen: (bundle: BundleView) => void;
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t } = useI18n();
   const dir = useDirection();
   const { width } = useWindowDimensions();
   const scroller = useRef<ScrollView>(null);
   const bundles = view?.bundles ?? [];
   if (bundles.length === 0 && !lead) return null;
   const best = bestValueBundle(bundles);
-  const card = Math.min(320, Math.round((Math.min(width, 680) - layout.gutter * 2) * 0.86));
+  const page = Math.min(width, 680) - layout.gutter * 2;
+  const card = stacked ? page : Math.min(320, Math.round(page * 0.86));
+  const cards = (
+    <>
+      {lead?.(card)}
+      {bundles.map((b) => (
+        <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
+      ))}
+    </>
+  );
+  if (stacked) {
+    return (
+      <View style={[styles.row, styles.stack]} testID="bundle-row">
+        {cards}
+      </View>
+    );
+  }
   return (
     <View style={styles.row} testID="bundle-row">
-      <Text style={[styles.heading, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-        {t('bundle.heading')}
-      </Text>
-      <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('bundle.subtitle')}</Text>
       <FadeEdges style={[styles.trackOuter, CARD_ROOM.scroller]} ground={colors.panel}>
         <ScrollView
           ref={scroller}
@@ -230,10 +244,7 @@ export function BundleRow({
           }}
           contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
         >
-          {lead?.(card)}
-          {bundles.map((b) => (
-            <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
-          ))}
+          {cards}
         </ScrollView>
       </FadeEdges>
     </View>
@@ -365,9 +376,8 @@ export function BundleDetail({
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.xs, paddingTop: spacing.sm },
-  heading: { ...display(typography.sizes.title) },
-  sub: { fontSize: typography.sizes.text, lineHeight: 23 },
+  row: { paddingTop: spacing.sm },
+  stack: { gap: spacing.md },
   // edge to edge, its first card in line with the page's gutter
   trackOuter: { marginHorizontal: -layout.gutter },
   track: { gap: spacing.sm, paddingHorizontal: layout.gutter },

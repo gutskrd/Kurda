@@ -362,7 +362,7 @@ export function BattleRoom({
                 {o.solved ? t('games.battle.opponentSolved') : o.finished ? t('games.battle.opponentDone') : t('games.battle.opponentGuesses', { count: o.guessCount })}
               </Text>
             </View>
-            <View accessibilityLabel={t('games.battle.opponentProgress')} style={[styles.track, { backgroundColor: colors.controlTrack }]}>
+            <View accessibilityLabel={t('games.battle.opponentProgress')} style={[styles.track, { backgroundColor: colors.meterTrack }]}>
               <View
                 style={[styles.trackFill, { backgroundColor: o.solved ? colors.success : colors.primary, width: `${Math.round((o.progress / battle.targetLength) * 100)}%` }]}
               />

@@ -96,7 +96,7 @@ export function WorkFill({ work, slim = false }: { work: Pick<TogetherWork, 'pie
   const from = dir.row === 'row-reverse' ? 'flex-end' : 'flex-start';
   const share = goalShare({ progress: work.pieces, target: work.of });
   return (
-    <View style={[styles.bar, slim && styles.slim, { backgroundColor: colors.controlTrack }]}>
+    <View style={[styles.bar, slim && styles.slim, { backgroundColor: colors.meterTrack }]}>
       <View style={[styles.fill, { width: `${Math.round(share * 100)}%`, alignSelf: from, backgroundColor: colors.accent }]} />
     </View>
   );

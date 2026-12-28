@@ -445,6 +445,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           <BundleRow
             view={bundles}
             lead={royal ? (width) => <PlusPackCard set={royal} state={royalState} width={width} onOpen={() => setRoyalOpen(true)} /> : undefined}
+            stacked={!canBuyZer}
             onOpen={openBundleSheet}
           />
           <MembersBox />

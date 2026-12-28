@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PracticeHub } from '@kurda/shared';
 import { exercisesOf } from './exercises';
-import { ROW_HUES, heroOf, hubRows, practiceXpRange } from './hub';
+import { ROW_COVERS, heroOf, hubRows, practiceXpRange } from './hub';
 
 const empty: PracticeHub = { due: 0, available: 0, mistakes: 0, listen: false, speak: false, words: false, skipSpeaking: false, units: [] };
 const unit = (n: number) => ({ unitId: `u${n}`, title: `Unit title ${n}`, number: n, tone: 'meadow' as const });
@@ -29,11 +29,10 @@ describe('the card at the top of the practice hub', () => {
     expect(practiceXpRange()).toEqual({ min: 5, max: 10 });
   });
 
-  it('gives every row a hue of its own, and leaves the app’s violet to the card', () => {
-    const hues = Object.values(ROW_HUES);
-    expect(new Set(hues).size).toBe(hues.length);
-    expect(hues).not.toContain('violet');
-    expect(Object.keys(ROW_HUES).sort()).toEqual(['hear', 'listen', 'mistakes', 'sentence', 'speak', 'unit', 'words']);
+  it('gives every row a picture of its own', () => {
+    const covers = Object.values(ROW_COVERS);
+    expect(new Set(covers).size).toBe(covers.length);
+    expect(Object.keys(ROW_COVERS).sort()).toEqual(['hear', 'listen', 'mistakes', 'sentence', 'speak', 'unit', 'words']);
   });
 });
 
@@ -54,8 +53,6 @@ describe('the rows of the practice hub', () => {
     expect(both.find((r) => r.key === 'hear')).toMatchObject({ title: 'games.hear.name', detail: { key: 'learn.tools.hearHint' }, action: { kind: 'open', route: 'HearIt' } });
     // One that is short of content is not there at all, and nothing else moves.
     expect(hubRows(empty, { micRefused: false, exercises: games(['hear-it']) }).map((r) => r.key)).toEqual(['mistakes', 'words', 'listen', 'hear', 'speak', 'unit']);
-    // An exercise does not wear the glyph of the kind beside it.
-    expect(both.find((r) => r.key === 'hear')!.icon).not.toBe(both.find((r) => r.key === 'listen')!.icon);
   });
 
   it('says why a kind with nothing in it cannot start, and gives it nothing to do', () => {

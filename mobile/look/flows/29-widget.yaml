@@ -9,11 +9,22 @@ appId: com.apple.springboard
 - swipe: { direction: LEFT }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-home
-- longPressOn: Files
+# An empty place held starts moving the icons about.
+- longPressOn: { point: '50%,62%' }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: 29-menu
-- tapOn: Edit Home Screen
-- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 29-held
+# A simulator that takes no hold there offers the same from the page of widgets before the first, with taps alone.
+- runFlow:
+    when: { notVisible: Edit }
+    commands:
+      - swipe: { direction: RIGHT }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - swipe: { direction: RIGHT }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 29-widgets-page
+      - scrollUntilVisible: { element: Edit, direction: DOWN, timeout: 20000 }
+      - tapOn: Edit
+      - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-editing
 - tapOn: Edit
 - tapOn: Add Widget

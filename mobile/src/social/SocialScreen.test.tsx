@@ -172,7 +172,7 @@ describe('Friends', () => {
 });
 
 describe('Finding people', () => {
-  const field = () => screen.getByLabelText('Search by name or username…');
+  const field = () => screen.getByLabelText('Name or username');
   const searches = (client: ReturnType<typeof open>) => client.calls.filter((c) => c.path.startsWith('/users/search')).map((c) => c.path);
   const azad = { userId: 'u2', username: 'azad', displayName: null, status: 'none' };
 

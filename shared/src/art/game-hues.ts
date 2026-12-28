@@ -10,7 +10,7 @@ export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detecti
 export type GameEmblem = (typeof GAME_EMBLEMS)[number];
 
 /** What opens and ends on a cover as the games do without being one: the lesson practice's exercises, the round of proverbs and the riddles. Nobody is invited to them, so they have no stamp. */
-export const EXERCISE_COVERS = ['build-sentence', 'hear-it', 'proverbs', 'riddles'] as const;
+export const EXERCISE_COVERS = ['build-sentence', 'hear-it', 'proverbs', 'riddles', 'practice-mistakes', 'practice-words', 'practice-listen', 'practice-speak', 'practice-chapter'] as const;
 /** Whatever has a cover: a game or an exercise. */
 export type CoverName = GameEmblem | (typeof EXERCISE_COVERS)[number];
 

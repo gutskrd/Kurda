@@ -39,7 +39,7 @@ export function ProgressBar({
       accessibilityValue={{ min: 0, max: of, now: Math.min(done, of) }}
       testID={testID}
     >
-      <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+      <View style={[styles.bar, { backgroundColor: colors.meterTrack }]}>
         <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }]} />
       </View>
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{label}</Text>

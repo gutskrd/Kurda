@@ -155,7 +155,7 @@ export function TurnRing({ urgent, label, size = RING, children, ...turn }: Turn
   return (
     <View accessible accessibilityRole="timer" accessibilityLabel={label(seconds)} style={[styles.ring, { width: size, height: size }]}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.controlTrack} strokeWidth={line} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.meterTrack} strokeWidth={line} fill="none" />
         <MovingCircle
           cx={size / 2}
           cy={size / 2}
@@ -189,7 +189,7 @@ function Track({ endsAt, total, running, low, left }: { endsAt: number; total: n
     return () => run.stop();
   }, [endsAt, total, running, still, fill]);
   return (
-    <View style={[styles.track, { backgroundColor: colors.controlTrack }]}>
+    <View style={[styles.track, { backgroundColor: colors.meterTrack }]}>
       <Animated.View
         style={[
           styles.fill,

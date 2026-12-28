@@ -8,14 +8,14 @@ import { useAuth } from '../auth/AuthContext';
 import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { useFontScale } from '../a11y/useFontScale';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import type { RootNavigation } from '../navigation/rootStack';
-import { REST, TONES } from '../coursemap/path';
+import { TONES } from '../coursemap/path';
 import { haptic, refreshFelt } from '../feedback/haptics';
 import { micRefused } from '../recording/useMicRecorder';
+import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { useCourseDialect } from '../learn/courseDialect';
@@ -25,12 +25,12 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale, Rise } from '../theme/MotionParts';
-import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { display, sectionLabel } from '../theme/fonts';
+import { display } from '../theme/fonts';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { exercisesOf, type PhoneExercise } from './exercises';
-import { ROW_HUES, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
+import { ROW_COVERS, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
 
 const NO_GAMES: PhoneExercise[] = [];
 
@@ -47,7 +47,6 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const dialect = useCourseDialect();
   const [hub, setHub] = useKept<PracticeHub | null>('practice', null);
   const [exercises, setExercises] = useKept<PhoneExercise[]>(`practice:games:${dialect}`, NO_GAMES);
@@ -130,9 +129,6 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
                   onLessons={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
                 />
               </Rise>
-              <Text style={[sectionLabel, styles.section, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {t('practice.hub.list')}
-              </Text>
               <View style={styles.rows}>
                 {rows.map((row, i) => (
                   // The card at the top is the first to arrive; each row follows a beat after the one above.
@@ -237,20 +233,15 @@ function HeroCard({
 }
 
 /**
- * One kind of practice: name, a line, and a badge in its own hue (pale wash, glyph in the deep shade) that pops
- * under the finger, so the row responds before the next screen opens. An empty kind is dimmed with a grey badge.
- * A line about something waiting is violet. Memoised, so rows re-render only when the hub changes.
+ * One kind of practice: its picture, which pops under the finger so the row responds before the next screen opens, its
+ * name and a line. An empty kind is dimmed. Memoised, so rows re-render only when the hub changes.
  */
 const PracticeRow = memo(function PracticeRow({ row, detail, onPress }: { row: HubRow; detail: string; onPress: (row: HubRow) => void }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const scale = useFontScale({ max: 1.6 });
   const off = row.action === null;
   const title = t(row.title);
-  const glyph = Math.round(26 * scale);
-  const hue = hueSteps(scheme, ROW_HUES[row.key]);
-  const rest = REST[scheme];
   const pop = usePop();
   return (
     <PressableScale
@@ -264,18 +255,14 @@ const PracticeRow = memo(function PracticeRow({ row, detail, onPress }: { row: H
       style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.surface }]}
       testID={`practice-row-${row.key}`}
     >
+      <Animated.View style={{ opacity: off ? EMPTY_PICTURE : 1, transform: [{ scale: pop.scale }] }}>
+        <GameArt game={ROW_COVERS[row.key]} size={PICTURE} />
+      </Animated.View>
       <View style={styles.rowWords}>
         <Text style={[styles.rowTitle, dir.text, { color: off ? colors.textSecondary : colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.rowDetail, dir.text, { color: row.waiting ? colors.primary : colors.textSecondary }]}>{detail}</Text>
       </View>
-      <Animated.View
-        style={[
-          styles.rowBadge,
-          { width: glyph + BADGE_ROOM, height: glyph + BADGE_ROOM, backgroundColor: off ? rest.fill : hue.wash, transform: [{ scale: pop.scale }] },
-        ]}
-      >
-        <Icon name={row.icon} size={glyph} color={off ? rest.ink : hue.deep} />
-      </Animated.View>
+      {off ? null : <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />}
     </PressableScale>
   );
 });
@@ -327,13 +314,12 @@ function UnitPicker({
   );
 }
 
-/** The hub while it loads, shape for shape: the card, the heading, the five kinds and the sentence-building row. */
+/** The hub while it loads, shape for shape: the card, the five kinds and the sentence-building row. */
 function HubSkeleton(): React.JSX.Element {
   const { t } = useI18n();
   return (
     <View style={styles.content} accessibilityLabel={t('common.loading')}>
       <Skeleton height={HERO_HEIGHT} radius={radii.lg} />
-      <SkeletonText size={typography.sizes.text} width={96} style={styles.section} />
       <View style={styles.rows}>
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} height={ROW_HEIGHT} radius={radii.lg} />
@@ -349,8 +335,9 @@ const CHARACTER_HEIGHT = 116;
 const HERO_HEIGHT = 222;
 /** A row at its usual size. */
 const ROW_HEIGHT = 76;
-/** Room round a badge's glyph: the badge is a tile, not an icon. */
-const BADGE_ROOM = 30;
+/** A kind's picture on its row, and how faint it is while there is nothing in it. */
+const PICTURE = 56;
+const EMPTY_PICTURE = 0.4;
 /** When the button pops, once the card has risen in. */
 const BUTTON_POP_AT_MS = 520;
 
@@ -366,11 +353,8 @@ const styles = StyleSheet.create({
   // He stands at the card's foot, waist at its padding, so the button sits under his hands.
   heroCharacter: { marginBottom: -(spacing.ml) + spacing.xs },
 
-  section: { marginTop: spacing.lg, marginBottom: spacing.xs },
-  rows: { gap: spacing.sm },
-  row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.ml, paddingEnd: spacing.sm + 2, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.md },
-  // The row's corner less its padding, as the badge fills the row's end.
-  rowBadge: { borderRadius: radii.lg - 10, alignItems: 'center', justifyContent: 'center' },
+  rows: { gap: spacing.sm, marginTop: spacing.md },
+  row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.sm + 2, paddingEnd: spacing.md, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.ms },
   rowWords: { flex: 1, gap: 2 },
   rowTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rowDetail: { fontSize: typography.sizes.text },

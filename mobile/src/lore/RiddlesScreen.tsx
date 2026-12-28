@@ -227,7 +227,7 @@ function SolvedBar({ solved, total }: { solved: number; total: number }): React.
   const dir = useDirection();
   const share = total > 0 ? Math.min(1, solved / total) : 0;
   return (
-    <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.bar, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }]} />
     </View>
   );

@@ -14,7 +14,7 @@ import { radii, spacing, typography } from './tokens';
 /**
  * The app's own action sheet, opened by a long press on Android and the web (theme/actionSheet.ts says why
  * iOS uses the system's). Mounted once at the root and shown by `showActions`. Every action is listed, destructive
- * ones last in red, each with its picture for whoever does not read the words; the ✕, the scrim or the back button dismiss it with nothing done. A chosen action runs once the
+ * ones last in red, each with its picture for whoever does not read the words, under a title only where there is something to say; the scrim or the back button dismiss it with nothing done. A chosen action runs once the
  * sheet has gone, so what it opens is not drawn under the leaving sheet.
  */
 export function ActionSheetHost(): React.JSX.Element | null {
@@ -44,7 +44,7 @@ export function ActionSheetHost(): React.JSX.Element | null {
 
   if (!request) return null;
   return (
-    <BottomSheet visible={open} onClose={() => setOpen(false)} title={request.title} testID="action-sheet">
+    <BottomSheet visible={open} onClose={() => setOpen(false)} title={request.title} plain={!request.title} testID="action-sheet">
       <View style={[styles.list, { backgroundColor: colors.surface }]}>
         {request.actions.map((action, i) => (
           <Fragment key={`${i}:${action.label}`}>

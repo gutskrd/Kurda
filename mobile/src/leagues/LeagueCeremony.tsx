@@ -205,7 +205,7 @@ export function LeagueCeremony({
               <Animated.View style={[styles.words, { opacity: said, transform: [{ translateY: lift }] }]}>
                 {beat === 1 ? (
                   <>
-                    <Text style={[sectionLabel, styles.kicker, { color: light }]}>{kicker}</Text>
+                    <Text style={[sectionLabel, { color: light }]}>{kicker}</Text>
                     <Text style={styles.line} accessibilityRole="header">
                       {line}
                     </Text>
@@ -215,7 +215,7 @@ export function LeagueCeremony({
                   </>
                 ) : (
                   <>
-                    <Text style={[sectionLabel, styles.kicker, { color: light }]}>{t('leagues.thisWeek')}</Text>
+                    <Text style={[sectionLabel, { color: light }]}>{t('leagues.thisWeek')}</Text>
                     <Text style={styles.title} accessibilityRole="header">
                       {title}
                     </Text>
@@ -243,7 +243,6 @@ const styles = StyleSheet.create({
   strip: { alignItems: 'center' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
-  kicker: { letterSpacing: 2 },
   line: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center', paddingHorizontal: spacing.sm },
   title: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },

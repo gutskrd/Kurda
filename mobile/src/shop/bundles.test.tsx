@@ -20,6 +20,7 @@ import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutP
 import { CLOSED } from '../checkout/checkout';
 import { onNotice } from '../theme/notice';
 import type { ShopItem } from './format';
+import { BundleRow } from './Bundles';
 import { ShopScreen } from './ShopScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -81,7 +82,7 @@ describe('bundles in the phone’s shop', () => {
   it('lead the shop, telling an adult what each saves and which saves most', async () => {
     open({ bundles: [teaHouse(), village], nudges: true });
     const row = await screen.findByTestId('bundle-row');
-    expect(within(row).getByRole('heading', { name: 'Bundles' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Offers' })).toBeTruthy();
     const tea = within(row).getByTestId('bundle-cayxane');
     expect(within(tea).getByText('The tea house')).toBeTruthy();
     // Said plainly, never as a price struck through.
@@ -89,6 +90,19 @@ describe('bundles in the phone’s shop', () => {
     expect(within(tea).getByText(/You save 462 Zêr/)).toBeTruthy();
     expect(within(tea).getByText('Best value')).toBeTruthy();
     expect(within(within(row).getByTestId('bundle-gund')).queryByText('Best value')).toBeNull();
+  });
+
+  it('stand in a row over the packs, and across the whole page where they are all it has', () => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 390, configurable: true });
+    fireEvent(window, new Event('resize'));
+    const wide = (stacked: boolean): number => {
+      const { unmount } = renderWithProviders(<BundleRow view={{ bundles: [teaHouse(), village], nudges: true }} stacked={stacked} onOpen={() => undefined} />);
+      const width = parseFloat(screen.getByTestId('bundle-cayxane').style.width);
+      unmount();
+      return width;
+    };
+    expect([wide(false), wide(true)]).toEqual([308, 358]);
+    Reflect.deleteProperty(document.documentElement, 'clientWidth');
   });
 
   it('shows someone under eighteen the same bundles and prices without a saving or a best value', async () => {

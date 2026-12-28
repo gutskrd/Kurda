@@ -122,7 +122,7 @@ describe('somebody else’s people', () => {
     await reachEnd('people-list', () => client.calls.some((c) => c.path.includes('cursor=c1')));
     // Somebody already shown is not shown twice.
     await waitFor(() => expect(names()).toEqual(['Azad', 'Berfin']));
-    const field = screen.getByLabelText('Search by name or username…');
+    const field = screen.getByLabelText('Name or username');
     fireEvent.change(field, { target: { value: 'be' } });
     fireEvent.change(field, { target: { value: 'ber' } });
     await waitFor(() => expect(names()).toEqual(['Berfin']));

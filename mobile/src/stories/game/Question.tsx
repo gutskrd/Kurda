@@ -333,7 +333,7 @@ function TimerBar({ left, total, withText }: { left: number; total: number; with
         </Text>
       ) : null}
       <View
-        style={[styles.track, { backgroundColor: colors.controlTrack }]}
+        style={[styles.track, { backgroundColor: colors.meterTrack }]}
         accessibilityRole="progressbar"
         accessibilityLabel={t('stories.question.timeLeft', { seconds: left })}
         accessibilityValue={{ min: 0, max: total, now: left }}

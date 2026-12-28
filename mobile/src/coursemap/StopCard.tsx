@@ -435,7 +435,7 @@ function PanelCard({
           {stop.rounds > 0 ? <Apples rounds={stop.rounds} /> : null}
           {stop.rounds < TOPIC_STARS ? (
             // Progress, not a reward, so the ink like the ring's pieces.
-            <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+            <View style={[styles.bar, { backgroundColor: colors.meterTrack }]}>
               <View style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.barEnd]} />
             </View>
           ) : null}

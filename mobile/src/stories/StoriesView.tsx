@@ -665,7 +665,7 @@ function Ring({ fraction, size, color }: { fraction: number; size: number; color
   const f = Math.max(0, Math.min(1, fraction));
   return (
     <Svg width={size} height={size}>
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.controlTrack} strokeWidth={stroke} fill="none" />
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.meterTrack} strokeWidth={stroke} fill="none" />
       {f > 0 ? (
         <Circle
           cx={size / 2}

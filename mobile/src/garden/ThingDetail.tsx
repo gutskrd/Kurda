@@ -170,7 +170,7 @@ function Growing({ done, of, label, number }: { done: number; of: number; label:
       ) : (
         <>
           <Icon name="water" size={22} />
-          <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}>
+          <View style={[styles.bar, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]}>
             <View style={[styles.barFill, { width: `${of > 0 ? Math.min(1, done / of) * 100 : 0}%`, backgroundColor: colors.success }]} />
           </View>
           <Text style={[styles.line, styles.figures, { color: colors.textSecondary }]}>{`${number(done)}/${number(of)}`}</Text>

@@ -88,6 +88,8 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
   const { width: windowWidth } = useWindowDimensions();
   const { column } = ringRoom(windowWidth);
   const size = useMemo(() => displaySize(column), [column]);
+  // The row runs on to the screen's own edges, as the games' ring does, so no book is cut off in the open page.
+  const stage = Math.max(column, windowWidth);
   const count = stories.length;
   const [front, setFront] = useState(0);
   const at = Math.max(0, Math.min(front, count - 1));
@@ -171,12 +173,12 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
       .maxDistance(DRAG_SLOP)
       .onEnd((e) => {
         if (caught.get()) return;
-        const book = displayAt((e.x - column / 2) * way, position.get(), count, size);
+        const book = displayAt((e.x - stage / 2) * way, position.get(), count, size);
         if (book === displayFront(position.get(), count)) scheduleOnRN(open, book);
         else go(book);
       });
     return Gesture.Race(swipe, tap);
-  }, [caught, heading, position, from, movedAt, go, open, way, size, count, column]);
+  }, [caught, heading, position, from, movedAt, go, open, way, size, count, stage]);
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
@@ -215,11 +217,11 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
           onAccessibilityAction={onAction}
           testID="story-display"
-          style={[styles.stage, { width: column, height: size.stage }]}
+          style={[styles.stage, { width: stage, height: size.stage }]}
         >
           {/* The plinth and the books take no touches themselves, so a tap lands on the stage and is placed from its side. */}
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Plinth size={size} left={(column - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
+            <Plinth size={size} left={(stage - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
             {stories.map((story, i) =>
               !near(i, at) ? null : (
                 <ShelfBook
@@ -229,7 +231,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
                   position={position}
                   way={way}
                   size={size}
-                  left={(column - size.width - size.pages) / 2}
+                  left={(stage - size.width - size.pages) / 2}
                   // Mirrored by hand unless the platform already mirrors the screen.
                   mirror={dir.row === 'row-reverse'}
                   // The books nearest the plinth are drawn over those further away.
@@ -320,7 +322,7 @@ function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
   const words = sideBySide([t('stories.library.progress', { percent }), t('stories.overview.minutesLeft', { count: minutesLeft(story.readingMinutes, share) })], locale);
   return (
     <View style={[styles.progress, { flexDirection: dir.row }]} testID="story-display-progress">
-      <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+      <View style={[styles.bar, { backgroundColor: colors.meterTrack }]}>
         <View style={[styles.barFill, { width: BAR_WIDTH * share, backgroundColor: colors.primary }, dir.rtl ? styles.barEnd : null]} />
       </View>
       <Text style={[styles.progressText, { color: colors.textSecondary }]}>{words}</Text>

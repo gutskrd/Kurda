@@ -49,7 +49,7 @@ export function PasswordStrengthMeter({ password }: { password: string }): React
     >
       <View style={[styles.bars, { flexDirection: dir.row }]}>
         {lit.map((bar, i) => (
-          <View key={i} style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
+          <View key={i} style={[styles.bar, { backgroundColor: colors.meterTrack }]}>
             <Animated.View style={[styles.fill, { backgroundColor: colour, opacity: bar }]} />
           </View>
         ))}

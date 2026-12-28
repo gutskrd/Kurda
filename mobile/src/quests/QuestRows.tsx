@@ -185,7 +185,7 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
         {holds ? <HoldsLine holds={holds} /> : null}
       </View>
       <View style={[styles.barLine, { flexDirection: dir.row }]}>
-        <View style={[styles.track, { backgroundColor: colors.controlTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <View style={[styles.track, { backgroundColor: colors.meterTrack }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           <Text style={[styles.count, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
             {counted}
           </Text>
