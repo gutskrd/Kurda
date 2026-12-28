@@ -4409,7 +4409,7 @@ export const es: Catalog = {
   'lore.riddle.right': '¡Eso es!',
   'lore.riddle.worth': 'Resuélvela y gana {xp} XP. Una pista lo reduce a la mitad.',
   'lore.riddle.worthNow': 'Resuélvela y gana {xp} XP.',
-  'lore.riddle.matching': 'No importan las mayúsculas, la puntuación ni las marcas sobre las letras, y también vale «{before} …» delante de tu respuesta o «… {after}» detrás.',
+  'lore.riddle.matching': 'No importan las mayúsculas ni las marcas sobre las letras.',
   'lore.riddle.takeHint': 'Pedir una pista ({n} de {total})',
   'lore.riddle.hintN': 'Pista {n}',
   'lore.riddle.showAnswer': 'Ver la respuesta',

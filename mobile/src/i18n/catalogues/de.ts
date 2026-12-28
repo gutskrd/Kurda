@@ -4416,7 +4416,7 @@ export const de: Catalog = {
   'lore.riddle.right': 'Genau!',
   'lore.riddle.worth': 'Löse es für {xp} XP. Ein Hinweis halbiert das.',
   'lore.riddle.worthNow': 'Löse es für {xp} XP.',
-  'lore.riddle.matching': 'Groß- und Kleinschreibung, Satzzeichen und die Zeichen auf den Buchstaben zählen nicht, und „{before} …“ vor deiner Antwort oder „… {after}“ dahinter ist auch in Ordnung.',
+  'lore.riddle.matching': 'Großbuchstaben und Zeichen auf Buchstaben zählen nicht.',
   'lore.riddle.takeHint': 'Hinweis nehmen ({n} von {total})',
   'lore.riddle.hintN': 'Hinweis {n}',
   'lore.riddle.showAnswer': 'Lösung zeigen',

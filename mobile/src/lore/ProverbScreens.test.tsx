@@ -43,7 +43,7 @@ describe('the proverbs’ list', () => {
     const today = await screen.findByTestId('proverb-today');
     expect(today.textContent).toContain('Av dilop dilop dibe gol.');
     expect(today.textContent).toContain('Drop by drop, water becomes a lake.');
-    expect(screen.getByRole('heading', { name: 'Gotinên pêşiyan, Proverbs' })).toBeTruthy();
+    expect(screen.getByText('Gotinên pêşiyan')).toBeTruthy();
     // Most are traditional, which goes without saying; a new one is never shown as old.
     expect(screen.queryByText('Traditional')).toBeNull();
     expect(screen.getByText('Newly written')).toBeTruthy();

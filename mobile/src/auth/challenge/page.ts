@@ -3,6 +3,8 @@
  * check only runs in a browser: where it is, and what it may say back through the view's message channel.
  */
 
+import { namedAsSite } from '../../theme/pageHeard';
+
 /** The page, on the website's own address so the check's key accepts it. */
 export const CHALLENGE_PAGE = 'https://hevalo.app/challenge';
 
@@ -18,9 +20,14 @@ export function challengeUrl(action: ChallengeAction, locale: string, dark: bool
   return `${CHALLENGE_PAGE}?${query.toString()}`;
 }
 
-/** Only the page itself is listened to, never a page the view was somehow taken to. */
+/** Only the page itself, never a page the view was somehow taken to. */
 export function fromPage(url: string | undefined): boolean {
   return url === CHALLENGE_PAGE || (url?.startsWith(`${CHALLENGE_PAGE}?`) ?? false);
+}
+
+/** Who a message is from: the page, by its address or, on Android, by its site. */
+export function saidByPage(sender: string | undefined): boolean {
+  return fromPage(sender) || namedAsSite(sender, CHALLENGE_PAGE);
 }
 
 /** One message from the page, or null for anything else. */

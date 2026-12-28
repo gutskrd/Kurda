@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Share, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { RIDDLE_MATCHING, riddleXp, type RiddleAnswer, type RiddleDetail, type RiddleGuessResult, type RiddleHint, type RiddleNear } from '@kurda/shared';
+import { riddleXp, type RiddleAnswer, type RiddleDetail, type RiddleGuessResult, type RiddleHint, type RiddleNear } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -195,7 +195,6 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
   const translation = inReaderLanguage(riddle.translations, locale);
   const before = solved ? 'solved' : riddle.state === 'solved' || riddle.state === 'revealed' ? riddle.state : null;
   const xp = riddleXp(riddle.difficulty, { hintsUsed: hints.length, guesses: 0, revealed: false });
-  const rule = RIDDLE_MATCHING[riddle.dialect];
   const moreHints = hints.length < riddle.hintCount;
 
   return (
@@ -277,7 +276,7 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
               <Text style={[styles.wrong, dir.text, { color: colors.textPrimary }]}>{t(near ? NEAR_KEY[near] : 'lore.riddle.wrong')}</Text>
             ) : null}
             <ClayButton label={t('games.solo.check')} tone="primary" size="large" busy={busy === 'guess'} disabled={guess.trim() === ''} onPress={() => void check()} />
-            <Text style={[styles.small, dir.text, { color: colors.textSecondary }]}>{t('lore.riddle.matching', { before: rule.before[0], after: rule.after[0] })}</Text>
+            <Text style={[styles.small, dir.text, { color: colors.textSecondary }]}>{t('lore.riddle.matching')}</Text>
             <Text style={[styles.small, dir.text, { color: colors.goldText }]}>
               {hints.length === 0 && riddle.hintCount > 0 ? t('lore.riddle.worth', { xp }) : t('lore.riddle.worthNow', { xp })}
             </Text>

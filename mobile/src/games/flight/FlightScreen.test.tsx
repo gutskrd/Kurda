@@ -146,6 +146,15 @@ describe('FlightScreen', () => {
     expect(mayLoad('https://elsewhere.example/')).toBe(false);
   });
 
+  it('hears its page on Android, which names the sender by its site alone', async () => {
+    testAuth.client = routes();
+    renderWithProviders(<FlightScreen onExit={() => undefined} />);
+    await waitFor(() => expect(pageShown()).not.toBeNull());
+    expect(screen.queryByTestId('flight-waiting')).not.toBeNull();
+    act(() => pageSays({ type: 'ready' }, 'https://hevalo.app'));
+    await waitFor(() => expect(screen.queryByTestId('flight-waiting')).toBeNull());
+  });
+
   it('offers another try and a way back when the page cannot load', async () => {
     testAuth.client = routes();
     const onExit = vi.fn();

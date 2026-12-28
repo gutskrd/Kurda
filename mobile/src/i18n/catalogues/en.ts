@@ -4408,7 +4408,7 @@ export const en: Catalog = {
   'lore.riddle.right': 'That’s it!',
   'lore.riddle.worth': 'Solve it for {xp} XP. Taking a hint halves that.',
   'lore.riddle.worthNow': 'Solve it for {xp} XP.',
-  'lore.riddle.matching': 'Capitals, punctuation and the marks on letters don’t matter, and “{before} …” before your answer or “… {after}” after it is fine too.',
+  'lore.riddle.matching': 'Capitals and marks on letters don’t matter.',
   'lore.riddle.takeHint': 'Take a hint ({n} of {total})',
   'lore.riddle.hintN': 'Hint {n}',
   'lore.riddle.showAnswer': 'Show the answer',

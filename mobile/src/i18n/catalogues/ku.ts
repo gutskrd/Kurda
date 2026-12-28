@@ -4411,7 +4411,7 @@ export const ku: Catalog = {
   'lore.riddle.right': 'Ev e!',
   'lore.riddle.worth': 'Çareser bike û {xp} XP bistîne. Nîşaneyek wê nîv dike.',
   'lore.riddle.worthNow': 'Çareser bike û {xp} XP bistîne.',
-  'lore.riddle.matching': 'Tîpên mezin, xalbendî û nîşanên ser tîpan ne girîng in, û “{before} …” li pêşiya bersiva te an “… {after}” li dawiya wê jî baş e.',
+  'lore.riddle.matching': 'Tîpên mezin û nîşanên ser tîpan ne girîng in.',
   'lore.riddle.takeHint': 'Nîşaneyekê bistîne ({n} ji {total})',
   'lore.riddle.hintN': 'Nîşane {n}',
   'lore.riddle.showAnswer': 'Bersivê nîşan bide',

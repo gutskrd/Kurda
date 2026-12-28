@@ -4402,7 +4402,7 @@ export const fa: Catalog = {
   'lore.riddle.right': 'خودش است!',
   'lore.riddle.worth': 'حلش کنید و {xp} XP بگیرید. اگر راهنمایی بگیرید، نصف می‌شود.',
   'lore.riddle.worthNow': 'حلش کنید و {xp} XP بگیرید.',
-  'lore.riddle.matching': 'بزرگی و کوچکی حروف، نقطه‌گذاری و نشانه‌های روی حرف‌ها مهم نیست. اگر پیش از جواب «{before} …» یا بعد از آن «… {after}» بیاورید هم درست است.',
+  'lore.riddle.matching': 'حروف بزرگ و نشانه‌های روی حرف‌ها مهم نیستند.',
   'lore.riddle.takeHint': 'گرفتن راهنمایی ({n} از {total})',
   'lore.riddle.hintN': 'راهنمایی {n}',
   'lore.riddle.showAnswer': 'نمایش جواب',

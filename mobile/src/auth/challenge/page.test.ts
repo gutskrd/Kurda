@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHALLENGE_PAGE, challengeUrl, fromPage, readMessage } from './page';
+import { CHALLENGE_PAGE, challengeUrl, fromPage, readMessage, saidByPage } from './page';
 
 describe('the check’s page', () => {
   it('is asked for by action, language and scheme', () => {
@@ -13,6 +13,17 @@ describe('the check’s page', () => {
     expect(fromPage(`${CHALLENGE_PAGE}-not?action=login`)).toBe(false);
     expect(fromPage('https://example.com/challenge')).toBe(false);
     expect(fromPage(undefined)).toBe(false);
+  });
+
+  it('hears the page by its address, or by its site alone as Android names it', () => {
+    expect(saidByPage(`${CHALLENGE_PAGE}?action=signup`)).toBe(true);
+    expect(saidByPage('https://hevalo.app')).toBe(true);
+    expect(saidByPage('https://hevalo.app/elsewhere')).toBe(false);
+    expect(saidByPage('https://hevalo.app.example.com')).toBe(false);
+    expect(saidByPage('https://hevalo.ap')).toBe(false);
+    expect(saidByPage('https://example.com')).toBe(false);
+    expect(saidByPage('null')).toBe(false);
+    expect(saidByPage(undefined)).toBe(false);
   });
 
   it('says only what it may say', () => {

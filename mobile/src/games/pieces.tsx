@@ -18,7 +18,8 @@ export function Piece({ tone = 'cream', radius = 14, lip = PIECE_LIP, style, fac
   const { face, lip: edge } = PIECE[tone];
   return (
     <View style={[{ backgroundColor: edge, borderRadius: radius, paddingBottom: lip }, style]}>
-      <View style={[styles.face, { backgroundColor: face, borderRadius: radius }, faceStyle]}>{children}</View>
+      {/* It fills only a piece whose size is set: on a phone, one free to grow would take all the room the page has left. */}
+      <View style={[style ? styles.face : null, { backgroundColor: face, borderRadius: radius }, faceStyle]}>{children}</View>
     </View>
   );
 }

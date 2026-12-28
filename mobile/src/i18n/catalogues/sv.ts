@@ -4412,7 +4412,7 @@ export const sv: Catalog = {
   'lore.riddle.right': 'Precis!',
   'lore.riddle.worth': 'Lös den och få {xp} XP. Tar du en ledtråd blir det hälften.',
   'lore.riddle.worthNow': 'Lös den och få {xp} XP.',
-  'lore.riddle.matching': 'Stora bokstäver, skiljetecken och tecknen på bokstäverna spelar ingen roll, och ”{before} …” före svaret eller ”… {after}” efter går också bra.',
+  'lore.riddle.matching': 'Stora bokstäver och tecken på bokstäverna spelar ingen roll.',
   'lore.riddle.takeHint': 'Ta en ledtråd ({n} av {total})',
   'lore.riddle.hintN': 'Ledtråd {n}',
   'lore.riddle.showAnswer': 'Visa svaret',

@@ -4411,7 +4411,7 @@ export const fr: Catalog = {
   'lore.riddle.right': 'C’est ça !',
   'lore.riddle.worth': 'Résous-la pour {xp} XP. Un indice divise ce gain par deux.',
   'lore.riddle.worthNow': 'Résous-la pour {xp} XP.',
-  'lore.riddle.matching': 'Les majuscules, la ponctuation et les signes sur les lettres ne comptent pas, et « {before} … » avant ta réponse ou « … {after} » après passent aussi.',
+  'lore.riddle.matching': 'Les majuscules et les signes sur les lettres ne comptent pas.',
   'lore.riddle.takeHint': 'Prendre un indice ({n} sur {total})',
   'lore.riddle.hintN': 'Indice {n}',
   'lore.riddle.showAnswer': 'Voir la réponse',

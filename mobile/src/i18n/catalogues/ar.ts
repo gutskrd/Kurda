@@ -4402,7 +4402,7 @@ export const ar: Catalog = {
   'lore.riddle.right': 'أصبت!',
   'lore.riddle.worth': 'حُلّه واربح {xp} XP. أخذ تلميح ينقصها إلى النصف.',
   'lore.riddle.worthNow': 'حُلّه واربح {xp} XP.',
-  'lore.riddle.matching': 'لا تهمّ الأحرف الكبيرة وعلامات الترقيم والعلامات فوق الحروف، ولا بأس بـ«{before} …» قبل جوابك أو «… {after}» بعده.',
+  'lore.riddle.matching': 'لا تهمّ الأحرف الكبيرة ولا العلامات فوق الحروف.',
   'lore.riddle.takeHint': 'خذ تلميحًا ({n} من {total})',
   'lore.riddle.hintN': 'التلميح {n}',
   'lore.riddle.showAnswer': 'أظهر الجواب',

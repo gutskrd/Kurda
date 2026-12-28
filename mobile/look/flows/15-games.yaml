@@ -27,6 +27,8 @@ appId: app.hevalo.mobile
 - takeScreenshot: 15-detective-answers
 - openLink: hevalo://app/games/flight
 - extendedWaitUntil: { visible: { id: flight }, timeout: 60000 }
+# Kevok's own page has answered the app; until then the app's loading lies over it.
+- extendedWaitUntil: { notVisible: { id: flight-waiting }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: 15-flight
 - tapOn: { text: "Start", optional: true }

@@ -4415,7 +4415,7 @@ export const ckb: Catalog = {
   'lore.riddle.right': 'هەر ئەمەیە!',
   'lore.riddle.worth': 'هەڵیبهێنە و {xp} XP وەربگرە. وەرگرتنی ئاماژەیەک نیوەی دەکاتەوە.',
   'lore.riddle.worthNow': 'هەڵیبهێنە و {xp} XP وەربگرە.',
-  'lore.riddle.matching': 'پیتی گەورە، خاڵبەندی و نیشانەکانی سەر پیتەکان گرنگ نین، و «{before} …» پێش وەڵامەکەت یان «… {after}» دوای ئەویش دروستە.',
+  'lore.riddle.matching': 'پیتی گەورە و نیشانەکانی سەر پیتەکان گرنگ نین.',
   'lore.riddle.takeHint': 'ئاماژەیەک وەربگرە ({n} لە {total})',
   'lore.riddle.hintN': 'ئاماژەی {n}',
   'lore.riddle.showAnswer': 'وەڵامەکە پیشان بدە',

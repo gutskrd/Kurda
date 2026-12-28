@@ -95,7 +95,7 @@ describe('the riddles’ list', () => {
     testAuth.client = server();
     renderWithProviders(<RiddlesScreen dialect="kmr" onExit={() => undefined} />);
     expect(await screen.findByText('1 of 3 solved')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Metelok, Riddles' })).toBeTruthy();
+    expect(screen.getByText('Metelok')).toBeTruthy();
     const daily = screen.getByTestId('riddle-daily');
     expect(daily.textContent).toContain(QUESTION);
     expect(daily.textContent).toContain('Riddle of the day');

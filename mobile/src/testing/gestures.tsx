@@ -230,7 +230,9 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
       }
       if ((state as string) === 'active') one.on.onUpdate?.(event());
     },
-    up(): void {
+    up(where: Point[]): void {
+      // Where it lifted, when the event says: a slow phone tells of that and not of every step before it.
+      if (where.length === points.length && where.some((w) => w.x !== 0 || w.y !== 0)) points = where;
       note();
       told('onTouchesUp', [], points);
       if (one.kind === 'Tap' && state === 'maybe') {
@@ -267,7 +269,7 @@ function listen(box: HTMLElement, gestures: () => Recogniser[]): () => void {
   };
   const up = (e: MouseEvent | TouchEvent): void => {
     if ('touches' in e && e.touches.length > 0) return touch.forEach((one) => one.fingers(pointsOf(e)));
-    touch.forEach((one) => one.up());
+    touch.forEach((one) => one.up(pointsOf(e)));
     over();
   };
   const cancel = (): void => {

@@ -4412,7 +4412,7 @@ export const nl: Catalog = {
   'lore.riddle.right': 'Dat is het!',
   'lore.riddle.worth': 'Los het op voor {xp} XP. Een hint halveert dat.',
   'lore.riddle.worthNow': 'Los het op voor {xp} XP.',
-  'lore.riddle.matching': 'Hoofdletters, leestekens en de tekentjes op letters tellen niet, en ‘{before} …’ voor je antwoord of ‘… {after}’ erachter mag ook.',
+  'lore.riddle.matching': 'Hoofdletters en tekentjes op letters tellen niet.',
   'lore.riddle.takeHint': 'Neem een hint ({n} van {total})',
   'lore.riddle.hintN': 'Hint {n}',
   'lore.riddle.showAnswer': 'Antwoord tonen',

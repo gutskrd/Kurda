@@ -4407,7 +4407,7 @@ export const tr: Catalog = {
   'lore.riddle.right': 'İşte bu!',
   'lore.riddle.worth': 'Çöz, {xp} XP kazan. İpucu almak bunu yarıya indirir.',
   'lore.riddle.worthNow': 'Çöz, {xp} XP kazan.',
-  'lore.riddle.matching': 'Büyük-küçük harf, noktalama ve harflerin üstündeki işaretler önemli değil; cevabının önüne “{before} …” ya da arkasına “… {after}” eklemen de olur.',
+  'lore.riddle.matching': 'Büyük harf ve harflerin üstündeki işaretler önemli değil.',
   'lore.riddle.takeHint': 'İpucu al ({n}/{total})',
   'lore.riddle.hintN': 'İpucu {n}',
   'lore.riddle.showAnswer': 'Cevabı göster',
