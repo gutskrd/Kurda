@@ -45,7 +45,7 @@ export const whoSaid = (who: RojWho, t: Translate, closed: boolean): string => `
 
 const lastKey = (userId: string): string => `roj.who:${userId}`;
 
-/** Who the next day is for: as this person last chose it on this phone, friends until they do. */
+/** Who the next day is for: as this person last chose it on this phone, and everyone until they do, or friends under 18. */
 export function useRojWho(start?: RojWho): { who: RojWho; choose: (who: RojWho) => void } {
   const { user } = useAuth();
   const adult = user?.knownAdult === true;

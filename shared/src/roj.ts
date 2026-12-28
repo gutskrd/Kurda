@@ -38,7 +38,8 @@ export interface RojWho {
   audience: RojAudience;
   answers: RojAnswers;
 }
-export const ROJ_WHO: Readonly<RojWho> = { audience: 'friends', answers: 'friends' };
+/** Who the first one is for until its owner chooses, which `settledRojWho` keeps to friends for anybody not known to be an adult. */
+export const ROJ_WHO: Readonly<RojWho> = { audience: 'everyone', answers: 'everyone' };
 
 /** `who` as it can be: only an adult shares with everyone, and only those who see a Roj can answer it. */
 export function settledRojWho({ audience, answers }: RojWho, adult: boolean): RojWho {

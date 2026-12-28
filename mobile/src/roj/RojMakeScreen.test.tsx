@@ -55,6 +55,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const FRIENDS = { audience: 'friends', answers: 'friends' };
+
 describe('making a day', () => {
   it('shares and is gone at once, without waiting for anything to go up', async () => {
     const onExit = open();
@@ -187,7 +189,7 @@ describe('making a day', () => {
     open({ made });
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
-    expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null, who: { audience: 'friends', answers: 'friends' } });
+    expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null, who: FRIENDS });
     cleanup();
     sent.run.mockReset();
     const page = { text: 'Roj baş', ground: 'sky', font: 'hand', first: true } as const;
@@ -201,7 +203,6 @@ describe('making a day', () => {
 
 describe('who a day is for', () => {
   const adult = testAuth.user;
-  const FRIENDS = { audience: 'friends', answers: 'friends' };
   const as = (over: object): void => {
     testAuth.user = { ...adult, id: `who-${Math.random()}`, ...over } as never;
   };
@@ -219,11 +220,15 @@ describe('who a day is for', () => {
     testAuth.user = adult;
   });
 
-  it('is friends until an adult says otherwise, and starts as it was last chosen', async () => {
+  it('is everyone until an adult says otherwise, and starts as it was last chosen', async () => {
     as({ knownAdult: true });
     await start();
-    expect(screen.getByTestId('roj-who').getAttribute('aria-label')).toBe('Who can see it? Friends. Who can react? Friends');
+    expect(screen.getByTestId('roj-who').getAttribute('aria-label')).toBe('Who can see it? Everyone. Who can react? Everyone');
+    expect(shared()).toEqual({ audience: 'everyone', answers: 'everyone' });
+    cleanup();
+    await start();
     fireEvent.click(screen.getByTestId('roj-who'));
+    fireEvent.click(screen.getByTestId('roj-see-friends'));
     // nobody else sees it, so there is no everyone to react
     expect(choice('roj-answers-everyone')).toBeNull();
     expect(screen.getByText('Your friends can see it for 24 hours.')).toBeTruthy();
@@ -246,6 +251,7 @@ describe('who a day is for', () => {
     as({ knownAdult: true });
     await start();
     fireEvent.click(screen.getByTestId('roj-who'));
+    fireEvent.click(screen.getByTestId('roj-see-friends'));
     fireEvent.click(screen.getByTestId('roj-answers-nobody'));
     fireEvent.click(screen.getByTestId('roj-see-everyone'));
     expect(choice('roj-answers-nobody')!.getAttribute('aria-checked')).toBe('true');
@@ -257,6 +263,7 @@ describe('who a day is for', () => {
   it('is friends for anyone not known to be an adult, who chooses only who may react', async () => {
     as({ knownAdult: false });
     await start();
+    expect(screen.getByTestId('roj-who').getAttribute('aria-label')).toBe('Who can see it? Friends. Who can react? Friends');
     fireEvent.click(screen.getByTestId('roj-who'));
     expect(choice('roj-see-everyone')).toBeNull();
     expect(choice('roj-answers-everyone')).toBeNull();
