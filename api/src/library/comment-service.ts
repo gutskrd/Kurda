@@ -187,7 +187,7 @@ export class LibraryCommentService {
          AND ${notBlockedSql('library_comments.author_id', '$4::uuid')}
          AND EXISTS (
            SELECT 1 FROM library_posts lp
-            WHERE lp.id = library_comments.post_id AND ${writtenForSql('lp.author_id', '$4::uuid')} AND ${linkedGrownUpsSql('lp', '$4::uuid')}
+            WHERE lp.id = library_comments.post_id AND lp.status = 'published' AND ${writtenForSql('lp.author_id', '$4::uuid')} AND ${linkedGrownUpsSql('lp', '$4::uuid')}
               AND ${notBlockedSql('lp.author_id', '$4::uuid')})
        ORDER BY ${order} LIMIT $2 OFFSET $3`,
       parentId === null ? [postId, limit, offset, viewerId] : [postId, limit, offset, viewerId, parentId],
@@ -198,6 +198,8 @@ export class LibraryCommentService {
   /** Edit own comment (text/audio). Admins may edit any. */
   async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: Omit<CreateCommentInput, 'sticker' | 'parentId'>): Promise<MutateResult> {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
+      // A removed comment stays removed: new words on it would reach readers again.
+      if (row.status === 'removed') return { ok: false as const, reason: 'not-found' as const };
       const nextBody = patch.body !== undefined ? (patch.body != null ? clean(patch.body) : null) : row.body;
       const nextAudio = patch.audioMediaId !== undefined ? patch.audioMediaId : row.audio_media_id;
       if (!nextBody && !nextAudio) return { ok: false as const, reason: 'empty' as const };

@@ -145,7 +145,19 @@ export class GdprService {
       const files = await this.eraseAndAnonymize(row.id, { holdName: true });
       this.deps.log?.info({ userId: row.id, files }, 'account deleted after grace period, with its content');
     }
+    await this.forgetInNotices();
     return due.rows.length;
+  }
+
+  /**
+   * Takes what closed accounts did out of other people's notifications, where their names stand. One read of the table a
+   * run, however many accounts closed; two days back, so a run that failed is made up for.
+   */
+  private async forgetInNotices(): Promise<void> {
+    await this.pool.query(
+      `DELETE FROM notifications n USING users u
+        WHERE u.deleted_at > now() - interval '2 days' AND COALESCE(n.data->>'fromUserId', n.data->>'fromId') = u.id::text`,
+    );
   }
 
   /**
@@ -999,6 +1011,9 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM letter_widget_tokens WHERE user_id = $1`);
   await q(`DELETE FROM letter_widget_prefs WHERE user_id = $1`);
   await q(`DELETE FROM group_messages WHERE sender_id = $1`);
+  // Their hearts on comments and their reactions in groups; the account is anonymised, not deleted, so no cascade runs.
+  await q(`DELETE FROM comment_likes WHERE user_id = $1`);
+  await q(`DELETE FROM group_message_reactions WHERE user_id = $1`);
   // What the automatic checks flagged in their words goes with them, as a picture of theirs waiting for a person does:
   // an open case closes saying why, every one of their text-flag cases forgets the words it kept, and the flags go.
   // The cases and their decisions stay as moderation records.

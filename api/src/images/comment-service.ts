@@ -154,7 +154,7 @@ export class ImageCommentService {
          AND ${notBlockedSql('image_comments.author_id', '$4::uuid')}
          AND EXISTS (
            SELECT 1 FROM image_posts ip
-            WHERE ip.id = image_comments.post_id AND ${writtenForSql('ip.author_id', '$4::uuid')}
+            WHERE ip.id = image_comments.post_id AND ip.status = 'published' AND ${writtenForSql('ip.author_id', '$4::uuid')}
               AND ${notBlockedSql('ip.author_id', '$4::uuid')})
        ORDER BY ${order} LIMIT $2 OFFSET $3`,
       parentId === null ? [postId, limit, offset, viewerId] : [postId, limit, offset, viewerId, parentId],
@@ -165,6 +165,8 @@ export class ImageCommentService {
   /** Edit own comment. Admins may edit any. */
   async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: Pick<CreateCommentInput, 'body'>): Promise<MutateResult> {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
+      // A removed comment stays removed: new words on it would reach readers again.
+      if (row.status === 'removed') return { ok: false as const, reason: 'not-found' as const };
       const nextBody = patch.body !== undefined ? (patch.body != null ? clean(patch.body) : null) : row.body;
       if (!nextBody) return { ok: false as const, reason: 'empty' as const };
       const res = await client.query<Row>(

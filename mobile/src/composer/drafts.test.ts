@@ -4,7 +4,7 @@ vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { DEFAULT_PAPER, emptyPostDraft, postDraftStorageKey, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
 import { memoryStore } from '../keyboard/deviceStore';
-import { loadDraft, saveDraft } from './drafts';
+import { forgetDraft, loadDraft, saveDraft } from './drafts';
 
 const drawn: LetterDecor = {
   paper: { style: 'grid', tone: 'sky', ink: 'teal', font: 'hand' },
@@ -21,6 +21,13 @@ describe('a draft kept on the phone', () => {
     await saveDraft('me', draft, store);
     expect(store.data.has(postDraftStorageKey('me'))).toBe(true);
     expect(await loadDraft('me', store)).toEqual(draft);
+  });
+
+  it('goes with a closed account', async () => {
+    const store = memoryStore();
+    await saveDraft('me', { ...emptyPostDraft(1), body: 'Silav' }, store);
+    await forgetDraft('me', store);
+    expect(store.data.has(postDraftStorageKey('me'))).toBe(false);
   });
 
   it('is not kept for a paper chosen with nothing written or drawn on it', async () => {

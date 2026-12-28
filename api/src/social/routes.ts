@@ -16,7 +16,7 @@ import {
   isProfileSection,
   ProfileActivityService,
 } from './profile-activity.js';
-import { EngagementService, isEngagementKind, isTargetType } from './engagement-service.js';
+import { EngagementService, isEngagementKind, isTargetType, NO_ENGAGEMENT } from './engagement-service.js';
 import { CommentLikeService, isCommentKind } from './comment-likes.js';
 import { followPage, isFollowCursor, FOLLOW_PAGE_SIZE } from '../friends/follow-lists.js';
 import { FriendService, FRIENDS_PAGE_MAX } from '../friends/service.js';
@@ -333,8 +333,11 @@ export function registerSocialRoutes(
     async (req) => {
       const { type, id } = req.params;
       if (!isTargetType(type)) throw new AppError('BAD_TARGET', 400, 'unknown post type');
-      const counts = await engagement.forPosts(req.user?.id ?? null, type, [id], publicUrl);
-      return { engagement: counts.get(id) };
+      const viewer = req.user?.id ?? null;
+      // A post they may not open counts nothing, as one that is not there does.
+      const shown = await engagement.readable(viewer, type, id);
+      const counts = await engagement.forPosts(viewer, type, shown ? [id] : [], publicUrl);
+      return { engagement: counts.get(id) ?? NO_ENGAGEMENT };
     },
   );
 

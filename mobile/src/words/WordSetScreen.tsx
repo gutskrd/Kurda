@@ -77,8 +77,7 @@ const TINT = '2E';
  * Soranî's beside the Western ones; days run from Saturday with the number in each name marked and today flagged;
  * months carry their season's tint, the calendar's first and then the Kurdish year from Newroz.
  *
- * Nothing waits on the server: words and synthesised clips ship with the app, and recordings replace the clips
- * when they arrive.
+ * Nothing waits on the server: the words ship with the app, and their voices join when they arrive.
  */
 export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; script?: AlphabetScript; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();

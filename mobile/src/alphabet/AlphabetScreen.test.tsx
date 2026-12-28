@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { ALPHABET_CLIPS, LATIN_LETTERS, SYNTHESISED_ALPHABET_CLIPS, encodeLipsync, type AlphabetAudioResponse } from '@kurda/shared';
+import { ALPHABET_CLIPS, LATIN_LETTERS, encodeLipsync, type AlphabetAudioResponse } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -18,12 +18,13 @@ import { FakeAudio, fakeFrames } from '../characters/testing/audio';
 import { onHaptic, setHapticDriver } from '../feedback/haptics';
 import { AlphabetScreen } from './AlphabetScreen';
 
-/** Where the phone plays a synthesised clip from: the website, at the file the manifest names. */
-const synthesised = (key: string) => `https://hevalo.app/audio/alphabet/${SYNTHESISED_ALPHABET_CLIPS[key]}`;
+/** Every sound recorded, and where the one under `key` plays from. */
+const said = (key: string) => `https://media.test/${encodeURIComponent(key)}.wav`;
+const RECORDED: AlphabetAudioResponse = { clips: Object.fromEntries(ALPHABET_CLIPS.map(({ key }) => [key, said(key)])) };
 
 const SAID = encodeLipsync({ durationMs: 600, cues: [{ startMs: 0, viseme: 'a' }] });
 
-function serve(answer: AlphabetAudioResponse | null = { clips: {} }): void {
+function serve(answer: AlphabetAudioResponse | null = RECORDED): void {
   testAuth.client = fakeClient(answer ? { 'GET /alphabet/audio': ok(answer) } : {});
 }
 
@@ -101,24 +102,22 @@ describe('the alphabet', () => {
     expect(within(card).getByText('Sounds like')).toBeTruthy();
     expect(within(card).getByText('neighbour')).toBeTruthy();
     expect(within(card).getByText('ج')).toBeTruthy();
-    // A computer's voice says so, under the card.
-    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
 
-    // The letter's sound, from the website, the moment it opens.
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:c'))?.paused).toBe(false));
+    // The letter's sound, the moment it opens.
+    await waitFor(() => expect(FakeAudio.of(said('kmr:sound:c'))?.paused).toBe(false));
 
     // The word's own button plays the word, in place of the letter.
     await press('Listen to the word', { inside: card });
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:word:c'))?.paused).toBe(false));
-    expect(FakeAudio.of(synthesised('kmr:sound:c'))?.paused).toBe(true);
+    await waitFor(() => expect(FakeAudio.of(said('kmr:word:c'))?.paused).toBe(false));
+    expect(FakeAudio.of(said('kmr:sound:c'))?.paused).toBe(true);
 
     // The way on: the next letter in the grid, played as it opens.
     await press('Next letter', { inside: card });
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:e'))?.paused).toBe(false));
+    await waitFor(() => expect(FakeAudio.of(said('kmr:sound:e'))?.paused).toBe(false));
     expect(within(card).getByRole('heading', { name: 'E e' })).toBeTruthy();
   });
 
-  it('plays a recording an editor made in place of the synthesised clip', async () => {
+  it('says it again at a tap on its button', async () => {
     serve({ clips: { 'kmr:sound:c': 'https://media.test/c.wav' } });
     await show();
     await press('C, like j');
@@ -129,7 +128,6 @@ describe('the alphabet', () => {
 
     await press('Listen', { inside: card });
     await waitFor(() => expect(clip.paused).toBe(false));
-    expect(FakeAudio.made.some((a) => a.src === synthesised('kmr:sound:c'))).toBe(false);
   });
 
   it('stands the character who says a letter on a stage beside it, whole, and nobody beside one without', async () => {
@@ -144,8 +142,6 @@ describe('the alphabet', () => {
     expect(within(card).getByTestId('character-stage')).toBeTruthy();
     // One character on the card, who says the word too: nobody squeezed in beside the word's button.
     expect(within(card).queryByRole('img', { name: 'Said by Hamo' })).toBeNull();
-    // A recording, not a computer: nothing to own up to.
-    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
 
     // The word is Hamo's: he takes the stage to say it, and stays there after.
     await press('Listen to the word', { inside: card });
@@ -189,17 +185,18 @@ describe('the alphabet', () => {
     expect(await screen.findByText('All 31 letters explored')).toBeTruthy();
   });
 
-  it('shows the letters and plays their clips before the server has answered', async () => {
+  it('shows the letters before the server has answered, with no button that could say nothing', async () => {
     // A server that never answers.
     testAuth.client = fakeClient({ 'GET /alphabet/audio': () => new Promise(() => undefined) });
     await show();
     expect(screen.getByRole('button', { name: 'C, like j' })).toBeTruthy();
     expect(screen.queryByLabelText('Loading')).toBeNull();
     await press('C, like j');
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:c'))?.paused).toBe(false));
+    expect(within(await sheet()).queryByRole('button', { name: 'Listen' })).toBeNull();
+    expect(FakeAudio.made).toHaveLength(0);
   });
 
-  it('swaps in the recordings, and their characters, when the server answers', async () => {
+  it('gives an open letter its voice, and its character, when the server answers', async () => {
     let answer: ((result: ReturnType<typeof ok>) => void) | null = null;
     testAuth.client = fakeClient({
       'GET /alphabet/audio': () =>
@@ -211,7 +208,6 @@ describe('the alphabet', () => {
     await press('C, like j');
     const card = await sheet();
     expect(within(card).queryByRole('img', { name: /^Said by/ })).toBeNull();
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:c'))?.paused).toBe(false));
 
     await act(async () => answer!(ok({ clips: { 'kmr:sound:c': 'https://media.test/c.wav' }, voices: { 'kmr:sound:c': { speaker: 'xezo' } } })));
     expect(await within(card).findByRole('img', { name: 'Said by Xezo' })).toBeTruthy();
@@ -219,18 +215,20 @@ describe('the alphabet', () => {
     await waitFor(() => expect(FakeAudio.of('https://media.test/c.wav')?.paused).toBe(false));
   });
 
-  it('goes on with the generated clips when the server cannot be reached', async () => {
+  it('goes on without voices when the server cannot be reached', async () => {
     serve(null);
     await show();
     await act(async () => undefined);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.queryByText('Couldn’t load this')).toBeNull();
     await press('Ç, like ch');
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:ç'))?.paused).toBe(false));
     const card = await sheet();
-    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
-    await press('Listen to the word', { inside: card });
-    await waitFor(() => expect(FakeAudio.of(synthesised('kmr:word:ç'))?.paused).toBe(false));
+    expect(within(card).queryByRole('button', { name: /^Listen/ })).toBeNull();
+    // Its round asks what can be read.
+    await press('Close', { inside: card });
+    await press('Start');
+    expect(await screen.findByLabelText('Question 1 of 8')).toBeTruthy();
+    expect(screen.queryByText('Listen. Which letter is it?')).toBeNull();
   });
 
   it('sends the reader on to the dictionary, to Peyvok and to the words to know', async () => {

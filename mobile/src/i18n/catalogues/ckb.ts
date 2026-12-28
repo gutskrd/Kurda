@@ -3664,7 +3664,6 @@ export const ckb: Catalog = {
   'alphabet.next.wordle': 'پەیڤۆک یاری بکە',
   'alphabet.listen': 'گوێ بگرە',
   'alphabet.listenWord': 'گوێ لە وشەکە بگرە',
-  'alphabet.voiceNote': 'دەنگی کۆمپیوتەر: ڕێنمایی، نەک ئاخێوەری زگماک.',
   'alphabet.explored': '{n} لە {total} بینراون',
   'alphabet.exploredAll': 'هەموو {total} پیتەکە بینران',
   'nav.alphabet': 'ئەلفوبێ',

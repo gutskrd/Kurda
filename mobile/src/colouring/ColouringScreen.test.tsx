@@ -24,7 +24,7 @@ const plays = (...used: string[]) => ok({ unlimited: false, used, resetsInSec: 3
 /** Every colour said by a person, in both kinds of Kurdish. */
 const RECORDED = ok({ clips: Object.fromEntries(WORD_COLOURS.flatMap((w) => ['kmr', 'ckb'].map((d) => [`words:colours:${d}:${w.id}`, `https://media.test/${d}-${w.id}.wav`]))) });
 /** What has been played of the colours’ words, by whatever voice. */
-const saidWords = (): string[] => FakeAudio.made.map((a) => a.src).filter((src) => src.includes('/audio/words/') || src.includes('media.test'));
+const saidWords = (): string[] => FakeAudio.made.map((a) => a.src);
 const felt: HapticEvent[] = [];
 const heard: string[] = [];
 

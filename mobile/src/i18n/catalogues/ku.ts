@@ -3661,7 +3661,6 @@ export const ku: Catalog = {
   'alphabet.next.wordle': 'Peyvok bilîze',
   'alphabet.listen': 'Guhdarî bike',
   'alphabet.listenWord': 'Guh bide peyvê',
-  'alphabet.voiceNote': 'Dengê komputerê: rêber e, ne axêverê zikmakî.',
   'alphabet.explored': '{n} ji {total} hatin dîtin',
   'alphabet.exploredAll': 'Hemû {total} tîp hatin dîtin',
   'nav.alphabet': 'Alfabe',

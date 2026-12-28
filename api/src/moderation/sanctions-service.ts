@@ -1,6 +1,8 @@
 import type pg from 'pg';
 import {
   APPEAL_WINDOW_DAYS,
+  isPrivileged,
+  OWNER_ROLE,
   SANCTION_SCOPE,
   reportCategoryInfo,
   sanctionHasDuration,
@@ -56,6 +58,20 @@ export const MAX_SANCTION_HOURS = 24 * 365;
 /** SQL: sanction `s` is in force right now. */
 export const IN_FORCE_SQL = `s.revoked_at IS NULL AND NOT s.pending_approval AND s.starts_at <= now()
   AND (s.ends_at IS NULL OR s.ends_at > now())`;
+
+/**
+ * Refuses restricting somebody of the team: nobody restricts the owner, and only the owner restricts other staff.
+ * Otherwise one moderator, or a console somebody else got into, could lock out the people who would put it right.
+ */
+export async function assertMayRestrict(db: Executor, byId: string, targetId: string): Promise<void> {
+  const { rows } = await db.query<{ id: string; roles: string[] }>(`SELECT id, roles FROM users WHERE id = ANY($1::uuid[])`, [[byId, targetId]]);
+  const rolesOf = (id: string): string[] => rows.find((r) => r.id === id)?.roles ?? [];
+  const target = rolesOf(targetId);
+  if (target.includes(OWNER_ROLE)) throw new AppError('STAFF_PROTECTED', 403, 'the owner’s account cannot be restricted');
+  if (isPrivileged(target) && !rolesOf(byId).includes(OWNER_ROLE)) {
+    throw new AppError('STAFF_PROTECTED', 403, 'this person is on the team, so only the owner can restrict them');
+  }
+}
 
 /** The `admin_actions.action` each kind is logged as (the old names kept for the old ones). */
 const AUDIT_ACTION: Readonly<Record<SanctionKind, string>> = {
@@ -398,6 +414,7 @@ export class SanctionsService {
       throw new AppError('CONFLICT_OF_INTEREST', 403, 'you cannot sanction yourself');
     }
     if (!(await this.lockPerson(db, input.userId))) throw new AppError('NOT_FOUND', 404, 'no such user');
+    if (input.createdBy !== null) await assertMayRestrict(db, input.createdBy, input.userId);
     const before = await enforcedState(db, input.userId);
     if (!before) throw new AppError('NOT_FOUND', 404, 'no such user');
 

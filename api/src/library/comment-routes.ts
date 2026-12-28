@@ -75,6 +75,30 @@ export function registerLibraryCommentRoutes(
     );
   };
 
+  /**
+   * New words on a comment that is up reach readers like a new comment's, so they count and are read the same way.
+   * Answers with the refusal, or null. Staff editing somebody else's comment are not commenting.
+   */
+  const refusedWords = async (req: FastifyRequest, reply: FastifyReply, words: string): Promise<FastifyReply | null> => {
+    if (!trust) return null;
+    const pace = await trust.checkAction(req.user!.id, 'comment');
+    if (!pace.allowed) {
+      return reply.code(429).header('retry-after', String(pace.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast. Slow down while your account is new' });
+    }
+    const spam = await trust.assessContent(req.user!.id, words);
+    return spam.enforced ? reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' }) : null;
+  };
+
+  /** After the write: counts it and screens the words; a flag goes to the moderation queue. */
+  const passedWords = async (authorId: string, id: string, words: string): Promise<void> => {
+    if (trust) await trust.recordAction(authorId, 'comment');
+    if (aiMod) {
+      await aiMod
+        .moderate({ surface: 'library', text: words, authorId, contentType: 'comment', contentRef: id })
+        .catch((err) => app.log.warn({ err }, 'library comment auto-moderation failed'));
+    }
+  };
+
   /** Post a comment (text / audio / both, or a sticker) or a reply. */
   app.post(
     '/library/posts/:postId/comments',
@@ -173,14 +197,17 @@ export function registerLibraryCommentRoutes(
       const { id } = req.params;
       const input = req.body;
       // A voice note added in an edit is checked like a new one; resending the existing one is not a new attachment.
-      const current = input.audioMediaId
-        ? (await app.db.query<{ audio_media_id: string | null }>(`SELECT audio_media_id FROM library_comments WHERE id = $1`, [id])).rows[0]?.audio_media_id
-        : null;
-      if (input.audioMediaId && input.audioMediaId !== current && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
+      const current = (
+        await app.db.query<{ author_id: string; body: string | null; audio_media_id: string | null }>(`SELECT author_id, body, audio_media_id FROM library_comments WHERE id = $1`, [id])
+      ).rows[0];
+      if (input.audioMediaId && input.audioMediaId !== current?.audio_media_id && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
         return reply.code(422).send({ code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' });
       }
+      const words = current?.author_id === req.user!.id && input.body && input.body.trim() !== current.body ? input.body : null;
+      if (words && (await refusedWords(req, reply, words))) return reply;
       const res = await comments.edit(id, req.user!.id, await actsAsStaff(req, id), input);
       if (!res.ok) return respond(reply, res);
+      if (words) await passedWords(req.user!.id, id, res.comment.body ?? words);
       await tellMentioned('comment', id, res.comment.body);
       return (await comments.withMentions([res.comment], req.user!.id))[0];
     },

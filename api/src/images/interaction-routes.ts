@@ -83,6 +83,30 @@ export function registerImageInteractionRoutes(
 
   // ---- comments -----------------------------------------------------------
 
+  /**
+   * New words on a comment that is up reach readers like a new comment's, so they count and are read the same way.
+   * Answers with the refusal, or null. Staff editing somebody else's comment are not commenting.
+   */
+  const refusedWords = async (req: FastifyRequest, reply: FastifyReply, words: string): Promise<FastifyReply | null> => {
+    if (!trust) return null;
+    const pace = await trust.checkAction(req.user!.id, 'comment');
+    if (!pace.allowed) {
+      return reply.code(429).header('retry-after', String(pace.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast. Slow down while your account is new' });
+    }
+    const spam = await trust.assessContent(req.user!.id, words);
+    return spam.enforced ? reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' }) : null;
+  };
+
+  /** After the write: counts it and screens the words; a flag goes to the moderation queue. */
+  const passedWords = async (authorId: string, id: string, words: string): Promise<void> => {
+    if (trust) await trust.recordAction(authorId, 'comment');
+    if (aiMod) {
+      await aiMod
+        .moderate({ surface: 'caption', text: words, authorId, contentType: 'comment', contentRef: id })
+        .catch((err) => app.log.warn({ err }, 'image comment auto-moderation failed'));
+    }
+  };
+
   /** Post a comment or reply (rate-limited + trust-gated + auto-screened). */
   app.post(
     '/images/:id/comments',
@@ -160,8 +184,13 @@ export function registerImageInteractionRoutes(
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
       const { id } = req.params;
+      const { body } = req.body;
+      const current = (await app.db.query<{ author_id: string; body: string | null }>(`SELECT author_id, body FROM image_comments WHERE id = $1`, [id])).rows[0];
+      const words = current?.author_id === req.user!.id && body && body.trim() !== current.body ? body : null;
+      if (words && (await refusedWords(req, reply, words))) return reply;
       const res = await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body);
       if (!res.ok) return respond(reply, res);
+      if (words) await passedWords(req.user!.id, id, res.comment.body ?? words);
       await tellMentioned('image_comment', id, res.comment.body);
       return (await comments.withMentions([res.comment], req.user!.id))[0];
     },

@@ -306,11 +306,12 @@ export function registerLibraryRoutes(
       if (patch.audioMediaId !== current.audioMediaId && !(await audioOk(req, patch.audioMediaId))) {
         return reply.code(422).send(audioRefused);
       }
-      // New words, pictures or lines on a published post are gated like a post; a draft's are gated whole when published.
+      // New words, pictures or lines on a post that is up, or waits for a person to check it, are gated like a post; a
+      // draft's are gated whole when published.
       // Staff edits are not the staff member's posting, nor the author's words (trust/post-gate.ts).
       const words = changedWords(current, patch);
       const own = current.authorId === req.user!.id;
-      const gated = own && current.status === 'published' && (words !== '' || added.length > 0 || isNewDrawing(current, edit.decor));
+      const gated = own && (current.status === 'published' || current.status === 'held') && (words !== '' || added.length > 0 || isNewDrawing(current, edit.decor));
       if (gated) {
         const refused = await gate.check(req.user!.id, words);
         if (refused) return sendRefusal(reply, refused);

@@ -42,7 +42,7 @@ import { fontScaleCap, layout, radii, spacing, typography } from '../theme/token
 import { useWordsAudio, type WordsAudio } from '../words/audio';
 import { Pot, Pots } from './Pots';
 import { Sheet, type Poured } from './Sheet';
-import { paintWord, recordedOf } from './paints';
+import { paintWord, saidIn } from './paints';
 
 /**
  * Rengok, the colouring game. A part of a drawing asks for a colour by its Kurdish name, written and said; the player
@@ -147,7 +147,7 @@ function Painting({ round, heardOnly, audio, player, onPainted, onDone, onExit }
   const right = useRef<ReadonlySet<string>>(new Set());
   const asked = asks.find((a) => a.part === here) ?? null;
   const wordOf = (paint: PaintId): string => wordIn(paintWord(paint), dialect);
-  const srcOf = (paint: PaintId): string | null => recordedOf(audio, paint, dialect);
+  const srcOf = (paint: PaintId): string | null => saidIn(audio, paint, dialect);
   const left = asks.filter((a) => !paints[a.part]).length;
 
   const say = useEffectEvent((paint: PaintId) => {
@@ -397,7 +397,7 @@ function Finished({ round, end, daily, audio, player, onNew, onExit }: {
     >
       <View style={[styles.words, { flexDirection: dir.row }]}>
         {used.map((paint) => {
-          const src = recordedOf(audio, paint, dialect);
+          const src = saidIn(audio, paint, dialect);
           return (
             <PressableScale
               key={paint}

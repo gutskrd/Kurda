@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { forgetDraft } from '../composer/drafts';
 import { useKeptFamily } from '../family/overview';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -55,6 +56,7 @@ function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: (
       shake.run();
       return;
     }
+    if (user) void forgetDraft(user.id);
     onClose();
     if (result.graceDays > 0) Alert.alert(t('settings.delete.scheduledTitle'), t('settings.delete.scheduledBody', { days: result.graceDays }));
     else Alert.alert(isGuest ? t('settings.delete.guestDone') : t('settings.delete.doneNow'));

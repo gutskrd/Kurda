@@ -481,6 +481,7 @@ function Composer({
 
   const submit = async () => {
     if (!postable) return;
+    if (drawn && !pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
     setPosting(true);
     setError(null);
     setRefusal(null);

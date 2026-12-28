@@ -128,6 +128,38 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the gate on written posts (integra
     expect((await call('PATCH', `/library/posts/${draft.id}`, me.token, { body: 'Hîn ne amade' })).statusCode).toBe(200);
   });
 
+  it('gates new words on a post that waits for a person, and shows them to whoever checks it', async () => {
+    const me = await person('held');
+    const [key, plain] = [await upload(me), await upload(me)];
+    await pool.query(`UPDATE media_uploads SET scan_status = 'held' WHERE key = $1`, [key]);
+    const post = (await call('POST', '/library/posts', me.token, { body: 'Berê', media: [{ mediaKey: key }] })).json();
+    expect(post.status).toBe('held');
+    await pool.query(
+      `INSERT INTO moderation_cases (source, source_ref, severity, summary, subject_user_id, source_created_at, evidence)
+       VALUES ('image_flag', $1, 1, 'a picture to check', $2, now(), jsonb_build_object('origin', 'post', 'mediaKey', $1::text, 'context', jsonb_build_object('text', 'Berê')))`,
+      [key, me.id],
+    );
+    expect((await call('PATCH', `/library/posts/${post.id}`, me.token, { body: 'Paşê' })).json()).toMatchObject({ status: 'held', body: 'Paşê' });
+    const shown = await pool.query<{ text: string }>(`SELECT evidence->'context'->>'text' AS text FROM moderation_cases WHERE evidence->>'mediaKey' = $1`, [key]);
+    expect(shown.rows[0]!.text).toBe('Paşê');
+    // the hour's two are used up: the picture may go, but not with new words in its place
+    const swapped = await call('PATCH', `/library/posts/${post.id}`, me.token, { body: 'Tiştekî din', media: [] });
+    expect([swapped.statusCode, swapped.json().code]).toEqual([429, 'TRUST_VELOCITY']);
+    expect((await call('PATCH', `/library/posts/${post.id}`, me.token, { media: [{ mediaKey: plain }] })).statusCode).toBe(429);
+  });
+
+  it('checks the words an edited comment brings, as a new comment’s', async () => {
+    const me = await person('comments', 'established');
+    const post = (await call('POST', '/library/posts', me.token, { body: 'Gotinek' })).json();
+    const comment = (await call('POST', `/library/posts/${post.id}/comments`, me.token, { body: 'Yekem' })).json();
+    let last = 200;
+    for (let i = 0; i < 6 && last === 200; i++) {
+      last = (await call('PATCH', `/library/comments/${comment.id}`, me.token, { body: SPAM })).statusCode;
+      if (last === 200) await call('PATCH', `/library/comments/${comment.id}`, me.token, { body: `Peyv ${i}` });
+    }
+    expect(last).toBe(403);
+  });
+
   it('does not count a refused post, nor remember its words as repeats', async () => {
     const me = await person('refused', 'established');
     for (let i = 0; i < 6; i++) {

@@ -14,6 +14,10 @@ type GameGone = 'not-found' | 'started' | 'full';
 interface StoryGameHandle {
   view: StoryGameView | null;
   gone: GameGone | null;
+  /** A game they are not in yet: nobody takes a seat until they press Join. */
+  asking: boolean;
+  /** Takes the seat; `gone` says why when there is none. */
+  join: () => Promise<void>;
   /** A run of failed requests, so the screen says it is reconnecting. */
   trouble: ApiError | null;
   /** Server time now, corrected for this phone's clock. */
@@ -25,8 +29,8 @@ interface StoryGameHandle {
 
 /**
  * One story game on screen: the long-poll loop (gameLoop.ts), paused in the background and nudged by `play_changed`
- * on your channel, which is how a finished game hears the host opened another round. Opening a game you are not in
- * joins it when allowed; "no such game" and "not for you" are the same 404.
+ * on your channel, which is how a finished game hears the host opened another round. A game you are not in is
+ * joined only when you say so, since a link alone can open this page; "no such game" and "not for you" are the same 404.
  */
 export function useStoryGame(id: string): StoryGameHandle {
   const { client } = useAuth();
@@ -34,7 +38,8 @@ export function useStoryGame(id: string): StoryGameHandle {
   const [view, setView] = useState<StoryGameView | null>(null);
   const [gone, setGone] = useState<GameGone | null>(null);
   const [trouble, setTrouble] = useState<ApiError | null>(null);
-  const triedJoin = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const seated = useRef(false);
   const extraTime = useRef(prefs.extraTime);
   extraTime.current = prefs.extraTime;
 
@@ -43,6 +48,7 @@ export function useStoryGame(id: string): StoryGameHandle {
       new StoryGameLoop({
         fetch: (since) => getGame(client, id, since),
         onView: (v) => {
+          seated.current = true;
           setView(v);
           setTrouble(null);
         },
@@ -51,19 +57,9 @@ export function useStoryGame(id: string): StoryGameHandle {
             setTrouble(failure.error);
             return;
           }
-          if (triedJoin.current) {
-            setGone('not-found');
-            return;
-          }
-          // Not a member yet: join, if allowed.
-          triedJoin.current = true;
-          void joinGame(client, { id }, extraTime.current).then((res) => {
-            if (res.ok) {
-              loop.start(res.data);
-              return;
-            }
-            setGone(res.error.code === 'GAME_STARTED' ? 'started' : res.error.code === 'GAME_FULL' ? 'full' : 'not-found');
-          });
+          // Not in it: never, or no longer.
+          if (seated.current) setGone('not-found');
+          else setAsking(true);
         },
       }),
     [client, id],
@@ -90,6 +86,13 @@ export function useStoryGame(id: string): StoryGameHandle {
     ),
   );
 
+  const join = useCallback(async (): Promise<void> => {
+    const res = await joinGame(client, { id }, extraTime.current);
+    setAsking(false);
+    if (res.ok) loop.start(res.data);
+    else setGone(res.error.code === 'GAME_STARTED' ? 'started' : res.error.code === 'GAME_FULL' ? 'full' : 'not-found');
+  }, [client, id, loop]);
+
   const apply = useCallback(
     (res: ApiResult<StoryGameView>): ApiError | null => {
       if (res.ok) {
@@ -104,5 +107,5 @@ export function useStoryGame(id: string): StoryGameHandle {
     [loop],
   );
 
-  return { view, gone, trouble, serverNow: () => loop.serverNow(), apply, refresh: () => loop.refresh() };
+  return { view, gone, asking, join, trouble, serverNow: () => loop.serverNow(), apply, refresh: () => loop.refresh() };
 }

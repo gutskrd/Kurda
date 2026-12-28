@@ -32,6 +32,7 @@ import { DECOR_PROBLEM } from './errors';
 import { draftOf, keepDraft } from './drafts';
 import { useAuth } from '../auth/AuthContext';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
+import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
 /**
  * Writing a letter on its own sheet of paper, as on the website: the paper desk (PaperDesk.tsx) with the letter's name
@@ -164,8 +165,13 @@ function LetterPaperComposer({
       setDecorProblem(check.problem);
       return;
     }
-    rememberPaper(look);
-    onSend({ body, decor: check.value });
+    const go = (): void => {
+      rememberPaper(look);
+      onSend({ body, decor: check.value });
+    };
+    // A drawing is checked as a picture is, so the first one asks for the same yes.
+    if (drawing.strokes.length === 0 || !canDraw || pictureCheckAllowed()) return go();
+    void allowsPictureCheck(t).then((yes) => yes && go());
   };
   const bodySaid = problem && (problem !== 'short' || tried) ? t(PROBLEM[problem]) : null;
   const decorSaid = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: decorProblem === 'too-many-stickers' ? STICKERS_MAX : NOTES_MAX, most: NOTE_MAX }) : null;

@@ -3658,7 +3658,6 @@ export const tr: Catalog = {
   'alphabet.next.wordle': 'Peyvok oyna',
   'alphabet.listen': 'Dinle',
   'alphabet.listenWord': 'Kelimeyi dinle',
-  'alphabet.voiceNote': 'Bilgisayar sesi: yol gösterir, anadili konuşan biri değildir.',
   'alphabet.explored': '{total} harften {n} tanesi keşfedildi',
   'alphabet.exploredAll': '{total} harfin hepsi keşfedildi',
   'nav.alphabet': 'Alfabe',

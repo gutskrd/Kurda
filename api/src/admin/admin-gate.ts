@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ROUTE_NOT_FOUND_MESSAGE } from '@kurda/shared';
 import { routeIsPrivileged } from '../plugins/auth.js';
 import { markStaffAction, type StaffContentTarget } from './audit-action.js';
+import { holds } from './permissions.js';
 import type { AdminAccess } from './owner-access.js';
 import { isPrivileged } from './roles.js';
 import type { AdminTotpService } from './totp-service.js';
@@ -65,13 +66,14 @@ const clearance = new WeakMap<FastifyInstance, { totp: AdminTotpService; access:
  * else's post, picture or comment through the member routes (library/routes.ts, images/routes.ts and their comments),
  * which grant more to staff.
  *
- * Those routes answer anyone signed in, so they ask what the console asks: the account may use the console
- * (owner-access.ts) and this session has entered its code. Without both, the account is an ordinary member. With no
- * gate (no database) nothing is cleared.
+ * Those routes answer anyone signed in, so they ask what the console asks: the account holds the moderators' permission,
+ * may use the console (owner-access.ts) and this session has entered its code. Without all three, the account is an
+ * ordinary member. With no gate (no database) nothing is cleared.
  */
 async function staffCleared(app: FastifyInstance, req: FastifyRequest): Promise<boolean> {
   const gate = clearance.get(app);
   if (!gate || !req.user || !isPrivileged(req.user.roles)) return false;
+  if (!(await holds(req, 'moderation.act'))) return false;
   if (!(await gate.access.allows(req.user.id))) return false;
   const state = await gate.totp.state(req.user.id, req.user.familyId, consoleNetworkHashOf(req.ip));
   return state.enrolled && state.verified;

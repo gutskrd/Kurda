@@ -3638,7 +3638,6 @@ export type TranslationKey =
   | 'alphabet.next.wordle'
   | 'alphabet.listen'
   | 'alphabet.listenWord'
-  | 'alphabet.voiceNote'
   | 'alphabet.explored'
   | 'alphabet.exploredAll'
   | 'nav.alphabet'

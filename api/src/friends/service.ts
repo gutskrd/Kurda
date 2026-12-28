@@ -6,7 +6,7 @@ import { resolveAvatarUrl } from '../cosmetics/access.js';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from '../social/presence.js';
 import { canonicalPair } from './pair.js';
-import { asksFirstSql, birthDateRequired, birthMonthOf, isKnownAdultRow, notKnownAdultSql, shownToSql, type BirthColumns } from '../users/age.js';
+import { areFriendsSql, asksFirstSql, birthDateRequired, birthMonthOf, isKnownAdultRow, notKnownAdultSql, shownToSql, type BirthColumns } from '../users/age.js';
 import { notBlockedSql } from './blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { parentalAllows } from '../parental/supervision.js';
@@ -339,6 +339,13 @@ export class FriendService {
       await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [blocker, blocked]);
       await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
       await client.query(`DELETE FROM follow_requests WHERE (from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)`, [blocker, blocked]);
+      // Neither keeps a notice that names the other.
+      await client.query(
+        `DELETE FROM notifications
+          WHERE (user_id = $1::uuid AND COALESCE(data->>'fromUserId', data->>'fromId') = $2::text)
+             OR (user_id = $2::uuid AND COALESCE(data->>'fromUserId', data->>'fromId') = $1::text)`,
+        [blocker, blocked],
+      );
     });
     for (const listener of this.blockListeners) {
       await Promise.resolve()
@@ -421,7 +428,9 @@ export class FriendService {
     viewer: string | null = user,
   ): Promise<{ total: number; friends: FriendSummary[] }> {
     const rows = await this.pool.query<FriendRow & { total: number }>(
-      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at,
+      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
+              -- when somebody was here is for them and their friends, whoever's list they stand in
+              CASE WHEN u.id = $4::uuid OR ${areFriendsSql('u.id', '$4::uuid')} THEN u.last_seen_at END AS last_seen_at,
               count(*) OVER ()::int AS total FROM friendships f
          JOIN users u ON u.id = CASE WHEN f.user_lo = $1 THEN f.user_hi ELSE f.user_lo END
         WHERE f.status = 'accepted' AND (f.user_lo = $1 OR f.user_hi = $1) AND u.deleted_at IS NULL
@@ -466,7 +475,7 @@ export class FriendService {
            FROM friendships
           WHERE status = 'accepted' AND (user_lo = $1 OR user_hi = $1)
        )
-       SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at,
+       SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, NULL::timestamptz AS last_seen_at,
               count(*)::int AS mutual
          FROM my_friends mf
          JOIN friendships f2
@@ -491,7 +500,7 @@ export class FriendService {
             SELECT 1 FROM blocks b
              WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1)
           )
-        GROUP BY u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at
+        GROUP BY u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
         ORDER BY mutual DESC, u.username
         LIMIT $2`,
       [user, limit],

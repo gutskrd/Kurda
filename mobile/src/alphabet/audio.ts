@@ -1,5 +1,4 @@
 import {
-  SYNTHESISED_ALPHABET_PATH,
   alphabetClipText,
   alphabetRecordings,
   alphabetSounds,
@@ -7,16 +6,12 @@ import {
   type AlphabetSounds,
   type RecordingVoice,
 } from '@kurda/shared';
-import { assetUrl } from '../api/env';
 import { knownVoice } from '../characters/voice';
 
 /**
- * The alphabet's sounds. Every sound has a synthesised MP3 served by the website and played from there
- * (`assetUrl`), by the same file names. An admin-panel recording replaces it; GET /alphabet/audio lists
- * recordings and their speakers. Which file or recording a key plays is worked out in @kurda/shared, as on the
- * web.
+ * The alphabet's sounds: the recordings made in the admin console, with their speakers, as GET /alphabet/audio lists
+ * them. The phone plays people only: a sound nobody has recorded has no button.
  */
-export const SYNTHESISED_BASE = assetUrl(SYNTHESISED_ALPHABET_PATH) ?? SYNTHESISED_ALPHABET_PATH;
 
 /** A recording's speaker and its words, for the mouth to follow when no timeline came with it. */
 export interface Spoken {
@@ -26,7 +21,7 @@ export interface Spoken {
 
 export interface AlphabetAudio {
   sounds: AlphabetSounds;
-  /** The speaker of the recording at `src`; null for a synthesised clip or a recording without one. */
+  /** The speaker of the recording at `src`; null for a recording without one. */
   voiceOf: (src: string | null) => Spoken | null;
 }
 
@@ -39,7 +34,7 @@ export function alphabetAudio(answer: Partial<AlphabetAudioResponse> | null | un
     if (voice) voices.set(url, { voice, text: alphabetClipText(key) });
   }
   return {
-    sounds: alphabetSounds(recorded, SYNTHESISED_BASE),
+    sounds: alphabetSounds(recorded, null),
     voiceOf: (src) => (src ? (voices.get(src) ?? null) : null),
   };
 }

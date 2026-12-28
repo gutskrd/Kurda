@@ -3661,7 +3661,6 @@ export const sv: Catalog = {
   'alphabet.next.wordle': 'Spela Peyvok',
   'alphabet.listen': 'Lyssna',
   'alphabet.listenWord': 'Lyssna på ordet',
-  'alphabet.voiceNote': 'Datorröst: ett stöd, ingen modersmålstalare.',
   'alphabet.explored': '{n} av {total} utforskade',
   'alphabet.exploredAll': 'Alla {total} bokstäver utforskade',
   'nav.alphabet': 'Alfabet',

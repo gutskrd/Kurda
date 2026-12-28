@@ -3653,7 +3653,6 @@ export const fa: Catalog = {
   'alphabet.next.wordle': 'بازی Peyvok',
   'alphabet.listen': 'شنیدن',
   'alphabet.listenWord': 'شنیدن واژه',
-  'alphabet.voiceNote': 'صدای رایانه‌ای: راهنماست، نه صدای یک کردزبان.',
   'alphabet.explored': '{n} از {total} دیده شد',
   'alphabet.exploredAll': 'هر {total} حرف دیده شد',
   'nav.alphabet': 'الفبا',

@@ -54,6 +54,15 @@ describe('check yourself', () => {
   });
 
   /** A listening question with no sound would be a guess, not a question. */
+  it('is a whole round of reading where nothing is recorded', () => {
+    const none = alphabetSounds({}, null);
+    for (const [script, locale] of [['kmr', 'en'], ['kmr', 'ku'], ['ckb', 'en'], ['ckb', 'ckb']] as const) {
+      const round = makeRound(script, locale, null, seeded(3), none);
+      expect(round).toHaveLength(8);
+      expect(round.some((q) => q.kind === 'hear' || q.kind === 'spell' || q.kind === 'pair')).toBe(false);
+    }
+  });
+
   it('only asks to listen where there is a sound to hear', () => {
     for (const script of SCRIPTS) {
       for (let seed = 1; seed <= 40; seed++) {
