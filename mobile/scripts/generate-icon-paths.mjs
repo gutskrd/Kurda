@@ -81,6 +81,8 @@ const MAP = {
   close: { glyph: 'X', note: 'web CloseIcon' },
   plus: { glyph: 'Plus', weight: 'bold', note: 'web PlusIcon, which it renders bold — add something, saying nothing about what' },
   heart: { glyph: 'Heart', note: 'web HeartIcon' },
+  'smiley-meh': { glyph: 'SmileyMeh', note: 'nearly: how a take of one’s own sounded' },
+  'smiley-sad': { glyph: 'SmileySad', note: 'not yet: how a take of one’s own sounded' },
   'smiley-fill': { glyph: 'Smiley', weight: 'fill', note: 'the faces to answer a day with, behind one smile' },
   'heart-fill': { glyph: 'Heart', weight: 'fill', note: 'web HeartIcon at fill — already liked' },
   repost: { glyph: 'Repeat', note: 'once more: a rematch, a story played again' },

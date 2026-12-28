@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -246,6 +247,7 @@ export function RojPlayer({
         {!cleared ? (
           <>
             <View style={[styles.head, { top: stage.top, left: stage.left, width: stage.width }]} pointerEvents="box-none">
+              <LinearGradient colors={HEAD_SHADE} locations={[0, 0.6, 1]} style={styles.shade} pointerEvents="none" {...decorative()} />
               <Bars total={day.items.length} at={itemAt} progress={progress} rtl={rtl} />
               {head(shown)}
             </View>
@@ -391,11 +393,15 @@ function usePullAway({ height, onPull, onAway }: { height: number; onPull: (pull
   return { pull, gesture };
 }
 
+/** Under the bars, the name and the time, so they read on a pale or a patterned ground too. */
+const HEAD_SHADE = ['rgba(23,36,43,0.46)', 'rgba(23,36,43,0.24)', 'rgba(23,36,43,0)'] as const;
+
 const styles = StyleSheet.create({
   black: { backgroundColor: BLACK },
   sheet: { flex: 1, overflow: 'hidden', borderRadius: radii.lg },
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.lg, backgroundColor: '#17242B' },
   head: { position: 'absolute', paddingHorizontal: spacing.ms, paddingTop: spacing.sm, gap: spacing.sm },
+  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -spacing.xxl, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
   bars: {},
   bar: { flex: 1, height: 3, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.38)' },
   full: { backgroundColor: ON_MEDIA.ink },

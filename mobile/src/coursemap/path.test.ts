@@ -4,7 +4,7 @@ import { contrastRatio } from '../a11y/contrast';
 import { interpolate } from '../i18n/format';
 import { LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { PALETTES } from '../theme/palette';
-import { REST, TONES, TRACK, awayFrom, barAt, barOf, centredOffset, firstCourse, levelWords, mix, stopLabel } from './path';
+import { REST, TONES, TRACK, awayFrom, barAt, barOf, centredOffset, firstCourse, levelWords, mix, restingOffset, stopLabel } from './path';
 import type { CourseEntry } from './node';
 import type { CourseMap, SkillNode } from './types';
 
@@ -171,6 +171,17 @@ describe('finding the current skill on the screen', () => {
     expect(centredOffset(1200, 844, 100)).toBe(1200 - 372);
     // Never above the top of the page.
     expect(centredOffset(100, 844, 100)).toBe(0);
+  });
+
+  it('rests with the bubble clear of the pinned unit, and never on half a banner', () => {
+    const unit = { top: 1000, bannerBottom: 1132 };
+    // A tall phone, far down the unit: centred.
+    expect(restingOffset(1800, 844, 100, 126, unit)).toBe(1800 - 372);
+    // A short one: a little lower, 126 of the pinned unit and 120 of the bubble with a gap between.
+    expect(restingOffset(1800, 440, 100, 126, unit)).toBe(1800 - 120 - 126 - 16);
+    // The unit's first stop: its own banner stays where there is no room to go past it, else goes under the pinned one.
+    expect(restingOffset(1265, 440, 100, 126, unit)).toBe(1000);
+    expect(restingOffset(1274, 640, 100, 126, unit)).toBe(1007);
   });
 
   it('says which way the current skill went once it is well off the screen', () => {

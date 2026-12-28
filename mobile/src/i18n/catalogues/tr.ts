@@ -2975,7 +2975,7 @@ export const tr: Catalog = {
   'lesson.speak.rateQuestion': 'Sana nasıl geldi?',
   'lesson.speak.rateGood': 'Doğru geldi',
   'lesson.speak.rateClose': 'Yakın',
-  'lesson.speak.rateRetry': 'Tekrar dene',
+  'lesson.speak.rateRetry': 'Henüz değil',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Kapat',
   'keyboard.guide.title': 'Kurmancî klavyesini ekle',

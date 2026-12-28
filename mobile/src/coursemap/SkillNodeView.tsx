@@ -31,7 +31,7 @@ import { Icon, type IconName } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { FACE_INK, REST, barAt, barOf, stopLook, type ToneColors } from './path';
 import { MilestoneArt, STOP_FACE, StopArt } from './PathWorld';
 import { WaxSeal, stampTrack } from './WaxSeal';
@@ -646,7 +646,9 @@ function Callout({
           hitSlop={6}
           style={[styles.callout, { backgroundColor: colors.background, borderColor: tone.fill }]}
         >
-          <Text style={[styles.calloutText, { color: tone.text }]}>{text}</Text>
+          <Text style={[styles.calloutText, { color: tone.text }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            {text}
+          </Text>
         </PressableScale>
       </View>
       <View style={[styles.calloutTip, { backgroundColor: colors.background, borderColor: tone.fill }]} />
@@ -657,7 +659,8 @@ function Callout({
 /** How far the bubble floats up and back, and how long once round. */
 const FLOAT = { rise: 6, periodMs: 3600 } as const;
 
-const CALLOUT_WIDTH = 200;
+/** Room for the bubble's one line, large letters included: a second line would reach up under the unit's banner. */
+const CALLOUT_WIDTH = 260;
 const STOP_HEIGHT = NODE + PATH_STOP_ART.raised;
 
 const styles = StyleSheet.create({

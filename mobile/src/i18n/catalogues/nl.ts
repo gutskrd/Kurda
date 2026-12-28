@@ -2972,7 +2972,7 @@ export const nl: Catalog = {
   'lesson.speak.rateQuestion': 'Hoe klonk het volgens jou?',
   'lesson.speak.rateGood': 'Klonk goed',
   'lesson.speak.rateClose': 'Bijna',
-  'lesson.speak.rateRetry': 'Opnieuw',
+  'lesson.speak.rateRetry': 'Nog niet',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Sluiten',
   'keyboard.guide.title': 'Installeer het Kurmancî-toetsenbord',

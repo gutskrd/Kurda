@@ -2975,7 +2975,7 @@ export const es: Catalog = {
   'lesson.speak.rateQuestion': '¿Cómo te sonó?',
   'lesson.speak.rateGood': 'Sonó bien',
   'lesson.speak.rateClose': 'Casi',
-  'lesson.speak.rateRetry': 'Repetir',
+  'lesson.speak.rateRetry': 'Aún no',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Cerrar',
   'keyboard.guide.title': 'Consigue el teclado kurmancî',

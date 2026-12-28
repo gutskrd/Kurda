@@ -187,9 +187,10 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
   const over = hole.y - insets.top - spacing.xs;
   const tall = body + ARROW + 3 * GAP;
   const below = under >= tall || under >= over;
-  // With no room for the arrow it goes, and with none for the tip it lies over the lit part's edge.
+  // With no room for the arrow it goes, and with none for the tip it lies over the lit part's edge. Under the microphone
+  // stand its own words, where the arrow would lie across them.
   const room = below ? under : over;
-  const pointed = room >= tall;
+  const pointed = room >= tall && tip.spot !== 'take';
   const height = pointed ? tall : body + 2 * GAP;
   const top = page ? (below ? Math.min(foot, page.h - bottom - height) : Math.max(insets.top + spacing.xs, hole.y - height)) : 0;
   const middle = page ? Math.min(page.w - 2 * layout.gutter - ARROW, Math.max(0, hole.x + hole.w / 2 - ARROW / 2 - layout.gutter)) : 0;
@@ -226,10 +227,10 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
             {below ? arrow : null}
             <View style={styles.body} onLayout={(e) => setBody(e.nativeEvent.layout.height)}>
               <View style={[styles.said, { flexDirection: dir.row }]}>
-                {/* Large letters take the whole width. */}
+                {/* Large letters take the whole width, and leave room for the lit part. */}
                 {large ? null : <HevaloWindow size={HIM} flip={dir.rtl} />}
                 <View ref={words} accessible style={[styles.bubble, dir.rtl ? styles.tightRight : styles.tightLeft, { backgroundColor: valley.card }]}>
-                  <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('lessonTip.title')}</Text>
+                  {large ? null : <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('lessonTip.title')}</Text>}
                   <Text style={[styles.words, dir.text, { color: colors.textPrimary }]}>{t(tip.words)}</Text>
                 </View>
               </View>

@@ -2974,7 +2974,7 @@ export const ckb: Catalog = {
   'lesson.speak.rateQuestion': 'بە بۆچوونی تۆ چۆن بوو؟',
   'lesson.speak.rateGood': 'ڕاست بوو',
   'lesson.speak.rateClose': 'نزیک بوو',
-  'lesson.speak.rateRetry': 'دووبارە هەوڵ بدەرەوە',
+  'lesson.speak.rateRetry': 'هێشتا نا',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'داخستن',
   'keyboard.guide.title': 'کیبۆردی کورمانجی دابنێ',

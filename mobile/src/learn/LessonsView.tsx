@@ -17,7 +17,7 @@ import { useFootRoom } from '../navigation/footRoom';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { LessonPath, LessonPathSkeleton, PinnedUnit, type PathFocus, type UnitPlace } from '../coursemap/LessonPath';
-import { awayFrom, centredOffset, firstCourse } from '../coursemap/path';
+import { awayFrom, firstCourse, restingOffset } from '../coursemap/path';
 import { courseName } from '../coursemap/courseName';
 import { UnitRailSheet, type RailSection } from '../coursemap/PathWorld';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -177,20 +177,13 @@ export function LessonsView({
   // A course whose map did not load has no path, and so nothing to scroll to.
   const focusY = entry?.map && focus && courseTop !== null && pathInCourse !== null ? courseTop + pathInCourse + focus.y : null;
 
-  /*
-   * The offset that centres the stop, unless that would leave its unit's banner half on screen; then a little
-   * further, until the banner is under the pinned one.
-   */
+  // Where the page rests for a stop (restingOffset).
   const pathTopOnPage = courseTop !== null && pathInCourse !== null ? courseTop + pathInCourse : null;
   const settle = useCallback(
     (fy: number): number => {
-      const y = centredOffset(fy, viewport, tabBarInset);
-      if (pathTopOnPage === null) return y;
-      const unit = units.find((u) => fy >= pathTopOnPage + u.top && fy <= pathTopOnPage + u.bottom);
-      if (!unit) return y;
-      const top = pathTopOnPage + unit.top;
-      const clear = pathTopOnPage + unit.bannerBottom - PIN_HEIGHT + 1;
-      return y > top && y < clear ? clear : y;
+      const unit = pathTopOnPage === null ? undefined : units.find((u) => fy >= pathTopOnPage + u.top && fy <= pathTopOnPage + u.bottom);
+      const placed = unit && pathTopOnPage !== null ? { top: pathTopOnPage + unit.top, bannerBottom: pathTopOnPage + unit.bannerBottom } : undefined;
+      return restingOffset(fy, viewport, tabBarInset, PIN_HEIGHT, placed);
     },
     [viewport, tabBarInset, pathTopOnPage, units],
   );

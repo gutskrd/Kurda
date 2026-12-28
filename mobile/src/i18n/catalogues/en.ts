@@ -2971,8 +2971,8 @@ export const en: Catalog = {
   'lesson.speak.openSettings': 'Open Settings',
   'lesson.speak.rateQuestion': 'How did it sound to you?',
   'lesson.speak.rateGood': 'Sounded right',
-  'lesson.speak.rateClose': 'Close',
-  'lesson.speak.rateRetry': 'Try again',
+  'lesson.speak.rateClose': 'Nearly',
+  'lesson.speak.rateRetry': 'Not yet',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Close',
   'keyboard.guide.title': 'Get the Kurmancî keyboard',

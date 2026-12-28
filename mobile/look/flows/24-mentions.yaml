@@ -17,8 +17,9 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Remove my mention, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 24-options
-- tapOn: Remove my mention
-- extendedWaitUntil: { visible: Undo, timeout: 10000 }
+# The notice leaves by itself after a few seconds.
+- tapOn: { text: Remove my mention, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: snack-action }, timeout: 10000 }
 - takeScreenshot: 24-taken-out
 - openLink: hevalo://app/messages
 - tapOn: { text: Open, optional: true }

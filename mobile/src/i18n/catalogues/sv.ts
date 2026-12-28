@@ -2972,7 +2972,7 @@ export const sv: Catalog = {
   'lesson.speak.rateQuestion': 'Hur tyckte du att det lät?',
   'lesson.speak.rateGood': 'Lät rätt',
   'lesson.speak.rateClose': 'Nära',
-  'lesson.speak.rateRetry': 'Försök igen',
+  'lesson.speak.rateRetry': 'Inte än',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Stäng',
   'keyboard.guide.title': 'Skaffa Kurmancî-tangentbordet',
