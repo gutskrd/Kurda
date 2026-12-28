@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import type { GiftCatalogItem, GiftConfirmDetails } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { ItemArt } from '../shop/ItemFilters';
 import { useZerValue } from '../shop/value';
@@ -51,7 +51,7 @@ export function BigGiftConfirm({
         {t('gift.confirm.title')}
       </Text>
       <Text style={[pickerStyles.note, pickerStyles.center, { color: colors.textSecondary }]}>
-        {countedName(item.name, quantity, t, locale)} · {t('gift.confirm.for', { names: names.join(', ') })}
+        {sideBySide([countedName(item.name, quantity, t, locale), t('gift.confirm.for', { names: names.join(', ') })], locale)}
       </Text>
       <Text style={[styles.confirmMoney, { color: colors.textPrimary }]}>{value(details.total)}</Text>
       <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>

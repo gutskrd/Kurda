@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { dateText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import { atHandle } from '../profile/handle';
 import { blockedUsers, hideBlocked, unblockUser, unhideBlocked, type BlockedUser } from './blocks';
 import { shownName } from './format';
@@ -40,7 +41,7 @@ export function BlockedUsersScreen({ onExit }: { onExit: () => void }): React.JS
       foot={t('settings.blocked.unblockHint')}
       undo={t('settings.blocked.unblock')}
       keyOf={(user) => user.userId}
-      about={(user) => `${atHandle(user.username)} · ${t('settings.blocked.since', { date: when(user.blockedAt, locale) })}`}
+      about={(user) => sideBySide([atHandle(user.username), t('settings.blocked.since', { date: when(user.blockedAt, locale) })], locale)}
       read={read}
       onUndo={(user, take) =>
         Alert.alert(t('settings.blocked.unblockWho', { name: shownName(user) }), t('settings.blocked.unblockHint'), [

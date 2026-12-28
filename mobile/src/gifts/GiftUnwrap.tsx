@@ -28,6 +28,7 @@ import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
+import { factsGap } from '../i18n/format';
 import { DarkScheme, useDarkColors, useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -298,7 +299,7 @@ export function GiftUnwrap({
                       <Text accessibilityLanguage="ku">{card.name}</Text>
                       {counted.after}
                     </Text>
-                    {meaning ? ` · ${meaning}` : ''}
+                    {meaning ? `${factsGap(locale)}${meaning}` : ''}
                   </Text>
                 )}
                 {openError ? (

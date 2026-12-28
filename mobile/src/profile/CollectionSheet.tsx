@@ -35,7 +35,7 @@ import { ShowcaseChoices } from '../badges/BadgesScreen';
 import { NewChip } from '../badges/NewChip';
 import { badgeLabel, badgeMeaning, badgeName, badgeTextKey, progressText, rarityText, tierLabel } from '../badges/format';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, sideBySide } from '../i18n/format';
 import { knownTier, leagueMeaning, leagueName } from '../leagues/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { BadgeMedal, LeagueEmblem } from '../ranks/art';
@@ -499,9 +499,10 @@ function TopCards({ whose, onGarden, onClose }: { whose: CollectionOwner; onGard
         ? card(
             <LeagueEmblem tier={tier} size={40} label="" />,
             leagueName(t, tier),
-            [leagueMeaning(t, tier), t('collection.leagueLine', { n: formatNumber(LEAGUE_TIERS.indexOf(tier) + 1, locale), total: formatNumber(LEAGUE_TIERS.length, locale) })]
-              .filter(Boolean)
-              .join(' · '),
+            sideBySide(
+              [leagueMeaning(t, tier), t('collection.leagueLine', { n: formatNumber(LEAGUE_TIERS.indexOf(tier) + 1, locale), total: formatNumber(LEAGUE_TIERS.length, locale) })],
+              locale,
+            ),
             whose.own ? go('League') : undefined,
             'collection-league',
           )

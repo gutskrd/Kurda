@@ -13,6 +13,7 @@ import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import type { ChatMessage } from '../gifts/api';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
@@ -307,7 +308,7 @@ function MessageRowView<M extends RowMessage>({
       ) : null}
       {time ? (
         <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, plate, { color: colors.textSecondary }]}>
-          {receipt ? `${time} · ${receipt}` : time}
+          {sideBySide([time, receipt], locale)}
         </Text>
       ) : null}
     </Animated.View>

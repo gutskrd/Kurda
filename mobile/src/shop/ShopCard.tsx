@@ -9,7 +9,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { fitted, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, sideBySide } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { FrameArt } from './FrameArt';
@@ -32,7 +32,7 @@ import { ZER, type Balances, type ShopItem } from './format';
 /** The price as it is read: "Free", or the number, Zêr (a name, never translated) and what it is worth. */
 export function priceWords(item: ShopItem, t: (key: 'shop.free') => string, locale: Locale, value: (zer: number) => string): string {
   if (item.price === 0) return t('shop.free');
-  return `${formatNumber(item.price, locale)} ${ZER} · ${value(item.price)}`;
+  return sideBySide([`${formatNumber(item.price, locale)} ${ZER}`, value(item.price)], locale);
 }
 
 /** An item's price in gems where it is sold for them too, or null. */

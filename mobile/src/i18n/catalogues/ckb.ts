@@ -2634,7 +2634,7 @@ export const ckb: Catalog = {
   'leagues.personal.weekA11y': 'هەفتەی {date}: {xp} XP',
   'leagues.personal.goalLine': 'ئامانج {goal} XP',
   'leagues.personal.now': 'ئێستا',
-  'leagues.home.place': 'لیگی {tier} · #{rank}',
+  'leagues.home.place': 'لیگی {tier}، #{rank}',
   'leagues.home.personal': 'هەفتەکەت',
   'leagues.home.join': 'لیگەکان',
   'leagues.home.joinHint': 'XP بەدەست بهێنە بۆ چوونە ناو گرووپی ئەم هەفتەیە',
@@ -3260,7 +3260,7 @@ export const ckb: Catalog = {
   'games.wordle.playPractice': 'وشەیەکی ڕاهێنان یاری بکە',
   'games.wordle.continuePractice': 'وشەی ڕاهێنانەکەت بەردەوام بکە',
   'games.battle.closest': 'کەس وشەکەی نەدۆزییەوە. تۆ لە هەموان نزیکتر بوویت!',
-  'games.rhymeMatch.playerScore.one': '{score} خاڵ · ١ سەروا',
+  'games.rhymeMatch.playerScore.one': '{score} خاڵ، ١ سەروا',
   'games.rhyme.endsIn': 'وشەگەلێک بدۆزەرەوە کە بە «{ending}» کۆتاییان دێت.',
   // ---- the learning games: Build a Sentence and the solo round ----
   'games.sentence.name': 'ڕستەیەک دروست بکە',

@@ -47,6 +47,7 @@ import { CHARACTER_SIZE, SpeakingCharacter } from '../characters/SpeakingCharact
 import { pressedDim } from '../theme/motion';
 import { SheetSlot } from '../theme/SheetSlot';
 import { dialectNameKey } from '../i18n/dialectName';
+import { sideBySide } from '../i18n/format';
 import { ChapterLine, ChapterList } from './Chapters';
 import { minutesLeft, translationFor, withBookmark } from './reading';
 import { CheckCard, UnfinishedSheet } from './StoryCheck';
@@ -410,7 +411,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
 
           <View style={styles.actions}>
             <ClayButton
-              label={continueFrom !== null || (share > 0 && !finished) ? `${t('stories.overview.continue')} · ${t('stories.overview.minutesLeft', { count: left })}` : t('stories.overview.read')}
+              label={continueFrom !== null || (share > 0 && !finished) ? sideBySide([t('stories.overview.continue'), t('stories.overview.minutesLeft', { count: left })], locale) : t('stories.overview.read')}
               icon="book"
               tone="primary"
               size="large"

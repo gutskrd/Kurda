@@ -37,7 +37,7 @@ import { Icon, type IconName } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
 import { useI18n } from '../../i18n/I18nContext';
-import { formatNumber } from '../../i18n/format';
+import { formatNumber, countedWord } from '../../i18n/format';
 import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
 import { ConfettiBurst, GlowRing, useCelebration } from '../../theme/CelebrationParts';
 import { BURST } from '../../theme/celebration';
@@ -383,7 +383,7 @@ export function LessonResults({
                 style={({ pressed }) => [styles.mistakesHead, { flexDirection: dir.row }, pressed && styles.pressed]}
               >
                 <Text style={[styles.mistakesTitle, dir.text, { color: colors.textPrimary }]}>
-                  {t('lesson.review')} · {formatNumber(mistakes.length, locale)}
+                  {countedWord(t('lesson.review'), formatNumber(mistakes.length, locale))}
                 </Text>
                 <View style={folded ? null : styles.turned}>
                   <Icon name="chevron-down" size={18} color={colors.textSecondary} />

@@ -69,7 +69,7 @@ import { generateRequestId } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound, warmSounds } from '../feedback/sounds';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -666,7 +666,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const amounts: string[] = [];
     if (got.gewher > 0) amounts.push(t(got.gewher === 1 ? 'garden.harvested.one' : 'garden.harvested', { count: number(got.gewher) }));
     if (got.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(got.zer) }));
-    const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
+    const paid = amounts.length > 0 ? [`${sideBySide(amounts, locale)}.`] : [];
     const gifts = got.picked ? got.picked.flatMap((x) => x.gift ?? []) : got.bagGift ? [got.bagGift] : [];
     if (gifts.length > 0) paid.push(t('garden.harvested.gift', { name: counted(gifts.map((x) => x.name), number) }));
     if (got.cropLater && amounts.length === 0) paid.push(t('garden.cropLater'));

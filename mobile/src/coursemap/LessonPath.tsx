@@ -31,7 +31,7 @@ import { onAccountChange } from '../auth/accountReset';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -1117,7 +1117,7 @@ function SectionCard({ section, here, onOpen, onJump }: { section: Section; here
       {name ? <Text style={[styles.cardTitle, dir.text, { color: colors.textPrimary }]}>{title}</Text> : null}
       {level ? <Text style={[styles.cardLine, dir.text, { color: colors.textSecondary }]}>{t(level.hint)}</Text> : null}
       <Text style={[styles.cardLine, dir.text, { color: here ? colors.primary : colors.textSecondary }]}>
-        {here ? `${t('coursemap.path.sectionHere')} · ${status}` : status}
+        {sideBySide([here ? t('coursemap.path.sectionHere') : null, status], locale)}
       </Text>
       {section.state === 'done' ? <Text style={[styles.cardLine, dir.text, { color: colors.textSecondary }]}>{count}</Text> : null}
       {after ? <Text style={[styles.cardLine, dir.text, { color: colors.textSecondary }]}>{after}</Text> : null}

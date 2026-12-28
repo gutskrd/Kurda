@@ -21,6 +21,7 @@ import {
 import { haptic } from '../feedback/haptics';
 import { ringRoom } from '../games/ringRoom';
 import { useI18n } from '../i18n/I18nContext';
+import { factsGap, sideBySide } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -80,7 +81,7 @@ export interface DisplayShelfProps {
  * no more than a short one. For a screen reader it is one adjustable control whose activation opens the plinth's story.
  */
 export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayShelfProps): React.JSX.Element | null {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const way = dir.rtl ? -1 : 1;
@@ -254,10 +255,10 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
             {done ? (
               <>
                 <Text style={[styles.done, { color: colors.primary }]}>{t('stories.library.finished')}</Text>
-                {' · '}
+                {factsGap(locale)}
               </>
             ) : null}
-            {levelName(current.level, t)} · {t('stories.minutes', { count: current.readingMinutes })}
+            {sideBySide([levelName(current.level, t), t('stories.minutes', { count: current.readingMinutes })], locale)}
           </Text>
         </View>
       )}
@@ -311,12 +312,12 @@ function isBegun(story: StoryListItem): boolean {
 
 /** How far into the plinth's story the reader is, as a line that fills and in words. */
 function Progress({ story }: { story: StoryListItem }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const share = Math.max(0, Math.min(1, story.me?.share ?? 0));
   const percent = Math.round(share * 100);
-  const words = `${t('stories.library.progress', { percent })} · ${t('stories.overview.minutesLeft', { count: minutesLeft(story.readingMinutes, share) })}`;
+  const words = sideBySide([t('stories.library.progress', { percent }), t('stories.overview.minutesLeft', { count: minutesLeft(story.readingMinutes, share) })], locale);
   return (
     <View style={[styles.progress, { flexDirection: dir.row }]} testID="story-display-progress">
       <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>

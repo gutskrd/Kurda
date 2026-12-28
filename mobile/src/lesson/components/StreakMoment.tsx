@@ -34,7 +34,7 @@ import { haptic, stayStill } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { sayReactionLater } from '../../characters/reactions';
 import { useI18n } from '../../i18n/I18nContext';
-import { formatNumber } from '../../i18n/format';
+import { formatNumber, factsGap } from '../../i18n/format';
 import type { TranslationKey } from '../../i18n/translations';
 import { useScreenBottomInset, useScreenTopInset } from '../../navigation/tabBarLayout';
 import { DayMedalArt, StreakMedal } from '../../ranks/art';
@@ -584,7 +584,7 @@ function StreakWeekScreen({
               {level.stage !== 'cold' ? (
                 <Text style={[styles.stage, { color: colors.textSecondary }]} testID="streak-stage">
                   <Text style={[styles.stageName, { color: colors.textPrimary }]}>{t(FIRE_STAGE_NAME[level.stage])}</Text>
-                  {next && next.stage !== 'cold' && next.stage !== 'spark' ? ` · ${t(FIRE_NEXT[next.stage], { count: formatNumber(next.at, locale) })}` : null}
+                  {next && next.stage !== 'cold' && next.stage !== 'spark' ? `${factsGap(locale)}${t(FIRE_NEXT[next.stage], { count: formatNumber(next.at, locale) })}` : null}
                 </Text>
               ) : null}
               <FreezeLine streak={streak} filled={show.freeze} />

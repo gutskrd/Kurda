@@ -18,7 +18,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -335,7 +335,7 @@ function GiftRow({ item, first, allowance, now, onSell }: { item: VaultItem; fir
           {item.name}
         </Text>
         {/* each fact kept whole, so a date never breaks from its month; a line breaks only between them */}
-        <Text style={[styles.facts, dir.text, { color: colors.textSecondary }]}>{facts.map((fact) => fact.replace(/ /g, '\u00a0')).join(' · ')}</Text>
+        <Text style={[styles.facts, dir.text, { color: colors.textSecondary }]}>{sideBySide(facts.map((fact) => fact.replace(/ /g, '\u00a0')), locale)}</Text>
         {item.zerEach != null ? (
           <View style={[styles.each, { flexDirection: dir.row }]}>
             <Icon name="coin" size={14} color={colors.gold} />

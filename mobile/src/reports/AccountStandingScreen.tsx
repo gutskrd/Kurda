@@ -12,6 +12,7 @@ import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { GlassCard, GlassRow, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -211,18 +212,19 @@ function SanctionCard({
       ) : null}
       {sanction.kind === 'content_removal' ? <RemovedPicture picture={pendingOf((sanction as StandingSanction & { picture?: unknown }).picture)} /> : null}
       <Text style={[styles.meta, dir.text, { color: colors.textSecondary }]}>
-        {[
-          t('standing.from', { when: formatUntil(sanction.startsAt, locale) }),
-          sanction.revokedAt
-            ? t('standing.lifted', { when: formatDay(sanction.revokedAt, locale) })
-            : sanction.endsAt
-              ? t('standing.until', { when: formatUntil(sanction.endsAt, locale) })
-              : hold || sanction.kind === 'warning' || sanction.kind === 'content_removal'
-                ? null
-                : t('standing.noEnd'),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        {sideBySide(
+          [
+            t('standing.from', { when: formatUntil(sanction.startsAt, locale) }),
+            sanction.revokedAt
+              ? t('standing.lifted', { when: formatDay(sanction.revokedAt, locale) })
+              : sanction.endsAt
+                ? t('standing.until', { when: formatUntil(sanction.endsAt, locale) })
+                : hold || sanction.kind === 'warning' || sanction.kind === 'content_removal'
+                  ? null
+                  : t('standing.noEnd'),
+          ],
+          locale,
+        )}
       </Text>
       {hold ? null : (
         <Text style={[styles.meta, dir.text, { color: colors.textSecondary }]}>

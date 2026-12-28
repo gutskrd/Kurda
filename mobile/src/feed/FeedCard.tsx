@@ -19,7 +19,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { noticeTime } from '../notifications/inbox';
-import { formatCompact } from '../i18n/format';
+import { formatCompact, sideBySide } from '../i18n/format';
 import { springTo } from '../theme/animate';
 import { useDirection } from '../reports/direction';
 import { PostGiftsRow } from './PostGifts';
@@ -267,7 +267,7 @@ export const FeedCard = memo(function FeedCard({
               </Pressable>
             )}
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {`${item.firstPost ? t('firstPost.mark') : badge} · ${when}`}
+              {sideBySide([item.firstPost ? t('firstPost.mark') : badge, when], locale)}
             </Text>
           </View>
           {menu.open ? <MoreButton label={t('post.menu')} onPress={menu.open} /> : null}

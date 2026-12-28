@@ -16,7 +16,8 @@ import {
   type TimerSeconds,
 } from '@kurda/shared';
 import type { Translate } from '../api/errors';
-import type { TranslationKey } from '../i18n/translations';
+import type { Locale, TranslationKey } from '../i18n/translations';
+import { sideBySide } from '../i18n/format';
 
 /** The words the Stories screens put on the shared presets. */
 export const LENGTH_KEY: Record<StoryLength, TranslationKey> = {
@@ -91,8 +92,8 @@ export function timerLabel(seconds: TimerSeconds, t: Translate): string {
 }
 
 /** "Short · 1–2 min": a length with its reading time in this variety. */
-export function lengthWithMinutes(dialect: StoryDialect, length: StoryLength, t: Translate): string {
+export function lengthWithMinutes(dialect: StoryDialect, length: StoryLength, t: Translate, locale: Locale): string {
   const { min, max } = lengthMinutes(dialect, length);
   const minutes = min === max ? t('stories.minutes', { count: min }) : t('stories.minutesRange', { min, max });
-  return `${t(LENGTH_KEY[length])} · ${minutes}`;
+  return sideBySide([t(LENGTH_KEY[length]), minutes], locale);
 }

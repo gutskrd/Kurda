@@ -2630,7 +2630,7 @@ export const fa: Catalog = {
   'leagues.personal.weekA11y': 'هفتهٔ {date}: {xp} XP',
   'leagues.personal.goalLine': 'هدف: {goal} XP',
   'leagues.personal.now': 'الان',
-  'leagues.home.place': 'لیگ {tier} · رتبهٔ {rank}',
+  'leagues.home.place': 'لیگ {tier}، رتبهٔ {rank}',
   'leagues.home.personal': 'هفتهٔ شما',
   'leagues.home.join': 'لیگ‌ها',
   'leagues.home.joinHint': 'XP بگیرید تا وارد گروه این هفته شوید',
@@ -3256,7 +3256,7 @@ export const fa: Catalog = {
   'games.wordle.playPractice': 'بازی با واژهٔ تمرینی',
   'games.wordle.continuePractice': 'ادامهٔ واژهٔ تمرینی',
   'games.battle.closest': 'هیچ‌کس واژه را پیدا نکرد. شما از همه نزدیک‌تر بودید!',
-  'games.rhymeMatch.playerScore.one': '{score} امتیاز · ۱ قافیه',
+  'games.rhymeMatch.playerScore.one': '{score} امتیاز، ۱ قافیه',
   'games.rhyme.endsIn': 'واژه‌هایی پیدا کنید که به «{ending}» ختم می‌شوند.',
   // ---- the learning games: Build a Sentence and the solo round ----
   'games.sentence.name': 'جمله‌سازی',

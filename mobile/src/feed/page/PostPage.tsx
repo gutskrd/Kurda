@@ -15,7 +15,7 @@ import { withStickers } from '../../letters/stickerKit';
 import { VOICE_TALL, VoicePlayer } from '../../library/VoicePlayer';
 import { clock } from '../../library/types';
 import type { RootNavigation } from '../../navigation/rootStack';
-import { formatCompact } from '../../i18n/format';
+import { formatCompact, sideBySide } from '../../i18n/format';
 import { noticeTime } from '../../notifications/inbox';
 import { Avatar } from '../../profile/Avatar';
 import { HeldNote } from '../../pictures/PictureReview';
@@ -278,7 +278,7 @@ export const PostPage = memo(function PostPage({
     const whole = (tall: number, more = 0): SettledAsk => settleAsk({ ...free, bed: free.bed + more, room: { ...free.room, bottom: free.room.bottom + more }, under: tall });
     if (pictured || !(poll || quoted)) return { under: 0, pollSize: 'roomy', shortened: false };
     if (!poll) return { under: card, pollSize: 'roomy', shortened: whole(card).fit.cut };
-    const count = pollFoot(poll, t, (n) => formatCompact(n, locale));
+    const count = pollFoot(poll, t, locale, (n) => formatCompact(n, locale));
     const tall = (size: PollSize): number => pollTall(poll.choices.map((c) => c.text), count, { width: wide, letters, size }) + (card ? card + spacing.md : 0);
     const size = (['roomy', 'tight'] as const).find((s) => !whole(tall(s)).fit.cut);
     if (size) return { under: tall(size), pollSize: size, shortened: false };
@@ -384,7 +384,7 @@ export const PostPage = memo(function PostPage({
                 </Text>
               </SealedName>
               <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
-                {`${badge} · ${noticeTime(item.at, t, locale)}`}
+                {sideBySide([badge, noticeTime(item.at, t, locale)], locale)}
               </Text>
             </Pressable>
           </ReachGroup>

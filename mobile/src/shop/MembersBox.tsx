@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import type { MembersBoxView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
@@ -56,8 +56,7 @@ export function MembersBox(): React.JSX.Element | null {
             <ZerValue zer={box.zer} />
           </View>
           <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>
-            {t('shop.box.gifts', { count: n(view.freeGifts) })}
-            {box.item ? ` · ${t('shop.box.item', { name: box.item.name })}` : ''}
+            {sideBySide([t('shop.box.gifts', { count: n(view.freeGifts) }), box.item ? t('shop.box.item', { name: box.item.name }) : null], locale)}
           </Text>
         </View>
       </View>

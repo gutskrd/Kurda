@@ -19,7 +19,7 @@ import {
   type TodayBadge,
 } from '@kurda/shared';
 import { badgeMeaning, badgeName, tierName } from '../badges/format';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, factsGap } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -424,7 +424,7 @@ function FireSteps({ days, longest }: { days: number; longest: number }): React.
       {level.stage !== 'cold' ? (
         <Text style={[styles.quiet, styles.centred, { color: colors.textSecondary }]}>
           <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }}>{t(FIRE_STAGE_NAME[level.stage])}</Text>
-          {next && next.stage !== 'cold' && next.stage !== 'spark' ? ` · ${t(FIRE_NEXT[next.stage], { count: n(next.at) })}` : ''}
+          {next && next.stage !== 'cold' && next.stage !== 'spark' ? `${factsGap(locale)}${t(FIRE_NEXT[next.stage], { count: n(next.at) })}` : ''}
         </Text>
       ) : null}
       <View style={[styles.quietRow, { flexDirection: dir.row }]} accessible accessibilityLabel={`${t('profile.stat.longestStreak')}: ${n(longest)}`}>

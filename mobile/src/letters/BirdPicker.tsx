@@ -5,7 +5,7 @@ import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, 
 import { useI18n } from '../i18n/I18nContext';
 import { useZerValue } from '../shop/value';
 import type { TranslationKey } from '../i18n/translations';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { ClayButton } from '../theme/glass';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
@@ -122,7 +122,7 @@ export function BirdPicker({
         {first ? t('letters.bird.chooseLead') : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
       </Text>
       {/* What the price is worth, on its own line so it is never read as the balance's. */}
-      {!first ? <Text style={[styles.status, { color: colors.textSecondary }]}>{`${number(LETTER_BIRD_PRICE)} Zêr · ${value(LETTER_BIRD_PRICE)}`}</Text> : null}
+      {!first ? <Text style={[styles.status, { color: colors.textSecondary }]}>{sideBySide([`${number(LETTER_BIRD_PRICE)} Zêr`, value(LETTER_BIRD_PRICE)], locale)}</Text> : null}
       {!first && typeof gewher === 'number' && onConfirmGems ? (
         <Text style={[styles.status, { color: colors.textSecondary }]} testID="letters-bird-gems-lead">
           {t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), count: number(gewher) })}
