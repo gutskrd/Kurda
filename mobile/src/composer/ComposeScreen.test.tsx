@@ -9,6 +9,8 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 vi.mock('expo-image-picker', () => ({}));
+const check = vi.hoisted(() => ({ known: true, allows: true, asked: 0 }));
+vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => check.known, allowsPictureCheck: async () => { check.asked += 1; return check.allows; } }));
 /** The camera as the composer opens it: allowed, ready when a test says so, and a photo on each press. */
 const camera = vi.hoisted(() => ({
   take: vi.fn(async (_options?: unknown) => ({ uri: 'file:///cache/Camera/shot.jpg', width: 1536, height: 2048 })),
@@ -1020,6 +1022,23 @@ describe('writing on paper', () => {
     await waitFor(() => expect(disabled(postButton())).toBe(false));
     fireEvent.click(postButton());
     await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: '', decor: DRAWN }));
+  });
+
+  it('posts a drawing only once the person agrees to its being checked', async () => {
+    Object.assign(check, { known: false, allows: false, asked: 0 });
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    await waitFor(() => expect(check.asked).toBe(1));
+    await act(async () => {});
+    expect(posted(client)).toBeUndefined();
+    check.allows = true;
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toBeTruthy());
+    check.known = true;
   });
 
   it('says a refused drawing under the sheet, with the way to ask a person', async () => {

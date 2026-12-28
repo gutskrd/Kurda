@@ -10,6 +10,8 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../widget/reload', () => ({ reloadLetterWidget: vi.fn() }));
+const check = vi.hoisted(() => ({ known: true, allows: true, asked: 0 }));
+vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => check.known, allowsPictureCheck: async () => { check.asked += 1; return check.allows; } }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   DECOR_POINTS_MAX,
@@ -334,6 +336,23 @@ describe('the composer', () => {
     expect(host.lock).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     expect(host.lock).toHaveBeenLastCalledWith(false);
+  });
+
+  it('asks once whether a drawing may be checked, and sends nothing on a no', async () => {
+    Object.assign(check, { known: false, allows: false, asked: 0 });
+    const sent = compose();
+    await writeAndSend();
+    expect([sent.length, check.asked]).toEqual([1, 0]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    await draw([[40, 60], [90, 80], [140, 120]]);
+    fireEvent.click(screen.getByTestId('c-send'));
+    await waitFor(() => expect(check.asked).toBe(1));
+    expect(sent).toHaveLength(1);
+    check.allows = true;
+    fireEvent.click(screen.getByTestId('c-send'));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]!.decor!.strokes).toHaveLength(1);
+    check.known = true;
   });
 
   it('moves the page for two fingers, and draws nothing with them', async () => {
