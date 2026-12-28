@@ -259,6 +259,9 @@ const catScene = {
 const SHELLED = 8.3;
 const onTortoise = (g, part) => at(g, 84, 105, SHELLED, (h) => tortoise(h, part));
 
+/** Its house from outside. */
+const HOUSE = 'M 80.5 44 C 79.5 34.5 86 27.5 94 28.4 C 101.5 29.2 105.6 36.5 103.8 43.6 C 102.4 49.6 96.4 52.6 90.4 51.6 C 85 50.8 81 48.6 80.5 44 Z';
+
 /** A snail holding on for dear life: leaning back, both eyes up, facing the way they are going. */
 function snail(g, part) {
   if (part === 'scarf') {
@@ -288,7 +291,7 @@ function snail(g, part) {
   const body = outline([[103, 53.5], [96, 50.5], [86, 48.5], [80, 45], [78.6, 38], [77.2, 32.4], [73.2, 29.6], [69, 31], [67.6, 35.4], [69.4, 41], [71, 47], [75, 51.8], [84, 53.6], [94, 54.6]]);
   form(g, body.path, [67, 29, 104, 55], { base: '#e3c596', light: '#fbeccb', lightAt: [0.2, 0.25], shade: '#a57f50', shadeFrom: [0.35, 0.35], shadeTo: [0.7, 1.1], edge: '#a07c50', edgeWidth: 1.4, edgeSoft: 0.6 });
   // the house: one long line wound round and round
-  const house = P('M 80.5 44 C 79.5 34.5 86 27.5 94 28.4 C 101.5 29.2 105.6 36.5 103.8 43.6 C 102.4 49.6 96.4 52.6 90.4 51.6 C 85 50.8 81 48.6 80.5 44 Z');
+  const house = P(HOUSE);
   form(g, house, [79.5, 28, 105, 52], { base: '#c9764a', light: '#f6c08e', lightAt: [0.3, 0.22], shade: '#7c3a24', shadeFrom: [0.4, 0.3], shadeTo: [0.8, 1.1], edge: '#6e3220', edgeWidth: 1.6, edgeSoft: 0.6 });
   g.save();
   g.clip(house);
@@ -306,8 +309,8 @@ function snail(g, part) {
   g.strokeStyle = 'rgba(110, 46, 28, 0.75)';
   g.stroke();
   g.restore();
-  // the scarf's knot, a wide-open smile and one warm cheek
-  form(g, P('M 69.8 38.6 C 72.6 40.6 76.4 40 79 37.6 L 79.8 41 C 77 43.6 73 44 70.8 42.4 Z'), [69.5, 37.4, 80, 44], { base: '#2f8c86', light: '#8ed2c6', lightAt: [0.3, 0.2], shade: '#175550' });
+  // the scarf all the way round the neck, a little wider than it; then a wide-open smile and one warm cheek
+  form(g, P('M 67.7 37.3 C 68.2 36.8 68.7 36.9 69.2 37.2 C 72.2 39.3 75.6 39 77.9 36.7 C 78.6 36.1 79.2 36.4 79.4 37.2 L 80.2 40.5 C 80.3 41.2 80.1 41.6 79.6 42 C 76.6 44.4 73 44.7 70.2 43 C 69.6 42.6 69.2 42.2 69 41.5 L 67.5 38.3 C 67.4 37.9 67.4 37.6 67.7 37.3 Z'), [67.4, 36.4, 80.3, 44.6], { base: '#2f8c86', light: '#8ed2c6', lightAt: [0.3, 0.2], shade: '#175550' });
   form(g, P('M 68.4 34.6 C 69.8 35.6 71.8 35.5 73 34.5 C 72.8 37 69.4 37.2 68.4 34.6 Z'), [68.4, 34.4, 73, 37], { base: '#7a2f28', light: '#d9705e', lightAt: [0.5, 1], lightSize: 0.6 });
   blush(g, 74.6, 34.4, 1.3, 0.9, '#f0928a', 0.7, 0.3);
 }
@@ -867,9 +870,133 @@ const hoopoeScene = {
   lids: (g) => at(g, 116, 106, HOOP, (h) => line(h, [[-2.98, -7.3], [-2.75, -7.16], [-2.52, -7.3]], 0.08, '#5a3420')),
 };
 
+// ─────────────────────────────────────────────────────────────── the chick that types with its feet
+
+const CHICK = 9.6;
+/** Where it stands on the keys, and where its feet's marks come out on the paper. */
+const KEYS = [80, 90];
+const MARKS = { x: [64.5, 73, 81.5, 90], typed: 43, over: 32 };
+
+/** The mark of one foot: three toes, a little askew as a chick's step is. */
+function mark(g, x, y, lean) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(lean);
+  for (const a of [-0.62, 0, 0.62]) line(g, [[0, 2.7], [Math.sin(a) * 2.4, 2.7 - Math.cos(a) * 2.7], [Math.sin(a) * 4.6, 2.7 - Math.cos(a) * 5.1]], 1.15, '#3b4a52');
+  g.restore();
+}
+const LEANS = [-0.16, 0.12, -0.06, 0.2];
+const row = (y) => (g) => MARKS.x.forEach((x, i) => mark(g, x, y, LEANS[i]));
+
+const typistScene = {
+  ground: (g) => {
+    ground(g, { rx: 70, seed: 151 });
+    grass(g, 142, 105, 8, 9, 9, 152);
+    grass(g, 17, 106, 6, 7, 7, 153);
+    flower(g, 19, 105, 0.85, -1, 6);
+  },
+  // it bows over at the top, so more of it can always come out of the machine
+  paper: (g) => {
+    const sheet = P('M 54 55 L 54.6 17 C 54.8 11.6 57 9.4 60.4 9.4 L 98.6 9.4 C 102.6 9.4 105.2 12 105.4 17 L 106 55 Z');
+    form(g, sheet, [54, 9, 106, 55], { base: '#f6eed9', light: '#fffdf5', lightAt: [0.35, 0.45], lightSize: 0.7, shade: '#d8c9a4', shadeFrom: [0.5, 0.75], shadeTo: [0.55, 1.05], edge: '#bfae84', edgeWidth: 1.1, edgeSoft: 0.2 });
+    g.save();
+    g.clip(sheet);
+    blush(g, 80, 9.6, 27, 3, '#cdbd95', 0.6, 1);
+    g.restore();
+  },
+  upper: row(MARKS.over),
+  lower: row(MARKS.typed),
+  mark1: (g) => mark(g, MARKS.x[0], MARKS.typed, LEANS[0]),
+  mark2: (g) => mark(g, MARKS.x[1], MARKS.typed, LEANS[1]),
+  mark3: (g) => mark(g, MARKS.x[2], MARKS.typed, LEANS[2]),
+  mark4: (g) => mark(g, MARKS.x[3], MARKS.typed, LEANS[3]),
+  carriage: (g) => {
+    // the lever, the knobs, and the roller the paper goes round
+    line(g, [[37, 54], [29, 51], [24.5, 43.5]], 1.9, '#8f9ba0');
+    blush(g, 24.3, 42.6, 2.5, 2.5, '#d6503c', 1, 0.15);
+    for (const x of [31.5, 122.5]) form(g, P(`M ${x} 50.6 C ${x} 49.4 ${x + 1} 49 ${x + 2} 49 L ${x + 4} 49 C ${x + 5} 49 ${x + 6} 49.4 ${x + 6} 50.6 L ${x + 6} 58 C ${x + 6} 59.2 ${x + 5} 59.6 ${x + 4} 59.6 L ${x + 2} 59.6 C ${x + 1} 59.6 ${x} 59.2 ${x} 58 Z`), [x, 49, x + 6, 59.6], { base: '#c98f56', light: '#efc594', lightAt: [0.4, 0.2], shade: '#80502a' });
+    form(g, P('M 40 49.6 L 120 49.6 C 122.6 49.6 123.4 51.4 123.4 54.4 C 123.4 57.4 122.6 59.2 120 59.2 L 40 59.2 C 37.4 59.2 36.6 57.4 36.6 54.4 C 36.6 51.4 37.4 49.6 40 49.6 Z'), [36.6, 49.6, 123.4, 59.2], { base: '#46545b', light: '#93a3aa', lightAt: [0.5, 0.12], lightSize: 0.9, shade: '#1d272c', shadeFrom: [0.5, 0.35], shadeTo: [0.5, 1.05] });
+  },
+  machine: (g) => {
+    for (const x of [44, 107]) form(g, P(`M ${x} 99 L ${x + 9} 99 L ${x + 8} 105.4 L ${x + 1} 105.4 Z`), [x, 99, x + 9, 105.4], { base: '#33403f', light: '#5f6f6d', shade: '#1a2322' });
+    const body = P('M 51 57 L 109 57 C 113 57 115 59 115.8 62 L 122.6 93 C 123.8 99 121 102.4 115 102.4 L 45 102.4 C 39 102.4 36.2 99 37.4 93 L 44.2 62 C 45 59 47 57 51 57 Z');
+    form(g, body, [37, 57, 123, 102.4], { base: '#2f8c86', light: '#8ed2c6', lightAt: [0.3, 0.1], lightSize: 0.6, shade: '#175550', shadeFrom: [0.45, 0.3], shadeTo: [0.7, 1.1], edge: '#13433f', edgeWidth: 1.2, edgeSoft: 0.5 });
+    // where the letters rise from, and a woven band along the front
+    form(g, P('M 58 59.6 L 102 59.6 C 101 68 92 72.6 80 72.6 C 68 72.6 59 68 58 59.6 Z'), [58, 59.6, 102, 72.6], { base: '#173b39', light: '#2b5a55', lightAt: [0.5, 1], shade: '#0c2423' });
+    for (let i = -4; i <= 4; i++) line(g, [[80 + i * 4.3, 60.4], [80 + i * 3.7, 65.4], [80 + i * 2.4, 70.4 - Math.abs(i) * 0.75]], 0.75, '#a9b8b6', 0.85);
+    const well = P('M 48.6 76 L 111.4 76 C 113.2 76 114.2 77 114.6 78.6 L 117.6 93.6 C 118 95.8 117 97 115 97 L 45 97 C 43 97 42 95.8 42.4 93.6 L 45.4 78.6 C 45.8 77 46.8 76 48.6 76 Z');
+    form(g, well, [42, 76, 118, 97], { base: '#1d4f4b', light: '#2d6a64', lightAt: [0.4, 1], shade: '#123532', shadeFrom: [0.5, 0.6], shadeTo: [0.5, 0] });
+    const key = (x, y, w = 3.1) => {
+      form(g, P(`M ${x - w} ${y + 1} C ${x - w} ${y + 3.6} ${x + w} ${y + 3.6} ${x + w} ${y + 1} L ${x + w} ${y} L ${x - w} ${y} Z`), [x - w, y, x + w, y + 3], { base: '#a89a78' });
+      const top = new Path2D();
+      top.ellipse(x, y, w, 2.05, 0, 0, Math.PI * 2);
+      form(g, top, [x - w, y - 2, x + w, y + 2], { base: '#f4ecd6', light: '#fffdf4', lightAt: [0.35, 0.25], shade: '#d3c39c' });
+    };
+    for (let i = 0; i < 8; i++) key(53 + i * 7.7, 79.4);
+    for (let i = 0; i < 9; i++) key(49.2 + i * 7.7, 85.4);
+    for (const x of [49, 56.8, 103.2, 111]) key(x, 91.6);
+    key(80, 91.8, 17);
+  },
+  chick: (g) => chick(g, KEYS[0], KEYS[1], CHICK, false, rng(154)),
+  chickLid: (g) => at(g, KEYS[0], KEYS[1], CHICK, (h) => lid(h, -0.72, -2.42, 0.2, 0.2, '#f0cd74', '#6b4a22', 0.07)),
+};
+
+// ─────────────────────────────────────────────────────────────── the snail that passes a picture on, in its own time
+
+const SLOW = 2.12;
+/** The tortoise's passenger, on its own foot now: its place on the ground, and where any point of it comes to. */
+const onSnail = (g, draw) => at(g, 82 - 87 * SLOW, 105.6 - 54.6 * SLOW, SLOW, draw);
+
+/** The picture it carries, standing behind its house: mountains over a meadow, in a white border. */
+function carriedPicture(g) {
+  g.save();
+  g.translate(98.5, 52);
+  g.rotate(0.12);
+  form(g, P('M -19 -43 L 19 -43 L 19 13 L -19 13 Z'), [-19, -43, 19, 13], { base: '#fbf8f0', light: '#ffffff', shade: '#d9d3c4', edge: '#cfc7b4', edgeWidth: 0.9, edgeSoft: 0.3 });
+  const inside = P('M -15.8 -39.6 L 15.8 -39.6 L 15.8 9 L -15.8 9 Z');
+  form(g, inside, [-15.8, -39.6, 15.8, 9], { base: '#a9d4e2', light: '#dff0f1', lightAt: [0.5, 0.7] });
+  g.save();
+  g.clip(inside);
+  form(g, P('M -20 -12 L -9 -28 L -3 -20 L 4 -31 L 20 -9 L 20 10 L -20 10 Z'), [-20, -31, 20, 10], { base: '#7f9aa0', light: '#b5c9ca', lightAt: [0.35, 0.2], shade: '#56737c' });
+  form(g, P('M 4 -31 L 9.4 -23.6 L 6 -24.6 L 3.6 -22.4 L 1 -26.2 Z'), [1, -31, 10, -22], { base: '#fbfdfb', shade: '#cfdfe2' });
+  form(g, P('M -9 -28 L -5 -22.7 L -7.6 -23.8 L -9.6 -21.8 L -12.4 -23.1 Z'), [-13, -28, -5, -21], { base: '#fbfdfb', shade: '#cfdfe2' });
+  form(g, P('M -20 -12 C -10 -17 2 -14 20 -9 L 20 10 L -20 10 Z'), [-20, -17, 20, 10], { base: '#8fb858', light: '#c9de8f', lightAt: [0.35, 0.2], shade: '#5f8b45' });
+  g.restore();
+  g.restore();
+}
+
+const snailScene = {
+  ground: (g) => ground(g, { x: 80, rx: 72, seed: 161 }),
+  tuft1: (g) => grass(g, 20, 107, 7, 8, 8, 162),
+  tuft2: (g) => {
+    grass(g, 20, 108, 5, 6, 6, 163);
+    blush(g, 26, 108.6, 3, 1.5, '#b7b9b0', 1, 0.25);
+    blush(g, 25.4, 108, 1.7, 0.6, '#e2e3da', 0.9, 0.25);
+  },
+  picture: (g) => carriedPicture(g),
+  snail: (g) => onSnail(g, (h) => snail(h, 'body')),
+  // two cords across its house, going round behind the picture and holding it on
+  cord: (g) => onSnail(g, (h) => {
+    h.save();
+    h.clip(P(HOUSE));
+    for (const c of [[[79, 36.2], [87, 39.4], [96, 41.6], [106, 39.8]], [[79, 42.4], [86, 46.2], [95, 48.2], [106, 45.4]]]) {
+      taper(h, c.map(([x, y]) => [x + 0.1, y + 0.55]), [1.5, 1.7, 1.5], '#5a2413', 0.45);
+      taper(h, c, [1.5, 1.7, 1.5], '#2f8c86');
+      taper(h, c.map(([x, y]) => [x, y - 0.38]), [0.3, 0.5, 0.2], '#8ed2c6', 0.7);
+    }
+    h.restore();
+  }),
+  eyes: (g) => onSnail(g, (h) => snail(h, 'eyes')),
+  lids: (g) => onSnail(g, (h) => {
+    lid(h, 65.4, 20.6, 2.5, 2.5, '#e3c596', '#8a663c', 0.45, 0.12);
+    lid(h, 73, 19, 2.7, 2.7, '#e3c596', '#8a663c', 0.45, 0.12);
+  }),
+};
+
 export const EMPTY_PICTURES = {
   duck: duckScene, cat: catScene, tortoise: tortoiseScene, stork: storkScene, hen: henScene, hedgehog: hedgehogScene,
   frog: frogScene, hare: hareScene, ladybird: ladybirdScene, woodpecker: woodpeckerScene, gone, hoopoe: hoopoeScene,
+  typist: typistScene, snail: snailScene,
 };
 export const FRAME = [160, 120];
 

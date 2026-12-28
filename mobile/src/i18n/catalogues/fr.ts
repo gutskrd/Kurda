@@ -6111,4 +6111,13 @@ export const fr: Catalog = {
   'roj.make.dayLasts': '24 heures',
   'roj.make.postStays': 'Reste',
   'composer.dayLong': '« Ma journée » a de la place pour {max} lettres.',
+  'profile.empty.photos': 'Pas encore de photos',
+  'profile.empty.notes': 'Rien d’écrit pour l’instant',
+  'profile.empty.likes': 'Pas encore de réactions',
+  'profile.empty.reposts': 'Pas encore de republications',
+  'profile.empty.likes.line': 'Pour l’instant, seul le chat fait la grimace.',
+  'profile.empty.likes.body': 'Les publications auxquelles tu réagis apparaissent ici.',
+  'profile.empty.reposts.body': 'Appuie longuement sur une publication et choisis Republier pour l’afficher ici.',
+  'empty.typist': 'Pour l’instant, seul le poussin tape.',
+  'empty.snail': 'Il y en a une en route. Doucement.',
 };

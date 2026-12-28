@@ -10,6 +10,8 @@ export interface Snack {
   icon?: IconName;
   /** One optional next step, such as opening Saved; pressing it also closes the snack. */
   action?: { label: string; onPress: () => void };
+  /** It has left the screen, by itself, flicked away, answered or for the next one. */
+  onGone?: () => void;
 }
 
 type Listener = (snack: Snack) => void;

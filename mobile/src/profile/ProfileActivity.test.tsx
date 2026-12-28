@@ -51,12 +51,12 @@ const post = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function Activity({ sections, own, onPost }: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void }): React.JSX.Element {
+function Activity({ sections, own, onPost, onBrowse }: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void; onBrowse?: () => void }): React.JSX.Element {
   const activity = useProfileActivity({ userId: 'u1', sections, own });
   return (
     <>
       <ActivityTabs activity={activity} width={390} />
-      <ActivityGrid activity={activity} width={390} onPost={onPost} />
+      <ActivityGrid activity={activity} width={390} onPost={onPost} onBrowse={onBrowse} />
     </>
   );
 }
@@ -64,11 +64,13 @@ function Activity({ sections, own, onPost }: { sections?: ProfileSections | null
 /** What a profile asks for as it opens: its photos, or the notes of somebody without any. */
 const OPENS = 'GET /users/u1/activity?kind=posts&half=first&limit=12';
 
-function open(props: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void } = {}, routes: Record<string, unknown> = {}) {
+function open(props: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void; onBrowse?: () => void } = {}, routes: Record<string, unknown> = {}) {
   testAuth.client = fakeClient({
     [OPENS]: empty,
     'GET /users/u1/activity?kind=likes&limit=12': empty,
     'GET /users/u1/activity?kind=saved&limit=12': empty,
+    'GET /users/u1/activity?kind=reposts&limit=12': empty,
+    'GET /users/u1/activity?kind=posts&half=notes&limit=12': empty,
     ...routes,
   });
   renderWithProviders(<Activity {...props} />);
@@ -106,7 +108,7 @@ describe('the activity tabs', () => {
     await act(async () => undefined);
     expect(testAuth.client.get).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('tab', { name: 'Photos' }));
-    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
+    expect(await screen.findByText('No photos yet')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Photos' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -195,19 +197,42 @@ describe('the grid', () => {
     expect(tile.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(2);
   });
 
-  it('says so plainly when a section is empty', async () => {
+  it('gives each empty tab a scene and a line of its own, and offers a visitor no way to fill it', async () => {
     open({ own: true });
-    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull();
+    const tabs = [
+      ['Photos', 'No photos yet', 'The frame is up. Nearly straight.', 'ladybird'],
+      ['Notes', 'Nothing written yet', 'So far, only the chick has typed.', 'typist'],
+      ['Reactions', 'No reactions yet', 'So far, only the cat has pulled a face.', 'cat'],
+      ['Reposts', 'No reposts yet', 'One is on its way. Slowly.', 'snail'],
+      ['Saved', 'Nothing saved yet', 'So far, only a leaf has stuck.', 'hedgehog'],
+    ] as const;
+    for (const [tab, title, line, scene] of tabs) {
+      fireEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${tab}`) }));
+      expect(await screen.findByText(title)).toBeTruthy();
+      expect(screen.getByText(line)).toBeTruthy();
+      expect(document.querySelector(`img[src*="/empty/${scene}-"]`)).toBeTruthy();
+      expect(screen.queryByRole('button')).toBeNull();
+    }
   });
 
-  it('offers a first post where your own posts are none, and nowhere else', async () => {
+  it('offers a first photo and a first text where your own posts are none', async () => {
     const onPost = vi.fn();
     open({ own: true, onPost });
-    fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
-    expect(onPost).toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Take a photo' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Write something' }));
+    expect(onPost).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('tab', { name: 'Reactions' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  });
+
+  it('says how posts of others come here, with the way to them, where you have none yet', async () => {
+    const onBrowse = vi.fn();
+    open({ own: true, onBrowse });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Reposts' }));
+    expect(await screen.findByText('Hold a post and choose Repost to show it here.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Browse posts' }));
+    expect(onBrowse).toHaveBeenCalled();
   });
 
   /* Offline, somebody would otherwise look as though they had never posted. */
@@ -218,7 +243,7 @@ describe('the grid', () => {
       { [OPENS]: () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
     );
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
-    expect(screen.queryByText('Nothing here yet')).toBeNull();
+    expect(screen.queryByText('No photos yet')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
     expect(screen.queryByTestId('profile-section-failed')).toBeNull();

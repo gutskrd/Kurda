@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import type { RojCard, RojCorner, RojGround, RojItem, RojKind, RojPage, RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
@@ -15,7 +16,8 @@ import { noteShared, readRoj } from './store';
 /**
  * Days on their way up. Share closes the camera at once and the day goes up behind whatever comes next, one after the
  * other, while its owner's face on Home shows how far it is. One that lost its connection goes on by itself when the
- * connection is back, also after the app was closed; one that was refused waits there with the reason.
+ * connection is back, also after the app was closed; one that was refused waits there with the reason. While Undo is
+ * offered nothing of it has left the phone.
  */
 
 /** A painted card as it looks here, and the lesson or chapter the server makes it from. */
@@ -52,6 +54,8 @@ export interface Sending {
   error: string | null;
   /** It stopped for want of a connection, and goes on by itself once there is one. */
   offline: boolean;
+  /** Undo is still offered, and it goes once that is gone. */
+  held?: boolean;
   kept: Kept;
 }
 
@@ -118,7 +122,7 @@ async function go(sender: Sender): Promise<void> {
   going = true;
   try {
     for (;;) {
-      const job = held.userId === sender.userId ? held.jobs.find((j) => j.error === null) : undefined;
+      const job = held.userId === sender.userId ? held.jobs.find((j) => j.error === null && !j.held) : undefined;
       if (!job) return;
       const wanted = (): boolean => held.jobs.some((j) => j.id === job.id);
       const res = await shareRoj({
@@ -150,15 +154,43 @@ async function go(sender: Sender): Promise<void> {
 function arrived(sender: Sender, item: RojItem | null): void {
   if (item) noteShared(sender.userId, item);
   else void readRoj(sender.client, sender.userId);
+  // Another one that can still be taken back keeps the place its Undo stands in.
+  if (held.jobs.some((job) => job.held)) return;
   showSnack({ text: sender.t(item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? (sender.closed ? 'roj.make.sharedFollowers' : 'roj.make.sharedAll') : 'roj.make.shared'), icon: 'check' });
 }
 
-export function sendRoj(sender: Sender, made: Made): void {
+/** Shares a day. With `undo` it waits while Undo is offered; pressed, the day is taken back and `undo` opens it again. */
+export function sendRoj(sender: Sender, made: Made, undo?: () => void): void {
   const mine = held.userId === sender.userId ? held.jobs : [];
   lastId += 1;
-  set({ userId: sender.userId, jobs: [...mine, { id: lastId, made, at: Date.now(), sent: 0, error: null, offline: false, kept: nothingKept() }] });
+  const id = lastId;
+  set({ userId: sender.userId, jobs: [...mine, { id, made, at: Date.now(), sent: 0, error: null, offline: false, held: undo !== undefined, kept: nothingKept() }] });
   save();
-  void go(sender);
+  if (undo) offerUndo(sender, id, undo);
+  else void go(sender);
+}
+
+/** Longer than the offer ever stays, for a phone that never showed it. */
+const HELD_AT_MOST_MS = 60 * 1000;
+
+/** Holds a day until its offer has left the screen. A phone put away takes it as gone, or the day would wait for the next look. */
+function offerUndo(sender: Sender, id: number, undo: () => void): void {
+  const letGo = (): void => {
+    clearTimeout(atMost);
+    away.remove();
+    change(id, { held: false });
+    void go(sender);
+  };
+  const atMost = setTimeout(letGo, HELD_AT_MOST_MS);
+  const away = AppState.addEventListener('change', (state) => {
+    if (state === 'background') letGo();
+  });
+  const takenBack = (): void => {
+    if (!held.jobs.some((job) => job.id === id)) return;
+    without(id);
+    undo();
+  };
+  showSnack({ text: sender.t('roj.make.sending'), icon: 'send', action: { label: sender.t('common.undo'), onPress: takenBack }, onGone: letGo });
 }
 
 export function sendAgain(sender: Sender, id: number): void {

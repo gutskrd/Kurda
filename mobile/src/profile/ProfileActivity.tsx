@@ -11,6 +11,7 @@ import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../f
 import { CARD_LABEL_KEY, voiceAlone, type FeedItem } from '../feed/types';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
+import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
@@ -44,8 +45,14 @@ const LABEL = {
   saved: 'saved.title',
 } as const;
 
-/** Who has moved into a tab with nothing in it. */
-const EMPTY: Record<ProfileTab, EmptySceneName> = { photos: 'ladybird', notes: 'ladybird', likes: 'hedgehog', reposts: 'hedgehog', saved: 'hedgehog' };
+/** Who has moved into a tab with nothing in it, what is not there, and how the owner of the profile fills it. */
+const EMPTY: Record<ProfileTab, { scene: EmptySceneName; title: TranslationKey; line?: TranslationKey; body?: TranslationKey; way: TranslationKey }> = {
+  photos: { scene: 'ladybird', title: 'profile.empty.photos', way: 'postCamera.take' },
+  notes: { scene: 'typist', title: 'profile.empty.notes', way: 'roj.make.write' },
+  likes: { scene: 'cat', title: 'profile.empty.likes', line: 'profile.empty.likes.line', body: 'profile.empty.likes.body', way: 'saved.empty.browse' },
+  reposts: { scene: 'snail', title: 'profile.empty.reposts', body: 'profile.empty.reposts.body', way: 'saved.empty.browse' },
+  saved: { scene: 'hedgehog', title: 'saved.empty', body: 'saved.empty.body', way: 'saved.empty.browse' },
+};
 const GLYPH: Record<ProfileTab, IconName> = {
   photos: 'photos',
   notes: 'notes',
@@ -237,8 +244,11 @@ export function ActivityTabs({ activity, width }: { activity: ProfileActivitySta
   );
 }
 
-/** The open tab's tiles, three to a row: posts as their picture or their words. `onPost` is offered to somebody whose own posts are none. */
-export function ActivityGrid({ activity, width, onPost }: { activity: ProfileActivityState; width: number; onPost?: () => void }): React.JSX.Element | null {
+/**
+ * The open tab's tiles, three to a row: posts as their picture or their words. On your own profile an empty tab offers the
+ * way to fill it: `onPost` where posts of your own go, `onBrowse` where others' do.
+ */
+export function ActivityGrid({ activity, width, onPost, onBrowse }: { activity: ProfileActivityState; width: number; onPost?: () => void; onBrowse?: () => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const dir = useDirection();
   const tile = Math.floor((width - 2 * GAP) / 3);
@@ -249,11 +259,17 @@ export function ActivityGrid({ activity, width, onPost }: { activity: ProfileAct
   const count = activity.items.length;
   if (count === 0 && activity.failed) return <SectionFailed onRetry={activity.retry} />;
   if (count === 0) {
+    const empty = EMPTY[activity.active];
+    const onWay = sectionOf(activity.active) === 'posts' ? onPost : onBrowse;
     return (
       <EmptyState
-        scene={EMPTY[activity.active]}
-        title={t('profile.nothingHere')}
-        action={onPost && sectionOf(activity.active) === 'posts' ? { label: t('post.open'), onPress: onPost } : undefined}
+        key={activity.active}
+        scene={empty.scene}
+        title={t(empty.title)}
+        line={empty.line && t(empty.line)}
+        // Said to the one who can do it; a visitor is told only what the scene is up to.
+        body={onWay && empty.body && t(empty.body)}
+        action={onWay && { label: t(empty.way), onPress: onWay }}
         part
       />
     );

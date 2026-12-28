@@ -6099,4 +6099,13 @@ export const fa: Catalog = {
   'roj.make.dayLasts': '۲۴ ساعت',
   'roj.make.postStays': 'می‌ماند',
   'composer.dayLong': '«روز من» برای {max} حرف جا دارد.',
+  'profile.empty.photos': 'هنوز عکسی نیست',
+  'profile.empty.notes': 'هنوز چیزی نوشته نشده',
+  'profile.empty.likes': 'هنوز واکنشی نیست',
+  'profile.empty.reposts': 'هنوز بازنشری نیست',
+  'profile.empty.likes.line': 'تا حالا فقط گربه شکلک درآورده است.',
+  'profile.empty.likes.body': 'پست‌هایی که به آن‌ها واکنش نشان می‌دهید اینجا می‌آیند.',
+  'profile.empty.reposts.body': 'انگشتتان را روی پستی نگه دارید و «بازنشر» را انتخاب کنید تا اینجا دیده شود.',
+  'empty.typist': 'تا حالا فقط جوجه تایپ کرده است.',
+  'empty.snail': 'یکی در راه است. آرام‌آرام.',
 };

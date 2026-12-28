@@ -2,7 +2,7 @@ import type { PostVoice, StickerKind } from '@kurda/shared';
 import type { ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../theme/Text';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -23,7 +23,7 @@ import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
-import { BAR_FIELD } from '../theme/KeyboardFollow';
+import { BarField, BarSlot } from '../theme/BarField';
 import { PageFoot } from '../theme/PageFoot';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -367,12 +367,14 @@ export function CommentComposer({
           testID="comment-composer-guest"
           style={({ pressed }) => [styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field, opacity: pressed ? pressedDim : 1 }]}
         >
-          <Text style={[styles.input, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.closed, dir.text, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {placeholder}
           </Text>
-          <View style={styles.send}>
-            <Icon name="lock" size={20} color={colors.textSecondary} />
-          </View>
+          <BarSlot>
+            <View style={styles.send}>
+              <Icon name="lock" size={20} color={colors.textSecondary} />
+            </View>
+          </BarSlot>
         </Pressable>
       </View>
     );
@@ -413,27 +415,27 @@ export function CommentComposer({
       {/* Out of the way while a recording runs, but there, so its words and the keyboard are kept. */}
       <View style={[styles.beside, { flexDirection: dir.row }, voice?.recording && styles.away]}>
         <View style={[styles.composer, styles.box, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }]}>
-          <TextInput
+          <BarField
             ref={thread.inputRef}
-            style={[styles.input, dir.free, { color: colors.textPrimary }]}
-            placeholder={placeholder}
-            placeholderTextColor={colors.textSecondary}
+            hint={placeholder}
             accessibilityLabel={target ? t('comments.replyingTo', { name: target.name }) : placeholder}
             value={value}
             onChangeText={onChangeText}
             {...naming.field}
-            multiline
             maxLength={maxLength}
-            nativeID={BAR_FIELD}
           />
-          {ready ? null : <StickerButton onPick={onSticker} testID="comment-sticker" />}
-          {/* The one send control every field in the app has. */}
-          {ready ? <SendButton ready onPress={onSubmit} label={t('comments.post')} /> : voice?.button}
+          <BarSlot>
+            {ready ? null : <StickerButton onPick={onSticker} testID="comment-sticker" />}
+            {/* The one send control every field in the app has. */}
+            {ready ? <SendButton ready onPress={onSubmit} label={t('comments.post')} /> : voice?.button}
+          </BarSlot>
         </View>
         {onGift ? (
-          <Pressable onPress={onGift} accessibilityRole="button" accessibilityLabel={t('post.gift')} testID="comment-gift" style={({ pressed }) => [styles.send, pressed && heldDim]}>
-            <Icon name="gift" size={26} color={colors.textPrimary} />
-          </Pressable>
+          <BarSlot style={styles.gift}>
+            <Pressable onPress={onGift} accessibilityRole="button" accessibilityLabel={t('post.gift')} testID="comment-gift" style={({ pressed }) => [styles.send, pressed && heldDim]}>
+              <Icon name="gift" size={26} color={colors.textPrimary} />
+            </Pressable>
+          </BarSlot>
         ) : null}
       </View>
     </View>
@@ -510,12 +512,15 @@ const styles = StyleSheet.create({
   replyingText: { flex: 1, fontSize: typography.sizes.text },
   note: { paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   cancel: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: 2 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: radii.lg, paddingRight: spacing.xs, paddingVertical: 2 },
   away: { display: 'none' },
+  // In the middle of the field's own room above and below.
+  gift: { marginBottom: 2 },
   beside: { alignItems: 'flex-end', gap: spacing.xs },
   box: { flex: 1 },
-  // The words' room on the right, Send's on the left.
-  composerRtl: { paddingLeft: spacing.xs, paddingRight: spacing.md },
-  input: { minHeight: MIN_TOUCH_TARGET, flex: 1, fontSize: typography.sizes.text, maxHeight: 120, paddingVertical: spacing.sm },
+  // Send's room on the left.
+  composerRtl: { paddingLeft: spacing.xs, paddingRight: 0 },
+  // As the field stands, for somebody who may not write in it.
+  closed: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22, paddingVertical: 11, paddingHorizontal: spacing.md },
   send: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
 });

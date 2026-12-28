@@ -69,6 +69,16 @@ const seen = (ms: number, beats: readonly GiftLoopBeat[]): Move => {
   return (t) => ({ o: o(t).o });
 };
 
+/** A tuft of the meadow going by under somebody who walks on the spot. */
+const passing = (born: number): Plan => ({
+  wrap: born,
+  samples: 60,
+  motion: (t) => {
+    const u = (((t - born) % 1) + 1) % 1;
+    return { x: 118 * u, y: -1.5 * Math.sin(u * Math.PI) + 1, o: giftLoopSmooth(Math.min(u, 1 - u) / 0.1) };
+  },
+});
+
 const turn = (t: number, rounds: number, phase = 0): number => Math.sin(2 * Math.PI * (t * rounds + phase));
 
 function scene(name: EmptySceneName, ms: number, plans: Readonly<Record<string, Plan>>): readonly EmptyPart[] {
@@ -254,14 +264,6 @@ function tortoise(): readonly EmptyPart[] {
       const back = u < 0.7 ? u / 0.7 : 1 - giftLoopSmooth((u - 0.7) / 0.3);
       const lifted = u < 0.7 ? 0 : Math.sin(((u - 0.7) / 0.3) * Math.PI);
       return { rot: 11 - 22 * back, y: -1.6 * lifted };
-    },
-  });
-  const passing = (born: number): Plan => ({
-    wrap: born,
-    samples: 60,
-    motion: (t) => {
-      const u = (((t - born) % 1) + 1) % 1;
-      return { x: 118 * u, y: -1.5 * Math.sin(u * Math.PI) + 1, o: giftLoopSmooth(Math.min(u, 1 - u) / 0.1) };
     },
   });
   const nod = (t: number): GiftLoopPose => whole({ rot: 2.6 * turn(t, 1), y: 0.5 * turn(t, 2) });
@@ -814,7 +816,108 @@ function hoopoe(): readonly EmptyPart[] {
   });
 }
 
-const MAKERS: Readonly<Record<EmptySceneName, () => readonly EmptyPart[]>> = { duck, cat, tortoise, stork, hen, hedgehog, frog, hare, ladybird, woodpecker, gone, hoopoe };
+// ─────────────────────────────────────────────────────────────── the chick that types with its feet
+
+function typist(): readonly EmptyPart[] {
+  const ms = 9000;
+  /** A mark is typed where the machine's middle is, so the paper stands a step further left after each. */
+  const ends = -18.5;
+  const starts = [15.5, 7, -1.5, -10] as const;
+  const lands = [2590, 3470, 4350, 5230] as const;
+  const line = 11;
+  const steps: GiftLoopBeat[] = [
+    [1330, { x: ends }, 'linear'],
+    [1760, { x: starts[0] }],
+    ...lands.flatMap((at, i): GiftLoopBeat[] => [
+      [at + 20, { x: starts[i]! }, 'linear'],
+      [at + 110, { x: starts[i + 1] ?? ends }, 'out'],
+    ]),
+  ];
+  /** On the paper: it goes along with the carriage, and does something of its own while that stands still. */
+  const written = (own: readonly GiftLoopBeat[], from: Partial<GiftLoopPose> = {}): Plan => ({ from: { x: ends, ...from }, beats: [...steps, ...own].sort((a, b) => a[0] - b[0]) });
+  // The line just typed takes the place of the full one it looks like, unseen, so the next round starts as this one did.
+  const again = 8000;
+  const typed = (i: number): Plan =>
+    written([[lands[i]! - 1, { o: 0 }, 'linear'], [lands[i]!, { o: 1 }, 'linear'], [again, { o: 1 }, 'linear'], [again + 1, { o: 0 }, 'linear']], { o: 0 });
+  const feet: Pt = [80, 90];
+  const hop = (land: number, to: Partial<GiftLoopPose>, high: number): GiftLoopBeat[] => [
+    [land - 330, { y: 0, sy: 1 }, 'linear'],
+    [land - 240, { sy: 0.88, sx: to.sx }],
+    [land - 110, { y: -high, x: to.x, sy: 1.06 }, 'out'],
+    [land, { y: 0, sy: 1 }, 'in'],
+    [land + 60, { sy: 0.9 }, 'out'],
+    [land + 170, { sy: 1 }],
+  ];
+  const chick = acts(
+    ms,
+    [
+      // off the keys in one great leap, and the carriage flies back
+      ...hop(1500, { x: 0, sx: 1 }, 17),
+      ...hop(lands[0], { x: -15, sx: 1 }, 8),
+      ...hop(lands[1], { x: 14, sx: -1 }, 11),
+      ...hop(lands[2], { x: -6, sx: 1 }, 10),
+      ...hop(lands[3], { x: 5, sx: -1 }, 8),
+      [5900, { sx: -1 }, 'linear'],
+      [6000, { sx: 1 }],
+      ...hop(6700, { x: 5, sx: 1 }, 5),
+      ...hop(7250, { x: 5, sx: 1 }, 5),
+    ],
+    { x: 5 },
+  );
+  const eye: Pt = [73.1, 66.8];
+  return scene('typist', ms, {
+    paper: written([]),
+    carriage: written([]),
+    upper: written([[1800, { y: 0, o: 1 }, 'linear'], [2000, { y: -line, o: 0 }], [again, { o: 0 }, 'linear'], [again + 1, { y: 0, o: 1 }, 'linear']]),
+    lower: written([[1800, { y: 0 }, 'linear'], [2000, { y: -line }], [again, { y: -line }, 'linear'], [again + 1, { y: 0 }, 'linear']]),
+    mark1: typed(0),
+    mark2: typed(1),
+    mark3: typed(2),
+    mark4: typed(3),
+    chick: { origin: feet, samples: 240, motion: chick },
+    chickLid: { origin: eye, samples: 240, motion: rides(chick, feet, eye, seen(ms, blinks(500, 6250, 7900, 8250))) },
+  });
+}
+
+// ─────────────────────────────────────────────────────────────── the snail that passes a picture on, in its own time
+
+function snail(): readonly EmptyPart[] {
+  const ms = 9000;
+  const foot: Pt = [84, 105.6];
+  const glide = (t: number): GiftLoopPose => whole({ sx: 1 + 0.03 * turn(t, 4), sy: 1 - 0.022 * turn(t, 4) });
+  /** The picture leans back, and back it comes. */
+  const leans = acts(ms, [
+    [3300, { rot: 0 }, 'linear'],
+    [4100, { rot: 13, x: 1 }],
+    [4450, { rot: 10 }],
+    [4800, { rot: 13 }],
+    [5500, { rot: 13, x: 1 }, 'linear'],
+    [6000, { rot: -5, x: -1 }],
+    [6350, { rot: 3 }],
+    [6700, { rot: 0, x: 0 }],
+  ]);
+  /** Both eyes go round to see about it. */
+  const looks = acts(ms, [
+    [4000, { rot: 0 }, 'linear'],
+    [4450, { rot: 30 }],
+    [5700, { rot: 26 }, 'linear'],
+    [6300, { rot: 0 }],
+  ]);
+  const corner: Pt = [97, 62];
+  const stalks: Pt = [50.2, 57.7];
+  const eyes = (o: Move): Plan => ({ origin: stalks, samples: 180, motion: rides(glide, foot, stalks, (t) => ({ rot: looks(t).rot + 3 * turn(t, 5), o: o(t).o ?? 1 })) });
+  return scene('snail', ms, {
+    tuft1: passing(0.42),
+    tuft2: passing(0.92),
+    picture: { origin: corner, samples: 150, motion: rides(glide, foot, corner, (t) => ({ x: leans(t).x, rot: leans(t).rot + 1.2 * turn(t, 4, 0.2) })) },
+    snail: { origin: foot, samples: 90, motion: glide },
+    cord: { origin: foot, samples: 90, motion: glide },
+    eyes: eyes(() => ({})),
+    lids: eyes(seen(ms, blinks(1300, 3000, 7300, 7600))),
+  });
+}
+
+const MAKERS: Readonly<Record<EmptySceneName, () => readonly EmptyPart[]>> = { duck, cat, tortoise, stork, hen, hedgehog, frog, hare, ladybird, woodpecker, gone, hoopoe, typist, snail };
 const made = new Map<EmptySceneName, readonly EmptyPart[]>();
 
 /** A scene's parts, back to front; worked out the first time it is shown and kept. */

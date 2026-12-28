@@ -62,6 +62,7 @@ import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, sayingOf, useOutgoing, type Said } from './sending';
 import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
+import { BarSlot } from '../theme/BarField';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useFootBar } from '../navigation/footRoom';
 import { ChatGround, FOOT_AT_REST } from './ground/ChatGround';
@@ -652,17 +653,19 @@ export function ChatScreen({
                 </Reveal>
                 <MentionPeople of={naming} />
                 <View style={[styles.inputRow, { flexDirection: dir.row }]}>
-                  {canGiveGifts(user) ? (
-                    <Pressable
-                      onPress={() => setPicking(true)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('gift.button')}
-                      style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                    >
-                      <Icon name="gift" size={22} color={colors.goldText} />
-                    </Pressable>
-                  ) : null}
-                  <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
+                  <BarSlot style={styles.beside}>
+                    {canGiveGifts(user) ? (
+                      <Pressable
+                        onPress={() => setPicking(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('gift.button')}
+                        style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                      >
+                        <Icon name="gift" size={22} color={colors.goldText} />
+                      </Pressable>
+                    ) : null}
+                    <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
+                  </BarSlot>
                   <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
                 </View>
               </View>
@@ -765,6 +768,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
   },
+  beside: { gap: spacing.xs },
   foot: { borderTopWidth: StyleSheet.hairlineWidth },
   // In place of the composer for a held account: the notice where the field was, over the same divider.
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },

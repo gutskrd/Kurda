@@ -6099,4 +6099,13 @@ export const ar: Catalog = {
   'roj.make.dayLasts': '24 ساعة',
   'roj.make.postStays': 'يبقى',
   'composer.dayLong': 'يتسع «يومي» لـ{max} حرف.',
+  'profile.empty.photos': 'لا صور بعد',
+  'profile.empty.notes': 'لم يُكتب شيء بعد',
+  'profile.empty.likes': 'لا تفاعلات بعد',
+  'profile.empty.reposts': 'لم يُعَد نشر شيء بعد',
+  'profile.empty.likes.line': 'حتى الآن القطة وحدها تغيّر ملامح وجهها.',
+  'profile.empty.likes.body': 'تظهر هنا المنشورات التي تتفاعل معها.',
+  'profile.empty.reposts.body': 'اضغط مطولًا على منشور واختر «إعادة النشر» ليظهر هنا.',
+  'empty.typist': 'حتى الآن لم يكتب إلا الكتكوت.',
+  'empty.snail': 'واحد في الطريق. على مهله.',
 };

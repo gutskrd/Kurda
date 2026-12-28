@@ -44,7 +44,8 @@ export function useSceneWidth(): number {
  *
  *   duck nothing found · cat nothing to report · tortoise all read, or a race nobody runs yet · stork offline or not
  *   loaded · hen not ready yet · hedgehog nothing kept yet · frog no comments · hare nobody here yet · ladybird nothing
- *   posted · woodpecker no messages · gone not here any more · hoopoe where one starts looking or learning
+ *   posted · woodpecker no messages · gone not here any more · hoopoe where one starts looking or learning · chick at the
+ *   typewriter nothing written · snail nothing passed on
  */
 export function EmptyState({
   scene,

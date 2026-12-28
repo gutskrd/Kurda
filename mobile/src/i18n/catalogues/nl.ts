@@ -6111,4 +6111,13 @@ export const nl: Catalog = {
   'roj.make.dayLasts': '24 uur',
   'roj.make.postStays': 'Blijft staan',
   'composer.dayLong': 'In Mijn dag is plaats voor {max} tekens.',
+  'profile.empty.photos': 'Nog geen foto’s',
+  'profile.empty.notes': 'Nog niets geschreven',
+  'profile.empty.likes': 'Nog geen emoji’s',
+  'profile.empty.reposts': 'Nog niets opnieuw geplaatst',
+  'profile.empty.likes.line': 'Tot nu toe trekt alleen de kat een gek gezicht.',
+  'profile.empty.likes.body': 'Berichten waarop je met een emoji reageert, staan hier.',
+  'profile.empty.reposts.body': 'Houd een bericht ingedrukt en kies Opnieuw plaatsen om het hier te tonen.',
+  'empty.typist': 'Tot nu toe typt alleen het kuiken.',
+  'empty.snail': 'Er is er een onderweg. Langzaam.',
 };

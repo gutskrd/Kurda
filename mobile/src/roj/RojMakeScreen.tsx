@@ -330,7 +330,8 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
       return say(t('roj.make.empty'));
     }
     const kind = card ? 'card' : words ? 'words' : shots?.face ? 'rubiru' : 'photo';
-    sendRoj(sender, { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, ...(page ? { page } : {}), who });
+    const day: Made = { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, ...(page ? { page } : {}), who };
+    sendRoj(sender, day, () => navigation.navigate('RojMake', { made: day, ...(post ? { post } : {}) }));
     leaving.current = true;
     onExit();
   };
