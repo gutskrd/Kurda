@@ -35,7 +35,7 @@ appId: app.hevalo.mobile
 - tapOn: Move later
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-moved
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,10%" } }
+- runFlow: leave-typed-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
 - runFlow: close-new.yaml

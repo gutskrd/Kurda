@@ -28,7 +28,7 @@ appId: app.hevalo.mobile
 - takeScreenshot: 20-paper
 - tapOn: { id: letter-tool-write }
 # By its header: the page under it has moved up for the keyboard, and would only scroll back.
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,10%" } }
+- runFlow: leave-typed-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
 - runFlow: close-new.yaml

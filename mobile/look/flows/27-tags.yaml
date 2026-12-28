@@ -20,7 +20,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { notVisible: { id: tag-food }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 27-composer
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - tapOn: { text: Delete draft, optional: true }
 - runFlow: close-new.yaml
 # Home may stand at a riddle or a story, which take no comments.

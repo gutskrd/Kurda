@@ -32,7 +32,7 @@ appId: app.hevalo.mobile
 - tapOn: { text: Allow, optional: true }
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: 16-post
-- runFlow: { file: leave-post.yaml, env: { FROM: "50%,13%" } }
+- runFlow: leave-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
 - extendedWaitUntil: { visible: { id: garden-more }, timeout: 15000 }
