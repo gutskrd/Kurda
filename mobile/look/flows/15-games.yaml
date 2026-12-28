@@ -29,8 +29,8 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: flight }, timeout: 60000 }
 # Kevok's own page has answered the app; until then the app's loading lies over it.
 - extendedWaitUntil: { notVisible: { id: flight-waiting }, timeout: 60000 }
-- waitForAnimationToEnd: { timeout: 10000 }
+- extendedWaitUntil: { visible: Start flying, timeout: 60000 }
 - takeScreenshot: 15-flight
-- tapOn: { text: "Start", optional: true }
-- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { text: Start flying, waitToSettleTimeoutMs: 300 }
+- waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 15-flight-on

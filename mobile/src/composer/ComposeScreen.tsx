@@ -672,6 +672,8 @@ function Composer({
               scrollEnabled={page.scroll.scrollEnabled && !dragging}
               contentContainerStyle={[styles.body, styles.column]}
               keyboardShouldPersistTaps="handled"
+              // The page keeps the line being written in sight. Android brings the whole sheet instead, which hides its first line.
+              scrollsChildToFocus={titled || showSource || !!poll}
               stickyHeaderIndices={page.pinned && deskTools ? [1] : undefined}
             >
               {/* One child of the scroller, whether or not there is a title, so the tools are always its second. */}

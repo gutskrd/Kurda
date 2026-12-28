@@ -3,7 +3,7 @@
  * sheep and a black tent on the hills, and the long folded ridges of the mountains on either side. It is painted once
  * into a strip that repeats without a seam, so the flight can scroll it for as long as it lasts.
  */
-import { TAU, TILE, W, rng, sheet, shadeHex } from './paint';
+import { TAU, TILE, W, rng, sheet, shadeHex } from '../../web/src/games/flight/engine/paint';
 
 function hash(ix: number, iy: number, seed: number): number {
   let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 2246822519);

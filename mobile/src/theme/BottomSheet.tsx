@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView, type PanGesture } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Pressable, ReachReset } from './Pressable';
 import { decorative } from '../a11y/a11y';
@@ -139,7 +139,9 @@ export function BottomSheet({
   const visible = asked && slot.wanted;
   const { colors } = useTheme();
   const { t } = useI18n();
-  const insets = useSafeAreaInsets();
+  const pageInsets = useSafeAreaInsets();
+  // The phone's own, since a sheet covers it whole: a tab's page counts the tab bar in, which the sheet lies over.
+  const insets = initialWindowMetrics?.insets ?? pageInsets;
   const reduce = useReducedMotion();
   const { height: screen } = useWindowDimensions();
   const cap = Math.round(screen * SHEET_MAX);

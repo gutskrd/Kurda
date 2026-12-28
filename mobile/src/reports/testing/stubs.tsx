@@ -24,6 +24,8 @@ export function LinearGradient({ children, style }: { children?: ReactNode; styl
 export function useSafeAreaInsets(): { top: number; bottom: number; left: number; right: number } {
   return { top: 0, bottom: 0, left: 0, right: 0 };
 }
+// As in the browser, where nothing is known before the page is up.
+export const initialWindowMetrics = null;
 export function SafeAreaProvider({ children }: { children?: ReactNode }): React.JSX.Element {
   return <>{children}</>;
 }

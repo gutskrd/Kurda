@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-screens/experimental';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
 import { useTheme } from '../theme/ThemeProvider';
 import type { TabParamList } from './rootStack';
 import { nativeTabOptions, tabOrder, type TabScreens } from './nativeTabs';
-import { useKeyboardShown } from './tabBarLayout';
+import { SYSTEM_BAR_GUESS, useKeyboardShown } from './tabBarLayout';
 import { resetTabBar } from './tabBarScroll';
 import { noteTabBarRoom } from './tabRoom';
 import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
+const ANDROID = Platform.OS === 'android';
 
 /**
  * The tabs on the system's own tab bar: glass on iOS, which shrinks as a page scrolls down, and the platform's navigation
@@ -25,7 +27,6 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
   const { t, rtl } = useI18n();
   const { messages, counts, refresh } = useUnread();
   const typing = useKeyboardShown();
-  const android = Platform.OS === 'android';
   const tabs = tabOrder(rtl, I18nManager.isRTL);
   const tabScreen = (tab: (typeof tabs)[number]) => (
     <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts }, rtl)}>
@@ -41,6 +42,8 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
   );
   return (
     <Tab.Navigator
+      // Android's bar never lets go of a tab it once had, so tabs moved about in it end the app. Another order is another bar.
+      key={ANDROID ? tabs[0]?.name : undefined}
       initialRouteName="Home"
       screenOptions={{
         lazy: true,
@@ -49,8 +52,8 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         tabBarMinimizeBehavior: 'onScrollDown',
         // Every page already pads its foot past the bar (useTabBarInset), so a list is not moved up a second time.
         overrideScrollViewContentInsetAdjustmentBehavior: false,
-        tabBarStyle: android ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
-        tabBarActiveIndicatorColor: android ? colors.surfaceRaised : undefined,
+        tabBarStyle: ANDROID ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
+        tabBarActiveIndicatorColor: ANDROID ? colors.surfaceRaised : undefined,
         // Glyphs alone on Android, as on the website; each tab's name stays for TalkBack and a long press. The iPhone's
         // system bar has no way to drop the words without VoiceOver losing them too, so it keeps them.
         tabBarLabelVisibilityMode: 'unlabeled',
@@ -70,19 +73,46 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
 }
 
 /**
- * A tab's page with a safe area of its own, which reaches over the system bar where the page runs under it (iOS), so
- * `useTabBarInset` clears it. It also measures how far up the bar reaches, for what floats over every tab at once.
+ * A tab's page with a safe area of its own, which reaches over the system bar the page runs under, so `useTabBarInset`
+ * clears it. It also measures how far up the bar reaches, for what floats over every tab at once.
  */
 function TabPage({ children }: { children: ReactNode }): React.JSX.Element {
-  return (
-    <SafeAreaProvider>
+  const page = (
+    <>
       <BarMeasure />
       {children}
-    </SafeAreaProvider>
+    </>
+  );
+  return <SafeAreaProvider>{ANDROID ? <OverBar>{page}</OverBar> : page}</SafeAreaProvider>;
+}
+
+const FOOT = { bottom: true } as const;
+
+/**
+ * An iPhone's bar is in the safe area by itself. Android's lies over the page and only the screens library knows how
+ * tall it is: a view that keeps clear of it is laid beside the page, and what it leaves free becomes the page's own foot.
+ */
+function OverBar({ children }: { children: ReactNode }): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  const typing = useKeyboardShown();
+  const [full, setFull] = useState(0);
+  const [clear, setClear] = useState(0);
+  // Away while the keyboard is up; as tall as it usually is until it has been measured.
+  const measured = clear > 0 && full > clear ? full - clear : null;
+  const bar = typing ? 0 : (measured ?? insets.bottom + SYSTEM_BAR_GUESS);
+  const bottom = Math.max(insets.bottom, bar);
+  const over = useMemo(() => ({ ...insets, bottom }), [insets, bottom]);
+  return (
+    <>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setFull(e.nativeEvent.layout.height)}>
+        <SafeAreaView edges={FOOT} insetType="interface" onLayout={(e) => setClear(e.nativeEvent.layout.height)} />
+      </View>
+      <SafeAreaInsetsContext.Provider value={over}>{children}</SafeAreaInsetsContext.Provider>
+    </>
   );
 }
 
-/** The page's own foot against the window's: under a bar it runs beneath (iOS) the bar is in the safe area instead. */
+/** The page's own foot against the window's, and what of it the bar takes. */
 function BarMeasure(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
