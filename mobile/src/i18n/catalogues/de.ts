@@ -6142,4 +6142,7 @@ export const de: Catalog = {
   'letters.paint.brown': 'Braun',
   'letters.paper.whole': 'Ganze Seite zeigen',
   'letters.paper.holdStill': 'Halte am Ende einer Linie still, dann wird sie gerade oder rund.',
+  'post.drawn.mark': 'Von Hand gezeichnet',
+  'post.drawn.note': 'Strich für Strich in Hevalo gezeichnet. Es ist kein Foto.',
+  'post.drawn.play': 'Ansehen, wie es gezeichnet wurde',
 };

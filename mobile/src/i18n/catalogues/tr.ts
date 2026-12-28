@@ -6130,4 +6130,7 @@ export const tr: Catalog = {
   'letters.paint.brown': 'Kahverengi',
   'letters.paper.whole': 'Tüm sayfayı göster',
   'letters.paper.holdStill': 'Çizginin sonunda parmağını sabit tut, çizgi düz ya da yuvarlak olur.',
+  'post.drawn.mark': 'Elle çizildi',
+  'post.drawn.note': 'Hevalo’da çizgi çizgi çizildi. Fotoğraf değil.',
+  'post.drawn.play': 'Nasıl çizildiğini izle',
 };

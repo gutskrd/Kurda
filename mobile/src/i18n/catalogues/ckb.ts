@@ -6141,4 +6141,7 @@ export const ckb: Catalog = {
   'letters.paint.brown': 'قاوەیی',
   'letters.paper.whole': 'هەموو لاپەڕەکە پیشان بدە',
   'letters.paper.holdStill': 'لە کۆتایی هێڵەکەدا پەنجەت ڕابگرە، ڕاست یان خڕ دەبێت.',
+  'post.drawn.mark': 'بە دەست کێشراوە',
+  'post.drawn.note': 'هێڵ بە هێڵ لە Hevalo کێشراوە. وێنەی کامێرا نییە.',
+  'post.drawn.play': 'ببینە چۆن کێشراوە',
 };

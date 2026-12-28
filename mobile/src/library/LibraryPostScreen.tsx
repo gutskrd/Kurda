@@ -28,6 +28,7 @@ import { voiceOfPost, type LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
+import { drawnSheets, useDrawnAgain } from '../feed/DrawnSheet';
 import { PostStrip, decorated, madeWhole, useStripType } from '../feed/PostPaper';
 import { PostSheets, sheetsFor } from '../feed/PostSheets';
 import { PostTags } from '../feed/postTags';
@@ -70,7 +71,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
-import { FIRST_POST_ANSWERS, drawnOn, mentionInk, pageCount, pageHolds, paperOfPost, postSides, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, mentionInk, pageCount, pageHolds, paperOfPost, postSides, writtenPages, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
 import { SealedName } from '../social/SealedName';
 
 /**
@@ -159,6 +160,12 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
   const sheet = sheets?.[0]?.decor;
   const titled = !sheet || drawnOn(sheet) || holds?.[0]?.picture !== undefined;
   // Its pictures and its words as two sides, where its writer made them so.
+  // Made by hand from its first line, it can be watched being drawn again.
+  const byHand = useMemo(
+    () => (post ? drawnSheets({ decor: post.decor, title: post.title, words: writtenPages(post.body, post.decor).map(({ words }) => words), photos: postImages(post).length }) : []),
+    [post],
+  );
+  const { watch, watching } = useDrawnAgain(byHand);
   const sided = useMemo(() => {
     if (!post) return null;
     const images = postImages(post);
@@ -386,7 +393,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 {post.poll && !holds ? <PollBlock postId={post.id} poll={post.poll} /> : null}
                 {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
                 {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
-                {post.tags?.length ? <PostTags tags={post.tags} /> : null}
+                {post.tags?.length || watch ? <PostTags tags={post.tags ?? []} drawn={watch} /> : null}
                 {item ? (
                   <View style={[styles.actions, overTheRest]}>
                     <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
@@ -439,6 +446,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
       {makers?.sheet}
+      {watching}
     </GradientBackground>
   );
 }

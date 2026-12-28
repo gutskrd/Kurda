@@ -30,6 +30,14 @@ The line under a finger is painted by the phone's own thread, over a kept pictur
 keeps no more points than draw it again, fewer the farther away it was drawn from. **Done** drops what was rubbed out or
 painted over whole (`tidied`), so nobody is sent what its writer took away.
 
+## Drawn by hand
+
+The page to draw on takes no photo, and a photo elsewhere on a post is known, so a post with a drawing and without a photo
+was drawn by hand (`shared/src/drawn-again.ts` `drawnPages`). It says so before its tags, and a tap draws the drawing again,
+line by line in the order it was made, in at most fifteen seconds; a bar under it leads to any moment of it
+(`mobile/src/feed/DrawnSheet.tsx`). Nothing more is stored for it. It shows how a drawing came to be, not whose idea it was:
+somebody can still copy a picture by eye, or send lines a machine has made, and watching it again is how a person tells.
+
 ## Limits
 
 500 lines, 8,000 points and 96 KB on one letter or post, over all its pages; a page made by several has its own

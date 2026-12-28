@@ -84,6 +84,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   bare = false,
   least = 0,
   whole = false,
+  drawing,
   pictures = NO_PICTURES,
   by,
   onLength,
@@ -107,6 +108,8 @@ export const PostOnPaper = memo(function PostOnPaper({
   least?: number;
   /** The sheet is one page long whatever is on it (`madeWhole`, `fillsSheet`). */
   whole?: boolean;
+  /** Shows the drawing in its own way, on a sheet this long and wide (`DrawnSheet`). */
+  drawing?: (length: number, width: number) => React.ReactNode;
   /** The post's pictures, some of which may lie on this sheet as prints. */
   pictures?: readonly SlideImage[];
   /** On the post's own page: whose pictures they are, and a tap shows a print large. */
@@ -162,7 +165,7 @@ export const PostOnPaper = memo(function PostOnPaper({
               onPress={by ? () => setSeen(photo.picture) : undefined}
             />
           ))}
-          {decor.strokes.length > 0 && width > 0 ? <StrokeLines strokes={decor.strokes} tone={paper.tone} length={length} width={width} /> : null}
+          {decor.strokes.length > 0 && width > 0 ? (drawing?.(length, width) ?? <StrokeLines strokes={decor.strokes} tone={paper.tone} length={length} width={width} />) : null}
         </>
       )}
       <View pointerEvents={touch} style={writingFrame(paper, scale)}>
