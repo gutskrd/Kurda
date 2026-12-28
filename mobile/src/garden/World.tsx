@@ -8,6 +8,7 @@ import { Animated, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent
 import { LinearGradient } from 'expo-linear-gradient';
 import { GARDEN_SCENE_HEIGHT, GARDEN_SCENE_WIDTH, GARDEN_THEME_KINDS, type GardenLevel, type GardenLight, type GardenThemeKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useFootRoom } from '../navigation/footRoom';
 import { spring } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
 import { layout, spacing } from '../theme/tokens';
@@ -93,11 +94,14 @@ export function World({
   );
 }
 
-/** What stands over the clouds, `bottom` points up from the page's edge, no wider than a page's words are. */
-export function WorldFoot({ bottom, children, onLayout }: { bottom: number; children: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }): React.JSX.Element {
+/** What stands over the clouds, `bottom` points up from the page’s edge (over a tab bar `bar` tall), no wider than a page’s words are. */
+export function WorldFoot({ bottom, bar = 0, children }: { bottom: number; bar?: number; children: ReactNode }): React.JSX.Element {
+  // Notices stand above it (navigation/footStack.ts), so they are told how far up it reaches.
+  const [tall, setTall] = useState(0);
+  useFootRoom(tall > 0 ? bottom - bar + tall : 0);
   return (
     <View style={[styles.foot, { bottom }]} pointerEvents="box-none">
-      <View style={styles.column} onLayout={onLayout}>
+      <View style={styles.column} onLayout={(e) => setTall(Math.round(e.nativeEvent.layout.height))}>
         {children}
       </View>
     </View>

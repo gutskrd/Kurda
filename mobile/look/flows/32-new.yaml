@@ -39,7 +39,10 @@ appId: app.hevalo.mobile
     when: { platform: Android }
     commands:
       - tapOn: { id: roj-camera-rest, optional: true }
+      # Our own question about pictures first, then the phone's.
       - tapOn: { text: "Allow", optional: true }
+      - extendedWaitUntil: { visible: While using the app, timeout: 20000, optional: true }
+      - tapOn: { text: While using the app, optional: true }
       - extendedWaitUntil: { visible: { id: roj-camera-shutter }, timeout: 30000 }
       - waitForAnimationToEnd: { timeout: 6000 }
       - takeScreenshot: 32-camera

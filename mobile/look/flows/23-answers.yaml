@@ -7,14 +7,14 @@ appId: app.hevalo.mobile
 - tapOn: { id: "conversation-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- longPressOn: { text: "Di baxçeyê min de.*", index: 1 }
+- longPressOn: { text: "(Di baxçeyê min de|Îro ez li ber çem).*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-menu }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-held
 - tapOn: { id: "react-❤️", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-reacted
-- longPressOn: { text: "Di baxçeyê min de.*", index: 1 }
+- longPressOn: { text: "(Di baxçeyê min de|Îro ez li ber çem).*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-reply }, timeout: 20000 }
 - tapOn: { id: message-reply }
 - extendedWaitUntil: { visible: { id: reply-strip }, timeout: 20000 }

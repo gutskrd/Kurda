@@ -11,6 +11,11 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 28-tools
 - tapOn: { id: composer-voice-add }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: While using the app, timeout: 20000, optional: true }
+      - tapOn: { text: While using the app, optional: true }
 - extendedWaitUntil: { visible: { id: composer-voice-stop }, timeout: 10000 }
 - takeScreenshot: 28-recording
 - tapOn: { id: composer-voice-stop }

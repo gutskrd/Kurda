@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { act, renderHook } from '@testing-library/react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import { Platform, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from 'react-native';
 import { usePaperScroll } from './usePaperScroll';
 
 /** A page `seen` points high over `long` points of content. */
@@ -14,12 +14,14 @@ function pageOf(seen: number, long: number, pinsTools = false) {
   const tall = (height: number) => act(() => scroll.onLayout({ nativeEvent: { layout: { height } } } as LayoutChangeEvent));
   tall(seen);
   scroll.onContentSizeChange(390, long);
-  return { host, scrollTo, tall, result, scrolled: (y: number) => act(() => scroll.onScroll({ nativeEvent: { contentOffset: { y } } } as NativeSyntheticEvent<NativeScrollEvent>)), long: () => act(() => scroll.onContentSizeChange(390, long)) };
+  return { host, scrollTo, tall, result, scrolled: (y: number) => act(() => scroll.onScroll({ nativeEvent: { contentOffset: { y } } } as NativeSyntheticEvent<NativeScrollEvent>)), long: () => act(() => scroll.onContentSizeChange(390, long)), finger: () => scroll.onScrollBeginDrag() };
 }
 /** Something that lies at `top` on the page's content. */
 const at = (top: number, height: number) => ({ measureLayout: (_on: View, found: (x: number, y: number, w: number, h: number) => void) => found(0, top, 300, height) }) as unknown as View;
 
 describe('usePaperScroll', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('brings something tall to the top of the page once, however often it is asked in one moment', () => {
     const { host, scrollTo } = pageOf(300, 900);
     host.reveal(at(75, 600), { once: true });
@@ -47,6 +49,31 @@ describe('usePaperScroll', () => {
     host.reveal(null);
     scrollTo.mockClear();
     tall(150);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('stays where it is while the keyboard comes up on Android, whose scroller would show the whole sheet, until a finger moves it', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { host, scrollTo, tall, scrolled, finger } = pageOf(600, 1200);
+    host.reveal(at(120, 40), { room: 0 });
+    tall(300);
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrolled(100);
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]]);
+    // Its own answer to that moves nothing more.
+    scrolled(0);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    finger();
+    scrolled(100);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets another field on the page be brought into sight as the keyboard comes up', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { host, scrollTo, tall, scrolled } = pageOf(600, 1200);
+    host.reveal(null);
+    tall(300);
+    scrolled(100);
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
