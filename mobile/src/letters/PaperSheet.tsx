@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { GestureDetector, type TapGesture } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
@@ -271,7 +271,7 @@ export function NoteMark({
   scale: number;
   /** The note being edited, ringed so it is clear which one the tools act on. */
   selected?: boolean;
-  held?: { thing: Held; touch: TapGesture; reach: HitSlop };
+  held?: { thing: Held; touch: TapGesture; reach: HitSlop; /** Where it is seen, on a sheet that is itself moved and brought closer. */ stands?: ComponentProps<typeof Moving.View>['style'] };
   label: string;
   actions?: { name: string; label: string }[];
   onAction?: (name: string) => void;
@@ -314,17 +314,17 @@ export function NoteMark({
     );
   }
   return (
-    <HeldBox thing={held.thing} scale={scale} style={box}>
+    <HeldBox thing={held.thing} scale={scale} style={box} stands={held.stands}>
       <GestureDetector gesture={held.touch}>{mark}</GestureDetector>
     </HeldBox>
   );
 }
 
 /** A note's box, where the finger has it. */
-function HeldBox({ thing: { x, y }, scale, style, children }: { thing: Held; scale: number; style: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
-  const stands = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * scale }, { translateY: y.get() * scale }] }));
+function HeldBox({ thing: { x, y }, scale, style, stands, children }: { thing: Held; scale: number; style: StyleProp<ViewStyle>; stands?: ComponentProps<typeof Moving.View>['style']; children: ReactNode }): React.JSX.Element {
+  const own = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * scale }, { translateY: y.get() * scale }] }));
   return (
-    <Moving.View pointerEvents="box-none" style={[style, stands]}>
+    <Moving.View pointerEvents="box-none" style={[style, stands ?? own]}>
       {children}
     </Moving.View>
   );

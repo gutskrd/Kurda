@@ -23,7 +23,9 @@ export type ReportTarget =
   | { type: 'letter'; letterId: string }
   | { type: 'roj'; rojId: string }
   | { type: 'roj_face'; faceId: string }
-  | { type: 'chat_background'; backgroundId: string };
+  | { type: 'chat_background'; backgroundId: string }
+  /** What one person laid on a post being made together (shared `JointPerson.part`). */
+  | { type: 'joint_part'; part: string };
 
 export interface ReportAsk {
   target: ReportTarget;
@@ -108,5 +110,7 @@ export function requestFor(target: ReportTarget, category: ReportCategory, note:
       return { ...base, targetType: 'roj_face', targetId: target.faceId };
     case 'chat_background':
       return { ...base, targetType: 'chat_background', targetId: target.backgroundId };
+    case 'joint_part':
+      return { ...base, targetType: 'joint_part', targetId: target.part };
   }
 }

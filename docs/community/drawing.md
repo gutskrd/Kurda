@@ -15,9 +15,14 @@ Six draw (pen, pencil, crayon, marker, brush, watercolour), the bucket pours, an
   stays where it is, as paper does (`art/paper-tooth.ts`, painted by `scripts/generate-paper-tooth.mjs`).
 - **A brush** is as wide as it was pressed. A finger has no pressure, so a quick hand counts as a light one: `press` holds
   a character for every point.
-- **The bucket** fills the room round the finger up to the lines, closing small gaps (`shared/src/bucket.ts` `fillFrom`).
-  Poured paint always lies under every line. Tipped on a line broad enough to hit, it paints that line.
+- **The bucket** fills the shape it is dropped in, and nothing else; dropped outside, it fills the whole sheet round the
+  shapes and none of their insides (`shared/src/bucket.ts` `fillFrom`). A gap in a line still holds the paint while it is
+  small. A narrow way is taken for such a gap only where a line ends beside it: between two whole shapes, or a shape and
+  the sheet's edge, the paint goes on. Poured paint always lies under every line. Tipped on a line broad enough to hit, it
+  paints that line.
 - **The eraser** leaves a line of its own that takes away only what was drawn before it, exactly where it went.
+- **Whose hand.** On a sheet several people draw on, each line carries whose it is (`hand`). One's eraser takes away, and
+  one's bucket paints over, only one's own lines; a room is still bounded by everybody's.
 
 ## The phone's page
 

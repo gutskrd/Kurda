@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
@@ -89,6 +90,7 @@ export function FriendPicker({
   offerOthers = true,
   failed = null,
   onRetry,
+  cannot,
 }: {
   friends: FriendSummary[] | null;
   /** Why the friends could not be read (`useFriendsToAsk`), shown with Try again in place of the list. */
@@ -100,11 +102,13 @@ export function FriendPicker({
   single?: boolean;
   limit: number;
   locked?: FriendSummary;
+  /** Why somebody cannot be asked, said under their name; null who can. */
+  cannot?: (friend: FriendSummary) => string | null;
   /** False where only `locked` may be asked: no search and no list. */
   offerOthers?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const [query, setQuery] = useState('');
   const others = useMemo(() => (friends ?? []).filter((f) => f.userId !== locked?.userId), [friends, locked]);
@@ -114,14 +118,15 @@ export function FriendPicker({
     const fixed = f.userId === locked?.userId;
     const on = fixed || picked.includes(f.userId);
     const name = f.displayName ?? f.username;
+    const no = cannot?.(f) ?? null;
     return (
       <Pressable
         key={f.userId}
         onPress={() => onToggle(f.userId)}
-        disabled={fixed}
+        disabled={fixed || no !== null}
         accessibilityRole={single ? 'radio' : 'checkbox'}
-        accessibilityState={{ checked: on, disabled: fixed }}
-        accessibilityLabel={f.online ? t('play.sheet.friendOnline', { name }) : name}
+        accessibilityState={{ checked: on, disabled: fixed || no !== null }}
+        accessibilityLabel={no ? sideBySide([name, no], locale) : f.online ? t('play.sheet.friendOnline', { name }) : name}
         style={({ pressed }) => [styles.friend, { flexDirection: dir.row, backgroundColor: on ? colors.controlTrack : 'transparent', opacity: pressed ? pressedDim : 1 }]}
       >
         <View>
@@ -132,15 +137,17 @@ export function FriendPicker({
           <Text style={[styles.friendName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
             {name}
           </Text>
-          {f.displayName ? (
-            <Text style={[styles.friendHandle, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-              {atHandle(f.username)}
+          {no || f.displayName ? (
+            <Text style={[styles.friendHandle, no ? dir.text : dir.free, { color: colors.textSecondary }]} numberOfLines={no ? 2 : 1}>
+              {no ?? atHandle(f.username)}
             </Text>
           ) : null}
         </View>
-        <View style={[styles.check, { borderColor: on ? colors.primary : colors.textSecondary, backgroundColor: on ? colors.primary : 'transparent' }]}>
-          {on ? <Icon name="check" size={14} color={colors.textOnPrimary} /> : null}
-        </View>
+        {no ? null : (
+          <View style={[styles.check, { borderColor: on ? colors.primary : colors.textSecondary, backgroundColor: on ? colors.primary : 'transparent' }]}>
+            {on ? <Icon name="check" size={14} color={colors.textOnPrimary} /> : null}
+          </View>
+        )}
       </Pressable>
     );
   };

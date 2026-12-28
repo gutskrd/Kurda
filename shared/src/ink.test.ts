@@ -131,4 +131,14 @@ describe('an eraser', () => {
       { strokes: [near], rubs: [rub()] },
     ]);
   });
+
+  it('takes away only what its own hand drew, where several drew together', () => {
+    const [mine, theirs] = [brush(), brush({ hand: 1 })];
+    expect(inkGroups([mine, theirs, rub({ hand: 1 })])).toEqual([
+      { strokes: [mine], rubs: [] },
+      { strokes: [theirs], rubs: [rub({ hand: 1 })] },
+    ]);
+    expect(check(mine).ok).toBe(true);
+    expect(check(theirs).ok).toBe(false);
+  });
 });

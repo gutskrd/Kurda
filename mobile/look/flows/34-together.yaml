@@ -1,0 +1,56 @@
+# A post made together: what a friend asks for stands behind "Together", both draw on the same page (friend.mjs is the
+# friend's hand), and once the learner is ready the friend posts it and the phone shows the post.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Home
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: roj-way-together }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-ways
+- tapOn: { id: roj-way-together }
+- extendedWaitUntil: { visible: Zelal wants to make a post with you, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-start
+- tapOn: Zelal wants to make a post with you
+- extendedWaitUntil: { visible: { id: joint-join }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-asked
+- tapOn: { id: joint-join }
+- extendedWaitUntil: { visible: { id: letter-tool-draw }, timeout: 20000 }
+- takeScreenshot: 34-page
+- tapOn: { id: letter-tool-draw }
+- extendedWaitUntil: { visible: { id: joint-draw-done }, timeout: 10000 }
+- tapOn: { id: joint-tool-brush }
+- tapOn: { id: joint-paint-poppy }
+- swipe: { start: "25%,30%", end: "75%,34%", duration: 900 }
+- swipe: { start: "25%,38%", end: "75%,42%", duration: 900 }
+- takeScreenshot: 34-drawn
+- tapOn: { id: joint-undo }
+- takeScreenshot: 34-undone
+- tapOn: { id: joint-draw-done }
+- extendedWaitUntil: { visible: { id: letter-tool-stickers }, timeout: 10000 }
+- tapOn: { id: letter-tool-stickers }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-stickers
+- tapOn: { id: joint-stickers-tab-kurdish }
+- tapOn: { id: joint-stickers-tea }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-sticker
+- tapOn: { id: letter-tool-text }
+- extendedWaitUntil: { visible: { id: joint-note-input }, timeout: 10000 }
+- inputText: Silav
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-words
+- tapOn: { id: joint-note-done }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-done
+- tapOn: { id: joint-ready }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 34-ready
+# The friend posts it a few seconds later, and the phone goes there by itself.
+- extendedWaitUntil: { visible: { id: post-makers }, timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 34-posted

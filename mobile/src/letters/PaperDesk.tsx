@@ -5,9 +5,6 @@ import Moving from 'react-native-reanimated';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
   NOTES_MAX,
-  NOTE_MAX,
-  NOTE_SIZES,
-  PAINTS,
   PAPER_H,
   PAPER_PRINT,
   PAPER_RULE,
@@ -19,7 +16,6 @@ import {
   isDarkTone,
   type LetterDecor,
   type LetterPaper,
-  type Paint,
   type PaperNote,
   type PaperTone,
   type StickerKind,
@@ -49,11 +45,9 @@ import {
   placeForNote,
   pointsLeft,
   strokesLeft,
-  turnNote,
 } from './paperKit';
 import {
   NoteMark,
-  PAINT_NAME,
   PaperPicture,
   StrokeLines,
   describePaper,
@@ -66,7 +60,8 @@ import {
 } from './PaperSheet';
 import { LeavesWhole } from './LeavesWhole';
 import { PaperChoices } from './PaperChoices';
-import { Choice, PaintDot, ReadyPapers, SwatchRow, ToolAction, ToolBar, type PaperTool } from './PaperTools';
+import { NoteTray } from './NoteTray';
+import { ReadyPapers, ToolBar, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
 import { Carriage, lampOf, machineReach, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
@@ -507,16 +502,6 @@ export function PaperDesk({
 
   // ── the panel under the tools
 
-  const paints = (value: Paint, onPick: (paint: Paint) => void): React.JSX.Element => (
-    <SwatchRow label={t('letters.paper.colour')} testID={id('paints')}>
-      {PAINTS.map((paint) => (
-        <Choice key={paint} label={t(PAINT_NAME[paint])} checked={paint === value} onPress={() => onPick(paint)} testID={id(`paint-${paint}`)}>
-          <PaintDot paint={paint} tone={paper.tone} />
-        </Choice>
-      ))}
-    </SwatchRow>
-  );
-
   // Samples are shown in the script the writing is in, or will be: the course's, until the first word says.
   const arabic = LETTER.test(body) ? hasArabic(body) : dialect === 'ckb';
   let panel: React.JSX.Element | null = null;
@@ -539,56 +524,18 @@ export function PaperDesk({
   } else if (tool === 'text' && chosenOne && chosenNote) {
     const key = chosenOne.key;
     panel = (
-      <View style={styles.panel}>
-        <View style={[styles.line, { flexDirection: dir.row }]}>
-          <TextInput
-            ref={noteField}
-            value={chosenNote.text}
-            onChangeText={(text) => changeNote(key, (n) => ({ ...n, text }))}
-            onFocus={() => host?.reveal(noteField.current as unknown as View)}
-            onBlur={() => host?.reveal(null)}
-            maxLength={NOTE_MAX}
-            accessibilityLabel={t('letters.paper.note')}
-            returnKeyType="done"
-            onSubmitEditing={() => noteField.current?.blur()}
-            testID={id('note-input')}
-            style={[styles.noteField, writingDirection(chosenNote.text, rtl), { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
-          />
-          <ClayButton label={t('common.done')} onPress={putDown} variant="outline" testID={id('note-done')} />
-        </View>
-        <View style={[styles.line, { flexDirection: dir.row }]}>
-          <View style={[styles.group, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.size')}>
-            {NOTE_SIZES.map((size) => (
-              <Choice key={size} label={t(`letters.paper.size.${size}`)} checked={chosenNote.size === size} onPress={() => changeNote(key, (n) => ({ ...n, size }))} testID={id(`note-size-${size}`)}>
-                <Text allowFontScaling={false} style={[styles.sizeA, { fontSize: LETTER_A[size], color: colors.textPrimary }]}>
-                  A
-                </Text>
-              </Choice>
-            ))}
-          </View>
-          <View style={[styles.group, { flexDirection: dir.row }]}>
-            <ToolAction label={t('letters.paper.tiltLeft')} onPress={() => changeNote(key, (n) => turnNote(n, -1))} testID={id('note-tilt-left')}>
-              <View style={styles.tiltLeft}>
-                <Icon name="text-t" size={19} color={colors.textPrimary} />
-              </View>
-            </ToolAction>
-            <ToolAction label={t('letters.paper.tiltRight')} onPress={() => changeNote(key, (n) => turnNote(n, 1))} testID={id('note-tilt-right')}>
-              <View style={styles.tiltRight}>
-                <Icon name="text-t" size={19} color={colors.textPrimary} />
-              </View>
-            </ToolAction>
-            <ToolAction label={t('letters.paper.deleteNote')} onPress={() => deleteNote(key)} testID={id('note-delete')}>
-              <Icon name="trash" size={19} color={colors.textPrimary} />
-            </ToolAction>
-          </View>
-        </View>
-        {paints(chosenNote.color, (paint) => changeNote(key, (n) => ({ ...n, color: paint })))}
-        {noteSaid ? (
-          <Text style={[styles.quiet, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite" testID={id('note-problem')}>
-            {noteSaid}
-          </Text>
-        ) : null}
-      </View>
+      <NoteTray
+        note={chosenNote}
+        onNote={(change) => changeNote(key, change)}
+        onDone={putDown}
+        onDelete={() => deleteNote(key)}
+        tone={paper.tone}
+        problem={noteSaid}
+        field={noteField}
+        onFocus={() => host?.reveal(noteField.current as unknown as View)}
+        onBlur={() => host?.reveal(null)}
+        id={id}
+      />
     );
   } else if (tool === 'text') {
     const full = notesFull || kept.length >= NOTES_MAX;
@@ -862,8 +809,6 @@ const RISE = 24;
 /** The size its lines are offered at, in page units. */
 const FIRST_LINE_SIZE = 44;
 
-/** The size of the "A" each note size shows as, in points. */
-const LETTER_A: Readonly<Record<PaperNote['size'], number>> = { s: 13, m: 17, l: 23 };
 
 /**
  * A note on the sheet being written. With the Text tool, a touch selects it and a drag moves it while the page holds
@@ -930,16 +875,10 @@ const styles = StyleSheet.create({
   panel: { gap: spacing.xs + 2 },
   writeRow: { alignItems: 'center', gap: 8 },
   writeFaces: { flex: 1 },
-  line: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
-  group: { alignItems: 'center', gap: 2 },
   fill: { flex: 1 },
   reason: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
   quiet: { fontSize: typography.sizes.text, lineHeight: 21 },
   caption: { fontSize: typography.sizes.text, lineHeight: 23 },
-  sizeA: { fontWeight: typography.weights.semibold },
-  tiltLeft: { transform: [{ rotate: '-15deg' }] },
-  tiltRight: { transform: [{ rotate: '15deg' }] },
-  noteField: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.ms, fontSize: typography.sizes.text },
   // Barely rounded corners, and a hairline where the paper meets the screen.
   sheetHolder: { alignSelf: 'stretch' },
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },

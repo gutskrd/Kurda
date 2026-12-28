@@ -136,7 +136,7 @@ export const makersOf = (starter: string, things: readonly Pick<ThingRow, 'user_
 /** The post a board makes, from what lies on it that may be shown. */
 export function boundOf(board: Pick<BoardRow, 'paper'>, pages: readonly JointPage[], things: readonly SeenThing[]): ReturnType<typeof bindJoint> {
   const shown = things.filter((t) => !t.gone && t.state !== 'removed');
-  return bindJoint(board.paper, pages, shown.map((t) => ({ ...whatOf(t), n: t.n, page: t.page_id })));
+  return bindJoint(board.paper, pages, shown.map((t) => ({ ...whatOf(t), n: t.n, by: t.user_id, page: t.page_id })));
 }
 
 /**

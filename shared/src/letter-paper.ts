@@ -199,6 +199,8 @@ export interface PaperStroke {
   points: number[];
   /** How hard the brush was pressed at each point (ink.ts), a digit a point; left out for a line as wide all along. */
   press?: string;
+  /** Which of the people who drew on the sheet together this is by, where there is more than one: an eraser takes away its own hand's lines only. */
+  hand?: number;
 }
 
 export const NOTE_SIZES = ['s', 'm', 'l'] as const;
@@ -343,6 +345,8 @@ export interface DecorLimits {
   notes: number;
   stickers: number;
   bytes: number;
+  /** How many people may have drawn on it; one where nothing is said. */
+  hands?: number;
 }
 /** What one person writes: a letter, or a post, whose pages share its lines, points and bytes. */
 export const ONE_HAND: DecorLimits = { strokes: DECOR_STROKES_MAX, points: DECOR_POINTS_MAX, notes: NOTES_MAX, stickers: STICKERS_MAX, bytes: DECOR_BYTES_MAX };
@@ -625,6 +629,8 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
     if (pts.length < (s.tool === 'fill' ? 6 : 2) || pts.length % 2 !== 0) return fail('shape');
     const press = s.press ?? undefined;
     if (press !== undefined && (s.tool !== 'brush' || !isPress(press, pts.length / 2))) return fail('shape');
+    const hand = s.hand ?? undefined;
+    if (hand !== undefined && !(isNum(hand) && Number.isInteger(hand) && hand >= 0 && hand < (limits.hands ?? 1))) return fail('shape');
     total += pts.length / 2;
     if (total > limits.points) return fail('too-many-points');
     const width = Math.round(s.width);
@@ -639,7 +645,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
       points[i] = rx;
       points[i + 1] = ry;
     }
-    strokes.push({ tool: s.tool, color: s.color, width, points, ...(press !== undefined ? { press } : {}) });
+    strokes.push({ tool: s.tool, color: s.color, width, points, ...(press !== undefined ? { press } : {}), ...(hand ? { hand } : {}) });
   }
 
   const notes: PaperNote[] = [];

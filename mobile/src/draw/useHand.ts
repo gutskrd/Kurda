@@ -23,12 +23,16 @@ export interface LiveLine {
   coats: Coat[];
   /** Made neat, so the finger holds a finished line. */
   neat: boolean;
+  /** An eraser's line as what others drew is held to, where several draw on the sheet. */
+  mask: Coat[];
 }
 
 export interface InHand {
-  /** What the finger draws with, or null for the bucket. */
+  /** What the finger draws with, or null for the bucket and for a finger that only moves the sheet. */
   pen: Pen | null;
   coats: Coat[];
+  mask: Coat[];
+  moves: boolean;
   /** Points to a page unit with the sheet whole, how deep the sheet is, and the room it is shown in. */
   scale: number;
   length: number;
@@ -89,7 +93,7 @@ const seenOf = (touches: readonly TouchData[]): Seen[] => {
 };
 const gripOf = (touches: readonly TouchData[]): Grip => {
   'worklet';
-  const [a, b] = [touches[0]!, touches[1]!];
+  const [a, b] = [touches[0]!, touches[1] ?? touches[0]!];
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
 };
 
@@ -97,8 +101,9 @@ export function useHand(
   /** Null while nothing may be drawn. */
   now: InHand | null,
   news: {
-    onStroke: (line: Drawn, pen: Pen) => void;
-    /** The bucket is tipped out here, in page units. */
+    /** A finished line, with its number among those drawn here. */
+    onStroke: (line: Drawn, pen: Pen, n: number) => void;
+    /** The bucket is tipped out here, or a finger that only moves the sheet tapped it, in page units. */
     onPour: (x: number, y: number) => void;
     onUndo: () => void;
     onRedo: () => void;
@@ -138,7 +143,7 @@ export function useHand(
   }, [first, lines]);
 
   const drawn = useSteady((line: Drawn, pen: Pen, n: number) => {
-    news.onStroke(line, pen);
+    news.onStroke(line, pen, n);
     setFirst(n + 1);
   });
   const pour = useSteady((x: number, y: number) => news.onPour(x, y));
@@ -183,14 +188,15 @@ export function useHand(
       if (!has) return;
       letGoOfLine();
       const { id, x, y } = touch;
-      touching.set({ id, at: { id, x, y }, since: at, seen: seenOf(touches), most, grip: null, moved: 0, over: false, rests: { x, y, since: at } });
+      const grip = has.moves ? { was: { x, y, apart: 0 }, from: view.get(), fingers: 1 } : null;
+      touching.set({ id, at: { id, x, y }, since: at, seen: seenOf(touches), most, grip, moved: 0, over: false, rests: { x, y, since: at } });
       if (!has.pen) return;
       const { zoom, x: left, y: top } = view.get();
       const scale = has.scale * zoom;
       const waiting = lines.get();
       const room = waiting.length < has.strokes ? has.room - waiting.reduce((sum, one) => sum + one.line.points.length / 2, 0) : 0;
       if (room < 2) return;
-      lines.set([...waiting, { n: next.get(), coats: has.coats, neat: false, line: beginLine(has.pen, (x - left) / scale, (y - top) / scale, has.length, at, room) }]);
+      lines.set([...waiting, { n: next.get(), coats: has.coats, mask: has.mask, neat: false, line: beginLine(has.pen, (x - left) / scale, (y - top) / scale, has.length, at, room) }]);
     };
     /** Looks each moment whether the finger has come to rest at the end of its line, as a still finger says nothing itself. */
     const watch = (n: number): void => {
@@ -217,7 +223,7 @@ export function useHand(
         letGoOfLine();
         if (tapped && t.most === 2) scheduleOnRN(undo);
         if (tapped && t.most === 3) scheduleOnRN(redo);
-        return;
+        if (!(tapped && t.most === 1 && has.moves)) return;
       }
       const { zoom, x: left, y: top } = view.get();
       const scale = has.scale * zoom;
@@ -289,7 +295,7 @@ export function useHand(
         const touches = e.allTouches;
         const seen = seenOf(touches);
         if (t.grip) {
-          if (touches.length < 2) return;
+          if (touches.length < 2 && !has.moves) return;
           // With a finger more or less the sheet is held anew, so it does not jump.
           const grip = t.grip.fingers === touches.length ? t.grip : { was: gripOf(touches), from: view.get(), fingers: touches.length };
           const held = gripOf(touches);

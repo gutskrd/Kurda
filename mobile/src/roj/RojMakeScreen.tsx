@@ -230,6 +230,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const compose = (what: RootStackParamList['Compose']): void => navigation.navigate('Compose', { ...what, over: true });
   const goTo = (next: RojStart): void => {
     if (next === 'poll') return compose({ start: 'poll' });
+    if (next === 'together') return navigation.navigate('JointStart');
     if (next === 'words' && post) return compose({ start: 'write' });
     if (next === 'words' && forPage) return onExit();
     setWay(next);

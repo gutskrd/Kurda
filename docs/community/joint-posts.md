@@ -24,6 +24,28 @@ Friends of whoever asks, five at most. Everybody on it must be friends with ever
 under 18 is only ever among their own friends. No guests, no children's profiles, and a parent's "posts" switch closes it.
 A block parts the two everywhere, also in what is already posted; the person who started a board stays on it.
 
+## The page on the phone
+
+`mobile/src/joint/JointPage.tsx` is one sheet that never scrolls, with the pages under it and the tools at its foot. Drawing
+uses the same canvas, tools and tray as drawing alone (`mobile/src/draw/`).
+
+- **What one does shows at once** and is sent when it can be (`session.ts`): without a connection one goes on, a small clock
+  stands beside the faces, and what was made meanwhile goes out when it is back. What the server refuses disappears again,
+  with the reason.
+- **Back and forward** (`desk.ts`) walk through one's own steps only, and turn to the page where the change is. A step that
+  would take away a page a friend has used since is left out.
+- **Where everybody is** (`together.ts`): the faces at the top say who is here and who is ready, the small ones on the page
+  strip say on which page, and one beside a pen, a note or a sticker says whose hand it is in. Lines grow and things move as
+  the friend's finger does, a little behind it, and stand still where they were put. A face on the page fades once its hand
+  rests and is gone a few seconds later, so that it covers nothing.
+- **Something new** goes to the free place nearest to the middle of what is in sight (`places.ts`), so that two people who
+  start writing at once don't write over each other.
+- **One's own words** are opened by a tap and moved by a drag; a friend's things do not answer to a finger.
+
+"Together" on the "+" screen leads there through `JointStart.tsx`, which shows first what one is asked to, then what is not
+finished, then the friends to ask. An invitation opens `JointScreen.tsx`: "No, thanks" takes one off it, closing it leaves
+it waiting.
+
 ## Posting it
 
 Each says when they are done. Changing something of one's own takes that back; what others add does not, since anybody can

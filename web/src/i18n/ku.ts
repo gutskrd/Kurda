@@ -6367,4 +6367,5 @@ export const ku: Catalogue = {
   'letters.paint.apricot': 'Qeysî',
   'letters.paint.honey': 'Hingivî',
   'letters.paint.brown': 'Qehweyî',
+  'privacy.visibility.together': 'Gava tu di sepana telefonê de bi hevalan re şandiyekê çêdikî, her kesê ku tê de ye di cih de dibîne tu çi xêz dikî, çi dinivîsî û çi lê zêde dikî, û tu li kîjan rûpelê û li ku derê wê yî. Tiştên ku tu lê zêde dikî em tomar dikin; cihê tiliya te em tenê digihînin yên din. Şandiya ku neqediyaye û 30 rojan kesî dest nedayê, tê jêbirin. Piştî ku tê weşandin, navê te bi yên din re li ser e, û tu dikarî her gavê beşa xwe jê derxî.',
 };

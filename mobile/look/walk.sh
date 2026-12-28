@@ -34,12 +34,15 @@ for number in "$@"; do
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
     case "$name" in 30-* | 33-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
+    # A friend who draws on the same page as the learner, from before it is opened until it is posted.
+    friend=
+    case "$name" in 34-*) node "$look/friend.mjs" >"$name-friend.log" 2>&1 & friend=$! && sleep 5 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) still true >/dev/null 2>&1 ;; esac
     restless "$name" && still true >/dev/null 2>&1
     echo "$(date +%T) $name"
     strip= left=
-    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
@@ -52,6 +55,7 @@ for number in "$@"; do
     }
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && end_strip "$name" "$strip" >/dev/null 2>&1
+    [ -n "$friend" ] && kill "$friend" 2>/dev/null
     picture "$name-end.png" >/dev/null 2>&1
     # What a flow that failed left open, such as a question over the screen, would stand in the next one's way.
     [ -n "$left" ] && close_app >/dev/null 2>&1

@@ -6343,4 +6343,5 @@ export const tr: Catalogue = {
   'letters.paint.apricot': 'Kayısı',
   'letters.paint.honey': 'Bal rengi',
   'letters.paint.brown': 'Kahverengi',
+  'privacy.visibility.together': 'Telefon uygulamasında arkadaşlarınla birlikte bir gönderi yaptığında, katılan herkes çizdiklerini, yazdıklarını ve eklediklerini anında görür; hangi sayfada ve sayfanın neresinde olduğunu da görür. Eklediklerini saklarız; parmağının nerede olduğunu ise yalnızca iletiriz. Bitmemiş ve 30 gün boyunca kimsenin dokunmadığı bir gönderi silinir. Paylaşıldığında adın diğerlerininkiyle birlikte üzerinde yer alır ve kendi kısmını istediğin zaman çıkarabilirsin.',
 };

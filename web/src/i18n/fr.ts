@@ -6346,4 +6346,5 @@ export const fr: Catalogue = {
   'letters.paint.apricot': 'Abricot',
   'letters.paint.honey': 'Miel',
   'letters.paint.brown': 'Marron',
+  'privacy.visibility.together': 'Quand tu fais une publication avec des amis dans l’application mobile, tous ceux qui y participent voient aussitôt ce que tu dessines, écris et ajoutes, et sur quelle page et à quel endroit tu te trouves. Nous gardons ce que tu ajoutes ; l’endroit où se trouve ton doigt, nous ne faisons que le transmettre. Si elle n’est pas finie et que personne n’y touche pendant 30 jours, elle est supprimée. Une fois publiée, elle porte ton nom avec celui des autres, et tu peux retirer ta partie à tout moment.',
 };

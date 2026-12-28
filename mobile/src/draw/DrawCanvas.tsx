@@ -1,4 +1,5 @@
-import { Canvas, ClipOp, Picture, Skia, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
+import { BlendMode, Canvas, ClipOp, Picture, Skia, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
+import { useMemo } from 'react';
 import { PixelRatio, Platform, StyleSheet } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { PAPER_W } from '@kurda/shared';
@@ -8,7 +9,7 @@ import { paintLine } from './ink';
 import type { LiveLine } from './useHand';
 
 /**
- * The drawing on its page as it is being made (DrawPage.tsx): what is drawn so far, and over it the line under the finger,
+ * The drawing on its sheet as it is being made (DrawSheet.tsx): what is drawn so far, and over it the line under the finger,
  * painted on the phone's own thread. While the sheet lies still the drawing is kept as a picture of the screen, so a full
  * one costs no more to draw on than an empty one; while it is moved it is painted anew, sharp at every size.
  */
@@ -16,6 +17,8 @@ import type { LiveLine } from './useHand';
 /** The drawing so far. */
 export interface Settled {
   picture: SkPicture;
+  /** What other hands drew, while this one holds the eraser, which leaves it alone; null where nobody else drew. */
+  others: SkPicture | null;
   /** Goes up with each change. */
   version: number;
   /** Lines from this number on are not in it yet. */
@@ -56,6 +59,11 @@ export function DrawCanvas({
   const px = PixelRatio.get();
   const kept = useSharedValue<Kept | null>(null);
   const { width, height } = stage;
+  const heldTo = useMemo(() => {
+    const paint = Skia.Paint();
+    paint.setBlendMode(BlendMode.DstIn);
+    return paint;
+  }, []);
 
   /** Whether what is kept is the drawing as it is, where it is. */
   const isNow = (has: Kept | null, drawn: Settled, at: View): boolean => {
@@ -124,6 +132,15 @@ export function DrawCanvas({
     for (const { coats, line } of live) paintLine(canvas, coats, line);
     canvas.restore();
     if (rubs) canvas.restore();
+    if (rubs && drawn.others) {
+      canvas.saveLayer();
+      onSheet(canvas, at);
+      canvas.drawPicture(drawn.others);
+      canvas.saveLayer(heldTo);
+      for (const { mask, line } of live) paintLine(canvas, mask, line);
+      canvas.restore();
+      canvas.restore();
+    }
     return recorder.finishRecordingAsPicture();
   });
 

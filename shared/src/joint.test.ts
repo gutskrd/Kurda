@@ -13,7 +13,7 @@ const note = (text = 'Silav'): JointWhat => ({ kind: 'note', note: { text, x: 50
 const sticker: JointWhat = { kind: 'sticker', sticker: { kind: 'rose', x: 500, y: 400, size: 170, turn: 0 } };
 const photo = (mediaKey: string, y = 400): JointWhat => ({ kind: 'photo', photo: { x: 500, y, size: 520, turn: 4 }, mediaKey });
 let n = 0;
-const lay = (what: JointWhat, page = id(1), at = ++n): JointThing => ({ ...what, id: id(1000 + at), page, by: id(900), n: at });
+const lay = (what: JointWhat, page = id(1), at = ++n, by = id(900)): JointThing => ({ ...what, id: id(1000 + at), page, by, n: at });
 
 describe('one thing on a shared sheet', () => {
   it('is held to what a letter’s are', () => {
@@ -47,6 +47,16 @@ describe('a board as the post it becomes', () => {
   it('paints what was laid first under what came later, whichever order it is heard in', () => {
     const [first, second] = [lay(line([1, 1, 2, 2])), lay(line([3, 3, 4, 4]))];
     expect(jointSheet([second, first]).on.strokes.map((s) => s.points[0])).toEqual([1, 3]);
+  });
+
+  it('says which lines are whose where more than one drew, the same on every page', () => {
+    const by = (who: number, page = id(1)): JointThing => lay(line(), page, ++n, id(who));
+    const things = [by(901), by(902), by(902, id(2)), by(901, id(2)), by(903, id(2))];
+    const { decor } = bindJoint(DEFAULT_PAPER, [{ id: id(1) }, { id: id(2) }], things);
+    expect([decor.strokes, decor.pages![0]!.strokes].map((lines) => lines.map((l) => l.hand))).toEqual([[undefined, 1], [1, undefined, 2]]);
+    const checked = checkPostDecor(decor, { pictures: 0, joint: true });
+    expect(checked.ok && checked.value).toEqual(decor);
+    expect(checkPostDecor(decor, { pictures: 0 }).ok).toBe(false);
   });
 
   it('loses only the print when one of its pictures is taken down', () => {

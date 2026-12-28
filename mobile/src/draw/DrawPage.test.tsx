@@ -13,9 +13,10 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { pinch, touch, type At } from '../testing/finger';
 import { laidOut } from '../testing/layout';
-import { DrawPage, putToolsBack } from './DrawPage';
+import { DrawPage } from './DrawPage';
 import { EMPTY_DRAWING, START_SIZES, drawingFrom, widthAt, type Drawing } from './drawKit';
 import { SCALE, drawLine } from './testing/hand';
+import { putToolsBack } from './useTools';
 
 patchReactNativeWeb({ reduceMotion: true });
 

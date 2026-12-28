@@ -11,6 +11,7 @@
  * Plain TypeScript, so tests drive it with a fake socket and timers; the provider owns the instance. The ticket
  * and resume token stay in memory only and are never logged.
  */
+import type { JointLive } from '@kurda/shared';
 
 const WS_OPEN = 1;
 
@@ -252,6 +253,11 @@ export class RealtimeClient {
    */
   sendTyping(target: TypingTarget): boolean {
     return this.send('to' in target ? { type: 'typing', to: target.to } : { type: 'typing', group: target.group });
+  }
+
+  /** What this hand is doing on a page made together, for the others who have it open; it is kept nowhere. */
+  sendJointLive(board: string, live: JointLive): boolean {
+    return this.send({ type: 'joint_live', board, ...live });
   }
 
   /** Sends a frame if the connection is open, and says whether it went. */

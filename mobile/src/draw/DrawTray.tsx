@@ -20,6 +20,7 @@ import { radii, spacing } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { HAND_TOOLS, type HandTool } from './drawKit';
 import { ToolPicture } from './ToolPicture';
+import type { Tools } from './useTools';
 
 /**
  * What the hand takes up on the drawing page (DrawPage.tsx): how thick, which paint, and the tools themselves, standing side
@@ -27,7 +28,7 @@ import { ToolPicture } from './ToolPicture';
  * reading.
  */
 
-export const TOOL_NAME: Readonly<Record<HandTool, TranslationKey>> = {
+const TOOL_NAME: Readonly<Record<HandTool, TranslationKey>> = {
   pen: 'letters.paper.pen',
   pencil: 'letters.paper.pencil',
   crayon: 'letters.paper.crayon',
@@ -59,7 +60,7 @@ const DOT = 32;
 const CELL = MIN_TOUCH_TARGET;
 const PAINT_ROOM = reachRoom(0);
 
-export function PaintBox({ paint, onPaint, tone, rows, testID }: { paint: Paint; onPaint: (paint: Paint) => void; tone: PaperTone; rows: 1 | 2; testID?: string }): React.JSX.Element {
+function PaintBox({ paint, onPaint, tone, rows, testID }: { paint: Paint; onPaint: (paint: Paint) => void; tone: PaperTone; rows: 1 | 2; testID?: string }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -129,7 +130,7 @@ const WEDGE = { thin: 5, thick: 26, knob: 30 } as const;
  * How thick the tool in hand draws, on a wedge from thin to thick: a finger anywhere on it takes the knob along, which shows
  * the line's own thickness. It lies along the row, or stands beside two rows of paints.
  */
-export function SizeWedge({
+function SizeWedge({
   share,
   onShare,
   ink,
@@ -212,11 +213,29 @@ export function SizeWedge({
   );
 }
 
+/** Everything a hand can take up, under a sheet it draws on. */
+export function DrawTray({ tools, tone, rows, below, testID }: { tools: Tools; tone: PaperTone; rows: 1 | 2; /** The room the phone keeps at the screen's foot. */ below: number; testID?: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const id = (part: string): string | undefined => (testID ? `${testID}-${part}` : undefined);
+  const { tool, paint } = tools;
+  const ink = paintColor(paint, tone);
+  return (
+    <View style={[styles.tray, { backgroundColor: colors.surfaceRaised }]}>
+      <View style={[styles.row, { flexDirection: dir.row }]}>
+        <SizeWedge share={tools.size} onShare={tools.onSize} ink={tool === 'eraser' ? colors.textSecondary : ink} still={tool === 'bucket'} tall={rows === 2} testID={id('size')} />
+        <PaintBox paint={paint} onPaint={tools.onPaint} tone={tone} rows={rows} testID={id('paint')} />
+      </View>
+      <ToolStand tool={tool} onTool={tools.onTool} ink={ink} below={below} testID={id('tool')} />
+    </View>
+  );
+}
+
 /** How much of a tool stands in sight, how much higher the one in hand is, and how deep they go on below. */
-export const STAND = { height: 78, lift: 20 } as const;
+const STAND = { height: 78, lift: 20 } as const;
 
 /** The tools, standing. */
-export function ToolStand({ tool, onTool, ink, below, testID }: { tool: HandTool; onTool: (tool: HandTool) => void; ink: string; below: number; testID?: string }): React.JSX.Element {
+function ToolStand({ tool, onTool, ink, below, testID }: { tool: HandTool; onTool: (tool: HandTool) => void; ink: string; below: number; testID?: string }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   return (
@@ -256,10 +275,9 @@ function StandingTool({ tool, ink, held, onPress, testID }: { tool: HandTool; in
   );
 }
 
-/** The colour a tool shows: what it draws in, for all but the eraser. */
-export const inkOf = (paint: Paint, tone: PaperTone): string => paintColor(paint, tone);
-
 const styles = StyleSheet.create({
+  tray: { borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, paddingTop: spacing.sm },
+  row: { alignItems: 'center', paddingHorizontal: spacing.sm, gap: spacing.xs },
   paints: { flex: 1 },
   cell: { width: CELL, height: CELL, alignItems: 'center', justifyContent: 'center' },
   ring: { width: DOT + 8, height: DOT + 8, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

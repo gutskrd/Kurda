@@ -299,7 +299,7 @@ export interface InkPass {
   shade?: 'light' | 'deep';
 }
 /** A stroke as far as its paint goes. */
-export type InkStroke = Pick<PaperStroke, 'tool' | 'width' | 'points' | 'press'>;
+export type InkStroke = Pick<PaperStroke, 'tool' | 'width' | 'points' | 'press' | 'hand'>;
 
 const WAX = { soft: 0.2, size: 300 };
 const LEAD = { soft: 0.24, size: 150 };
@@ -401,16 +401,19 @@ export function boxOf({ points: p, width }: Pick<InkStroke, 'points' | 'width'>)
 
 export const meet = (a: InkBox, b: InkBox): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
+/** Whether two lines are by the same person; a line that says nothing is by the first. */
+export const sameHand = (a: Pick<InkStroke, 'hand'>, b: Pick<InkStroke, 'hand'>): boolean => (a.hand ?? 0) === (b.hand ?? 0);
+
 /**
  * A drawing in the order it is painted. Paint poured from the bucket lies under every line, as in a colouring book, whenever
- * it was poured; an eraser takes away what was drawn before it, so what was drawn after it stands in a group of its own.
+ * it was poured; an eraser takes away what its own hand drew before it, so what was drawn after it stands in a group of its own.
  */
 export function inkGroups<S extends InkStroke>(strokes: readonly S[]): InkGroup<S>[] {
   const rubs = strokes.flatMap((stroke, at) => (stroke.tool === 'eraser' ? [{ stroke, at, box: boxOf(stroke) }] : []));
   const groups: (InkGroup<S> & { key: string })[] = [];
   const lay = (stroke: S, at: number): void => {
     const box = rubs.length > 0 ? boxOf(stroke) : null;
-    const over = box ? rubs.filter((rub) => rub.at > at && meet(rub.box, box)) : rubs;
+    const over = box ? rubs.filter((rub) => rub.at > at && sameHand(rub.stroke, stroke) && meet(rub.box, box)) : rubs;
     const key = over.map((rub) => rub.at).join(' ');
     const last = groups[groups.length - 1];
     if (last?.key === key) last.strokes.push(stroke);
