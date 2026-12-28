@@ -746,7 +746,8 @@ describe('StoriesView', () => {
     testAuth.client = client({}, library({ featured: [], recent: [], continue: [], bookmarks: [], categories: [], total: 0, me: { finished: 0, total: 0, averageScore: null } }));
     renderWithProviders(<StoriesView />);
     expect(await screen.findByText('Stories are on their way. A native speaker checks each one first.')).toBeTruthy();
-    expect(screen.getByText('No questions answered yet')).toBeTruthy();
+    // A score nobody has yet is not spoken of.
+    expect(screen.queryByText(/Average score/)).toBeNull();
   });
 
   it('offers to try again when the library does not load', async () => {

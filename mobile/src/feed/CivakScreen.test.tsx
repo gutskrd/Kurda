@@ -140,9 +140,15 @@ describe('Home', () => {
     openHome([post('a')]);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
-    fireEvent.click(screen.getByTestId('home-plus'));
+    const plus = screen.getByTestId('home-plus');
+    vi.spyOn(plus, 'getBoundingClientRect').mockReturnValue(new DOMRect(12, 60, 48, 48));
+    fireEvent.mouseDown(plus);
+    fireEvent.mouseUp(plus);
+    fireEvent.click(plus);
     const ways = within(await screen.findByTestId('post-chooser'));
     expect(ways.getByRole('button', { name: 'Choose photos' })).toBeTruthy();
+    // They come out of the “+” itself, on the side it stands on.
+    expect(screen.getByTestId('post-chooser-close').style.left).toBe('12px');
   });
 
   it('names Community, Following and For You in that order, opens on the last, and says so when nobody followed has anything new', async () => {

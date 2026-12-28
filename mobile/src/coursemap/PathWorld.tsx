@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   nextHostMirrored: { marginEnd: -24 },
   mirrored: { transform: [{ scaleX: -1 }] },
   nextText: { flex: 1, gap: 2, paddingBottom: spacing.xs },
-  nextEyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, letterSpacing: 0.8, textTransform: 'uppercase' },
+  nextEyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   nextTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   nextLineText: { fontSize: typography.sizes.text },
   landmark: { position: 'absolute' },
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   railDot: { width: 20, height: 20, borderRadius: radii.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   railDotHere: { width: 28, height: 28 },
   railWords: { flex: 1, paddingVertical: spacing.xs },
-  railNumber: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  railNumber: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   railTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   railCount: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
 });

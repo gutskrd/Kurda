@@ -1251,7 +1251,7 @@ const styles = StyleSheet.create({
   progressWrap: { flex: 1 },
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.md + 6, paddingBottom: spacing.lg, flexGrow: 1 },
   // The lesson's name: small tracked capitals in red, just over the question.
-  kicker: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.4, textTransform: 'uppercase' },
+  kicker: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold },
   kickerRow: { justifyContent: 'center', minHeight: KICKER, marginBottom: spacing.xs },
   tallying: { fontSize: typography.sizes.text },
   leaveBody: { fontSize: typography.sizes.text, lineHeight: 23 },

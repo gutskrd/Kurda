@@ -693,13 +693,13 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
   const percent = Math.round(fraction * 100);
   const average = me.averageScore === null ? null : Math.round(me.averageScore * 100);
   const read = t('stories.library.finishedOf', { finished: formatNumber(me.finished, locale), total: formatNumber(me.total, locale) });
-  const score = average === null ? t('stories.library.noScore') : digits(`${average}%`);
+  const score = average === null ? null : digits(`${average}%`);
   return (
     <View
       style={[styles.progress, { backgroundColor: colors.surface, flexDirection: dir.row }]}
       accessible
       accessibilityRole="summary"
-      accessibilityLabel={`${t('stories.library.progressTitle')}. ${read}. ${t('stories.library.averageScore')}: ${score}`}
+      accessibilityLabel={`${t('stories.library.progressTitle')}. ${read}.${score ? ` ${t('stories.library.averageScore')}: ${score}` : ''}`}
     >
       <View style={styles.ring}>
         {/* Progress in the ink, like the course's bar; gold is for what is earned. */}
@@ -713,11 +713,13 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
       <View style={styles.progressText}>
         <Text style={[styles.progressTitle, dir.text, { color: colors.textPrimary }]}>{t('stories.library.progressTitle')}</Text>
         <Text style={[styles.progressLine, dir.text, { color: colors.textSecondary }]}>{read}</Text>
-        <Text style={[styles.progressLine, dir.text, { color: colors.textSecondary }]}>
-          {t('stories.library.averageScore')}
-          {factsGap(locale)}
-          <Text style={{ color: average === null ? colors.textSecondary : colors.goldText }}>{score}</Text>
-        </Text>
+        {score ? (
+          <Text style={[styles.progressLine, dir.text, { color: colors.textSecondary }]}>
+            {t('stories.library.averageScore')}
+            {factsGap(locale)}
+            <Text style={{ color: colors.goldText }}>{score}</Text>
+          </Text>
+        ) : null}
       </View>
     </View>
   );

@@ -6,10 +6,10 @@ import type { PushLanguage } from '../texts.js';
  */
 export const fr: PushLanguage = {
   lines: {
-    groupRemoved: { title: 'Retiré d’un groupe', body: 'Tu as été retiré de {group}. Un admin peut t’ajouter à nouveau.' },
-    groupBannedDay: { title: 'Banni d’un groupe', body: 'Tu as été banni de {group} pour un jour.' },
-    groupBannedWeek: { title: 'Banni d’un groupe', body: 'Tu as été banni de {group} pour une semaine.' },
-    groupBannedForGood: { title: 'Banni d’un groupe', body: 'Tu as été banni de {group} définitivement.' },
+    groupRemoved: { title: 'Tu n’es plus dans un groupe', body: 'Tu ne fais plus partie de {group}. Un admin peut t’ajouter à nouveau.' },
+    groupBannedDay: { title: 'Accès à un groupe retiré', body: 'Tu n’as plus accès à {group} pendant un jour.' },
+    groupBannedWeek: { title: 'Accès à un groupe retiré', body: 'Tu n’as plus accès à {group} pendant une semaine.' },
+    groupBannedForGood: { title: 'Accès à un groupe retiré', body: 'Tu n’as plus accès à {group}, définitivement.' },
     groupRequestOne: { title: 'Demandes de retour', body: 'Quelqu’un a demandé à revenir dans {group}.' },
     groupRequestMany: { title: 'Demandes de retour', body: '{count} personnes ont demandé à revenir dans {group}.' },
     groupBack: { title: 'Demande acceptée', body: 'Tu es de retour dans {group}.' },
@@ -24,11 +24,11 @@ export const fr: PushLanguage = {
     },
     familyJoined: { title: 'Quelqu’un a rejoint ta famille', body: '{name} a rejoint ta famille sur Hevalo.' },
     familyAdded: {
-      title: 'Tu as été ajouté à une famille',
-      body: '{owner} t’a ajouté à sa famille sur Hevalo. Ta famille voit tes XP de la semaine. Tu peux la quitter dans Réglages › Famille.',
+      title: 'Une famille t’accueille',
+      body: '{owner} te fait entrer dans sa famille sur Hevalo. Ta famille voit tes XP de la semaine. Tu peux la quitter dans Réglages › Famille.',
     },
     familyEnded: { title: 'Ta famille a pris fin', body: '{owner} a mis fin à la famille sur Hevalo.' },
-    familyRemoved: { title: 'Tu ne fais plus partie d’une famille', body: '{owner} t’a retiré de sa famille sur Hevalo.' },
+    familyRemoved: { title: 'Tu ne fais plus partie d’une famille', body: '{owner} a modifié sa famille sur Hevalo.' },
     familyLeft: { title: 'Quelqu’un a quitté ta famille', body: '{name} a quitté ta famille sur Hevalo.' },
     familyAsked: {
       title: '{child} t’a demandé quelque chose',

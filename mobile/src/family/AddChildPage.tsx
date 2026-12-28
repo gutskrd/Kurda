@@ -90,7 +90,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
       setError(res.error.code === 'CHILD_AGE' ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: oldest }) : describeError(res.error, t));
       return;
     }
-    haptic('celebrate');
+    haptic('correct');
     forgetFamily();
     setMade(res.data.child);
   };

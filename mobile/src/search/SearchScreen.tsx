@@ -311,7 +311,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           {marked(title, found)}
         </Text>
         {sub ? (
-          <Text style={[styles.rowSub, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.rowSub, dir.free, { color: colors.textSecondary }]} numberOfLines={/\s/.test(sub) ? 2 : 1}>
             {marked(sub, found)}
           </Text>
         ) : null}

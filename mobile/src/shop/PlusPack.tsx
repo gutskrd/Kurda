@@ -95,7 +95,7 @@ export function PlusPackCard({ set, state, width, onOpen }: { set: RoyalSet; sta
     >
       <BundleShowcase bundle={set} width={width} />
       <View style={[s.cardBody, styles.body]}>
-        <Text style={[s.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[s.name, dir.free, { color: colors.textPrimary }]} numberOfLines={2}>
           {title}
         </Text>
         <Text style={[s.title, dir.text, { color: colors.textSecondary }]}>{t('bundle.plus.title')}</Text>

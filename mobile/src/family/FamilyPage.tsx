@@ -449,7 +449,7 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
       setError(describeError(res.error, t));
       return;
     }
-    haptic('celebrate');
+    haptic('correct');
     if (user) keepFamily(user.id, res.data);
     setTyped('');
     onClose();

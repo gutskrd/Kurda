@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   screen: { width: '100%', maxWidth: layout.column, alignSelf: 'center', paddingHorizontal: layout.gutter },
 
   card: { gap: spacing.xs },
-  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 0.6 },
+  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   current: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   wait: { fontSize: typography.sizes.text, lineHeight: 24, marginTop: spacing.md },
   inputWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.xs },

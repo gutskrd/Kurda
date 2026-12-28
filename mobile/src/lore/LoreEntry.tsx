@@ -1,11 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
+import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { display } from '../theme/fonts';
-import { Icon, type IconName } from '../theme/Icon';
+import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -21,13 +22,13 @@ export function LoreEntry(): React.JSX.Element {
   const dir = useDirection();
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
-      <Shelf icon="question" kurmanci={RIDDLES_NAME} localized={t('lore.riddles.name')} onPress={() => navigation.navigate('Riddles')} testID="lore-riddles" />
-      <Shelf icon="quotes" kurmanci={PROVERBS_NAME} localized={t('lore.proverbs.name')} onPress={() => navigation.navigate('Proverbs')} testID="lore-proverbs" />
+      <Shelf cover="riddles" kurmanci={RIDDLES_NAME} localized={t('lore.riddles.name')} onPress={() => navigation.navigate('Riddles')} testID="lore-riddles" />
+      <Shelf cover="proverbs" kurmanci={PROVERBS_NAME} localized={t('lore.proverbs.name')} onPress={() => navigation.navigate('Proverbs')} testID="lore-proverbs" />
     </View>
   );
 }
 
-function Shelf({ icon, kurmanci, localized, onPress, testID }: { icon: IconName; kurmanci: string; localized: string; onPress: () => void; testID: string }): React.JSX.Element {
+function Shelf({ cover, kurmanci, localized, onPress, testID }: { cover: 'riddles' | 'proverbs'; kurmanci: string; localized: string; onPress: () => void; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { locale } = useI18n();
   const dir = useDirection();
@@ -41,9 +42,7 @@ function Shelf({ icon, kurmanci, localized, onPress, testID }: { icon: IconName;
       testID={testID}
     >
       <View style={[styles.head, { flexDirection: dir.row }]}>
-        <View style={[styles.icon, { backgroundColor: colors.controlTrack }]}>
-          <Icon name={icon} size={18} color={colors.primary} />
-        </View>
+        <GameArt game={cover} size={64} />
         <Icon name="chevron-right" size={14} color={colors.textSecondary} style={dir.flip ?? undefined} />
       </View>
       <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} accessibilityLanguage={lang} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
@@ -60,9 +59,8 @@ function Shelf({ icon, kurmanci, localized, onPress, testID }: { icon: IconName;
 
 const styles = StyleSheet.create({
   row: { gap: layout.rowGap },
-  shelf: { flex: 1, borderRadius: radii.lg, padding: spacing.ms, gap: 2, minHeight: 92 },
-  head: { alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs },
-  icon: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  shelf: { flex: 1, borderRadius: radii.lg, padding: spacing.ms, gap: 2 },
+  head: { alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   name: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.25) },
   beside: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

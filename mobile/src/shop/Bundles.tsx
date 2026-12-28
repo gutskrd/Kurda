@@ -154,7 +154,7 @@ function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleVie
       <BundleShowcase bundle={bundle} width={width} />
       <View style={styles.cardBody}>
         <View style={[styles.cardHead, { flexDirection: dir.row }]}>
-          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} accessibilityLanguage="ku" numberOfLines={1}>
+          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} accessibilityLanguage="ku" numberOfLines={2}>
             {bundle.name}
           </Text>
           {best && nudges ? (

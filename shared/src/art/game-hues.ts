@@ -9,8 +9,8 @@ import type { PlayGame } from '../play.js';
 export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz', 'cloud-flight', 'colouring'] as const;
 export type GameEmblem = (typeof GAME_EMBLEMS)[number];
 
-/** What opens and ends on a cover as the games do without being one: the lesson practice's exercises and the round of proverbs. Nobody is invited to them, so they have no stamp. */
-export const EXERCISE_COVERS = ['build-sentence', 'hear-it', 'proverbs'] as const;
+/** What opens and ends on a cover as the games do without being one: the lesson practice's exercises, the round of proverbs and the riddles. Nobody is invited to them, so they have no stamp. */
+export const EXERCISE_COVERS = ['build-sentence', 'hear-it', 'proverbs', 'riddles'] as const;
 /** Whatever has a cover: a game or an exercise. */
 export type CoverName = GameEmblem | (typeof EXERCISE_COVERS)[number];
 

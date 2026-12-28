@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   scroll: { flexShrink: 1, marginHorizontal: -layout.gutter },
   body: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.md, marginBottom: spacing.xs },
-  subheading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, letterSpacing: 0.4, textTransform: 'uppercase', marginTop: spacing.sm, marginBottom: 2 },
+  subheading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm, marginBottom: 2 },
   option: { alignItems: 'center', gap: spacing.sm + 2, minHeight: MIN_TOUCH_TARGET + 4, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radii.md },
   optionWords: { flex: 1, minWidth: 0 },
   optionText: { fontSize: typography.sizes.text },

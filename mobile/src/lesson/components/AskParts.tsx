@@ -301,5 +301,5 @@ const styles = StyleSheet.create({
   rule: { alignSelf: 'stretch', height: 2.5, borderRadius: radii.pill, marginTop: -1 },
   badge: { height: KICKER, alignItems: 'center', gap: spacing.xs + 1, paddingHorizontal: spacing.sm + 2, borderRadius: radii.pill },
   noteText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.semibold, flexShrink: 1 },
-  badgeText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
+  badgeText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold },
 });

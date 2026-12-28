@@ -56,9 +56,9 @@ describe('Settings', () => {
     expect(listed.filter((name) => categories.includes(name ?? ''))).toEqual(categories);
     expect(listed.at(-1)).toBe('Sign out');
     // What is inside, said under each, as the website says it.
-    expect(screen.getByText('Username • Password • Devices')).toBeTruthy();
-    expect(screen.getByText('Clear cache • Download your data')).toBeTruthy();
-    expect(screen.getByText('Daily limit • Bedtime • Safety')).toBeTruthy();
+    expect(screen.getByText('Username, password, devices')).toBeTruthy();
+    expect(screen.getByText('Clear cache, download your data')).toBeTruthy();
+    expect(screen.getByText('Daily limit, bedtime, safety')).toBeTruthy();
   });
 
   it('turns the sounds off and on from their tile, and moves the appearance on a step at each tap', async () => {
@@ -88,7 +88,7 @@ describe('Settings', () => {
     expect(new Set(seen.slice(0, 3))).toEqual(new Set(['Appearance, Automatic', 'Appearance, Light', 'Appearance, Dark']));
   });
 
-  it('marks in violet, and says in words, only what needs doing: a limited account', async () => {
+  it('marks, and says in words, only what needs doing: a limited account', async () => {
     testAuth.client = fakeClient({
       'GET /me': ME(),
       'GET /me/standing': ok({ status: 'limited', active: [], past: [], unacknowledgedWarnings: [], reportAppeals: [], restrictions: {} }),
@@ -105,7 +105,7 @@ describe('Settings', () => {
       'GET /me/standing': ok({ status: 'good', active: [], past: [], unacknowledgedWarnings: [], reportAppeals: [], restrictions: {} }),
     });
     renderWithProviders(<SettingsScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Your reports • Account standing')).toBeTruthy();
+    expect(await screen.findByText('Your reports, account standing')).toBeTruthy();
     expect(screen.queryByText(/limited/)).toBeNull();
   });
 

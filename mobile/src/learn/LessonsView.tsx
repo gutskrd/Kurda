@@ -352,7 +352,7 @@ export function LessonsView({
           <LearnRoad goal={goal} onSaved={(g) => onGoalSaved?.(g)} edit={editRoad} onEditShown={onEditRoadShown} />
           <View style={[styles.top, { flexDirection: dir.row }]}>
             {courses?.length === 1 && entry ? (
-              <Text style={[styles.courseTitle, dir.free, { color: colors.textPrimary }]} numberOfLines={1} accessibilityRole="header">
+              <Text style={[styles.courseTitle, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityRole="header">
                 {courseName(t, { slug: entry.course.slug, title: entry.map?.course.title ?? entry.course.title })}
               </Text>
             ) : (

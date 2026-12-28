@@ -89,7 +89,7 @@ interface CardProps {
 
 function Card({ id, script, title, body, seen, total, onPress }: CardProps): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const all = total > 0 && seen >= total;
   const progress = all
@@ -111,7 +111,7 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
           <View style={[styles.track, { backgroundColor: colors.controlTrack }]}>
             <View style={[styles.fill, { width: `${total > 0 ? Math.round((Math.min(seen, total) / total) * 100) : 0}%`, backgroundColor: colors.primary }, dir.rtl && styles.fillEnd]} />
           </View>
-          <Text style={[styles.count, { color: all ? colors.primary : colors.textSecondary }]}>{progress}</Text>
+          <Text style={[styles.count, { color: all ? colors.primary : colors.textSecondary }]}>{digits(`${Math.min(seen, total)}/${total}`)}</Text>
         </View>
       </View>
       <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} />
@@ -124,17 +124,15 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
  * the day) and a wall calendar, from the shared art so the web shows the same five.
  */
 function Teaser({ id, script }: { id: WordsCardId; script: AlphabetScript }): React.JSX.Element {
-  const { colors } = useTheme();
   const xml = useMemo(() => wordSetSvg({ set: id, size: PICTURE, script: script === 'ckb' ? 'arabic' : 'latin' }), [id, script]);
   return (
-    <View style={[styles.teaser, { backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <SvgXml xml={xml} width={PICTURE} height={PICTURE} />
     </View>
   );
 }
 
-const TEASER = 56;
-const PICTURE = 44;
+const PICTURE = 56;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
@@ -146,11 +144,8 @@ const styles = StyleSheet.create({
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2) },
   body: { fontSize: typography.sizes.text, lineHeight: 21 },
   progress: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
-  // On a narrow phone the bar gives way before the words beside it wrap.
-  track: { width: 72, minWidth: 24, flexShrink: 100, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
+  track: { flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radii.pill },
   fillEnd: { alignSelf: 'flex-end' },
-  count: { flexShrink: 1, fontSize: typography.sizes.text },
-
-  teaser: { width: TEASER, height: TEASER, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
 });
