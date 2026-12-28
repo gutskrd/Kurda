@@ -143,7 +143,12 @@ export function useClearView({ draw, light, frame, shift, busy, onOpen, onGone }
       open.set(0);
       off();
     } else {
-      open.set(glide(0, duration.base, (done) => done && scheduleOnRN(off)));
+      open.set(
+        glide(0, duration.base, (done) => {
+          'worklet';
+          if (done) scheduleOnRN(off);
+        }),
+      );
     }
   });
   // A page opened over the post, or another app, finds it as it was.

@@ -218,7 +218,12 @@ export function BottomSheet({
     if (closing.current || reduce) return setUp(false);
     closing.current = true;
     leaving.set(true);
-    y.set(glide(gone, leaveMs(gone - hidden, 0, duration.base, duration.quick), (finished) => finished && scheduleOnRN(setUp, false)));
+    y.set(
+      glide(gone, leaveMs(gone - hidden, 0, duration.base, duration.quick), (finished) => {
+        'worklet';
+        if (finished) scheduleOnRN(setUp, false);
+      }),
+    );
   });
   useEffect(() => {
     if (visible) setUp(true);
