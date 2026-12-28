@@ -4,6 +4,7 @@ import { tileAnswer } from '@kurda/shared';
 import { spacing } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useShortPhone } from '../shortPhone';
 import type { Exercise } from '../types';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
@@ -37,6 +38,7 @@ interface Props {
 export function TranslateExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const short = useShortPhone();
   const dir = useDirection();
   const bank = exercise.bank && exercise.bank.length > 0 ? exercise.bank : null;
   const [mode, setMode] = useAnswerMode();
@@ -64,7 +66,7 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, short && styles.closer]}>
       <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.translate.prompt')}</ExerciseHeadline>
       {exercise.ask && exercise.prompt ? (
         <AskScene exercise={exercise} model={model} reaction={reaction} />
@@ -103,6 +105,7 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
+  closer: { gap: spacing.md },
   // The field's card, edge and face match the answer box (KurdishAnswerInput).
   input: { minHeight: MIN_TOUCH_TARGET, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   dim: { opacity: 0.6 },

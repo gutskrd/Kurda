@@ -1,4 +1,4 @@
-import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenPostcard, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant, VisitorLike } from '@kurda/shared';
+import type { GardenBuild, GardenGood, GardenKey, GardenPostcard, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant, VisitorLike } from '@kurda/shared';
 import { FIRST_PATHS, GARDEN_KINDS, inBed, isGardenGood, isTree, unlocksOn } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -63,16 +63,6 @@ const KIND: Record<GardenKey, { name: TranslationKey; meaning: TranslationKey; a
   mesk: { name: 'garden.kind.mesk.name', meaning: 'garden.kind.mesk.meaning', about: 'garden.kind.mesk.about' },
   destar: { name: 'garden.kind.destar.name', meaning: 'garden.kind.destar.meaning', about: 'garden.kind.destar.about' },
   sindoq: { name: 'garden.kind.sindoq.name', meaning: 'garden.kind.sindoq.meaning', about: 'garden.kind.sindoq.about' },
-};
-
-const FAMILY: Record<GardenFamily, TranslationKey> = {
-  flower: 'garden.family.flower',
-  vegetable: 'garden.family.vegetable',
-  tree: 'garden.family.tree',
-  fruit: 'garden.family.fruit',
-  thing: 'garden.family.thing',
-  rare: 'garden.family.rare',
-  keepsake: 'garden.family.keepsake',
 };
 
 /**
@@ -156,8 +146,6 @@ export function wantsLine(t: Translate, wants: readonly GardenWant[], who?: Gard
 export const withMeaning = (line: string, meaning: string | null): string => (meaning && meaning !== line ? `${line}\n${meaning}` : line);
 
 export const kindAbout = (t: Translate, kind: GardenKey): string => t(KIND[kind].about);
-
-export const familyName = (t: Translate, family: GardenFamily): string => t(FAMILY[family]);
 
 /** Where a thing has got to: a bed's seeds, sprouts and bloom or ripeness, a tree's three stages, the well full or filling; nothing for what stands. */
 export function stageWords(t: Translate, thing: Pick<GardenThingView, 'kind' | 'stage' | 'ready'>): string | null {

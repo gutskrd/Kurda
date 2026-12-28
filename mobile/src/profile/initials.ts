@@ -61,8 +61,3 @@ export interface AvatarData {
   backgroundColor: string;
   textColor: string;
 }
-
-/** Everything a monogram avatar needs, from a display name and a stable id. */
-export function initialsAvatar(name: string, seed: string): AvatarData {
-  return { initials: deriveInitials(name), backgroundColor: avatarColor(seed), textColor: AVATAR_TEXT_COLOR };
-}

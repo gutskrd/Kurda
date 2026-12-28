@@ -207,12 +207,6 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   }
 }
 
-/** Badge text for an unread count: null when zero, "9+" when capped. */
-export function unreadBadge(count: number, cap = 9): string | null {
-  if (count <= 0) return null;
-  return count > cap ? `${cap}+` : String(count);
-}
-
 /** The three stretches of time the list is cut into. */
 export type NoticeGroup = 'today' | 'week' | 'earlier';
 

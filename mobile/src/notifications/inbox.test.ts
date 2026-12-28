@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IncomingInvite } from '@kurda/shared';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
-import { groupNotices, noticeActor, noticeGroup, noticeKind, noticeTime, noticeWhen, resolveDeepLink, splitName, unreadBadge } from './inbox.js';
+import { groupNotices, noticeActor, noticeGroup, noticeKind, noticeTime, noticeWhen, resolveDeepLink, splitName } from './inbox.js';
 import { NOTICE, NOTICE_ROW_HEIGHT } from './rowMetrics';
 
 describe('resolveDeepLink', () => {
@@ -104,14 +104,6 @@ describe('a group’s notices about one’s place in it', () => {
     expect(icon('group_request')).toEqual({ icon: 'user-plus', reward: false });
     expect(icon('group_request_approved')).toEqual({ icon: 'people', reward: false });
     expect(icon('group_request_declined')).toEqual({ icon: 'clock', reward: false });
-  });
-});
-
-describe('unreadBadge', () => {
-  it('caps and hides at zero', () => {
-    expect(unreadBadge(0)).toBeNull();
-    expect(unreadBadge(3)).toBe('3');
-    expect(unreadBadge(12)).toBe('9+');
   });
 });
 

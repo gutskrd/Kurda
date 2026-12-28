@@ -1,7 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
 import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, RojSign } from '@kurda/shared';
-import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
 /** A gotin is a saying, with no title; a çîrok (story) and a helbest (poem) have one. */
@@ -82,10 +81,4 @@ export function voiceOfPost(post: Pick<LibraryPost, 'voice' | 'audioUrl'>): Post
 export function clock(seconds: number): string {
   const s = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/** A deleted comment renders as a placeholder; otherwise the body passes through in whatever language it was written. */
-export function commentText(c: LibraryComment, t: Translate): string {
-  if (c.status === 'removed') return t('comments.removed');
-  return c.body ?? (c.audioMediaId ? t('comments.voice') : '');
 }

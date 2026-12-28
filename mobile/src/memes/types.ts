@@ -1,7 +1,6 @@
 /** Types and pure helpers for the meme and image feed. */
 
 import type { Mention, StickerKind } from '@kurda/shared';
-import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
 export type Category = 'meme' | 'image';
@@ -45,10 +44,4 @@ export interface Comment {
   replyCount: number;
   createdAt: string;
   updatedAt: string;
-}
-
-/** A deleted comment renders as a placeholder; otherwise the body passes through in whatever language it was written. */
-export function commentText(c: Comment, t: Translate): string {
-  if (c.status === 'removed') return t('comments.removed');
-  return c.body ?? '';
 }

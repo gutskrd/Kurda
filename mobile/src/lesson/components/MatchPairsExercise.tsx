@@ -133,7 +133,7 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
           sweep={!!key}
           onPress={() => tap(side, text)}
           faceStyle={styles.card}
-          textStyle={side === 'left' ? styles.kurdish : [styles.meaning, meaning.style]}
+          textStyle={side === 'left' ? styles.kurdish : [styles.meaning, meaning.style, styles.centred]}
         />
       </AnswerMotion>
     );
@@ -170,8 +170,10 @@ const styles = StyleSheet.create({
   columns: { gap: spacing.md },
   column: { flex: 1, gap: spacing.sm + 2 },
   // The lesson's cards: 16 round, on a hairline edge.
-  card: { minHeight: 60, borderRadius: CARD.radius },
+  // Less at the sides than other tiles, for one long word on a narrow phone.
+  card: { minHeight: 60, borderRadius: CARD.radius, paddingHorizontal: spacing.sm },
   // The Kurdish in the headings' display face, its meaning in the reader's own.
   kurdish: { ...display(typography.sizes.text) },
   meaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  centred: { textAlign: 'center' },
 });

@@ -44,6 +44,7 @@ import { learningDays, mayBeParent, parentalAccount } from '../parental/service.
 import type { GdprService } from '../gdpr/service.js';
 import { avatarOf, childName, childrenFull, createFamilyIfNone, familyFull, familySize, membershipOf, notAdult, notFound } from './common.js';
 import { childEmail, readChildLink, thirteenNotice } from './notices.js';
+import { CONSENT_LOG_YEARS } from './gdpr.js';
 
 /** An unused child profile is deleted after this many months; its parent is warned a month before. */
 export const CHILD_IDLE_MONTHS = 12;
@@ -480,7 +481,7 @@ export class ChildService {
         WHERE u.id = rt.user_id AND u.kind = 'child' AND rt.created_at < $1::timestamptz - make_interval(days => $2)`,
       [now, DEVICE_RECORDS_DAYS],
     );
-    await this.pool.query(`DELETE FROM child_consent_log WHERE at < $1::timestamptz - make_interval(years => $2)`, [now, 3]);
+    await this.pool.query(`DELETE FROM child_consent_log WHERE at < $1::timestamptz - make_interval(years => $2)`, [now, CONSENT_LOG_YEARS]);
     await this.pool.query(`DELETE FROM child_pairing_codes WHERE expires_at <= $1`, [now]);
     await this.pool.query(`DELETE FROM family_invites WHERE expires_at <= $1`, [now]);
     return { told: thirteen.rowCount ?? 0, warned, deleted };
@@ -526,4 +527,3 @@ export async function childSessionOf(
   const row = r.rows[0];
   return row ? { parentName: row.parent_name, returnable: row.returnable, remindersAllowed: row.reminders_allowed } : null;
 }
-

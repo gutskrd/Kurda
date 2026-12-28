@@ -13,6 +13,7 @@ import { Tile, type TileState } from '../../theme/Tile';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
+import { useShortPhone } from '../shortPhone';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
 import { OptionChip } from './OptionChip';
@@ -84,7 +85,9 @@ export function PictureChoices({ options, choice, onSelect, disabled, isRight, g
   if (id.current === null) id.current = `pics${(grids += 1).toString(36)}`;
   const columns = pictureColumns(options.length, width);
   const card = Math.min(MAX_CARD, Math.floor((width - (columns - 1) * GRID_GAP) / columns));
-  const picture = Math.round(Math.min(MAX_PICTURE, Math.max(MIN_PICTURE, card * 0.68)));
+  // Lower on a short phone, so all of them are on the page to choose between.
+  const tall = useShortPhone() ? Math.max(MIN_CARD, Math.round(card * 0.7)) : card;
+  const picture = Math.round(Math.max(MIN_PICTURE, Math.min(MAX_PICTURE, card * 0.68, tall - 2 * spacing.sm)));
   const choose = (i: number): void => {
     if (i !== choice) haptic('select');
     onSelect(i);
@@ -104,7 +107,7 @@ export function PictureChoices({ options, choice, onSelect, disabled, isRight, g
               accessibilityRole="radio"
               accessibilityLabel={state === 'right' ? `${named}, ${t('lesson.correct')}` : named}
               selected={choice === i}
-              faceStyle={[styles.card, { width: card, height: card }]}
+              faceStyle={[styles.card, { width: card, height: tall }]}
               testID="picture-card"
             >
               {(ink) => (

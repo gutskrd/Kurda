@@ -45,7 +45,7 @@ export function HeartsButton({ hearts, fillFrom, onPress }: { hearts: Hearts; fi
 }
 
 /**
- * The word by the hearts in the first lesson that has them on this phone: what they are, in one line. It goes on a
+ * The word by the hearts the first time one is lost on this phone: what they are, in one line. It goes on a
  * tap, on the hearts or on it (`gone`), or after a few seconds, and is never shown again.
  */
 export function HeartsHint({ top, gone = false }: { top: number; gone?: boolean }): React.JSX.Element | null {

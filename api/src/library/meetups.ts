@@ -18,9 +18,6 @@ export const grownUpsSql = (post: string, viewer: string): string =>
 /** The same for one post opened by its link, which a visitor of the website without an account may read, as any page there. */
 export const linkedGrownUpsSql = (post: string, viewer: string): string => `(${viewer} IS NULL OR ${grownUpsSql(post, viewer)})`;
 
-/** SQL: `post` asks people to meet, for a list that cannot tell who reads it. */
-export const asksToMeetSql = ASKS_TO_MEET;
-
 /** The tags a post of `authorId` gets: the known ones among those sent, without those only a known adult can use. */
 export async function tagsFrom(db: Executor, authorId: string, sent: readonly string[] | undefined): Promise<PostTag[]> {
   const tags = cleanPostTags(sent);

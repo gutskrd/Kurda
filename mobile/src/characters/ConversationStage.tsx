@@ -39,6 +39,8 @@ export interface ConversationStageProps {
   rtl?: boolean;
   /** What they have all just seen: the learner's answer graded. */
   reaction?: CharacterReaction | null;
+  /** On a short phone, so what is said and the question share the page with them. */
+  small?: boolean;
 }
 
 /** Room left above the heads, so none touches the top edge. */
@@ -72,11 +74,12 @@ export function ConversationStage({
   player,
   rtl = false,
   reaction = null,
+  small = false,
 }: ConversationStageProps): React.JSX.Element {
   const { colors } = useTheme();
   const pageWide = usePageWidth();
   const [width, setWidth] = useState(0);
-  const height = STAGE_HEIGHT.card;
+  const height = small ? STAGE_HEIGHT.small : STAGE_HEIGHT.card;
   // Until the stage is laid out, the window width minus the screen margins stands in for its own.
   const across = width > 0 ? width : pageWide - spacing.lg * 2;
   const places = useMemo(

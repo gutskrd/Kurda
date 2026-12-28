@@ -90,7 +90,7 @@ export function PlusPackCard({ set, state, width, onOpen }: { set: RoyalSet; sta
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={t('bundle.openNamed', { name: title })}
-      style={[s.card, { width, backgroundColor: colors.glassFill }]}
+      style={[s.card, { width, backgroundColor: colors.surface }]}
       testID="bundle-plus"
     >
       <BundleShowcase bundle={set} width={width} />

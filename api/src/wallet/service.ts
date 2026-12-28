@@ -6,7 +6,6 @@ import { AppError } from '../plugins/errors.js';
  * also keeps the first gems' history under 'gems', retired in migration 1751000830000; nothing writes that any more.
  */
 export type Currency = 'zer' | 'gewher';
-export const CURRENCIES: readonly Currency[] = ['zer', 'gewher'];
 
 export class InsufficientFundsError extends AppError {
   constructor(currency: Currency = 'zer') {

@@ -953,7 +953,8 @@ function SessionPlayerBody({
             </Pressable>
           ) : null}
         </View>
-        {state.hearts ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
+        {/* Said with the first heart that goes: as a lesson opens, it stood over the question. */}
+        {state.hearts && state.hearts.left < state.hearts.max ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
 
       {state.hearts ? (
         <>

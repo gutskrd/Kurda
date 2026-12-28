@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AA_NORMAL, contrastRatio } from '../a11y/contrast';
 import { TONES } from '../coursemap/path';
 import { LIGHT } from '../theme/palette';
-import { AVATAR_COLORS, AVATAR_TEXT_COLOR, avatarColor, deriveInitials, initialsAvatar } from './initials';
+import { AVATAR_COLORS, AVATAR_TEXT_COLOR, avatarColor, deriveInitials } from './initials';
 
 describe('deriveInitials', () => {
   it('takes first + last initials for multi-word names', () => {
@@ -91,12 +91,5 @@ describe('accessibility', () => {
     for (const bg of AVATAR_COLORS) {
       expect(contrastRatio(bg, AVATAR_TEXT_COLOR)).toBeGreaterThanOrEqual(AA_NORMAL);
     }
-  });
-});
-
-describe('initialsAvatar', () => {
-  it('bundles initials + a stable colour + white text', () => {
-    const a = initialsAvatar('Ada Lovelace', 'user-123');
-    expect(a).toEqual({ initials: 'AL', backgroundColor: avatarColor('user-123'), textColor: '#FFFFFF' });
   });
 });

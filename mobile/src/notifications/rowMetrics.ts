@@ -13,7 +13,7 @@ export const NOTICE = {
   picture: 44,
   badge: 20,
   /** The dot at the start of an unread one, in the gutter before the face. */
-  dot: 7,
+  dot: 8,
   padV: spacing.ms,
   padH: layout.gutter,
   gap: spacing.ms,

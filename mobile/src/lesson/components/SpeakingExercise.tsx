@@ -22,7 +22,7 @@ import { CharacterStage } from '../../characters/CharacterStage';
 import { askHeadline } from '../asks';
 import { ExerciseHeadline } from './ExerciseHeadline';
 import { ModelButton } from './ModelButton';
-import { saidStyle } from './SpeechBubble';
+import { PromptScene, saidStyle } from './SpeechBubble';
 import { heldDim } from '../../theme/MotionParts';
 
 interface Props {
@@ -117,6 +117,8 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
     recorder.stop();
   };
 
+  const staged = model.supported && voice;
+  const line = <Text style={[saidStyle(exercise.prompt), staged ? dir.free : null, { color: colors.textPrimary }]}>{exercise.prompt}</Text>;
   const micOff = recorder.permission === 'denied';
   const note = message ?? (recorder.failed ? t(FAILED[recorder.failed]) : null);
   // How much of the take's time is used; it stops by itself at the end.
@@ -125,9 +127,16 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   return (
     <View style={styles.container}>
       <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.speak.prompt')}</ExerciseHeadline>
-      {exercise.prompt ? <Text style={[saidStyle(exercise.prompt), dir.free, { color: colors.textPrimary }]}>{exercise.prompt}</Text> : null}
+      {!exercise.prompt ? null : staged ? (
+        line
+      ) : (
+        // Nobody to say it first: Hevalo listens at his window instead, as beside every other question.
+        <PromptScene voice={null} audio={null} reaction={selfRating === 'good' ? 'cheer' : null}>
+          {line}
+        </PromptScene>
+      )}
 
-      {model.supported && voice ? (
+      {staged ? (
         // Head to waist on its stage, saying the sentence; a tap on it replays it too.
         <CharacterStage
           key={exercise.id}

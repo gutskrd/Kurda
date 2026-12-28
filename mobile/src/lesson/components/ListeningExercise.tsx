@@ -6,6 +6,7 @@ import { tileAnswer } from '@kurda/shared';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useShortPhone } from '../shortPhone';
 import type { Exercise } from '../types';
 import type { PlaybackClock } from '../../characters/voice';
 import { useAudio } from '../useAudio';
@@ -43,6 +44,7 @@ interface Props {
 export function ListeningExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const short = useShortPhone();
   const dir = useDirection();
   const audio = useAudio(exercise.audioUrl);
   const voice = knownVoice(exercise.audioVoice);
@@ -87,7 +89,7 @@ export function ListeningExercise({ exercise, text, onChangeText, disabled, dial
     audio.play(0.75);
   };
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, short && styles.closer]}>
       <ExerciseHeadline>{t(tiles ? 'lesson.listen.tapPrompt' : 'lesson.listen.prompt')}</ExerciseHeadline>
 
       <PromptScene
@@ -199,6 +201,7 @@ const WAVE = 30;
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
+  closer: { gap: spacing.md },
   clip: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: WAVE },
   bar: { width: 3, borderRadius: radii.pill },

@@ -109,16 +109,22 @@ describe('the hearts in the lesson’s bar', () => {
     expect(screen.queryByTestId('lesson-hearts')).toBeNull();
   });
 
-  it('say what they are once per phone, in one line beside them', async () => {
+  it('say what they are with the first one that goes, once per phone, and not over the question as a lesson opens', async () => {
+    const said = 'Three hearts each lesson. A wrong first answer costs one.';
     localStorage.clear();
-    testAuth.client = fakeClient(standing);
-    play(lesson());
-    expect(await screen.findByText('Three hearts each lesson. A wrong first answer costs one.')).toBeTruthy();
-    cleanup();
-    play(lesson());
+    testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': ok({ verdict: 'wrong', accepted: false, correction: 'av', duplicate: false, hearts: { left: 2, max: 3 } }) });
+    play(lesson({ hearts: { left: 3, max: 3 } }));
     expect(await screen.findByText('Water?')).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByText('Three hearts each lesson. A wrong first answer costs one.')).toBeNull();
+    expect(screen.queryByText(said)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'nan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText(said)).toBeTruthy();
+    cleanup();
+    play(lesson({ hearts: { left: 2, max: 3 } }));
+    expect(await screen.findByText('Water?')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(said)).toBeNull();
   });
 });
 

@@ -38,7 +38,7 @@ export function YoursRow({
       accessibilityLabel={`${label}, ${value}`}
       testID={testID}
       // The wider padding on the chevron's side, which in right-to-left is the left.
-      style={[styles.row, dir.row === 'row-reverse' ? styles.rowMirrored : null, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}
+      style={[styles.row, dir.row === 'row-reverse' ? styles.rowMirrored : null, { flexDirection: dir.row, backgroundColor: colors.surface }]}
     >
       <View style={styles.art}>{art}</View>
       {/* Both may take a second line rather than be cut short at 320pt. */}
@@ -60,7 +60,7 @@ export function YoursRowSkeleton(): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
+    <View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.surface }]}>
       <View style={styles.art}>
         <Skeleton width={ART} height={ART} radius={radii.pill} />
       </View>

@@ -17,6 +17,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { display } from '../../theme/fonts';
 import type { Feedback } from '../player';
+import { useShortPhone } from '../shortPhone';
 import type { Exercise } from '../types';
 import { canPlayAudio, useAudio } from '../useAudio';
 import { ExerciseHeadline } from './ExerciseHeadline';
@@ -70,6 +71,7 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
   const { t, locale } = useI18n();
   const dir = useDirection();
   const mirrored = dir.row === 'row-reverse';
+  const short = useShortPhone();
   const speakers: readonly ConversationSpeaker[] = exercise.speakers ?? NONE;
   const lines: readonly ConversationLine[] = exercise.lines ?? NONE;
   const lineAudio: ReadonlyArray<string | null> = exercise.lineAudio ?? NONE;
@@ -110,6 +112,7 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
           rtl={mirrored}
           // All are pleased with a right answer, and think a wrong one over with you.
           reaction={feedback ? (feedback.accepted ? 'cheer' : 'hmm') : null}
+          small={short}
         />
       ) : null}
 

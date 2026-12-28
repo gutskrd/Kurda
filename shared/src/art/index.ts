@@ -333,7 +333,6 @@ export {
   type PathStopOptions,
 } from './path-land.js';
 export { PATH_LANDMARK_LOOP, pathLandmarkSvg, pathLoopSvg, type PathLandmarkOptions, type PathLoop, type PathLoopKind, type PathLoopOptions } from './path-landmark.js';
-export { chapterBannerSvg, type ChapterBannerOptions } from './chapter-banner.js';
 export {
   CHAPTER_ART,
   CHAPTER_ART_IDS,

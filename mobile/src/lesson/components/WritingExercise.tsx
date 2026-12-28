@@ -3,6 +3,7 @@ import { Text } from '../../theme/Text';
 import { spacing, typography } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useShortPhone } from '../shortPhone';
 import type { Exercise } from '../types';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
@@ -31,6 +32,7 @@ interface Props {
 export function WritingExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const short = useShortPhone();
   const dir = useDirection();
   const model = useAudio(exercise.ask ? exercise.modelAudioUrl : undefined);
   const headline = askHeadline(exercise, { dialect, lang: locale });
@@ -39,7 +41,7 @@ export function WritingExercise({ exercise, text, onChangeText, disabled, dialec
   const gap: GapState = verdict ?? (typed ? 'filled' : 'empty');
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, short && styles.closer]}>
       <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.write.prompt')}</ExerciseHeadline>
       {exercise.ask && exercise.prompt ? (
         <AskScene
@@ -70,6 +72,7 @@ export function WritingExercise({ exercise, text, onChangeText, disabled, dialec
 
 const styles = StyleSheet.create({
   container: { gap: spacing.lg },
+  closer: { gap: spacing.md },
   // The question, under the headline that says what to do with it.
   prompt: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   // The field's card, edge and face match the answer box (KurdishAnswerInput).
