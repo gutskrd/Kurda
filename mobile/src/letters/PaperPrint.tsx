@@ -30,6 +30,7 @@ export const PaperPrint = memo(function PaperPrint({
   image,
   scale,
   place,
+  waits = false,
   onPress,
 }: {
   photo: PaperPhoto;
@@ -38,6 +39,8 @@ export const PaperPrint = memo(function PaperPrint({
   scale: number;
   /** Which picture it is, said where nobody described it. */
   place: string;
+  /** It is on its way or being checked, so there is nothing to see of it yet. */
+  waits?: boolean;
   /** Where a tap shows it large. */
   onPress?: () => void;
 }): React.JSX.Element {
@@ -45,12 +48,12 @@ export const PaperPrint = memo(function PaperPrint({
   const { t } = useI18n();
   const { edge, ...box } = printBox(photo, image ?? { width: null, height: null }, scale);
   const url = image && image.state !== 'removed' ? image.url : null;
-  const label = url ? image?.alt?.trim() || place : `${place}: ${t('picture.removedSlide')}`;
+  const label = url ? image?.alt?.trim() || place : `${place}: ${t(waits ? 'picture.held.chip' : 'picture.removedSlide')}`;
   const ground = { backgroundColor: colors.controlTrack };
   const photograph = url ? (
     <Picture uri={url} small={image?.small} tile={box.width < SMALL} fade accessible={false} style={styles.fill} />
   ) : (
-    <Icon name="block" size={Math.max(12, box.width * 0.16)} color={colors.textSecondary} />
+    <Icon name={waits ? 'clock' : 'block'} size={Math.max(12, box.width * 0.16)} color={colors.textSecondary} />
   );
   return (
     <View style={[styles.print, box, { padding: edge, backgroundColor: PRINT_WHITE, transform: [{ rotate: `${photo.turn}deg` }] }]} testID="paper-print">

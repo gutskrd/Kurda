@@ -29,8 +29,8 @@ export const JOINT_BATCH_MAX = 60;
  * What one sheet carries when several draw on it, and what all of them carry together. The counts are what a board is held
  * to as things are laid; the bytes are more than those counts ever come to, so a board that took everything can be posted.
  */
-export const JOINT_SHEET: DecorLimits = { strokes: 600, points: 9000, notes: 16, stickers: 24, bytes: 128 * 1024 };
-export const JOINT_ALL: DecorLimits = { strokes: 900, points: 16_000, notes: 160, stickers: 240, bytes: 288 * 1024 };
+export const JOINT_SHEET: DecorLimits = { strokes: 600, points: 9000, notes: 16, stickers: 24, bytes: 128 * 1024, hands: JOINT_PEOPLE_MAX };
+export const JOINT_ALL: DecorLimits = { strokes: 900, points: 16_000, notes: 160, stickers: 240, bytes: 288 * 1024, hands: JOINT_PEOPLE_MAX };
 
 export const JOINT_KINDS = ['line', 'note', 'sticker', 'photo'] as const;
 export type JointKind = (typeof JOINT_KINDS)[number];
@@ -216,12 +216,23 @@ export function checkJointWhat(raw: unknown): { ok: true; value: JointWhat } | {
   return onSheet(value) ? { ok: true, value } : fail('off-page');
 }
 
-type Laid = JointWhat & Pick<JointThing, 'n'>;
+type Laid = JointWhat & Pick<JointThing, 'n' | 'by'>;
+const inOrderOf = <T extends Pick<JointThing, 'n'>>(things: readonly T[]): T[] => [...things].sort((a, b) => a.n - b.n);
 
-/** The things of one page as its sheet carries them, in the order they were laid; `from` is the first of its photos' number in the post. */
-export function jointSheet(things: readonly Laid[], from = 0): { on: PaperPage; mediaKeys: string[] } {
-  const inOrder = [...things].sort((a, b) => a.n - b.n);
-  const strokes = inOrder.flatMap((t) => (t.kind === 'line' ? [t.line] : []));
+/** Everyone who drew on these, in the order they began, which is the number their lines carry. */
+export const handsOf = (things: readonly Laid[]): string[] => [...new Set(inOrderOf(things).flatMap((t) => (t.kind === 'line' ? [t.by] : [])))];
+
+/**
+ * The things of one page as its sheet carries them, in the order they were laid; `from` is the first of its photos' number
+ * in the post, and `hands` everyone who drew on any of its pages.
+ */
+export function jointSheet(things: readonly Laid[], from = 0, hands: readonly string[] = handsOf(things)): { on: PaperPage; mediaKeys: string[] } {
+  const inOrder = inOrderOf(things);
+  const strokes = inOrder.flatMap((t): PaperStroke[] => {
+    if (t.kind !== 'line') return [];
+    const hand = hands.indexOf(t.by);
+    return [hand > 0 ? { ...t.line, hand } : t.line];
+  });
   const notes = inOrder.flatMap((t) => (t.kind === 'note' ? [t.note] : []));
   const stickers = inOrder.flatMap((t) => (t.kind === 'sticker' ? [t.sticker] : []));
   const laid = inOrder.flatMap((t) => (t.kind === 'photo' ? [t] : []));
@@ -236,10 +247,11 @@ export function jointSheet(things: readonly Laid[], from = 0): { on: PaperPage; 
 export function bindJoint(paper: LetterPaper, pages: readonly Pick<JointPage, 'id'>[], things: readonly (Laid & Pick<JointThing, 'page'>)[]): { decor: LetterDecor; mediaKeys: string[] } {
   const mediaKeys: string[] = [];
   const sheets: PaperPage[] = [];
+  const hands = handsOf(things);
   for (const { id } of pages) {
     const on = things.filter((t) => t.page === id);
     if (on.length === 0) continue;
-    const sheet = jointSheet(on, mediaKeys.length);
+    const sheet = jointSheet(on, mediaKeys.length, hands);
     sheets.push(sheet.on);
     mediaKeys.push(...sheet.mediaKeys);
   }

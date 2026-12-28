@@ -68,6 +68,18 @@ export function useDerivedValue<T>(work: () => T): { readonly value: T; get: () 
   }))[0];
 }
 
+/** There are no frames here: what flows on the phone is where it was going at once. */
+export const useFrameCallback = (): { setActive: (on: boolean) => void; isActive: boolean } => useState(() => ({ setActive: () => undefined, isActive: false }))[0];
+
+/** Renders again whenever any shared value changes, for a stand-in that shows them itself. */
+export function useSharedChanges(): void {
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    watching.add(again);
+    return () => void watching.delete(again);
+  }, []);
+}
+
 export function useAnimatedReaction<T>(prepare: () => T, react: (now: T, before: T | null) => void): void {
   const latest = useRef({ prepare, react });
   latest.current = { prepare, react };

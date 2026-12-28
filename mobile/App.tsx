@@ -118,6 +118,9 @@ import { PublicProfileScreen } from './src/social/PublicProfileScreen';
 import { FriendCodeScreen } from './src/social/FriendCodeScreen';
 import { ScanCodeScreen } from './src/social/ScanCodeScreen';
 import { MemoryMakeScreen } from './src/roj/MemoryMakeScreen';
+import { JointScreen } from './src/joint/JointScreen';
+import { JointStart } from './src/joint/JointStart';
+import { openBoardFrom, showPostFrom } from './src/joint/ways';
 import { RojMakeScreen } from './src/roj/RojMakeScreen';
 import { RojScreen } from './src/roj/RojScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
@@ -919,6 +922,25 @@ function SignedInRoot() {
                 words={route.params?.words}
                 onExit={backFrom(navigation)}
               />
+            </ParentalWall>
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="JointStart" options={{ presentation: 'modal' }}>
+        {({ navigation }) => (
+          <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
+            <ParentalWall part="posts" onBack={backFrom(navigation)}>
+              <JointStart onOpen={openBoardFrom(navigation)} onExit={backFrom(navigation)} />
+            </ParentalWall>
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      {/* The page friends draw on together takes the whole screen, and a line begun at its edge must not pull it away. */}
+      <RootStack.Screen name="Joint" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
+        {({ route, navigation }) => (
+          <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
+            <ParentalWall part="posts" onBack={backFrom(navigation)}>
+              <JointScreen key={route.params.boardId} boardId={route.params.boardId} on={route.params.on} onExit={backFrom(navigation)} onPosted={showPostFrom(navigation)} />
             </ParentalWall>
           </GuestWall>
         )}

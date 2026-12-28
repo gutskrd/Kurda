@@ -108,6 +108,10 @@ export type RootStackParamList = {
    * written, the photo goes on one of its pages.
    */
   RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made; post?: true; page?: true; words?: DayWords } | undefined;
+  /** Making a post together with friends (joint/JointStart): the ones not finished yet, and choosing who for a new one. */
+  JointStart: undefined;
+  /** The post some friends are making at the same time (joint/JointScreen); `on` where this person is known to be on it. */
+  Joint: { boardId: string; on?: true };
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /**

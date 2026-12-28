@@ -4,6 +4,7 @@
  * this in place of the engine (setup.ts).
  */
 import { createElement, type ReactNode } from 'react';
+import { useSharedChanges } from './reanimated';
 
 interface Laid {
   d: string;
@@ -117,6 +118,7 @@ export function Group({ children }: { children?: ReactNode }): React.JSX.Element
   return createElement('g', null, children);
 }
 export function Picture({ picture }: { picture: Recorded | { get: () => Recorded } }): React.JSX.Element {
+  useSharedChanges();
   const { laid } = 'get' in picture ? picture.get() : picture;
   return (
     <>

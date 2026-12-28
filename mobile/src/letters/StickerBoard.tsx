@@ -2,20 +2,17 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import { Animated, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 import { STICKER_SIZES, STICKER_TURN_MAX, type PaperSticker } from '@kurda/shared';
 import { Pressable } from '../theme/Pressable';
-import { Icon } from '../theme/Icon';
-import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { springTo } from '../theme/animate';
 import type { Limits } from '../theme/holding';
-import { useHandle, useHeld, useHolding, type Held, type Holding } from '../theme/useHolding';
-import { MIN_TOUCH_TARGET, reachSlop } from '../a11y/a11y';
+import { useHeld, useHolding, type Held, type Holding } from '../theme/useHolding';
+import { reachSlop } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { useDirection } from '../reports/direction';
+import { HeldControls } from './HeldControls';
 import { StickerArt, stickerName } from './StickerArt';
 import { STICKER_STEPS, canStep, fitSticker, stepSticker, type StickerArea, type StickerFrame, type StickerStep, type Stuck } from './stickerKit';
 import type { PaperHost } from './usePaperScroll';
@@ -65,6 +62,7 @@ export function StickerBoard({
   ring: string;
   testID?: string;
 }): React.JSX.Element {
+  const { t } = useI18n();
   const [chosen, setChosen] = useState<number | null>(null);
   /** The picked sticker as it is seen, for its controls to stay on it. */
   const [picked, setPicked] = useState<Held | null>(null);
@@ -145,11 +143,13 @@ export function StickerBoard({
         </Moving.View>
       </GestureDetector>
       {active && picked && picked.key === chosen && stuck.some((s) => s.key === chosen) ? (
-        <StickerControls
+        <HeldControls
           key={picked.key}
           thing={picked}
-          frame={frame}
+          scale={frame.scale || 1}
+          at={frame}
           holding={holding}
+          removeLabel={t('letters.sticker.remove')}
           onRemove={() => remove(picked.key)}
           testID={testID ? `${testID}-${picked.key}` : undefined}
         />
@@ -262,98 +262,9 @@ function StickerOnBoard({
   );
 }
 
-/**
- * The picked sticker's two controls, over all the stickers: they stay on its corners as it moves, upright and at their own
- * size, at its start and end in either reading direction. On a small sticker they stand off a little, clear of its middle.
- */
-function StickerControls({
-  thing,
-  frame,
-  holding,
-  onRemove,
-  testID,
-}: {
-  thing: Held;
-  frame: StickerFrame;
-  holding: Holding;
-  onRemove: () => void;
-  testID?: string;
-}): React.JSX.Element {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const { rtl } = useDirection();
-  const across = rtl ? -1 : 1;
-  const pull = useHandle(holding, thing, { scale: frame.scale || 1, across, reach: HANDLE_REACH });
-  const { x, y, size, turn } = thing;
-  const { scale, left, top } = frame;
-  const first = useAnimatedStyle(() => {
-    const at = cornerOf(size.get() * scale, turn.get(), across);
-    return { transform: [{ translateX: left + x.get() * scale - at.x }, { translateY: top + y.get() * scale - at.y }] };
-  });
-  const last = useAnimatedStyle(() => {
-    const at = cornerOf(size.get() * scale, turn.get(), across);
-    return { transform: [{ translateX: left + x.get() * scale + at.x }, { translateY: top + y.get() * scale + at.y }] };
-  });
-  const dot = [styles.dot, { backgroundColor: colors.background, borderColor: colors.separator }];
-  return (
-    <Moving.View style={StyleSheet.absoluteFill} animatedProps={holding.aside}>
-      <Moving.View pointerEvents="box-none" style={[styles.control, first]}>
-        <Pressable
-          onPress={onRemove}
-          accessibilityRole="button"
-          accessibilityLabel={t('letters.sticker.remove')}
-          style={styles.centred}
-          testID={testID ? `${testID}-remove` : undefined}
-        >
-          <View style={dot}>
-            <Icon name="close" size={14} weight="bold" color={colors.textPrimary} />
-          </View>
-        </Pressable>
-      </Moving.View>
-      <GestureDetector gesture={pull}>
-        <Moving.View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          hitSlop={HANDLE_REACH}
-          style={[styles.control, styles.centred, last]}
-          testID={testID ? `${testID}-handle` : undefined}
-        >
-          <View style={dot}>
-            <TurnGlyph color={colors.textPrimary} />
-          </View>
-        </Moving.View>
-      </GestureDetector>
-    </Moving.View>
-  );
-}
-
-/** From a sticker's middle to its lower corner on the side `across` says, in points: its first corner is as far the other way. */
-function cornerOf(side: number, turn: number, across: number): { x: number; y: number } {
-  'worklet';
-  const half = Math.max(side, MIN_TOUCH_TARGET) / 2;
-  const round = (turn * Math.PI) / 180;
-  return { x: half * (across * Math.cos(round) - Math.sin(round)), y: half * (across * Math.sin(round) + Math.cos(round)) };
-}
-
-/** The handle's mark: an arrow all the way round, in the line weight of the cross on the other corner. */
-function TurnGlyph({ color }: { color: string }): React.JSX.Element {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 24 24">
-      <Path d="M20 12A8 8 0 1 1 17.66 6.34L20 8.7M20 3.7V8.7H15" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
-/** The controls' round, inside their fingertip-wide target. */
-const DOT = 26;
-const HANDLE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET);
-
 const styles = StyleSheet.create({
   sticker: { position: 'absolute' },
   // The picked one is above the rest, so its controls are never under another sticker.
   lifted: { zIndex: 1 },
   ring: { position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: radii.sm },
-  control: { position: 'absolute', left: -MIN_TOUCH_TARGET / 2, top: -MIN_TOUCH_TARGET / 2, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET },
-  centred: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: DOT, height: DOT, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
 });

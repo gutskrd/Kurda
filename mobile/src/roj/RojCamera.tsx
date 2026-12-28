@@ -31,13 +31,13 @@ import type { Stage } from './stage';
  * as well as after. A phone that can run both cameras shows both and takes both at the same moment; another takes the
  * large one first and the other right after, on a count from three that starts by itself. A photo is one picture from
  * either side, and words need no camera at all. What the camera sees stays on the phone until the day is shared. Opened
- * from the "+", where a post can come of it too, the row under it leads to a poll as well.
+ * from the "+", where a post can come of it too, the row under it leads to a poll and to a post made with friends as well.
  */
 
 export type RojWay = 'rubiru' | 'photo' | 'words';
 
-/** What the row under the camera can start: a way to make a day, or a poll, which only a post can be. */
-export type RojStart = RojWay | 'poll';
+/** What the row under the camera can start: a way to make a day, or what only a post can be, a poll or one made with friends. */
+export type RojStart = RojWay | 'poll' | 'together';
 interface Start {
   way: RojStart;
   icon: IconName;
@@ -49,7 +49,7 @@ const PHOTO: Start = { way: 'photo', icon: 'camera', label: 'roj.make.photo' };
 const RUBIRU: Start = { way: 'rubiru', icon: 'rubiru', label: 'roj.make.rubiru' };
 const PAGE_STARTS: readonly Start[] = [PHOTO, RUBIRU];
 const DAY_STARTS: readonly Start[] = [RUBIRU, PHOTO, { way: 'words', icon: 'text-t', label: 'roj.make.words' }];
-const POST_STARTS: readonly Start[] = [PHOTO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }];
+const POST_STARTS: readonly Start[] = [PHOTO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }, { way: 'together', icon: 'people', label: 'joint.way', leads: true }];
 
 /** What the second photo is of, said as the camera turns to it. */
 const NOW: Readonly<Record<LensSide, TranslationKey>> = { front: 'roj.make.face', back: 'roj.make.view' };
@@ -265,6 +265,8 @@ const pictureOf = ({ uri, width, height }: LensShot): PickedPicture => ({ uri, c
 const WAY_GAP = spacing.xs;
 const WAY_PAD = spacing.xs;
 const WAYS_LEAST = 360;
+/** Five long words still stand whole on the narrowest phone at this share of their size. */
+const WAY_SMALLEST = 0.55;
 
 /** The ways stand evenly while every word fits its share; else each takes what its word needs, all of them shrunk alike if they must. */
 export function waysFit(widths: readonly number[], room: number): { fit: number; even: boolean } {
@@ -273,7 +275,7 @@ export function waysFit(widths: readonly number[], room: number): { fit: number;
   // A point to spare each, since a word drawn alone can need a little more than it measured.
   const needs = widths.map((width) => width + 1);
   if (Math.max(...needs) <= free / widths.length) return { fit: 1, even: true };
-  return { fit: Math.min(1, Math.max(0.7, free / needs.reduce((sum, width) => sum + width, 0))), even: false };
+  return { fit: Math.min(1, Math.max(WAY_SMALLEST, free / needs.reduce((sum, width) => sum + width, 0))), even: false };
 }
 
 /** What can be made here: a picture and a word each, the chosen one lit. */

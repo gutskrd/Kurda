@@ -6351,4 +6351,5 @@ export const sv: Catalogue = {
   'letters.paint.apricot': 'Aprikos',
   'letters.paint.honey': 'Honung',
   'letters.paint.brown': 'Brun',
+  'privacy.visibility.together': 'När du gör ett inlägg ihop med vänner i mobilappen ser alla som är med direkt vad du ritar, skriver och lägger till, och på vilken sida och var du är. Det du lägger till sparar vi, men var ditt finger är skickar vi bara vidare. Ett inlägg som inte är klart och som ingen har rört på 30 dagar raderas. När det har lagts upp står ditt namn där med de andras, och du kan när som helst ta bort din egen del.',
 };

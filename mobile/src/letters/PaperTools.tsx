@@ -25,21 +25,23 @@ import { HIDDEN, paperName } from './PaperSheet';
  * at least a fingertip wide, and named for screen readers.
  */
 
-export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'paper';
+export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'photo' | 'paper';
 const TOOLS: readonly PaperTool[] = ['write', 'paper', 'stickers', 'draw', 'text'];
 
 /**
- * The five tools above the paper, under the bar's `label`. Where drawing is not allowed (a first letter) Draw stays in
+ * The tools of a paper, under the bar's `label`: a letter's five unless others are named, none of them in use with null. Where drawing is not allowed (a first letter) Draw stays in
  * place, dimmed with a lock, and says why (`drawLocked`) when touched.
  */
 export function ToolBar({
+  tools = TOOLS,
   tool,
   onTool,
   canDraw,
   label,
   drawLocked = 'letters.paper.drawLocked',
 }: {
-  tool: PaperTool;
+  tools?: readonly PaperTool[];
+  tool: PaperTool | null;
   onTool: (tool: PaperTool) => void;
   canDraw: boolean;
   label?: string;
@@ -53,29 +55,32 @@ export function ToolBar({
     draw: t('letters.paper.draw'),
     text: t('letters.paper.text'),
     stickers: t('letters.paper.stickers'),
+    photo: t('roj.make.photo'),
     paper: t('letters.paper.paper'),
   };
   const mirrored = dir.row === 'row-reverse';
+  // Larger where each is a way to do something than where one of them is always in use.
+  const size = tool ? 17 : 26;
   const [room, setRoom] = useState(0);
   const [widths, setWidths] = useState<readonly number[]>([]);
   const fit = useMemo(() => namesFit(widths, room), [widths, room]);
   return (
     <View
       style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}
-      accessibilityRole="tablist"
+      accessibilityRole={tool ? 'tablist' : 'toolbar'}
       accessibilityLabel={label ?? t('letters.paper.tools')}
       onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
     >
-      <WordRuler words={TOOLS.map((each) => name[each])} style={styles.barText} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} />
-      {TOOLS.map((each, i) => {
+      <WordRuler words={tools.map((each) => name[each])} style={styles.barText} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} />
+      {tools.map((each, i) => {
         const active = each === tool;
         // Each tool takes half the gaps beside it, and the end ones reach the bar's own edge.
-        const atLeft = mirrored ? i === TOOLS.length - 1 : i === 0;
-        const atRight = mirrored ? i === 0 : i === TOOLS.length - 1;
+        const atLeft = mirrored ? i === tools.length - 1 : i === 0;
+        const atRight = mirrored ? i === 0 : i === tools.length - 1;
         const reach = { top: BAR_PAD, bottom: BAR_PAD, left: atLeft ? BAR_PAD : BAR_GAP / 2, right: atRight ? BAR_PAD : BAR_GAP / 2 };
         const locked = each === 'draw' && !canDraw;
         // The active tool is solid ink, like the segmented controls.
-        const tint = active ? colors.textOnPrimary : colors.textSecondary;
+        const tint = active ? colors.textOnPrimary : tool ? colors.textSecondary : colors.textPrimary;
         return (
           <PressableScale
             key={each}
@@ -83,8 +88,8 @@ export function ToolBar({
               if (!active) haptic('select');
               onTool(each);
             }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active, disabled: locked }}
+            accessibilityRole={tool ? 'tab' : 'button'}
+            accessibilityState={{ ...(tool ? { selected: active } : {}), disabled: locked }}
             accessibilityLabel={name[each]}
             accessibilityHint={locked ? t(drawLocked) : undefined}
             testID={`letter-tool-${each}`}
@@ -93,14 +98,14 @@ export function ToolBar({
           >
             {each === 'draw' ? (
               locked ? (
-                <Icon name="lock" size={17} color={tint} />
+                <Icon name="lock" size={size} color={tint} />
               ) : (
-                <Glyph kind="draw" color={tint} />
+                <Glyph kind="draw" color={tint} size={size} />
               )
             ) : each === 'stickers' ? (
-              <Glyph kind="sticker" color={tint} />
+              <Glyph kind="sticker" color={tint} size={size} />
             ) : (
-              <Icon name={TOOL_ICON[each]} size={17} color={tint} />
+              <Icon name={TOOL_ICON[each]} size={size} color={tint} />
             )}
             <Text
               maxFontSizeMultiplier={fontScaleCap.fixedBox}
@@ -116,7 +121,7 @@ export function ToolBar({
   );
 }
 
-const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { write: 'pencil', text: 'text-t', paper: 'note' };
+const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { write: 'pencil', text: 'text-t', photo: 'image', paper: 'note' };
 
 /** The tool bar's padding and the gap between its tools, as `styles.bar` draws them. */
 const BAR_PAD = 3;

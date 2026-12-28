@@ -293,6 +293,6 @@ describe('the row under the camera', () => {
     expect(tight.even).toBe(false);
     expect(tight.fit).toBeGreaterThan(0.8);
     expect(tight.fit).toBeLessThan(1);
-    expect(waysFit([200, 200, 200, 200], 296).fit).toBe(0.7);
+    expect(waysFit([200, 200, 200, 200], 296).fit).toBe(0.55);
   });
 });

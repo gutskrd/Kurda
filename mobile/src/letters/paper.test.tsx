@@ -32,7 +32,7 @@ import {
 } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { putToolsBack } from '../draw/DrawPage';
+import { putToolsBack } from '../draw/useTools';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { reloadLetterWidget } from '../widget/reload';
 import { LetterComposer, type ComposedLetter } from './LetterComposer';

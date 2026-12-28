@@ -64,6 +64,13 @@ export function coatsOf({ tool, color, width }: Pick<PaperStroke, 'tool' | 'colo
   });
 }
 
+/** What an eraser goes over, as something to hold a picture to: its line, whole. */
+export function maskOf(eraser: Pick<PaperStroke, 'tool' | 'color' | 'width'>): Coat[] {
+  const coats = coatsOf(eraser, 'cream');
+  for (const { paint } of coats) paint.setBlendMode(BlendMode.SrcOver);
+  return coats;
+}
+
 /** Lays a stroke down, every coat of it. */
 export function paintLine(canvas: SkCanvas, coats: readonly Coat[], stroke: InkStroke): void {
   'worklet';

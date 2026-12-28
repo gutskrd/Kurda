@@ -1,4 +1,4 @@
-import { boxOf, meet, walkLine, type InkBox } from './ink.js';
+import { boxOf, meet, sameHand, walkLine, type InkBox } from './ink.js';
 import { PAPER_W, type PaperStroke } from './letter-paper.js';
 
 /**
@@ -28,7 +28,7 @@ const SHEER = 2;
 const SEAM = 3;
 const OFF = 4;
 
-type Line = Pick<PaperStroke, 'tool' | 'width' | 'points' | 'press'>;
+type Line = Pick<PaperStroke, 'tool' | 'width' | 'points' | 'press' | 'hand'>;
 
 /** What is on each square of a page or a part of it, with a rim of squares that are off it, so that nothing looks past the end of a row. */
 interface Grid {
@@ -67,9 +67,21 @@ function eachAlong(line: Line, { across, down }: Grid, visit: (at: number) => vo
   }
 }
 
-/** Lays the lines on a page's squares, each as one that covers or one that shows what is under it; an eraser opens them again. */
+/**
+ * Lays the lines on a page's squares, each as one that covers or one that shows what is under it; an eraser opens again what
+ * its own hand had drawn there, so where several drew each hand's lines are laid apart first.
+ */
 function layLines(grid: Grid, lines: readonly Line[]): void {
   const { walls } = grid;
+  const hands = lines.some((line) => line.tool === 'eraser') ? new Set(lines.map((line) => line.hand ?? 0)) : null;
+  if (hands && hands.size > 1) {
+    for (const hand of hands) {
+      const own = { ...grid, walls: new Uint8Array(walls.length) };
+      layLines(own, lines.filter((line) => (line.hand ?? 0) === hand));
+      for (let at = 0; at < walls.length; at++) if (own.walls[at] !== OPEN && (walls[at] === OPEN || own.walls[at] === SOLID)) walls[at] = own.walls[at]!;
+    }
+    return;
+  }
   for (const line of lines) {
     if (line.tool === 'fill') continue;
     const kind = line.tool === 'eraser' ? OPEN : line.tool === 'pen' || line.tool === 'brush' ? SOLID : SHEER;
@@ -86,7 +98,11 @@ function laySeams(grid: Grid, lines: readonly Line[]): void {
   const under = new Uint16Array(walls.length);
   lines.forEach((line, i) => {
     if (line.tool === 'fill') eachSquare(line.points, grid, (at) => (under[at] = i + 1));
-    else if (line.tool === 'eraser') eachAlong(line, grid, (at) => (under[at] = 0));
+    else if (line.tool === 'eraser') {
+      eachAlong(line, grid, (at) => {
+        if (under[at] && sameHand(lines[under[at]! - 1]!, line)) under[at] = 0;
+      });
+    }
   });
   for (let at = 0; at < walls.length; at++) {
     if (walls[at] !== OPEN) continue;
@@ -165,8 +181,11 @@ function spread(paint: Paint, from: number, mark: number, of: Uint8Array, least:
   return edge;
 }
 
-/** Lets all that is marked grow a square a step over squares of the kinds asked for (`over`, by kind), for at most `steps`. */
-function grow(paint: Paint, { walls, beside }: Grid, over: readonly boolean[], steps = Infinity): void {
+/**
+ * Lets all that is marked grow a square a step over squares of the kinds asked for (`over`, by kind), for at most `steps`.
+ * Where it comes up against another mark, the two squares are put in `meets`.
+ */
+function grow(paint: Paint, { walls, beside }: Grid, over: readonly boolean[], steps = Infinity, meets?: number[]): void {
   const { marks, found } = paint;
   let [next, end] = [0, paint.count];
   for (let step = 0; step < steps && next < end; step++) {
@@ -175,7 +194,12 @@ function grow(paint: Paint, { walls, beside }: Grid, over: readonly boolean[], s
       const mark = marks[at]!;
       for (let k = 0; k < 4; k++) {
         const to = at + beside[k]!;
-        if (marks[to] !== 0 || !over[walls[to]!]) continue;
+        const there = marks[to]!;
+        if (there !== 0) {
+          if (there !== mark && meets) meets.push(at, to);
+          continue;
+        }
+        if (!over[walls[to]!]) continue;
         marks[to] = mark;
         found[paint.count++] = to;
       }
@@ -195,8 +219,16 @@ function holdOff(paint: Paint, { walls, beside }: Grid): void {
 }
 const HELD = 65_001;
 
-/** The squares the paint covers, marked 1; whether it runs over the page's edge. */
-function pour(grid: Grid, away: Uint8Array, from: number, gap: number): { paint: Paint; edge: boolean } {
+interface Poured {
+  paint: Paint;
+  /** Whether each room reaches the page's edge, by its mark. */
+  edges: boolean[];
+  /** Where two rooms meet, two squares after each other. */
+  meets: number[];
+}
+
+/** The squares the paint covers, marked 1, with every narrow passage held; the other rooms carry marks of their own. */
+function pour(grid: Grid, away: Uint8Array, from: number, gap: number): Poured {
   const { walls } = grid;
   const paint: Paint = { marks: new Uint16Array(walls.length), found: new Int32Array(walls.length), count: 0 };
   const wide = gap * 3 + 1;
@@ -204,17 +236,83 @@ function pour(grid: Grid, away: Uint8Array, from: number, gap: number): { paint:
   const neck = wide - 3;
   const room = roomNear(grid, away, from, wide);
   // A shape too narrow to have one is painted as it is.
-  if (room < 0) return { paint, edge: spread(paint, from, 1, away, 1, grid) };
-  const edge = spread(paint, room, 1, away, neck, grid);
+  if (room < 0) return { paint, edges: [false, spread(paint, from, 1, away, 1, grid)], meets: [] };
+  const edges = [false, spread(paint, room, 1, away, neck, grid)];
   let mark = 1;
   for (let at = 0; at < walls.length; at++) {
     if (away[at]! < wide || paint.marks[at] !== 0 || walls[at] === OFF) continue;
     mark = Math.min(65_000, mark + 1);
-    spread(paint, at, mark, away, neck, grid);
+    const edge = spread(paint, at, mark, away, neck, grid);
+    edges[mark] = edges[mark] || edge;
   }
   // Every room grows into the narrow places at the same pace, so in a gap the paint of one side meets the other's.
-  grow(paint, grid, [true]);
-  return { paint, edge };
+  const meets: number[] = [];
+  grow(paint, grid, [true], Infinity, meets);
+  return { paint, edges, meets };
+}
+
+/**
+ * Lets the paint on through the narrow passages that are no gap in a line: a gap has a line's loose end at it, while the way
+ * between two whole shapes, or between one and the page's edge, is part of the ground round them, and a thin waist part of its
+ * shape. The smallest passage still holds a room that only lies in the middle of shapes, as between the petals of a flower,
+ * unless the lines close it in altogether (`closed`). Whether the paint gets to the page's edge.
+ */
+function flowOn({ paint: { marks, found, count }, edges, meets }: Poured, away: Uint8Array, endNear: (at: number) => boolean, closed: boolean): boolean {
+  const ways = new Map<number, Set<number>>();
+  for (let i = 0; i < meets.length; i += 2) {
+    const at = meets[i]!;
+    const [one, other] = [marks[at]!, marks[meets[i + 1]!]!];
+    if (ways.get(one)?.has(other)) continue;
+    if (!closed && away[at]! < PASSAGE && !(edges[one] && edges[other])) continue;
+    if (endNear(at)) continue;
+    for (const [a, b] of [[one, other], [other, one]] as const) ways.set(a, (ways.get(a) ?? new Set()).add(b));
+  }
+  const joined = new Set([1]);
+  for (const room of joined) for (const next of ways.get(room) ?? []) joined.add(next);
+  if (joined.size > 1) for (let i = 0; i < count; i++) if (joined.has(marks[found[i]!]!)) marks[found[i]!] = 1;
+  return [...joined].some((room) => edges[room]);
+}
+/** Half the narrowest passage the paint goes through into a room among shapes, in thirds of a square. */
+const PASSAGE = GAPS[0]! * 3 - 2;
+
+/** Whether a line ends near a place without meeting another line there, or an eraser may have opened one. */
+function endNear(x: number, y: number, lines: readonly Line[]): boolean {
+  return lines.some((line) => {
+    const { tool, points: p, width } = line;
+    if (tool === 'fill') return false;
+    if (tool === 'eraser') return offLine(x, y, p) < NEAR + width / 2;
+    const last = p.length - 2;
+    return [0, last].some((i) => {
+      const [ex, ey] = [p[i]!, p[i + 1]!];
+      if (Math.hypot(ex - x, ey - y) > NEAR + width / 2) return false;
+      // A shape drawn in one go ends where it began, or runs a little past it.
+      if (Math.hypot(p[0]! - p[last]!, p[1]! - p[last + 1]!) <= width + CELL || crosses(ex, ey, i === 0, line)) return false;
+      return !lines.some((other) => other !== line && other.tool !== 'fill' && other.tool !== 'eraser' && offLine(ex, ey, other.points) <= (width + other.width) / 2 + CELL);
+    });
+  });
+}
+/** How near a line's end is to a gap it belongs to, in page units. */
+const NEAR = 40;
+
+/** How far a place is from the line through these points. */
+function offLine(x: number, y: number, p: readonly number[], from = 0, to = p.length - 2): number {
+  let least = Infinity;
+  for (let i = from; i < to; i += 2) {
+    const [ax, ay, dx, dy] = [p[i]!, p[i + 1]!, p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!];
+    const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    least = Math.min(least, Math.hypot(ax + dx * along - x, ay + dy * along - y));
+  }
+  return least;
+}
+
+/** Whether a line comes back to its own end, seen from where it has first left it. */
+function crosses(x: number, y: number, first: boolean, { points: p, width }: Line): boolean {
+  const left = 2 * width + 4 * CELL;
+  const step = first ? 2 : -2;
+  let i = first ? 0 : p.length - 2;
+  while (i >= 0 && i < p.length && Math.hypot(p[i]! - x, p[i + 1]! - y) <= left) i += step;
+  if (i < 0 || i >= p.length) return false;
+  return (first ? offLine(x, y, p, i) : offLine(x, y, p, 0, i)) <= width + CELL;
 }
 
 /** The nearest square to a touch, over open ones, that has this much room round it; -1 in a shape without. */
@@ -299,11 +397,13 @@ export function fillFrom(x: number, y: number, lines: readonly Line[], length: n
     from = (Math.floor(from / page.across) - top) * grid.across + (from % page.across) - left;
   }
   const away = awayFrom(grid);
+  const gapAt = (at: number): boolean => endNear(((at % grid.across) - 0.5 + left) * CELL, (Math.floor(at / grid.across) - 0.5 + top) * CELL, lines);
   let ground: Paint | null = null;
   let held: Paint | null = null;
   for (const gap of GAPS) {
-    const { paint, edge } = pour(grid, away, from, gap);
-    if (!edge) held = paint;
+    const poured = pour(grid, away, from, gap);
+    const { paint } = poured;
+    if (!flowOn(poured, away, gapAt, part !== null)) held = paint;
     else if (gap === GROUND_GAP || !ground) ground = paint;
     if (held) break;
   }
@@ -427,19 +527,19 @@ export function tidied<S extends Line>(strokes: readonly S[], length: number): r
   strokes.forEach((stroke, i) => {
     if (stroke.tool === 'eraser') return;
     const box = boxOf(stroke);
-    const over = strokes.slice(i + 1).filter((one) => (one.tool === 'eraser' || (stroke.tool === 'fill' && one.tool === 'fill')) && meet(box, boxOf(one)));
+    const over = strokes.slice(i + 1).filter((one) => (one.tool === 'eraser' ? sameHand(one, stroke) : stroke.tool === 'fill' && one.tool === 'fill') && meet(box, boxOf(one)));
     if (over.length === 0) return;
     const shown = new Set<number>();
     squares(stroke, (at) => shown.add(at));
     for (const one of over) if (shown.size > SPECK) squares(one, (at) => shown.delete(at));
     if (shown.size <= SPECK) gone.add(stroke);
   });
-  const left: InkBox[] = [];
+  const left: (Pick<Line, 'hand'> & { box: InkBox })[] = [];
   for (const stroke of strokes) {
     if (gone.has(stroke)) continue;
     const box = boxOf(stroke);
-    if (stroke.tool !== 'eraser') left.push(box);
-    else if (!left.some((one) => meet(box, one))) gone.add(stroke);
+    if (stroke.tool !== 'eraser') left.push({ hand: stroke.hand, box });
+    else if (!left.some((one) => sameHand(one, stroke) && meet(box, one.box))) gone.add(stroke);
   }
   return gone.size > 0 ? strokes.filter((stroke) => !gone.has(stroke)) : strokes;
 }

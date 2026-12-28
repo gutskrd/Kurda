@@ -1,4 +1,4 @@
-# From Home to the new post page: the "+" opens where everything new begins, and Write is one of its four.
+# From Home to the new post page: the "+" opens where everything new begins, and Write is one of its ways.
 appId: app.hevalo.mobile
 ---
 - tapOn: { id: home-plus }

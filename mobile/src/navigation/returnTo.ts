@@ -42,6 +42,7 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
   'Quests',
   'Saved',
   'EditProfile',
+  'JointStart',
 ]);
 
 /** Before signing in every form is wanted once, so "Create account" and "Sign in" go back to each other. */

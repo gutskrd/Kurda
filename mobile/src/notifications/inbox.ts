@@ -42,6 +42,7 @@ export type DeepLink =
   | { screen: 'Plus'; params?: { from: PlusFrom } }
   /** The team gave them a free username change: the page where it is used. */
   | { screen: 'ChangeUsername' }
+  | { screen: 'Joint'; params: { boardId: string } }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
   /**
@@ -179,6 +180,11 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
     const postId = str(data.postId);
     if (!postId) return null;
     return data.postType === 'image' ? { screen: 'MemeDetail', params: { postId } } : { screen: 'LibraryPost', params: { postId } };
+  }
+  // Being asked to make a post together opens it, where one says yes or no.
+  if (data.kind === 'joint_ask') {
+    const boardId = str(data.boardId);
+    return boardId ? { screen: 'Joint', params: { boardId } } : null;
   }
   // A mention opens what it is in: the post, also for a comment under it, or the profile it stands on.
   if (data.kind === 'mention') {

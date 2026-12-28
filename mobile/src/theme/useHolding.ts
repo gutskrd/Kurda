@@ -58,6 +58,8 @@ export interface HoldingNews {
   /** The last finger lifted; told before what came of it. */
   onLetGo?: (key: number) => void;
   onPut: (key: number, pose: Pose) => void;
+  /** Its handle began to change it, or was let go of. */
+  onPull?: (key: number, on: boolean) => void;
   onBin?: (key: number) => void;
 }
 
@@ -79,6 +81,7 @@ export interface Holding {
   heard: RefObject<Map<number, number>>;
   take: (key: number) => void;
   put: (key: number, pose: Pose | null, nth: number) => void;
+  pull: (key: number, on: boolean) => void;
 }
 
 /** A touch this short that did not move is a tap. */
@@ -128,6 +131,7 @@ export function useHolding({ scale, left = 0, top = 0, tapReach = 0, bin, overha
 
   const take = useSteady((key: number) => news.onTake?.(key));
   const move = useSteady((key: number) => news.onMove?.(key));
+  const pull = useSteady((key: number, on: boolean) => news.onPull?.(key, on));
   const over = useSteady((is: boolean) => news.onOver?.(is));
   const straight = useSteady(() => news.onStraight?.());
   const away = useSteady((key: number) => {
@@ -231,7 +235,7 @@ export function useHolding({ scale, left = 0, top = 0, tapReach = 0, bin, overha
 
   const net = useAnimatedProps(() => ({ pointerEvents: held.get() ? ('auto' as const) : ('box-none' as const) }));
   const aside = useAnimatedProps(() => ({ pointerEvents: held.get() ? ('none' as const) : ('box-none' as const) }));
-  return { fingers, net, aside, held, pulled, taken, moved, each, heard, take, put };
+  return { fingers, net, aside, held, pulled, taken, moved, each, heard, take, put, pull };
 }
 
 /**
@@ -304,7 +308,7 @@ export function useHeld(
  * A handle at a thing's lower corner, on the side `across` says (1 right, -1 left): one finger pulls it to enlarge the thing
  * and turn it round its middle, as two would.
  */
-export function useHandle({ held, pulled, take, put }: Holding, thing: Held, { scale, across, reach }: { scale: number; across: 1 | -1; reach?: HitSlop }): PanGesture {
+export function useHandle({ held, pulled, take, put, pull: told }: Holding, thing: Held, { scale, across, reach }: { scale: number; across: 1 | -1; reach?: HitSlop }): PanGesture {
   const grip = useSharedValue<Grip | null>(null);
   /** Where the corner was from the thing's middle, in points. */
   const corner = useSharedValue({ x: 0, y: 0 });
@@ -323,6 +327,7 @@ export function useHandle({ held, pulled, take, put }: Holding, thing: Held, { s
           const seen = seenAt(thing);
           show(thing, seen);
           grip.set(takenAt(seen, thing.limits, STILL, seen.x, seen.y));
+          scheduleOnRN(told, thing.key, true);
           const half = (seen.size * scale) / 2;
           const round = (seen.turn * Math.PI) / 180;
           corner.set({ x: half * (across * Math.cos(round) - Math.sin(round)), y: half * (across * Math.sin(round) + Math.cos(round)) });
@@ -338,9 +343,10 @@ export function useHandle({ held, pulled, take, put }: Holding, thing: Held, { s
         pulled.set(false);
         const to = release(thing, grip.get() !== null, 0, 0);
         grip.set(null);
+        scheduleOnRN(told, thing.key, false);
         scheduleOnRN(put, thing.key, to, thing.puts.get());
       });
     if (reach) pull.hitSlop(reach);
     return pull;
-  }, [thing, scale, across, reach, held, pulled, grip, corner, take, put]);
+  }, [thing, scale, across, reach, held, pulled, grip, corner, take, put, told]);
 }
