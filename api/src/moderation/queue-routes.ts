@@ -21,7 +21,7 @@ import type { CasesService, DecideInput } from './cases-service.js';
 import { RETURNS_PAGE_MAX, type PossibleReturnsService } from './returns.js';
 import { contentSummary, parseContentChoice } from './takedown.js';
 import type { ModerationQueueService, QueueFilters } from './queue-service.js';
-import { logAdminAction, type SanctionsService } from './sanctions-service.js';
+import { assertMayRestrict, logAdminAction, type SanctionsService } from './sanctions-service.js';
 import { inTransaction } from './tx.js';
 import { requirePermission } from '../admin/permissions.js';
 
@@ -349,6 +349,7 @@ export function registerModerationQueueRoutes(
     const revoked = await inTransaction(app.db, async (client) => {
       const exists = await client.query(`SELECT 1 FROM users WHERE id = $1`, [id]);
       if (!exists.rowCount) return null;
+      await assertMayRestrict(client, req.user!.id, id);
       const n = await sanctions.endSessions(client, id);
       await logAdminAction(client, { targetUserId: id, adminId: req.user!.id, action: 'session_revoke', reason: 'signed out everywhere' });
       return n;

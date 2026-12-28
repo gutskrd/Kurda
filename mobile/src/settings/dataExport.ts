@@ -44,7 +44,12 @@ export async function saveExport(url: string, fileName: string, title: string): 
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fs = require('expo-file-system') as FileSystem;
       const file = await fs.File.downloadFileAsync(url, new fs.File(fs.Paths.cache, fileName), { idempotent: true });
-      await Share.share({ url: file.uri, title });
+      try {
+        await Share.share({ url: file.uri, title });
+      } finally {
+        // Everything about a person in one file: it stays only where they put it.
+        file.delete();
+      }
       return true;
     }
     await Linking.openURL(url);

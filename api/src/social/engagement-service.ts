@@ -169,7 +169,7 @@ export class EngagementService {
    * block either way, as the wall and post page decide (feed/service.ts). Otherwise drafts, removed posts, a child's
    * poem or a blocker's post could be liked by id and counted.
    */
-  async readable(userId: string, type: TargetType, id: string, db: Executor = this.pool): Promise<boolean> {
+  async readable(userId: string | null, type: TargetType, id: string, db: Executor = this.pool): Promise<boolean> {
     // the table is one of two literals, chosen by the type checked above it
     const table = type === 'library' ? 'library_posts' : 'image_posts';
     const res = await db.query(

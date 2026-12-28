@@ -61,6 +61,8 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
         </EmptyNote>
       </GamePage>
     );
+  } else if (game.asking) {
+    body = <JoinFirst join={game.join} />;
   } else if (!view) {
     body = <Loading style={styles.loading} />;
   } else if (view.status === 'cancelled') {
@@ -181,6 +183,31 @@ function GlossMeaning({ entry, dialect, onClose }: { entry: StoryGlossEntry; dia
         </Text>
       </View>
     </Sheet>
+  );
+}
+
+/** A game somebody was only sent the address of: they see what it is and take a seat themselves. */
+function JoinFirst({ join }: { join: () => Promise<void> }): React.JSX.Element {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  return (
+    <GamePage
+      centred
+      foot={
+        <TileButton
+          label={t('play.room.join')}
+          accessibilityLabel={busy ? t('games.joining') : undefined}
+          busy={busy}
+          testID="story-game-join"
+          onPress={() => {
+            setBusy(true);
+            void join();
+          }}
+        />
+      }
+    >
+      <EmptyNote scene="stork">{t('stories.library.together')}</EmptyNote>
+    </GamePage>
   );
 }
 

@@ -148,7 +148,13 @@ export interface MentionAsk {
 export async function mentionPeople(db: Executor, by: string, ask: MentionAsk, publicUrl: PublicUrl): Promise<MentionPerson[]> {
   const typed = foldForm(ask.query).trim();
   const starts = `${FOLDED_USERNAME} LIKE $2 || '%' OR ${FOLDED_NAME} LIKE $2 || '%' OR ${FOLDED_NAME} LIKE '% ' || $2 || '%'`;
-  const inChat = ask.group ? 'EXISTS (SELECT 1 FROM group_members cm WHERE cm.group_id = $3::uuid AND cm.user_id = u.id)' : ask.other ? 'u.id = $3::uuid' : 'false';
+  // Only somebody the asker has a chat with, so an id alone names nobody.
+  const inChat = ask.group
+    ? 'EXISTS (SELECT 1 FROM group_members cm WHERE cm.group_id = $3::uuid AND cm.user_id = u.id)'
+    : ask.other
+      ? `(u.id = $3::uuid AND (${areFriendsSql('u.id', '$1::uuid')} OR EXISTS (SELECT 1 FROM dm_messages d
+            WHERE d.user_lo = LEAST($1::uuid, $3::uuid) AND d.user_hi = GREATEST($1::uuid, $3::uuid))))`
+      : 'false';
   const chat = ask.group ?? ask.other ?? null;
   const young = `EXISTS (SELECT 1 FROM users y WHERE y.id IN ($1::uuid, $3::uuid) AND ${notKnownAdultSql('y')})`;
   // a group's own people, and only for one of them

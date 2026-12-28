@@ -81,8 +81,14 @@ export class ImageReactionService {
     }
   }
 
-  /** Public read: the emoji breakdown + the caller's own reaction (if signed in). */
+  /** Public read: the emoji breakdown + the caller's own reaction (if signed in). A picture they may not open counts nothing. */
   async summary(postId: string, userId: string | null): Promise<ReactionSummary> {
+    const shown = await this.pool.query(
+      `SELECT 1 FROM image_posts WHERE id = $1 AND status = 'published' AND ${writtenForSql('image_posts.author_id', '$2::uuid')}
+          AND ${notBlockedSql('image_posts.author_id', '$2::uuid')}`,
+      [postId, userId],
+    );
+    if (shown.rowCount === 0) return { counts: {}, total: 0, mine: null };
     return this.summaryTx(this.pool, postId, userId);
   }
 

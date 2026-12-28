@@ -203,8 +203,8 @@ describe.skipIf(!DATABASE_URL)('user admin (integration)', () => {
       policy: 'spam',
       statement: 'Posting the same link again and again.',
       durationHours: 24,
-      createdBy: adminId,
-      origin: 'moderator',
+      createdBy: null,
+      origin: 'automatic',
       notify: false,
     });
     expect((await svc.search(prefix)).users.find((u) => u.id === staff)).toMatchObject({ limited: true, muted: false, ban: 'active' });

@@ -61,6 +61,9 @@ export const USERS_PAGE_MAX = 100;
  * The user page. The moderation fields (AdminUserModeration: reports, sanctions, appeals, cases, linked accounts) are
  * present only for readers who can moderate.
  */
+/** The staff actions somebody without the moderators' permission sees: gems, gifts, Hevalo+ and names. The rest carry moderators' notes. */
+const SUPPORT_ACTIONS = ['wallet_adjust', 'item_grant', 'item_revoke', 'plus_grant', 'username_ticket'];
+
 export interface UserDetail extends Partial<AdminUserModeration> {
   id: string;
   username: string;
@@ -243,8 +246,8 @@ export class UserAdminService {
       this.pool.query<{ action: string; reason: string; meta: unknown; admin_id: string | null; admin_username: string | null; created_at: Date }>(
         `SELECT a.action, a.reason, a.meta, a.admin_id, u.username AS admin_username, a.created_at
            FROM admin_actions a LEFT JOIN users u ON u.id = a.admin_id AND u.deleted_at IS NULL
-          WHERE a.target_user_id = $1 ORDER BY a.created_at DESC LIMIT 20`,
-        [userId],
+          WHERE a.target_user_id = $1 AND ($2::text[] IS NULL OR a.action = ANY($2::text[])) ORDER BY a.created_at DESC LIMIT 20`,
+        [userId, opts.moderation === false ? SUPPORT_ACTIONS : null],
       ),
       opts.moderation === false ? Promise.resolve({}) : this.moderationOf(userId),
     ]);

@@ -638,6 +638,17 @@ export class LibraryService {
           await attachPostContext(client, [patch.audioMediaId!], words || null, id);
         }
       }
+      if (row.status === 'held') {
+        // Whoever checks what the post waits for reads the words as they are now, not as they were sent in.
+        const waiting = await client.query<{ key: string }>(
+          `SELECT pm.media_key AS key FROM library_post_media pm JOIN media_uploads m ON m.key = pm.media_key
+            WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held'
+           UNION SELECT p.drawing_key FROM library_posts p WHERE p.id = $1 AND ${drawingWaitsSql('p')}
+           UNION SELECT p.audio_media_id FROM library_posts p WHERE p.id = $1 AND ${voiceWaitsSql('p')}`,
+          [id],
+        );
+        await attachPostContext(client, waiting.rows.map((w) => w.key), words || null, id);
+      }
       if (patch.media || redrawn || spoken) {
         // Taking off the pictures, the drawing or the voice it waited for lets a held post go up with the rest.
         await client.query(

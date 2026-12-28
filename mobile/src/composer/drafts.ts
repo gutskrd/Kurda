@@ -78,6 +78,13 @@ export async function dropPicture(uri: string | null): Promise<void> {
   }
 }
 
+/** Forget the draft of somebody whose account is closed, with every picture and recording kept for it. */
+export async function forgetDraft(userId: string, store: DeviceStore = deviceStore): Promise<void> {
+  await clearDraft(userId, store);
+  if (!FOLDER) return;
+  await FileSystem.deleteAsync(FOLDER, { idempotent: true }).catch(() => undefined);
+}
+
 /** Whether a kept picture is still there, so a draft does not bring back a blank tile. */
 export async function pictureExists(uri: string | null): Promise<boolean> {
   if (!uri) return false;

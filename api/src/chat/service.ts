@@ -589,7 +589,8 @@ export class ChatService {
            FROM dm_messages WHERE (user_lo = $1 OR user_hi = $1) AND deleted_at IS NULL
        )
        SELECT CASE WHEN c.user_lo = $1 THEN c.user_hi ELSE c.user_lo END AS other,
-              u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at, c.body, c.kind, c.created_at, c.sender_id,
+              u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, c.body, c.kind, c.created_at, c.sender_id,
+              CASE WHEN ${areFriendsSql('u.id', '$1::uuid')} THEN u.last_seen_at END AS last_seen_at,
               CASE WHEN u.kurdish_sign IS NOT NULL AND ${areFriendsSql('u.id', '$1::uuid')} THEN u.kurdish_sign END AS kurdish_sign,
               ${premiumUntilSql('u')} > now() AS member,
               (SELECT count(*)::int FROM dm_messages m
