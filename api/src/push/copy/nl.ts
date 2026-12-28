@@ -97,6 +97,8 @@ export const nl: PushLanguage = {
     togetherAsked: { title: '{name} wil samen met je leren', body: 'Met z’n tweeën is het leuker.' },
     togetherBuilt: { title: 'Jullie hebben het gebouwd! 🔨', body: 'En alle duimen zijn nog heel.' },
     togetherCheered: { title: '{name} klapt voor je 👏', body: 'Ik hoorde het tot hier.' },
+    jointAsked: { title: '{name} wil met je tekenen ✏️', body: 'Eén vel, veel handen. Pas op je ellebogen!' },
+    jointPosted: { title: 'Jullie bericht staat erop 🎉', body: 'Die hoort op de koelkast.' },
     mentionedPost: { title: '{name} noemde je', body: 'In een bericht. Nieuwsgierig?' },
     mentionedComment: { title: '{name} noemde je', body: 'In een reactie. Nieuwsgierig?' },
     mentionedBio: { title: '{name} noemde je', body: 'Op een profiel. Nieuwsgierig?' },

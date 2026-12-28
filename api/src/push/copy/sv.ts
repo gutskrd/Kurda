@@ -97,6 +97,8 @@ export const sv: PushLanguage = {
     togetherAsked: { title: '{name} vill lära sig med dig', body: 'Det är roligare på två.' },
     togetherBuilt: { title: 'Ni byggde klart! 🔨', body: 'Och alla tummar mår bra.' },
     togetherCheered: { title: '{name} hejar på dig 👏', body: 'Jag hörde det ända hit.' },
+    jointAsked: { title: '{name} vill rita med dig ✏️', body: 'Ett papper, många händer. Akta armbågarna!' },
+    jointPosted: { title: 'Ert inlägg är uppe 🎉', body: 'Det hör hemma på kylskåpet.' },
     mentionedPost: { title: '{name} nämnde dig', body: 'I ett inlägg. Nyfiken?' },
     mentionedComment: { title: '{name} nämnde dig', body: 'I en kommentar. Nyfiken?' },
     mentionedBio: { title: '{name} nämnde dig', body: 'På sin profil. Nyfiken?' },

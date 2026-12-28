@@ -101,6 +101,8 @@ export const de: PushLanguage = {
     togetherAsked: { title: '{name} will mit dir lernen', body: 'Zu zweit macht es mehr Spaß.' },
     togetherBuilt: { title: 'Ihr habt es gebaut! 🔨', body: 'Und alle Daumen sind heil.' },
     togetherCheered: { title: '{name} klatscht für dich 👏', body: 'Ich hab’s bis hier gehört.' },
+    jointAsked: { title: '{name} will mit dir zeichnen ✏️', body: 'Ein Blatt, viele Hände. Ellbogen einziehen!' },
+    jointPosted: { title: 'Euer Beitrag ist online 🎉', body: 'Der gehört an den Kühlschrank.' },
     mentionedPost: { title: '{name} hat dich erwähnt', body: 'In einem Beitrag. Neugierig?' },
     mentionedComment: { title: '{name} hat dich erwähnt', body: 'In einem Kommentar. Neugierig?' },
     mentionedBio: { title: '{name} hat dich erwähnt', body: 'Im Profil. Neugierig?' },

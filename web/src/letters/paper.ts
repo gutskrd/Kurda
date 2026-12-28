@@ -142,6 +142,7 @@ export const DECOR_PROBLEM: Readonly<Record<DecorProblem, MessageKey>> = {
   'off-page': 'letters.paper.problem.drawing',
   'too-many-notes': 'letters.paper.note.full',
   'too-many-stickers': 'letters.stickers.full',
+  'too-many-photos': 'letters.paper.drawFull',
   'note-empty': 'letters.paper.problem.noteEmpty',
   'note-long': 'letters.paper.problem.noteLong',
   'note-contact': 'letters.paper.problem.noteContact',

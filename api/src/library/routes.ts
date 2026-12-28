@@ -130,7 +130,7 @@ export function registerLibraryRoutes(
    * one with where it stands: one waiting for a person as a short-lived private link, one taken down with no address at
    * all.
    */
-  const withAudioUrl = async <T extends LibraryPost>({ pollChoices: _choices, ...post }: T, viewerId: string | null, known?: Map<string, PostAnswers>) => {
+  const withAudioUrl = async <T extends LibraryPost>({ pollChoices: _choices, madeWith: _ids, ...post }: T, viewerId: string | null, known?: Map<string, PostAnswers>) => {
     const own = viewerId !== null && viewerId === post.authorId;
     // The poll as this reader may see it, who may answer, and the quoted post (answers.ts), read for a list at once.
     const answers = (known ?? (await answersFor(app.db, [post.id], viewerId, publicUrl))).get(post.id) ?? OPEN_ANSWERS;
@@ -181,7 +181,7 @@ export function registerLibraryRoutes(
     if (res.ok) return withAudioUrl(res.post, viewerId);
     if (res.reason === 'not-found') return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
     // An edit that would leave an unpostable post is invalid, not someone else's post.
-    if (res.reason === 'invalid') return refuse(reply, res.problem);
+    if (res.reason === 'invalid') return refusePost(reply, res.problem);
     return reply.code(403).send({ code: 'FORBIDDEN', message: 'not your post' });
   };
 
@@ -198,15 +198,15 @@ export function registerLibraryRoutes(
       const keys = (body.media ?? []).map((m) => m.mediaKey);
       // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
       const checked = checkCreate(body, await postLimits(app.db, req.user!.id, createAsks(body)));
-      if (!checked.ok) return refuse(reply, checked.problem);
+      if (!checked.ok) return refusePost(reply, checked.problem);
       // A media restriction also covers posting a picture uploaded before it (403 MUTED).
       if (keys.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
       const pictures = await checkPostPictures(app.db, req.user!.id, keys);
-      if (!pictures.ok) return refuse(reply, { code: pictures.code, mediaKey: pictures.mediaKey });
+      if (!pictures.ok) return refusePost(reply, { code: pictures.code, mediaKey: pictures.mediaKey });
       if (!(await audioOk(req, body.audioMediaId))) return reply.code(422).send(audioRefused);
       // A quote that cannot be posted is refused before it counts toward the day, as a refused shape is.
       const quote = body.quoteOf ? await quoteProblem(app.db, body.quoteOf, req.user!.id) : null;
-      if (quote) return refuse(reply, quote);
+      if (quote) return refusePost(reply, quote);
       // A draft reaches nobody, so it is gated when published; the service bounds how many a person keeps (429 DRAFT_LIMIT).
       const publish = body.publish !== false;
       if (publish) {
@@ -214,7 +214,7 @@ export function registerLibraryRoutes(
         if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.create(req.user!.id, isAdmin(req) ? 'admin' : 'user', body);
-      if (!res.ok) return refuse(reply, res.problem);
+      if (!res.ok) return refusePost(reply, res.problem);
       // Screen the words after the post exists; a flag goes to the moderation queue and never blocks literature.
       if (publish) await gate.passed(req.user!.id, screened(res.post));
       return reply.code(201).send(await withAudioUrl(res.post, req.user!.id));
@@ -297,11 +297,11 @@ export function registerLibraryRoutes(
       if (!current) return reply;
       // Refused for its shape before it counts; the update checks again under the post's lock and decides.
       const edit = checkEdit(current, patch, await editLimits(app.db, current, patch));
-      if (!edit.ok) return refuse(reply, edit.problem);
+      if (!edit.ok) return refusePost(reply, edit.problem);
       const added = addedPictures(current, patch);
       if (added.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
       const pictures = await checkPostPictures(app.db, current.authorId, added);
-      if (!pictures.ok) return refuse(reply, { code: pictures.code, mediaKey: pictures.mediaKey });
+      if (!pictures.ok) return refusePost(reply, { code: pictures.code, mediaKey: pictures.mediaKey });
       // A new voice rendition is checked like one on a new post; resending the existing one is not a new attachment.
       if (patch.audioMediaId !== current.audioMediaId && !(await audioOk(req, patch.audioMediaId))) {
         return reply.code(422).send(audioRefused);
@@ -350,7 +350,7 @@ export function registerLibraryRoutes(
       if (goingUp && own) {
         // The quoted post's author may have closed it to them since the draft was written.
         const quote = current.quoteOf ? await quoteProblem(app.db, current.quoteOf, req.user!.id) : null;
-        if (quote) return refuse(reply, quote);
+        if (quote) return refusePost(reply, quote);
         const refused = await gate.check(req.user!.id, postWords({ ...current, poll: current.pollChoices ? { choices: current.pollChoices } : undefined }));
         if (refused) return sendRefusal(reply, refused);
       }
@@ -402,7 +402,7 @@ function screened(post: LibraryPost): { surface: 'library'; contentType: 'post';
  * A refused post: 422 with a composer error code and what it concerns, a field and its limit or a picture. A paper the
  * post cannot carry answers with the code a letter's would (`decorErrorCode`).
  */
-function refuse(reply: FastifyReply, problem: PostRejection): FastifyReply {
+export function refusePost(reply: FastifyReply, problem: PostRejection): FastifyReply {
   if ('decor' in problem) {
     return reply.code(422).send({ code: decorErrorCode(problem.decor), message: `the post's paper cannot be posted: ${problem.decor}` });
   }
@@ -433,6 +433,8 @@ function refusalMessage(problem: Exclude<PostRejection, DecorRejection>): string
       return 'a post carries pictures or a poll, not both';
     case 'POLL_INVALID':
       return `the poll cannot be posted: ${problem.problem}`;
+    case 'JOINT_POST':
+      return 'a post made together is changed by nobody alone';
     case 'QUOTE_NOT_FOUND':
       return 'the post being quoted is not there';
     case 'QUOTE_NOT_ALLOWED':

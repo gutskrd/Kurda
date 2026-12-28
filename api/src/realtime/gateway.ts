@@ -78,11 +78,13 @@ const clientMessageSchema = z.discriminatedUnion('type', [
 
 /**
  * Feature handlers for custom client message types (typing, ...). They hear the session the connection was opened in,
- * so a handler can ask whether it is still live, as a request's session is asked on every request.
+ * so a handler can ask whether it is still live, as a request's session is asked on every request, and which rooms the
+ * connection was let into, so what is only for those in a room costs no look at the database.
  */
 export type ClientMessageHandler = (
   session: SessionRef,
   payload: Record<string, unknown>,
+  inRoom: (roomId: string) => boolean,
 ) => void | Promise<void>;
 
 /**
@@ -328,7 +330,7 @@ export class RealtimeGateway {
 
     const typeName = (json as { type?: unknown }).type;
     if (typeof typeName === 'string' && this.customHandlers.has(typeName)) {
-      await this.customHandlers.get(typeName)!({ userId: conn.userId, familyId: conn.familyId }, json as Record<string, unknown>);
+      await this.customHandlers.get(typeName)!({ userId: conn.userId, familyId: conn.familyId }, json as Record<string, unknown>, (room) => conn.rooms.has(room));
       return;
     }
 

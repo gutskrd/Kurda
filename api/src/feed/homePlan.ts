@@ -20,7 +20,7 @@ import {
 } from './homeOrder.js';
 import { seenIdsSql } from './homeSeen.js';
 import { rollSql } from './quiet.js';
-import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFollowedSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFollowedMakersSql, byFollowedSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 
 /**
  * Which posts a reader's Home shows, in order: read from Postgres on the wall's own rules (wallSql.ts), less what Home has
@@ -58,10 +58,10 @@ export const rested = (author: string): string => `
                           AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
 
 /** For a half's `extra`: from the days Home reaches back (`$6`), not seen, and of the reader's own only what they just posted. */
-const unseen = (post: 'l' | 'i', at: string, followed: boolean, ranked: boolean): string => `
+const unseen = (post: 'l' | 'i', at: string, by: string, ranked: boolean): string => `
        AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz
        AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${followed ? byFollowedSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${by}${ranked ? rested(`${post}.author_id`) : ''}`;
 
 /** How many of one friend's reposts Home takes up, so that nobody fills it by passing on, and how many of all of them. */
 const REPOSTS_EACH = 20;
@@ -103,9 +103,9 @@ const candidates = (followed: boolean, max: number, ranked: boolean): string => 
   const from = (half: string): string => `SELECT source, id, author_id, subtype, meme, at FROM (${half}) half`;
   return `candidates AS (
     SELECT wall.source, wall.id, wall.author_id, wall.subtype, wall.meme, wall.at AS posted, GREATEST(wall.at, r.at) AS at, r.by FROM (
-      (${from(libraryHalf(unseen('l', LIBRARY_AT, followed, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
-      UNION
-      (${from(imageHalf(unseen('i', IMAGE_AT, followed, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+      (${from(libraryHalf(unseen('l', LIBRARY_AT, followed ? byFollowedSql('l.author_id') : '', ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+${followed ? `      UNION\n      (${from(libraryHalf(unseen('l', LIBRARY_AT, byFollowedMakersSql, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})\n` : ''}      UNION
+      (${from(imageHalf(unseen('i', IMAGE_AT, followed ? byFollowedSql('i.author_id') : '', ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
       UNION ${from(libraryHalf(passedOn('l', LIBRARY_AT, ranked)))}
       UNION ${from(imageHalf(passedOn('i', IMAGE_AT, ranked)))}
     ) wall
@@ -217,7 +217,8 @@ const CANDIDATES_SQL = (followed: boolean): string => `
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
          COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
-         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, c.author_id IN (${followedIdsSql('$5::uuid')}) AS followed, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
+         (c.author_id IN (${friendIdsSql('$5::uuid')}) OR COALESCE(lp.made_with && ARRAY(${friendIdsSql('$5::uuid')}), false)) AS friend,
+         (c.author_id IN (${followedIdsSql('$5::uuid')}) OR COALESCE(lp.made_with && ARRAY(${followedIdsSql('$5::uuid')}), false)) AS followed, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
          COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", about.turned AS "turnedTag", about.liked AS "likedTag", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
          EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = c.author_id) AS less,
          au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,
@@ -235,9 +236,14 @@ const CANDIDATES_SQL = (followed: boolean): string => `
  * friends who reposted each, the latest first; `$7` the list, `$8` how many.
  */
 const LISTED_SQL = (followed: boolean, ranked: boolean, read: number): string => {
+  // the list is short by now, so both ways of being followed are asked of each post
+  const mine = (post: 'l' | 'i'): string => {
+    const byAuthor = byFollowedSql(`${post}.author_id`);
+    return post === 'i' ? byAuthor : ` AND ((true${byAuthor}) OR (true${byFollowedMakersSql}))`;
+  };
   const inList = (post: 'l' | 'i', at: string): string => `
        AND ${post}.id = ANY($7::uuid[]) AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.id IN (SELECT id FROM reposted) OR (${at} > $6::timestamptz${followed ? byFollowedSql(`${post}.author_id`) : ''}))${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND (${post}.id IN (SELECT id FROM reposted) OR (${at} > $6::timestamptz${followed ? mine(post) : ''}))${ranked ? rested(`${post}.author_id`) : ''}`;
   return `
   WITH ${SEEN}, ${REPOSTED}
   SELECT ${COLUMNS}, ARRAY(SELECT r.by FROM reposted r WHERE r.id = listed.id ORDER BY r.at DESC) AS reposted_by FROM (

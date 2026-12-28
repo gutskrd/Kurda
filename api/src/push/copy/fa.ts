@@ -76,6 +76,8 @@ export const fa: PushLanguage = {
     togetherAsked: { title: 'با هم یاد بگیریم؟', body: 'دعوت از {name}. دو نفری بیشتر خوش می‌گذرد.' },
     togetherBuilt: { title: 'ساختیدش! 🔨', body: 'انگشت همه هم سالم است.' },
     togetherCheered: { title: 'تشویق از {name} 👏', body: 'صدایش تا اینجا آمد.' },
+    jointAsked: { title: 'با هم نقاشی بکشیم؟ ✏️', body: 'دعوت از {name}. یک کاغذ و چند دست.' },
+    jointPosted: { title: 'پست مشترکتان منتشر شد 🎉', body: 'جایش روی در یخچال است.' },
     mentionedPost: { title: 'نام شما را {name} برد', body: 'در یک پست. کنجکاو شدید؟' },
     mentionedComment: { title: 'نام شما را {name} برد', body: 'در یک نظر. کنجکاو شدید؟' },
     mentionedBio: { title: 'نام شما را {name} برد', body: 'در پروفایلش. کنجکاو شدید؟' },

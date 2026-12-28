@@ -21,6 +21,7 @@ export const POST_DECOR_PROBLEM: Record<DecorProblem, TranslationKey> = {
   'off-page': 'letters.paper.full',
   'too-many-notes': 'composer.paper.notesFull',
   'too-many-stickers': 'composer.paper.stickersFull',
+  'too-many-photos': 'letters.paper.full',
   'note-empty': 'letters.paper.noteLong',
   'note-long': 'letters.paper.noteLong',
   'note-contact': 'composer.paper.noteContact',

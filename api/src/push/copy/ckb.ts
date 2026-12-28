@@ -102,6 +102,8 @@ export const ckb: PushLanguage = {
     togetherAsked: { title: 'پێکەوە فێربین؟', body: 'داوا لەلایەن {name}. پێکەوە خۆشترە.' },
     togetherBuilt: { title: 'دروستتان کرد! 🔨', body: 'پەنجەی کەسیش ئازاری پێ نەگەیشت.' },
     togetherCheered: { title: 'چەپڵەیەک بۆ تۆ 👏', body: 'لەلایەن {name}. من لێرەوە گوێم لێ بوو.' },
+    jointAsked: { title: 'پێکەوە نیگار بکێشین؟ ✏️', body: 'داوا لەلایەن {name}. ئاگات لە ئانیشک بێت!' },
+    jointPosted: { title: 'پۆستە هاوبەشەکەتان بڵاوبووەوە 🎉', body: 'جێگای لەسەر سەلاجەیە.' },
     mentionedPost: { title: 'ناوت هێنرا', body: 'لەلایەن {name}، لە پۆستێکدا.' },
     mentionedComment: { title: 'ناوت هێنرا', body: 'لەلایەن {name}، لە لێدوانێکدا.' },
     mentionedBio: { title: 'ناوت هێنرا', body: 'لەلایەن {name}، لە پرۆفایلێکدا.' },

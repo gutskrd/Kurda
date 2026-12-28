@@ -191,6 +191,8 @@ export * from './welcome-back.js';
 export * from './week-recap.js';
 /** Learning together: small circles that build something with the days they learn, and cheers for friends' milestones. */
 export * from './together.js';
+export * from './joint.js';
+export * from './joint-board.js';
 export * from './circle-works.js';
 export { circleWorkSvg, workPartsAt, workPartsOf, type CircleWorkArtOptions } from './art/circle-works.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */

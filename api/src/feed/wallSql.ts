@@ -1,5 +1,5 @@
 import type { PostTag } from '@kurda/shared';
-import { grownUpsSql } from '../library/meetups.js';
+import { postOpenSql } from '../library/readable.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { TargetType } from '../social/engagement-service.js';
@@ -15,6 +15,8 @@ export interface FeedRow {
   source: TargetType;
   id: string;
   author_id: string;
+  /** who else made a post several people made together (joint/service.ts) */
+  made_with: string[] | null;
   subtype: string;
   title: string | null;
   /** the opening of its words; for Home, that of each of its pages, with their breaks */
@@ -47,17 +49,17 @@ export const EXCERPT_CHARS = 240;
 export const BODY_READ_CHARS = EXCERPT_CHARS * 4;
 
 /** The columns every wall query selects, in its UNION's order. */
-export const COLUMNS = 'source, id, author_id, subtype, title, body, pages, media, meme, tags, at, view_count, comment_count';
+export const COLUMNS = 'source, id, author_id, made_with, subtype, title, body, pages, media, meme, tags, at, view_count, comment_count';
 /** As much of a written post's words as its card shows: the first page's. Home turns the pages, so it reads the opening of each. */
 const openingSql = (read: number): string =>
   read === BODY_READ_CHARS
     ? `left(l.body, ${read + 1})`
     : `CASE WHEN l.pages = 1 THEN left(l.body, ${read + 1}) ELSE (
              SELECT string_agg(left(p.words, ${read + 1}), E'\\f' ORDER BY p.nth) FROM unnest(string_to_array(l.body, E'\\f')) WITH ORDINALITY AS p(words, nth)) END`;
-const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, ${openingSql(read)} AS body, l.pages,
+const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.made_with, l.type AS subtype, l.title, ${openingSql(read)} AS body, l.pages,
            NULL::text AS media, l.is_meme AS meme, l.tags, COALESCE(l.published_at, l.created_at) AS at,
            l.view_count, l.comment_count`;
-const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body, 1::smallint AS pages,
+const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, NULL::uuid[] AS made_with, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body, 1::smallint AS pages,
            i.image_media_id AS media, i.category = 'meme' AS meme, '{}'::text[] AS tags, i.created_at AS at, i.view_count, i.comment_count`;
 export const LIBRARY_COLUMNS = libraryColumns(BODY_READ_CHARS);
 export const IMAGE_COLUMNS = imageColumns(BODY_READ_CHARS);
@@ -90,7 +92,7 @@ export const libraryHalf = (extra = '', read = BODY_READ_CHARS): string => `SELE
             OR ($1 = 'gotin' AND (l.body <> '' OR l.audio_media_id IS NOT NULL OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
-       AND ${writtenForSql('l.author_id', '$5::uuid')} AND ${grownUpsSql('l', '$5::uuid')}
+       AND ${writtenForSql('l.author_id', '$5::uuid')} AND ${postOpenSql('l', '$5::uuid')}
        AND ${notBlockedSql('l.author_id', '$5::uuid')}
        AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`;
 
@@ -128,3 +130,11 @@ export const followedIdsSql = (reader: string): string => `SELECT CASE WHEN fw.u
 export const byFollowedSql = (author: string): string => `
        AND ${author} IN (SELECT $5::uuid UNION ALL
                       ${followedIdsSql('$5::uuid')})`;
+
+/**
+ * For the written half's `extra`: what somebody the reader follows made with a person they do not. A half of its own beside
+ * `byFollowedSql`, so that each is read by its own index.
+ */
+export const byFollowedMakersSql = `
+       AND l.made_with && ARRAY(${followedIdsSql('$5::uuid')})
+       AND l.author_id <> $5::uuid AND l.author_id NOT IN (${followedIdsSql('$5::uuid')})`;

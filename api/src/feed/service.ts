@@ -19,7 +19,7 @@ import {
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
-import { grownUpsSql } from '../library/meetups.js';
+import { inPostSql, postOpenSql } from '../library/readable.js';
 import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
@@ -40,6 +40,7 @@ import {
   LIBRARY_AT,
   LIBRARY_COLUMNS,
   atKey,
+  byFollowedMakersSql,
   byFollowedSql,
   imageHalf,
   libraryHalf,
@@ -120,6 +121,8 @@ export interface FeedItem extends PostAnswers {
   /** a written post's type, or an old picture post's category */
   kind: 'gotin' | 'story' | 'poem' | 'image' | 'meme';
   author: Author;
+  /** who else made it, for a post several people made together, in the order they came */
+  makers?: Author[];
   /** stories and poems have one; a picture's caption is its body */
   title: string | null;
   /** the text, trimmed for a card, its first page's when it has several — the full thing lives on the post's page */
@@ -202,7 +205,7 @@ const feedSql = (sort: Exclude<FeedSort, 'foryou'>, { followed = false, bodyChar
   SELECT ${COLUMNS}, ${atKey('at')} AS at_key FROM (
     SELECT wall.*, ${sort === 'popular' ? POPULARITY : '0'} AS score FROM (
     ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : '') + taggedSql(tag).library, read), HALF_ORDER[sort]?.library)}
-    UNION ALL
+${followed ? `    UNION ALL\n    ${half(libraryHalf(past(PAST[sort]?.library) + byFollowedMakersSql + taggedSql(tag).library, read), HALF_ORDER[sort]?.library)}\n` : ''}    UNION ALL
     ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : '') + taggedSql(tag).image, read), HALF_ORDER[sort]?.image)}
     ) AS wall
      WHERE ($6::timestamptz IS NULL OR wall.at >= $6::timestamptz)
@@ -216,7 +219,7 @@ const BY_IDS_SQL = `
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
      WHERE l.status = 'published' AND l.id = ANY($1) AND ${writtenForSql('l.author_id', '$3::uuid')}
-       AND ${notBlockedSql('l.author_id', '$3::uuid')} AND ${grownUpsSql('l', '$3::uuid')}
+       AND ${notBlockedSql('l.author_id', '$3::uuid')} AND ${postOpenSql('l', '$3::uuid')}
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
       FROM image_posts i
@@ -237,8 +240,8 @@ const BY_AUTHOR_SQL = `
   SELECT ${COLUMNS} FROM (
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
-     WHERE l.status = 'published' AND l.author_id = $1 AND ${writtenForSql('l.author_id', '$4::uuid')}
-       AND ${notBlockedSql('l.author_id', '$4::uuid')} AND ${grownUpsSql('l', '$4::uuid')}
+     WHERE l.status = 'published' AND ${inPostSql('l', '$1::uuid')} AND ${writtenForSql('l.author_id', '$4::uuid')}
+       AND ${notBlockedSql('l.author_id', '$4::uuid')} AND ${postOpenSql('l', '$4::uuid')}
        AND ($5::text IS NULL OR ${OPENS_ON_PHOTO_SQL} = ($5 = 'photos'))
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
@@ -501,7 +504,7 @@ export class FeedService {
     const [
       authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments, libraryNamed, imageNamed,
     ] = await Promise.all([
-      loadAuthors(this.pool, rows.flatMap((r) => [r.author_id, ...repostersOf(r)]), publicUrl, viewerId),
+      loadAuthors(this.pool, rows.flatMap((r) => [r.author_id, ...(r.made_with ?? []), ...repostersOf(r)]), publicUrl, viewerId),
       this.engagement.forPosts(viewerId, 'library', libraryIds, publicUrl),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id), publicUrl),
       this.pictures(libraryIds, publicUrl),
@@ -529,6 +532,7 @@ export class FeedService {
         id: r.id,
         kind: r.subtype as FeedItem['kind'],
         author: authors.get(r.author_id) ?? unknownAuthor(r.author_id),
+        ...(r.made_with ? { makers: r.made_with.map((id) => authors.get(id) ?? unknownAuthor(id)) } : {}),
         title: r.title,
         excerpt: excerpt(splitPages(body)[0]!),
         ...(pages > 1 ? { pages } : {}),

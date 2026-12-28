@@ -104,6 +104,8 @@ export const ku: PushLanguage = {
     togetherAsked: { title: '{name} dixwaze bi te re hîn bibe', body: 'Bi hev re xweştir e.' },
     togetherBuilt: { title: 'We ava kir! 🔨', body: 'Û tiliya kesî neêşiya.' },
     togetherCheered: { title: '{name} li çepikan dixe 👏', body: 'Ji bo te. Min ji vir bihîst.' },
+    jointAsked: { title: '{name} dixwaze bi te re xêz bike ✏️', body: 'Kaxezek û gelek dest. Hay ji enîşkan hebe!' },
+    jointPosted: { title: 'Şandiya we ya bi hev re derket 🎉', body: 'Cihê wê li ser sarincê ye.' },
     mentionedPost: { title: '{name} behsa te kir', body: 'Di şandiyekê de. Were binêre.' },
     mentionedComment: { title: '{name} behsa te kir', body: 'Di şîroveyekê de. Were binêre.' },
     mentionedBio: { title: '{name} behsa te kir', body: 'Li ser profîla xwe. Were binêre.' },

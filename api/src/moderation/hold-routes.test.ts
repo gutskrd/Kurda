@@ -11,7 +11,7 @@ import { loadConfig } from '../config/env.js';
 import { routeRefusesHeld } from './restrictions.js';
 
 /** Where posting, messaging, uploading, letters and groups live. */
-const SOCIAL = [/^\/library\//, /^\/images\//, /^\/media\//, /^\/chat\//, /^\/dm\//, /^\/groups/, /^\/letters/, /^\/gifts/, /^\/play\//, /^\/roj/, /^\/me\/profile-picture$/, /^\/me\/username$/];
+const SOCIAL = [/^\/library\//, /^\/images\//, /^\/media\//, /^\/chat\//, /^\/dm\//, /^\/groups/, /^\/letters/, /^\/gifts/, /^\/play\//, /^\/roj/, /^\/joint/, /^\/me\/profile-picture$/, /^\/me\/username$/];
 
 /**
  * Writes under those surfaces that a held account may make, or that refuse it inside the service, each with why. A
@@ -28,6 +28,9 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /images/:id': 'deleting one’s own post',
   'DELETE /images/comments/:id': 'deleting one’s own comment',
   'DELETE /roj/:id': 'deleting one’s own Roj',
+  'DELETE /joint/:id': 'throwing away what one started',
+  'DELETE /joint/:id/people/:userId': 'leaving, or taking somebody off what one started',
+  'DELETE /library/posts/:id/part': 'taking one’s own part out of a post',
   'DELETE /roj/memories/:id': 'forgetting one’s own memory',
   'DELETE /roj/faces/:id': 'deleting one’s own face',
   'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',

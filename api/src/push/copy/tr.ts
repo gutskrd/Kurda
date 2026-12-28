@@ -97,6 +97,8 @@ export const tr: PushLanguage = {
     togetherAsked: { title: '{name} seninle öğrenmek istiyor', body: 'Birlikte daha eğlenceli.' },
     togetherBuilt: { title: 'Onu siz yaptınız! 🔨', body: 'Üstelik bütün parmaklar sağlam.' },
     togetherCheered: { title: '{name} seni alkışlıyor 👏', body: 'Buradan duydum.' },
+    jointAsked: { title: '{name} seninle çizmek istiyor ✏️', body: 'Bir kâğıt, bir sürü el. Dirseklere dikkat!' },
+    jointPosted: { title: 'Ortak gönderiniz yayında 🎉', body: 'Bunun yeri buzdolabının üstü.' },
     mentionedPost: { title: '{name} senden bahsetti', body: 'Bir gönderide. Merak ettin mi?' },
     mentionedComment: { title: '{name} senden bahsetti', body: 'Bir yorumda. Merak ettin mi?' },
     mentionedBio: { title: '{name} senden bahsetti', body: 'Profilinde. Merak ettin mi?' },

@@ -67,7 +67,7 @@ export interface QueueFilters extends CaseQueueQuery {
 export const QUEUE_PAGE_SIZE = 50;
 
 /** Letters, private messages and what friends share: what a flag shows of them is the flagged one alone. */
-const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face', 'chat_background']);
+const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face', 'chat_background', 'joint_part']);
 
 /** What a word-filter case says it is about. */
 const FLAGGED_WHAT: Readonly<Record<string, string>> = {
@@ -809,6 +809,7 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
                  AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM joint_things t WHERE t.media_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = m.key)))`,
     [released.rows.map((r) => r.key)],

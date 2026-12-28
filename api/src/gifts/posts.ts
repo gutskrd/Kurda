@@ -6,7 +6,7 @@ import type pg from 'pg';
 import { GRAND_GIFT_PRICE, giftTierFor, isLimitedItem, type PostGifts, type PostGiftSender } from '@kurda/shared';
 import { cosmeticAssetUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { linkedGrownUpsSql } from '../library/meetups.js';
+import { linkedPostOpenSql } from '../library/readable.js';
 import { notKnownAdultSql, writtenForSql } from '../users/age.js';
 import { SENDER_COLUMNS, giftSenderShownSql, toSender, type SenderRow } from './cards.js';
 
@@ -28,7 +28,7 @@ export async function visiblePostAuthor(db: Executor, post: PostRef, viewer: str
   const res = await db.query<{ author_id: string }>(
     `SELECT p.author_id FROM ${TABLE[post.type]} p
       WHERE p.id = $1 AND p.status = 'published'
-        AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}${post.type === 'library' ? ` AND ${linkedGrownUpsSql('p', '$2::uuid')}` : ''}`,
+        AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}${post.type === 'library' ? ` AND ${linkedPostOpenSql('p', '$2::uuid')}` : ''}`,
     [post.id, viewer],
   );
   return res.rows[0]?.author_id ?? null;

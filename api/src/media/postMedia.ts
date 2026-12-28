@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import type { PostPictureState } from '@kurda/shared';
 
 /** The upload kind `POST /images/upload` stores pictures under. */
 export const POST_PICTURE_KIND = 'image-post';
@@ -128,6 +129,19 @@ async function inspect(
       return { key, width: row.width, height: row.height, held: row.scan_status === 'held' };
     }),
   };
+}
+
+/** Pictures claimed already, as a joint post's are when each is laid on it (joint/service.ts), as `claimPostPictures` answers for new ones. */
+export async function claimedPictures(executor: Pick<pg.PoolClient, 'query'>, keys: readonly string[]): Promise<PictureClaim> {
+  if (keys.length === 0) return { ok: true, pictures: [] };
+  const rows = await executor.query<{ key: string; width: number | null; height: number | null; state: PostPictureState }>(
+    `SELECT m.key, m.width, m.height, ${pictureStateSql('m')} AS state FROM media_uploads m WHERE m.key = ANY($1::text[]) AND m.confirmed_at IS NOT NULL ORDER BY m.key FOR SHARE`,
+    [keys],
+  );
+  const byKey = new Map(rows.rows.map((r) => [r.key, r]));
+  const lost = keys.find((key) => (byKey.get(key)?.state ?? 'removed') === 'removed');
+  if (lost !== undefined) return { ok: false, code: 'INVALID_MEDIA', mediaKey: lost };
+  return { ok: true, pictures: keys.map((key) => byKey.get(key)!).map((r) => ({ key: r.key, width: r.width, height: r.height, held: r.state === 'held' })) };
 }
 
 /**
