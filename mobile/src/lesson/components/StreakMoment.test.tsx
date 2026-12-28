@@ -302,7 +302,7 @@ describe('the streak’s card', () => {
   it('names the stage in Sorani too', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     show({ current: 12 });
-    expect((await screen.findByTestId('streak-stage')).textContent).toMatch(/^ئاگری کەمپ · ئاگرێکی گەورە لە ڕۆژی .+دا$/);
+    expect((await screen.findByTestId('streak-stage')).textContent).toMatch(/^ئاگری کەمپ، ئاگرێکی گەورە لە ڕۆژی .+دا$/);
   });
 });
 

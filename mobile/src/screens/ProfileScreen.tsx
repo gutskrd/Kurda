@@ -58,7 +58,7 @@ import { useAccountHeld } from '../reports/HeldNotice';
 import { useI18n } from '../i18n/I18nContext';
 import { learningStats, type Streak } from '../streak/format';
 import { freezeSlots } from '../streak/kept';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, countedWord } from '../i18n/format';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import type { Visibility } from '../social/format';
@@ -530,7 +530,7 @@ function AccountProfile() {
                   </Text>
                 ) : null}
                 {iconsOwned ? (
-                  <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{`${t('profile.stat.icons')} · ${formatNumber(iconsOwned, locale)}`}</Text>
+                  <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{countedWord(t('profile.stat.icons'), formatNumber(iconsOwned, locale))}</Text>
                 ) : null}
               </OnlyYou>
             ) : null}

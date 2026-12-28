@@ -226,7 +226,7 @@ describe('a poll’s results', () => {
 describe('the time a poll has left', () => {
   const en = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.en[key], vars);
   const at = (ms: number) => ({ voters: 2, endsAt: new Date(1_000_000 + ms).toISOString(), ended: false });
-  const said = (ms: number) => pollFoot(at(ms), en, String, 1_000_000);
+  const said = (ms: number) => pollFoot(at(ms), en, 'en', String, 1_000_000);
 
   it('says it in the largest whole unit, one of each in the singular', () => {
     expect(said(DAY + 1000)).toBe('2 votes · 1 day left');

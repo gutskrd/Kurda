@@ -25,7 +25,7 @@ import {
 } from '@kurda/shared';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
@@ -303,9 +303,7 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
           <View key={section.number ?? s} style={styles.railSection}>
             {section.number !== null ? (
               <Text style={[styles.railSectionName, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {section.level
-                  ? `${t('coursemap.path.section', { n: formatNumber(section.number, locale) })} · ${t(section.level)}`
-                  : t('coursemap.path.section', { n: formatNumber(section.number, locale) })}
+                {sideBySide([t('coursemap.path.section', { n: formatNumber(section.number, locale) }), section.level ? t(section.level) : null], locale)}
               </Text>
             ) : null}
             {section.units.map((u, i) => {

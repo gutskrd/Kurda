@@ -8,7 +8,7 @@ import { sayReactionLater } from '../characters/reactions';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
 import { leagueTint } from '../ranks/tint';
 import { useDirection } from '../reports/direction';
@@ -136,9 +136,7 @@ export function LeagueCeremony({
         : kind === 'trophy'
           ? t('leagues.ceremony.trophy')
           : t('leagues.lastWeek.title');
-  const detail = [t('leagues.xpCount', { xp: formatNumber(week.weeklyXp, locale) }), week.zer > 0 ? t('leagues.zer', { count: week.zer }) : null]
-    .filter(Boolean)
-    .join(' · ');
+  const detail = sideBySide([t('leagues.xpCount', { xp: formatNumber(week.weeklyXp, locale) }), week.zer > 0 ? t('leagues.zer', { count: week.zer }) : null], locale);
 
   // The second beat's words take the first's place.
   useEffect(() => {

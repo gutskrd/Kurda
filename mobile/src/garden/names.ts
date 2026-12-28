@@ -60,6 +60,9 @@ const KIND: Record<GardenKey, { name: TranslationKey; meaning: TranslationKey; a
   kevokxane: { name: 'garden.kind.kevokxane.name', meaning: 'garden.kind.kevokxane.meaning', about: 'garden.kind.kevokxane.about' },
   koz: { name: 'garden.kind.koz.name', meaning: 'garden.kind.koz.meaning', about: 'garden.kind.koz.about' },
   kela: { name: 'garden.kind.kela.name', meaning: 'garden.kind.kela.meaning', about: 'garden.kind.kela.about' },
+  mesk: { name: 'garden.kind.mesk.name', meaning: 'garden.kind.mesk.meaning', about: 'garden.kind.mesk.about' },
+  destar: { name: 'garden.kind.destar.name', meaning: 'garden.kind.destar.meaning', about: 'garden.kind.destar.about' },
+  sindoq: { name: 'garden.kind.sindoq.name', meaning: 'garden.kind.sindoq.meaning', about: 'garden.kind.sindoq.about' },
 };
 
 const FAMILY: Record<GardenFamily, TranslationKey> = {
@@ -138,6 +141,8 @@ export const wantNamed = (t: Translate, want: GardenWant): Named => named(t, isG
 export const wantLabel = (t: Translate, want: GardenWant): string => inOne(t, wantNamed(t, want));
 export const buildNamed = (t: Translate, build: GardenBuild): Named => named(t, BUILD[build]);
 export const buildLabel = (t: Translate, build: GardenBuild): string => inOne(t, buildNamed(t, build));
+export const cartNamed = (t: Translate): Named => named(t, { name: 'garden.cart.name', meaning: 'garden.cart.meaning' });
+export const cartLabel = (t: Translate): string => inOne(t, cartNamed(t));
 
 /** What Hevalo would like, or the animal that asks, said in the reader's language: "Hevalo would like: Tulips, Bread". */
 export function wantsLine(t: Translate, wants: readonly GardenWant[], who?: GardenVisitorKey): string {

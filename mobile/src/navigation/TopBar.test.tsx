@@ -64,6 +64,12 @@ describe('the top of a tab', () => {
     expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
   });
 
+  it('leaves search out of a tab that is played in, whose own action then stands at the far end', () => {
+    show(<TabHeader title="Baxçeyê te" search={false} action={<HeaderButton icon="shovel" label="More" onPress={() => undefined} />} />);
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
+  });
+
   it('keeps the tab’s own action beside them', () => {
     const compose = vi.fn();
     show(<TabHeader title="Messages" action={<HeaderButton icon="compose" label="New message" onPress={compose} />} />);

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { countryName, fireLevel, type KurdishSign } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { FriendSign, OwnSignRow, SignChoice, useOwnSign } from '../kurdish/signs';
 import { useDirection } from '../reports/direction';
 import { SealedName } from '../social/SealedName';
@@ -92,7 +92,7 @@ export function AboutAccount({
           {days > 0 ? (
             <Fact
               art={<Fire size={GLYPH} level={fireLevel(days)} />}
-              words={`${t('profile.stat.streak')} · ${t(days === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count })}`}
+              words={sideBySide([t('profile.stat.streak'), t(days === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count })], locale)}
               testID="about-streak"
             />
           ) : null}

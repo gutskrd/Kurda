@@ -59,6 +59,17 @@ const ANIMALS_ASK_FROM = 6;
 const ANIMALS_ASK_EVERY = 3;
 const asksItself = (who: unknown): who is GardenVisitorKey => typeof who === 'string' && Object.hasOwn(ANIMAL_WANTS, who);
 
+/**
+ * The village's cart (garden-cart.ts): how many there have been with it, whether it stands here, is on its way or is back
+ * with its present, what the village would like, and what of it is loaded.
+ */
+export interface GardenCart {
+  n: number;
+  at: 'here' | 'away' | 'back';
+  wants: GardenWant[];
+  loaded: GardenWant[];
+}
+
 /** What an app shows of the asks: those that wait, oldest first, the stones laid, what is being made and what is ready. */
 export interface GardenAsking {
   waiting: GardenAsk[];
@@ -66,6 +77,8 @@ export interface GardenAsking {
   /** what each place is making, ready with the next finished lesson */
   making: Partial<Record<GardenBuild, GardenGood>>;
   goods: Partial<Record<GardenGood, number>>;
+  /** missing until the oven stands and a lesson brings it, and from an older server */
+  cart?: GardenCart;
 }
 
 /** What is kept of it: also how many he has asked, and what he asked for lately, the newest last, so that he asks for something else next. */
@@ -111,6 +124,15 @@ export const GOOD_FROM: Readonly<Record<GardenGood, GardenBuild>> = { bread: 'ov
 const NOTHING: GardenAskingKept = { asked: 0, waiting: [], lately: [], stones: 0, making: {}, goods: {} };
 const count = (n: unknown, most: number): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(most, Math.trunc(n))) : 0);
 
+/** The cart, read back. One that asks for nothing this version knows is on its way, so the count of its carts is never lost. */
+function cartOf(raw: unknown): GardenCart | null {
+  const r = raw as Partial<GardenCart> | null | undefined;
+  if (typeof r?.n !== 'number' || !(r.n >= 1)) return null;
+  const wants = Array.isArray(r.wants) ? r.wants.filter(isGardenWant) : [];
+  const loaded = wants.filter((w) => Array.isArray(r.loaded) && r.loaded.includes(w));
+  return { n: Math.trunc(r.n), at: wants.length > 0 && (r.at === 'here' || r.at === 'back') ? r.at : 'away', wants, loaded };
+}
+
 /** What was kept, read back; anything this version does not know is left out, and an ask for it with it. */
 export function askingOf(raw: unknown): GardenAskingKept {
   if (typeof raw !== 'object' || raw === null) return NOTHING;
@@ -133,17 +155,18 @@ export function askingOf(raw: unknown): GardenAskingKept {
     if (n > 0) goods[good] = n;
   }
   const lately = wantsOf(r.lately).slice(-LATELY);
-  return { asked: count(r.asked, Number.MAX_SAFE_INTEGER), waiting, lately, stones: count(r.stones, GARDEN_STONES_MOST), making, goods };
+  const cart = cartOf(r.cart);
+  return { asked: count(r.asked, Number.MAX_SAFE_INTEGER), waiting, lately, stones: count(r.stones, GARDEN_STONES_MOST), making, goods, ...(cart ? { cart } : {}) };
 }
 
 /** What an app shows of it without what that app does not know, itself when it knows everything. */
 export function knownAsking(a: GardenAsking): GardenAsking {
-  const known = a.waiting.every((ask) => ask.wants.every(isGardenWant) && (ask.who === undefined || asksItself(ask.who))) && [...Object.keys(a.goods), ...Object.values(a.making)].every(isGardenGood);
+  const known = a.waiting.every((ask) => ask.wants.every(isGardenWant) && (ask.who === undefined || asksItself(ask.who))) && [...Object.keys(a.goods), ...Object.values(a.making)].every(isGardenGood) && (a.cart?.wants ?? []).every(isGardenWant);
   return known ? a : askingShown(askingOf(a));
 }
 
 /** The part an app shows. */
-export const askingShown = ({ waiting, stones, making, goods }: GardenAskingKept): GardenAsking => ({ waiting, stones, making, goods });
+export const askingShown = ({ waiting, stones, making, goods, cart }: GardenAskingKept): GardenAsking => ({ waiting, stones, making, goods, ...(cart ? { cart } : {}) });
 
 type Planted = Pick<GardenThing, 'kind' | 'u' | 'growth'>;
 
@@ -215,12 +238,12 @@ export function finishMaking(s: GardenAskingKept): { asking: GardenAskingKept; m
 const openWants = (ask: GardenAsk): GardenWant[] => ask.wants.filter((w) => !ask.given.includes(w));
 
 /** Whether a want can be handed over now: a good that is ready, wheat once the mill stands, or a plant grown and standing. */
-function canGive(s: GardenAsking, grown: (kind: GardenKey) => boolean, want: GardenWant): boolean {
+export function canGive(s: GardenAsking, grown: (kind: AskedKind) => boolean, want: GardenWant): boolean {
   if (want === 'wheat') return buildAt('mill', s.stones).stands;
   if (isGardenGood(want)) return (s.goods[want] ?? 0) > 0;
   return grown(want);
 }
-const grownIn = (things: readonly Planted[]) => (kind: GardenKey): boolean => things.some((t) => t.kind === kind && t.u !== null && stageOf(t) === 2);
+export const grownIn = (things: readonly Planted[]) => (kind: GardenKey): boolean => things.some((t) => t.kind === kind && t.u !== null && stageOf(t) === 2);
 
 export type GardenGiveRefusal = 'missing' | 'unready';
 export interface GardenGiven {
@@ -271,11 +294,15 @@ export function swapAsk(s: GardenAskingKept, things: readonly Planted[], n: numb
 
 export type GardenMakeRefusal = 'unbuilt' | 'busy' | 'full';
 
+/** Whether Hevalo, an animal or the village waits for biscuits. */
+const biscuitsAsked = (s: GardenAsking): boolean =>
+  s.waiting.some((a) => openWants(a).includes('kulice')) || (s.cart?.at === 'here' && s.cart.wants.includes('kulice') && !s.cart.loaded.includes('kulice'));
+
 /** What a place makes when it is set to work now: the biscuits while they are asked for and there is flour, else bread; the mill grinds flour. */
 export function makesNow(s: GardenAsking, build: GardenBuild): GardenGood | GardenMakeRefusal {
   if (!buildAt(build, s.stones).stands) return 'unbuilt';
   if (s.making[build]) return 'busy';
-  const biscuits = s.waiting.some((a) => openWants(a).includes('kulice')) && !s.goods.kulice && (s.goods.flour ?? 0) > 0;
+  const biscuits = biscuitsAsked(s) && !s.goods.kulice && (s.goods.flour ?? 0) > 0;
   const good = build === 'mill' ? 'flour' : biscuits ? 'kulice' : 'bread';
   return (s.goods[good] ?? 0) >= GOODS_MOST ? 'full' : good;
 }
@@ -292,24 +319,25 @@ export function startMaking(s: GardenAskingKept, build: GardenBuild): { asking: 
 export type GardenAskDeed = { do: 'give'; ask: GardenAsk; want: GardenWant } | { do: 'make'; ask: GardenAsk; build: GardenBuild; good: GardenGood };
 
 /** The place to set to work for something made that is not there yet; null while it is on its way. */
-function placeFor(s: GardenAsking, want: GardenWant): GardenBuild | null {
+export function placeFor(s: GardenAsking, want: GardenWant): GardenBuild | null {
   if (!isGardenGood(want) || want === 'wheat' || Object.values(s.making).includes(want)) return null;
   const build = want === 'kulice' && !s.goods.flour ? 'mill' : GOOD_FROM[want];
   const good = makesNow(s, build);
   return good === 'unbuilt' || good === 'busy' || good === 'full' ? null : build;
 }
 
-interface Seen {
+/** What these read of a garden as an app shows it. */
+export interface GardenSeen {
   things: ReadonlyArray<Pick<GardenThingView, 'kind' | 'u' | 'stage'>>;
   asking?: GardenAsking | null;
 }
-const grownThere = (g: Seen) => (kind: GardenKey): boolean => g.things.some((t) => t.kind === kind && t.u !== null && t.stage === 2);
+export const grownThere = (g: GardenSeen) => (kind: GardenKey): boolean => g.things.some((t) => t.kind === kind && t.u !== null && t.stage === 2);
 
 /**
  * The deed most worth doing for him now: something to hand over before a place to set to work, the oldest ask first; null
  * while he waits on a lesson or on water.
  */
-export function askDeed(g: Seen): GardenAskDeed | null {
+export function askDeed(g: GardenSeen): GardenAskDeed | null {
   const s = g.asking;
   if (!s) return null;
   for (const ask of s.waiting) for (const want of openWants(ask)) if (canGive(s, grownThere(g), want)) return { do: 'give', ask, want };
@@ -323,16 +351,16 @@ export function askDeed(g: Seen): GardenAskDeed | null {
 }
 
 /** The ask he stands with: the one something can be done for, else the oldest; null when he asks for nothing. */
-export const askShown = (g: Seen): GardenAsk | null => askDeed(g)?.ask ?? g.asking?.waiting[0] ?? null;
+export const askShown = (g: GardenSeen): GardenAsk | null => askDeed(g)?.ask ?? g.asking?.waiting[0] ?? null;
 
 /** The oldest ask a plant or a good answers now, for a tap on it; null when he does not ask for it. */
-export function askFor(g: Seen, want: GardenKey | GardenGood): GardenAsk | null {
+export function askFor(g: GardenSeen, want: GardenKey | GardenGood): GardenAsk | null {
   if (!g.asking || !isGardenWant(want) || !canGive(g.asking, grownThere(g), want)) return null;
   return g.asking.waiting.find((a) => openWants(a).includes(want)) ?? null;
 }
 
 /** What a tap on the oven or the mill does: hands over what it has ready and he asks for, sets it to work, or opens what it is. */
-export function buildTap(g: Seen, build: GardenBuild): { do: 'give'; ask: GardenAsk; want: GardenGood } | { do: 'make'; good: GardenGood } | { do: 'open' } {
+export function buildTap(g: GardenSeen, build: GardenBuild): { do: 'give'; ask: GardenAsk; want: GardenGood } | { do: 'make'; good: GardenGood } | { do: 'open' } {
   for (const good of GARDEN_GOODS) {
     const ask = GOOD_FROM[good] === build ? askFor(g, good) : null;
     if (ask) return { do: 'give', ask, want: good };
@@ -343,7 +371,7 @@ export function buildTap(g: Seen, build: GardenBuild): { do: 'give'; ask: Garden
 
 /** How a want of the ask he stands with is to be had: handed over now, made now, on its way with the next lesson, or grown with water first. */
 export type GardenWantHow = 'given' | 'now' | 'make' | 'lesson' | 'grow';
-export function wantHow(g: Seen, ask: GardenAsk, want: GardenWant): GardenWantHow {
+export function wantHow(g: GardenSeen, ask: Pick<GardenAsk, 'given'>, want: GardenWant): GardenWantHow {
   const s = g.asking;
   if (!s || ask.given.includes(want)) return 'given';
   if (canGive(s, grownThere(g), want)) return 'now';

@@ -22,7 +22,7 @@ import { useDirection } from '../reports/direction';
 import { display, sectionLabel } from '../theme/fonts';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { Note, Sheet } from '../stories/ui';
 import { BadgeMedal } from '../ranks/art';
 import { useFreshBadges } from './BadgeCelebrationHost';
@@ -478,13 +478,14 @@ function BadgeSheet({
                 <View style={styles.flex}>
                   <Text style={[styles.rungName, dir.text, { color: colors.textPrimary }]}>{tierLabel(t, key)}</Text>
                   <Text style={[styles.rungFact, dir.text, { color: colors.textSecondary }]}>
-                    {[
-                      threshold > 0 ? `${num(threshold)} ${unitWord(t, badge.unit, threshold)}` : null,
-                      reached && when ? t('badges.earnedOn', { date: dateOf(when, locale) }) : null,
-                      rare !== undefined ? rarityText(t, rare, num) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {sideBySide(
+                      [
+                        threshold > 0 ? `${num(threshold)} ${unitWord(t, badge.unit, threshold)}` : null,
+                        reached && when ? t('badges.earnedOn', { date: dateOf(when, locale) }) : null,
+                        rare !== undefined ? rarityText(t, rare, num) : null,
+                      ],
+                      locale,
+                    )}
                   </Text>
                 </View>
                 {/* A tier won is earned, so it is in the earned gold. */}

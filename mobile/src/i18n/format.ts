@@ -97,8 +97,11 @@ export function countedWord(word: string, count: string): string {
 
 /** Facts told on one line: "Short · 5 questions". The zero of Soranî and Persian is a dot itself, so there commas stand between them. */
 export function sideBySide(facts: readonly (string | null | undefined | false)[], locale: Locale): string {
-  return facts.filter(Boolean).join(locale === 'ckb' || locale === 'fa' ? '، ' : ' · ');
+  return facts.filter(Boolean).join(factsGap(locale));
 }
+
+/** What stands between two such facts, where each is drawn in its own style. */
+export const factsGap = (locale: Locale): string => (locale === 'ckb' || locale === 'fa' ? '، ' : ' · ');
 
 /**
  * A day named in full in the reader's language ("Thursday, 12 November"), in the device's time zone or an

@@ -3,6 +3,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MenuIn, PressableScale, heldDim } from '../theme/MotionParts';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -44,7 +45,7 @@ export function GiftSentNote({
           <View style={styles.text}>
             <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('gift.sent', { name: to })}</Text>
             <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>
-              {countedName(itemName, quantity, t, locale)} · {t('gift.shop.inChat', { name: to })}
+              {sideBySide([countedName(itemName, quantity, t, locale), t('gift.shop.inChat', { name: to })], locale)}
             </Text>
           </View>
           <Pressable

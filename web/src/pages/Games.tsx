@@ -162,7 +162,7 @@ function DailyLine({ plays }: { plays: DailyPlays }): React.JSX.Element {
 }
 
 /**
- * Learn's Games group (/app/games), as on the phone (mobile/src/learn/GamesView.tsx): every playable game as a stamp on a
+ * Learn's Games group (/app/games), as on the phone (mobile/src/games/GamesScreen.tsx): every playable game as a stamp on a
  * turning ring (games/StampRing.tsx), starting on today's game, with the front game's ways in under it and its cover in
  * the row beneath; then the code entry and rankings. Turning the front stamp over says what the game is. A game whose
  * round today is played wears a postmark, as a used stamp does, and still opens: a round begun can be gone back to, and a

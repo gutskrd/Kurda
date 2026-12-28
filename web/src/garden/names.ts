@@ -53,6 +53,9 @@ const KIND: Record<GardenKey, { name: MessageKey; meaning: MessageKey; about: Me
   kevokxane: { name: 'garden.kind.kevokxane.name', meaning: 'garden.kind.kevokxane.meaning', about: 'garden.kind.kevokxane.about' },
   koz: { name: 'garden.kind.koz.name', meaning: 'garden.kind.koz.meaning', about: 'garden.kind.koz.about' },
   kela: { name: 'garden.kind.kela.name', meaning: 'garden.kind.kela.meaning', about: 'garden.kind.kela.about' },
+  mesk: { name: 'garden.kind.mesk.name', meaning: 'garden.kind.mesk.meaning', about: 'garden.kind.mesk.about' },
+  destar: { name: 'garden.kind.destar.name', meaning: 'garden.kind.destar.meaning', about: 'garden.kind.destar.about' },
+  sindoq: { name: 'garden.kind.sindoq.name', meaning: 'garden.kind.sindoq.meaning', about: 'garden.kind.sindoq.about' },
 };
 
 const FAMILY: Record<GardenFamily, MessageKey> = {

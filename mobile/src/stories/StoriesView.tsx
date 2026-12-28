@@ -25,7 +25,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, factsGap, sideBySide } from '../i18n/format';
 import { HeaderButton } from '../navigation/HeaderButton';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
@@ -714,7 +714,9 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
         <Text style={[styles.progressTitle, dir.text, { color: colors.textPrimary }]}>{t('stories.library.progressTitle')}</Text>
         <Text style={[styles.progressLine, dir.text, { color: colors.textSecondary }]}>{read}</Text>
         <Text style={[styles.progressLine, dir.text, { color: colors.textSecondary }]}>
-          {t('stories.library.averageScore')} · <Text style={{ color: average === null ? colors.textSecondary : colors.goldText }}>{score}</Text>
+          {t('stories.library.averageScore')}
+          {factsGap(locale)}
+          <Text style={{ color: average === null ? colors.textSecondary : colors.goldText }}>{score}</Text>
         </Text>
       </View>
     </View>
@@ -724,7 +726,7 @@ function ProgressCard({ me }: { me: NonNullable<StoryLibrary['me']> }): React.JS
 /** A game to go back to: where it stands, and one word to continue. */
 function ContinueCard({ game, onOpen }: { game: StoryGameSummary; onOpen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const where =
     game.status === 'lobby'
@@ -748,7 +750,7 @@ function ContinueCard({ game, onOpen }: { game: StoryGameSummary; onOpen: () => 
           {game.storyTitle}
         </Text>
         <Text style={[styles.rowMeta, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-          {t(MODE_KEY[game.mode])} · {where}
+          {sideBySide([t(MODE_KEY[game.mode]), where], locale)}
         </Text>
       </View>
       <Text style={[styles.continueText, { color: colors.primary }]}>{t('stories.continueButton')}</Text>

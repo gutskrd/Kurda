@@ -7,7 +7,7 @@ import { TOPIC_STARS, continues, lessonStates, lessonXpRange, pathWaxSvg, type P
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
@@ -179,7 +179,7 @@ function GoCard({
         : null;
   return (
     <>
-      <Text style={[styles.eyebrow, dir.text, { color: tone.text }]}>{`${t('coursemap.path.unit', { n: unit.number })} · ${unit.title}`}</Text>
+      <Text style={[styles.eyebrow, dir.text, { color: tone.text }]}>{sideBySide([t('coursemap.path.unit', { n: unit.number }), unit.title], locale)}</Text>
       <Text ref={titleRef} style={[styles.goTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
         {skill.title}
       </Text>
@@ -315,7 +315,7 @@ function PanelCard({
     </Text>
   );
   const line = (words: string) => <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{words}</Text>;
-  const unitName = `${t('coursemap.path.unit', { n: unit.number })} · ${unit.title}`;
+  const unitName = sideBySide([t('coursemap.path.unit', { n: unit.number }), unit.title], locale);
 
   if (stop.kind === 'review') {
     return (

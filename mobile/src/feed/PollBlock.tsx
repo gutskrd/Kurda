@@ -9,7 +9,8 @@ import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, sideBySide } from '../i18n/format';
+import type { Locale } from '../i18n/translations';
 import { getPost } from '../library/api';
 import { useDirection } from '../reports/direction';
 import { ease } from '../theme/animate';
@@ -54,10 +55,10 @@ const EDGE_WIDE = 1.5;
 const SOFT = 0.82;
 
 /** The foot under a poll: how many voted (`count` writes the number), and how long it has left or that it is final. */
-export function pollFoot(poll: Pick<PostPollView, 'voters' | 'endsAt' | 'ended'>, t: Translate, count: (n: number) => string, now: number = Date.now()): string {
+export function pollFoot(poll: Pick<PostPollView, 'voters' | 'endsAt' | 'ended'>, t: Translate, locale: Locale, count: (n: number) => string, now: number = Date.now()): string {
   const votes = poll.voters === 1 ? t('poll.voteOne') : t('poll.votes', { count: count(poll.voters) });
   const left = poll.ended ? null : pollTimeLeft(poll.endsAt, now);
-  if (!left) return `${votes} · ${t('poll.final')}`;
+  if (!left) return sideBySide([votes, t('poll.final')], locale);
   const one = left.n === 1;
   const when =
     left.unit === 'day'
@@ -65,7 +66,7 @@ export function pollFoot(poll: Pick<PostPollView, 'voters' | 'endsAt' | 'ended'>
       : left.unit === 'hour'
         ? one ? t('poll.hourLeft') : t('poll.hoursLeft', { count: left.n })
         : one ? t('poll.minuteLeft') : t('poll.minutesLeft', { count: left.n });
-  return `${votes} · ${when}`;
+  return sideBySide([votes, when], locale);
 }
 
 /** How tall a poll stands on a page of Home `width` wide, whose letters are `letters` times as large as drawn. */
@@ -169,10 +170,10 @@ export function PollBlock({
         maxFontSizeMultiplier={onPage ? fontScaleCap.page : undefined}
         numberOfLines={2}
         style={[styles.foot, dir.text, { color: onPage ? inked(strong, SOFT) : colors.textSecondary }]}
-        accessibilityLabel={pollFoot(shown, t, (n) => formatNumber(n, locale))}
+        accessibilityLabel={pollFoot(shown, t, locale, (n) => formatNumber(n, locale))}
         testID="post-poll-foot"
       >
-        {pollFoot(shown, t, (n) => formatCompact(n, locale))}
+        {pollFoot(shown, t, locale, (n) => formatCompact(n, locale))}
       </Text>
     </View>
   );

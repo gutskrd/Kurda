@@ -21,7 +21,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
 import { getLeague } from '../ranks/api';
 import { leagueTint } from '../ranks/tint';
@@ -192,13 +192,14 @@ function LeagueHead({ league }: { league: LeagueView }): React.JSX.Element {
               <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]}>{t('leagues.lastWeek.title')}</Text>
               <Text style={[styles.lastLine, dir.text, { color: colors.textPrimary }]}>{lastWeekLine(t, league.lastWeek)}</Text>
               <Text style={[styles.goalHint, dir.text, { color: colors.textSecondary }]}>
-                {[
-                  league.lastWeek.rank && league.lastWeek.groupSize ? t('leagues.place', { rank: league.lastWeek.rank, count: league.lastWeek.groupSize }) : null,
-                  t('leagues.xpCount', { xp: formatNumber(league.lastWeek.weeklyXp, locale) }),
-                  league.lastWeek.zer > 0 ? t('leagues.zer', { count: league.lastWeek.zer }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {sideBySide(
+                  [
+                    league.lastWeek.rank && league.lastWeek.groupSize ? t('leagues.place', { rank: league.lastWeek.rank, count: league.lastWeek.groupSize }) : null,
+                    t('leagues.xpCount', { xp: formatNumber(league.lastWeek.weeklyXp, locale) }),
+                    league.lastWeek.zer > 0 ? t('leagues.zer', { count: league.lastWeek.zer }) : null,
+                  ],
+                  locale,
+                )}
               </Text>
             </View>
           </View>

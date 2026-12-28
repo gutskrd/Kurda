@@ -887,7 +887,7 @@ describe('the seed shop’s sections', () => {
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
     await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
     expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
-    expect(within(shop).getAllByText('To earn')).toHaveLength(6 + CIRCLE_WORKS.length);
+    expect(within(shop).getAllByText('To earn')).toHaveLength(9 + CIRCLE_WORKS.length);
     expect(within(shop).queryByRole('region', { name: 'After your first week' })).toBeNull();
     expect(within(shop).queryAllByRole('button', { name: /^Buy / })).toHaveLength(0);
   });

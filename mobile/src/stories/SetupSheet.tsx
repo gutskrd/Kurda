@@ -91,7 +91,7 @@ export function StoryPresetFields({
   noSurprise?: boolean;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
-  const { t, digits } = useI18n();
+  const { t, locale, digits } = useI18n();
   const { user } = useAuth();
   // The chosen story gets the warm wash like every chosen option; green is only for a right answer.
   const chosenFill = hueSteps(scheme, 'violet').wash;
@@ -111,7 +111,7 @@ export function StoryPresetFields({
               <Text {...storyTextProps(fixedStory.dialect)} style={[styles.fixedTitle, { color: colors.textPrimary }, storyTextStyle(fixedStory.dialect)]} numberOfLines={2}>
                 {fixedStory.title}
               </Text>
-              <Text style={[styles.fixedMeta, { color: colors.textSecondary }]}>{lengthWithMinutes(fixedStory.dialect, fixedStory.length, t)}</Text>
+              <Text style={[styles.fixedMeta, { color: colors.textSecondary }]}>{lengthWithMinutes(fixedStory.dialect, fixedStory.length, t, locale)}</Text>
             </View>
           </View>
         </View>

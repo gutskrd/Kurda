@@ -45,6 +45,8 @@ const giftBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(
 const giveBody = z.object({ ask: z.number().int().min(1), want: z.string().min(1).max(24) });
 const swapBody = z.object({ ask: z.number().int().min(1) });
 const makeBody = z.object({ place: z.enum(GARDEN_BUILDS) });
+/** Which of the village's carts it is, so that a request tried again never reaches the next one. */
+const cartBody = z.object({ cart: z.number().int().min(1) });
 /** The postcard to open. */
 const cardBody = z.object({ card: z.enum(Object.keys(GARDEN_POSTCARDS) as [GardenPostcard, ...GardenPostcard[]]) });
 /** A friend's garden, by its learner's account. */
@@ -135,6 +137,12 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
 
   /** Lights the oven, or lets the water onto the mill. 409 GARDEN_NOT_BUILT or GARDEN_SHELF_FULL. */
   app.post('/me/garden/make', { schema: { body: makeBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.make(req.user!.id, req.body.place));
+
+  /** Loads the village's cart with what there is for it. 404 GARDEN_CART_NOT_HERE, 409 GARDEN_NOT_READY. */
+  app.post('/me/garden/cart/load', { schema: { body: cartBody }, config: QUICK, preHandler: requireAuth }, async (req) => gardens.loadCart(req.user!.id, req.body.cart));
+
+  /** Unpacks what the cart brought back. 404 GARDEN_CART_NOT_HERE. */
+  app.post('/me/garden/cart/unpack', { schema: { body: cartBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.unpackCart(req.user!.id, req.body.cart));
 
   /** Opens the postcard the pigeon holds, which the album then keeps. 409 GARDEN_NO_CARD. */
   app.post('/me/garden/card', { schema: { body: cardBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.openCard(req.user!.id, req.body.card));

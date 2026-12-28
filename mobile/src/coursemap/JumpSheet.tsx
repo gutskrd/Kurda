@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PATH_JUMP, type PathUnit } from '@kurda/shared';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
@@ -53,7 +53,7 @@ function Offer({ unit, tone, lead, onStart }: { unit: PathUnit<SkillNode>; tone:
           <Icon name="skip-forward" size={26} color={tone.ink} style={dir.flip} />
         </View>
         <View style={styles.words}>
-          <Text style={[styles.eyebrow, dir.text, { color: tone.text }]}>{`${t('coursemap.path.unit', { n })} · ${unit.title}`}</Text>
+          <Text style={[styles.eyebrow, dir.text, { color: tone.text }]}>{sideBySide([t('coursemap.path.unit', { n }), unit.title], locale)}</Text>
           <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
             {t('coursemap.jump.title', { n })}
           </Text>

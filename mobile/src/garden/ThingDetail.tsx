@@ -22,6 +22,7 @@ import {
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -327,7 +328,7 @@ export function ThingDetail({
   onRaise: () => void;
   onWear: (level: GardenThingLevel) => void;
 }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const [more, setMore] = useState(false);
@@ -473,7 +474,7 @@ export function ThingDetail({
         ) : null}
       </View>
       <LooksReached thing={thing} reached={reached} number={number} onWear={onWear} />
-      {named.meaning || state ? <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{[named.meaning, state].filter(Boolean).join(' · ')}</Text> : null}
+      {named.meaning || state ? <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{sideBySide([named.meaning, state], locale)}</Text> : null}
       {well ? <WellStatus wait={wait} drops={well.drops} number={number} /> : null}
       {grows ? <Growing done={grows.done} of={grows.of} label={grows.label} number={number} /> : null}
       {fact ? (

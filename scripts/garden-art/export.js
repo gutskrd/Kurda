@@ -17,6 +17,8 @@ import { BUILD_PICTURES } from './builds.js';
 import { GIVE_PICTURES } from './gives.js';
 import { ANIMAL_PICTURES } from './animals.js';
 import { MAIL_PICTURES } from './mail.js';
+import { CART_CARDS, CART_PICTURES } from './cart.js';
+import { VILLAGE_PICTURES } from './village.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -180,8 +182,9 @@ export default async function run(only) {
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
-  // The animals that joined the first eight, then the pigeon with its postcard. A new kind of picture goes in a list after these.
-  for (const [name, draw] of [...Object.entries(ANIMAL_PICTURES), ...Object.entries(MAIL_PICTURES)]) {
+  // The animals that joined the first eight, then the pigeon with its postcard. Then the village’s cart
+  // and what it brings. A new kind of picture goes in a list after these.
+  for (const [name, draw] of [ANIMAL_PICTURES, MAIL_PICTURES, CART_PICTURES, VILLAGE_PICTURES].flatMap((list) => Object.entries(list))) {
     const turn = seed++;
     if (!wanted(name)) continue;
     const body = sprite(draw, S);
@@ -189,5 +192,16 @@ export default async function run(only) {
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
+  // The cart by itself for its own page, painted larger than the garden's scale, as the kilim is.
+  const LARGE = S * 4;
+  env.scale = LARGE;
+  for (const [name, draw] of Object.entries(CART_CARDS)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
+    const body = sprite(draw, LARGE);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
+    keep(name, cropped(body, -BOX.x * LARGE, -BOX.y * LARGE));
+  }
+  env.scale = S;
   return { images, meta };
 }

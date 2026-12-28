@@ -42,8 +42,10 @@ import {
   type GardenAnswer,
   type GardenAsk,
   type GardenAsking,
+  type GardenCart,
   type GardenKey,
   type GardenState,
+  type GardenThing,
   type GardenThingLevel,
   type GardenWant,
   type MyGarden,
@@ -1491,6 +1493,8 @@ describe('the garden’s day', () => {
     renderWithProviders(<GardenScreen />);
     const door = await screen.findByTestId('garden-games');
     expect(door.textContent).toContain('Games');
+    // People and posts are looked for from the other tabs.
+    expect(screen.queryByTestId('top-search')).toBeNull();
     fireEvent.click(door);
     expect(navigation.navigate).toHaveBeenLastCalledWith('Games', { game: expect.any(String) });
   });
@@ -2363,5 +2367,110 @@ describe('what Hevalo asks for', () => {
     expect(screen.queryByTestId('garden-open-oven')).toBeNull();
     rerender(<ProfileGarden garden={gardenGlimpse(open())} own={false} name="Zelal" />);
     expect(screen.queryByTestId('garden-place-oven')).toBeNull();
+  });
+});
+
+describe('the village’s cart', () => {
+  const cart = (over: Partial<GardenCart> = {}): GardenCart => ({ n: 1, at: 'here', wants: ['tulips', 'bread'], loaded: [], ...over });
+  /** A garden with nothing left to do but the cart, tulips standing open in it. */
+  const open = (more: GardenThing[] = []): GardenState => ({
+    ...fetched({ ...first(), water: 0 }, 60),
+    things: [...first().things.filter((x) => x.kind === 'well'), { id: 'lale', kind: 'tulips', u: 2, v: 2, growth: GARDEN_KINDS.tulips.drops * 2, harvests: 0, held: 0, level: 1, worn: null }, ...more],
+  });
+  const withCart = (its: GardenCart, over: Partial<GardenAsking> = {}, state = open(), res: Partial<GardenAnswer> = {}) => ok(answer(state, { gewher: res.gewher ?? 0, asking: asks({ stones: 8, cart: its, ...over }) }, res));
+
+  it('stands on the meadow with what the village would like shown pale in it, and is loaded with one press, driving off once it is full', async () => {
+    const client = fakeClient({
+      'GET /me/garden': withCart(cart(), { goods: { bread: 1 } }),
+      'POST /me/garden/cart/load': withCart(cart({ at: 'away', loaded: ['tulips', 'bread'] })),
+    });
+    testAuth.client = client;
+    await sensed(async (heard, felt) => {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      expect((await screen.findByTestId('garden-step-load')).textContent).toBe('The village cart is waiting.');
+      expect(screen.getByTestId('garden-over-good-tulips-wished')).toBeTruthy();
+      expect(screen.getByTestId('garden-over-good-bread-wished')).toBeTruthy();
+      const go = screen.getByTestId('garden-go');
+      expect(go.getAttribute('aria-label')).toBe('Load the cart');
+      fireEvent.click(go);
+      fireEvent.click(go);
+      expect((await screen.findByTestId('garden-note')).textContent).toBe('Off to the village! It is back after your next lesson.');
+      expect(client.calls.filter((c) => c.method === 'POST')).toEqual([expect.objectContaining({ path: '/me/garden/cart/load', body: { cart: 1 } })]);
+      await waitFor(() => expect(screen.queryByTestId('garden-place-cart')).toBeNull());
+      expect(screen.queryByTestId('garden-open-cart')).toBeNull();
+      // Each thing lands a note higher than the one before it.
+      expect(heard[0]).toBe('garden-lift');
+      expect(heard.at(-1)).toBe('garden-pick-1');
+      expect(felt).toContain('tap');
+    });
+  });
+
+  it('waits with what is loaded for the rest, and has the oven lit for it', async () => {
+    const client = fakeClient({
+      'GET /me/garden': withCart(cart()),
+      'POST /me/garden/cart/load': withCart(cart({ loaded: ['tulips'] })),
+      'POST /me/garden/make': withCart(cart({ loaded: ['tulips'] }), { making: { oven: 'bread' } }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    expect((await screen.findByTestId('garden-note')).textContent).toBe('Loaded! It waits here for the rest.');
+    expect(screen.getByTestId('garden-over-good-tulips')).toBeTruthy();
+    expect(screen.getByTestId('garden-over-good-bread-wished')).toBeTruthy();
+    const go = screen.getByTestId('garden-go');
+    expect(go.getAttribute('aria-label')).toBe('Light the oven');
+    fireEvent.click(go);
+    await waitFor(() => expect(client.calls.at(-1)).toMatchObject({ path: '/me/garden/make', body: { place: 'oven' } }));
+  });
+
+  it('opens on a tap with what the village would like, what the cart brings back, and what can be done now', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': withCart(cart({ n: 3, loaded: ['tulips'] }), { making: { oven: 'bread' } }) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const place = await screen.findByTestId('garden-open-cart');
+    expect(place.getAttribute('aria-label')).toBe('Erebeya gund (The village cart)');
+    fireEvent.click(place);
+    const card = await screen.findByTestId('garden-cart-card');
+    expect(within(card).getByTestId('garden-cart-want-tulips').getAttribute('aria-checked')).toBe('true');
+    expect(within(card).getByTestId('garden-cart-want-bread').getAttribute('aria-label')).toBe('Nan. Bread. Ready after your next lesson.');
+    expect(within(card).getByTestId('garden-cart-gems').getAttribute('aria-label')).toBe('Gems: 15');
+    expect(within(card).getByTestId('garden-cart-goal-mesk').textContent).toBe('Meşk2 of 5 carts');
+    fireEvent.click(within(card).getByTestId('garden-ask-go'));
+    await waitFor(() => expect(navigation.navigate).toHaveBeenLastCalledWith('NextLesson'));
+  });
+
+  it('opens what a cart that is back has brought, and says its gems and its keepsake once', async () => {
+    const mesk: GardenThing = { id: 'mesk', kind: 'mesk', u: 3, v: 3, growth: 0, harvests: 0, held: 0, level: 1, worn: null };
+    const client = fakeClient({
+      'GET /me/garden': withCart(cart({ n: 5, at: 'back', loaded: ['tulips', 'bread'] })),
+      'POST /me/garden/cart/unpack': withCart(cart({ n: 6 }), {}, open([mesk]), { gewher: 15, arrived: ['mesk'] }),
+    });
+    testAuth.client = client;
+    await sensed(async (heard, felt) => {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      expect((await screen.findByTestId('garden-step-unpack')).textContent).toBe('The cart is back with a present!');
+      expect(screen.getByTestId('garden-over-cart-bundle')).toBeTruthy();
+      const place = screen.getByTestId('garden-open-cart');
+      expect(place.getAttribute('aria-label')).toBe('Erebeya gund (The village cart). Open the present');
+      fireEvent.click(place);
+      expect((await screen.findByTestId('garden-note')).textContent).toBe('+15 gems. A keepsake came to your garden: Meşk.');
+      expect(client.calls.filter((c) => c.method === 'POST')).toEqual([expect.objectContaining({ path: '/me/garden/cart/unpack', body: { cart: 5 } })]);
+      await waitFor(() => expect(within(screen.getByTestId('garden-purse')).getByLabelText('Gems: 15')).toBeTruthy());
+      expect(screen.getByTestId('garden-over-good-tulips-wished')).toBeTruthy();
+      expect(heard).toEqual(['reward']);
+      expect(felt.filter((x) => x === 'correct' || x === 'celebrate')).toEqual(['correct', 'celebrate']);
+    });
+  });
+
+  it('reads the garden again when the cart was loaded on another phone', async () => {
+    let reads = 0;
+    const client = fakeClient({
+      'GET /me/garden': () => (reads++ === 0 ? withCart(cart()) : withCart(cart({ at: 'away' }))),
+      'POST /me/garden/cart/load': fail({ code: 'GARDEN_CART_NOT_HERE', status: 404 }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    await waitFor(() => expect(screen.queryByTestId('garden-open-cart')).toBeNull());
+    expect(screen.queryByTestId('garden-failed')).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
@@ -93,7 +94,7 @@ export function QuoteCard({
             </Text>
           </SealedName>
           <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
-            {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : `@${quoted.author.username} · ${noticeTime(quoted.at, t, locale)}`}
+            {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
           </Text>
         </View>
       </View>

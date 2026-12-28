@@ -213,6 +213,7 @@ const MAP = {
   vibrate: { glyph: 'Vibrate', note: 'Settings → Vibration: whether this phone buzzes' },
 
   // --- The garden ---
+  'load-fill': { glyph: 'BoxArrowDown', weight: 'fill', note: 'what there is, loaded into the village’s cart' },
   shovel: { glyph: 'Shovel', note: 'what the garden is worked with: seeds, paths and looks, folded into one button' },
   plant: { glyph: 'Plant', note: 'web PlantIcon — Settings → Calm garden' },
 

@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { sayNotSaved } from '../api/optimistic';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { sideBySide } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { SettingsNote, SettingsNotRead, SettingsRow, SettingsSection, useOnOff } from '../settings/list';
@@ -172,12 +173,13 @@ function TeenConnected({ overview, onChanged }: { overview: ParentalOverview; on
               key={p.userId}
               person={p}
               // With two parents, the first is the one who can loosen what is set.
-              detail={[
-                parents.length > 1 && p.userId === firstId ? t('parental.firstParent') : null,
-                ends ? t('parental.leave.endsOn', { date: formatDate(ends, locale) }) : t('parental.since', { date: formatDate(p.since, locale) }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              detail={sideBySide(
+                [
+                  parents.length > 1 && p.userId === firstId ? t('parental.firstParent') : null,
+                  ends ? t('parental.leave.endsOn', { date: formatDate(ends, locale) }) : t('parental.since', { date: formatDate(p.since, locale) }),
+                ],
+                locale,
+              )}
               action={ends ? <ClayButton label={t('parental.leave.stay')} variant="outline" onPress={() => stay(p)} testID={`parental-stay-${p.userId}`} /> : undefined}
               testID={`parental-parent-${p.userId}`}
             />

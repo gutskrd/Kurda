@@ -87,8 +87,8 @@ describe('the garden scene', () => {
     expect(laid[1]!.shadow?.picture).toBe('beru-2.shadow');
   });
 
-  it('stands every kind but the round ones, and what a circle builds on the grass, on a ground that fills its square', () => {
-    const grass = ['flowerBush', 'beehive', 'well', ...CIRCLE_WORKS];
+  it('stands every kind but the round ones, and what the village sends and a circle builds on the grass, on a ground that fills its square', () => {
+    const grass = ['flowerBush', 'beehive', 'well', 'mesk', 'destar', 'sindoq', ...CIRCLE_WORKS];
     for (const kind of GARDEN_KEYS) expect(groundOf(kind) === null, kind).toBe(isTree(kind) || grass.includes(kind));
     expect(groundOf('tulips')).toBe('meadow');
     expect(groundOf('pumpkin')).toBe('bed');

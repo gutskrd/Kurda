@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { GardenGlimpse } from '@kurda/shared';
 import { GardenEmblem } from '../garden/ProfileGarden';
 import { useGarden } from '../garden/api';
-import { formatNumber } from '../i18n/format';
+import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ART, YoursRow, YoursRowSkeleton } from './YoursRow';
@@ -30,7 +30,7 @@ export function YourGarden(): React.JSX.Element | null {
     <YoursRow
       art={<GardenEmblem garden={glimpse} size={ART} />}
       label={t('garden.eyebrow')}
-      value={`${t('garden.shop.title')} · ${t('garden.gems', { count: formatNumber(garden.gewher, locale) })}`}
+      value={sideBySide([t('garden.shop.title'), t('garden.gems', { count: formatNumber(garden.gewher, locale) })], locale)}
       onPress={() => navigation.navigate('Garden', { seeds: true })}
       testID="shop-your-garden"
     />

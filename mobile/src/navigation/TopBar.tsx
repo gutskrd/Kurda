@@ -15,7 +15,7 @@ import type { RootNavigation } from './rootStack';
 import { useAuth } from '../auth/AuthContext';
 
 /**
- * Search at the far end of a page's top, in the same corner on every tab and page to browse. It opens over the current
+ * Search at the far end of a page's top, in the same corner on the tabs and pages to browse. It opens over the current
  * page, and Back returns there. Notifications are Activity, on Messages.
  */
 export function GlobalActions(): React.JSX.Element | null {
@@ -29,7 +29,7 @@ export function GlobalActions(): React.JSX.Element | null {
 
 /**
  * The top of a tab: the tab's name (or `lead`) at the reading edge, then the tab's one `action` and search. The far
- * end is the same on every tab; only the reading edge changes.
+ * end is the same on every tab, but for the garden, which is played in and has no search; only the reading edge changes.
  *
  * `action` is the one thing this tab alone does (write a post, start a conversation, open the menu), in a disc of its
  * own. The name is the page's heading for a screen reader; where `lead` stands instead, the tab bar names the place.
@@ -40,6 +40,7 @@ export function TabHeader({
   action,
   ink,
   under = 0,
+  search = true,
 }: {
   /** The tab's name, large, at the reading edge. */
   title?: string;
@@ -50,6 +51,8 @@ export function TabHeader({
   ink?: string;
   /** Room kept under the name for a line the page lays there itself, in points: the garden's purse. */
   under?: number;
+  /** Whether search stands at the far end: people and posts are looked for from every tab but the garden. */
+  search?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -78,7 +81,7 @@ export function TabHeader({
           </View>
         )}
         {action ?? null}
-        <GlobalActions />
+        {search ? <GlobalActions /> : null}
       </View>
     </PressAtOnce>
   );
