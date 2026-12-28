@@ -1,8 +1,10 @@
 import type { Pt } from '../art/svg.js';
 import { linearAt, n, prefixFor, radialAt, radialBox } from '../art/svg.js';
+import { HAMO_HALF } from './hamo.js';
 import { NECK_BOX, NECK_SILL } from './hevalo.js';
 import { alpha, circle, clipDef, clipped, curve, ellipse, fill, part, taper, type Knot } from './pen.js';
 import type { CharacterBox } from './types.js';
+import { XEZO_HALF } from './xezo.js';
 
 /**
  * Hevalo putting his head in at a round-arched window of a village room (the `head` crop). Behind him the outside: by day
@@ -13,7 +15,7 @@ import type { CharacterBox } from './types.js';
  * Drawn in his own units so picture and crop line up: `back` (outside, frame, wall), then him cut off at the sill, then
  * `front` (curtains, sill, pot), then `shadow` on the sill, which comes as he does. Each app lays them in one box of
  * `WINDOW_VIEW`; he rises over the sill and grows a little as he comes closer (`WINDOW_PLACE`) on a spring
- * (`WINDOW_POP`). The picture is symmetric but for the pot and the landscape, so right-to-left pages mirror it whole.
+ * (`WINDOW_POP`). Hamo and Xezo stand outside the same window, seen through its opening. The picture is symmetric but for the pot and the landscape, so right-to-left pages mirror it whole.
  */
 
 /** His middle, in his own units: the window is centred on it. */
@@ -414,10 +416,35 @@ export interface WindowShare {
 /** How big he is while waiting outside, as a share of his size, being farther off. */
 const FAR = 0.8;
 
+/** How much larger Hamo and Xezo are drawn at the window than on their own, and how high up their crown comes. */
+const PERSON = { scale: 3.4, crown: 108 } as const;
+
+/** Where somebody stands outside: their `half` crop's box, and where its drops and growing are measured from. */
+export interface WindowStand {
+  figure: WindowShare;
+  through: { x: number; y: number };
+}
+
+/** A person outside the window, by the middle of their head and their crown in their own units. */
+function standing(half: CharacterBox, head: { mid: number; crown: number }): WindowStand {
+  const { scale, crown } = PERSON;
+  const top = crown - (head.crown - half.y) * scale;
+  return {
+    figure: {
+      left: (AXIS - (head.mid - half.x) * scale - WINDOW_VIEW.x) / WINDOW_VIEW.w,
+      top: (top - WINDOW_VIEW.y) / WINDOW_VIEW.h,
+      width: (half.w * scale) / WINDOW_VIEW.w,
+      height: (half.h * scale) / WINDOW_VIEW.h,
+    },
+    through: { x: (head.mid - half.x) / half.w, y: (SILL - top) / scale / half.h },
+  };
+}
+
 /**
  * Where he goes in the window, as shares of its box: the `head` crop's box (`figure`) and the line he is cut off at
  * (`sill`). Before coming in he waits below the sill, `drop` below his place at `far` his size about `through` (the middle of
- * his neck at the sill, in his own box's shares). `wall` is the room wall's sides and foot, which floor-standing things line
+ * his neck at the sill, in his own box's shares). `people` stand outside instead, seen only through the `opening`, whose
+ * top is a half round. `wall` is the room wall's sides and foot, which floor-standing things line
  * up with.
  */
 export const WINDOW_PLACE: {
@@ -426,6 +453,8 @@ export const WINDOW_PLACE: {
   drop: number;
   far: number;
   through: { x: number; y: number };
+  opening: WindowShare;
+  people: Record<'hamo' | 'xezo', WindowStand>;
   wall: { left: number; right: number; foot: number };
 } = {
   figure: {
@@ -438,6 +467,13 @@ export const WINDOW_PLACE: {
   drop: (FAR * (SILL - NECK_BOX.y)) / WINDOW_VIEW.h,
   far: FAR,
   through: { x: (AXIS - NECK_BOX.x) / NECK_BOX.w, y: (SILL - NECK_BOX.y) / NECK_BOX.h },
+  opening: {
+    left: (OPENING.left - WINDOW_VIEW.x) / WINDOW_VIEW.w,
+    top: (OPENING.spring - RADIUS - WINDOW_VIEW.y) / WINDOW_VIEW.h,
+    width: (OPENING.right - OPENING.left) / WINDOW_VIEW.w,
+    height: (SILL - OPENING.spring + RADIUS) / WINDOW_VIEW.h,
+  },
+  people: { hamo: standing(HAMO_HALF, { mid: 185, crown: 46 }), xezo: standing(XEZO_HALF, { mid: 143, crown: 102 }) },
   wall: { left: (WALL.x - WINDOW_VIEW.x) / WINDOW_VIEW.w, right: (WALL.x + WALL.w - WINDOW_VIEW.x) / WINDOW_VIEW.w, foot: (WALL.foot - WINDOW_VIEW.y) / WINDOW_VIEW.h },
 };
 

@@ -29,7 +29,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { describeError } from '../api/errors';
 import { GrammarTips } from '../grammar/GrammarTips';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -96,7 +96,7 @@ import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { Modal } from '../theme/Modal';
-import { HeartsButton, HeartsHint, HeartsSheet } from '../hearts/HeartsBar';
+import { HeartsButton, HeartsSheet, useHeartsUntold } from '../hearts/HeartsBar';
 import { OutOfHearts } from '../hearts/OutOfHearts';
 import { buyPotion, readPotions } from '../hearts/potions';
 import type { PotionResult } from './transport';
@@ -452,10 +452,10 @@ function SessionPlayerBody({
   // many first answers were right, which the out-of-hearts sheet says first.
   const [potions, setPotions] = useState<number | null>(view.potions ?? null);
   const [heartsOpen, setHeartsOpen] = useState(false);
+  const [heartsUntold, heartsTold] = useHeartsUntold();
   const [firstRight, setFirstRight] = useState(() => Object.values(view.answered ?? {}).filter((a) => a.accepted).length);
   // First answers this session that were wrong where a miss costs a heart, which turn the light line under each miss.
   const [misses, setMisses] = useState(() => Object.entries(view.answered ?? {}).filter(([id, a]) => costlyMiss(view.exercises, id, a.accepted)).length);
-  const [headerHeight, setHeaderHeight] = useState(0);
   // No hearts left and nothing on screen to answer: the lesson waits on the out-of-hearts sheet.
   const outOfHearts = state.hearts !== null && state.hearts.left === 0 && state.status !== 'feedback' && !results;
   const emptied = useCallback(() => dispatch({ type: 'REFILL', hearts: { left: 0, max: LESSON_HEARTS } }), []);
@@ -808,6 +808,7 @@ function SessionPlayerBody({
 
   /** On from a verdict, via a run milestone when one was reached. */
   const goOn = (): void => {
+    if (firstHeart) heartsTold();
     if (reacting.milestone !== null && celebrating === null) setCelebrating(reacting.milestone);
     else dispatch({ type: 'CONTINUE' });
   };
@@ -901,6 +902,8 @@ function SessionPlayerBody({
     (ex?.type === 'conversation' && conversationCast(ex.speakers ?? []) !== null);
   const fb = state.feedback;
   const lastHeart = !!fb?.heartLost && state.hearts?.left === 0;
+  // What hearts are is said once on a phone, with the first one that goes.
+  const firstHeart = heartsUntold && !!fb?.heartLost && !lastHeart;
   // The words this question introduces, shown in the lesson name's place: in a lesson, the first time it is asked.
   const fresh: NewWord[] | null = kind === 'lesson' && !reask && ex?.newWords && ex.newWords.length > 0 ? ex.newWords : null;
   const note: AskNote | null = reask ? 'again' : ex?.review ? 'earlier' : ex?.hard ? 'hard' : null;
@@ -932,7 +935,7 @@ function SessionPlayerBody({
       <KeyboardFollow behind={behind}>
         {/* The hills behind the bar and the lesson's name, drawn first so everything sits over them. */}
         <Hills top={topInset - HILLS_ABOVE} />
-        <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
+        <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]}>
           <CloseButton label={t('lesson.quit')} onPress={quit} />
           <View style={styles.progressWrap}>
             {/* A run of right answers, named from the third over the bar it warms. */}
@@ -953,8 +956,6 @@ function SessionPlayerBody({
             </Pressable>
           ) : null}
         </View>
-        {/* Said with the first heart that goes: as a lesson opens, it stood over the question. */}
-        {state.hearts && state.hearts.left < state.hearts.max ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
 
       {state.hearts ? (
         <>
@@ -1000,7 +1001,7 @@ function SessionPlayerBody({
           ) : fresh ? (
             <NewWordBadge words={fresh} />
           ) : title ? (
-            <Text style={[styles.kicker, dir.free, { color: valley.redText }]} numberOfLines={1} testID="lesson-title">
+            <Text style={[styles.kicker, dir.free, { color: valley.redText }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading} testID="lesson-title">
               {title}
             </Text>
           ) : null}
@@ -1080,7 +1081,7 @@ function SessionPlayerBody({
               onCheck={check}
               onContinue={goOn}
               lastHeart={lastHeart}
-              missLine={missLine(state.feedback, misses, lastHeart)}
+              missLine={firstHeart ? 'hearts.hint' : missLine(state.feedback, misses, lastHeart)}
               hardWon={!!ex?.hard && !!state.feedback?.accepted && !reask}
               onCover={setCovered}
             />

@@ -10,7 +10,7 @@ export const BAR_BULB = 34;
 
 /**
  * The lesson's tips as a glass bulb lit warm from within (shared art/tips-bulb.ts), standing beside the hearts as one
- * of them. Its light comes on once as the lesson opens, catching and dipping as a filament does; under Reduce Motion it
+ * of them, and again by "Why?" after a miss. Its light comes on once as it appears, catching and dipping as a filament does; under Reduce Motion it
  * is simply lit. Decorative: the button around it carries the name.
  */
 export function TipsBulb({ size = BAR_BULB }: { size?: number }): React.JSX.Element {
@@ -37,7 +37,7 @@ export function TipsBulb({ size = BAR_BULB }: { size?: number }): React.JSX.Elem
     const run = Animated.timing(on, { toValue: 1, duration: TIPS_BULB_ON.ms, delay: TIPS_BULB_ON.delayMs, easing: Easing.linear, useNativeDriver: true });
     run.start();
     return () => run.stop();
-    // Once, as the lesson opens.
+    // Once, as it appears.
   }, [reduce, on]);
 
   const lit = useMemo(() => on.interpolate({ inputRange: [...TIPS_BULB_ON.at], outputRange: [...TIPS_BULB_ON.light] }), [on]);

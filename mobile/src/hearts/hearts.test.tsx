@@ -143,15 +143,30 @@ describe('a miss that costs a heart', () => {
     await screen.findByRole('button', { name: 'Continue' });
   };
 
-  it('says lightly under the verdict that mistakes are how words stick, and never the same line twice in a row', async () => {
+  it('says one line under the verdict: that the question comes back, then a light word, never the same twice in a row', async () => {
     testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': allWrong(true) });
     play(lesson({ hearts: { left: 3, max: 3 } }));
     await miss('Water?');
     expect(screen.getByText('This one will come back in a moment.')).toBeTruthy();
-    expect(funShown()).toEqual(['Mistakes are how words stick.']);
+    expect(funShown()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await miss('Bread?');
-    expect(funShown()).toEqual(['Now you’ll remember this one.']);
+    expect(funShown()).toEqual(['Mistakes are how words stick.']);
+    expect(screen.queryByText('This one will come back in a moment.')).toBeNull();
+  });
+
+  it('says what hearts are under the first miss that costs one on this phone, and never again', async () => {
+    localStorage.removeItem('hevalo:hearts:hinted');
+    const about = 'Three hearts each lesson. A wrong first answer costs one.';
+    testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': allWrong(true) });
+    play(lesson({ hearts: { left: 3, max: 3 } }));
+    await miss('Water?');
+    expect(within(screen.getByTestId('lesson-verdict')).getByText(about)).toBeTruthy();
+    expect(screen.queryByText('This one will come back in a moment.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await miss('Bread?');
+    expect(screen.queryByText(about)).toBeNull();
+    expect(localStorage.getItem('hevalo:hearts:hinted')).toBe('1');
   });
 
   it('says only that it was the last heart when the miss spends it', async () => {
@@ -175,7 +190,7 @@ describe('a miss that costs a heart', () => {
     testAuth.client = client;
     play(lesson({ hearts: undefined, potions: undefined }));
     await miss('Water?');
-    expect(funShown()).toEqual(['Mistakes are how words stick.']);
+    expect(screen.getByText('This one will come back in a moment.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Bread?')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'av' }));

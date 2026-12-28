@@ -22,7 +22,7 @@ const EDGE = CARD.edge;
 const DOTS = 3;
 const DOTS_GAP = 1;
 
-/** The dots under a new word: slightly heavier and closer set, in the gold of the "New word" badge. */
+/** The dots under a new word: slightly heavier and closer set, in the green of the "New word" badge. */
 const FRESH_DOTS = { width: 2.5, dash: '3 3' } as const;
 const DOTS_AS_EVER = { width: 2, dash: '2 4' } as const;
 
@@ -54,7 +54,7 @@ interface Opened {
  * because it would give the answer away, or that there is none yet. In an English line, or a question that may mix the
  * two (`everyWord` off), only words with something to show are underlined; their meanings are Kurdish. Tapping
  * elsewhere closes it. For screen readers each such word is a button whose hint reads what the popover shows. Soranî
- * lines start from the right. New words (`newWords`) lead with the item's meaning and have heavier gold dots. A
+ * lines start from the right. New words (`newWords`) lead with the item's meaning and have heavier green dots. A
  * 'missing' item draws `gap` in the gap's place.
  */
 export function PromptWords({
@@ -155,7 +155,7 @@ export function PromptWords({
               y1={DOTS / 2}
               x2="100%"
               y2={DOTS / 2}
-              stroke={token.fresh ? colors.goldText : colors.textSecondary}
+              stroke={token.fresh ? colors.accentText : colors.textSecondary}
               strokeWidth={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).width}
               strokeDasharray={(token.fresh ? FRESH_DOTS : DOTS_AS_EVER).dash}
               strokeLinecap="round"
@@ -212,9 +212,9 @@ export function PromptWords({
                   ) : null}
                   {meanings.length > 0 && shown?.base ? (
                     <Text style={[styles.meaning, styles.base, { borderTopWidth: EDGE, borderTopColor: edge, color: colors.textSecondary }]}>
-                      {/* The Kurdish word keeps the gold of the word that was tapped, apart from the reader's language round it. */}
+                      {/* The Kurdish word keeps the green of the word that was tapped, apart from the reader's language round it. */}
                       {t('lesson.words.from', { word: KU_SLOT }).split(KU_SLOT)[0]}
-                      <Text style={[styles.kurdish, { color: colors.goldText }]} accessibilityLanguage="ku">
+                      <Text style={[styles.kurdish, { color: colors.accentText }]} accessibilityLanguage="ku">
                         {shown.base}
                       </Text>
                       {t('lesson.words.from', { word: KU_SLOT }).split(KU_SLOT)[1] ?? ''}

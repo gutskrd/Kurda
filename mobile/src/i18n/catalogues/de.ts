@@ -6125,4 +6125,5 @@ export const de: Catalog = {
   'profile.empty.reposts.body': 'Halte einen Beitrag gedrückt und wähle „Reposten“, damit er hier erscheint.',
   'empty.typist': 'Bisher tippt nur das Küken.',
   'empty.snail': 'Einer ist unterwegs. Langsam.',
+  'lesson.fb.whyShort': 'Warum?',
 };

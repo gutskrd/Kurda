@@ -28,7 +28,6 @@ for (const p of [LIGHT, DARK]) {
       }
       expect(contrastRatio(p.switchOnThumb, p.switchOn)).toBeGreaterThanOrEqual(AA_LARGE);
       expect(contrastRatio(p.switchOffThumb, p.switchOff)).toBeGreaterThanOrEqual(AA_LARGE);
-      expect(p.switchOn).not.toBe(p.success);
     });
 
     // A spinner over an uploading photo is a graphic, so 3:1, over the page and even a white photo.
@@ -178,7 +177,7 @@ describe('palette — the values the design settled on', () => {
     expect(DARK.surfaceRaised).toBe(PAGE.dark.raised);
   });
 
-  it('wears one accent on what you press and where you are, gold for what is earned, and its own colours for right and wrong', () => {
+  it('wears one green on what you press, where you are and a right answer, red for a wrong one and gold for what is earned', () => {
     for (const [p, scheme] of [[LIGHT, 'light'], [DARK, 'dark']] as const) {
       expect(p.accent).toBe(ACCENT[scheme].fill);
       expect(p.accentLip).toBe(ACCENT[scheme].lip);
@@ -189,7 +188,7 @@ describe('palette — the values the design settled on', () => {
       expect(p.primary).toBe(p.textPrimary);
       expect(p.success).toBe(ANSWER[scheme].right.text);
       expect(p.danger).toBe(ANSWER[scheme].wrong.text);
-      expect(p.success).not.toBe(p.accent);
+      expect(p.success).toBe(p.accentText);
       // no second colour beside the accent
       expect(Object.keys(p).filter((k) => /secondary/i.test(k) && k !== 'textSecondary')).toEqual([]);
     }

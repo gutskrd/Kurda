@@ -31,6 +31,8 @@ export interface RecorderState {
   busy: boolean;
   recording: boolean;
   durationMs: number;
+  /** How loud each moment of the take was so far, in decibels; empty where the device measures none. */
+  levels: readonly number[];
   /** The last take, until another starts or `reset` releases it. */
   result: Take | null;
   /** What went wrong with the last try, if anything. */

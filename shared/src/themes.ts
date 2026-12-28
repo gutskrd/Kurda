@@ -54,12 +54,11 @@ export const ACCENT: Readonly<Record<ThemeScheme, AccentColors>> = {
 export const LOGO_GREEN = '#7CC46B';
 
 /**
- * Right and wrong answers keep colours of their own, never the accent's: a softer leaf green and a red, each with a
- * tint for the panel that says so. `text` is the colour as words on the page, `soft` the panel's ground.
+ * A right answer wears the app's one green and a wrong one a red, each with a tint for the panel that says so. `text` is the colour as words on the page, `soft` the panel's ground.
  */
 export const ANSWER: Readonly<Record<ThemeScheme, { right: { text: string; soft: string }; wrong: { text: string; soft: string } }>> = {
-  light: { right: { text: '#3E731D', soft: 'rgba(62,115,29,0.1)' }, wrong: { text: '#B42318', soft: 'rgba(180,35,24,0.09)' } },
-  dark: { right: { text: '#A0DF8A', soft: 'rgba(160,223,138,0.14)' }, wrong: { text: '#FF9C90', soft: 'rgba(255,120,105,0.16)' } },
+  light: { right: { text: ACCENT.light.text, soft: 'rgba(0,134,59,0.1)' }, wrong: { text: '#B42318', soft: 'rgba(180,35,24,0.09)' } },
+  dark: { right: { text: ACCENT.dark.text, soft: 'rgba(50,212,107,0.14)' }, wrong: { text: '#FF9C90', soft: 'rgba(255,120,105,0.16)' } },
 };
 
 /**

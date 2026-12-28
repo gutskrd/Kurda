@@ -817,6 +817,21 @@ describe('the window Hevalo puts his head in at', () => {
     expect(far).toBeLessThan(1);
     expect(neck.sill + drop * WINDOW_VIEW.h - far * (neck.sill - box.y)).toBeCloseTo(neck.sill, 9);
   });
+
+  it('stands Hamo and Xezo outside it, their crown under the arch and their drawing on past the sill, so nobody ends in the air', () => {
+    const { opening, people, sill } = WINDOW_PLACE;
+    expect(opening.top + opening.height).toBeCloseTo(sill, 9);
+    expect(opening.left + opening.width / 2).toBeCloseTo(0.5, 9);
+    for (const who of ['hamo', 'xezo'] as const) {
+      const { figure, through } = people[who];
+      const { half } = characterArt(who);
+      expect((figure.width * WINDOW_VIEW.w) / (figure.height * WINDOW_VIEW.h)).toBeCloseTo(half.w / half.h, 6);
+      expect(figure.top, who).toBeGreaterThan(opening.top);
+      expect(figure.top + figure.height, who).toBeGreaterThan(sill);
+      expect(figure.top + through.y * figure.height).toBeCloseTo(sill, 9);
+      expect(figure.left + through.x * figure.width).toBeCloseTo(0.5, 9);
+    }
+  });
 });
 
 describe('the pen', () => {

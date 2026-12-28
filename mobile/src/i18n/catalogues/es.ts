@@ -6118,4 +6118,5 @@ export const es: Catalog = {
   'profile.empty.reposts.body': 'Mantén pulsada una publicación y elige Republicar para que aparezca aquí.',
   'empty.typist': 'Por ahora, solo escribe el pollito.',
   'empty.snail': 'Una viene de camino. Despacio.',
+  'lesson.fb.whyShort': '¿Por qué?',
 };

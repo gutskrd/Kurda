@@ -32,7 +32,7 @@
    * Peyvok's judged tiles in the phone's colours (shared themes.ts, dark): the board's night is the same in both themes,
    * so the tiles keep these, while the keys sit on the page and take the theme's.
    */
-  --gs-tile-right: #a0df8a;
+  --gs-tile-right: #32d46b;
   --gs-tile-present: #f2b632;
   --gs-tile-present-ink: #2a1d05;
   --gs-tile-absent: #a3b2b9;

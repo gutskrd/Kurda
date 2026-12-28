@@ -10,6 +10,7 @@ import {
   stageLines,
   standTogether,
   togetherBackdrop,
+  togetherHeight,
   type ConversationLine,
   type ConversationSpeaker,
   type RecordingVoice,
@@ -79,13 +80,13 @@ export function ConversationStage({
   const { colors } = useTheme();
   const pageWide = usePageWidth();
   const [width, setWidth] = useState(0);
-  const height = small ? STAGE_HEIGHT.small : STAGE_HEIGHT.card;
+  const cast = useMemo(() => (conversationCast(speakers) ?? []).map((id) => characterArt(id)), [speakers]);
   // Until the stage is laid out, the window width minus the screen margins stands in for its own.
-  const across = width > 0 ? width : pageWide - spacing.lg * 2;
-  const places = useMemo(
-    () => standTogether((conversationCast(speakers) ?? []).map((id) => characterArt(id)), across, height, HEADROOM, rtl),
-    [speakers, across, height, rtl],
-  );
+  const across = width > 0 ? width : pageWide - spacing.md * 2;
+  // Somebody talking with the learner alone needs less room than two or three side by side, and leaves it to the lines.
+  const most = small || cast.length < 2 ? STAGE_HEIGHT.small : STAGE_HEIGHT.card;
+  const height = togetherHeight(cast, across, most, HEADROOM);
+  const places = useMemo(() => standTogether(cast, across, height, HEADROOM, rtl), [cast, across, height, rtl]);
   const dark = colors.scheme === 'dark';
   const backdrop = useMemo(() => (width > 0 && places.length > 0 ? togetherBackdrop(places, width, height, { dark }) : null), [places, width, height, dark]);
   const hop = Math.round(height * HOP_ROOM);

@@ -6108,4 +6108,5 @@ export const ar: Catalog = {
   'profile.empty.reposts.body': 'اضغط مطولًا على منشور واختر «إعادة النشر» ليظهر هنا.',
   'empty.typist': 'حتى الآن لم يكتب إلا الكتكوت.',
   'empty.snail': 'واحد في الطريق. على مهله.',
+  'lesson.fb.whyShort': 'لماذا؟',
 };

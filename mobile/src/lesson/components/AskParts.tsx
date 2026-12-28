@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '../../theme/Text';
 import { WORD_PICTURES, type NewWord } from '@kurda/shared';
@@ -45,7 +45,7 @@ export type GapState = 'empty' | 'filled' | 'right' | 'wrong';
 
 /**
  * The question's character beside a bubble holding the line alone. A Kurdish line is in the display face with
- * tappable meanings (new words first, gold dots), a play mark, and "Slow" under the bubble when the recording may be
+ * tappable meanings (new words first, green dots), a play mark, and "Slow" under the bubble when the recording may be
  * heard first, lip-synced by its character. An English line to translate has nothing to play, since the Kurdish
  * recording would give the answer away. A picture item's line is its one word, large; a 'missing' item's line holds
  * the slot (`gap`). A cue pill sits under the bubble when the line alone is ambiguous.
@@ -64,7 +64,6 @@ export function AskScene({
   gap?: { word: string | null; state: GapState };
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t } = useI18n();
   const dir = useDirection();
   const english = lineIsEnglish(exercise.ask);
   const meaning = meaningText(exercise.meaningLang);
@@ -101,39 +100,48 @@ export function AskScene({
 
   return (
     <PromptScene voice={voice} audio={english ? null : model} reaction={reaction} onReplay={playable ? say : undefined} below={below}>
-      <View style={[styles.said, { flexDirection: dir.row }]}>
-        {playable ? (
-          <Pressable
-            onPress={say}
-            accessibilityRole="button"
-            accessibilityLabel={t('lesson.speak.playModel')}
-            reachSize={{ width: SPEAKER, height: SPEAKER }}
-            style={({ pressed }) => [styles.play, pressed && styles.pressed]}
-          >
-            <PlayDisc size={SPEAKER} playing={playing && !slow} />
-          </Pressable>
-        ) : null}
-        <View style={styles.grow}>
-          {english ? (
-            // A line to put into Kurdish, in the lesson language: its words with Kurdish to them open, the rest are plain.
-            <View testID="ask-line">
-              <PromptWords prompt={line} tokens={exercise.promptTokens} everyWord={false} style={[ENGLISH, meaning.style, { color: colors.textPrimary }]} />
-            </View>
-          ) : (
-            <View testID="ask-line">
-              <PromptWords
-                prompt={line}
-                tokens={exercise.promptTokens}
-                newWords={exercise.newWords}
-                meaningLang={exercise.meaningLang}
-                gap={gap ? <GapSlot word={gap.word} state={gap.state} style={face} /> : undefined}
-                style={face}
-              />
-            </View>
-          )}
-        </View>
-      </View>
+      <SaidLine onSay={playable ? say : null} playing={playing && !slow}>
+        {english ? (
+          // A line to put into Kurdish, in the lesson language: its words with Kurdish to them open, the rest are plain.
+          <View testID="ask-line">
+            <PromptWords prompt={line} tokens={exercise.promptTokens} everyWord={false} style={[ENGLISH, meaning.style, { color: colors.textPrimary }]} />
+          </View>
+        ) : (
+          <View testID="ask-line">
+            <PromptWords
+              prompt={line}
+              tokens={exercise.promptTokens}
+              newWords={exercise.newWords}
+              meaningLang={exercise.meaningLang}
+              gap={gap ? <GapSlot word={gap.word} state={gap.state} style={face} /> : undefined}
+              style={face}
+            />
+          </View>
+        )}
+      </SaidLine>
     </PromptScene>
+  );
+}
+
+/** A line in its bubble, with the round mark that says it aloud before it when there is a recording. */
+export function SaidLine({ onSay, playing, children }: { onSay: (() => void) | null; playing: boolean; children: ReactNode }): React.JSX.Element {
+  const { t } = useI18n();
+  const dir = useDirection();
+  return (
+    <View style={[styles.said, { flexDirection: dir.row }]}>
+      {onSay ? (
+        <Pressable
+          onPress={onSay}
+          accessibilityRole="button"
+          accessibilityLabel={t('lesson.speak.playModel')}
+          reachSize={{ width: SPEAKER, height: SPEAKER }}
+          style={({ pressed }) => [styles.play, pressed && styles.pressed]}
+        >
+          <PlayDisc size={SPEAKER} playing={playing} />
+        </Pressable>
+      ) : null}
+      <View style={styles.grow}>{children}</View>
+    </View>
   );
 }
 
@@ -210,22 +218,21 @@ function GapSlot({ word, state, style }: { word: string | null; state: GapState;
   );
 }
 
-/** "New word" in a small gold pill with a red book, in place of the lesson's name over a question introducing one. Screen readers hear which words. */
+/** "New word" in a small green pill with a book, in place of the lesson's name over a question introducing one. Screen readers hear which words. */
 export function NewWordBadge({ words }: { words: NewWord[] }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const valley = useValley();
   const dir = useDirection();
   const label = t(words.length > 1 ? 'lesson.newWords' : 'lesson.newWord');
   return (
     <View
-      style={[styles.badge, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: colors.gold }]}
+      style={[styles.badge, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: colors.accentSoft }]}
       accessible
       accessibilityLabel={`${label}: ${words.map((w) => w.ku).join(', ')}`}
       testID="lesson-new-word"
     >
-      <Icon name="book" size={12} color={valley.red} />
-      <Text style={[styles.badgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+      <Icon name="book" size={14} color={colors.accentText} />
+      <Text style={[styles.badgeText, { color: colors.accentText }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
         {label}
       </Text>
     </View>

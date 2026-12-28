@@ -192,7 +192,7 @@ export const LIGHT: Palette = {
   savedEdge: '#A87600',
   sun: '#C9720A',
   success: ANSWER.light.right.text,
-  successFill: '#E6EFE1',
+  successFill: '#E2F1E8',
   dangerFill: '#FAE8E6',
 
   textPrimary: PAGE.light.ink,

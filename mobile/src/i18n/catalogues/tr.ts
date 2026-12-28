@@ -6113,4 +6113,5 @@ export const tr: Catalog = {
   'profile.empty.reposts.body': 'Bir gönderiye basılı tut ve Yeniden paylaş’ı seç; gönderi burada görünür.',
   'empty.typist': 'Şimdilik yalnızca civciv yazıyor.',
   'empty.snail': 'Biri yolda. Yavaş yavaş.',
+  'lesson.fb.whyShort': 'Neden?',
 };

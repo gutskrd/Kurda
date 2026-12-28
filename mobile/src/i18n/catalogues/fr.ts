@@ -6120,4 +6120,5 @@ export const fr: Catalog = {
   'profile.empty.reposts.body': 'Appuie longuement sur une publication et choisis Republier pour l’afficher ici.',
   'empty.typist': 'Pour l’instant, seul le poussin tape.',
   'empty.snail': 'Il y en a une en route. Doucement.',
+  'lesson.fb.whyShort': 'Pourquoi ?',
 };

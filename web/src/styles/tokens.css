@@ -113,7 +113,7 @@
   /* something new waiting (an unread message, a gift): the small dot on a place, in the red every phone uses for it */
   --notice: #ff453a;
   --on-danger: #ffffff;
-  --success: #a0df8a;
+  --success: #32d46b;
   --success-soft: rgba(160, 223, 138, 0.14);
   /* A switch: on in the accent (below), off a slate grey with a light knob; tracks 3:1 or more on every surface. */
   --switch-off: #6b7e87;
@@ -304,7 +304,7 @@
   --notice: #ff3b30;
   --on-danger: #ffffff;
   /* 5.1:1 on a surface */
-  --success: #3e731d;
+  --success: #007433;
   --success-soft: rgba(62, 115, 29, 0.1);
   --switch-off: #71838b;
   --switch-off-thumb: #fdfefe;

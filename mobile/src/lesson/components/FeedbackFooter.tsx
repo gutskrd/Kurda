@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import { VERDICT_TIMING, feedbackTitle, type Feedback } from '../player';
 import { useAudio, type AudioControls } from '../useAudio';
+import { useFontScale } from '../../a11y/useFontScale';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET, decorative } from '../../a11y/a11y';
 import { springTo, timing } from '../../theme/animate';
@@ -25,7 +26,9 @@ import { CHARACTER_SIZE, SpeakingCharacter, knownVoice, type CharacterReaction }
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useValley } from '../ValleyScope';
 import { CARD, PORTRAIT_PALETTES } from '../valley';
+import { usePageWidth } from '../../theme/pageWidth';
 import { meaningText } from '../meaningText';
+import { TipsBulb } from './TipsBulb';
 
 /** Hevalo's window height in the sheet when he comes in to react: a little smaller than a voice's character. */
 const STAND_IN = 96;
@@ -36,6 +39,15 @@ const MARK = 24;
 
 /** The hairline along the bar's top, between the lesson and its foot. */
 const EDGE = CARD.edge;
+
+/** The tips' lamp beside the verdict, a little smaller than in the bar. */
+const WHY_BULB = 30;
+
+/** How wide the page is where the lamp's word fits beside the verdict in every language. */
+const WORDED = 360;
+
+/** A line of an answer, which its mark is centred on. */
+const LINE = 24;
 
 /** Answer types the learner types or builds, compared word by word with the right answer (`answerDiff`, as on the website). */
 const TYPED: ReadonlySet<ExerciseType | undefined> = new Set<ExerciseType | undefined>(['translate', 'writing', 'listening']);
@@ -74,7 +86,7 @@ interface Props {
   putAway?: { label: string; onUndo: () => void } | null;
   /** This miss cost the lesson's last heart: said in one calm line, the way on still Continue. */
   lastHeart?: boolean;
-  /** A light word under a costly miss that mistakes are how words are learnt (player.ts `missLine`). */
+  /** The one light line under a costly miss (player.ts `missLine`). */
   missLine?: TranslationKey | null;
   /** A right first answer to an item most learners at this level miss, which earns a word of its own. */
   hardWon?: boolean;
@@ -89,8 +101,8 @@ interface Props {
  *
  * The verdict sits beside Hevalo's small portrait in words and a mark (a check that pops and draws itself, or a quiet
  * cross), never colour alone, and is read as one sentence. A typed answer is shown above the right one with what
- * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained; a miss says it will come back and offers the tips,
- * with a light line that a mistake is how a word sticks, and one that cost the lesson's last heart says only that. The
+ * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained. Under it stands one
+ * line at most, and the tips are a small "Why?" beside the verdict, so the panel leaves the question in sight. The
  * native recording plays itself shortly after the verdict unless turned off (Settings → Sounds).
  *
  * Hevalo pops up in his window instead of the portrait only where nobody else is on screen: on the first answer, on
@@ -229,6 +241,8 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const headline = praise ?? verdict;
   // From just below the screen: its own height once measured, and further than any sheet until then.
   const translateY = reduce ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [height || 600, 0] });
+  // One line, the one that matters most: a heart gone, a hard one got right, a light word, or that it comes back.
+  const line: TranslationKey | null = lastHeart ? 'hearts.last' : hardWon ? 'lesson.hardOneRight' : (missLine ?? (shown.comesBack ? 'lesson.comesBack' : null));
   const typed = TYPED.has(shown.exerciseType) && shown.given !== undefined && !!shown.correction;
   const diff = typed ? answerDiff(shown.given!, shown.correction!, meaningAnswer ?? undefined) : null;
   const voice = staged ? null : knownVoice(shown.modelAudioVoice);
@@ -245,7 +259,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
             <Badge good={good} size={MARK} rim={valley.card} />
           </Portrait>
         )}
-        <View style={styles.titles}>
+        <View style={[styles.titles, dir.rtl && styles.titlesEnd]}>
           <Text accessibilityLiveRegion="polite" accessibilityLabel={spoken} style={[styles.bannerTitle, praise ? kurdish : dir.text, { color: tint }]}>
             {headline}
           </Text>
@@ -255,25 +269,18 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
             </Text>
           ) : null}
         </View>
+        {onWhy && !good ? <WhyButton onPress={onWhy} /> : null}
       </View>
       {diff ? (
         <View style={styles.compare}>
-          <Compared label={t('lesson.fb.yours')} segments={diff.given} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
-          <Compared label={t('lesson.fb.right')} segments={diff.expected} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
+          <Answer said={t('lesson.fb.yours')} right={false} segments={diff.given} style={answerStyle} lang={meaning?.lang} row={dir.row} />
+          <Answer said={t('lesson.fb.right')} right segments={diff.expected} style={answerStyle} lang={meaning?.lang} row={dir.row} />
         </View>
       ) : shown.correction && !answerInPlace ? (
-        <View style={styles.answer}>
-          <Text style={[styles.answerLabel, dir.text, { color: tint }]}>{t('lesson.answer')}</Text>
-          <Text style={[styles.answerValue, meaning ? meaning.style : dir.free, { color: colors.textPrimary }]} accessibilityLanguage={meaning?.lang}>
-            {shown.correction}
-          </Text>
-        </View>
+        <Answer said={t('lesson.answer')} right segments={[{ text: shown.correction, differs: false }]} style={meaning ? meaning.style : dir.free} lang={meaning?.lang} row={dir.row} />
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
-      {hardWon ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.hardOneRight')}</Text> : null}
-      {shown.comesBack ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.comesBack')}</Text> : null}
-      {missLine ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(missLine)}</Text> : null}
-      {lastHeart ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('hearts.last')}</Text> : null}
+      {line ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(line)}</Text> : null}
     </View>
   );
 
@@ -316,17 +323,6 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
           row={dir.row}
           rtl={dir.rtl}
         />
-      ) : null}
-      {onWhy && !good ? (
-        <Pressable
-          onPress={onWhy}
-          accessibilityRole="button"
-          hitSlop={4}
-          style={({ pressed }) => [styles.why, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start' }, pressed && styles.pressed]}
-        >
-          <Icon name="lightbulb" size={18} color={colors.goldText} />
-          <Text style={[styles.whyText, { color: colors.textPrimary }]}>{t('lesson.fb.why')}</Text>
-        </Pressable>
       ) : null}
       <TileButton label={t('common.continue')} tone={good ? 'success' : 'danger'} onPress={onContinue} />
     </Animated.View>
@@ -392,29 +388,45 @@ function Badge({ good, size = 32, rim }: { good: boolean; size?: number; rim?: s
   );
 }
 
-/** A typed answer, or the right one, with what differs underlined in gold, never colour alone. */
-/** One answer of the two, its differences marked, in reading order and set in its own direction (`kurdish`, or a meaning's). */
-function Compared({
-  label,
-  segments,
-  kurdish,
-  lang,
-  row,
-}: {
-  label: string;
-  segments: DiffSegment[];
-  kurdish: TextStyle;
-  lang?: string;
-  row: ViewStyle['flexDirection'];
-}) {
+/** The way to the tips after a miss, beside the verdict: the lamp that opens them in the bar above, and "Why?" where the word fits. */
+function WhyButton({ onPress }: { onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const valley = useValley();
+  const wide = usePageWidth() >= WORDED;
+  const scale = useFontScale({ max: Infinity });
   return (
-    <View style={[styles.compareRow, { flexDirection: row }]}>
-      <Text style={[styles.compareLabel, { color: colors.textSecondary }]}>{label}</Text>
-      <Text style={[styles.compareValue, kurdish, { color: colors.textPrimary }]} accessibilityLanguage={lang} testID="lesson-compared">
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t('lesson.fb.why')}
+      style={({ pressed }) => [styles.why, { flexDirection: dir.row, backgroundColor: valley.card, borderColor: valley.wrongLine }, pressed && styles.pressed]}
+    >
+      <TipsBulb size={WHY_BULB} />
+      {wide && scale <= 1.3 ? <Text style={[styles.whyText, { color: colors.textPrimary }]}>{t('lesson.fb.whyShort')}</Text> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * One answer under the verdict behind its mark, a cross for the learner's own and a check for the right one, so the two
+ * stand under each other and read without words. What differs is underlined in the mark's colour, never colour alone.
+ */
+function Answer({ said, right, segments, style, lang, row }: { said: string; right: boolean; segments: DiffSegment[]; style: TextStyle; lang?: string; row: ViewStyle['flexDirection'] }): React.JSX.Element {
+  const { colors } = useTheme();
+  const scale = useFontScale({ max: Infinity });
+  const tint = right ? colors.success : colors.danger;
+  const whole = segments.map((s) => s.text).join('');
+  return (
+    <View style={[styles.answer, { flexDirection: row }]} accessible accessibilityLabel={`${said}: ${whole}`}>
+      <View style={[styles.answerMark, { height: LINE * scale }]}>
+        <Icon name={right ? 'check' : 'close'} size={18} color={tint} />
+      </View>
+      <Text style={[styles.answerText, style, { color: colors.textPrimary }]} accessibilityLanguage={lang} testID="lesson-compared">
         {segments.map((s, i) =>
           s.differs ? (
-            <Text key={i} style={[styles.marked, { color: colors.goldText }]}>
+            <Text key={i} style={[styles.marked, { color: tint }]}>
               {s.text}
             </Text>
           ) : (
@@ -499,20 +511,19 @@ const styles = StyleSheet.create({
   portraitMark: { position: 'absolute', bottom: -4 },
   markEnd: { right: -6 },
   markStart: { left: -6 },
-  titles: { flexShrink: 1 },
+  titles: { flex: 1, alignItems: 'flex-start' },
+  // Praise is Kurdish in Latin letters, so its own text never moves to the right by itself.
+  titlesEnd: { alignItems: 'flex-end' },
   bannerTitle: { ...display(typography.sizes.title) },
   gloss: { fontSize: typography.sizes.text },
-  answer: { gap: 2 },
-  answerLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  answerValue: { fontSize: typography.sizes.text },
-  compare: { gap: 2 },
-  compareRow: { alignItems: 'baseline', gap: spacing.sm, flexWrap: 'wrap' },
-  compareLabel: { fontSize: typography.sizes.text, minWidth: 96 },
-  compareValue: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  compare: { gap: spacing.xs },
+  answer: { gap: spacing.sm },
+  answerMark: { justifyContent: 'center' },
+  answerText: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: LINE, fontWeight: typography.weights.semibold },
   marked: { textDecorationLine: 'underline', fontWeight: typography.weights.bold },
   note: { fontSize: typography.sizes.text },
-  why: { alignItems: 'center', gap: spacing.xs + 2, minHeight: MIN_TOUCH_TARGET },
-  whyText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  why: { alignItems: 'center', justifyContent: 'center', gap: 2, minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.sm, borderRadius: radii.pill, borderWidth: EDGE },
+  whyText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, paddingHorizontal: 4 },
   hearRow: { alignItems: 'flex-end', gap: spacing.md },
   grow: { flex: 1 },
 });

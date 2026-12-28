@@ -18,7 +18,7 @@ export async function buyPotion(client: ApiClient): Promise<{ ok: true; potions:
   return res.ok ? { ok: true, potions: res.data.potions, gewher: res.data.gewher } : { ok: false, error: res.error };
 }
 
-/** Whether the one-time word by the hearts ("Three hearts each lesson…") was shown on this phone. */
+/** Whether the one-time word on what hearts are ("Three hearts each lesson…") was shown on this phone. */
 const HINT_KEY = 'hevalo:hearts:hinted';
 
 export async function heartsHintSeen(): Promise<boolean> {

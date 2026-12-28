@@ -27,6 +27,8 @@ function blobUrl(blob: Blob): string {
   return typeof urls?.createObjectURL === 'function' ? urls.createObjectURL(blob) : '';
 }
 
+const UNMEASURED: readonly number[] = [];
+
 export function useRecorder(): RecorderState {
   const { MediaRecorder: Recorder, getUserMedia } = webApis();
   const supported = !!Recorder && !!getUserMedia && typeof Blob !== 'undefined';
@@ -142,6 +144,7 @@ export function useRecorder(): RecorderState {
     busy,
     recording,
     durationMs,
+    levels: UNMEASURED,
     result,
     failed,
     start,

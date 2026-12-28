@@ -86,6 +86,7 @@ export function useRecorder(): RecorderState {
     busy: mic.busy || keeping,
     recording: mic.recording,
     durationMs: mic.durationMs,
+    levels: mic.levels,
     result,
     failed,
     start,

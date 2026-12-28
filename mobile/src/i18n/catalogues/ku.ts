@@ -6117,4 +6117,5 @@ export const ku: Catalog = {
   'profile.empty.reposts.body': 'Tiliya xwe li ser şandiyekê bigire û “Ji nû ve biweşîne” hilbijêre, da ku li vir xuya bibe.',
   'empty.typist': 'Heta niha tenê cûcikê nivîsiye.',
   'empty.snail': 'Yek di rê de ye. Hêdî hêdî tê.',
+  'lesson.fb.whyShort': 'Çima?',
 };

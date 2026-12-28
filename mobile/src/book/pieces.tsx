@@ -1,9 +1,9 @@
-import { createContext, use, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { characterSvg, isSpeakerId, speakerName, type BookBack, type BookChapter, type BookLesson, type BookLine, type BookTalkLine, type BookWord, type LessonLang } from '@kurda/shared';
+import { isSpeakerId, speakerName, type BookBack, type BookChapter, type BookLesson, type BookLine, type BookTalkLine, type BookWord, type LessonLang } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import type { Translate } from '../api/errors';
+import { CharacterFace } from '../characters/CharacterFace';
 import { MarkdownView } from '../grammar/MarkdownView';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -164,7 +164,7 @@ function Title({ ku, title, lang, app = false, face = false }: { ku: string; tit
   if (!face) return <View style={styles.after}>{words}</View>;
   return (
     <View style={[styles.after, styles.faced, set.rtl && styles.mirrored]}>
-      <CharacterFace who="hamo" />
+      <CharacterFace who="hamo" size={FACE} id="book" />
       {words}
     </View>
   );
@@ -251,7 +251,7 @@ function Said({ line, lang, you }: { line: BookTalkLine; lang: LessonLang; you: 
   const across = speaker.learner !== set.rtl;
   return (
     <View style={[styles.said, across && styles.mirrored]}>
-      {who ? <CharacterFace who={who} /> : null}
+      {who ? <CharacterFace who={who} size={FACE} id="book" /> : null}
       <Heard line={line} cover={cover} style={[styles.bubble, set.rtl && styles.mirrored, { backgroundColor: speaker.learner ? wash(colors.bubbleMine) : colors.surfaceRaised }]}>
         <View style={styles.words}>
           <Text style={[styles.name, set.style, { color: colors.textSecondary }]}>{name}</Text>
@@ -325,16 +325,6 @@ function Heard({ line, cover, style, children }: { line: BookLine; cover: { cove
   );
 }
 
-function CharacterFace({ who }: { who: 'hevalo' | 'hamo' | 'xezo' }): React.JSX.Element {
-  const { colors } = useTheme();
-  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `book-${who}`, title: '' }), [who]);
-  return (
-    <View style={[styles.face, { backgroundColor: colors.surface }]} {...decorative()}>
-      <SvgXml xml={xml} width={FACE} height={FACE} />
-    </View>
-  );
-}
-
 const PICTURE = 36;
 const ABREAST = 1.3;
 const FACE = 48;
@@ -365,5 +355,4 @@ const styles = StyleSheet.create({
   talk: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.ms, paddingBottom: spacing.ms },
   listen: { alignItems: 'flex-start', paddingBottom: spacing.md },
   far: { alignItems: 'flex-end' },
-  face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden' },
 });

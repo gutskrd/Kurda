@@ -1,28 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { Hearts } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
-import { useValley } from '../lesson/ValleyScope';
-import { CARD } from '../lesson/valley';
 import { useDirection } from '../reports/direction';
-import { timing } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { sectionLabel } from '../theme/fonts';
-import { duration, pressedDim } from '../theme/motion';
+import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { HeartRow, PotionArt } from './art';
 import { heartsHintSeen, markHeartsHintSeen } from './potions';
 
 /** A heart in the lesson's bar. */
 export const BAR_HEART = 24;
-/** How long the one-time word by the hearts stays unless tapped away. */
-const HINT_MS = 5000;
 
 /**
  * A lesson's hearts at the end of its bar, full ones first, as one button read as "2 of 3 hearts left". A tap opens
@@ -44,55 +38,23 @@ export function HeartsButton({ hearts, fillFrom, onPress }: { hearts: Hearts; fi
   );
 }
 
-/**
- * The word by the hearts the first time one is lost on this phone: what they are, in one line. It goes on a
- * tap, on the hearts or on it (`gone`), or after a few seconds, and is never shown again.
- */
-export function HeartsHint({ top, gone = false }: { top: number; gone?: boolean }): React.JSX.Element | null {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const valley = useValley();
-  const dir = useDirection();
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(false);
-  const fade = useRef(new Animated.Value(0)).current;
-
+/** Whether this phone has still to say what hearts are, and the way to note that it has. */
+export function useHeartsUntold(): [untold: boolean, told: () => void] {
+  const [untold, setUntold] = useState(false);
   useEffect(() => {
     let live = true;
     void heartsHintSeen().then((seen) => {
-      if (!live || seen) return;
-      markHeartsHintSeen();
-      setShown(true);
+      if (live && !seen) setUntold(true);
     });
     return () => {
       live = false;
     };
   }, []);
-  useEffect(() => {
-    if (!shown) return;
-    const run = reduce ? null : timing(fade, 1, duration.base);
-    if (run) run.start();
-    else fade.setValue(1);
-    const id = setTimeout(() => setShown(false), HINT_MS);
-    return () => {
-      run?.stop();
-      clearTimeout(id);
-    };
-  }, [shown, reduce, fade]);
-
-  if (!shown || gone) return null;
-  return (
-    <Animated.View style={[styles.hint, { top, opacity: fade }, dir.rtl ? styles.hintStart : styles.hintEnd]} testID="lesson-hearts-hint">
-      <Pressable
-        onPress={() => setShown(false)}
-        accessibilityRole="button"
-        accessibilityLiveRegion="polite"
-        style={({ pressed }) => [styles.bubble, { backgroundColor: valley.card, borderColor: valley.line }, pressed && styles.pressed]}
-      >
-        <Text style={[styles.hintText, dir.text, { color: colors.textPrimary }]}>{t('hearts.hint')}</Text>
-      </Pressable>
-    </Animated.View>
-  );
+  const told = useCallback(() => {
+    markHeartsHintSeen();
+    setUntold(false);
+  }, []);
+  return [untold, told];
 }
 
 /** What hearts are, from the hearts in the bar: three to a lesson, what costs one, and the potions the learner holds. */
@@ -136,11 +98,6 @@ const styles = StyleSheet.create({
   // The three hearts reach a fingertip down and across, the row's own gap doing the spacing.
   button: { minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginHorizontal: -spacing.xs },
   pressed: { opacity: pressedDim },
-  hint: { position: 'absolute', zIndex: 3, maxWidth: 260 },
-  hintEnd: { right: layout.gutter },
-  hintStart: { left: layout.gutter },
-  bubble: { borderRadius: radii.md, borderWidth: CARD.edge, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  hintText: { fontSize: typography.sizes.text, lineHeight: 22 },
   body: { fontSize: typography.sizes.text, lineHeight: 23 },
   potions: { borderRadius: radii.md, padding: spacing.ms, gap: spacing.sm, marginTop: spacing.sm },
   potionRow: { alignItems: 'center', gap: spacing.ms },
