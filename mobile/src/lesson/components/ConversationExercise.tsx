@@ -27,6 +27,7 @@ import { canPlayAudio, useAudio } from '../useAudio';
 import { ExerciseHeadline } from './ExerciseHeadline';
 import { MultipleChoiceExercise } from './MultipleChoiceExercise';
 import { PromptWords } from './PromptWords';
+import { TipSpot } from './TipSpot';
 import { pressedDim } from '../../theme/motion';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { AUTOPLAY_MS } from '../useAutoplay';
@@ -35,7 +36,7 @@ import { meaningText } from '../meaningText';
 interface Props {
   exercise: Exercise;
   choice: number | null;
-  onSelect: (index: number) => void;
+  onSelect: (index: number | null) => void;
   disabled: boolean;
   /** The verdict once graded; null while choosing. */
   feedback?: Feedback | null;
@@ -123,16 +124,19 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
       {listenable || meanings ? (
         <View style={[styles.controls, { flexDirection: dir.row }]}>
           {listenable ? (
-            <ClayButton label={t(STEP_LABEL[audio.step])} icon="audio-play" tone="primary" variant="outline" style={styles.fits} onPress={audio.advance} />
+            <TipSpot name="talk" style={styles.fits}>
+              <ClayButton label={t(STEP_LABEL[audio.step])} icon="audio-play" tone="primary" variant="outline" onPress={audio.advance} />
+            </TipSpot>
           ) : null}
           {meanings ? (
-            <ClayButton
-              label={translated ? t('lesson.conversation.hideTranslation') : t('lesson.conversation.showTranslation')}
-              icon="translate"
-              variant="outline"
-              style={styles.fits}
-              onPress={() => setTranslated((shown) => !shown)}
-            />
+            <TipSpot name="translate" style={styles.fits}>
+              <ClayButton
+                label={translated ? t('lesson.conversation.hideTranslation') : t('lesson.conversation.showTranslation')}
+                icon="translate"
+                variant="outline"
+                onPress={() => setTranslated((shown) => !shown)}
+              />
+            </TipSpot>
           ) : null}
         </View>
       ) : null}

@@ -38,12 +38,12 @@ import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
 
 /**
- * The app's sounds by meaning, the audio half of haptics.ts. All are recordings of real things: a plucked long-necked
- * lute, a frame drum and a hand bell for the chimes, and for the rest what the eye sees.
+ * The app's sounds by meaning, the audio half of haptics.ts. All are recordings of real things: mallets on
+ * wood and metal, a long-necked lute, a frame drum and a hand bell for the chimes, and for the rest what the eye sees.
  *
  *   correct           a right answer: two notes, climbing a step with each answer in a run (`step` 0–3)
- *   wrong             a miss: the string stopped by the hand, quieter than a right answer; never a buzzer
- *   run               five, ten, fifteen… right in a row: a short roll of the drum, and three notes up
+ *   wrong             a miss: two soft low knocks on wood, quieter than a right answer; never a buzzer
+ *   run               five, ten, fifteen… right in a row: a short roll of the drum, and four notes up
  *   complete          a lesson finished: a run up to the keynote, and the answer over the whole chord
  *   round             a game or a practice round over, won or not: three notes coming home
  *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): three notes and the bell
@@ -67,7 +67,7 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
  *   post-away         a post on its way: a sheet let go into the air
  *   gift-away         a gift handed over: its paper, and one string
  *   bought            something bought in the shop: one coin set down
- *   message-sent      a message the server took: one short string
+ *   message-sent      a message the server took: one short knock on wood
  *   message-received  someone else's message arriving in the open conversation: two
  *
  * Nothing else makes a sound: no taps, no arrivals anywhere but the open conversation, nothing that happens by itself,

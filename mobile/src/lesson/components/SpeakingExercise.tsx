@@ -14,7 +14,7 @@ import { useRecorder } from '../useRecorder';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import { knownVoice } from '../../characters/SpeakingCharacter';
-import { askHeadline } from '../asks';
+import { askHeadline, lineSpeaker } from '../asks';
 import { SaidLine } from './AskParts';
 import { ExerciseHeadline } from './ExerciseHeadline';
 import { PromptScene, saidStyle } from './SpeechBubble';
@@ -121,6 +121,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
       {exercise.prompt ? (
         <PromptScene
           voice={voice}
+          who={lineSpeaker(exercise)}
           audio={model}
           // Pleased when the learner rates it good; a near miss is theirs to judge.
           reaction={selfRating === 'good' ? 'cheer' : null}

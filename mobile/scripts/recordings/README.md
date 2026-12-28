@@ -8,6 +8,9 @@ The instruments are single notes from the Versilian Community Sample Library, <h
 
 | Files | What is in them | Name in the library |
 | --- | --- | --- |
+| `marimba-*.flac` | A marimba, one note a file, named by how it sounds in the app | Marimba, hit, outrigger |
+| `vibraphone-*.flac` | A vibraphone struck with soft mallets and left to ring | Vibraphone, soft mallets |
+| `glockenspiel-*.flac` | A glockenspiel struck softly | Glockenspiel, soft |
 | `lute-*.flac` | A long-necked lute plucked with the finger, one note a file, named by how it sounds in the app | Strumstick, finger |
 | `drum-low.flac`, `drum-low-soft.flac`, `drum-high.flac` | Frame drums: the large one open and stopped, the small one stopped | Frame Drum, HDrumL and HDrumS |
 | `bell.flac` | A small bronze hand bell | Hand Bells, Nepalese, HB_1 |

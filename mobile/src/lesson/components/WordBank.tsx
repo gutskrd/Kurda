@@ -20,6 +20,7 @@ import { pressedDim } from '../../theme/motion';
 import { useShortPhone } from '../shortPhone';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
+import { TipSpot } from './TipSpot';
 
 /** A tile's height before measurement: a fingertip and its lip. */
 const TILE_HEIGHT = MIN_TOUCH_TARGET + LIP;
@@ -184,33 +185,35 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
         </View>
       </AnswerMotion>
 
-      <Moving.View layout={closeUp} style={[styles.flow, styles.bank, { flexDirection: flow }]} testID="word-bank">
-        {bank.map((word, index) => {
-          const gone = placed.includes(index) || flying(index);
-          return (
-            <View
-              key={index}
-              ref={(el) => {
-                slots.current.set(index, el);
-              }}
-              onLayout={index === 0 ? (e) => setTileHeight(e.nativeEvent.layout.height) : undefined}
-            >
-              {gone ? <View style={[styles.ghost, { backgroundColor: valley.track }]} /> : null}
-              <View aria-hidden={gone} style={gone ? styles.hidden : null}>
-                <Tile
-                  label={word}
-                  state={disabled ? 'disabled' : 'idle'}
-                  disabled={gone}
-                  onPress={() => place(index)}
-                  accessibilityHint={t('lesson.tiles.addHint')}
-                  faceStyle={styles.face}
-                  textStyle={words}
-                />
+      <TipSpot name="bank">
+        <Moving.View layout={closeUp} style={[styles.flow, styles.bank, { flexDirection: flow }]} testID="word-bank">
+          {bank.map((word, index) => {
+            const gone = placed.includes(index) || flying(index);
+            return (
+              <View
+                key={index}
+                ref={(el) => {
+                  slots.current.set(index, el);
+                }}
+                onLayout={index === 0 ? (e) => setTileHeight(e.nativeEvent.layout.height) : undefined}
+              >
+                {gone ? <View style={[styles.ghost, { backgroundColor: valley.track }]} /> : null}
+                <View aria-hidden={gone} style={gone ? styles.hidden : null}>
+                  <Tile
+                    label={word}
+                    state={disabled ? 'disabled' : 'idle'}
+                    disabled={gone}
+                    onPress={() => place(index)}
+                    accessibilityHint={t('lesson.tiles.addHint')}
+                    faceStyle={styles.face}
+                    textStyle={words}
+                  />
+                </View>
               </View>
-            </View>
-          );
-        })}
-      </Moving.View>
+            );
+          })}
+        </Moving.View>
+      </TipSpot>
 
       {flights.map((f) =>
         f.from && f.to ? <FlyingTile key={f.id} word={bank[f.index] ?? ''} from={f.from} to={f.to} rtl={rtl} onLand={() => land(f.id)} /> : null,

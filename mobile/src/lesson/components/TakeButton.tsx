@@ -13,6 +13,7 @@ import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography, wash } from '../../theme/tokens';
 import { MAX_TAKE_MS, type RecorderState } from '../recording';
+import { TipSpot } from './TipSpot';
 
 const BUTTON = 88;
 const RING = 106;
@@ -77,17 +78,19 @@ export function TakeButton({
             </Svg>
           </View>
         ) : null}
-        <PressableScale
-          onPress={recording ? onStop : onRecord}
-          disabled={off}
-          accessibilityRole="button"
-          accessibilityLabel={said}
-          accessibilityState={{ disabled: off, busy }}
-          testID="lesson-take"
-          style={[styles.button, { backgroundColor: off ? colors.controlTrack : recording ? colors.danger : colors.accent }]}
-        >
-          <Icon name={recording ? 'stop' : 'microphone'} size={recording ? 32 : 40} color={off ? colors.textSecondary : recording ? colors.background : colors.textOnAccent} />
-        </PressableScale>
+        <TipSpot name="take">
+          <PressableScale
+            onPress={recording ? onStop : onRecord}
+            disabled={off}
+            accessibilityRole="button"
+            accessibilityLabel={said}
+            accessibilityState={{ disabled: off, busy }}
+            testID="lesson-take"
+            style={[styles.button, { backgroundColor: off ? colors.controlTrack : recording ? colors.danger : colors.accent }]}
+          >
+            <Icon name={recording ? 'stop' : 'microphone'} size={recording ? 32 : 40} color={off ? colors.textSecondary : recording ? colors.background : colors.textOnAccent} />
+          </PressableScale>
+        </TipSpot>
       </View>
       <Text style={[styles.words, { color: colors.textPrimary }]} {...decorative()}>
         {recording ? t('games.party.seconds', { count: formatNumber(durationMs / 1000, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : said}

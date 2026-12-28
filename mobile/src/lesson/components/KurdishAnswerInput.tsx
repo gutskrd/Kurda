@@ -1,6 +1,7 @@
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { TextInput } from '../../theme/Text';
 import { useSubmitAnswer } from './submitAnswer';
+import { TipSpot } from './TipSpot';
 import { isSoraniDialect, type LessonLang } from '@kurda/shared';
 import { meaningText } from '../meaningText';
 import { typography } from '../../theme/tokens';
@@ -52,34 +53,36 @@ export function KurdishAnswerInput({
   const sends = !multiline && submit !== null;
 
   return (
-    <AnswerMotion verdict={verdict}>
-      <TextInput
-        value={text}
-        onChangeText={onChangeText}
-        editable={!disabled}
-        multiline={multiline}
-        returnKeyType={sends ? 'go' : undefined}
-        submitBehavior={sends ? 'submit' : undefined}
-        onSubmitEditing={sends ? () => submit() : undefined}
-        placeholder={placeholder}
-        placeholderTextColor={placeholderTextColor}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityLanguage={meaningLang}
-        style={[
-          styles.field,
-          { color: colors.textPrimary, backgroundColor: valley.card, borderColor: valley.line },
-          style,
-          meaningLang ? meaningText(meaningLang).style : sorani && styles.rtl,
-          verdict &&
-            (verdict === 'right'
-              ? { opacity: 1, backgroundColor: valley.greenWash, borderColor: valley.green }
-              : { opacity: 1, backgroundColor: valley.wrongWash, borderColor: valley.wrong }),
-        ]}
-      />
-    </AnswerMotion>
+    <TipSpot name="field">
+      <AnswerMotion verdict={verdict}>
+        <TextInput
+          value={text}
+          onChangeText={onChangeText}
+          editable={!disabled}
+          multiline={multiline}
+          returnKeyType={sends ? 'go' : undefined}
+          submitBehavior={sends ? 'submit' : undefined}
+          onSubmitEditing={sends ? () => submit() : undefined}
+          placeholder={placeholder}
+          placeholderTextColor={placeholderTextColor}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityLanguage={meaningLang}
+          style={[
+            styles.field,
+            { color: colors.textPrimary, backgroundColor: valley.card, borderColor: valley.line },
+            style,
+            meaningLang ? meaningText(meaningLang).style : sorani && styles.rtl,
+            verdict &&
+              (verdict === 'right'
+                ? { opacity: 1, backgroundColor: valley.greenWash, borderColor: valley.green }
+                : { opacity: 1, backgroundColor: valley.wrongWash, borderColor: valley.wrong }),
+          ]}
+        />
+      </AnswerMotion>
+    </TipSpot>
   );
 }
 

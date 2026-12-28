@@ -37,12 +37,23 @@ describe('lessonAudioFor', () => {
     { type: 'writing' as const, payload: { prompt: 'Write it', accepted: ['bavê min'] } },
   ];
 
-  it('looks every recording up in one query, and only those it may send', async () => {
+  it('looks every recording up in one query', async () => {
     const db = fakeDb({});
     await lessonAudioFor(db as never, lesson);
     expect(db.calls).toHaveLength(1);
-    // The translation's, writing item's and right option's models are the answers, so they are not sent before answering.
-    expect(new Set(db.calls[0]![0] as string[])).toEqual(new Set(['ez baş im', 'av', 'nan', 'roj baş'].map(lessonAudioKey)));
+    expect(new Set(db.calls[0]![0] as string[])).toEqual(new Set(['spas', 'ez baş im', 'av', 'nan', 'silav', 'roj baş', 'bavê min'].map(lessonAudioKey)));
+  });
+
+  it('tells whose line an item is while its recording waits for the answer: its speaker, else whoever it is planned for', async () => {
+    const gap = { type: 'multiple_choice' as const, payload: { ask: 'missing', prompt: 'Ez Hamo ___.', options: ['me', 'im'], correctIndex: 0, say: 'Ez Hamo me.', voice: 'hevalo' } };
+    const key = lessonAudioKey('Ez Hamo me.');
+    // Recorded, and the speaker is known.
+    expect(await lessonAudioFor(fakeDb({ [key]: URL('ez') }, { [key]: { speaker: 'hamo', lipsync: TIMELINE } }) as never, [gap])).toEqual([{ saidBy: 'hamo' }]);
+    // Recorded by nobody named, and not recorded.
+    expect(await lessonAudioFor(fakeDb({ [key]: URL('ez') }) as never, [gap])).toEqual([{ saidBy: 'hevalo' }]);
+    expect(await lessonAudioFor(fakeDb({}) as never, [gap])).toEqual([{ saidBy: 'hevalo' }]);
+    // Planned for nobody the apps can draw.
+    expect(await lessonAudioFor(fakeDb({}) as never, [{ ...gap, payload: { ...gap.payload, voice: 'kawa' } }])).toEqual([{}]);
   });
 
   it('asks nothing when nothing could have a recording', async () => {
@@ -175,13 +186,13 @@ describe('lessonAudioFor', () => {
       { 'ez baş im': xezo, av: { speaker: 'hevalo' }, 'roj baş': { speaker: 'hamo', lipsync: TIMELINE }, silav: xezo },
     );
     const [translate, listening, pairs, mc, speaking] = await lessonAudioFor(db as never, lesson);
-    expect(listening).toEqual({ audioUrl: URL('ezbasim'), audioVoice: xezo, modelAudioUrl: URL('ezbasim'), modelAudioVoice: xezo });
-    expect(speaking).toEqual({ modelAudioUrl: URL('roj'), modelAudioVoice: { speaker: 'hamo', lipsync: TIMELINE } });
+    expect(listening).toEqual({ audioUrl: URL('ezbasim'), audioVoice: xezo, modelAudioUrl: URL('ezbasim'), modelAudioVoice: xezo, saidBy: 'xezo' });
+    expect(speaking).toEqual({ modelAudioUrl: URL('roj'), modelAudioVoice: { speaker: 'hamo', lipsync: TIMELINE }, saidBy: 'hamo' });
     // the Nan card has a recording and no character: its URL alone
     expect(pairs).toEqual({ audio: { Av: URL('av'), Nan: URL('nan') }, audioVoices: { Av: { speaker: 'hevalo' } } });
-    // the right option's recording is held back, and its voice with it
+    // the right option's recording is held back, and its voice with it: only whose line it is goes along
     expect(translate).toEqual({});
-    expect(mc).toEqual({});
+    expect(mc).toEqual({ saidBy: 'xezo' });
   });
 
   it('holds a card’s voice back with its URL when a listening item plays the same recording', async () => {
@@ -253,10 +264,10 @@ describe('modelAudioAfterAnswer', () => {
     const db = fakeDb({ 'ez ji amedê me': URL('amed'), 'i am from amed': URL('english') });
     const payload = { say: 'Ez ji Amedê me.', prompt: 'Translate into English', accepted: ['I am from Amed.'] };
     expect(await modelAudioAfterAnswer(db as never, 'translate', payload)).toEqual({ modelAudioUrl: URL('amed') });
-    // and before the answer nothing is looked up for it: the prompt does not show the Kurdish
+    // and before the answer nothing is sent of it: the prompt does not show the Kurdish
     const before = fakeDb({ 'ez ji amedê me': URL('amed') });
     expect(await lessonAudioFor(before as never, [{ type: 'translate', payload }])).toEqual([{}]);
-    expect(before.calls).toHaveLength(0);
+    expect(before.calls.flat(2)).not.toContain('i am from amed');
   });
 
   it('says who says it, when a character is chosen for it', async () => {

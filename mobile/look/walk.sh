@@ -33,7 +33,7 @@ for number in "$@"; do
     case "$name" in 28-*) allow_microphone ;; esac
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
-    case "$name" in 30-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
+    case "$name" in 30-* | 33-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) still true >/dev/null 2>&1 ;; esac
     restless "$name" && still true >/dev/null 2>&1

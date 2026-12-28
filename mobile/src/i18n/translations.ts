@@ -6136,7 +6136,23 @@ export type TranslationKey =
   | 'profile.empty.reposts.body'
   | 'empty.typist'
   | 'empty.snail'
-  | 'lesson.fb.whyShort';
+  | 'lesson.fb.whyShort'
+  | 'lessonTip.title'
+  | 'lessonTip.ok'
+  | 'lessonTip.picture'
+  | 'lessonTip.meaning'
+  | 'lessonTip.chooseKurdish'
+  | 'lessonTip.reply'
+  | 'lessonTip.missing'
+  | 'lessonTip.order'
+  | 'lessonTip.peek'
+  | 'lessonTip.write'
+  | 'lessonTip.hear'
+  | 'lessonTip.repeat'
+  | 'lessonTip.pairs'
+  | 'lessonTip.talk'
+  | 'lessonTip.words'
+  | 'lessonTip.translate';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -23,6 +23,7 @@ import { useBarRoom } from '../../navigation/tabBarLayout';
 import { useDirection } from '../../reports/direction';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { CHARACTER_SIZE, SpeakingCharacter, knownVoice, type CharacterReaction } from '../../characters/SpeakingCharacter';
+import type { WindowSpeech } from '../../characters/CharacterWindow';
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useValley } from '../ValleyScope';
 import { CARD, PORTRAIT_PALETTES } from '../valley';
@@ -92,6 +93,8 @@ interface Props {
   hardWon?: boolean;
   /** How much of the page above the verdict lies over beyond what Check took, in points; 0 once it has gone. */
   onCover?: (points: number) => void;
+  /** The answer's own recording while it plays, and null once it is over. */
+  onSaid?: (speech: WindowSpeech | null) => void;
 }
 
 /**
@@ -110,7 +113,7 @@ interface Props {
  * Both stay clear of the home indicator.
  */
 export function FeedbackFooter(props: Props): React.JSX.Element {
-  const { feedback, canCheck, submitting, onCheck, answersItself = false, putOff = null, putAway = null, onCover } = props;
+  const { feedback, canCheck, submitting, onCheck, answersItself = false, putOff = null, putAway = null, onCover, onSaid } = props;
   // The last verdict goes on being drawn while it slides away, as it was.
   const last = useRef(props);
   if (feedback) last.current = props;
@@ -140,6 +143,13 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const model = useAudio(feedback?.modelAudioUrl);
   const hears = useRef(false);
   if (feedback) hears.current = model.supported;
+  // Told to the question's window, where whoever says it stands.
+  const { playing, clock, source } = model;
+  const by = feedback?.modelAudioVoice;
+  useEffect(() => {
+    onSaid?.(playing && by ? { player: clock, playing, source, voice: by } : null);
+  }, [playing, clock, source, by, onSaid]);
+  useEffect(() => () => onSaid?.(null), [onSaid]);
   const { bottom } = useBarRoom(spacing.lg);
   const dir = useDirection();
   const kurdish: TextStyle = isSoraniDialect(dialect) ? { writingDirection: 'rtl' } : { writingDirection: 'ltr' };

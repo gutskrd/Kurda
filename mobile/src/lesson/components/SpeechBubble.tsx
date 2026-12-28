@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { Pressable } from '../../theme/Pressable';
-import type { RecordingVoice } from '@kurda/shared';
+import type { RecordingVoice, SpeakerId } from '@kurda/shared';
 import { CharacterWindow } from '../../characters/CharacterWindow';
 import type { CharacterReaction } from '../../characters/SpeakingCharacter';
 import { useDirection } from '../../reports/direction';
@@ -11,6 +11,8 @@ import { useShortPhone } from '../shortPhone';
 import type { AudioControls } from '../useAudio';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
+import { AnswerSaid } from './AnswerSaid';
+import { TipSpot } from './TipSpot';
 
 /** How tall the window beside a bubble is, and how much smaller on a short phone. */
 const WINDOW = 134;
@@ -69,12 +71,14 @@ function SpeechBubble({
 
 /**
  * Who asks and what they say: a character at the window, with a bubble whose tight corner faces them (mirrored in
- * right-to-left languages). The character is whoever says the recording, lip-synced and repeating it when tapped; with
- * nobody chosen, Hevalo listens there instead, hidden from screen readers since he says nothing. Either reacts to the
- * verdict: pleased when right, a curious tilt when not.
+ * right-to-left languages). The character is whoever says the recording, lip-synced and repeating it when tapped, or
+ * whose line it is (`who`) while there is none to hear; with neither, Hevalo listens there instead. One with nothing to
+ * say is hidden from screen readers. Each reacts to the verdict, pleased when right, a curious tilt when not, and says the
+ * answer's recording if it is theirs.
  */
 export function PromptScene({
   voice,
+  who = null,
   audio,
   reaction,
   onReplay,
@@ -84,6 +88,8 @@ export function PromptScene({
 }: {
   /** Who says the recording, when the app can draw them. */
   voice: RecordingVoice | null;
+  /** Whose line it is (`lineSpeaker`), with or without a recording. */
+  who?: SpeakerId | null;
   /** The recording's player, when there is one to follow. */
   audio: AudioControls | null;
   reaction: CharacterReaction | null;
@@ -98,21 +104,26 @@ export function PromptScene({
   const dir = useDirection();
   const scale = useShortPhone() ? SMALLER : 1;
   const says = !!voice && !!audio?.supported;
+  const speaker = voice?.speaker ?? who ?? 'hevalo';
+  const answer = useContext(AnswerSaid);
+  const answers = !!answer?.playing && answer.voice?.speaker === speaker;
   return (
     <View style={[styles.scene, { flexDirection: dir.row }]} testID="prompt-scene">
       <CharacterWindow
-        speaker={voice?.speaker ?? 'hevalo'}
+        speaker={speaker}
         size={Math.round(WINDOW * scale)}
         flip={dir.rtl}
         reaction={reaction}
-        speech={says ? { player: audio.clock, playing: audio.playing, source: audio.source, voice } : null}
+        speech={answers ? answer : says ? { player: audio.clock, playing: audio.playing, source: audio.source, voice } : null}
         named={says}
         onPress={says ? onReplay : undefined}
       />
       <View style={styles.side}>
-        <SpeechBubble tail={dir.rtl ? 'right' : 'left'} onPress={bubble?.onPress} accessibilityLabel={bubble?.label}>
-          {children}
-        </SpeechBubble>
+        <TipSpot name="line">
+          <SpeechBubble tail={dir.rtl ? 'right' : 'left'} onPress={bubble?.onPress} accessibilityLabel={bubble?.label}>
+            {children}
+          </SpeechBubble>
+        </TipSpot>
         {below ? <View style={[styles.below, { alignItems: dir.rtl ? 'flex-start' : 'flex-end' }]}>{below}</View> : null}
       </View>
     </View>

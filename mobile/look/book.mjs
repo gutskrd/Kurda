@@ -1,4 +1,4 @@
-/** Puts the road's first chapter online and makes the learner a member, so that the Hevalo book can be opened and read. */
+/** Puts the road's first chapter online and makes the learner a member, so that its lessons and the Hevalo book can be opened. */
 import { Redis } from 'ioredis';
 import pg from 'pg';
 

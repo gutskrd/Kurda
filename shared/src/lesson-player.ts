@@ -13,7 +13,7 @@ import type { ConversationLine, ConversationSpeaker } from './conversation.js';
 import type { Hearts } from './lesson-hearts.js';
 import { costsHeart } from './lesson-hearts.js';
 import type { LessonLang } from './lesson-langs.js';
-import type { RecordingVoice } from './lipsync/speakers.js';
+import type { RecordingVoice, SpeakerId } from './lipsync/speakers.js';
 
 export type ExerciseType = 'multiple_choice' | 'translate' | 'match_pairs' | 'listening' | 'speaking' | 'writing' | 'conversation';
 
@@ -94,6 +94,8 @@ export interface DeliveredExercise {
   modelAudioUrl?: string;
   /** who says `modelAudioUrl`, when a character is chosen for it */
   modelAudioVoice?: RecordingVoice;
+  /** whose line the item's Kurdish is, told even while its recording waits for the answer */
+  saidBy?: SpeakerId;
   /** match pairs: recordings of the Kurdish cards, by the card's exact text */
   audio?: Record<string, string>;
   /** who says the cards' recordings, by the same text, for those with a character */

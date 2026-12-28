@@ -77,7 +77,7 @@ async function settle(): Promise<void> {
   await act(async () => undefined);
 }
 
-function show(exercise: Exercise, onSelect: (i: number) => void = () => undefined) {
+function show(exercise: Exercise, onSelect: (i: number | null) => void = () => undefined) {
   return renderWithProviders(<ConversationExercise exercise={exercise} choice={null} onSelect={onSelect} disabled={false} />);
 }
 

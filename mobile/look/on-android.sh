@@ -15,8 +15,9 @@ still() {
   close_app
 }
 allow_microphone() { on_phone pm grant "$hevalo" android.permission.RECORD_AUDIO; }
-# restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through: the garden.
-restless() { case "$1" in 03-* | 16-* | 19-*) true ;; *) false ;; esac; }
+# restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through: the garden,
+# the clouds of Hevalo+, the letters' window, the road and its lessons.
+restless() { case "$1" in 03-* | 07-* | 11-* | 12-* | 16-* | 19-* | 26-* | 33-*) true ;; *) false ;; esac; }
 hand() { maestro --device "$phone" "$@"; }
 
 # strip <name>: a small film, for what moves under a finger.
