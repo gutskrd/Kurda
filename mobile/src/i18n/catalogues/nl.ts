@@ -5163,8 +5163,6 @@ export const nl: Catalog = {
   'hearts.out.right': 'Je had er {count} goed, en van elke fout heb je iets geleerd.',
   'hearts.out.taught': 'Van elke fout heb je iets geleerd.',
   'hearts.out.title': 'Je hartjes zijn op',
-  'hearts.out.body': 'Drink een drankje om hier verder te gaan, of probeer de les opnieuw vanaf het begin. Opnieuw proberen is altijd gratis.',
-  'hearts.out.none': 'Nog geen drankjes. Je vindt ze in koperen en gouden opdrachtkisten, en je koopt ze met edelstenen.',
   'hearts.out.offline': 'Voor drankjes heb je verbinding nodig.',
   'hearts.out.again': 'Opnieuw proberen',
   'hearts.out.leave': 'Les verlaten',

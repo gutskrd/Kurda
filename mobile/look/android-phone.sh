@@ -9,13 +9,16 @@ mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 system='system-images;android-36;google_apis;x86_64'
 { yes 2>/dev/null || true; } | "$tools/sdkmanager" --install emulator platform-tools "$system" >sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+# Named here, because the program that makes a phone and the one that starts it do not look in the same place by themselves.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$tools/avdmanager" create avd --force --name Look --package "$system" --device pixel_7
 # Its own keyboard on the screen, as a hand would see it, and room for the app and its pictures.
-printf 'hw.keyboard=no\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >>"$HOME/.android/avd/Look.avd/config.ini"
+printf 'hw.keyboard=no\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >>"$ANDROID_AVD_HOME/Look.avd/config.ini"
 
 nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
   -gpu swiftshader_indirect -camera-back emulated -camera-front emulated >emulator.log 2>&1 </dev/null &
-limit 300 adb wait-for-device
+limit 300 adb wait-for-device || { tail -40 emulator.log; exit 1; }
 for _ in $(seq 120); do
   [ "$(limit 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
   sleep 3

@@ -1,5 +1,6 @@
 # What a walk asks of the phone, on an emulated Android phone. The same names stand in on-iphone.sh; both need limit.sh.
 hevalo=app.hevalo.mobile
+PATH="$ANDROID_HOME/platform-tools:$PATH"
 find_phone() { limit 60 adb devices | sed -nE 's/^(emulator-[0-9]+)[[:space:]]+device$/\1/p' | head -1; }
 on_phone() { limit 60 adb -s "$phone" shell "$@"; }
 picture() { limit 60 adb -s "$phone" exec-out screencap -p >"$1"; }

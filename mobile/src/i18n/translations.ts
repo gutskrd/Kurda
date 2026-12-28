@@ -5228,8 +5228,6 @@ export type TranslationKey =
   | 'hearts.out.right'
   | 'hearts.out.taught'
   | 'hearts.out.title'
-  | 'hearts.out.body'
-  | 'hearts.out.none'
   | 'hearts.out.offline'
   | 'hearts.out.again'
   | 'hearts.out.leave'

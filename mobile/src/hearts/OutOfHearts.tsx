@@ -154,6 +154,14 @@ export function OutOfHearts({
 
   const working = pending !== null || drunk !== null;
   const count = potions === null || offline ? null : none ? t('potions.none') : t('potions.left', { count: formatNumber(potions, locale) });
+  // With none left the card says where they come from, in words as plain to read as the rest; only its picture is faint.
+  const does = t(none && !offline ? 'potions.foundIn' : 'potions.does');
+  const tally =
+    pending === 'potion' ? (
+      <Loading style={[styles.working, dir.rtl ? styles.end : styles.start]} />
+    ) : count ? (
+      <Text style={[styles.count, dir.text, { color: colors.textPrimary }]}>{count}</Text>
+    ) : null;
   const cardOff = !canDrink || (working && !drunk);
 
   return (
@@ -162,39 +170,36 @@ export function OutOfHearts({
         <View style={styles.hearts}>
           <HeartRow hearts={drunk ?? hearts} size={SHEET_HEART} gap={spacing.sm} testID="out-heart" />
         </View>
-        <Text style={[styles.did, { color: colors.textSecondary }]}>
-          {right > 0 ? t('hearts.out.right', { count: formatNumber(right, locale) }) : t('hearts.out.taught')}
-        </Text>
         <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
           {t('hearts.out.title')}
         </Text>
-        <Text style={[styles.body, { color: colors.textSecondary }]}>{t(none && !offline ? 'hearts.out.none' : 'hearts.out.body')}</Text>
+        <Text style={[styles.did, { color: colors.textSecondary }]}>
+          {right > 0 ? t('hearts.out.right', { count: formatNumber(right, locale) }) : t('hearts.out.taught')}
+        </Text>
 
         <Pressable
           onPress={drinkOne}
           disabled={cardOff || drunk !== null}
           accessibilityRole="button"
-          accessibilityLabel={[canDrink && !working ? t('potions.drink') : null, t('potions.name'), t('potions.does'), count].filter(Boolean).join(', ')}
+          accessibilityLabel={[canDrink && !working ? t('potions.drink') : null, t('potions.name'), ...(none ? [count, does] : [does, count])].filter(Boolean).join(', ')}
           accessibilityHint={offline ? t('hearts.out.offline') : undefined}
           accessibilityState={{ disabled: cardOff || drunk !== null, busy: pending === 'potion' }}
           style={({ pressed }) => [
             styles.card,
             { backgroundColor: valley.card, borderColor: valley.line },
-            !canDrink && styles.dimmed,
             pressed && canDrink && styles.pressed,
           ]}
           testID="out-potion"
         >
           <View style={[styles.cardTop, { flexDirection: dir.row }]}>
-            <PotionFlask size={CARD_POTION} drinking={drunk !== null} testID="out-flask" />
+            <View style={!canDrink && styles.dimmed}>
+              <PotionFlask size={CARD_POTION} drinking={drunk !== null} testID="out-flask" />
+            </View>
             <View style={styles.cardWords}>
               <Text style={[styles.name, dir.text, { color: colors.textPrimary }]}>{t('potions.name')}</Text>
-              <Text style={[styles.does, dir.text, { color: colors.textSecondary }]}>{t('potions.does')}</Text>
-              {pending === 'potion' ? (
-                <Loading style={[styles.working, dir.rtl ? styles.end : styles.start]} />
-              ) : count ? (
-                <Text style={[styles.count, dir.text, { color: colors.textPrimary }]}>{count}</Text>
-              ) : null}
+              {none ? tally : null}
+              <Text style={[styles.does, dir.text, { color: colors.textSecondary }]}>{does}</Text>
+              {none ? null : tally}
             </View>
           </View>
           {/*
@@ -262,7 +267,6 @@ const styles = StyleSheet.create({
   hearts: { paddingVertical: spacing.xs },
   did: { fontSize: typography.sizes.text, textAlign: 'center' },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   card: {
     alignSelf: 'stretch',
     gap: spacing.sm,

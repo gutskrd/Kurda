@@ -5156,8 +5156,6 @@ export const tr: Catalog = {
   'hearts.out.right': '{count} doğru yaptın ve her hata sana bir şey öğretti.',
   'hearts.out.taught': 'Her hata sana bir şey öğretti.',
   'hearts.out.title': 'Kalplerin bitti',
-  'hearts.out.body': 'Buradan devam etmek için bir iksir iç ya da dersi baştan tekrar dene. Tekrar denemek her zaman ücretsizdir.',
-  'hearts.out.none': 'Henüz iksirin yok. Pirinç ve altın görev sandıklarında bulunur, mücevherle de alınır.',
   'hearts.out.offline': 'İksirler için bağlantı gerekir.',
   'hearts.out.again': 'Tekrar dene',
   'hearts.out.leave': 'Dersten çık',

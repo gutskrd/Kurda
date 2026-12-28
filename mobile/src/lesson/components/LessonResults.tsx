@@ -133,7 +133,7 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  * and on a phone never asked, the screen before the notification question (push/ReminderOffer.tsx), which is a screen
  * of its own so the ways on cannot sit beside it.
  * Nothing moves on by itself, and nothing asks for money. A lesson's results have a quiet Share (share/ShareWin.tsx)
- * over the buttons.
+ * in the top corner.
  *
  * A lesson played with hearts says how many it kept, and with any lost, that each mistake taught something. Keeping
  * all three without a miss that cost one is the lesson's moment: the hearts fill one after another with their shine
@@ -423,24 +423,25 @@ export function LessonResults({
             </View>
           ) : null}
         </Animated.View>
+
+        {/* Beside Hevalo's window, where a page keeps its icon buttons; it scrolls away with him. */}
+        {lesson ? (
+          <Animated.View style={[styles.share, dir.rtl ? { left: spacing.md } : { right: spacing.md }, { opacity: moment.details }]}>
+            {lessonCard ? (
+              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} corner testID="lesson-share" />
+            ) : (
+              <ShareWin text={lessonShare(t, locale, lesson.title)} corner testID="lesson-share" />
+            )}
+          </Animated.View>
+        ) : null}
       </ScrollView>
 
       {/* Where Check was: the main way on at the foot, under the other. */}
       <View style={[styles.bar, { paddingBottom: bottom, backgroundColor: colors.barFill, borderTopColor: colors.separator }]}>
-        {/* The quiet actions on one line over the buttons: back to the path, and a lesson's Share. */}
-        {backLink || lesson ? (
-          <View style={[styles.quiet, { flexDirection: dir.row }]}>
-            {backLink ? (
-              <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-                <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
-              </Pressable>
-            ) : null}
-            {lesson && lessonCard ? (
-              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} testID="lesson-share" />
-            ) : lesson ? (
-              <ShareWin text={lessonShare(t, locale, lesson.title)} testID="lesson-share" />
-            ) : null}
-          </View>
+        {backLink ? (
+          <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+            <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
+          </Pressable>
         ) : null}
         {secondary ? <ClayButton label={t(ACTION_WORDS[secondary])} tone="primary" variant="outline" size="large" onPress={run(secondary)} /> : null}
         <ClayButton label={t(ACTION_WORDS[actions.primary])} tone="primary" size="large" onPress={run(actions.primary)} />
@@ -843,6 +844,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   stage: { width: STAGE.width, height: STAGE.height, alignItems: 'center', justifyContent: 'flex-end' },
+  share: { position: 'absolute', top: spacing.sm },
   details: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.md },
   heading: { alignItems: 'center', gap: spacing.xs },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
@@ -882,7 +884,6 @@ const styles = StyleSheet.create({
   // The lesson's bar at the foot, under its hairline, where Check was.
   bar: { paddingHorizontal: spacing.md, paddingTop: spacing.md - 2, gap: spacing.sm, borderTopWidth: CARD.edge },
   // Side by side and centred, or stacked when the text size leaves no room.
-  quiet: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.md, rowGap: spacing.xs },
   back: { alignSelf: 'center', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.md },
   backText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textDecorationLine: 'underline' },
 });

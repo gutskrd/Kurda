@@ -189,7 +189,6 @@ describe('out of hearts', () => {
     const sheet = await runOut();
     expect(within(sheet).getByText('You got 1 right, and every miss taught you something.')).toBeTruthy();
     expect(within(sheet).getByText('Out of hearts')).toBeTruthy();
-    expect(within(sheet).getByText('Drink a potion to carry on from here, or try the lesson again from the start. Trying again is always free.')).toBeTruthy();
     expect(within(sheet).getAllByTestId(/^out-heart-\d-empty$/)).toHaveLength(3);
     const potion = within(sheet).getByRole('button', { name: 'Drink, Potion, Fills your hearts again, 2 left' });
     expect(potion.getAttribute('aria-disabled')).not.toBe('true');
@@ -223,7 +222,7 @@ describe('out of hearts', () => {
     testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': lastMiss });
     play(lesson({ potions: 0 }));
     const sheet = await runOut();
-    expect(within(sheet).getByText('No potions yet. Brass and gold quest chests hold them, and gems buy them.')).toBeTruthy();
+    expect(within(sheet).getByText('Found in brass and gold quest chests, and bought with gems.')).toBeTruthy();
     const potion = within(sheet).getByTestId('out-potion');
     expect(potion.getAttribute('aria-disabled')).toBe('true');
     expect(within(sheet).getByText('None left')).toBeTruthy();

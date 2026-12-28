@@ -163,12 +163,12 @@ export function ShareCardSheet({ visible, card, text, onClose }: { visible: bool
 }
 
 /** "Share" on a win with a card of its own: whoever may post chooses first between their day, a post and other apps. */
-export function ShareCardWin({ text, card, testID }: { text: string; card: MadeCard; testID?: string }): React.JSX.Element {
+export function ShareCardWin({ text, card, corner, testID }: { text: string; card: MadeCard; corner?: boolean; testID?: string }): React.JSX.Element {
   const open = useCardsOpen();
   const [up, setUp] = useState(false);
   return (
     <>
-      <SharePill onPress={() => (open ? setUp(true) : shareOut(text))} testID={testID} />
+      <SharePill onPress={() => (open ? setUp(true) : shareOut(text))} corner={corner} testID={testID} />
       {open ? <ShareCardSheet visible={up} card={card} text={text} onClose={() => setUp(false)} /> : null}
     </>
   );
