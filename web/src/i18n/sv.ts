@@ -6321,4 +6321,5 @@ export const sv: Catalogue = {
   'notify.letIn.title': '{name} godkände dig 🎉',
   'notify.letIn.body': 'Kom och titta.',
   'plus.perk.grounds': 'Din egen bakgrund i upp till {count} chattar. Den blir kvar när medlemskapet tar slut.',
+  'plus.perk.book': 'Läs Hevalo-boken: hela din väg som en enda berättelse.',
 };

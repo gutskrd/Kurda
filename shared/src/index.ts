@@ -849,6 +849,7 @@ export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-groun
 /** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
 export * from './follow.js';
 export * from './home-feed.js';
+export * from './road-book.js';
 export * from './post-page.js';
 export * from './post-paper.js';
 export { paperPageEdgeSvg, paperPageSvg, paperPrint, paperPrintRoom, paperSheetRoom, type PaperPageOptions } from './art/paper-page.js';

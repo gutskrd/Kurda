@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Li bajêr",
           "titleEn": "In town",
-          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
+          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. Tied to another word, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
           "lessons": [
             {
               "key": "u06s1l1",
@@ -1108,7 +1108,7 @@
           "position": 2,
           "titleKu": "Werin, rûnin!",
           "titleEn": "Come in, sit down!",
-          "grammarMd": "**Hevalo:** Asking someone to do something? Put *bi-* in front and *-e* at the end. For more than one, end in *-in*.\n\n- **Nan ==bi==de wan!** Give them bread!\n- **==Bi==bêje, çay an av?** Tell me, tea or water?\n\n**Xezo:** Some skip the *bi-*: *were* come, *here* go, *rûne* sit down, *vexwe* drink.\n\n- **==Werin== hundir, ==rûnin==!** Come in, sit down!\n- **Şîr ==vexwe==, mast bixwe!** Drink some milk, eat some yoghurt!\n\n**Hamo:** For “don’t”, swap *bi-* for *ne-*. People say *neke!* to me a lot, usually near the sugar.\n\n- **Çar şekir? ==Ne==ke!** Four sugars? Don’t!\n- **==Ne==çe, şîv amade ye!** Don’t go, dinner is ready!",
+          "grammarMd": "**Hevalo:** Asking someone to do something? Put *bi-* in front and *-e* at the end. For more than one, end in *-in*.\n\n- **Nan ==bi==de wan!** Give them bread!\n- **==Bi==bêje, çay an av?** Tell me, tea or water?\n\n**Xezo:** Some skip the *bi-*: *were* come, *here* go, *rûne* sit down, *vexwe* drink.\n\n- **==Werin== hundir, ==rûnin==!** Come in, sit down!\n- **Şîr ==vexwe==, mast bixwe!** Drink some milk, eat some yoghurt!\n\n**Hamo:** To tell someone “don’t!”, swap *bi-* for *ne-*. People say *neke!* to me a lot, usually near the sugar.\n\n- **Çar şekir? ==Ne==ke!** Four sugars? Don’t!\n- **==Ne==çe, şîv amade ye!** Don’t go, dinner is ready!",
           "lessons": [
             {
               "key": "u06s2l1",
@@ -3411,7 +3411,7 @@
           "position": 4,
           "titleKu": "Bi çi diçî?",
           "titleEn": "How do you get there?",
-          "grammarMd": "**Hevalo:** Getting about? Say *bi* and the way you travel, with *-ê*. Me, I go *bi peyatî*: on foot, of course.\n\n- **Bi trên==ê==, an bi taksi==yê==?** By train, or by taxi?\n- **Na, bi balafir==ê==!** No, by plane!\n- **Bi peyatî!** On foot!\n\n**Xezo:** To ask whose, say *ya kê?* The answer puts the owner after *ya*: *ya Hevalo*, Hevalo’s.\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** So many books! Whose is this one?\n\n**Hamo:** *Kîjan?* asks which one, and *çiqas* how much. Which basket is Hevalo’s? The empty one, of course.\n\n- **==Kîjan== selik ya Hevalo ye?** Which basket is Hevalo’s?",
+          "grammarMd": "**Hevalo:** Getting about? Say *bi* and the way you travel. *Trên*, *taksî* and *balafir* are “she” words, so they take *-ê*. Me, I go *bi peyatî*: on foot, of course.\n\n- **Bi trên==ê==, an bi taksi==yê==?** By train, or by taxi?\n- **Na, bi balafir==ê==!** No, by plane!\n- **Bi peyatî!** On foot!\n\n**Xezo:** To ask whose, say *ya kê?* for a “she” word and *yê kê?* for a “he” word. The answer works the same way: *ya Hevalo*, Hevalo’s.\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** So many books! Whose is this one?\n\n**Hamo:** *Kîjan?* asks which one, and *çiqas* how much. Which basket is Hevalo’s? The empty one, of course.\n\n- **==Kîjan== selik ya Hevalo ye?** Which basket is Hevalo’s?",
           "lessons": [
             {
               "key": "u06s4l1",

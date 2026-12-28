@@ -137,6 +137,8 @@ export function useClearView({ draw, light, frame, shift, busy, onOpen, onGone }
   const close = useSteady(() => {
     // Another of its pictures may be shown by now, which goes back to a place of its own.
     setAt((was) => was && { ...was, shift: shift?.(window) ?? -was.top });
+    // The post under it can be touched from now on, not only once it has shrunk away.
+    setStays(false);
     if (still) {
       open.set(0);
       off();

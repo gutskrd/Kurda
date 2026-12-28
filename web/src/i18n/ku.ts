@@ -6337,4 +6337,5 @@ export const ku: Catalogue = {
   'notify.letIn.title': '{name} daxwaza te qebûl kir 🎉',
   'notify.letIn.body': 'Were bibîne ka çi parve dike.',
   'plus.perk.grounds': 'Paşxaneya te ji bo heta {count} axaftinan. Piştî ku endamtiya te biqede jî ew dimîne.',
+  'plus.perk.book': 'Pirtûka Hevalo bixwîne: hemû rêya te wek çîrokekê.',
 };

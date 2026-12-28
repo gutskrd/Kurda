@@ -67,15 +67,15 @@ export function plusPitch(roadFor: string | null | undefined): PlusPitch {
 }
 
 /** The reasons to join a page can name, each told as what it changes for the learner. */
-export type PlusPerk = 'games' | 'family' | 'host' | 'offline' | 'box' | 'royal' | 'grounds' | 'earn' | 'streak';
+export type PlusPerk = 'games' | 'family' | 'host' | 'offline' | 'book' | 'box' | 'royal' | 'grounds' | 'earn' | 'streak';
 
 /**
  * Where the page was opened from, each a moment the membership answers: a game whose round for the day is played, a full
  * quiz room's host, a unit kept for a trip, a relative joining, the shop, the looks picker, a letter's bird, a long
- * post, the vault, Settings, or the one note after a learner's first week-long streak. The page counts its views by these, and a plan bought there is
+ * post, the vault, Settings, a chat's background, the book, or the one note after a learner's first week-long streak. The page counts its views by these, and a plan bought there is
  * credited to the same one.
  */
-export const PLUS_FROM = ['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'chat'] as const;
+export const PLUS_FROM = ['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'chat', 'book'] as const;
 export type PlusFrom = (typeof PLUS_FROM)[number];
 
 export function plusFrom(value: string | null | undefined): PlusFrom | null {
@@ -92,6 +92,7 @@ const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = {
   shop: 'box',
   week: 'streak',
   chat: 'grounds',
+  book: 'book',
 };
 
 /**
@@ -101,8 +102,8 @@ const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = {
 export function plusPerkOrder(pitch: PlusPitch, from: PlusFrom | null): PlusPerk[] {
   const order: PlusPerk[] =
     pitch === 'together'
-      ? ['family', 'games', 'host', 'offline', 'box', 'royal', 'grounds', 'earn', 'streak']
-      : ['offline', 'games', 'host', 'box', 'royal', 'grounds', 'earn', 'streak', 'family'];
+      ? ['family', 'games', 'host', 'offline', 'book', 'box', 'royal', 'grounds', 'earn', 'streak']
+      : ['offline', 'book', 'games', 'host', 'box', 'royal', 'grounds', 'earn', 'streak', 'family'];
   const lead = from ? LEAD_PERK[from] : undefined;
   return lead ? [lead, ...order.filter((k) => k !== lead)] : order;
 }

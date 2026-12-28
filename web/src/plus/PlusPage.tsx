@@ -31,7 +31,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, ChevronIcon, DownloadIcon, GameIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, PhotoIcon, UsersIcon, CoinsIcon } from '../components/icons';
+import { BookIcon, CheckIcon, ChevronIcon, DownloadIcon, GameIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, PhotoIcon, UsersIcon, CoinsIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -113,6 +113,7 @@ export function PlusPage(): React.JSX.Element {
     games: { icon: <GameIcon size={22} />, text: t('plus.perk.games') },
     host: { icon: <HostIcon size={22} />, text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
     offline: { icon: <DownloadIcon size={22} />, text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
+    book: { icon: <BookIcon size={22} />, text: t('plus.perk.book') },
     box: {
       icon: <GiftIcon size={22} />,
       text: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: price(MEMBERS_BOX_ZER_CENTS) }),

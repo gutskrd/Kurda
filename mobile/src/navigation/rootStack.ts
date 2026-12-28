@@ -174,6 +174,9 @@ export type RootStackParamList = {
   /** An id when an invite link opened it (`/app/games/stories?id=…`): it hands over to that game. */
   Stories: { id?: string } | undefined;
   StoryReader: { slug: string };
+  Book: undefined;
+  /** A chapter of the book, or the pages behind them all. */
+  BookChapter: { chapter: number | 'back' };
   /** A story game; opening one you are not in joins it when you may. */
   StoryGame: { id: string };
   /** The riddles (lore/RiddlesScreen), from the library's top or their address; `dialect` to open on one variety. */

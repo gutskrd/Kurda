@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { meaningText } from '../lesson/meaningText';
 import { parseMarkdown, type Span } from './markdown';
 
+/** Words with their marks. A Kurdish ending (*-ê*, *di-*) stays on one line with its hyphen. */
 function Inline({ spans }: { spans: Span[] }) {
   const { colors } = useTheme();
   return (
@@ -23,7 +24,7 @@ function Inline({ spans }: { spans: Span[] }) {
             s.mark && [styles.bold, { color: colors.goldText, backgroundColor: `${colors.gold}29` }],
           ]}
         >
-          {s.text}
+          {s.italic ? s.text.replaceAll('-', '\u2011') : s.text}
         </Text>
       ))}
     </Text>

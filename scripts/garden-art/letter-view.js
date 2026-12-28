@@ -316,3 +316,9 @@ const PAINT = { scene, clouds };
 export function paintView(g, part, hour, lit) {
   PAINT[part](g, LIGHT[hour], lit);
 }
+
+/** The valley by day without the window: what the book's cover is painted on (book-cover.js). */
+export function paintValley(g) {
+  back(g, LIGHT.day);
+  valley(g);
+}

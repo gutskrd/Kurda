@@ -172,7 +172,7 @@ full beside its monthly figure, and no price is ever struck through: a saving is
 
 Members get: every game as often as they like, alone or as the host (*Games* below); Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
 icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
-rooms (up to 50 players, others 8); lessons and audio downloaded for offline use; a background of their own behind up to
+rooms (up to 50 players, others 8); lessons and audio downloaded for offline use; the Hevalo book (below); a background of their own behind up to
 three chats, which stays when the membership ends (docs/community/chats.md). Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
@@ -193,11 +193,11 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   others closed under it, each with its price in sight, and only an open plan has a button, with what it bills and how
   it renews right there. Opening a plan buys nothing.
 - Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
-  plan, the games and hosting first for those learning together; offline, the games and hosting first for those on their
-  own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played
+  plan, the games and hosting first for those learning together; offline, the book, the games and hosting first for those on
+  their own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played
   (`?from=games`) the games, a full quiz room (`?from=host`) hosting, a locked
   download (`?from=offline`) offline, the family page (`family`) the family plan, a members-only look (`looks`) the royal
-  set, the shop (`shop`) the members' box, a chat's background (`chat`) the backgrounds, and the note after a first week-long streak (`week`) the streak's freezes
+  set, the shop (`shop`) the members' box, a chat's background (`chat`) the backgrounds, the book (`book`) the book, and the note after a first week-long streak (`week`) the streak's freezes
   and restore (`PLUS_FROM`, `plusPerkOrder`).
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
   the extras that keep it free.
@@ -253,6 +253,19 @@ on, if that is still the member's own. A member who returns puts the set on agai
 A member's gold seal stands after their name wherever others read it: on Home, in Community, on a post's page, in
 comments, on a quoted post and in the chat list (`member` on `loadAuthors` and on a conversation, `SealedName` on the
 phone). It says "Hevalo+ member" and is never called verified, and it leaves when the membership ends.
+
+### The Hevalo book
+
+The road told as one story, read in the phone app (`api/src/books`, `mobile/src/book`): each chapter's telling, its new
+words, lines to read aloud, conversations, notes and Hamo's story, with the course's own recordings. It holds the chapters
+that are online and grows with them.
+
+- Everyone who may be offered Hevalo+ sees the book and its contents; only a member opens a chapter. The server says so
+  too: `GET /books/road` is for anyone signed in, a chapter answers a non-member 403 `BOOK_PLUS`.
+- It says nothing the free lessons don't: the lessons stay free, the book is a comfort.
+- A chapter is put together once in each lesson language and kept ten minutes, so reading costs next to nothing.
+- What it says is checked like the course: `api/src/books/road-book.test.ts` holds that every text is there in every
+  lesson language and that no hand-picked line is missing.
 
 ## Buying
 

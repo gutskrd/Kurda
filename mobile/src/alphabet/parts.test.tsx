@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 function player(play: (src: string) => void = () => undefined): ClipPlayer {
-  return { supported: true, play, isPlaying: () => false, clockFor: () => null };
+  return { supported: true, play, stop: () => undefined, isPlaying: () => false, clockFor: () => null };
 }
 
 describe('a sound’s play button', () => {

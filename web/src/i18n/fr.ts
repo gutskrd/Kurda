@@ -6316,4 +6316,5 @@ export const fr: Catalogue = {
   'notify.letIn.title': '{name} a accepté ta demande 🎉',
   'notify.letIn.body': 'Viens voir ses publications.',
   'plus.perk.grounds': 'Ton propre arrière-plan dans {count} discussions au plus. Il reste quand ton adhésion prend fin.',
+  'plus.perk.book': 'Lis le livre de Hevalo : tout ton chemin en une seule histoire.',
 };

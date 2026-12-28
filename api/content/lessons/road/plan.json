@@ -67,7 +67,7 @@
           "titleKu": "Silav!",
           "titleEn": "Hello!",
           "grammar": "“to be” as an ending: ez … im / me, tu … î / yî (Ez baş im. Tu çawa yî?); and Ez sêvê dixwim, I eat the apple, learnt whole",
-          "grammarMd": "**Hevalo:** Good news: Kurdish has no word for “am”. It’s a little ending after the word!\n\n- **Ez baş ==im==.** I am well.\n- **Ez Hevalo ==me==.** I am Hevalo.\n\n**Xezo:** After a vowel, *im* turns into *me*. “You are” works the same way: *î*, or *yî* after a vowel.\n\n- **Tu baş ==î==?** Are you well?\n- **Tu çawa ==yî==?** How are you?\n\n**Hamo:** The verb waits until the end. And the apple gets *-ê*, because it’s the thing you eat.\n\n- **Ez sêv==ê== dixwim.** I’m eating the apple.",
+          "grammarMd": "**Hevalo:** Good news: “am” is tiny in Kurdish. It’s a little *im* after the word!\n\n- **Ez baş ==im==.** I am well.\n- **Ez Hevalo ==me==.** I am Hevalo.\n\n**Xezo:** After a vowel, *im* turns into *me*. “You are” works the same way: *î*, or *yî* after a vowel.\n\n- **Tu baş ==î==?** Are you well?\n- **Tu çawa ==yî==?** How are you?\n\n**Hamo:** The verb waits until the end. And the apple gets *-ê*, because it’s the thing you eat.\n\n- **Ez sêv==ê== dixwim.** I’m eating the apple.",
           "lessons": [
             {
               "key": "u01s1l1",
@@ -131,7 +131,7 @@
           "titleKu": "Çay û nan",
           "titleEn": "Tea and bread",
           "grammar": "ev … e / ye: this is … (Ev çay e.), and the question Ev çi ye?; Ez avê vedixwim, I drink the water, learnt whole",
-          "grammarMd": "**Hevalo:** “Is” is an ending too: *e*, or *ye* after a vowel. Point at anything and name it!\n\n- **Ev çay ==e==.** This is tea.\n- **Ev Hevalo ==ye==.** This is Hevalo.\n\n**Xezo:** To ask “what?”, put *çi* right where the answer goes.\n\n- **Ev ==çi== ye?** What is this?\n- **Ev sêv e.** It’s an apple.\n\n**Hamo:** Every word is a “she” word or a “he” word. As the thing you drink or eat, a “she” word like *av* or *çay* takes *-ê*; a “he” word like *nan* stays the same.\n\n- **Ez av==ê== vedixwim.** I drink the water.\n- **Ez nan dixwim.** I eat bread.",
+          "grammarMd": "**Hevalo:** “Is” is just as small: *e*, or *ye* after a vowel. Point at anything and name it!\n\n- **Ev çay ==e==.** This is tea.\n- **Ev Hevalo ==ye==.** This is Hevalo.\n\n**Xezo:** To ask “what?”, put *çi* right where the answer goes.\n\n- **Ev ==çi== ye?** What is this?\n- **Ev sêv e.** It’s an apple.\n\n**Hamo:** The name of a thing is a “she” word or a “he” word. As the thing you drink or eat, a “she” word like *av* or *çay* takes *-ê*; a “he” word like *nan* stays the same.\n\n- **Ez av==ê== vedixwim.** I drink the water.\n- **Ez nan dixwim.** I eat bread.",
           "lessons": [
             {
               "key": "u01s2l1",
@@ -333,7 +333,7 @@
           "titleKu": "Malbat û cîran",
           "titleEn": "Family and neighbours",
           "grammar": "the ezafe: -ê after a masculine noun, -a after a feminine one (bavê min, diya min); em, hûn, ew … in / ne",
-          "grammarMd": "**Xezo:** In Kurdish, people and things are “he” or “she”. After a “he” the tie is *-ê*; after a “she” it’s *-a*, as in *mala min*.\n\n- **Ev bav==ê== min e.** This is my father.\n- **Ev xwişk==a== min e.** This is my sister.\n\n**Hevalo:** After a vowel, a little *y* slips in. And *dê*, mother, turns into *diya*.\n\n- **Ev bira==yê== min e.** This is my brother.\n- **Ev di==ya== min e.** This is my mother.\n\n**Hamo:** With *em*, *hûn* and *ew*, “are” is *in*, or *ne* after a vowel. Perfect for asking after a whole family, which takes a while!\n\n- **Em malbatek ==in==.** We’re a family!\n- **Hûn çawa ==ne==?** How are you all?",
+          "grammarMd": "**Xezo:** In Kurdish, people and things are “he” or “she”. After a “he” the tie is *-ê*; after a “she” it’s *-a*, as in *mala min*.\n\n- **Ev bav==ê== min e.** This is my father.\n- **Ev xwişk==a== min e.** This is my sister.\n\n**Hevalo:** After a vowel, a little *y* slips in. And *dê*, mother, turns into *diya*.\n\n- **Ev bira==yê== min e.** This is my brother.\n- **Ev di==ya== min e.** This is my mother.\n\n**Hamo:** With *em*, we, *hûn*, you all, and *ew* when it means “they”, “are” is *in*, or *ne* after a vowel. Perfect for asking after a whole family, which takes a while!\n\n- **Em malbatek ==in==.** We’re a family!\n- **Hûn çawa ==ne==?** How are you all?",
           "lessons": [
             {
               "key": "u02s1l1",
@@ -579,7 +579,7 @@
               "new": [
                 {"ku": "Kerem bike!", "en": "Please! Go ahead! (offering)", "pos": "phrase", "forms": ["kerem", "bike", "bikin"]},
                 {"ku": "Aferîn!", "en": "Well done!", "pos": "interj", "forms": ["aferîn"]},
-                {"ku": "Tu ji ku derê yî?", "en": "Where are you from? (Ez ji … me: I’m from …)", "pos": "phrase", "forms": ["tu", "ji", "ku", "derê", "yî"]},
+                {"ku": "Tu ji ku derê yî?", "en": "Where are you from? (Ez ji … me: I’m from …)", "pos": "phrase", "forms": ["tu", "ji", "ku", "derê", "dera", "yî"]},
                 {"ku": "şîv", "en": "dinner, supper", "pos": "noun", "gender": "f", "forms": ["şîv", "şîvên", "şîvan", "şîvek", "şîva", "şîvê", "şîveke"]}
               ]
             },
@@ -610,7 +610,7 @@
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
           "grammar": "this and that after li: li vê odeyê (feminine, -ê), li vî …-î (masculine); li vir, li wir",
-          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word can take *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word takes *-î*: *li vî gundî*, in this village. *Ban*, roof, takes it even without *vî*:\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -810,7 +810,7 @@
           "titleKu": "Gundê me",
           "titleEn": "Our village",
           "grammar": "plurals: no ending on its own (du mal), -ên before another word (malên spî), -an after a word of place (li gundan)",
-          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. When you do something to them, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
+          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Tied to another word, more than one takes *-ên*. When you do something to them, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
           "lessons": [
             {
               "key": "u03s4l1",
@@ -886,7 +886,7 @@
           "titleKu": "Em diçin bazarê",
           "titleEn": "We’re off to market",
           "grammar": "the present tense: di- + the present stem + -im, -î, -e, -in; çûn (diç-), dîtin (dibîn-), gotin (dibêj-), kirin (dik-), and hatin (tê-)",
-          "grammarMd": "**Hevalo:** Doing it now? *Di-* goes in front, and an ending at the back: *-im* I, *-î* you, *-e* he or she, *-in* we, you all or they.\n\n- **Em ==di==ç==in== bazarê.** We’re going to the market.\n- **Tu çi ==di==bêj==î==?** What are you saying?\n- **Mîrza sêvan ==di==firoş==e==, û gelek diaxive!** Mîrza sells apples, and he talks a lot!\n\n**Xezo:** The middle of a verb can change, so learn them in pairs: *dîtin*, to see, gives *dibînim*; *kirin*, to do, gives *dikim*.\n\n- **Ez simbêlê xwe di çem de di==bîn==im!** I can see my moustache in the river!\n\n**Hamo:** *Hatin*, to come, skips the *di-*: *ez têm*, *tu têyî*, *ew tê*. And yes, I’m coming. Five minutes.\n\n- **Tu jî ==tê==yî?** Are you coming too?\n- **Erê, ez jî ==têm==!** Yes, I’m coming too!",
+          "grammarMd": "**Hevalo:** Doing it now? *Di-* goes in front, and an ending at the back: *-im* I, *-î* you, *-e* he or she, *-in* we, you all or they.\n\n- **Em ==di==ç==in== bazarê.** We’re going to the market.\n- **Tu çi ==di==bêj==î==?** What are you saying?\n- **Mîrza sêvan ==di==firoş==e==, û gelek diaxive!** Mîrza sells apples, and he talks a lot!\n\n**Xezo:** The middle of a verb can change, so learn them in pairs: *dîtin*, to see, gives *dibînim*; *kirin*, to do, gives *dikim*.\n\n- **Ez simbêlê xwe di çem de di==bîn==im!** I can see my moustache in the river!\n\n**Hamo:** *Hatin*, to come, squeezes *di-* down to *t-*: *ez têm*, *tu têyî*, *ew tê*. And yes, I’m coming. Five minutes.\n\n- **Tu jî ==tê==yî?** Are you coming too?\n- **Erê, ez jî ==têm==!** Yes, I’m coming too!",
           "lessons": [
             {
               "key": "u04s1l1",
@@ -984,7 +984,7 @@
               "new": [
                 {"ku": "vexwarin", "en": "to drink", "pos": "verb", "forms": ["vexwarin", "vedixwim", "vedixwî", "vedixwe", "vedixwin"]},
                 {"ku": "karîn", "en": "can, to be able", "pos": "verb", "forms": ["karîn", "dikarim", "dikarî", "dikare", "dikarin"]},
-                {"ku": "kîlo", "en": "kilo", "pos": "noun", "gender": "m", "forms": ["kîlo", "kîloyek"]},
+                {"ku": "kîlo", "en": "kilo", "pos": "noun", "gender": "f", "forms": ["kîlo", "kîloyek"]},
                 {"ku": "masî", "en": "fish", "pos": "noun", "gender": "m", "forms": ["masî", "masiyên", "masiyan", "masiyek", "masiyê", "masiyekî", "masiyî"]},
                 {"ku": "goşt", "en": "meat", "pos": "noun", "gender": "m", "forms": ["goşt", "goştên", "goştan", "goştek", "goştê", "goştekî", "goştî"]},
                 {"ku": "hingiv", "en": "honey", "pos": "noun", "gender": "m", "forms": ["hingiv", "hingivên", "hingivan", "hingivek", "hingivê", "hingivekî", "hingivî"]}
@@ -1090,7 +1090,7 @@
           "titleKu": "Na, naxwazim",
           "titleEn": "No, I don’t want any",
           "grammar": "the negative present: na- in place of di- (naçim, naxwazim, nayêm), and ni- with zanîn and karîn (nizanim, nikarim)",
-          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo qet sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez qet nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
+          "grammarMd": "**Hevalo:** For “I don’t” or “he doesn’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo qet sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez qet nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
           "lessons": [
             {
               "key": "u04s4l1",
@@ -1168,7 +1168,7 @@
           "titleKu": "Rojên hefteyê",
           "titleEn": "The days of the week",
           "grammar": "the days of the week, from Şemî (Saturday); roja Şemiyê (on Saturday); îro, sibe, duh, dusibe",
-          "grammarMd": "**Xezo:** The Kurdish week starts on Saturday: *Şemî*, then *Yekşem*, *Duşem*, *Sêşem*, *Çarşem*, *Pêncşem*, and *În*, Friday.\n\n- **Îro Şemî ye, dusibe Duşem e.** Today is Saturday, the day after tomorrow is Monday.\n\n**Hamo:** “On Saturday” is *roja Şemiyê*, the day of Saturday, with *-ê* at the end. And here’s my plan for Friday:\n\n- **Roja Şemi==yê== em diçin Kobaniyê!** On Saturday we’re going to Kobanî!\n- **Roja În==ê== ez çay vedixwim û tiştekî nakim.** On Friday I drink tea and do nothing.\n\n**Hevalo:** *Duh* yesterday, *îro* today, *sibe* tomorrow, *dusibe* the day after. I’ve been hungry on every one of them.\n\n- **Hevalo ji ==duh== ve birçî ye!** Hevalo has been hungry since yesterday!",
+          "grammarMd": "**Xezo:** Kurdish counts the days from Saturday: *Şemî*, then *Yekşem*, *Duşem*, *Sêşem*, *Çarşem*, *Pêncşem*, and *În*, Friday.\n\n- **Îro Şemî ye, dusibe Duşem e.** Today is Saturday, the day after tomorrow is Monday.\n\n**Hamo:** “On Saturday” is *roja Şemiyê*, the day of Saturday, with *-ê* at the end. And here’s my plan for Friday:\n\n- **Roja Şemi==yê== em diçin Kobaniyê!** On Saturday we’re going to Kobanî!\n- **Roja În==ê== ez çay vedixwim û tiştekî nakim.** On Friday I drink tea and do nothing.\n\n**Hevalo:** *Duh* yesterday, *îro* today, *sibe* tomorrow, *dusibe* the day after. I’ve been hungry on every one of them.\n\n- **Hevalo ji ==duh== ve birçî ye!** Hevalo has been hungry since yesterday!",
           "lessons": [
             {
               "key": "u05s1l1",
@@ -1304,7 +1304,7 @@
           "titleKu": "Demjimêr çend e?",
           "titleEn": "What time is it?",
           "grammar": "telling the time: Demjimêr çend e? Demjimêr sê ye. sê û nîv, heft û deh xulek; at a time: di demjimêr heftan de",
-          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
+          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Many people say *Saet çend e?* too. Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
           "lessons": [
             {
               "key": "u05s3l1",
@@ -1450,7 +1450,7 @@
           "titleKu": "Li bajêr",
           "titleEn": "In town",
           "grammar": "finding the way: li rastê, li çepê, rasterast; bajar becomes bajêr after a word of place (li bajêr)",
-          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. With a word after it, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
+          "grammarMd": "**Hamo:** Three words for the way: *li rastê* on the right, *li çepê* on the left, *rasterast* straight on. I still get lost.\n\n- **==Rasterast== here, kolan ==li rastê== ye.** Go straight on, the street is on the right.\n- **==Li çepê== herin!** Go left!\n\n**Xezo:** After a place word, *bajar* becomes *bajêr*. Tied to another word, it stays *bajar*.\n\n- **Li baj==ê==r? Aferîn!** In town? Great!\n- **Ez li ==bajar==ê xwe winda dibim!** I get lost in my own town!\n\n**Hevalo:** Up is *jor*, down is *jêr*. I like *jor*: the best apples grow at the top.\n\n- **Hevalo li ==jor== e, li ser banî.** Hevalo is up there, on the roof.\n- **Hevalo, were ==jêr==!** Hevalo, come down!",
           "lessons": [
             {
               "key": "u06s1l1",
@@ -1518,7 +1518,7 @@
           "titleKu": "Werin, rûnin!",
           "titleEn": "Come in, sit down!",
           "grammar": "the imperative: bi- + present stem + -e for one, -in for more (bide, bidin); were, here, rûne without bi-; “don’t” with ne- (neke, neçe)",
-          "grammarMd": "**Hevalo:** Asking someone to do something? Put *bi-* in front and *-e* at the end. For more than one, end in *-in*.\n\n- **Nan ==bi==de wan!** Give them bread!\n- **==Bi==bêje, çay an av?** Tell me, tea or water?\n\n**Xezo:** Some skip the *bi-*: *were* come, *here* go, *rûne* sit down, *vexwe* drink.\n\n- **==Werin== hundir, ==rûnin==!** Come in, sit down!\n- **Şîr ==vexwe==, mast bixwe!** Drink some milk, eat some yoghurt!\n\n**Hamo:** For “don’t”, swap *bi-* for *ne-*. People say *neke!* to me a lot, usually near the sugar.\n\n- **Çar şekir? ==Ne==ke!** Four sugars? Don’t!\n- **==Ne==çe, şîv amade ye!** Don’t go, dinner is ready!",
+          "grammarMd": "**Hevalo:** Asking someone to do something? Put *bi-* in front and *-e* at the end. For more than one, end in *-in*.\n\n- **Nan ==bi==de wan!** Give them bread!\n- **==Bi==bêje, çay an av?** Tell me, tea or water?\n\n**Xezo:** Some skip the *bi-*: *were* come, *here* go, *rûne* sit down, *vexwe* drink.\n\n- **==Werin== hundir, ==rûnin==!** Come in, sit down!\n- **Şîr ==vexwe==, mast bixwe!** Drink some milk, eat some yoghurt!\n\n**Hamo:** To tell someone “don’t!”, swap *bi-* for *ne-*. People say *neke!* to me a lot, usually near the sugar.\n\n- **Çar şekir? ==Ne==ke!** Four sugars? Don’t!\n- **==Ne==çe, şîv amade ye!** Don’t go, dinner is ready!",
           "lessons": [
             {
               "key": "u06s2l1",
@@ -1652,7 +1652,7 @@
           "titleKu": "Bi çi diçî?",
           "titleEn": "How do you get there?",
           "grammar": "getting about with bi + -ê (bi trênê, bi taksiyê, bi peyatî); kîjan? and çiqas?; ya min, ya kê? (mine, whose?)",
-          "grammarMd": "**Hevalo:** Getting about? Say *bi* and the way you travel, with *-ê*. Me, I go *bi peyatî*: on foot, of course.\n\n- **Bi trên==ê==, an bi taksi==yê==?** By train, or by taxi?\n- **Na, bi balafir==ê==!** No, by plane!\n- **Bi peyatî!** On foot!\n\n**Xezo:** To ask whose, say *ya kê?* The answer puts the owner after *ya*: *ya Hevalo*, Hevalo’s.\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** So many books! Whose is this one?\n\n**Hamo:** *Kîjan?* asks which one, and *çiqas* how much. Which basket is Hevalo’s? The empty one, of course.\n\n- **==Kîjan== selik ya Hevalo ye?** Which basket is Hevalo’s?",
+          "grammarMd": "**Hevalo:** Getting about? Say *bi* and the way you travel. *Trên*, *taksî* and *balafir* are “she” words, so they take *-ê*. Me, I go *bi peyatî*: on foot, of course.\n\n- **Bi trên==ê==, an bi taksi==yê==?** By train, or by taxi?\n- **Na, bi balafir==ê==!** No, by plane!\n- **Bi peyatî!** On foot!\n\n**Xezo:** To ask whose, say *ya kê?* for a “she” word and *yê kê?* for a “he” word. The answer works the same way: *ya Hevalo*, Hevalo’s.\n\n- **Çiqas pirtûk hene! Ev ==ya kê== ye?** So many books! Whose is this one?\n\n**Hamo:** *Kîjan?* asks which one, and *çiqas* how much. Which basket is Hevalo’s? The empty one, of course.\n\n- **==Kîjan== selik ya Hevalo ye?** Which basket is Hevalo’s?",
           "lessons": [
             {
               "key": "u06s4l1",
@@ -1851,6 +1851,7 @@
                 {"ku": "hesinkar", "en": "blacksmith", "pos": "noun", "gender": "mf", "forms": ["hesinkar", "hesinkarên", "hesinkaran", "hesinkarek", "hesinkarê", "hesinkarekî", "hesinkarî", "hesinkara", "hesinkareke"]},
                 {"ku": "efsane", "en": "legend", "pos": "noun", "gender": "f", "forms": ["efsane", "efsaneyên", "efsaneyan", "efsaneyek", "efsaneya", "efsaneyê", "efsaneyeke"]},
                 {"ku": "cejn", "en": "festival, holiday", "pos": "noun", "gender": "f", "forms": ["cejn", "cejnên", "cejnan", "cejnek", "cejna", "cejnê", "cejneke"]},
+                {"ku": "vêxistin", "en": "to light (a fire), to switch on", "pos": "verb", "forms": ["vêxistin", "vêdixim", "vêdixî", "vêdixe", "vêdixin", "vêxim", "vêxe", "vêxin"]},
                 {"ku": "sersal", "en": "new year", "pos": "noun", "gender": "f", "forms": ["sersal", "sersalên", "sersalan", "sersalek", "sersala", "sersalê", "sersaleke"]}
               ]
             },
@@ -1883,7 +1884,7 @@
               "voice": "hamo",
               "new": [
                 {"ku": "govend", "en": "govend, the circle dance", "pos": "noun", "gender": "f", "forms": ["govend", "govendên", "govendan", "govendek", "govenda", "govendê", "govendeke"]},
-                {"ku": "stran", "en": "song", "pos": "noun", "gender": "f", "forms": ["stran", "stranên", "stranan", "stranek", "strana", "stranê", "straneke"]},
+                {"ku": "stran", "en": "song", "pos": "noun", "gender": "f", "forms": ["stran", "stranên", "stranan", "stranek", "stranekê", "strana", "stranê", "straneke"]},
                 {"ku": "def", "en": "frame drum", "pos": "noun", "gender": "f", "forms": ["def", "defên", "defan", "defek", "defa", "defê", "defeke"]},
                 {"ku": "zirne", "en": "zurna, a loud reed pipe", "pos": "noun", "gender": "f", "forms": ["zirne", "zirneyên", "zirneyan", "zirneyek", "zirneya", "zirneyê", "zirneyeke"]},
                 {"ku": "lêxistin", "en": "to play (an instrument); to hit", "pos": "verb", "forms": ["lêxistin", "lêdixim", "lêdixî", "lêdixe", "lêdixin", "lêxim", "lêxe"]},
@@ -1902,7 +1903,7 @@
               "new": [
                 {"ku": "li xwe kirin", "en": "to put on (clothes)", "pos": "phrase", "forms": ["li", "xwe", "kirin"]},
                 {"ku": "şal û şapik", "en": "the traditional men’s suit", "pos": "phrase", "forms": ["şal", "û", "şapik"]},
-                {"ku": "piştên", "en": "sash (worn at the waist)", "pos": "noun", "gender": "m", "forms": ["piştên", "piştênên", "piştênan", "piştênek", "piştênê", "piştênekî", "piştênî"]},
+                {"ku": "piştên", "en": "sash (worn at the waist)", "pos": "noun", "gender": "f", "forms": ["piştên", "piştênên", "piştênan", "piştênek", "piştêna", "piştênê", "piştêneke"]},
                 {"ku": "kiras", "en": "dress; shirt", "pos": "noun", "gender": "m", "forms": ["kiras", "kirasên", "kirasan", "kirasek", "kirasê", "kirasekî", "kirasî"]},
                 {"ku": "pêlav", "en": "shoe", "pos": "noun", "gender": "f", "forms": ["pêlav", "pêlavên", "pêlavan", "pêlavek", "pêlava", "pêlavê", "pêlaveke"]},
                 {"ku": "serçopî", "en": "leader of the govend (at the head of the line)", "pos": "noun", "gender": "mf", "forms": ["serçopî", "serçopiyên", "serçopiyan", "serçopiyek", "serçopiyê", "serçopiyekî", "serçopiyî", "serçopiya", "serçopiyeke"]},
@@ -1952,7 +1953,6 @@
               "beat": "Newroz morning: rain, then sun. The whole village climbs the hill for the picnic. At dusk Hamo lights the fire, and the young people jump over it one by one in the smoke, wishing each other health. Hamo jumps too, carefully, holding his moustache out of the way.",
               "voice": "hamo",
               "new": [
-                {"ku": "vêxistin", "en": "to light (a fire), to switch on", "pos": "verb", "forms": ["vêxistin", "vêdixim", "vêdixî", "vêdixe", "vêdixin", "vêxim", "vêxe", "vêxin"]},
                 {"ku": "baz dan", "en": "to jump", "pos": "verb", "forms": ["baz", "dan"]},
                 {"ku": "dûman", "en": "smoke", "pos": "noun", "gender": "f", "forms": ["dûman", "dûmanên", "dûmanan", "dûmanek", "dûmana", "dûmanê", "dûmaneke"]},
                 {"ku": "seyran", "en": "outing, picnic in the open", "pos": "noun", "gender": "f", "forms": ["seyran", "seyranên", "seyranan", "seyranek", "seyrana", "seyranê", "seyraneke"]},
@@ -2013,7 +2013,7 @@
       "cefr": "A2",
       "titleKu": "Laş û tenduristî",
       "titleEn": "Body and health",
-      "story": "After all that govend Hamo’s back has given up, and he turns out to be the most dramatic patient in the valley. The neighbours fuss, Nazê brings soup, and the doctor who comes up from the town, Doctor Azad, an old man with a kind voice and no patience for nonsense, examines Hamo from top to toe. Body words, aches and feelings, the doctor’s questions (“Tu min dibînî? Li ku diêşe?”), and, once Hamo is back on his feet, a moustache contest at the tea house, with comparisons and superlatives flying. Honey is forbidden; a jar goes missing; a moustache is sticky. Then Baran, the neighbours’ boy, comes home late one evening, muddy and silent, and will not say what happened, and Hamo learns to listen.",
+      "story": "After all that govend Hamo’s back has given up, and he turns out to be the most dramatic patient in the valley. The neighbours fuss, Nazê brings soup, and the doctor who comes up from the town, Doctor Azad, an old man with a kind voice and no patience for nonsense, examines Hamo from top to toe. Body words, aches and feelings, the doctor’s questions (“Tu min dibînî? Ku dera te diêşe?”), and, once Hamo is back on his feet, a moustache contest at the tea house, with comparisons and superlatives flying. Honey is forbidden; a jar goes missing; a moustache is sticky. Then Baran, the neighbours’ boy, comes home late one evening, muddy and silent, and will not say what happened, and Hamo learns to listen.",
       "recorder": "hamo",
       "skills": [
         {
@@ -2021,7 +2021,7 @@
           "titleKu": "Serê min diêşe",
           "titleEn": "My head hurts",
           "grammar": "what hurts: … min diêşe (serê min diêşe), … min diêşin for more than one (lingên min diêşin)",
-          "grammarMd": "**Hevalo:** Say what hurts and whose it is, then *diêşe*: it hurts.\n\n- **Wey, pişta min ==diêşe==!** Ow, my back hurts!\n- **Hemû laşê min ==diêşe==, û ez nikarim rabim!** My whole body hurts, and I can’t get up!\n\n**Xezo:** For more than one, it’s *diêşin*, and two different things count too.\n\n- **Lingên min ==diêşin==, û milê min jî.** My legs hurt, and my shoulder too.\n- **Diranê min û singê min ==diêşin==.** My tooth and my chest hurt.\n\n**Hamo:** At the doctor’s, you’ll hear *Li ku diêşe?*, where does it hurt? Then the news I always get:\n\n- **Li ku diêşe?** Where does it hurt?\n- **Ew dibêje ku ez sax im, û ez tenê gelek diaxivim!** He says I’m healthy, and I just talk a lot!",
+          "grammarMd": "**Hevalo:** Say what hurts and whose it is, then *diêşe*: it hurts.\n\n- **Wey, pişta min ==diêşe==!** Ow, my back hurts!\n- **Hemû laşê min ==diêşe==, û ez nikarim rabim!** My whole body hurts, and I can’t get up!\n\n**Xezo:** For more than one, it’s *diêşin*, and two different things count too.\n\n- **Lingên min ==diêşin==, û milê min jî.** My legs hurt, and my shoulder too.\n- **Diranê min û singê min ==diêşin==.** My tooth and my chest hurt.\n\n**Hamo:** At the doctor’s, you’ll hear *Ku dera te diêşe?*, where does it hurt? Then the news I always get:\n\n- **Ku dera te diêşe?** Where does it hurt?\n- **Ew dibêje ku ez sax im, û ez tenê gelek diaxivim!** He says I’m healthy, and I just talk a lot!",
           "lessons": [
             {
               "key": "u08s1l1",
@@ -2161,7 +2161,7 @@
           "titleKu": "Mezintir, herî mezin",
           "titleEn": "Bigger, the biggest",
           "grammar": "comparing with -tir and ji (Baran ji Hêviyê mezintir e); the most with herî (simbêlê herî dirêj, ya herî baş); baş → çêtir",
-          "grammarMd": "**Hevalo:** To compare, add *-tir* to the word, and put *ji* before the other one.\n\n- **Baran ==ji== Hêviyê mezin==tir== e.** Baran is older than Hêvî.\n- **Binêre, simbêlê Ferhad ==ji== yê te dirêj==tir== e!** Look, Ferhad’s moustache is longer than yours!\n\n**Hamo:** The very most is *herî*, right before the word. My moustache, for example.\n\n- **Bi destûra te, ez ==herî== jîr im, û simbêlê min ==herî== dirêj e!** If you’ll allow me, I’m the cleverest, and my moustache is the longest!\n- **Kîjan fêkî ==herî== şîrîn e?** Which fruit is the sweetest?\n\n**Xezo:** *Baş*, good, has its own word for better: *çêtir*.\n\n- **Ev ne hingiv e! Ev… derman e. Ez ==çêtir== im!** That’s not honey! It’s… medicine. I’m better!",
+          "grammarMd": "**Hevalo:** To compare, add *-tir* to the word, and put *ji* before the other one.\n\n- **Baran ==ji== Hêviyê mezin==tir== e.** Baran is older than Hêvî.\n- **Binêre, simbêlê Ferhad ==ji== yê te dirêj==tir== e!** Look, Ferhad’s moustache is longer than yours!\n\n**Hamo:** The very most is *herî*, right before the word. My moustache, for example.\n\n- **Bi destûra te, ez ==herî== jîr im, û simbêlê min ==herî== dirêj e!** If you’ll allow me, I’m the cleverest, and my moustache is the longest!\n- **Kîjan fêkî ==herî== şîrîn e?** Which fruit is the sweetest?\n\n**Xezo:** *Baş*, good, has its own word for better: *çêtir*. *Baştir* is fine too.\n\n- **Ev ne hingiv e! Ev… derman e. Ez ==çêtir== im!** That’s not honey! It’s… medicine. I’m better!",
           "lessons": [
             {
               "key": "u08s3l1",
@@ -2232,7 +2232,7 @@
           "titleKu": "Ez ditirsim",
           "titleEn": "I’m afraid",
           "grammar": "feelings in the present (ez ditirsim, ez dihizirim, ez tê digihîjim); xwe for oneself (ew li xwe dinêre); guhdariya min bike",
-          "grammarMd": "**Hamo:** In Kurdish, fear is something you do: *ez ditirsim*, I fear. It works just like *dixwim*.\n\n- **Ez diçim nexweşxaneyê, û ez gelek ==ditirsim==!** I’m going to the hospital, and I’m very scared!\n\n**Xezo:** Thinking and understanding work the same way: *dihizirim*, I think. *Tê digihîjim*, I understand, comes in two pieces.\n\n- **Ez aram im. Ez ==dihizirim== ku ew westiyayî ye.** I’m calm. I think he’s tired.\n- **Belê. Baran rastgo ye, û ez li wî ==tê digihîjim==.** Yes. Baran is honest, and I understand him.\n\n**Hevalo:** *Xwe* means “self”, whoever that is: you, me, or a runaway ram.\n\n- **Beran bi ==xwe== tê malê, bi kelecan!** The ram comes home by itself, full of excitement!\n- **Bêhna ==xwe== vede, dermanê ==xwe== bixwe, û sax bibe!** Rest, take your medicine, and get well!",
+          "grammarMd": "**Hamo:** In Kurdish, fear is something you do: *ez ditirsim*, I fear. It works just like *dixwim*.\n\n- **Ez diçim nexweşxaneyê, û ez gelek ==ditirsim==!** I’m going to the hospital, and I’m very scared!\n\n**Xezo:** Thinking and understanding work the same way: *dihizirim*, I think. *Tê digihîjim*, I understand, comes in two pieces.\n\n- **Ez aram im. Ez ==dihizirim== ku ew westiyayî ye.** I’m calm. I think he’s tired.\n- **Belê. Baran rastgo ye, û ez ji wî ==tê digihîjim==.** Yes. Baran is honest, and I understand him.\n\n**Hevalo:** *Xwe* means “self”, whoever that is: you, me, or a runaway ram.\n\n- **Beran bi ==xwe== tê malê, bi kelecan!** The ram comes home by itself, full of excitement!\n- **Bêhna ==xwe== vede, dermanê ==xwe== bixwe, û sax bibe!** Rest, take your medicine, and get well!",
           "lessons": [
             {
               "key": "u08s4l1",
@@ -2248,7 +2248,7 @@
                 {"ku": "şerm", "en": "shame, shyness", "pos": "noun", "gender": "f", "forms": ["şerm", "şermên", "şerman", "şermek", "şerma", "şermê", "şermeke"]},
                 {"ku": "aram", "en": "calm", "pos": "adj", "forms": ["aram"]},
                 {"ku": "matmayî", "en": "amazed", "pos": "adj", "forms": ["matmayî"]},
-                {"ku": "hest", "en": "feeling", "pos": "noun", "gender": "m", "forms": ["hest", "hestên", "hestan", "hestek", "hestê", "hestekî", "hestî"]},
+                {"ku": "hest", "en": "feeling", "pos": "noun", "gender": "f", "forms": ["hest", "hestên", "hestan", "hestek", "hesta", "hestê", "hesteke"]},
                 {"ku": "bi kelecan", "en": "excited", "pos": "phrase", "forms": ["bi", "kelecan"]}
               ]
             },
@@ -2262,7 +2262,7 @@
               "voice": "hamo",
               "new": [
                 {"ku": "bawerî", "en": "trust; belief", "pos": "noun", "gender": "f", "forms": ["bawerî", "baweriyên", "baweriyan", "baweriyek", "baweriya", "baweriyê", "baweriyeke"]},
-                {"ku": "tê gihîştin", "en": "to understand (li … tê gihîştin: to understand someone)", "pos": "verb", "forms": ["tê", "gihîştin", "digihîjim", "digihîjî", "digihîje", "digihîjin", "nagihîjin", "gihîşt", "gihîştim"]},
+                {"ku": "tê gihîştin", "en": "to understand (ji … tê gihîştin: to understand someone)", "pos": "verb", "forms": ["tê", "gihîştin", "digihîjim", "digihîjî", "digihîje", "digihîjin", "nagihîjin", "gihîşt", "gihîştim"]},
                 {"ku": "parve kirin", "en": "to share", "pos": "verb", "forms": ["parve", "kirin"]},
                 {"ku": "nehênî", "en": "secret", "pos": "noun", "gender": "f", "forms": ["nehênî", "nehêniyên", "nehêniyan", "nehêniyek", "nehêniya", "nehêniyê", "nehêniyeke"]},
                 {"ku": "rastî", "en": "truth", "pos": "noun", "gender": "f", "forms": ["rastî", "rastiyên", "rastiyan", "rastiyek", "rastiya", "rastiyê", "rastiyeke"]},
@@ -2312,7 +2312,7 @@
           "titleKu": "Duh çi bû?",
           "titleEn": "What happened yesterday?",
           "grammar": "the past of verbs without an object: past stem + -im, -î, —, -in (ez çûm, tu hatî, ew ket, em man); ne- for not (neçûm)",
-          "grammarMd": "**Hevalo:** Yesterday’s news! Go, come, fall and sleep use their past form, with *-im* for I, *-î* for you, *-in* for more than one.\n\n- **Duh ez çû==m== çem.** Yesterday I went to the river.\n- **Par, roja sersalê, ez ket==im== çem û hefteyekê nexweş bû==m==.** Last year, on New Year’s Day, I fell into the river and was ill for a week.\n\n**Xezo:** For “he” or “she”, there’s no ending at all: *ew çû*, *ew hat*.\n\n- **Berê jî Bozo bi tenê ==hat== malê.** Bozo has come home alone before, too.\n- **Na. Ew rûnişt ku bihizire, lê ew ==raza==!** No. He sat down to think, but he fell asleep!\n\n**Hamo:** “Didn’t” is *ne-* on the front. Very handy for any story about Bozo.\n\n- **Baran li ser keviran çû, lê ==ne==gihîşt Bozo.** Baran went over the stones, but didn’t reach Bozo.",
+          "grammarMd": "**Hevalo:** Yesterday’s news! Go, come, fall and sleep use their past form, with *-im* for I, *-î* for you, *-in* for more than one.\n\n- **Duh ez çû==m== çem.** Yesterday I went to the river.\n- **Par, roja sersalê, ez ket==im== çem û hefteyekê nexweş bû==m==.** Last year, on New Year’s Day, I fell into the river and was ill for a week.\n\n**Xezo:** For “he” or “she”, there’s no ending at all: *ew çû*, *ew hat*.\n\n- **Berê jî Bozo bi tenê ==hat== malê.** Bozo came home alone before, too.\n- **Na. Ew rûnişt ku bihizire, lê ew ==raza==!** No. He sat down to think, but he fell asleep!\n\n**Hamo:** “Didn’t” is *ne-* on the front. Very handy for any story about Bozo.\n\n- **Baran li ser keviran çû, lê ==ne==gihîşt Bozo.** Baran went over the stones, but didn’t reach Bozo.",
           "lessons": [
             {
               "key": "u09s1l1",
@@ -2361,7 +2361,7 @@
                 {"ku": "raza", "en": "slept (past of razan)", "pos": "verb", "forms": ["raza", "razam", "razayî", "razan", "neraza"]},
                 {"ku": "rûnişt", "en": "sat (down) (past of rûniştin)", "pos": "verb", "forms": ["rûnişt", "rûniştim", "rûniştî", "rûniştin"]},
                 {"ku": "rabû", "en": "got up (past of rabûn)", "pos": "verb", "forms": ["rabû", "rabûm", "rabûyî", "rabûn"]},
-                {"ku": "tirsiya", "en": "was afraid (past of tirsîn)", "pos": "verb", "forms": ["tirsiya", "tirsiyam", "tirsiyayî", "tirsiyan", "netirsiya"]}
+                {"ku": "tirsiya", "en": "was afraid (past of tirsîn)", "pos": "verb", "forms": ["tirsiya", "tirsiyam", "tirsiyayî", "tirsiyan", "netirsiya", "neditirsiya"]}
               ]
             },
             {
@@ -2451,7 +2451,7 @@
           "titleKu": "Pêşî, paşê",
           "titleEn": "First, then",
           "grammar": "telling events in order: pêşî, paşê, piştre, di dawiyê de; piştî ku … (after …) with the past, berî ku … (before …) with the bi- form",
-          "grammarMd": "**Hamo:** Tell it in order: *pêşî* first, *paşê* or *piştre* then, *di dawiyê de* in the end.\n\n- **==Pêşî== em çûn bazarê, ==paşê== em çûn çem, û ==di dawiyê de== em vegeriyan malê.** First we went to the market, then we went to the river, and in the end we came back home.\n- **Bêhnfireh be! ==Pêşî== çay, ==paşê== çîrok.** Be patient! First tea, then the story.\n\n**Xezo:** *Piştî ku*, after, takes the past. *Berî ku*, before, takes the *bi-* form.\n\n- **==Piştî ku== em gihîştin, em rûniştin.** After we arrived, we sat down.\n- **Divê em zû vegerin, ==berî ku== rê girtî ==be==.** We must go back early, before the road is closed.\n\n**Hevalo:** For a gripping story, add *ji nişka ve*, suddenly. With Bozo, something sudden always happens.\n\n- **Paşê, ==ji nişka ve==, Bozo li ser rê rûnişt!** Then, suddenly, Bozo sat down in the road!",
+          "grammarMd": "**Hamo:** Tell it in order: *pêşî* first, *paşê* or *piştre* then, *di dawiyê de* in the end.\n\n- **==Pêşî== em çûn bazarê, ==paşê== em çûn çem, û ==di dawiyê de== em vegeriyan malê.** First we went to the market, then we went to the river, and in the end we came back home.\n- **Bêhnfireh be! ==Pêşî== çay, ==paşê== çîrok.** Be patient! First tea, then the story.\n\n**Xezo:** *Piştî ku*, after, takes the past when it’s over, and the *bi-* form when it’s still to come. *Berî ku*, before, takes the *bi-* form.\n\n- **==Piştî ku== em gihîştin, em rûniştin.** After we arrived, we sat down.\n- **Divê em zû vegerin, ==berî ku== rê girtî ==be==.** We must go back early, before the road is closed.\n\n**Hevalo:** For a gripping story, add *ji nişka ve*, suddenly. With Bozo, something sudden always happens.\n\n- **Paşê, ==ji nişka ve==, Bozo li ser rê rûnişt!** Then, suddenly, Bozo sat down in the road!",
           "lessons": [
             {
               "key": "u09s3l1",
@@ -2521,7 +2521,7 @@
           "titleKu": "Wê rojê",
           "titleEn": "That day",
           "grammar": "a story in the past: hebû and tunebû (there was, there wasn’t), the negative past (neçû, nehat, nebû)",
-          "grammarMd": "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and *nebû* “it wasn’t”. Late again? This sentence explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!",
+          "grammarMd": "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and “it wasn’t late” is *ne dereng bû*. On its own, *nebû* says “there wasn’t”, just like *tunebû*. Late again? The last line explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!",
           "lessons": [
             {
               "key": "u09s4l1",
@@ -2705,7 +2705,7 @@
                 {"ku": "nivîsî", "en": "wrote (past of nivîsîn)", "pos": "verb", "forms": ["nivîsî", "nivîsîn"]},
                 {"ku": "xwend", "en": "read; studied (past of xwendin)", "pos": "verb", "forms": ["xwend", "xwendin", "nexwend"]},
                 {"ku": "kirî", "en": "bought (past of kirîn)", "pos": "verb", "forms": ["kirî", "kirîn"]},
-                {"ku": "pijandin", "en": "to cook", "pos": "verb", "forms": ["pijandin", "dipêjim", "dipêjî", "dipêje", "dipêjin", "bipêjim", "bipêje", "pijand"]},
+                {"ku": "pijandin", "en": "to cook", "pos": "verb", "forms": ["pijandin", "dipijînim", "dipijînî", "dipijîne", "dipijînin", "bipijînim", "bipijîne", "pijand"]},
                 {"ku": "şûşt", "en": "washed (past of şûştin)", "pos": "verb", "forms": ["şûşt", "şûştin"]},
                 {"ku": "şewitandin", "en": "to burn (something)", "pos": "verb", "forms": ["şewitandin", "dişewitînim", "dişewitîne", "bişewitîne", "şewitand"]},
                 {"ku": "tenik", "en": "thin", "pos": "adj", "forms": ["tenik"]}
@@ -2759,7 +2759,7 @@
                 {"ku": "kevirî", "en": "made of stone", "pos": "adj", "forms": ["kevirî"]},
                 {"ku": "berx", "en": "lamb", "pos": "noun", "gender": "m", "forms": ["berx", "berxên", "berxan", "berxek", "berxê", "berxekî", "berxî"]},
                 {"ku": "avjenî", "en": "swimming", "pos": "noun", "gender": "f", "forms": ["avjenî", "avjeniyên", "avjeniyan", "avjeniyek", "avjeniya", "avjeniyê", "avjeniyeke"]},
-                {"ku": "keşk", "en": "dried curd (balls of dried yoghurt)", "pos": "noun", "gender": "m", "forms": ["keşk", "keşkên", "keşkan", "keşkek", "keşkê", "keşkekî", "keşkî"]},
+                {"ku": "keşk", "en": "dried curd (balls of dried yoghurt)", "pos": "noun", "gender": "f", "forms": ["keşk", "keşkên", "keşkan", "keşkek", "keşka", "keşkê", "keşkeke"]},
                 {"ku": "deşt", "en": "plain (flat land)", "pos": "noun", "gender": "f", "forms": ["deşt", "deştên", "deştan", "deştek", "deşta", "deştê", "deşteke"]}
               ]
             },
@@ -2930,7 +2930,7 @@
                 {"ku": "wergêr", "en": "translator", "pos": "noun", "gender": "mf", "forms": ["wergêr", "wergêrên", "wergêran", "wergêrek", "wergêrê", "wergêrekî", "wergêrî", "wergêra", "wergêreke"]},
                 {"ku": "ax", "en": "soil, earth", "pos": "noun", "gender": "f", "forms": ["ax", "axên", "axan", "axek", "axa", "axê", "axeke"]},
                 {"ku": "çandin", "en": "to plant, to sow", "pos": "verb", "forms": ["çandin", "diçînim", "diçînî", "diçîne", "diçînin", "biçînim", "biçîne", "çand", "biçînin"]},
-                {"ku": "şitil", "en": "sapling", "pos": "noun", "gender": "f", "forms": ["şitil", "şitilên", "şitilan", "şitilek", "şitila", "şitilê", "şitileke"]}
+                {"ku": "şitil", "en": "sapling", "pos": "noun", "gender": "f", "forms": ["şitil", "şitilên", "şitilan", "şitilek", "şitilekê", "şitila", "şitilê", "şitileke"]}
               ]
             },
             {
@@ -3234,8 +3234,8 @@
               "beat": "The children turn the tale into a play by the stove. Everyone wants a part; Hevalo gets the wolf and plays it terribly, far too friendly, and he keeps pushing apples under the door with his hoof. Hamo directs the play from his cushion and asks you to be the mother goat, since nobody else will.",
               "voice": "hamo",
               "new": [
-                {"ku": "lîstik", "en": "game; play", "pos": "noun", "gender": "f", "forms": ["lîstik", "lîstikên", "lîstikan", "lîstikek", "lîstika", "lîstikê", "lîstikeke"]},
-                {"ku": "rol", "en": "role, part", "pos": "noun", "gender": "f", "forms": ["rol", "rolên", "rolan", "rolek", "rola", "rolê", "roleke"]},
+                {"ku": "lîstik", "en": "game; play", "pos": "noun", "gender": "f", "forms": ["lîstik", "lîstikên", "lîstikan", "lîstikek", "lîstikekê", "lîstika", "lîstikê", "lîstikeke"]},
+                {"ku": "rol", "en": "role, part", "pos": "noun", "gender": "f", "forms": ["rol", "rolên", "rolan", "rolek", "rolekê", "rola", "rolê", "roleke"]},
                 {"ku": "şano", "en": "theatre", "pos": "noun", "gender": "f", "forms": ["şano", "şanoyên", "şanoyan", "şanoyek", "şanoya", "şanoyê", "şanoyeke"]},
                 {"ku": "lep", "en": "paw", "pos": "noun", "gender": "m", "forms": ["lep", "lepên", "lepan", "lepek", "lepê", "lepekî", "lepî"]}
               ]
@@ -3257,7 +3257,7 @@
           "titleKu": "Mêvan hatin",
           "titleEn": "Guests have come",
           "grammar": "reported speech: got ku … (he said that …), pirsî ka … (he asked whether …), dibêjin ku … (they say that …); gelo? (I wonder)",
-          "grammarMd": "**Hamo:** To pass on someone’s words, add *ku*, that, and keep their verb just as they said it.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?",
+          "grammarMd": "**Hamo:** To pass on someone’s words, add *ku*, that, and keep the tense they used. Only *ez* turns into *ew*.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?",
           "lessons": [
             {
               "key": "u12s2l1",
@@ -3393,7 +3393,7 @@
           "titleKu": "Rêya te vekirî be!",
           "titleEn": "May your road be open!",
           "grammar": "everything together: present, past, future and wishes in one farewell (… pîroz be, … vekirî be, … sax be)",
-          "grammarMd": "**Xezo:** A wish ends in *be*, and you can make one from anything you know. These are mine for you.\n\n- **Rêya te vekirî ==be==!** May your road be open!\n- **Oxir ==be==, bi xêr biçî!** Good luck, and safe travels!\n\n**Hamo:** Goodbyes at the blue gate mix it all: a wish, a promise, and some advice about my tea.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** Goodbye, stay well! I’ll come again!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** Hamo, drink your tea with less sugar!\n- **Bi kêm şekir? Ew ne çay e!** With less sugar? That’s not tea!\n\n**Hevalo:** The whole road fits in one sentence, from past to future. And one last thing, from me:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** You came, you learnt Kurdish, you will go back, and you will come again!\n- **Sêva paşîn ji bo min e!** The last apple is for me!",
+          "grammarMd": "**Xezo:** A wish often ends in *be*, or in another *bi-* form, like *biçî*. You can make one from anything you know. These are mine for you.\n\n- **Rêya te vekirî ==be==!** May your road be open!\n- **Oxir ==be==, bi xêr biçî!** Good luck, and safe travels!\n\n**Hamo:** Goodbyes at the blue gate mix it all: a wish, a promise, and some advice about my tea.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** Goodbye, stay well! I’ll come again!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** Hamo, drink your tea with less sugar!\n- **Bi kêm şekir? Ew ne çay e!** With less sugar? That’s not tea!\n\n**Hevalo:** The whole road fits in one sentence, from past to future. And one last thing, from me:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** You came, you learnt Kurdish, you will go back, and you will come again!\n- **Sêva paşîn ji bo min e!** The last apple is for me!",
           "lessons": [
             {
               "key": "u12s4l1",
@@ -3440,7 +3440,7 @@
                 {"ku": "Rêya te vekirî be!", "en": "Safe journey! (may your road be open)", "pos": "phrase", "forms": ["rêya", "te", "vekirî", "be"]},
                 {"ku": "Oxir be!", "en": "Farewell! Good luck! (to someone setting off)", "pos": "phrase", "forms": ["oxir", "be"]},
                 {"ku": "bi silametî", "en": "safely", "pos": "phrase", "forms": ["bi", "silametî"]},
-                {"ku": "kêm", "en": "less, little", "pos": "adj", "forms": ["kêm"]},
+                {"ku": "kêm", "en": "little, few", "pos": "adj", "forms": ["kêm"]},
                 {"ku": "dergeh", "en": "gate (a yard’s big door: Hamo’s blue gate is a dergeh)", "pos": "noun", "gender": "m", "forms": ["dergeh", "dergehên", "dergehan", "dergehek", "dergehê", "dergehekî", "dergehî"]}
               ]
             },
@@ -3473,10 +3473,10 @@
     {"ku": "Rûne!, Binêre!, Destên xwe bişo!", "reason": "imperatives taught as whole phrases in chapter 3, before the imperative (chapter 6) — confirm, especially bişo"},
     {"ku": "xaltî", "reason": "xaltî (mother’s sister, feminine: xaltiya) replaces xaltîk of the earlier plan; both are attested — confirm which the owner says"},
     {"ku": "roja Şemiyê, di Adarê de", "reason": "the days and months are marked feminine (roja Şemiyê, di Adarê de, meha Gulanê) — confirm"},
-    {"ku": "kîlo", "reason": "kîlo is marked masculine (du kîlo sêv, kîloyek) — confirm its gender"},
+    {"ku": "kîlo", "reason": "kîlo is marked feminine (kîloya, kîloyê), as printed texts have it — confirm"},
     {"ku": "ask", "reason": "ask is the word for deer (pezkûvî is a wild sheep or goat); its gender is not marked in the dictionaries and the course takes it as feminine — confirm, and whether the owner prefers xezal or mamiz anywhere"},
     {"ku": "zozan", "reason": "zozan: dictionaries disagree on its gender; the course takes it as feminine and mostly uses it in the plural (li zozanan) — confirm"},
-    {"ku": "piştên", "reason": "piştên (sash) is the only attested spelling; its gender (the course treats it as masculine) is not in the dictionaries — confirm"},
+    {"ku": "piştên", "reason": "piştên (sash) is the only attested spelling; it is feminine in every printed text found (piştêna), though those speak of the girdle of the body — confirm"},
     {"ku": "Zimanê şîrîn mar ji qulê derdixe", "reason": "the proverbs take forms the collections attest: “Zimanê şîrîn mar ji qulê derdixe” (Wîkîferheng has “Gotina xweş mar ji qulê derdixe”), “Av dilop dilop dibe gol”, and “Çiya çiqas bilind be, wê rê pê keve” (the dictionary has “… wê rojekê rê pê bikeve”) — confirm, and whether the concessive wants jî (“çiqas bilind be jî”), which the chapter 12 grammar note now mentions beside it"},
     {"ku": "demjimêr", "reason": "demjimêr (hour, clock) replaces the Arabic loan saet, as Kurdish schools and broadcasters write it; saet is still what many people say — confirm"},
     {"ku": "fêkî", "reason": "the owner chose fêkî over mêwe for fruit"},

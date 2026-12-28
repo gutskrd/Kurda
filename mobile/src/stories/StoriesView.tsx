@@ -43,6 +43,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { activeGames, getLibrary, listStories, searchStories, setBookmark } from './api';
 import { StoryCover } from './covers';
+import { BookRow } from '../book/BookRow';
 import { DisplayShelf, DisplayShelfSkeleton, type DisplayShelfProps } from './DisplayShelf';
 import { MODE_KEY, categoryLabel, categoryTitle, levelName } from './labels';
 import {
@@ -425,6 +426,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
         {shelving && shelving.reading.length > 0 ? (
           <DisplayShelf key={shelving.reading.map((s) => s.id).join()} shelf="reading" title={t('stories.library.continue')} stories={shelving.reading} onOpen={open} />
         ) : null}
+        {/* The road's own book, which is in its Kurdish. */}
+        {dialect === 'kurmanci' ? <BookRow /> : null}
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>

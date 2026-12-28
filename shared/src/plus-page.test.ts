@@ -29,11 +29,11 @@ describe('the Hevalo+ plans', () => {
   });
 
   it('tells the family plan first to those learning together, taking Kurdish along first to everyone else, and the reason that opened the page before both', () => {
-    expect(plusPerkOrder('together', null)).toEqual(['family', 'games', 'host', 'offline', 'box', 'royal', 'grounds', 'earn', 'streak']);
-    expect(plusPerkOrder('own', null)).toEqual(['offline', 'games', 'host', 'box', 'royal', 'grounds', 'earn', 'streak', 'family']);
-    expect(plusPerkOrder('together', 'host')).toEqual(['host', 'family', 'games', 'offline', 'box', 'royal', 'grounds', 'earn', 'streak']);
+    expect(plusPerkOrder('together', null)).toEqual(['family', 'games', 'host', 'offline', 'book', 'box', 'royal', 'grounds', 'earn', 'streak']);
+    expect(plusPerkOrder('own', null)).toEqual(['offline', 'book', 'games', 'host', 'box', 'royal', 'grounds', 'earn', 'streak', 'family']);
+    expect(plusPerkOrder('together', 'host')).toEqual(['host', 'family', 'games', 'offline', 'book', 'box', 'royal', 'grounds', 'earn', 'streak']);
     expect(plusPerkOrder('own', plusFrom('offline'))[0]).toBe('offline');
-    for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(9);
+    for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(10);
     expect(plusFrom('something')).toBeNull();
     expect(plusFrom(null)).toBeNull();
   });
@@ -48,7 +48,7 @@ describe('the Hevalo+ plans', () => {
     for (const from of ['letters', 'composer', 'vault', 'settings'] as const) expect(plusPerkOrder('together', from)).toEqual(plusPerkOrder('together', null));
     for (const from of PLUS_FROM) {
       expect(plusFrom(from)).toBe(from);
-      expect(new Set(plusPerkOrder('own', from)).size).toBe(9);
+      expect(new Set(plusPerkOrder('own', from)).size).toBe(10);
     }
   });
 

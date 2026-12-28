@@ -6410,6 +6410,7 @@ export const en = {
   'notify.letIn.title': '{name} let you in 🎉',
   'notify.letIn.body': 'Come and see what they post.',
   'plus.perk.grounds': 'Your own background in up to {count} chats. It stays when your membership ends.',
+  'plus.perk.book': 'Read the Hevalo book: your whole road as one story.',
 } as const;
 
 export type MessageKey = keyof typeof en;

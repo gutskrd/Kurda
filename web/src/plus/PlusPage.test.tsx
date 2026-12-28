@@ -22,6 +22,7 @@ describe('the Hevalo+ page', () => {
     const perks = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(perks).toEqual([
       'Take 5 units with you on your phone, for the flight and the village',
+      'Read the Hevalo book: your whole road as one story.',
       'Every game as often as you like, alone or as the host. Your friends join free.',
       'Host quiz nights for up to 50 players. Everyone joins free.',
       'Every month: a seasonal look to keep, a bouquet of roses to give and 100 Zêr (worth €1.00) for looks and gifts',

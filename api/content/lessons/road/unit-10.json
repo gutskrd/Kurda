@@ -664,9 +664,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Erê, lê wî tenê piştênê xwe girt!",
+                    "say": "Erê, lê wî tenê piştêna xwe girt!",
                     "voice": "hamo",
-                    "prompt": "Erê, lê wî tenê piştênê xwe girt!",
+                    "prompt": "Erê, lê wî tenê piştêna xwe girt!",
                     "options": [
                       "Yes, but he only caught his own sash!",
                       "Yes. He isn’t crying, but he ate only two apples today.",
@@ -731,9 +731,9 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Erê, lê wî tenê piştênê xwe girt!",
+                    "say": "Erê, lê wî tenê piştêna xwe girt!",
                     "voice": "hamo",
-                    "prompt": "Erê, lê wî tenê piştênê xwe girt!",
+                    "prompt": "Erê, lê wî tenê piştêna xwe girt!",
                     "accepted": [
                       "Yes, but he only caught his own sash!"
                     ]
@@ -826,7 +826,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Erê, lê wî tenê piştênê xwe girt!",
+                        "text": "Erê, lê wî tenê piştêna xwe girt!",
                         "en": "Yes, but he only caught his own sash!"
                       },
                       {
@@ -857,7 +857,7 @@
                     "voice": "hamo",
                     "prompt": "Yes, but he only caught his own sash!",
                     "accepted": [
-                      "Erê, lê wî tenê piştênê xwe girt!"
+                      "Erê, lê wî tenê piştêna xwe girt!"
                     ]
                   }
                 },
@@ -1141,9 +1141,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Erê, lê wî tenê piştênê xwe girt!",
+                    "say": "Erê, lê wî tenê piştêna xwe girt!",
                     "voice": "hamo",
-                    "prompt": "Erê, lê wî tenê piştênê xwe ___!",
+                    "prompt": "Erê, lê wî tenê piştêna xwe ___!",
                     "options": [
                       "girt",
                       "girtin",
@@ -1190,9 +1190,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "say": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "voice": "hamo",
-                    "prompt": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "prompt": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "options": [
                       "We made dough from flour, and the saj is on the fire.",
                       "The celebration is on the hill, and the warmth of the fire is lovely.",
@@ -1288,9 +1288,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "say": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "voice": "hamo",
-                    "prompt": "Me ji ardê hevîr ___, û sêl li ser agir e.",
+                    "prompt": "Me ji ard hevîr ___, û sêl li ser agir e.",
                     "options": [
                       "çêkir",
                       "çêkirin",
@@ -1397,9 +1397,9 @@
                     "voice": "hamo",
                     "prompt": "We made dough from flour, and the saj is on the fire.",
                     "accepted": [
-                      "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
-                      "Me bi ardê hevîr çêkir, û sêl li ser agir e.",
-                      "Me ji ardê hevîr çêkir û sêl li ser agir e."
+                      "Me ji ard hevîr çêkir, û sêl li ser agir e.",
+                      "Me bi ard hevîr çêkir, û sêl li ser agir e.",
+                      "Me ji ard hevîr çêkir û sêl li ser agir e."
                     ]
                   }
                 },
@@ -1428,7 +1428,7 @@
                     "options": [
                       "Di dawiyê de tenê dew ma, û Hevalo jî dew xwest!",
                       "Dayika Dapîrê li vir jiya, û di meşkê de nîvişk çêkir.",
-                      "Me ji ardê hevîr çêkir, û sêl li ser agir e."
+                      "Me ji ard hevîr çêkir, û sêl li ser agir e."
                     ],
                     "correctIndex": 0
                   }
@@ -2089,9 +2089,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "say": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "voice": "hamo",
-                    "prompt": "Me ji ardê hevîr çêkir, û sêl li ser agir e.",
+                    "prompt": "Me ji ard hevîr çêkir, û sêl li ser agir e.",
                     "options": [
                       "We made dough from flour, and the saj is on the fire.",
                       "The celebration is on the hill, and the warmth of the fire is lovely.",
@@ -2701,9 +2701,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Carinan birûsk diket, lê kes netirsiya.",
+                    "say": "Carinan birûsk diket, lê kes neditirsiya.",
                     "voice": "hamo",
-                    "prompt": "Carinan birûsk diket, lê kes netirsiya.",
+                    "prompt": "Carinan birûsk diket, lê kes neditirsiya.",
                     "options": [
                       "Sometimes lightning struck, but nobody was afraid.",
                       "Sometimes it snowed, and everyone was afraid.",
@@ -2779,9 +2779,9 @@
                   "type": "translate",
                   "payload": {
                     "ask": "to-english",
-                    "say": "Carinan birûsk diket, lê kes netirsiya.",
+                    "say": "Carinan birûsk diket, lê kes neditirsiya.",
                     "voice": "hamo",
-                    "prompt": "Carinan birûsk diket, lê kes netirsiya.",
+                    "prompt": "Carinan birûsk diket, lê kes neditirsiya.",
                     "accepted": [
                       "Sometimes lightning struck, but nobody was afraid."
                     ]
@@ -2846,7 +2846,7 @@
                     "voice": "hamo",
                     "prompt": "Sometimes lightning struck, but nobody was afraid.",
                     "accepted": [
-                      "Carinan birûsk diket, lê kes netirsiya."
+                      "Carinan birûsk diket, lê kes neditirsiya."
                     ]
                   }
                 },
@@ -3368,7 +3368,7 @@
                     "voice": "hamo",
                     "prompt": "Sometimes lightning struck, but nobody was afraid.",
                     "accepted": [
-                      "Carinan birûsk diket, lê kes netirsiya."
+                      "Carinan birûsk diket, lê kes neditirsiya."
                     ]
                   }
                 },
@@ -4063,11 +4063,11 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "meaning",
-                    "say": "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî.",
+                    "say": "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî.",
                     "voice": "hamo",
-                    "prompt": "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî.",
+                    "prompt": "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî.",
                     "options": [
-                      "I’m writing the summer down in my notebook, slowly.",
+                      "I’m writing the story of the summer in my notebook, slowly.",
                       "I’m reading the summer in my book, quickly.",
                       "I’m drawing the summer on the wall, slowly."
                     ],
@@ -4107,9 +4107,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî.",
+                    "say": "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî.",
                     "voice": "hamo",
-                    "prompt": "Ez havînê di ___ xwe de dinivîsim, hêdî hêdî.",
+                    "prompt": "Ez çîroka havînê di ___ xwe de dinivîsim, hêdî hêdî.",
                     "options": [
                       "deftera",
                       "defter",
@@ -4197,9 +4197,9 @@
                   "payload": {
                     "ask": "to-kurdish",
                     "voice": "hamo",
-                    "prompt": "I’m writing the summer down in my notebook, slowly.",
+                    "prompt": "I’m writing the story of the summer in my notebook, slowly.",
                     "accepted": [
-                      "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî."
+                      "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî."
                     ]
                   }
                 },
@@ -4236,8 +4236,8 @@
                     "lines": [
                       {
                         "speaker": 0,
-                        "text": "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî.",
-                        "en": "I’m writing the summer down in my notebook, slowly."
+                        "text": "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî.",
+                        "en": "I’m writing the story of the summer in my notebook, slowly."
                       },
                       {
                         "speaker": 1,
@@ -4246,7 +4246,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Tiştên girîng: gol, Zerê, keşkê Dapîrê, û şopên du askan.",
+                        "text": "Tiştên girîng: gol, Zerê, keşka Dapîrê, û şopên du askan.",
                         "en": "The important things: the lake, Zerê, Dapîr’s dried curd, and the tracks of two deer."
                       },
                       {
@@ -4266,7 +4266,7 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Salek bi bereket, û tu jî alîkariya me bikî. Tu yê bimînî?",
+                        "text": "Saleke bi bereket, û tu jî alîkariya me bikî. Tu yê bimînî?",
                         "en": "A year of plenty, and you helping us too. Will you stay?"
                       },
                       {
@@ -4433,9 +4433,9 @@
                   "type": "multiple_choice",
                   "payload": {
                     "ask": "missing",
-                    "say": "Ez havînê di deftera xwe de dinivîsim, hêdî hêdî.",
+                    "say": "Ez çîroka havînê di deftera xwe de dinivîsim, hêdî hêdî.",
                     "voice": "hamo",
-                    "prompt": "Ez havînê di ___ xwe de dinivîsim, hêdî hêdî.",
+                    "prompt": "Ez çîroka havînê di ___ xwe de dinivîsim, hêdî hêdî.",
                     "options": [
                       "deftera",
                       "defter",
@@ -4468,7 +4468,7 @@
                     "voice": "hamo",
                     "prompt": "The important things: the lake, Zerê, Dapîr’s dried curd, and the tracks of two deer.",
                     "accepted": [
-                      "Tiştên girîng: gol, Zerê, keşkê Dapîrê, û şopên du askan."
+                      "Tiştên girîng: gol, Zerê, keşka Dapîrê, û şopên du askan."
                     ]
                   }
                 },
