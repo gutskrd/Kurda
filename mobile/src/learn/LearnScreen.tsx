@@ -13,42 +13,34 @@ import type { DailyGoalStatus } from '@kurda/shared';
 import type { Streak } from '../streak/format';
 import { StoriesView } from '../stories/StoriesView';
 import { LessonsView } from './LessonsView';
-import { GamesView } from './GamesView';
 import { useLearnView } from './useLearnView';
 import { LearnBar } from './LearnBar';
 import { onDailyClaimed } from '../rewards/daily';
 import { onRoadSealed } from '../road/sealMoment';
 
-/** The three groups, in the order the switch shows them: Lessons · Stories · Games. */
+/** The two groups, in the order the switch shows them. */
 export const VIEWS: readonly LearnView[] = LEARN_VIEWS;
 
 const VIEW_LABEL: Record<LearnView, TranslationKey> = {
   lessons: 'learn.view.lessons',
   stories: 'learn.view.stories',
-  games: 'learn.view.games',
 };
 
 /**
- * The Learn tab: lessons, stories and games behind one switch, so all three are one tap away and read as practice
- * together. Stories sit in the middle: reading first, a quiz after. The three lie side by side under the switch
- * (theme/SwipePager), so a swipe or a tap turns between them, and each keeps its place.
+ * The Learn tab: lessons and stories behind one switch. They lie side by side under it (theme/SwipePager), so a swipe
+ * or a tap turns between them, and each keeps its place. The games are the garden's (garden/GamesDoor.tsx).
  *
- * `view` is what a link asked for (`hevalo://play` asks for Games); `onViewShown` clears it so the same link
- * works again. `code` is an invite link's join code, which Games opens Join with a code with; `onCodeShown` clears it.
+ * `view` is what a link asked for (`app/learn/stories`); `onViewShown` clears it so the same link works again.
  * `editRoad` opens the road's sheet over the lessons once; `onEditRoadShown` clears it.
  */
 export function LearnScreen({
   view: requested,
   onViewShown,
-  code,
-  onCodeShown,
   editRoad = false,
   onEditRoadShown,
 }: {
   view?: LearnView;
   onViewShown?: () => void;
-  code?: string;
-  onCodeShown?: () => void;
   editRoad?: boolean;
   onEditRoadShown?: () => void;
 }): React.JSX.Element {
@@ -58,14 +50,13 @@ export function LearnScreen({
   /* Tapping Learn while on Learn scrolls the visible view back to the top; the others stay where they were. */
   const lessonsRef = useRef<ScrollView>(null);
   const storiesRef = useRef<ScrollView>(null);
-  const gamesRef = useRef<ScrollView>(null);
   const shown = useRef(view);
   shown.current = view;
   const top = useMemo(
     () => ({
       current: {
         scrollToTop: () => {
-          const list = (shown.current === 'games' ? gamesRef : shown.current === 'stories' ? storiesRef : lessonsRef).current;
+          const list = (shown.current === 'stories' ? storiesRef : lessonsRef).current;
           list?.scrollTo({ y: 0, animated: true });
         },
       },
@@ -111,9 +102,7 @@ export function LearnScreen({
         onChange={setView}
         testID="learn-pages"
         renderPage={(page) =>
-          page === 'games' ? (
-            <GamesView scrollRef={gamesRef} code={code} onCodeShown={onCodeShown} />
-          ) : page === 'stories' ? (
+          page === 'stories' ? (
             <StoriesView scrollRef={storiesRef} inTab />
           ) : (
             <LessonsView

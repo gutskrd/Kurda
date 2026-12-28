@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame, type SoloStanding } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { TranslationKey } from '../i18n/translations';
 import { deviceStore } from '../keyboard/deviceStore';
 import { useCourseDialect } from '../learn/courseDialect';
+import { GAME_CARDS, learnGameCard, type GameCard, type GameMode } from './gameCards';
 import { LAST_LETTER_CARD, offeredDialects, useLastLetterAvailability } from '../lastletter/learnCard';
 
 /**
  * The learning games on the phone: which of the shared registry's games this app has a screen for, and the words on
- * each card in Learn's Games group. A game is listed once it has enough approved content in the learner's Kurdish (GET
+ * each card on the Games page. A game is listed once it has enough approved content in the learner's Kurdish (GET
  * /games/availability). Build a Sentence and Hear It, Find It are practice exercises (practice/exercises.ts), never
  * listed here.
  */
@@ -104,7 +105,7 @@ export function useStanding(game: LearnGameId, dialect: GameDialect): SoloStandi
 
 /**
  * Whether the phone lists games still short of approved content: off, since store review rejects cards that say "coming
- * soon" and open nothing. The website lists them all; the cards can still say "coming soon" (learn/GamesView).
+ * soon" and open nothing. The website lists them all; the cards can still say "coming soon" (games/GamesScreen).
  */
 let listsUpcoming = false;
 
@@ -145,6 +146,43 @@ async function keep(key: string, games: Openings): Promise<void> {
   await deviceStore.set(KEPT, JSON.stringify({ ...(await readKept()), [key]: games.map(({ id, available }) => ({ id, available })) }));
 }
 
+const keptKey = (dialect: GameDialect, isGuest: boolean): string => `${dialect}:${isGuest ? 'guest' : 'member'}`;
+
+/** The list this phone was last given under `key`; null until it is read, and where there is none. */
+function useKept(key: string): Openings | null {
+  const [kept, setKept] = useState<{ key: string; games: Openings | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readKept().then((all) => {
+      if (live) setKept({ key, games: openings(all[key]) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return kept?.key === key ? kept.games : null;
+}
+
+/** Every game's card on the phone: those with screens of their own, then the learning games as listed. */
+export function phoneGameCards(listed: readonly ListedLearnGame[]): GameCard[] {
+  return [
+    ...GAME_CARDS,
+    ...listed.flatMap(({ game: g, ready }): GameCard[] => {
+      const phone = PHONE_LEARN_GAMES[g.id];
+      const mode: GameMode = g.mode === 'solo' ? 'solo' : g.mode === 'multi' ? 'friends' : 'both';
+      return phone ? [learnGameCard({ id: g.id, ...phone, mode, ready })] : [];
+    }),
+  ];
+}
+
+/** The cards of the games this phone last heard can be played, without asking again: for one game's picture elsewhere (garden/GamesDoor.tsx). */
+export function useKeptGameCards(): GameCard[] {
+  const dialect = useCourseDialect();
+  const { isGuest } = useAuth();
+  const kept = useKept(keptKey(dialect, isGuest));
+  return useMemo(() => phoneGameCards(listedLearnGames(kept ? { games: kept } : null, PLAYABLE).filter((g) => g.ready)), [kept]);
+}
+
 export interface LearnGamesListing {
   games: ListedLearnGame[];
   /** Whether the list is known: answered, kept from an earlier answer, or failed. Until then a screen holds its place. */
@@ -167,23 +205,14 @@ export function useLearnGamesListing(): LearnGamesListing {
   // Both answers before anything is listed, so its card does not start as coming soon and then move.
   const fresh: Openings | null =
     availability && chain !== null ? [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] : null;
-  const key = `${dialect}:${isGuest ? 'guest' : 'member'}`;
-  const [kept, setKept] = useState<{ key: string; games: Openings | null } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void readKept().then((all) => {
-      if (live) setKept({ key, games: openings(all[key]) });
-    });
-    return () => {
-      live = false;
-    };
-  }, [key]);
+  const key = keptKey(dialect, isGuest);
+  const kept = useKept(key);
   const freshKey = fresh ? JSON.stringify(fresh.map(({ id, available }) => [id, available])) : null;
   useEffect(() => {
     if (fresh) void keep(key, fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- kept again only when the answer itself changes
   }, [key, freshKey]);
-  const shown = fresh ?? (kept?.key === key ? kept.games : null);
+  const shown = fresh ?? kept;
   const listed = listedLearnGames(shown ? { games: shown } : null, PLAYABLE);
   return {
     games: listsUpcoming ? listed : listed.filter((g) => g.ready),

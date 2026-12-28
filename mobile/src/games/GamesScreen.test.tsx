@@ -16,12 +16,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation, refocus } from '../play/testing/navigation';
-import { setListsUpcomingGames } from '../games/learnGames';
+import { setListsUpcomingGames } from './learnGames';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
-import { resetCourseDialect } from './courseDialect';
-import { GAME_CARDS } from '../games/gameCards';
+import { resetCourseDialect } from '../learn/courseDialect';
+import { GAME_CARDS } from './gameCards';
 import { joined } from '../play/joining';
-import { GamesView, featuredCard } from './GamesView';
+import { featuredCard } from './gameCards';
+import { GamesScreen } from './GamesScreen';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -78,7 +79,7 @@ describe('an invite on the Games screen', () => {
       'POST /play/invites/inv1/accept': () => new Promise((resolve) => (accepted = resolve)),
     } as never);
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: /azad/ }));
     // The lobby is asked for in the same breath as the accept is sent.
     expect(navigation.navigate).toHaveBeenCalledWith('WordleBattle', { id: 'b7' });
@@ -100,7 +101,7 @@ describe('the games list', () => {
     let incoming: unknown[] = [];
     const client = fakeClient({ ...base, 'GET /play/invites': () => ok({ incoming, outgoing: [] }) } as never);
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     const count = (path: string) => client.calls.filter((call) => call.path === path).length;
     const before = count('/play/invites');
@@ -126,7 +127,7 @@ describe('the games list', () => {
 
   it('adds a learning game as a stamp like the others once it can be played, one tap to open', async () => {
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief')]) });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
     // Turned to the front from the row of covers, its one way in is under the ring.
     fireEvent.click(screen.getByTestId('pick-memory-thief'));
@@ -142,7 +143,7 @@ describe('the games list', () => {
     const offline = fail({ kind: 'network', status: undefined });
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => (reachable ? availability([game('memory-thief')]) : offline) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     const said = 'Couldn’t load this';
     expect(await screen.findByText(said)).toBeTruthy();
     const asked = () => client.calls.filter((c) => c.path === '/games/availability?dialect=kmr').length;
@@ -158,7 +159,7 @@ describe('the games list', () => {
   it('leaves it out while there is not enough approved content: the phone lists what can be played', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief', false)]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     expect(screen.queryByTestId('ring-memory-thief')).toBeNull();
     expect(screen.queryByTestId('game-memory-thief')).toBeNull();
@@ -168,7 +169,7 @@ describe('the games list', () => {
     setListsUpcomingGames(true);
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief', false)]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-wordle')).toBeTruthy();
     // Named under the stamps, and nothing to press.
     const card = await screen.findByTestId('game-memory-thief');
@@ -185,7 +186,7 @@ describe('the games list', () => {
       'GET /games/availability?dialect=kmr': availability([game('memory-thief')]),
       'GET /mp/last-letter/availability': ok({ dialects: [{ dialect: 'kmr', group: true, solo: false }] }),
     });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByTestId('pick-last-letter'));
     fireEvent.click(await screen.findByTestId('game-last-letter'));
     expect(navigation.navigate).toHaveBeenCalledWith('LastLetter');
@@ -197,7 +198,7 @@ describe('the games list', () => {
       'GET /games/availability?dialect=kmr': availability([game('memory-thief')]),
       'GET /mp/last-letter/availability': ok({ dialects: [{ dialect: 'kmr', group: false, solo: false }] }),
     });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
     expect(screen.queryByTestId('ring-last-letter')).toBeNull();
   });
@@ -209,7 +210,7 @@ describe('the games list', () => {
     try {
       const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief')]) });
       testAuth.client = client;
-      renderWithProviders(<GamesView />);
+      renderWithProviders(<GamesScreen onExit={() => undefined} />);
       expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
       expect(screen.queryByTestId('ring-last-letter')).toBeNull();
       expect(client.calls.some((c) => c.path.startsWith('/mp/'))).toBe(false);
@@ -229,7 +230,7 @@ describe('the games list', () => {
       'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('dont-say'), game('bluff'), game('kingdom'), game('what-would-you-say')]),
     });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     expect(screen.getByTestId('ring-memory-thief')).toBeTruthy();
     for (const id of ['dont-say', 'bluff', 'kingdom', 'what-would-you-say']) {
@@ -243,7 +244,7 @@ describe('the games list', () => {
   it('calls a game by its Kurmancî name and says what the name means under it; Peyvok means only itself', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     // Each stamp says both on its face; the front one’s back names it again over what it is.
     expect(screen.getAllByText('Typing race')).toHaveLength(1);
@@ -257,7 +258,7 @@ describe('the games list', () => {
   it('gives Peyvok one stamp, and offers playing alone and playing a friend under the ring once it is in front', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     // One stamp for the game, not one for each way to play it, and its ways offered only while it is in front.
     expect(screen.getAllByTestId(/^ring-/).map((el) => el.getAttribute('data-testid'))).toEqual(['ring-wordle', 'ring-rhyme', 'ring-race', 'ring-colouring']);
@@ -281,7 +282,7 @@ describe('the games list', () => {
   it('gives Ez kî me? one stamp, which offers this phone and friends, each opening its screen on that way', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('who-am-i'), game('impostor')]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     // One stamp for the game, no way to play it alone, and its ways offered once it is in front.
     expect(await screen.findByTestId('ring-who-am-i')).toBeTruthy();
@@ -310,7 +311,7 @@ describe('the games list', () => {
     const stop = onHaptic((event) => felt.push(event));
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('impostor')]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
     await settled(client);
     stop();
@@ -324,7 +325,7 @@ describe('the games list', () => {
   it('knocks lightly once as the front stamp turns over, as the website’s press does', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     const front = screen.getAllByTestId(/^pick-/).find((el) => el.getAttribute('aria-selected') === 'true')!;
     const key = front.getAttribute('data-testid')!.slice('pick-'.length);
@@ -339,7 +340,7 @@ describe('the games list', () => {
   it('starts the ring on today’s game, a different one each day, and says so while it is in front', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     expect(screen.getAllByText('Featured')).toHaveLength(1);
     expect(screen.getByTestId('game-ring').getAttribute('aria-valuetext') ?? screen.getByTestId('game-ring').getAttribute('aria-label')).toBeTruthy();
@@ -356,7 +357,7 @@ describe('the games list', () => {
   it('lists every game whoever it is played with, with no filter to work', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('impostor')]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     expect(await screen.findByTestId('ring-impostor')).toBeTruthy();
     expect(screen.queryByTestId('games-filter-all')).toBeNull();
@@ -373,7 +374,7 @@ describe('the games list', () => {
       'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('build-sentence'), game('hear-it', false)]),
     });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     expect(screen.queryByTestId('ring-build-sentence')).toBeNull();
     expect(screen.queryByTestId('game-hear-it')).toBeNull();
@@ -388,7 +389,7 @@ describe('the Games screen while its list is on its way', () => {
     let answer: (r: unknown) => void = () => undefined;
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)) } as never);
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     const loading = await screen.findByTestId('game-ring-loading');
     expect(loading.getAttribute('aria-label')).toBe('Loading…');
     expect(screen.queryByTestId('ring-wordle')).toBeNull();
@@ -402,7 +403,7 @@ describe('the Games screen while its list is on its way', () => {
   it('opens on the list kept from the last answer at once, while it asks again', async () => {
     localStorage.setItem(KEPT, JSON.stringify({ 'kmr:member': [{ id: 'memory-thief', available: true }, { id: 'last-letter', available: false }] }));
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise(() => undefined) } as never);
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
     expect(screen.queryByTestId('game-ring-loading')).toBeNull();
   });
@@ -410,7 +411,7 @@ describe('the Games screen while its list is on its way', () => {
   it('keeps each answer for next time, for this Kurdish and this kind of account', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief'), game('impostor', false)]) });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await settled(client);
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem(KEPT) ?? '{}')['kmr:member']).toEqual([
@@ -425,7 +426,7 @@ describe('the Games screen while its list is on its way', () => {
     localStorage.setItem(KEPT, '{"kmr:member":[{"id":7}]}');
     let answer: (r: unknown) => void = () => undefined;
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)) } as never);
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('game-ring-loading')).toBeTruthy();
     answer(availability([]));
     expect(await screen.findByTestId('ring-wordle')).toBeTruthy();

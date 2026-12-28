@@ -35,7 +35,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
-import { GamesView } from '../learn/GamesView';
+import { GamesScreen } from './GamesScreen';
 import { HearItScreen } from './HearItScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -211,7 +211,7 @@ describe('Hear It, Find It, as an exercise of the lessons', () => {
       'GET /games/availability?dialect=kmr': availability('kmr'),
     });
     testAuth.client = client;
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     // The featured game is drawn with the list, whichever game it is today.
     expect(await screen.findByTestId('game-ring')).toBeTruthy();
     await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/games/availability'))).toBe(true));

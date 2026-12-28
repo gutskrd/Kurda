@@ -3224,7 +3224,6 @@ export const es: Catalog = {
   'nav.tabWaiting': '{tab}, algo nuevo',
   'nav.menuWaiting': 'Menú, te espera un regalo',
   'learn.view.lessons': 'Lecciones',
-  'learn.view.games': 'Juegos',
   'learn.continue.button': 'Continuar',
   'learn.today.title': 'Hoy',
   'learn.today.goal': '{xp} de {goal} XP hoy',

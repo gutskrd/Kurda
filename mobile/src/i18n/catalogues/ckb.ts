@@ -3223,7 +3223,6 @@ export const ckb: Catalog = {
   'nav.tabWaiting': '{tab}، شتێکی نوێ',
   'nav.menuWaiting': 'پێڕست، دیارییەک چاوەڕێتە',
   'learn.view.lessons': 'وانەکان',
-  'learn.view.games': 'یارییەکان',
   'learn.continue.button': 'بەردەوام بە',
   'learn.today.title': 'ئەمڕۆ',
   'learn.today.goal': 'ئەمڕۆ {xp} لە {goal} XP',

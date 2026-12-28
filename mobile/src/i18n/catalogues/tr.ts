@@ -3224,7 +3224,6 @@ export const tr: Catalog = {
   'nav.tabWaiting': '{tab}, yeni bir şey var',
   'nav.menuWaiting': 'Menü, seni bir hediye bekliyor',
   'learn.view.lessons': 'Dersler',
-  'learn.view.games': 'Oyunlar',
   'learn.continue.button': 'Devam et',
   'learn.today.title': 'Bugün',
   'learn.today.goal': 'Bugün {xp} / {goal} XP',

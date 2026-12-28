@@ -3226,7 +3226,6 @@ export const ku: Catalog = {
   'nav.tabWaiting': '{tab}, tiştekî nû',
   'nav.menuWaiting': 'Menû, diyariyek li benda te ye',
   'learn.view.lessons': 'Wane',
-  'learn.view.games': 'Lîstik',
   'learn.continue.button': 'Bidomîne',
   'learn.today.title': 'Îro',
   'learn.today.goal': 'Îro {xp} ji {goal} XP',

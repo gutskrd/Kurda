@@ -1,6 +1,6 @@
 /**
  * The lesson exercises that are solo-kit rounds: Build a Kurdish Sentence and Hear It, Find It. They are listed
- * as practice, in the practice hub and Learn's Lessons half, never in Learn's Games (the shared registry's
+ * as practice, in the practice hub and Learn's Lessons half, never among the games (the shared registry's
  * `place: 'lessons'`). This holds which have a phone screen and the words, glyph and colour each uses. One is
  * offered only when available in the learner's Kurdish (GET /games/availability, as the games list reads it), so
  * an exercise without enough approved content is not shown. Pure: the screens fetch availability themselves.

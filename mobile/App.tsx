@@ -161,6 +161,7 @@ import { LastLetterScreen } from './src/lastletter/LastLetterScreen';
 import { ImpostorScreen } from './src/impostor/ImpostorScreen';
 import { RaceScreen } from './src/race/RaceScreen';
 import { BuildSentenceScreen } from './src/games/BuildSentenceScreen';
+import { GamesScreen } from './src/games/GamesScreen';
 import { WhoAmIScreen } from './src/whoami/WhoAmIScreen';
 import { QuizScreen } from './src/quiz/QuizScreen';
 import { ColouringScreen } from './src/colouring/ColouringScreen';
@@ -229,8 +230,9 @@ const linking: LinkingOptions<RootStackParamList> = {
     // A link opens its screen over the tabs, so back has somewhere to go.
     initialRouteName: 'Tabs',
     screens: {
-      // `?view=games` on Learn arrives as the tab's own param.
       Tabs: { screens: linkingScreens() },
+      // The games at the website's address; an invite link's `?code=` arrives as its param.
+      Games: 'app/games',
       // Search, a lesson, practice, the words, a riddle, the menu's places and the solo games at the website's addresses,
       // the phone's older ones kept as aliases.
       ...WEB_PATH_LINKS,
@@ -377,8 +379,6 @@ const tabScreens: TabScreens = {
     <LearnScreen
       view={route.params?.view}
       onViewShown={() => setParams({ view: undefined })}
-      code={route.params?.code}
-      onCodeShown={() => setParams({ code: undefined })}
       editRoad={route.params?.editRoad === true}
       onEditRoadShown={() => setParams({ editRoad: undefined })}
     />
@@ -470,7 +470,7 @@ function SignedInRoot() {
               onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
               onGo={(place) => {
                 if (place === 'offline') navigation.navigate('Downloads');
-                else if (place === 'games') navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'games' } });
+                else if (place === 'games') navigation.navigate('Games');
                 else if (place === 'host') navigation.navigate('Quiz');
                 else if (place === 'family') navigation.navigate('SettingsPage', { page: 'family' });
                 else if (place === 'box') navigation.navigate('Shop');
@@ -541,6 +541,16 @@ function SignedInRoot() {
               onEarnMore={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
             />
           </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="Games" options={card}>
+        {({ route, navigation }) => (
+          <GamesScreen
+            first={route.params?.game}
+            code={route.params?.code}
+            onCodeShown={() => navigation.setParams({ code: undefined })}
+            onExit={backFrom(navigation)}
+          />
         )}
       </RootStack.Screen>
       <RootStack.Screen name="Rankings" options={card}>

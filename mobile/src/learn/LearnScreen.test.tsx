@@ -132,7 +132,6 @@ function client(
 
 const lessonsTab = () => screen.getByRole('button', { name: 'Lessons' });
 const storiesTab = () => screen.getByRole('button', { name: 'Stories' });
-const gamesTab = () => screen.getByRole('button', { name: 'Games' });
 
 /** What GET /games/availability says of the lessons' two exercises, and of a game. */
 const exercises = (sentence: boolean, hear: boolean) =>
@@ -151,7 +150,9 @@ describe('Learn', () => {
     client(STREAK, undefined, { 'GET /games/availability?dialect=kmr': exercises(true, true) });
     renderWithProviders(<LearnScreen />);
     expect(lessonsTab().getAttribute('aria-selected')).toBe('true');
-    expect(gamesTab().getAttribute('aria-selected')).toBe('false');
+    expect(storiesTab().getAttribute('aria-selected')).toBe('false');
+    // The games have their own place in the garden.
+    expect(screen.queryByRole('button', { name: 'Games' })).toBeNull();
     expect(await screen.findByRole('heading', { name: 'Kurmancî' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Chapter 1 trophy, not earned yet' })).toBeTruthy();
     for (const gone of [/^Practice,/, /^Build a Sentence/, /^Hear It, Find It/, /^Continue$/]) expect(screen.queryByRole('button', { name: gone })).toBeNull();
@@ -260,13 +261,11 @@ describe('Learn', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Practice');
   });
 
-  /* Three groups in order, Lessons · Stories · Games. Stories is the library, and this switch is the only way to a story. */
-  it('offers Lessons, Stories and Games in that order, and shows the library under Stories', async () => {
+  /* Stories is the library, and this switch is the only way to a story. */
+  it('offers Lessons and Stories in that order, and shows the library under Stories', async () => {
     client();
     renderWithProviders(<LearnScreen />);
-    const switches = [lessonsTab(), storiesTab(), gamesTab()];
-    expect(switches[0]!.compareDocumentPosition(switches[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(switches[1]!.compareDocumentPosition(switches[2]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(lessonsTab().compareDocumentPosition(storiesTab()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(storiesTab());
     expect(storiesTab().getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('heading', { name: 'Featured' })).toBeTruthy();
@@ -275,68 +274,39 @@ describe('Learn', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('StoryReader', { slug: 'nane-germ' });
     await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('stories'));
 
-    fireEvent.click(gamesTab());
-    expect(await screen.findByTestId('game-ring')).toBeTruthy();
-    expect(screen.queryByTestId('game-stories')).toBeNull();
+    // The next time Learn opens, it opens where it was left.
+    cleanup();
+    renderWithProviders(<LearnScreen />);
+    await waitFor(() => expect(storiesTab().getAttribute('aria-selected')).toBe('true'));
+  });
+
+  it('opens on the lessons where the games were the last choice, from when Learn held them', async () => {
+    client();
+    localStorage.setItem(LEARN_VIEW_KEY, 'games');
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('heading', { name: 'Kurmancî' })).toBeTruthy();
+    expect(lessonsTab().getAttribute('aria-selected')).toBe('true');
   });
 
   it('goes back to the lessons from the daily view’s Go to Learn, closing it', async () => {
     client(STREAK, undefined, { [TODAY_PATH]: ok(todayView({ streak: STREAK, daily: { canClaim: false, learnedToday: false, claimableDay: 3, reward: 20, cycleDay: 2 } })) });
     renderWithProviders(<LearnScreen />);
-    fireEvent.click(gamesTab());
+    fireEvent.click(storiesTab());
     fireEvent.click(await screen.findByRole('button', { name: 'Streak: 6 days' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Go to Learn' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Go to Learn' })).toBeNull());
     expect(lessonsTab().getAttribute('aria-selected')).toBe('true');
   });
 
-  it('switches to the games, and remembers the choice on this device', async () => {
-    client();
-    renderWithProviders(<LearnScreen />);
-    fireEvent.click(gamesTab());
-    expect(gamesTab().getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByTestId('game-ring')).toBeTruthy();
-    await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('games'));
-
-    // The next time Learn opens, it opens where it was left.
-    cleanup();
-    renderWithProviders(<LearnScreen />);
-    await waitFor(() => expect(gamesTab().getAttribute('aria-selected')).toBe('true'));
-  });
-
-  /* Hevalo://play arrives as `view: games` and opens the games without becoming the remembered choice: following a link is not choosing. */
-  it('opens on Games for the old Play link, and lets the link go once it is shown', async () => {
+  /* A link opens its view without that becoming the remembered choice: following a link is not choosing. */
+  it('opens on the view a link asked for, and lets the link go once it is shown', async () => {
     client();
     const shown = vi.fn();
-    renderWithProviders(<LearnScreen view="games" onViewShown={shown} />);
-    expect(gamesTab().getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByTestId('game-ring')).toBeTruthy();
+    renderWithProviders(<LearnScreen view="stories" onViewShown={shown} />);
+    expect(storiesTab().getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByRole('heading', { name: 'Featured' })).toBeTruthy();
     expect(shown).toHaveBeenCalled();
     expect(localStorage.getItem(LEARN_VIEW_KEY)).toBeNull();
-  });
-
-  it('lists the games as stamps, and offers each way a game is played', async () => {
-    client();
-    renderWithProviders(<LearnScreen view="games" />);
-    await screen.findByTestId('game-ring');
-    // Peyvok's ways in are under the ring once it is turned to the front.
-    fireEvent.click(await screen.findByTestId('pick-wordle'));
-    const battle = await screen.findByTestId('game-battle');
-    expect(battle.getAttribute('aria-label')).toBe('Peyvok, With friends');
-    fireEvent.click(battle);
-    expect(navigation.navigate).toHaveBeenCalledWith('WordleBattle');
-    // The rankings, with the league in them, small, at the top.
-    fireEvent.click(screen.getByRole('button', { name: /^Rankings, Your league/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Rankings');
-  });
-
-  it('offers Join with a code above the games, which opens the six boxes', async () => {
-    client();
-    renderWithProviders(<LearnScreen view="games" />);
-    const entry = await screen.findByTestId('join-with-code');
-    expect(entry.getAttribute('aria-label')).toBe('Join with a code. Got a code from a friend? Type it in to jump into their game.');
-    fireEvent.click(entry);
-    expect(await screen.findByLabelText('Join code')).toBeTruthy();
   });
 
   /*

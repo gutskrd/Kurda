@@ -3157,7 +3157,6 @@ export type TranslationKey =
   | 'nav.tabWaiting'
   | 'nav.menuWaiting'
   | 'learn.view.lessons'
-  | 'learn.view.games'
   | 'learn.continue.button'
   | 'learn.today.title'
   | 'learn.today.goal'

@@ -59,7 +59,7 @@ export function SoraniNote({ store = deviceStore }: { store?: DeviceStore }): Re
   const ways: { key: string; label: string; go: () => void }[] = [
     { key: 'letters', label: t('learn.sorani.letters'), go: () => navigation.navigate('Alphabet', { script: 'ckb' }) },
     { key: 'stories', label: t('learn.view.stories'), go: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'stories' } }) },
-    { key: 'games', label: t('nav.games'), go: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'games' } }) },
+    { key: 'games', label: t('nav.games'), go: () => navigation.navigate('Games') },
   ];
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]} testID="sorani-note">

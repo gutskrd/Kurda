@@ -17,6 +17,6 @@ describe('where a lobby opens', () => {
     for (const game of ['dont-say', 'bluff', 'kingdom', 'something-new']) {
       expect(lobbyRoute(game as PlayGame, 'room-1')).toEqual(GAMES_LIST);
     }
-    expect(GAMES_LIST).toEqual({ name: 'Tabs', params: { screen: 'Learn', params: { view: 'games' } } });
+    expect(GAMES_LIST).toEqual({ name: 'Games', params: undefined });
   });
 });

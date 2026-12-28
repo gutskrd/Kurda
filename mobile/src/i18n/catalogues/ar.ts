@@ -3219,7 +3219,6 @@ export const ar: Catalog = {
   'nav.tabWaiting': '{tab}، شيء جديد',
   'nav.menuWaiting': 'القائمة، هدية بانتظارك',
   'learn.view.lessons': 'الدروس',
-  'learn.view.games': 'الألعاب',
   'learn.continue.button': 'تابع',
   'learn.today.title': 'اليوم',
   'learn.today.goal': '{xp} من {goal} XP اليوم',

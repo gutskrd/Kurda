@@ -11,14 +11,13 @@ import type { ReportAsk } from '../reports/ask';
 /**
  * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu), or the tag to open
  * Community on; Learn
- * takes the view to open on, so `hevalo://play` lands on Games, an invite link's `code` for Join with a code, and
- * `editRoad` to open the road's sheet, as Home's welcome back asks;
+ * takes the view to open on, and `editRoad` to open the road's sheet, as Home's welcome back asks;
  * Garden takes `seeds` to open its seed shop at once (the Shop's garden row, the first chest); Messages takes its view
  * too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
   Home: { section?: string; kind?: string; tag?: PostTag } | undefined;
-  Learn: { view?: LearnView; code?: string; editRoad?: boolean } | undefined;
+  Learn: { view?: LearnView; editRoad?: boolean } | undefined;
   Messages: { view?: MessagesView } | undefined;
   Garden: { seeds?: boolean } | undefined;
   Profile: undefined;
@@ -36,6 +35,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   /** Search, over wherever it was opened from: people, words, lessons and games. */
   Search: undefined;
+  /** The games (games/GamesScreen), over the garden whose button opens them: `game` is the one to start on, `code` an invite link's, for Join with a code. */
+  Games: { game?: string; code?: string } | undefined;
   /**
    * `courseId`: the course the lesson was opened from, so its results can offer the next lesson. A link knows no
    * course, and its results offer none.

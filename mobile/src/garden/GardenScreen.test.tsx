@@ -1486,6 +1486,22 @@ describe('the garden’s day', () => {
     expect(screen.queryByTestId('garden-note')).toBeNull();
   });
 
+  it('opens the games from a stamp in its sky, on the game the stamp shows', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen />);
+    const door = await screen.findByTestId('garden-games');
+    expect(door.textContent).toContain('Games');
+    fireEvent.click(door);
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Games', { game: expect.any(String) });
+  });
+
+  it('has no way to the games in a child’s garden', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-purse');
+    expect(screen.queryByTestId('garden-games')).toBeNull();
+  });
+
   it('shows the next animal to come, and leaves the next land to its own card', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { gewher: 100, woke: true })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);

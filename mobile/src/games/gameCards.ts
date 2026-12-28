@@ -1,8 +1,8 @@
 /**
- * The register of every game with a card in Learn's Games group, and each way into it. Data only, so the Games screen,
+ * The register of every game with a card on the Games page, and each way into it. Data only, so the Games screen,
  * Search and their tests read the one list.
  */
-import type { GameEmblem } from '@kurda/shared';
+import { gameOfTheDay, type GameEmblem } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { LearnGameRoute } from './learnGames';
 
@@ -100,4 +100,11 @@ export function learnGameCard(game: ListedGame): GameCard {
     ? game.ways.map((w) => ({ key: w.key, route: game.route, label: w.label, params: { way: w.way } }))
     : [{ key: game.id, route: game.route, label: 'games.play' }];
   return { key: game.id, emblem: game.id as GameEmblem, name: game.name, line: game.line, ways, mode: game.mode, soon: !game.ready };
+}
+
+/** Today's featured game: one of the playable ones, the same as the website features. */
+export function featuredCard(cards: readonly GameCard[], now: number): GameCard | null {
+  const open = cards.filter((c) => !c.soon);
+  const today = gameOfTheDay(open.length, now);
+  return today === null ? null : open[today]!;
 }

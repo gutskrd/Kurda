@@ -1,17 +1,17 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
-import { gameEmblemHue, gameOfTheDay, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';
+import { gameEmblemHue, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { RootNavigation } from '../navigation/rootStack';
-import { useTabBarInset } from '../navigation/tabBarLayout';
-import { useTabBarScroll } from '../navigation/tabBarScroll';
-import { ClayButton, ErrorRetry } from '../theme/glass';
+import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { sectionLabel } from '../theme/fonts';
@@ -24,21 +24,21 @@ import { Avatar } from '../profile/Avatar';
 import { acceptInvite, listInvites } from '../play/api';
 import { applyInviteEvent, liveInvites } from '../play/invites';
 import { joining } from '../play/joining';
-import { PodiumArt } from '../games/PodiumArt';
+import { PodiumArt } from './PodiumArt';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { GAME_NAME_KEY } from '../play/labels';
 import { lobbyRoute } from '../play/routes';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useUserEvents } from '../realtime/useUserEvents';
-import { PHONE_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
-import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, type GameWay } from '../games/gameCards';
-import { GameArt } from '../games/GameArt';
-import { GameStamp } from '../games/GameStamp';
-import { PlayOnLink, Postmark, useDailyPlays } from '../games/dailyRound';
-import { StampRing } from '../games/StampRing';
-import { RingSkeleton } from '../games/RingSkeleton';
+import { phoneGameCards, useLearnGamesListing } from './learnGames';
+import { GAME_MEANING, featuredCard, type GameMode, type GameWay } from './gameCards';
+import { GameArt } from './GameArt';
+import { GameStamp } from './GameStamp';
+import { PlayOnLink, Postmark, useDailyPlays } from './dailyRound';
+import { StampRing } from './StampRing';
+import { RingSkeleton } from './RingSkeleton';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
-import { ringRoom } from '../games/ringRoom';
+import { ringRoom } from './ringRoom';
 import { usePageWidth } from '../theme/pageWidth';
 
 type Mode = GameMode;
@@ -66,53 +66,48 @@ const MODE_LABEL: Record<Mode, TranslationKey> = {
   both: 'games.mode.both',
 };
 
-/** Today's featured game: one of the playable ones, the same as the web features. Pure, for the tests. */
-export function featuredCard(cards: readonly GameCard[], now: number): GameCard | null {
-  const open = cards.filter((c) => !c.soon);
-  const today = gameOfTheDay(open.length, now);
-  return today === null ? null : open[today]!;
-}
-
 /**
- * Learn's third group: the games, laid out as on the website.
+ * The games, opened from the garden (garden/GamesDoor.tsx) and by every address that names their list.
  *
  * First any game a friend invited you to (invites expire), then every playable game as a stamp on a turning ring
- * (games/StampRing.tsx): it starts on today's game, the front game's ways in stand under it in one row that keeps its
+ * (games/StampRing.tsx): it starts on today's game, or on the one the garden's picture showed, the front game's ways in stand under it in one row that keeps its
  * height whichever game is in front, and turning the front stamp over says what the game is. A game whose round today is
  * played (games/dailyRound.tsx) wears a postmark and still opens: a round begun can be gone back to, and a friend's game
  * joined. Then joining by code and
  * the rankings, as a pair. Games still short of approved content are only named, at the foot. Until the list of games
  * is known, a skeleton of the ring holds its place.
  */
-export function GamesView({
-  scrollRef,
+export function GamesScreen({
+  first,
   code,
   onCodeShown,
+  onExit,
 }: {
-  scrollRef?: Ref<ScrollView>;
+  /** The game to start on, by its card's key. */
+  first?: string;
   /** An invite link's join code, opened in Join with a code (play/JoinByCode). */
   code?: string;
   onCodeShown?: () => void;
+  onExit: () => void;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { client, isGuest } = useAuth();
   const { colors, scheme } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const tabBarInset = useTabBarInset();
-  const tabScroll = useTabBarScroll();
+  const bottom = useScreenBottomInset(spacing.lg);
   const windowWidth = usePageWidth();
   // The ring is seen across the whole screen, so its neighbours are cut by the screen and not the gutter.
   const { column, stamp: ringWidth } = ringRoom(windowWidth);
-  // The game the ring was turned to; until then, today's.
-  const [chosen, setChosen] = useState<string | null>(null);
+  // The game the ring was turned to; until then the one asked for, else today's.
+  const [chosen, setChosen] = useState<string | null>(first ?? null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
   const { games: learnGames, known: gamesKnown, failed: gamesFailed, unanswered, reload: reloadGames } = useLearnGamesListing();
-  // Read by the focus callback, so a failure does not itself count as coming back to the tab.
+  // Read by the focus callback, so a failure does not itself count as coming back to the page.
   const gamesUnread = useRef(unanswered);
   gamesUnread.current = unanswered;
-  // The hook reads the day's rounds as the page opens; coming back to the tab after a game reads them again.
+  // The hook reads the day's rounds as the page opens; coming back to it after a game reads them again.
   const beenHere = useRef(false);
   // The ring fades in where its skeleton was seen, and simply stands there where the list was known at once.
   const reduceMotion = useReducedMotion();
@@ -127,14 +122,7 @@ export function GamesView({
   }, [gamesKnown, arrive, reduceMotion]);
   // The emblems act while this screen is the one being looked at, and rest while another is.
   const watching = useIsFocused();
-  const cards: GameCard[] = [
-    ...GAME_CARDS,
-    ...learnGames.flatMap(({ game: g, ready }): GameCard[] => {
-      const phone = PHONE_LEARN_GAMES[g.id];
-      const mode: Mode = g.mode === 'solo' ? 'solo' : g.mode === 'multi' ? 'friends' : 'both';
-      return phone ? [learnGameCard({ id: g.id, ...phone, mode, ready })] : [];
-    }),
-  ];
+  const cards = phoneGameCards(learnGames);
   const featured = featuredCard(cards, Date.now());
   const playable = cards.filter((c) => !c.soon);
   const upcoming = cards.filter((c) => c.soon);
@@ -195,7 +183,7 @@ export function GamesView({
     }, [read, reloadGames, reloadPlays]),
   );
 
-  // Pull to refresh reloads, as Lessons and Stories do, so invites need not wait for a tab change.
+  // Pull to refresh reloads, as Lessons and Stories do, so invites need not wait for a way out and back.
   const pull = usePullRefresh(() => {
     reloadGames();
     reloadPlays();
@@ -235,176 +223,176 @@ export function GamesView({
   const shown = liveInvites(invites, Date.now());
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      onScroll={tabScroll}
-      scrollEventThrottle={64}
-      contentContainerStyle={[styles.content, { paddingBottom: tabBarInset }]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={pull}
-    >
-      {shown.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-            {t('learn.games.invites')}
-          </Text>
-          {shown.map((invite) => {
-            const game = t(GAME_NAME_KEY[invite.game]);
-            const headline = invite.rematch
-              ? t('play.banner.rematch', { name: invite.from.name, game })
-              : t('play.banner.invited', { name: invite.from.name, game });
-            return (
-              <View key={invite.id} style={[styles.invite, { backgroundColor: colors.surface, flexDirection: dir.row }]}>
-                <Avatar name={invite.from.name} size={36} photoUrl={invite.from.avatarUrl} />
-                <Text style={[styles.inviteText, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
-                  {headline}
-                </Text>
-                <PressableScale
-                  onPress={() => join(invite)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('play.banner.joinLabel', { name: invite.from.name, game })}
-                  style={[styles.joinButton, { backgroundColor: colors.primary }]}
-                >
-                  <Text style={[styles.joinText, { color: colors.textOnPrimary }]}>{t('play.banner.join')}</Text>
-                </PressableScale>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {!gamesKnown ? (
-        // Until the learning games are known the ring's skeleton holds its place, so the page neither starts empty nor moves.
-        <View style={styles.hero}>
-          <SkeletonText size={typography.sizes.text} width={96} align="center" />
-          <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
-            <RingSkeleton width={ringWidth} stageWidth={windowWidth} rtl={dir.row === 'row-reverse'} onShown={() => (skeletonSeen.current = true)}>
-              <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH) }]}>
-                <Skeleton width="100%" height={WAY_HEIGHT} radius={radii.lg} />
-              </View>
-            </RingSkeleton>
-          </View>
-        </View>
-      ) : front ? (
-        <Animated.View style={[styles.hero, { opacity: arrive }]}>
-          {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
-          <Text style={[styles.heading, { color: colors.textSecondary, opacity: front === featured ? 1 : 0 }]} accessibilityElementsHidden={front !== featured}>
-            {t('games.featured')}
-          </Text>
-          <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
-            <StampRing
-              items={ring}
-              front={frontIndex}
-              onFront={(i) => setChosen(playable[i]?.key ?? null)}
-              width={ringWidth}
-              stageWidth={windowWidth}
-              rtl={dir.row === 'row-reverse'}
-              label={t('nav.games')}
-              face={(g, { moving }) => {
-                const look = stampLook(scheme, gameEmblemHue(g.emblem), true);
-                return (
-                  <>
-                    <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={ringWidth} large moving={moving} />
-                    {g.played ? <Postmark width={ringWidth * 0.42} ink={look.inkSoft} paper={look.paper} style={[styles.postmark, { top: ringWidth * 0.025, right: ringWidth * 0.02 }]} /> : null}
-                  </>
-                );
-              }}
-              back={(g, ink) => (
-                <>
-                  <Text style={[styles.backName, { color: ink }]} numberOfLines={2}>
-                    {g.name}
-                  </Text>
-                  <View style={[styles.backRule, { backgroundColor: ink }]} />
-                  <Text style={[styles.backLine, { color: ink }]}>{g.line}</Text>
-                  <Text style={[styles.backCompany, { color: ink }]}>{g.company}</Text>
-                </>
-              )}
-              thumb={(g) => <GameArt game={g.emblem} size={28} />}
-              tint={(g) => stampLook(scheme, gameEmblemHue(g.emblem), true).glow}
-              moving={watching}
-              testID="game-ring"
-            >
-              {/* The front game's ways in, right under its stamp: side by side in one row, so the row is as tall for a game
-                  with one way as for one with two and nothing under the ring moves as it turns. */}
-              <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH), flexDirection: dir.row }]}>
-                {front.ways.map((way, i) => (
-                  // Labelled with the game's name, like the other way beside it: "Play" alone tells a screen reader nothing.
-                  <ClayButton
-                    key={way.key}
-                    label={t(way.label)}
-                    accessibilityLabel={`${t(front.name)}, ${t(way.label)}`}
-                    tone={i === 0 ? 'primary' : 'neutral'}
-                    size="large"
-                    icon={i === 0 ? undefined : 'people'}
-                    onPress={() => open(way)}
-                    testID={`game-${way.key}`}
-                    style={styles.way}
-                  />
-                ))}
-              </View>
-            </StampRing>
-          </View>
-          {/* One round of each game a day without Hevalo+, played or not, with when the next rounds come. */}
-          {plays ? (
-            <View style={styles.daily}>
-              <Text style={[styles.dailyText, { color: colors.textSecondary }]}>
-                {t('games.daily.note', { duration: formatCountdown(plays.resetsInSec * 1000, t) })}
-              </Text>
-              <PlayOnLink />
-            </View>
-          ) : null}
-        </Animated.View>
-      ) : null}
-
-      {/* Without the learning games' list only the games with friends are shown, so the gap is said and can be filled. */}
-      {gamesFailed ? <ErrorRetry onRetry={reloadGames} /> : null}
-
-      {/* A friend's code into their game, and the rankings: two cards of one kind, as a pair under the ring. */}
-      <View style={styles.pair}>
-        <JoinCodeCard code={code} onCodeShown={onCodeShown} />
-        <PressableScale
-          onPress={() => navigation.navigate('Rankings')}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('rankings.title')}, ${t('learn.rankingsSub')}`}
-          style={[styles.entry, { backgroundColor: colors.surface, flexDirection: dir.row }]}
-        >
-          <PodiumArt size={60} />
-          <View style={styles.entryText}>
-            <Text style={[styles.entryTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
-              {t('rankings.title')}
+    <GradientBackground>
+      <ScreenHeader title={t('nav.games')} onBack={onExit} />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottom }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={pull}
+      >
+        {shown.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+              {t('learn.games.invites')}
             </Text>
-            <Text style={[styles.entryDetail, dir.text, { color: colors.textSecondary }]}>{t('learn.rankingsSub')}</Text>
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
-        </PressableScale>
-      </View>
-
-      {upcoming.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-            {t('games.comingSoon')}
-          </Text>
-          <View style={[styles.soonRow, { flexDirection: dir.row }]}>
-            {upcoming.map((card) => (
-              <View
-                key={card.key}
-                accessible
-                accessibilityLabel={`${t(card.name)}, ${t('games.comingSoon')}`}
-                testID={`game-${card.key}`}
-                style={[styles.soon, { backgroundColor: colors.surface, flexDirection: dir.row }, dir.row === 'row-reverse' && styles.soonMirrored]}
-              >
-                <View style={styles.soonArt}>
-                  <GameArt game={card.emblem} size={36} />
+            {shown.map((invite) => {
+              const game = t(GAME_NAME_KEY[invite.game]);
+              const headline = invite.rematch
+                ? t('play.banner.rematch', { name: invite.from.name, game })
+                : t('play.banner.invited', { name: invite.from.name, game });
+              return (
+                <View key={invite.id} style={[styles.invite, { backgroundColor: colors.surface, flexDirection: dir.row }]}>
+                  <Avatar name={invite.from.name} size={36} photoUrl={invite.from.avatarUrl} />
+                  <Text style={[styles.inviteText, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
+                    {headline}
+                  </Text>
+                  <PressableScale
+                    onPress={() => join(invite)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('play.banner.joinLabel', { name: invite.from.name, game })}
+                    style={[styles.joinButton, { backgroundColor: colors.primary }]}
+                  >
+                    <Text style={[styles.joinText, { color: colors.textOnPrimary }]}>{t('play.banner.join')}</Text>
+                  </PressableScale>
                 </View>
-                <Text style={[styles.soonName, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {t(card.name)}
-                </Text>
-              </View>
-            ))}
+              );
+            })}
           </View>
+        ) : null}
+
+        {!gamesKnown ? (
+          // Until the learning games are known the ring's skeleton holds its place, so the page neither starts empty nor moves.
+          <View style={styles.hero}>
+            <SkeletonText size={typography.sizes.text} width={96} align="center" />
+            <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
+              <RingSkeleton width={ringWidth} stageWidth={windowWidth} rtl={dir.row === 'row-reverse'} onShown={() => (skeletonSeen.current = true)}>
+                <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH) }]}>
+                  <Skeleton width="100%" height={WAY_HEIGHT} radius={radii.lg} />
+                </View>
+              </RingSkeleton>
+            </View>
+          </View>
+        ) : front ? (
+          <Animated.View style={[styles.hero, { opacity: arrive }]}>
+            {/* Today's game says so while it is in front; the line keeps its room so nothing moves when it goes. */}
+            <Text style={[styles.heading, { color: colors.textSecondary, opacity: front === featured ? 1 : 0 }]} accessibilityElementsHidden={front !== featured}>
+              {t('games.featured')}
+            </Text>
+            <View style={{ marginHorizontal: -(windowWidth - column) / 2 }}>
+              <StampRing
+                items={ring}
+                front={frontIndex}
+                onFront={(i) => setChosen(playable[i]?.key ?? null)}
+                width={ringWidth}
+                stageWidth={windowWidth}
+                rtl={dir.row === 'row-reverse'}
+                label={t('nav.games')}
+                face={(g, { moving }) => {
+                  const look = stampLook(scheme, gameEmblemHue(g.emblem), true);
+                  return (
+                    <>
+                      <GameStamp game={g.emblem} name={g.name} meaning={g.meaning} width={ringWidth} large moving={moving} />
+                      {g.played ? <Postmark width={ringWidth * 0.42} ink={look.inkSoft} paper={look.paper} style={[styles.postmark, { top: ringWidth * 0.025, right: ringWidth * 0.02 }]} /> : null}
+                    </>
+                  );
+                }}
+                back={(g, ink) => (
+                  <>
+                    <Text style={[styles.backName, { color: ink }]} numberOfLines={2}>
+                      {g.name}
+                    </Text>
+                    <View style={[styles.backRule, { backgroundColor: ink }]} />
+                    <Text style={[styles.backLine, { color: ink }]}>{g.line}</Text>
+                    <Text style={[styles.backCompany, { color: ink }]}>{g.company}</Text>
+                  </>
+                )}
+                thumb={(g) => <GameArt game={g.emblem} size={28} />}
+                tint={(g) => stampLook(scheme, gameEmblemHue(g.emblem), true).glow}
+                moving={watching}
+                testID="game-ring"
+              >
+                {/* The front game's ways in, right under its stamp: side by side in one row, so the row is as tall for a game
+                    with one way as for one with two and nothing under the ring moves as it turns. */}
+                <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH), flexDirection: dir.row }]}>
+                  {front.ways.map((way, i) => (
+                    // Labelled with the game's name, like the other way beside it: "Play" alone tells a screen reader nothing.
+                    <ClayButton
+                      key={way.key}
+                      label={t(way.label)}
+                      accessibilityLabel={`${t(front.name)}, ${t(way.label)}`}
+                      tone={i === 0 ? 'primary' : 'neutral'}
+                      size="large"
+                      icon={i === 0 ? undefined : 'people'}
+                      onPress={() => open(way)}
+                      testID={`game-${way.key}`}
+                      style={styles.way}
+                    />
+                  ))}
+                </View>
+              </StampRing>
+            </View>
+            {/* One round of each game a day without Hevalo+, played or not, with when the next rounds come. */}
+            {plays ? (
+              <View style={styles.daily}>
+                <Text style={[styles.dailyText, { color: colors.textSecondary }]}>
+                  {t('games.daily.note', { duration: formatCountdown(plays.resetsInSec * 1000, t) })}
+                </Text>
+                <PlayOnLink />
+              </View>
+            ) : null}
+          </Animated.View>
+        ) : null}
+
+        {/* Without the learning games' list only the games with friends are shown, so the gap is said and can be filled. */}
+        {gamesFailed ? <ErrorRetry onRetry={reloadGames} /> : null}
+
+        {/* A friend's code into their game, and the rankings: two cards of one kind, as a pair under the ring. */}
+        <View style={styles.pair}>
+          <JoinCodeCard code={code} onCodeShown={onCodeShown} />
+          <PressableScale
+            onPress={() => navigation.navigate('Rankings')}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('rankings.title')}, ${t('learn.rankingsSub')}`}
+            style={[styles.entry, { backgroundColor: colors.surface, flexDirection: dir.row }]}
+          >
+            <PodiumArt size={60} />
+            <View style={styles.entryText}>
+              <Text style={[styles.entryTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
+                {t('rankings.title')}
+              </Text>
+              <Text style={[styles.entryDetail, dir.text, { color: colors.textSecondary }]}>{t('learn.rankingsSub')}</Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+          </PressableScale>
         </View>
-      ) : null}
-    </ScrollView>
+
+        {upcoming.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+              {t('games.comingSoon')}
+            </Text>
+            <View style={[styles.soonRow, { flexDirection: dir.row }]}>
+              {upcoming.map((card) => (
+                <View
+                  key={card.key}
+                  accessible
+                  accessibilityLabel={`${t(card.name)}, ${t('games.comingSoon')}`}
+                  testID={`game-${card.key}`}
+                  style={[styles.soon, { backgroundColor: colors.surface, flexDirection: dir.row }, dir.row === 'row-reverse' && styles.soonMirrored]}
+                >
+                  <View style={styles.soonArt}>
+                    <GameArt game={card.emblem} size={36} />
+                  </View>
+                  <Text style={[styles.soonName, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {t(card.name)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </GradientBackground>
   );
 }
 
