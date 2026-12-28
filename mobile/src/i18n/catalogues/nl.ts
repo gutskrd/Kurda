@@ -6137,4 +6137,7 @@ export const nl: Catalog = {
   'letters.paint.brown': 'Bruin',
   'letters.paper.whole': 'Hele pagina tonen',
   'letters.paper.holdStill': 'Houd je vinger stil aan het eind van een lijn en hij wordt recht of rond.',
+  'post.drawn.mark': 'Met de hand getekend',
+  'post.drawn.note': 'Lijn voor lijn in Hevalo getekend. Het is geen foto.',
+  'post.drawn.play': 'Bekijk hoe het getekend is',
 };

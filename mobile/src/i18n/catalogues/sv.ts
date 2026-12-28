@@ -6137,4 +6137,7 @@ export const sv: Catalog = {
   'letters.paint.brown': 'Brun',
   'letters.paper.whole': 'Visa hela sidan',
   'letters.paper.holdStill': 'Håll stilla i slutet av ett streck så blir det rakt eller runt.',
+  'post.drawn.mark': 'Ritat för hand',
+  'post.drawn.note': 'Ritat streck för streck i Hevalo. Det är inget foto.',
+  'post.drawn.play': 'Se hur det ritades',
 };

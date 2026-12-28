@@ -6137,4 +6137,7 @@ export const fr: Catalog = {
   'letters.paint.brown': 'Marron',
   'letters.paper.whole': 'Voir toute la page',
   'letters.paper.holdStill': 'Garde le doigt immobile à la fin d’un trait : il devient droit ou rond.',
+  'post.drawn.mark': 'Dessiné à la main',
+  'post.drawn.note': 'Dessiné trait par trait dans Hevalo. Ce n’est pas une photo.',
+  'post.drawn.play': 'Voir comment il a été dessiné',
 };

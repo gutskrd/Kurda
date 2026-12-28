@@ -6135,4 +6135,7 @@ export const es: Catalog = {
   'letters.paint.brown': 'Marrón',
   'letters.paper.whole': 'Ver la página entera',
   'letters.paper.holdStill': 'Deja el dedo quieto al final de una línea y quedará recta o redonda.',
+  'post.drawn.mark': 'Dibujado a mano',
+  'post.drawn.note': 'Dibujado trazo a trazo en Hevalo. No es una foto.',
+  'post.drawn.play': 'Ver cómo se dibujó',
 };

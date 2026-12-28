@@ -34,6 +34,7 @@ import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { PollBlock, pollFoot, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
+import { drawnSheets, useDrawnAgain } from '../DrawnSheet';
 import { PageTags, tagsRoom } from '../postTags';
 import { PostSides } from '../PostSides';
 import { QuoteCard, quoteTall } from '../QuoteCard';
@@ -131,7 +132,14 @@ export const PostPage = memo(function PostPage({
   // Somebody's voice stands over their name, or, where it is the whole post, large on the paper.
   const { voice } = item;
   const alone = voiceAlone(item);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0)
+  // Made by hand from its first line, it can be watched being drawn again.
+  const byHand = useMemo(
+    () => drawnSheets({ decor: item.decor, title: item.title, words: item.words ? [item.words, ...(item.words.more ?? [])].map(({ text: said }) => said) : [item.excerpt], photos: feedImages(item).length }),
+    [item],
+  );
+  const { watch, watching } = useDrawnAgain(byHand);
+  const tagged = Boolean(item.tags?.length || watch);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (tagged ? tagsRoom(letters) + spacing.sm : 0)
     + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
@@ -426,7 +434,7 @@ export const PostPage = memo(function PostPage({
             </Text>
           </Pressable>
         ) : null}
-        {item.tags?.length ? <PageTags tags={item.tags} ink={ink} letters={letters} /> : null}
+        {tagged ? <PageTags tags={item.tags ?? []} drawn={watch} ink={ink} letters={letters} /> : null}
       </Animated.View>
 
       <Animated.View
@@ -532,6 +540,7 @@ export const PostPage = memo(function PostPage({
         />
         <ReactionFlight ref={flight} lands={MINE_SIZE} />
         {sheets}
+        {watching}
         {menu.sheet}
         {makers?.sheet}
         {wheel}

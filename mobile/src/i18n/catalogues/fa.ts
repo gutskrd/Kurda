@@ -6125,4 +6125,7 @@ export const fa: Catalog = {
   'letters.paint.brown': 'قهوه‌ای',
   'letters.paper.whole': 'نمایش کل صفحه',
   'letters.paper.holdStill': 'در پایان خط انگشتتان را نگه دارید تا خط صاف یا گرد شود.',
+  'post.drawn.mark': 'با دست کشیده شده',
+  'post.drawn.note': 'خط به خط در Hevalo کشیده شده است. عکس نیست.',
+  'post.drawn.play': 'ببینید چطور کشیده شده',
 };

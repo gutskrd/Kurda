@@ -6152,7 +6152,10 @@ export type TranslationKey =
   | 'letters.paint.honey'
   | 'letters.paint.brown'
   | 'letters.paper.whole'
-  | 'letters.paper.holdStill';
+  | 'letters.paper.holdStill'
+  | 'post.drawn.mark'
+  | 'post.drawn.note'
+  | 'post.drawn.play';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

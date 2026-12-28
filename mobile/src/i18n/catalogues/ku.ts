@@ -6134,4 +6134,7 @@ export const ku: Catalog = {
   'letters.paint.brown': 'Qehweyî',
   'letters.paper.whole': 'Rûpelê bi tevahî nîşan bide',
   'letters.paper.holdStill': 'Li dawiya xêzekê tiliya xwe bigire, ew ê rast an gilover bibe.',
+  'post.drawn.mark': 'Bi dest hatiye xêzkirin',
+  'post.drawn.note': 'Xêz bi xêz di Hevalo de hatiye çêkirin. Ev ne foto ye.',
+  'post.drawn.play': 'Binêre çawa hatiye xêzkirin',
 };

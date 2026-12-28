@@ -6129,4 +6129,7 @@ export const en: Catalog = {
   'letters.paint.brown': 'Brown',
   'letters.paper.whole': 'Show the whole page',
   'letters.paper.holdStill': 'Hold still at the end of a line and it turns straight or round.',
+  'post.drawn.mark': 'Drawn by hand',
+  'post.drawn.note': 'Drawn line by line in Hevalo. It is not a photo.',
+  'post.drawn.play': 'Watch it being drawn',
 };

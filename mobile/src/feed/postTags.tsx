@@ -14,7 +14,8 @@ import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/token
 
 /**
  * A post's tags (shared post-tags.ts): the picture and the word each has in the reader's language, and the row of them on
- * a post. A tap on one opens Community with only the posts that carry it.
+ * a post. A tap on one opens Community with only the posts that carry it. Before them stands the mark of a post that was
+ * drawn by hand, which opens its drawing being drawn again (DrawnSheet.tsx).
  */
 
 export const tagIcon = (tag: PostTag): IconName => `tag-${tag}`;
@@ -33,13 +34,28 @@ export const tagsRoom = (letters: number): number => Math.round(LINE * letters) 
  * The tags over one of Home's pages, in the page's ink: one row, where a tag there is no more room for is left out whole.
  * The post's own page has them all.
  */
-export function PageTags({ tags, ink, letters }: { tags: readonly PostTag[]; ink: string; letters: number }): React.JSX.Element {
+export function PageTags({ tags, drawn, ink, letters }: { tags: readonly PostTag[]; drawn?: () => void; ink: string; letters: number }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const open = useOpenTag();
   return (
     <View style={[styles.page, { flexDirection: dir.row, height: tagsRoom(letters) }]} pointerEvents="box-none" testID="page-tags">
       <ReachGroup gap={spacing.sm}>
+        {drawn ? (
+          <Pressable
+            onPress={drawn}
+            accessibilityRole="button"
+            accessibilityLabel={t('post.drawn.mark')}
+            reach="open"
+            testID="post-drawn"
+            style={({ pressed }) => [styles.quiet, { flexDirection: dir.row, height: tagsRoom(letters) }, pressed && heldDim]}
+          >
+            <Icon name="pencil" size={18} color={ink} />
+            <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.quietText, { color: ink }]}>
+              {t('post.drawn.mark')}
+            </Text>
+          </Pressable>
+        ) : null}
         {tags.map((tag) => (
           <Pressable
             key={tag}
@@ -74,7 +90,7 @@ export function MeetNote(): React.JSX.Element {
 }
 
 /** The tags under a post on its own page, as chips. */
-export function PostTags({ tags }: { tags: readonly PostTag[] }): React.JSX.Element {
+export function PostTags({ tags, drawn }: { tags: readonly PostTag[]; drawn?: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -83,6 +99,19 @@ export function PostTags({ tags }: { tags: readonly PostTag[] }): React.JSX.Elem
     <View style={styles.under}>
       <View style={[styles.chips, { flexDirection: dir.row }]} testID="post-tags">
         <ReachGroup gap={spacing.sm} rowGap={spacing.sm}>
+          {drawn ? (
+            <Pressable
+              onPress={drawn}
+              accessibilityRole="button"
+              accessibilityLabel={t('post.drawn.mark')}
+              reach="open"
+              testID="post-drawn"
+              style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
+            >
+              <Icon name="pencil" size={18} color={colors.textPrimary} grows />
+              <Text style={[styles.chipText, { color: colors.textPrimary }]}>{t('post.drawn.mark')}</Text>
+            </Pressable>
+          ) : null}
           {tags.map((tag) => (
             <Pressable
               key={tag}
@@ -116,7 +145,7 @@ const styles = StyleSheet.create({
   quietText: { fontSize: fitted(typography.sizes.text, SMALL), lineHeight: LINE, fontWeight: typography.weights.semibold },
   under: { gap: spacing.sm },
   chips: { flexWrap: 'wrap', gap: spacing.sm },
-  chip: { alignItems: 'center', gap: spacing.xs + 2, minHeight: 36, paddingHorizontal: spacing.ms, borderRadius: radii.pill },
-  chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
+  chip: { maxWidth: '100%', alignItems: 'center', gap: spacing.xs + 2, minHeight: 36, paddingHorizontal: spacing.ms, paddingVertical: spacing.xs, borderRadius: radii.lg },
+  chipText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   meet: { fontSize: typography.sizes.text },
 });

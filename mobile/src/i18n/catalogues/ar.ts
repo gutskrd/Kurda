@@ -6125,4 +6125,7 @@ export const ar: Catalog = {
   'letters.paint.brown': 'بني',
   'letters.paper.whole': 'اعرض الصفحة كاملة',
   'letters.paper.holdStill': 'ثبّت إصبعك عند نهاية الخط فيصبح مستقيمًا أو دائريًا.',
+  'post.drawn.mark': 'مرسوم باليد',
+  'post.drawn.note': 'رُسم خطًا بعد خط في Hevalo. ليس صورة فوتوغرافية.',
+  'post.drawn.play': 'شاهد كيف رُسم',
 };
