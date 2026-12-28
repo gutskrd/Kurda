@@ -84,6 +84,8 @@ export const sv: PushLanguage = {
     badgeMany: { title: '{count} nya märken', body: 'Du behöver en större hylla.' },
     messageGroupSticker: { title: '{group}', body: '{name} skickade ett klistermärke' },
     messageDirectSticker: { title: '{name}', body: 'Skickade ett klistermärke till dig' },
+    messageGroupPost: { title: '{group}', body: '{name} delade ett inlägg' },
+    messageDirectPost: { title: '{name}', body: 'Delade ett inlägg med dig' },
     messageGroupGift: { title: '{group}', body: '{name} skickade en present 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. Vem är med? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Skickade en present till dig 🎁' },

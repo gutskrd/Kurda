@@ -6327,4 +6327,5 @@ export const fr: Catalogue = {
   'garden.kind.sindoq.meaning': 'Coffre de mariée',
   'garden.kind.sindoq.about': 'Un coffre peint, plein d’étoffes tissées à la maison.',
   'garden.keepsake.cart': 'Arrive avec la charrette du village.',
+  'chat.preview.day': 'Une journée partagée',
 };

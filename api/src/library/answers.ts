@@ -26,6 +26,8 @@ export interface PostAnswers {
   replyRule: ReplyRule;
   /** this reader may reply and quote; for someone signed out, whether signing in would be enough */
   canReply: boolean;
+  /** present while this reader and its writer are friends, so the reader may write to them about it */
+  mayWrite?: true;
   poll: PostPollView | null;
   quoted: PostQuoteView | null;
   /** its writer's voice: null where it has none, or, to anyone but them, while it waits for a person */
@@ -94,6 +96,7 @@ export async function answersFrom(
     out.set(r.id, {
       replyRule: r.reply_rule,
       canReply: mayAnswer(r.reply_rule, { isAuthor: viewerId === r.author_id, isFriend: r.friend }),
+      ...(r.friend ? { mayWrite: true as const } : {}),
       poll: polls.get(r.id) ?? null,
       quoted: r.quote_of ? (quotes.get(r.quote_of) ?? { gone: true, id: r.quote_of }) : null,
       voice: voiceOf(r.voice, viewerId === r.author_id, publicUrl),
@@ -167,7 +170,7 @@ interface QuoteRow {
  * The quoted posts as small cards for one reader. One taken down, or one this reader may not see, is `gone`, as is
  * one deleted meanwhile (left out here, so the caller fills it in).
  */
-async function quotesFor(db: Executor, ids: readonly string[], viewerId: string | null, publicUrl: PublicUrl): Promise<Map<string, PostQuoteView>> {
+export async function quotesFor(db: Executor, ids: readonly string[], viewerId: string | null, publicUrl: PublicUrl): Promise<Map<string, PostQuoteView>> {
   const out = new Map<string, PostQuoteView>();
   if (ids.length === 0) return out;
   const res = await db.query<QuoteRow>(

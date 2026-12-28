@@ -88,6 +88,8 @@ export const de: PushLanguage = {
     badgeMany: { title: '{count} neue Abzeichen', body: 'Du brauchst ein größeres Regal.' },
     messageGroupSticker: { title: '{group}', body: '{name} hat einen Sticker geschickt' },
     messageDirectSticker: { title: '{name}', body: 'Hat dir einen Sticker geschickt' },
+    messageGroupPost: { title: '{group}', body: '{name} hat einen Beitrag geteilt' },
+    messageDirectPost: { title: '{name}', body: 'Hat einen Beitrag mit dir geteilt' },
     messageGroupGift: { title: '{group}', body: '{name} hat ein Geschenk geschickt 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. Wer macht mit? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Hat dir ein Geschenk geschickt 🎁' },

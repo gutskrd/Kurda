@@ -155,7 +155,7 @@ function Ways({ ways, onWay }: { ways: readonly PostWay[]; onWay: (way: PostWay)
 }
 
 /** Whom to send it to: friends and groups together, each with its own Send. */
-function People({ text, onClose }: { text: string; onClose: () => void }): React.JSX.Element {
+export function People({ text, onClose }: { text: string; onClose: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const { people, unread, readAgain, sent, send, failed, dismiss } = useSendPost(text, true);

@@ -3,11 +3,13 @@ import { GlassView } from 'expo-glass-effect';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ANDROID_LENS, AndroidGlass } from '../../modules/hevalo-glass';
 import { usePressScale } from './animate';
+import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from './Icon';
 import { SYSTEM_GLASS } from './LiquidGlass';
+import { heldDim } from './MotionParts';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
-import { radii, typography } from './tokens';
+import { fontScaleCap, radii, spacing, typography } from './tokens';
 
 /** White on the photo, whatever the theme, since what is under it is a picture rather than the page. */
 export const ON_MEDIA = { ink: '#FFFFFF', veil: 'rgba(0,0,0,0.45)', rim: 'rgba(255,255,255,0.28)' } as const;
@@ -55,13 +57,7 @@ export function MediaGlassButton({
       style={[round, disabled && styles.off]}
     >
       <Animated.View style={[round, styles.centre, { transform: [{ scale: press.scale }] }]}>
-        {SYSTEM_GLASS ? (
-          <GlassView glassEffectStyle="regular" colorScheme="dark" isInteractive pointerEvents="none" style={[StyleSheet.absoluteFill, round]} />
-        ) : ANDROID_LENS && AndroidGlass ? (
-          <AndroidGlass radius={size / 2} dark pointerEvents="none" style={[StyleSheet.absoluteFill, round]} />
-        ) : (
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.veil]} />
-        )}
+        <DarkGlass height={size} />
         {icon ? <Icon name={icon} size={iconSize} color={ON_MEDIA.ink} /> : null}
         {figure ? (
           <Text allowFontScaling={false} style={styles.figure}>
@@ -73,7 +69,30 @@ export function MediaGlassButton({
   );
 }
 
+/** What such a control is filled with; its ends are round. */
+function DarkGlass({ height }: { height: number }): React.JSX.Element {
+  if (SYSTEM_GLASS) return <GlassView glassEffectStyle="regular" colorScheme="dark" isInteractive pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />;
+  if (ANDROID_LENS && AndroidGlass) return <AndroidGlass radius={height / 2} dark pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round, styles.veil]} />;
+}
+
+/** A field over a picture before it is written in, as wide as its row leaves it: a tap opens the real one. */
+export function MediaGlassField({ words, height, onPress, testID }: { words: string; height: number; onPress: () => void; testID?: string }): React.JSX.Element {
+  const dir = useDirection();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={words} reach="open" testID={testID} style={({ pressed }) => [styles.field, { height }, pressed && heldDim]}>
+      <DarkGlass height={height} />
+      <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} style={[styles.fieldText, dir.text]}>
+        {words}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  round: { borderRadius: radii.pill },
+  field: { justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, overflow: 'hidden' },
+  fieldText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text },
   centre: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   veil: { backgroundColor: ON_MEDIA.veil, borderWidth: 1, borderColor: ON_MEDIA.rim },
   figure: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -18,7 +18,6 @@ import { usePlate } from './ground/ChatGround';
  */
 
 const WIDTH = 84;
-const HEIGHT = Math.round((WIDTH * ROJ_H) / ROJ_W);
 
 export function RojQuote({
   roj,
@@ -50,24 +49,50 @@ export function RojQuote({
       <Text style={[styles.line, plate, dir.text, { color: colors.textSecondary }]} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {whose}
       </Text>
-      <PressableScale
-        onPress={open}
-        onLongPress={onHold}
-        delayLongPress={350}
-        accessibilityRole="button"
-        accessibilityLabel={`${whose}, ${words}`}
-        {...a11y}
-        style={styles.picture}
-        testID="roj-quote"
-      >
-        {roj.picture ? <Picture uri={roj.picture} style={styles.fill} accessible={false} /> : <RojPaint item={roj} width={WIDTH} owner={mine ? other.name : undefined} />}
-      </PressableScale>
+      <DayPicture roj={roj} width={WIDTH} owner={mine ? other.name : undefined} label={`${whose}, ${words}`} onPress={open} onHold={onHold} a11y={a11y} testID="roj-quote" />
     </>
+  );
+}
+
+/** A day small in a chat, its photo or the page it is written on; a tap opens it. */
+export function DayPicture({
+  roj,
+  width,
+  owner,
+  label,
+  onPress,
+  onHold,
+  a11y,
+  testID,
+}: {
+  roj: ChatRoj;
+  width: number;
+  /** Whose it is, for a card that names them; undefined for the reader's own. */
+  owner?: string;
+  label: string;
+  onPress: () => void;
+  onHold?: () => void;
+  a11y?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
+  testID: string;
+}): React.JSX.Element {
+  return (
+    <PressableScale
+      onPress={onPress}
+      onLongPress={onHold}
+      delayLongPress={350}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...a11y}
+      style={[styles.picture, { width, height: Math.round((width * ROJ_H) / ROJ_W) }]}
+      testID={testID}
+    >
+      {roj.picture ? <Picture uri={roj.picture} style={styles.fill} accessible={false} /> : <RojPaint item={roj} width={width} owner={owner} />}
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   line: { fontSize: typography.sizes.text, marginHorizontal: spacing.xs },
-  picture: { width: WIDTH, height: HEIGHT, borderRadius: radii.md, overflow: 'hidden' },
+  picture: { borderRadius: radii.md, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
 });

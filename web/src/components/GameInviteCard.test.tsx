@@ -50,6 +50,13 @@ describe('MessageBody', () => {
     expect(screen.getByRole('link', { name: 'Open post' })).toHaveAttribute('href', `/app/dimen/${id}`);
   });
 
+  it('names a day passed on, which opens only in the phone app', () => {
+    show(<MessageBody body={'Look!\nhttps://hevalo.app/app/day/0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10'} />);
+    expect(screen.getByText('A shared day')).toBeInTheDocument();
+    expect(screen.queryByText(/hevalo\.app/)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('leaves a look-alike post link on another site as words', () => {
     const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
     show(<MessageBody body={`https://elsewhere.example/app/library/${id}`} />);

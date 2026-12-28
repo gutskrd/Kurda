@@ -13,7 +13,7 @@ import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
-import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
+import { MediaGlassButton, MediaGlassField, ON_MEDIA } from '../theme/MediaGlass';
 import { PressableScale } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text, TextInput } from '../theme/Text';
@@ -24,9 +24,9 @@ import type { FacesNow } from './faces';
 import type { Stage } from './stage';
 
 /**
- * Answering somebody's Roj, under it: a smile, and beside it, for a friend's, a button to write something, which goes to
- * your chat with them. Each is there only where its owner lets you. The smile brings in the row of faces (FaceRow.tsx),
- * and the face sent stands where the answer is kept. Words are written over the picture, so it is still seen.
+ * Answering somebody's Roj, under it: for a friend's, a field to write to them, which goes to your chat, then a smile and the
+ * way to pass it on. The first two are there only where its owner lets you. The smile brings in the row of faces
+ * (FaceRow.tsx), and the face sent stands where the answer is kept. Words are written over the picture, so it is still seen.
  */
 
 const LONGEST = 1000;
@@ -45,6 +45,7 @@ export function RojAnswer({
   onMine,
   onDelete,
   onWriting,
+  onShare,
   onSaid,
 }: {
   item: RojItem;
@@ -66,6 +67,8 @@ export function RojAnswer({
   onDelete: (mark: RojMark) => void;
   /** The field is open: the time waits. */
   onWriting: (writing: boolean) => void;
+  /** Passing it on to friends; undefined where the reader has nobody to send it to. */
+  onShare?: () => void;
   /** Something to tell the reader, over the picture. */
   onSaid: (text: string) => void;
 }): React.JSX.Element {
@@ -101,10 +104,11 @@ export function RojAnswer({
             </PressableScale>
           </Animated.View>
         ) : null}
-        <View style={styles.between} pointerEvents="none" />
-        {chatOff || item.mayWrite === false ? null : (
-          <Animated.View style={tools}>
-            <MediaGlassButton icon="chat" iconSize={MARK} label={t('roj.write', { name })} size={TOOL} onPress={() => write(true)} testID="roj-write" />
+        {chatOff || item.mayWrite === false ? (
+          <View style={styles.between} pointerEvents="none" />
+        ) : (
+          <Animated.View style={[styles.between, { opacity: coming.away }]}>
+            <MediaGlassField words={t('roj.write', { name })} height={TOOL} onPress={() => write(true)} testID="roj-write" />
           </Animated.View>
         )}
         {item.mayReact === false ? null : (
@@ -112,6 +116,11 @@ export function RojAnswer({
             <MediaGlassButton icon="smiley-fill" iconSize={MARK} label={t('chat.reactions.pick')} size={TOOL} onPress={() => onRow('open')} testID="roj-react-open" />
           </Animated.View>
         )}
+        {onShare ? (
+          <Animated.View style={tools}>
+            <MediaGlassButton icon="share" iconSize={MARK} label={t('share.title')} size={TOOL} onPress={onShare} testID="roj-share" />
+          </Animated.View>
+        ) : null}
       </View>
       <FaceRow
         mine={mine}

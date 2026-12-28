@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { giftSenderName, placeMessages, writeKurdishTo, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type StickerKind } from '@kurda/shared';
+import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink, type StickerKind } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -38,7 +38,7 @@ import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
 import { MessageReactions } from './MessageReactions';
 import { MessageRow, type RowMessage } from './MessageRow';
-import { ReplyStrip } from './ReplyStrip';
+import { PostStrip, ReplyStrip } from './ReplyStrip';
 import { quoteOf, useGone, useToQuoted } from './replying';
 import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
@@ -68,6 +68,8 @@ import { ChatGround, FOOT_AT_REST } from './ground/ChatGround';
 import { ChatGroundSheet, useGroundOffered } from './ground/ChatGroundSheet';
 import { holdGround, readGround, useChatGround } from './ground/chatGrounds';
 import { PageFoot } from '../theme/PageFoot';
+import { duration } from '../theme/motion';
+import { linkUrl } from '../feed/api';
 import { useOlderPages } from './olderPages';
 
 const MAX_LEN = 2000;
@@ -112,6 +114,7 @@ export function ChatScreen({
   username,
   displayName = null,
   openGift,
+  aboutPost: writtenAbout = null,
   onExit,
 }: {
   userId: string;
@@ -120,6 +123,8 @@ export function ChatScreen({
   /** The name they chose, when the way in knew it; else it comes with the conversation list. */
   displayName?: string | null;
   openGift?: string;
+  /** A post of theirs to write about: it stands over the field, and goes along with the words. */
+  aboutPost?: PostLink | null;
   onExit: () => void;
 }) {
   const { client, user } = useAuth();
@@ -142,6 +147,13 @@ export function ChatScreen({
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
   const [draft, setDraft, replyTo, setReplyTo] = useChatDraft(me || null, dmDraft(userId));
   const field = useRef<TextInput>(null);
+  const [about, setAbout] = useState(writtenAbout);
+  useEffect(() => {
+    if (!writtenAbout) return;
+    setAbout(writtenAbout);
+    const timer = setTimeout(() => field.current?.focus(), duration.slow);
+    return () => clearTimeout(timer);
+  }, [writtenAbout]);
   const [loading, setLoading] = useState(() => kept(`dm:${userId}`) === undefined);
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -211,6 +223,7 @@ export function ChatScreen({
   const answering = replyTo && !quoteGone(replyTo.id) ? replyTo : null;
   const reply = useCallback(
     (message: ShownMessage) => {
+      setAbout(null);
       setReplyTo(quoteOf(message, message.senderId === userId ? name : (message.username ?? '')));
       field.current?.focus();
     },
@@ -427,11 +440,25 @@ export function ChatScreen({
     [blockNow, name, navigation, offersGround, onExit, report, t, userId],
   );
 
+  /** What was not sent, back in the field: its words before anything typed since, and the message or the post they were about. */
+  const putBack = useCallback(
+    (said: Said, unlessTyped = false) => {
+      const passed = postLinkOf(said.body);
+      const words = passed?.answers ? passed.rest : said.body;
+      if (words) setDraft((now) => (unlessTyped && now ? now : restoredDraft(words, now)));
+      if (passed?.answers) setAbout((now) => now ?? passed.link);
+      setReplyTo((now) => now ?? said.replyTo ?? null);
+    },
+    [setDraft, setReplyTo],
+  );
+
   const send = useCallback(async () => {
-    const body = draft.trim();
-    if (!body) return;
+    const words = draft.trim();
+    if (!words) return;
+    const body = about ? aboutPost(linkUrl(about), words) : words;
     setDraft('');
     setReplyTo(null);
+    setAbout(null);
     setSendError(null);
     // Felt as it goes; and if it did not go, felt again as an error — it is in the way.
     haptic('tap');
@@ -442,9 +469,8 @@ export function ChatScreen({
     haptic('error');
     // A refused message is put back, before anything typed since, so nothing typed is lost.
     setSendError(refused);
-    setDraft((now) => restoredDraft(body, now));
-    setReplyTo((now) => now ?? answering);
-  }, [draft, answering, post, toLatest, setDraft, setReplyTo]);
+    putBack({ body, replyTo: answering });
+  }, [draft, answering, about, post, toLatest, setDraft, setReplyTo, putBack]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -456,21 +482,18 @@ export function ChatScreen({
       if (!refused) return;
       haptic('error');
       setSendError(refused);
-      if (said.body) setDraft((now) => restoredDraft(said.body, now));
-      setReplyTo((now) => now ?? said.replyTo ?? null);
+      putBack(said);
     },
-    [post, resend, setDraft, setReplyTo],
+    [post, resend, putBack],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
   const cancel = useCallback(
     (id: string) => {
       const said = discard(id);
-      if (!said?.body) return;
-      setDraft((now) => now || said.body);
-      setReplyTo((now) => now ?? said.replyTo ?? null);
+      if (said?.body) putBack(said, true);
     },
-    [discard, setDraft, setReplyTo],
+    [discard, putBack],
   );
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
@@ -497,9 +520,13 @@ export function ChatScreen({
   const sendSticker = useCallback(
     (sticker: StickerKind) => {
       setReplyTo(null);
-      void sendAtOnce({ body: null, sticker, replyTo: answering });
+      setAbout(null);
+      const stick = (): void => void sendAtOnce({ body: null, sticker, replyTo: answering });
+      // A sticker has no words to carry a link, so the post goes before it.
+      if (about) void sendAtOnce({ body: linkUrl(about) }).then(stick);
+      else stick();
     },
-    [sendAtOnce, answering, setReplyTo],
+    [sendAtOnce, answering, about, setReplyTo],
   );
   const reactorsPath = useCallback((id: string) => `/chat/${userId}/messages/${id}/reactions`, [userId]);
 
@@ -616,7 +643,13 @@ export function ChatScreen({
               </View>
             ) : (
               <View onLayout={footBar} style={[styles.foot, footGround, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-                <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
+                <Reveal open={answering !== null || about !== null}>
+                  {about ? (
+                    <PostStrip key={about.id} link={about} onClose={() => setAbout(null)} />
+                  ) : answering ? (
+                    <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} />
+                  ) : null}
+                </Reveal>
                 <MentionPeople of={naming} />
                 <View style={[styles.inputRow, { flexDirection: dir.row }]}>
                   {canGiveGifts(user) ? (
@@ -630,7 +663,7 @@ export function ChatScreen({
                     </Pressable>
                   ) : null}
                   <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-                  <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+                  <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
                 </View>
               </View>
             )}

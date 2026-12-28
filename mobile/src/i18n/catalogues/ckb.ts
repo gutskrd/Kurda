@@ -6108,4 +6108,7 @@ export const ckb: Catalog = {
   'garden.step.load': 'عەرەبانەی گوند چاوەڕێیە.',
   'garden.step.unpack': 'عەرەبانەکە بە دیارییەکەوە گەڕایەوە!',
   'garden.step.bake': 'شتێک بۆ عەرەبانەی گوند دروست بکە.',
+  'chat.preview.day': 'ڕۆژێکی هاوبەشکراو',
+  'roj.closed': 'ئەم ڕۆژە ناکرێتەوە.',
+  'roj.share.friends': 'تەنیا هاوڕێکانی {name} دەتوانن بیکەنەوە.',
 };

@@ -44,7 +44,8 @@ export function messagePreview(message: Previewable | string, t: Translate): str
     const post = postLinkOf(body);
     if (!post) return collapse(body);
     const words = collapse(post.rest);
-    return words ? `${words} · ${t('chat.preview.post')}` : t('chat.preview.post');
+    const what = t(post.link.type === 'day' ? 'chat.preview.day' : 'chat.preview.post');
+    return words ? `${words} · ${what}` : what;
   }
 
   // a row of text, so it says what the thing is rather than drawing a picture

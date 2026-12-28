@@ -6421,6 +6421,7 @@ export const en = {
   'garden.kind.sindoq.meaning': 'Bride’s chest',
   'garden.kind.sindoq.about': 'A painted chest, full of what was woven at home.',
   'garden.keepsake.cart': 'Comes with the village cart.',
+  'chat.preview.day': 'A shared day',
 } as const;
 
 export type MessageKey = keyof typeof en;

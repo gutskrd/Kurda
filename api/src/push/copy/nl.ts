@@ -84,6 +84,8 @@ export const nl: PushLanguage = {
     badgeMany: { title: '{count} nieuwe badges', body: 'Je hebt een grotere plank nodig.' },
     messageGroupSticker: { title: '{group}', body: '{name} heeft een sticker gestuurd' },
     messageDirectSticker: { title: '{name}', body: 'Heeft je een sticker gestuurd' },
+    messageGroupPost: { title: '{group}', body: '{name} heeft een bericht gedeeld' },
+    messageDirectPost: { title: '{name}', body: 'Heeft een bericht met je gedeeld' },
     messageGroupGift: { title: '{group}', body: '{name} heeft een cadeau gestuurd 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. Wie doet er mee? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Heeft je een cadeau gestuurd 🎁' },

@@ -63,6 +63,8 @@ export const fa: PushLanguage = {
     badgeMany: { title: 'نشان‌های تازه: {count}', body: 'قفسهٔ بزرگ‌تری لازم دارید.' },
     messageGroupSticker: { title: '{group}', body: 'از طرف {name} یک استیکر رسید' },
     messageDirectSticker: { title: '{name}', body: 'برایتان استیکر فرستاد' },
+    messageGroupPost: { title: '{group}', body: 'از طرف {name} یک پست رسید' },
+    messageDirectPost: { title: '{name}', body: 'برایتان یک پست فرستاد' },
     messageGroupGift: { title: '{group}', body: 'از طرف {name} یک هدیه رسید 🎁' },
     messageGroupGame: { title: '{group}', body: 'دعوت از {name}: {game}. کی بازی می‌کند؟ 🎮' },
     messageDirectGift: { title: '{name}', body: 'برایتان هدیه فرستاد 🎁' },

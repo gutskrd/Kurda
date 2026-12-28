@@ -6332,4 +6332,5 @@ export const sv: Catalogue = {
   'garden.kind.sindoq.meaning': 'Brudkista',
   'garden.kind.sindoq.about': 'En målad kista full av tyger som vävts hemma.',
   'garden.keepsake.cart': 'Kommer med bykärran.',
+  'chat.preview.day': 'En delad dag',
 };

@@ -6104,4 +6104,7 @@ export const nl: Catalog = {
   'garden.step.load': 'De dorpskar staat te wachten.',
   'garden.step.unpack': 'De kar is terug met een cadeau!',
   'garden.step.bake': 'Maak iets voor de dorpskar.',
+  'chat.preview.day': 'Een gedeelde dag',
+  'roj.closed': 'Deze dag kan niet worden geopend.',
+  'roj.share.friends': 'Alleen vrienden van {name} kunnen hem openen.',
 };

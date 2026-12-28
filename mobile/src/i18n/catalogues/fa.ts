@@ -6092,4 +6092,7 @@ export const fa: Catalog = {
   'garden.step.load': 'گاری روستا منتظر است.',
   'garden.step.unpack': 'گاری با هدیه‌ای برگشت!',
   'garden.step.bake': 'چیزی برای گاری روستا درست کنید.',
+  'chat.preview.day': 'یک روزِ به‌اشتراک‌گذاشته',
+  'roj.closed': 'این روز باز نمی‌شود.',
+  'roj.share.friends': 'فقط دوستان {name} می‌توانند بازش کنند.',
 };

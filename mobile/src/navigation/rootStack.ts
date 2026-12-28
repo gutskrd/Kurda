@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PostTag, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
+import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PostLink, PostTag, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
@@ -89,7 +89,7 @@ export type RootStackParamList = {
    * `openGift`: a gift to unwrap as soon as the thread is open. `username` may be '' when the way in only knew the id;
    * the thread then names them from the messages.
    */
-  Chat: { userId: string; username: string; displayName?: string | null; openGift?: string };
+  Chat: { userId: string; username: string; displayName?: string | null; openGift?: string; aboutPost?: PostLink };
   /**
    * A day opened full screen (roj/RojScreen): yours, or a friend's with the friends after them (`userId`), or a memory
    * from a profile (`memoryId`); `itemId` is the one of them to start at, and `only` keeps to that one person.

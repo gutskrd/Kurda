@@ -6324,4 +6324,5 @@ export const tr: Catalogue = {
   'garden.kind.sindoq.meaning': 'Gelin sandığı',
   'garden.kind.sindoq.about': 'Evde dokunan kumaşlarla dolu, boyalı bir sandık.',
   'garden.keepsake.cart': 'Köy arabasıyla gelir.',
+  'chat.preview.day': 'Paylaşılan bir gün',
 };

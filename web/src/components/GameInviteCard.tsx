@@ -81,9 +81,24 @@ export function GameInviteCard({ invite }: { invite: GameInvite }): React.JSX.El
   );
 }
 
-/** A post sent from the wall's share: the words sent with it, then Open post, the whole card one link into the app. */
+/**
+ * A post sent from the wall's share: the words sent with it, then Open post, the whole card one link into the app. A day
+ * passed on opens only in the phone app, so here it is named and leads nowhere.
+ */
 function PostLinkCard({ link, rest }: { link: PostLink; rest: string }): React.JSX.Element {
   const t = useT();
+  if (link.type === 'day') {
+    return (
+      <>
+        {rest && (
+          <p className="invite-lead" dir="auto">
+            {rest}
+          </p>
+        )}
+        <span className="invite-retired">{t('chat.preview.day')}</span>
+      </>
+    );
+  }
   const Glyph = link.type === 'library' ? BookIcon : PhotoIcon;
   return (
     <Link to={postLinkPath(link)} className="post-link-card" aria-label={rest ? `${rest}, ${t('chat.openPost')}` : t('chat.openPost')}>

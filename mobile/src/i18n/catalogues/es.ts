@@ -6102,4 +6102,7 @@ export const es: Catalog = {
   'garden.step.load': 'El carro del pueblo espera.',
   'garden.step.unpack': '¡El carro ha vuelto con un regalo!',
   'garden.step.bake': 'Prepara algo para el carro del pueblo.',
+  'chat.preview.day': 'Un día compartido',
+  'roj.closed': 'Este día no se puede abrir.',
+  'roj.share.friends': 'Solo las amistades de {name} pueden abrirlo.',
 };

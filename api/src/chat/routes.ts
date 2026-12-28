@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { MESSAGE_MARKS, STICKERS, type ChatUnread } from '@kurda/shared';
+import { MESSAGE_MARKS, SHARED_CARDS_PER_READ, STICKERS, type ChatUnread, type SharedCards } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -18,8 +18,16 @@ import type { RojFaces } from '../roj/faces.js';
 import type { ChatBackgrounds } from './backgrounds.js';
 import { newReaction } from '../roj/routes.js';
 import { reactToMessage } from './reactions.js';
+import { sharedCards } from './shared.js';
 
 const userParam = z.object({ userId: lowerUuid() });
+/** Ids in one query value, apart by commas. */
+const idList = z
+  .string()
+  .max(SHARED_CARDS_PER_READ * 40)
+  .default('')
+  .transform((ids) => (ids ? [...new Set(ids.split(','))] : []))
+  .pipe(z.array(lowerUuid()).max(SHARED_CARDS_PER_READ));
 const messageParams = z.object({ userId: lowerUuid(), messageId: lowerUuid() });
 /** What `PUT …/reaction` on a message takes, in a direct chat and a group (shared `NewMessageReaction`). */
 export const newMessageReaction = newReaction.extend({ emoji: z.enum(MESSAGE_MARKS).nullable() });
@@ -41,6 +49,17 @@ export function registerChatRoutes(
   app.get('/chat/conversations', { preHandler: [requireAccount, requireSwitchOn('chat')] }, async (req) => ({
     conversations: await chat.conversations(req.user!.id, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
   }));
+
+  /** The posts and days behind the links in chats, direct and group, as this reader may see them. */
+  app.get(
+    '/chat/shared',
+    {
+      schema: { querystring: z.object({ posts: idList, days: idList }) },
+      config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireSwitchOn('chat')],
+    },
+    async (req): Promise<SharedCards> => sharedCards(app.db, req.user!.id, req.query, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
+  );
 
   /** Paginated history with a user, the first page with the chat's background; marks their messages delivered. */
   app.get(

@@ -49,5 +49,6 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     ...(post.mentions ? { mentions: post.mentions } : {}),
     ...(post.replyRule ? { replyRule: post.replyRule } : {}),
     ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),
+    ...(post.mayWrite ? { mayWrite: true as const } : {}),
   };
 }

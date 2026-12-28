@@ -14,7 +14,9 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useReport, type ReportAsk } from '../reports/ask';
+import { useParentalOff } from '../parental/supervision';
 import { elapsed } from '../social/time';
+import { SheetSlot } from '../theme/SheetSlot';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
@@ -31,6 +33,8 @@ import { RojFacesSheet, type FacesOpen, type Reactor } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
 import { Reacted } from './Reacted';
 import { MemoryDelete, MemoryRename } from './MemoryChanges';
+import { DayAbout, DayMenu } from './DayMenu';
+import { ShareDay } from './ShareDay';
 import { RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useAnswering } from './useAnswering';
 import { useClosedAccount, useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
@@ -107,6 +111,11 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   const inFront = useIsFocused();
   const [writing, setWriting] = useState(false);
   const [more, setMore] = useState<Shown | null>(null);
+  // What was chosen in its sheet, done once that has slid off.
+  const chosen = useRef<(() => void) | null>(null);
+  const [about, setAbout] = useState<RojPerson | null>(null);
+  const [sharing, setSharing] = useState<Shown | null>(null);
+  const chatsOff = useParentalOff('chat');
   const report = useReport({ onBlocked: onExit });
   const [said, setSaid] = useState<string | null>(null);
   /** The answer given to a Roj, looked at large. */
@@ -160,36 +169,12 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
     return { label: t('roj.card.learn'), icon: 'book', onPress: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } }) };
   };
 
-  const actions: RojAction[] = more
-    ? [
-        {
-          key: 'person',
-          icon: 'person',
-          label: t('friends.openProfile', { username: nameOf(more.day.user) }),
-          onPress: () => {
-            setMore(null);
-            navigation.navigate('UserProfile', { userId: more.day.user.id });
-          },
-        },
-        {
-          key: 'report',
-          icon: 'flag',
-          label: t('moderation.report'),
-          destructive: true,
-          onPress: () => {
-            setMore(null);
-            report(aboutDay(more));
-          },
-        },
-      ]
-    : [];
-
   return (
     <>
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || writing || more !== null || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
+        waiting={!inFront || writing || more !== null || about !== null || sharing !== null || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
         onSeen={(shown) => noteSeen(client, shown.item.id)}
         onClose={onExit}
         head={(shown) => (
@@ -216,6 +201,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
             onMine={() => lookAtMine(shown.item)}
             onDelete={answering.forget}
             onWriting={setWriting}
+            onShare={chatsOff ? undefined : () => setSharing(shown)}
             onSaid={setSaid}
           />
         )}
@@ -236,7 +222,29 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         />
       ) : null}
       <RojSaid text={said} onGone={() => setSaid(null)} />
-      <RojActions visible={more !== null} title={more ? nameOf(more.day.user) : ''} plain actions={actions} onClose={() => setMore(null)} />
+      <SheetSlot
+        onGone={() => {
+          const then = chosen.current;
+          chosen.current = null;
+          then?.();
+        }}
+      >
+        {more ? (
+          <DayMenu
+            person={more.day.user}
+            onPick={(then) => {
+              chosen.current = then;
+              setMore(null);
+            }}
+            onReport={() => report(aboutDay(more))}
+            onAbout={() => setAbout(more.day.user)}
+            onLeft={onExit}
+            onClose={() => setMore(null)}
+          />
+        ) : null}
+      </SheetSlot>
+      <SheetSlot>{about ? <DayAbout person={about} onClose={() => setAbout(null)} /> : null}</SheetSlot>
+      <SheetSlot>{sharing ? <ShareDay item={sharing.item} name={nameOf(sharing.day.user)} onClose={() => setSharing(null)} /> : null}</SheetSlot>
     </>
   );
 }

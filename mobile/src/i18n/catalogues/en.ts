@@ -6096,4 +6096,7 @@ export const en: Catalog = {
   'garden.step.load': 'The village cart is waiting.',
   'garden.step.unpack': 'The cart is back with a present!',
   'garden.step.bake': 'Make something for the village cart.',
+  'chat.preview.day': 'A shared day',
+  'roj.closed': 'This day can’t be opened.',
+  'roj.share.friends': 'Only friends of {name} can open it.',
 };

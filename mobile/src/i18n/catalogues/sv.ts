@@ -6104,4 +6104,7 @@ export const sv: Catalog = {
   'garden.step.load': 'Bykärran väntar.',
   'garden.step.unpack': 'Kärran är tillbaka med en present!',
   'garden.step.bake': 'Gör något till bykärran.',
+  'chat.preview.day': 'En delad dag',
+  'roj.closed': 'Den här dagen går inte att öppna.',
+  'roj.share.friends': 'Bara vänner till {name} kan öppna den.',
 };

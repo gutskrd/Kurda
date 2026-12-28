@@ -6344,4 +6344,5 @@ export const de: Catalogue = {
   'garden.kind.sindoq.meaning': 'Brauttruhe',
   'garden.kind.sindoq.about': 'Eine bemalte Truhe voller Stoffe, die zu Hause gewebt wurden.',
   'garden.keepsake.cart': 'Kommt mit dem Dorfkarren.',
+  'chat.preview.day': 'Ein geteilter Tag',
 };

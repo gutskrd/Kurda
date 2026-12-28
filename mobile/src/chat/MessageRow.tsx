@@ -20,7 +20,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Bubble, RUN_FACE, useBubbleInk } from './Bubble';
 import { usePlate } from './ground/ChatGround';
-import { MessageContent, hasControls, isCardMessage } from './MessageContent';
+import { MessageContent, hasControls, isCardMessage, wordsBeside } from './MessageContent';
 import { MessageMenu } from './MessageMenu';
 import { atRest, type HeldRect } from '../theme/HeldMenu';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
@@ -149,7 +149,7 @@ function MessageRowView<M extends RowMessage>({
     onReply: reply,
     people: deleted ? undefined : people(message.body, message.mentions),
     onQuote: quote?.open ? () => onQuote(quote.id) : undefined,
-    words: card || deleted ? null : message.body,
+    words: deleted ? null : card ? wordsBeside(message) : message.body,
     keep: sticker ? keepSticker(sticker) : undefined,
     react: answerable && onPick ? { mine: myReaction(message.reactions), mineFace: message.faces?.find((f) => f.userId === user?.id)?.face ?? null, onPick: (mark) => onPick(message, mark), onFaceGone } : undefined,
     onUnsend: settled && mine && (message.kind === 'text' || message.kind === 'sticker') && onUnsend ? () => onUnsend(message) : undefined,

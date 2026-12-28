@@ -1,4 +1,4 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { linesOf, type PostQuoteView } from '@kurda/shared';
 import { Picture } from '../theme/Picture';
@@ -51,12 +51,20 @@ export function QuoteCard({
   quoted,
   openable = true,
   ink,
+  ground: under,
+  onHold,
+  a11y,
   style,
 }: {
   quoted: PostQuoteView;
   openable?: boolean;
   /** The ink of the page it stands on, where that is not the app's own. */
   ink?: string;
+  /** What fills it where it stands by itself, as in a chat, too narrow there for the writer's username; without one it is a frame on the page. */
+  ground?: string;
+  /** Holding it, and its actions for a screen reader, where it is a message. */
+  onHold?: () => void;
+  a11y?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -70,7 +78,7 @@ export function QuoteCard({
   const ground = ink ? inked(ink, GROUND) : colors.controlTrack;
   if (quoted.gone) {
     return (
-      <View style={[styles.card, styles.goneCard, { flexDirection: dir.row }, edge, style]} testID="quote-card">
+      <View style={[styles.card, styles.goneCard, { flexDirection: dir.row, backgroundColor: under }, edge, style]} testID="quote-card">
         <Text maxFontSizeMultiplier={most} style={[styles.gone, dir.text, { color: soft }]}>{t('quote.gone')}</Text>
       </View>
     );
@@ -94,7 +102,7 @@ export function QuoteCard({
             </Text>
           </SealedName>
           <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
-            {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
+            {quoted.author.unavailable || under ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
           </Text>
         </View>
       </View>
@@ -148,10 +156,13 @@ export function QuoteCard({
   return (
     <Pressable
       onPress={() => navigation.navigate('LibraryPost', { postId: quoted.id })}
+      onLongPress={onHold}
+      delayLongPress={350}
       accessibilityRole="link"
       accessibilityLabel={label}
+      {...a11y}
       testID="quote-card"
-      style={({ pressed }) => [styles.card, edge, pressed && { backgroundColor: ground }, style]}
+      style={({ pressed }) => [styles.card, edge, { backgroundColor: pressed ? ground : under }, style]}
     >
       {body}
     </Pressable>

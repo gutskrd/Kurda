@@ -1,4 +1,4 @@
-# A friend's day: opened, pulled a little and let go so it springs back to the same one, the faces brought in by the smile, one sent with a tap, every face shaken by a hold, and pulled away. Then one's own, with who answered.
+# A friend's day: opened, pulled a little and let go so it springs back to the same one, the faces brought in by the smile, one sent with a tap, every face shaken by a hold, and pulled away. Then one's own, with who answered. Last, what the three dots offer, who they are, and passing the day on.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -42,3 +42,24 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 13-who
 - assertVisible: { id: roj-seen-person }
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: roj-row }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: "roj-day-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: roj-options }, timeout: 15000 }
+- takeScreenshot: 13-foot
+- tapOn: { id: roj-options, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: roj-action-about }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 13-more
+- tapOn: { id: roj-action-about, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: about-account }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 13-about
+- swipe: { start: "50%,75%", end: "50%,98%", duration: 300 }
+- extendedWaitUntil: { notVisible: { id: about-account }, timeout: 8000 }
+- tapOn: { id: roj-share, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: "post-send-.*" }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 13-share

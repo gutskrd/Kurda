@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { ApiClient } from '../api/client';
 import { createHiddenSet, useSayNotSaved } from '../api/optimistic';
 import type { ApiResult } from '../api/types';
@@ -42,6 +42,8 @@ export function useQuieted(): (authorId: string) => boolean {
   const less = quieted.less.useHidden();
   return (id) => muted.has(id) || less.has(id);
 }
+/** Everybody muted here so far, whose days leave the row too. */
+export const useMuted = quieted.mute.useHidden;
 /** Posts marked "Not interested" from this phone so far. */
 export const useNotInterested = notInterestedPosts.useHidden;
 
@@ -74,10 +76,13 @@ async function quietPost(client: ApiClient, post: QuietPost, on: boolean): Promi
   return res;
 }
 
+/** Somebody to hear less of, or nothing. */
+export type QuietPersonAsk = Pick<QuietPost, 'authorId' | 'authorName'>;
+
 export interface Quiet {
   notInterested: (post: QuietPost) => void;
-  less: (post: QuietPost) => void;
-  mute: (post: QuietPost) => void;
+  less: (who: QuietPersonAsk) => void;
+  mute: (who: QuietPersonAsk) => void;
 }
 
 export function useQuiet(): Quiet {
@@ -87,26 +92,24 @@ export function useQuiet(): Quiet {
   // Only a grown-up's Home is ordered by what they turned down, so only they are told of fewer.
   const adult = user?.knownAdult === true;
 
-  const set = useCallback(
-    async (post: QuietPost, how: TurnedDown, on: boolean): Promise<boolean> => {
-      const res = await (how === 'not' ? quietPost(client, post, on) : quietPerson(client, how, post.authorId, on));
+  return useMemo(() => {
+    const done = async (set: (on: boolean) => Promise<ApiResult<unknown>>, on: boolean): Promise<boolean> => {
+      const res = await set(on);
       if (!res.ok) {
         haptic('error');
         say(res.error);
       }
       return res.ok;
-    },
-    [client, say],
-  );
-
-  return useMemo(() => {
-    const said = (how: TurnedDown, name: string): string =>
-      how === 'not' ? t(adult ? 'feed.notInterestedDone' : 'feed.postHidden') : t(how === 'less' ? 'feed.lessFromDone' : 'feed.mutedWho', { name });
-    const ask = (how: TurnedDown) => (post: QuietPost) => {
-      void set(post, how, true).then((ok) => {
-        if (ok) showSnack({ icon: 'check-circle-fill', text: said(how, post.authorName ?? ''), action: { label: t('common.undo'), onPress: () => void set(post, how, false) } });
+    };
+    const ask = (set: (on: boolean) => Promise<ApiResult<unknown>>, text: string): void => {
+      void done(set, true).then((ok) => {
+        if (ok) showSnack({ icon: 'check-circle-fill', text, action: { label: t('common.undo'), onPress: () => void done(set, false) } });
       });
     };
-    return { notInterested: ask('not'), less: ask('less'), mute: ask('mute') };
-  }, [set, t, adult]);
+    return {
+      notInterested: (post) => ask((on) => quietPost(client, post, on), t(adult ? 'feed.notInterestedDone' : 'feed.postHidden')),
+      less: ({ authorId, authorName: name = '' }) => ask((on) => quietPerson(client, 'less', authorId, on), t('feed.lessFromDone', { name })),
+      mute: ({ authorId, authorName: name = '' }) => ask((on) => quietPerson(client, 'mute', authorId, on), t('feed.mutedWho', { name })),
+    };
+  }, [client, say, t, adult]);
 }

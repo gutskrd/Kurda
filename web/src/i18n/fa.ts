@@ -6295,4 +6295,5 @@ export const fa: Catalogue = {
   'garden.kind.sindoq.meaning': 'صندوق عروس',
   'garden.kind.sindoq.about': 'صندوقی نقاشی‌شده، پر از پارچه‌هایی که در خانه بافته شده‌اند.',
   'garden.keepsake.cart': 'با گاری روستا می‌آید.',
+  'chat.preview.day': 'یک روزِ به‌اشتراک‌گذاشته',
 };

@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { formatNumber, sideBySide } from '../i18n/format';
 import { FriendSign, OwnSignRow, SignChoice, useOwnSign } from '../kurdish/signs';
 import { useDirection } from '../reports/direction';
+import { shownName } from '../social/format';
 import { SealedName } from '../social/SealedName';
 import { BottomSheet } from '../theme/BottomSheet';
 import { Fire } from '../theme/Fire';
@@ -31,6 +32,29 @@ export interface AboutPerson {
   /** How they live with Kurdish, sent to their friends. */
   sign?: KurdishSign | null;
 }
+
+/** What a profile as the server sends it says of all that. */
+export interface AboutFacts {
+  username: string;
+  displayName: string | null;
+  avatarUrl?: string | null;
+  premium?: boolean;
+  joinedYear?: number;
+  country?: string | null;
+  streak?: number;
+  kurdishSign?: KurdishSign | null;
+}
+
+export const aboutOf = (profile: AboutFacts): AboutPerson => ({
+  name: shownName(profile),
+  username: profile.username,
+  photoUrl: profile.avatarUrl,
+  member: profile.premium,
+  joinedYear: profile.joinedYear,
+  country: profile.country,
+  streak: profile.streak,
+  sign: profile.kurdishSign,
+});
 
 export function AboutAccount({
   person,

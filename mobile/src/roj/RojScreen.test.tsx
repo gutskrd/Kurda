@@ -29,6 +29,7 @@ import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag, screenSize } from '../testing/finger';
+import { watchDialogs } from '../testing/dialogs';
 import { tapSticker } from '../testing/stickers';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -295,6 +296,60 @@ describe('answering a day with a sticker', () => {
     await tapSticker('roj-write-sticker', 'logo');
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/chat/u3/messages').map((c) => c.body)).toEqual([{ sticker: 'logo', rojId: 'd' }]));
     await waitFor(() => expect(screen.queryByTestId('roj-write-field')).toBeNull());
+  });
+});
+
+describe('the foot of a friend’s day', () => {
+  it('has a field that opens for writing, and the way to pass it on, which says who can open it', async () => {
+    const friends = { 'GET /friends?limit=500': ok({ total: 1, friends: [{ userId: 'u7', username: 'dilan', displayName: null, avatarUrl: null, online: false, lastSeenAt: null }] }), 'GET /me/groups': ok({ groups: [] }), 'GET /chat/conversations': ok({ conversations: [] }) };
+    const { client } = open(
+      { userId: 'u2' },
+      { ...friends, 'POST /chat/u7/messages': ok({}), 'GET /roj': ok({ own: [], friends: [day('u2', 'rojda', [item('b', { friendsOnly: true })])] }) },
+    );
+    await said();
+    expect(screen.getByTestId('roj-write').textContent).toBe('Write to rojda');
+    fireEvent.click(screen.getByTestId('roj-share'));
+    expect(await screen.findByText('Only friends of rojda can open it.')).toBeTruthy();
+    expect(clock.running).toBe(false);
+    fireEvent.click(await screen.findByTestId('post-send-u7'));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/chat/u7/messages')?.body).toEqual({ body: 'https://hevalo.app/app/day/b' }));
+    expect(await screen.findByTestId('share-sent')).toBeTruthy();
+  });
+});
+
+describe('the “⋯” of a friend’s day', () => {
+  const profile = (friendStatus: string) => ({ 'GET /users/u2': ok({ username: 'rojda', displayName: null, friendStatus, private: false, joinedYear: 2026 }) });
+  const menu = async (): Promise<string[]> => {
+    await said();
+    fireEvent.click(screen.getByTestId('roj-options'));
+    return (await screen.findAllByTestId(/^roj-action-/)).map((row) => row.textContent ?? '');
+  };
+
+  it('is reporting first, then who they are, and hearing no more of them', async () => {
+    open({ userId: 'u2' }, profile('friends'));
+    expect(await menu()).toEqual(['Report', 'About this account', 'Mute rojda', 'Unfollow']);
+    fireEvent.click(screen.getByTestId('roj-action-about'));
+    expect((await screen.findByTestId('about-account')).textContent).toContain('2026');
+  });
+
+  it('mutes them at once: their day is put away and leaves the row', async () => {
+    const { client, onExit } = open({ userId: 'u2' }, { ...profile('friends'), 'PUT /me/mutes/u2': ok(null) });
+    await menu();
+    fireEvent.click(screen.getByTestId('roj-action-mute'));
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'PUT' && c.path === '/me/mutes/u2')).toBe(true));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before a friend is unfollowed, and then puts the day away', async () => {
+    const asked = watchDialogs();
+    const { client, onExit } = open({ userId: 'u2' }, { ...profile('friends'), 'DELETE /users/u2/follow': ok({ status: 'follower' }) });
+    await menu();
+    fireEvent.click(screen.getByTestId('roj-action-unfollow'));
+    expect(asked.title(0)).toBe('Unfollow rojda?');
+    expect(onExit).not.toHaveBeenCalled();
+    asked.press(0, 'Unfollow');
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/users/u2/follow')).toBe(true));
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
   });
 });
 
