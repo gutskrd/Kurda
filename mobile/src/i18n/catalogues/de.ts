@@ -2980,7 +2980,7 @@ export const de: Catalog = {
   'lesson.speak.rateQuestion': 'Wie klang es für dich?',
   'lesson.speak.rateGood': 'Klang richtig',
   'lesson.speak.rateClose': 'Fast',
-  'lesson.speak.rateRetry': 'Nochmal',
+  'lesson.speak.rateRetry': 'Noch nicht',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Schließen',
   'keyboard.guide.title': 'Hol dir die Kurmancî-Tastatur',

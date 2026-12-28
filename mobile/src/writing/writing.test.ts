@@ -11,7 +11,7 @@ import { FIRST_LINES, typingPace } from './firstLines';
 
 describe('the faces writing is set in', () => {
   it('sets each face at its own measure on the same line height, in the half for the words’ script', () => {
-    expect(faceStyle('typewriter', 'Silav', 20, 26)).toEqual({ fontFamily: 'HevaloType-Regular', fontSize: 20 * 0.936, lineHeight: 26, includeFontPadding: false });
+    expect(faceStyle('typewriter', 'Silav', 20, 26)).toEqual({ fontFamily: 'HevaloType-Regular', fontWeight: 'normal', fontSize: 20 * 0.936, lineHeight: 26, includeFontPadding: false });
     // A hand is drawn small, so it is set larger, and the lines stay on the rules.
     expect(faceStyle('hand', 'Silav', 20, 26)).toMatchObject({ fontFamily: 'Caveat-Regular', fontSize: 26, lineHeight: 26 });
     expect(faceStyle('hand', 'سڵاو', 20, 26)).toMatchObject({ fontFamily: 'ArefRuqaa-Regular', fontSize: 22, lineHeight: 26 });
@@ -26,10 +26,15 @@ describe('the faces writing is set in', () => {
   });
 
   it('names only a face other than the app’s, for a surface with sizes of its own', () => {
-    expect(faceFamily('book', 'Silav')).toEqual({ fontFamily: 'Lora-Regular' });
-    expect(faceFamily('typewriter', 'سڵاو')).toEqual({ fontFamily: 'Vazirmatn-Regular' });
+    expect(faceFamily('book', 'Silav')).toEqual({ fontFamily: 'Lora-Regular', fontWeight: 'normal' });
+    expect(faceFamily('typewriter', 'سڵاو')).toEqual({ fontFamily: 'Vazirmatn-Regular', fontWeight: 'normal' });
     expect(faceFamily('clean', 'Silav')).toEqual({});
     expect(faceFamily(null, 'Silav')).toEqual({});
+  });
+
+  it('never asks for a bolder one of a face carried in one weight, which Android would draw in the phone’s own', () => {
+    for (const font of ['typewriter', 'hand', 'book'] as const) expect(faceStyle(font, 'Silav', 20).fontWeight).toBe('normal');
+    expect(faceStyle('clean', 'Silav', 20).fontWeight).toBeUndefined();
   });
 
   it('keeps a chosen face on the paper, and keeps none for the app’s own', () => {

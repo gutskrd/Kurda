@@ -2970,7 +2970,7 @@ export const ar: Catalog = {
   'lesson.speak.rateQuestion': 'كيف بدا لك؟',
   'lesson.speak.rateGood': 'بدا صحيحًا',
   'lesson.speak.rateClose': 'قريب',
-  'lesson.speak.rateRetry': 'حاول مجددًا',
+  'lesson.speak.rateRetry': 'ليس بعد',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'إغلاق',
   'keyboard.guide.title': 'أضف لوحة مفاتيح الكرمانجية',

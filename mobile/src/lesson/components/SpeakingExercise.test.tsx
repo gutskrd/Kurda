@@ -192,7 +192,9 @@ describe('speaking on a phone', () => {
     await press('Hear yourself');
     expect(FakeAudio.of('file:///cache/Audio/take-1.m4a')?.paused).toBe(false);
 
-    await press('Sounded right');
+    // One of three, each a face over its words.
+    expect(screen.getAllByRole('radio').map((tile) => tile.getAttribute('aria-label'))).toEqual(['Sounded right', 'Nearly', 'Not yet']);
+    fireEvent.click(screen.getByRole('radio', { name: 'Sounded right' }));
     expect(said.rated.at(-1)).toBe('good');
   });
 

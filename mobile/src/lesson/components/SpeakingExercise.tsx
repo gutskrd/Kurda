@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
-import { spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, spacing, typography } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
+import { Icon, type IconName } from '../../theme/Icon';
+import { Tile } from '../../theme/Tile';
+import { useLargeText } from '../../a11y/useFontScale';
+import { useDirection } from '../../reports/direction';
 import { haptic } from '../../feedback/haptics';
 import { recordingRejection, type Take } from '../recording';
 import type { Exercise, SelfRating } from '../types';
@@ -30,10 +34,10 @@ interface Props {
   disabled: boolean;
 }
 
-const RATINGS: Array<{ rating: SelfRating; label: TranslationKey }> = [
-  { rating: 'good', label: 'lesson.speak.rateGood' },
-  { rating: 'close', label: 'lesson.speak.rateClose' },
-  { rating: 'retry', label: 'lesson.speak.rateRetry' },
+const RATINGS: Array<{ rating: SelfRating; label: TranslationKey; face: IconName }> = [
+  { rating: 'good', label: 'lesson.speak.rateGood', face: 'smiley' },
+  { rating: 'close', label: 'lesson.speak.rateClose', face: 'smiley-meh' },
+  { rating: 'retry', label: 'lesson.speak.rateRetry', face: 'smiley-sad' },
 ];
 
 const FAILED: Record<'start' | 'save', TranslationKey> = {
@@ -42,8 +46,8 @@ const FAILED: Record<'start' | 'save', TranslationKey> = {
 };
 
 /**
- * Speaking: record, hear it beside the native speaker, and rate how close it was ("Sounded right / Close / Try
- * again"). The server cannot judge a recording, so the rating is what is submitted, and the take never leaves the
+ * Speaking: record, hear it beside the native speaker, and rate how close it was with one of three faces ("Sounded
+ * right", "Nearly", "Not yet"). The server cannot judge a recording, so the rating is what is submitted, and the take never leaves the
  * phone, since storing learners' voices would serve no purpose.
  *
  * The microphone is requested at the first press of record. If refused, the exercise says so and offers the
@@ -112,6 +116,8 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   };
 
   const say = (): void => model.play(1);
+  const large = useLargeText();
+  const dir = useDirection();
   const micOff = recorder.permission === 'denied';
   const note = message ?? (recorder.failed ? t(FAILED[recorder.failed]) : null);
 
@@ -143,24 +149,15 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
           ) : null}
         </View>
       ) : status === 'ready' && !recorder.recording ? (
-        <View style={styles.recordingBox}>
-          <View style={styles.row}>
-            {ownAudio.supported ? (
-              <ClayButton label={t('lesson.speak.playOwn')} icon="audio-play" variant="outline" tone="primary" onPress={() => ownAudio.play(1)} />
-            ) : null}
-            <ClayButton label={t('lesson.speak.reRecord')} icon="microphone" variant="outline" disabled={disabled} onPress={record} />
+        <View style={styles.take}>
+          <View style={[styles.row, { flexDirection: dir.row }]}>
+            {ownAudio.supported ? <TakeTile icon="audio-play" label={t('lesson.speak.playOwn')} onPress={() => ownAudio.play(1)} /> : null}
+            <TakeTile icon="microphone" label={t('lesson.speak.reRecord')} disabled={disabled} onPress={record} />
           </View>
-          <Text style={[styles.detail, { color: colors.textPrimary }]}>{t('lesson.speak.rateQuestion')}</Text>
-          <View style={styles.row}>
-            {RATINGS.map(({ rating, label }) => (
-              <ClayButton
-                key={rating}
-                label={t(label)}
-                icon={selfRating === rating ? 'check' : undefined}
-                tone={selfRating === rating ? 'primary' : 'neutral'}
-                disabled={disabled}
-                onPress={() => onRate(rating)}
-              />
+          <Text style={[styles.question, { color: colors.textPrimary }]}>{t('lesson.speak.rateQuestion')}</Text>
+          <View style={[styles.row, { flexDirection: large ? 'column' : dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('lesson.speak.rateQuestion')}>
+            {RATINGS.map(({ rating, label, face }) => (
+              <TakeTile key={rating} icon={face} label={t(label)} chosen={selfRating === rating} disabled={disabled} onPress={() => onRate(rating)} />
             ))}
           </View>
         </View>
@@ -173,9 +170,50 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   );
 }
 
+/**
+ * What to do with a take, or how it sounded: a picture over its word, as wide as its neighbours. `chosen` for one of a
+ * choice, which with large letters stand one under the other.
+ */
+function TakeTile({ icon, label, chosen, disabled, onPress }: { icon: IconName; label: string; chosen?: boolean; disabled?: boolean; onPress: () => void }): React.JSX.Element {
+  const choice = chosen !== undefined;
+  const listed = useLargeText() && choice;
+  const dir = useDirection();
+  return (
+    <Tile
+      state={chosen ? 'picked' : 'idle'}
+      disabled={disabled}
+      onPress={onPress}
+      accessibilityRole={choice ? 'radio' : 'button'}
+      accessibilityLabel={label}
+      selected={chosen}
+      style={listed ? styles.whole : styles.tile}
+      faceStyle={[styles.face, listed ? [styles.listed, { flexDirection: dir.row }] : choice && styles.level]}
+    >
+      {(ink) => (
+        <>
+          <Icon name={icon} size={choice ? 34 : 28} color={ink} grows />
+          <Text maxFontSizeMultiplier={listed ? undefined : fontScaleCap.page} style={[styles.word, listed && [styles.beside, dir.text], { color: ink }]}>
+            {label}
+          </Text>
+        </>
+      )}
+    </Tile>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
   detail: { fontSize: typography.sizes.text, textAlign: 'center' },
   recordingBox: { alignItems: 'center', gap: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  take: { gap: spacing.sm },
+  row: { alignItems: 'stretch', gap: spacing.sm },
+  tile: { flex: 1 },
+  whole: { width: '100%' },
+  face: { flexGrow: 1, minHeight: 72, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  // The faces stand level, whichever has the longer words.
+  level: { justifyContent: 'flex-start', paddingVertical: spacing.ms },
+  word: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  listed: { gap: spacing.ms, paddingHorizontal: spacing.md },
+  beside: { flex: 1, textAlign: undefined },
+  question: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
 });

@@ -689,9 +689,10 @@ function SessionPlayerBody({
   const slide = useCallback((by: number) => scroller.current?.scrollTo({ y: slidTo.current + by, animated: !reduceMotion }), [reduceMotion]);
   const tip = useLessonTip(asking ? ex : null, { page, window: seen, slide });
   const grading = state.status === 'feedback';
+  // The verdict makes the page shorter, and a take brings its questions under it.
   const keepAnswerInView = useCallback(() => {
-    if (grading) scroller.current?.scrollToEnd({ animated: !reduceMotion });
-  }, [grading, reduceMotion]);
+    if (grading || recorded) scroller.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [grading, recorded, reduceMotion]);
   useEffect(() => scroller.current?.scrollTo({ y: 0, animated: !reduceMotion }), [state.index, reduceMotion]);
 
   // A verdict arriving: haptic and sound (`feelAnswer`), the run updated, and its reaction chosen: a run milestone,

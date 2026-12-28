@@ -2970,7 +2970,7 @@ export const fa: Catalog = {
   'lesson.speak.rateQuestion': 'به گوش خودتان چطور بود؟',
   'lesson.speak.rateGood': 'درست بود',
   'lesson.speak.rateClose': 'نزدیک بود',
-  'lesson.speak.rateRetry': 'تلاش دوباره',
+  'lesson.speak.rateRetry': 'هنوز نه',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'بستن',
   'keyboard.guide.title': 'صفحه‌کلید کرمانجی را اضافه کنید',

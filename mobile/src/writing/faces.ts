@@ -31,6 +31,9 @@ export function hasArabic(text: string): boolean {
   return ARABIC_LETTER.test(text);
 }
 
+/** Each face is carried in one weight. Asked for a bolder one, Android sets the words in the phone's own face instead. */
+const carried = (family: string): { fontFamily: string; fontWeight: 'normal' } => ({ fontFamily: family, fontWeight: 'normal' });
+
 /**
  * The type `text` is set in when written in `font`, at the app face's `size` and a `lineHeight` that does not change
  * with the face. Pass the words themselves, or for an empty field what it will hold (its placeholder), so the face's
@@ -39,13 +42,13 @@ export function hasArabic(text: string): boolean {
 export function faceStyle(font: WritingFont | null | undefined, text: string, size: number, lineHeight: number = Math.round(size * 1.3)): TextStyle {
   const face = writingFace(font, text);
   const fontSize = face ? size * face.scale : hasArabic(text) ? size * ARABIC.size : size;
-  return { fontFamily: face ? face.family : typography.fontFamily, fontSize, lineHeight, includeFontPadding: false };
+  return { ...(face ? carried(face.family) : { fontFamily: typography.fontFamily }), fontSize, lineHeight, includeFontPadding: false };
 }
 
 /** Only the family, for a surface with its own sizes (the home-screen widget); none for the app's face. */
-export function faceFamily(font: WritingFont | null | undefined, text: string): { fontFamily?: string } {
+export function faceFamily(font: WritingFont | null | undefined, text: string): { fontFamily?: string; fontWeight?: 'normal' } {
   const face = writingFace(font, text);
-  return face ? { fontFamily: face.family } : {};
+  return face ? carried(face.family) : {};
 }
 
 /** The face a paper is written in. */

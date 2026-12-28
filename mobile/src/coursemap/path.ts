@@ -17,6 +17,7 @@ import {
   type UnitTone,
 } from '@kurda/shared';
 import type { ColorScheme } from '../theme/appearance';
+import { spacing } from '../theme/tokens';
 import type { TranslationKey } from '../i18n/translations';
 import { STATE_LABEL, type CourseEntry } from './node';
 import type { SkillNode } from './types';
@@ -150,6 +151,29 @@ export function firstCourse(entries: readonly CourseEntry[]): string | null {
 /** The scroll offset that centres a point in the visible area above the tab bar, never below zero. */
 export function centredOffset(pointY: number, viewport: number, bottomInset: number): number {
   return Math.max(0, Math.round(pointY - (viewport - bottomInset) / 2));
+}
+
+/** From a stop's centre up to the top of the bubble over it, at the height of its float. */
+const BUBBLE_REACH = 120;
+
+/**
+ * The offset the page rests at for a stop: centred, or on a short screen a little lower down it, so that the bubble
+ * stays clear of the pinned unit (`pin` tall). Where that would leave half of the unit's own banner on screen, it goes
+ * on until the banner is under the pinned one, or back to the banner where the bubble has no room for that.
+ */
+export function restingOffset(
+  pointY: number,
+  viewport: number,
+  bottomInset: number,
+  pin: number,
+  unit?: { top: number; bannerBottom: number },
+): number {
+  const room = Math.max(0, pointY - BUBBLE_REACH - pin - spacing.md);
+  const y = Math.min(centredOffset(pointY, viewport, bottomInset), room);
+  if (!unit) return y;
+  const clear = unit.bannerBottom - pin + 1;
+  if (y <= unit.top || y >= clear) return y;
+  return clear <= room ? clear : unit.top;
 }
 
 /**

@@ -2976,7 +2976,7 @@ export const ku: Catalog = {
   'lesson.speak.rateQuestion': 'Bi ya te, çawa bû?',
   'lesson.speak.rateGood': 'Rast bû',
   'lesson.speak.rateClose': 'Nêzîk bû',
-  'lesson.speak.rateRetry': 'Dîsa biceribîne',
+  'lesson.speak.rateRetry': 'Hîn na',
   // ---- mobile-race-rating-posting: keyboards, the rating box, posting ----
   'common.close': 'Bigire',
   'keyboard.guide.title': 'Klavyeya kurmancî saz bike',

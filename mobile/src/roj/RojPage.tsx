@@ -22,9 +22,9 @@ export function pageLetters({ text, ground, font }: Pick<RojPage, 'text' | 'grou
   const rtl = isRtlText(text);
   const light = inkFor(ground) === 'white';
   return {
+    fontWeight: '600',
     ...faceStyle(font, text, size, leading),
     color: INK[inkFor(ground)].ink,
-    fontWeight: '600',
     textAlign: isCentred(text) ? 'center' : rtl ? 'right' : 'left',
     writingDirection: rtl ? 'rtl' : 'ltr',
     // Paler hills and clouds lie behind some of the words.
