@@ -20,6 +20,8 @@ export const STAGE: Palette = {
   accent: '#FFFFFF',
   textOnAccent: '#00552A',
   accentLip: '#BFDCCB',
+  neutralFill: '#17773F',
+  neutralLip: '#00351A',
   barFill: '#0A6B38',
   glassTint: 'rgba(0,48,24,0.36)',
   glassRim: 'rgba(255,255,255,0.28)',

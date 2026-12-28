@@ -3,18 +3,17 @@ import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } fr
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
-import { DarkScheme } from '../theme/ThemeProvider';
 import { display, sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
-import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { ConfettiBurst, GlowRing, PaleDisc, useCelebration } from '../theme/CelebrationParts';
 import { Modal } from '../theme/Modal';
+import { ScrollView } from '../theme/Scroll';
 import { useI18n } from '../i18n/I18nContext';
-
-/** The night the moment is staged on, in either scheme. */
-const STAGE = '#07080c';
+import { FullStage } from '../leagues/Stage';
+import { STAGE } from '../leagues/stagePalette';
 
 /**
- * A moment on its own night-dark stage (a new division or tier, a first placement, a new league, a badge), in the app's
+ * A moment on its own, on the rankings' green (a new division or tier, a first placement, a new league, a badge), in the app's
  * one sequence (theme/celebration.ts): the thing earned springs in, a ring widens, flecks fly, a haptic as it lands,
  * then the words. It is over in about a second and a half, and a tap on the art skips to the end; under Reduce Motion
  * it is a fade. One button continues, and system back closes it too.
@@ -24,7 +23,6 @@ const STAGE = '#07080c';
  */
 export function Celebration({
   art,
-  glow,
   flecks,
   fleckColours,
   seed,
@@ -40,8 +38,6 @@ export function Celebration({
 }: {
   /** The emblem or medallion, drawn at ~168pt. */
   art: ReactNode;
-  /** The glow behind it, and the ring. */
-  glow: string;
   /** How many flecks are thrown (0 for none). */
   flecks: number;
   fleckColours: string[];
@@ -66,10 +62,10 @@ export function Celebration({
   felt?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const moment = useCelebration({ feel: felt });
   const stage = Math.min(width, 420);
-  const glowSize = Math.min(stage, 300);
+  const artSize = Math.min(stage, 300, Math.round(height * 0.32));
 
   // Said once, as it opens.
   const opened = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(announce));
@@ -84,10 +80,10 @@ export function Celebration({
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
       <ReachReset>
-        <DarkScheme>
-          {/* Light at the top over the dark stage, whatever the app's own scheme. */}
+        <FullStage style={styles.fill}>
+          {/* Light at the top over the green, whatever the app's own scheme. */}
           <StatusBar style="light" />
-          <View style={[styles.backdrop, { backgroundColor: STAGE }]} accessibilityViewIsModal>
+          <ScrollView style={styles.fill} contentContainerStyle={styles.backdrop} alwaysBounceVertical={false} accessibilityViewIsModal>
             <View style={[styles.column, { maxWidth: 420 }]}>
               <Pressable
                 onPress={moment.playing ? moment.skip : undefined}
@@ -96,17 +92,17 @@ export function Celebration({
                 accessible={moment.playing}
                 accessibilityRole={moment.playing ? 'button' : undefined}
                 accessibilityLabel={moment.playing ? t('common.skip') : undefined}
-                style={[styles.artStage, { width: stage, height: glowSize }]}
+                style={[styles.artStage, { width: stage, height: artSize }]}
               >
-                <SoftGlow colour={glow} size={glowSize} />
-                {moment.plan.travel ? <GlowRing progress={moment.ring} colour={glow} size={glowSize * 0.62} /> : null}
+                <PaleDisc size={artSize * 0.92} />
+                {moment.plan.travel ? <GlowRing progress={moment.ring} colour={STAGE.textSecondary} size={artSize * 0.75} /> : null}
                 {moment.plan.travel ? (
                   <ConfettiBurst progress={moment.burst} count={flecks} seed={seed} colours={fleckColours} reach={Math.min(stage * 0.48, 190)} />
                 ) : null}
                 <Animated.View style={{ opacity, transform: [{ scale }] }}>{art}</Animated.View>
               </Pressable>
               <Animated.View style={[styles.words, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
-                <Text style={[sectionLabel, { color: glow }]}>{kicker}</Text>
+                <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{kicker}</Text>
                 <Text style={styles.title} accessibilityRole="header">
                   {title}
                 </Text>
@@ -120,22 +116,24 @@ export function Celebration({
                 <View style={styles.actions}>{actions}</View>
               </Animated.View>
             </View>
-          </View>
-        </DarkScheme>
+          </ScrollView>
+        </FullStage>
       </ReachReset>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  fill: { flex: 1 },
+  // Centred where it fits; on a short phone or with large letters it scrolls.
+  backdrop: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   column: { width: '100%', alignItems: 'center' },
   artStage: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
-  title: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center' },
-  subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },
-  detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
-  detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: '#FFFFFF', textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
+  title: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center' },
+  subtitle: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center' },
+  detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: STAGE.controlTrack },
+  detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: STAGE.textPrimary, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
 });

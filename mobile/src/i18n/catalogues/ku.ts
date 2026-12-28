@@ -5160,8 +5160,6 @@ export const ku: Catalog = {
   'hearts.out.right': 'Te {count} bersiv rast dan, û her şaşiyekê tiştek hînî te kir.',
   'hearts.out.taught': 'Her şaşiyekê tiştek hînî te kir.',
   'hearts.out.title': 'Dil xilas bûn',
-  'hearts.out.body': 'Şerbetekê vexwe da ku ji vir bidomînî, an jî waneyê ji destpêkê ve dîsa biceribîne. Dîsa ceribandin her tim belaş e.',
-  'hearts.out.none': 'Hîn şerbet tune. Qutiyên erkan ên tûncîn û zêrîn wan dihewînin, û bi gewheran jî tên kirîn.',
   'hearts.out.offline': 'Ji bo şerbetan girêdan pêwîst e.',
   'hearts.out.again': 'Dîsa biceribîne',
   'hearts.out.leave': 'Ji waneyê derkeve',

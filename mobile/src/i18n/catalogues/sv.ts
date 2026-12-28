@@ -5163,8 +5163,6 @@ export const sv: Catalog = {
   'hearts.out.right': 'Du fick {count} rätt, och varje miss lärde dig något.',
   'hearts.out.taught': 'Varje miss lärde dig något.',
   'hearts.out.title': 'Slut på hjärtan',
-  'hearts.out.body': 'Drick en dryck och fortsätt härifrån, eller gör om lektionen från början. Att försöka igen är alltid gratis.',
-  'hearts.out.none': 'Inga drycker än. Uppdragskistor i mässing och guld har sådana, och du kan köpa dem för ädelstenar.',
   'hearts.out.offline': 'Drycker kräver uppkoppling.',
   'hearts.out.again': 'Försök igen',
   'hearts.out.leave': 'Lämna lektionen',

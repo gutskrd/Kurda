@@ -5155,8 +5155,6 @@ export const en: Catalog = {
   'hearts.out.right': 'You got {count} right, and every miss taught you something.',
   'hearts.out.taught': 'Every miss taught you something.',
   'hearts.out.title': 'Out of hearts',
-  'hearts.out.body': 'Drink a potion to carry on from here, or try the lesson again from the start. Trying again is always free.',
-  'hearts.out.none': 'No potions yet. Brass and gold quest chests hold them, and gems buy them.',
   'hearts.out.offline': 'Potions need a connection.',
   'hearts.out.again': 'Try again',
   'hearts.out.leave': 'Leave lesson',

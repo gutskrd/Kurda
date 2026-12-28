@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { REACH_OPEN, reachSlop } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -11,7 +11,7 @@ import { Segmented } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
-import { PaletteScope, useTheme } from '../theme/ThemeProvider';
+import { DarkScheme, PaletteScope, useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { STAGE, STAGE_DAY, STAGE_NIGHT } from './stagePalette';
 import type { BoardScope, XpSpan } from './useBoard';
@@ -34,6 +34,18 @@ export function Stage({ children }: { children: ReactNode }): React.JSX.Element 
   return (
     <LinearGradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={styles.stage}>
       {children}
+    </LinearGradient>
+  );
+}
+
+/** The same green filling the screen, for a moment that stands on its own: a badge earned, a week's end. */
+export function FullStage({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
+  const night = useTheme().scheme === 'dark';
+  return (
+    <LinearGradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={style}>
+      <DarkScheme>
+        <OnStage>{children}</OnStage>
+      </DarkScheme>
     </LinearGradient>
   );
 }

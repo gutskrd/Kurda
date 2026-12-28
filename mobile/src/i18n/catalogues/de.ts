@@ -5168,8 +5168,6 @@ export const de: Catalog = {
   'hearts.out.right': 'Du hattest {count} richtig, und aus jedem Fehler hast du etwas gelernt.',
   'hearts.out.taught': 'Aus jedem Fehler hast du etwas gelernt.',
   'hearts.out.title': 'Keine Herzen mehr',
-  'hearts.out.body': 'Trink einen Trank, um hier weiterzumachen, oder versuch die Lektion noch einmal von vorn. Ein neuer Versuch ist immer kostenlos.',
-  'hearts.out.none': 'Noch keine Tränke. Aufgabentruhen aus Messing und Gold enthalten welche, und mit Edelsteinen kannst du welche kaufen.',
   'hearts.out.offline': 'Tränke brauchen eine Verbindung.',
   'hearts.out.again': 'Erneut versuchen',
   'hearts.out.leave': 'Lektion verlassen',

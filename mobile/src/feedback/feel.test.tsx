@@ -152,7 +152,6 @@ describe('a celebration is felt once, as the art lands', () => {
   const moment = (onClose = vi.fn()) => (
     <Celebration
       art={null}
-      glow="#ffcc00"
       flecks={14}
       fleckColours={['#fff']}
       seed={1}

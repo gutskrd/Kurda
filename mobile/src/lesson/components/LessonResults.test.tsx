@@ -624,14 +624,14 @@ describe('sharing the lesson', () => {
     expect(share.mock.calls[0]?.[0]).toEqual({ message: 'Look, I just finished “Hello!” in Kurdish! Come learn with me on Hevalo 🍎\nhttps://hevalo.app/win/lesson?l=en' });
   });
 
-  it('stands over the ways on, once, and leaves the main one the foot of the screen', async () => {
+  it('stands in the corner of the page, once, and leaves the foot to the ways on', async () => {
     show({ results: went, exercises: asked, lesson, next: { lessonId: 'l2', title: 'Malbat' }, onNext: () => undefined, onPath: () => undefined });
     const share = await screen.findByRole('button', { name: 'Share' });
     expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1);
-    // Beside "Back to your path", and before the button that goes on.
     const back = screen.getByRole('button', { name: 'Back to your path' });
     const onward = screen.getByRole('button', { name: 'Next lesson' });
-    expect(back.parentElement).toBe(share.parentElement);
+    expect(back.parentElement).toBe(onward.parentElement);
+    expect(onward.parentElement!.contains(share)).toBe(false);
     expect(share.compareDocumentPosition(onward) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Nothing comes after the way on in the bar.
     expect(onward.parentElement!.lastElementChild).toBe(onward);

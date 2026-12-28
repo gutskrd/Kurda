@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a practice server on this machine for the iPhone walk: an empty database of its own, the course and made-up people.
+# Starts a practice server on this machine for the walk on a phone: an empty database of its own, the course and made-up people.
 # It knows no live address and holds no key.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

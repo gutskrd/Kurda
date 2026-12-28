@@ -127,13 +127,13 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  * (green, always with a kind word) and the sitting's time (blue). Under them today's goal moves to its new place and the
  * league place and any new level arrive. A tap on Hevalo skips to the end, and a badge earned waits its turn.
  *
- * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met, plus practising
- * the mistakes. Before the first of them come the after-results moments (shared `afterResults`), each once: the
+ * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met. Practising the
+ * mistakes stands under them. Before the first of them come the after-results moments (shared `afterResults`), each once: the
  * streak (StreakMoment), today's quests (QuestsScreen), a guest's offer to save their progress (SaveProgressOffer),
  * and on a phone never asked, the screen before the notification question (push/ReminderOffer.tsx), which is a screen
  * of its own so the ways on cannot sit beside it.
  * Nothing moves on by itself, and nothing asks for money. A lesson's results have a quiet Share (share/ShareWin.tsx)
- * over the buttons.
+ * in the top corner.
  *
  * A lesson played with hearts says how many it kept, and with any lost, that each mistake taught something. Keeping
  * all three without a miss that cost one is the lesson's moment: the hearts fill one after another with their shine
@@ -258,6 +258,9 @@ export function LessonResults({
   const lessonCard = lesson?.id && results.place ? { id: lesson.id, card: { of: 'lesson' as const, ...results.place, garden: null } } : null;
   const canPractise = practise.length > 0 && !!onPractise;
   const actions = resultsActions({ next: next !== null && !!onNext, practise: canPractise, goalDone });
+  // Practising the mistakes is offered under them, so the foot keeps to the ways on. It moves there only as the one thing left to do.
+  const practiseHere = canPractise && actions.primary !== 'practise' && mistakes.length > 0;
+  const secondary = practiseHere && actions.secondary === 'practise' ? null : actions.secondary;
   // The goal row above already says the day's goal is done, so the note under it need not say it again.
   const goalRowSaysDone = moments.goal ? moments.goal.to >= moments.goal.target : moments.goalMet;
   // "Back to your path", where the results offer it and there is a path.
@@ -412,29 +415,35 @@ export function LessonResults({
                   })}
                 </View>
               </Reveal>
+              {practiseHere ? (
+                <View style={styles.practise}>
+                  <ClayButton label={t(ACTION_WORDS.practise)} tone="primary" variant="outline" onPress={run('practise')} />
+                </View>
+              ) : null}
             </View>
           ) : null}
         </Animated.View>
+
+        {/* Beside Hevalo's window, where a page keeps its icon buttons; it scrolls away with him. */}
+        {lesson ? (
+          <Animated.View style={[styles.share, dir.rtl ? { left: spacing.md } : { right: spacing.md }, { opacity: moment.details }]}>
+            {lessonCard ? (
+              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} corner testID="lesson-share" />
+            ) : (
+              <ShareWin text={lessonShare(t, locale, lesson.title)} corner testID="lesson-share" />
+            )}
+          </Animated.View>
+        ) : null}
       </ScrollView>
 
       {/* Where Check was: the main way on at the foot, under the other. */}
       <View style={[styles.bar, { paddingBottom: bottom, backgroundColor: colors.barFill, borderTopColor: colors.separator }]}>
-        {/* The quiet actions on one line over the buttons: back to the path, and a lesson's Share. */}
-        {backLink || lesson ? (
-          <View style={[styles.quiet, { flexDirection: dir.row }]}>
-            {backLink ? (
-              <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-                <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
-              </Pressable>
-            ) : null}
-            {lesson && lessonCard ? (
-              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} testID="lesson-share" />
-            ) : lesson ? (
-              <ShareWin text={lessonShare(t, locale, lesson.title)} testID="lesson-share" />
-            ) : null}
-          </View>
+        {backLink ? (
+          <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+            <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
+          </Pressable>
         ) : null}
-        {actions.secondary ? <ClayButton label={t(ACTION_WORDS[actions.secondary])} tone="primary" variant="outline" size="large" onPress={run(actions.secondary)} /> : null}
+        {secondary ? <ClayButton label={t(ACTION_WORDS[secondary])} tone="primary" variant="outline" size="large" onPress={run(secondary)} /> : null}
         <ClayButton label={t(ACTION_WORDS[actions.primary])} tone="primary" size="large" onPress={run(actions.primary)} />
       </View>
     </View>
@@ -835,6 +844,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   stage: { width: STAGE.width, height: STAGE.height, alignItems: 'center', justifyContent: 'flex-end' },
+  share: { position: 'absolute', top: spacing.sm },
   details: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.md },
   heading: { alignItems: 'center', gap: spacing.xs },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
@@ -859,6 +869,7 @@ const styles = StyleSheet.create({
   rowUp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   mistakes: { alignSelf: 'stretch', gap: spacing.md, borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   mistakeRows: { gap: spacing.md },
+  practise: { paddingBottom: spacing.xs },
   mistakesHead: { alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TOUCH_TARGET },
   turned: { transform: [{ rotate: '180deg' }] },
   mistakesTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
@@ -873,7 +884,6 @@ const styles = StyleSheet.create({
   // The lesson's bar at the foot, under its hairline, where Check was.
   bar: { paddingHorizontal: spacing.md, paddingTop: spacing.md - 2, gap: spacing.sm, borderTopWidth: CARD.edge },
   // Side by side and centred, or stacked when the text size leaves no room.
-  quiet: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.md, rowGap: spacing.xs },
   back: { alignSelf: 'center', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.md },
   backText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textDecorationLine: 'underline' },
 });

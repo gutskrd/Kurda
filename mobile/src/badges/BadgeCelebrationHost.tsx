@@ -167,7 +167,6 @@ function BadgeMoment({ badge, felt, onClose }: { badge: PendingBadge; felt: bool
   return (
     <Celebration
       art={<BadgeMedal badgeKey={badge.key} tier={badge.tier} tierCount={tierCount} size={168} label={label} shine="once" />}
-      glow={strong}
       flecks={FLECKS.badge}
       fleckColours={[light, strong, '#ffffff']}
       seed={badge.key.length * 97 + badge.tier}
@@ -184,7 +183,7 @@ function BadgeMoment({ badge, felt, onClose }: { badge: PendingBadge; felt: bool
           <ClayButton label={t('badges.unlock.continue')} tone="primary" size="large" onPress={onClose} />
           <ClayButton
             label={t('badges.unlock.see')}
-            variant="outline"
+            tone="neutral"
             size="large"
             onPress={() => {
               onClose();

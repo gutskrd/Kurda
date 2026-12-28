@@ -16,18 +16,18 @@ import { ShareWin } from '../share/ShareWin';
 import { leagueShare } from '../share/winText';
 import { springTo, timing } from '../theme/animate';
 import { BURST, celebrationPlan } from '../theme/celebration';
-import { ConfettiBurst, GlowRing, SoftGlow } from '../theme/CelebrationParts';
+import { ConfettiBurst, GlowRing, PaleDisc } from '../theme/CelebrationParts';
 import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { duration } from '../theme/motion';
 import { ReachReset } from '../theme/Pressable';
-import { DarkScheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Modal } from '../theme/Modal';
+import { ScrollView } from '../theme/Scroll';
+import { FullStage } from './Stage';
+import { STAGE } from './stagePalette';
 import { ceremonyLine, leagueLabel, leagueMeaning, leagueName, moveUpRule, type Ceremony } from './format';
 
-/** The night backdrop the moment is staged on in either scheme, as for every celebration in the app. */
-const STAGE = '#07080c';
 /** An emblem's drawn size before the strip scales it: the centre one grows past it, the two beside it shrink. */
 const BASE = 120;
 const SCALE = { middle: [0.82, 1.1], side: 0.72 } as const;
@@ -35,11 +35,11 @@ const SCALE = { middle: [0.82, 1.1], side: 0.72 } as const;
 const LAND_MS = 260;
 
 /**
- * The week's ceremony in two beats, each with Continue. First the ladder slides until the current league is
- * centred, landing on a spring with a light haptic, or for a promotion or the trophy with the burst, a celebration's
- * buzz and the reward chime (at once under Reduce Motion), with one line on what happened; a demotion reads as a fresh start. Then the league's name, its meaning and how to move up.
- * Nothing counts down. Under Reduce Motion the text fades in and nothing travels. A week worth sharing (shared
- * `leagueWin`) gets a quiet Share under the first Continue, naming only the league and place.
+ * The week's ceremony, with Continue. The ladder slides until the current league is centred, landing on a spring, or for a
+ * promotion or the trophy with the burst, a celebration's buzz and the reward chime (at once under Reduce Motion), with one
+ * line on what happened; a demotion reads as a fresh start. Unless the league stayed the same, a second beat then gives its
+ * name, its meaning and how to move up. Nothing counts down. Under Reduce Motion the text fades in and nothing travels.
+ * A week worth sharing (shared `leagueWin`) gets a quiet Share under the first Continue, naming only the league and place.
  */
 export function LeagueCeremony({
   week,
@@ -58,7 +58,7 @@ export function LeagueCeremony({
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const dir = useDirection();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [beat, setBeat] = useState<1 | 2>(1);
   const { kind, from, now } = ceremony;
   const [light, strong] = leagueTint(now, 'dark');
@@ -69,7 +69,7 @@ export function LeagueCeremony({
 
   const stage = Math.min(width, 420);
   const slot = Math.floor(stage / 3);
-  const glowSize = Math.min(stage, 300);
+  const artSize = Math.min(stage, 210, Math.round(height * 0.32));
   // Lower leagues toward the start side, as the ladder reads; the row mirrors for right-to-left languages.
   const mirrored = dir.row === 'row-reverse';
   const start = (kind === 'promoted' ? slot : kind === 'demoted' ? -slot : 0) * (mirrored ? -1 : 1);
@@ -135,7 +135,7 @@ export function LeagueCeremony({
         ? t('leagues.ceremony.freshStart')
         : kind === 'trophy'
           ? t('leagues.ceremony.trophy')
-          : t('leagues.lastWeek.title');
+          : null;
   const detail = sideBySide([t('leagues.xpCount', { xp: formatNumber(week.weeklyXp, locale) }), week.zer > 0 ? t('leagues.zer', { count: week.zer }) : null], locale);
 
   // The second beat's words take the first's place.
@@ -148,7 +148,7 @@ export function LeagueCeremony({
 
   // Said as each beat opens, in the order the lines are read.
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility?.(beat === 1 ? `${kicker}. ${line}` : [title, meaning, rule].filter(Boolean).join('. '));
+    AccessibilityInfo.announceForAccessibility?.((beat === 1 ? [kicker, line] : [title, meaning, rule]).filter(Boolean).join('. '));
   }, [beat, kicker, line, title, meaning, rule]);
 
   const translateX = slide.interpolate({ inputRange: [0, 1], outputRange: [start, 0] });
@@ -173,14 +173,14 @@ export function LeagueCeremony({
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
       <ReachReset>
-        <DarkScheme>
-          {/* Light at the top over the dark stage, whatever the app's own scheme. */}
+        <FullStage style={styles.fill}>
+          {/* Light at the top over the green, whatever the app's own scheme. */}
           <StatusBar style="light" />
-          <View style={[styles.backdrop, { backgroundColor: STAGE }]} accessibilityViewIsModal>
+          <ScrollView style={styles.fill} contentContainerStyle={styles.backdrop} alwaysBounceVertical={false} accessibilityViewIsModal>
             <View style={[styles.column, { maxWidth: 420 }]}>
-              <View style={[styles.artStage, { width: stage, height: glowSize }]}>
-                <SoftGlow colour={strong} size={glowSize} id="league-glow" />
-                {plan.travel && burstKind ? <GlowRing progress={ring} colour={strong} size={glowSize * 0.62} testID="league-ring" /> : null}
+              <View style={[styles.artStage, { width: stage, height: artSize }]}>
+                <PaleDisc size={artSize * 0.88} />
+                {plan.travel && burstKind ? <GlowRing progress={ring} colour={STAGE.textSecondary} size={artSize * 0.75} testID="league-ring" /> : null}
                 {plan.travel && burstKind ? (
                   <ConfettiBurst
                     progress={burst}
@@ -205,7 +205,7 @@ export function LeagueCeremony({
               <Animated.View style={[styles.words, { opacity: said, transform: [{ translateY: lift }] }]}>
                 {beat === 1 ? (
                   <>
-                    <Text style={[sectionLabel, { color: light }]}>{kicker}</Text>
+                    {kicker ? <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{kicker}</Text> : null}
                     <Text style={styles.line} accessibilityRole="header">
                       {line}
                     </Text>
@@ -215,7 +215,7 @@ export function LeagueCeremony({
                   </>
                 ) : (
                   <>
-                    <Text style={[sectionLabel, { color: light }]}>{t('leagues.thisWeek')}</Text>
+                    <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{t('leagues.thisWeek')}</Text>
                     <Text style={styles.title} accessibilityRole="header">
                       {title}
                     </Text>
@@ -224,30 +224,32 @@ export function LeagueCeremony({
                   </>
                 )}
                 <View style={styles.actions}>
-                  <ClayButton label={t('common.continue')} tone="primary" size="large" onPress={beat === 1 ? () => setBeat(2) : onClose} />
+                  <ClayButton label={t('common.continue')} tone="primary" size="large" onPress={beat === 1 && kind !== 'stayed' ? () => setBeat(2) : onClose} />
                   {beat === 1 && win ? <ShareWin text={leagueShare(t, locale, win, leagueName(t, win.tier))} testID="league-share" /> : null}
                 </View>
               </Animated.View>
             </View>
-          </View>
-        </DarkScheme>
+          </ScrollView>
+        </FullStage>
       </ReachReset>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  fill: { flex: 1 },
+  // Centred where it fits; on a short phone or with large letters it scrolls.
+  backdrop: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   column: { width: '100%', alignItems: 'center' },
   artStage: { alignItems: 'center', justifyContent: 'center' },
   strip: { alignItems: 'center' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
-  line: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center', paddingHorizontal: spacing.sm },
-  title: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center' },
-  subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },
-  rule: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
-  detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
-  detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: '#FFFFFF', textAlign: 'center' },
+  line: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center', paddingHorizontal: spacing.sm },
+  title: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center' },
+  subtitle: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center' },
+  rule: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
+  detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: STAGE.controlTrack },
+  detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: STAGE.textPrimary, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
 });

@@ -5161,8 +5161,6 @@ export const es: Catalog = {
   'hearts.out.right': 'Acertaste {count}, y cada fallo te enseñó algo.',
   'hearts.out.taught': 'Cada fallo te enseñó algo.',
   'hearts.out.title': 'Sin corazones',
-  'hearts.out.body': 'Bebe una poción para seguir desde aquí o vuelve a intentar la lección desde el principio. Volver a intentarlo siempre es gratis.',
-  'hearts.out.none': 'Aún no tienes pociones. Los cofres de misión de latón y de oro las guardan, y también se compran con gemas.',
   'hearts.out.offline': 'Las pociones necesitan conexión.',
   'hearts.out.again': 'Intentar de nuevo',
   'hearts.out.leave': 'Salir de la lección',
