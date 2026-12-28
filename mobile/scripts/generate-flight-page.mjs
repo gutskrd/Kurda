@@ -1,6 +1,6 @@
 /**
  * Kevok's page for the phone, as one file the app carries (assets/flight.html): the website's flight engine with its
- * styles and sounds inside it, so the game opens at once and without a connection.
+ * styles, sounds and land inside it, so the game opens at once and without a connection.
  *
  *   node mobile/scripts/generate-flight-page.mjs           writes it
  *   node mobile/scripts/generate-flight-page.mjs --check   fails when the engine has moved on without it
@@ -26,7 +26,7 @@ const { outputFiles } = await build({
   target: ['safari16.4', 'chrome111'],
   charset: 'utf8',
   legalComments: 'none',
-  loader: { '.m4a': 'dataurl' },
+  loader: { '.m4a': 'dataurl', '.webp': 'dataurl' },
 });
 const made = (ending) => outputFiles.find((file) => file.path.endsWith(ending)).text.trim();
 // The end tag of a script or a style inside its own text would close it.

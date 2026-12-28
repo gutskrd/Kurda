@@ -79,12 +79,14 @@ let frameId = 0;
 let now = 0;
 let root: HTMLDivElement;
 let mounted: FlightMount | null = null;
+let landRead = true;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   frames = new Map();
   frameId = 0;
   now = 0;
+  landRead = true;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frameId += 1;
     frames.set(frameId, cb);
@@ -94,6 +96,17 @@ beforeEach(() => {
     frames.delete(id);
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  // The land's picture, which a test page never reads.
+  vi.stubGlobal(
+    'Image',
+    class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_: string) {
+        setTimeout(() => (landRead ? this.onload : this.onerror)?.(), 50);
+      }
+    },
+  );
   root = document.createElement('div');
   document.body.append(root);
 });
@@ -108,13 +121,13 @@ afterEach(() => {
 });
 
 /** Runs the flight for a while: frames and timers together, with the host’s promises settled between them. */
-async function fly(seconds: number): Promise<void> {
-  for (let i = 0; i < Math.round(seconds * 20); i++) {
-    now += 50;
+async function fly(seconds: number, step = 50): Promise<void> {
+  for (let i = 0; i < Math.round((seconds * 1000) / step); i++) {
+    now += step;
     const due = [...frames.values()];
     frames.clear();
     for (const cb of due) cb(now);
-    await vi.advanceTimersByTimeAsync(50);
+    await vi.advanceTimersByTimeAsync(step);
   }
 }
 
@@ -345,6 +358,24 @@ describe('flight page', () => {
     $<HTMLButtonElement>('.kv-exit').click();
     expect(host.exit).toHaveBeenCalledTimes(1);
     expect($('.kv-exit').getAttribute('aria-label')).toBe('[leaveRound]');
+  });
+
+  it('sets off over plain ground when the land cannot be read', async () => {
+    landRead = false;
+    await open();
+    expect($('.kv-loading').classList.contains('is-gone')).toBe(true);
+    await startRound();
+    expect($('.kv-word').textContent).toBe('ezman');
+  });
+
+  it('is drawn softer on a phone that is late with every picture, and as sharp as ever on one that keeps up', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    await open();
+    const sharp = $<HTMLCanvasElement>('canvas').width;
+    await fly(6, 20);
+    expect($<HTMLCanvasElement>('canvas').width).toBe(sharp);
+    await fly(8, 60);
+    expect($<HTMLCanvasElement>('canvas').width).toBe(sharp / 2);
   });
 
   it('takes everything down on destroy and stops every timer and frame', async () => {

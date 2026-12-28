@@ -28,7 +28,7 @@ export function tabBarLift(bottomInset: number): number {
 export const SYSTEM_TAB_BAR = Platform.OS === 'ios' || Platform.OS === 'android';
 
 /** The system bar's usual height over the home indicator, until a tab has measured the real one. */
-const SYSTEM_BAR_GUESS = Platform.OS === 'ios' ? 49 : 80;
+export const SYSTEM_BAR_GUESS = Platform.OS === 'ios' ? 49 : 80;
 
 /**
  * Bottom padding a scrollable tab screen needs so its last row clears the tab bar, with a little air over it. Each tab

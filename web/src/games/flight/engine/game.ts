@@ -38,7 +38,7 @@ import {
 import { DIFFICULTIES, ICONS, buildDom, fill, h, icon, showPanel, sunIcon } from './dom';
 import { GOAL_TEXT, bestAfter, dayOf, doneToday, goalMet, goalsOf, type GoalId } from './goals';
 import { FILM_CUE, FILM_END, FILM_SKIP, drawFilm } from './hands';
-import { buildLand } from './land';
+import LAND_PICTURE from './land.webp';
 import { TAU, TILE, W, clamp, clamp01, grainTile, hexRgb, mix, penOf, sheet, shuffle, type Pen } from './paint';
 import { birdKind, drawPigeon, newPose, plumageOf, wingReach, type Pose, type Tones } from './pigeon';
 import { FlightSound, WIND_FLYING } from './sound';
@@ -226,7 +226,15 @@ const SLOTS: ReadonlyArray<readonly [number, number]> = [
 /** Each trick's length in seconds and how many times it turns the bird over. */
 const MOVES: Readonly<Record<MoveKind, readonly [number, number]>> = { roll: [0.62, 1], double: [0.95, 2], loop: [1.05, 0], corkscrew: [0.3, 1] };
 const PRAISE: Readonly<Partial<Record<number, FlightTextKey>>> = { 2: 'praise2', 3: 'praise3', 5: 'praise5', 8: 'praise8', 12: 'praise12' };
-/** The land's own colour, shown until the land is painted. */
+/** Pixels to a point, the sharpest first: a phone that cannot draw the flight in time draws it a step softer. */
+const SHARPNESS = [2, 1.5, 1] as const;
+/** A picture that takes longer than this is late, in seconds. A phone saving its battery draws thirty a second, which is not. */
+const LATE = 0.04;
+/** How long the pictures are timed before they are judged, in seconds. */
+const TIMED = 1.2;
+/** How long the flight waits for the land before it sets off over plain ground, in milliseconds. */
+const LAND_WAIT_MS = 4000;
+/** The land's own colour, shown until the land is there. */
 const LAND = '#8fa46e';
 /** The cool shade a bird casts on the land. */
 const SHADE = '#16263a';
@@ -348,6 +356,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   let BIRD_Y = 562;
   let WAIT_Y = 289;
   let S = 2;
+  /** How many steps softer than the sharpest it is drawn. */
+  let softer = 0;
   let cssW = W;
   let cssH = H;
   const pen = penOf(dom.canvas);
@@ -1770,7 +1780,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     if (sp) {
       sp.setTransform(1, 0, 0, 1, 0, 0);
       sp.clearRect(0, 0, shadow.canvas.width, shadow.canvas.height);
-      sp.setTransform(S, 0, 0, S, 0, 0);
+      // At half the sharpness: they are soft, and laid down thin.
+      sp.setTransform(S / 2, 0, 0, S / 2, 0, 0);
       for (const l of LOW) stampShadow(sp, l.cloud, l.x + 20, l.y + 32, 1);
       for (const r of rows) {
         for (const c of r.clouds) {
@@ -2033,10 +2044,14 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     }
   }
 
-  // what is earned and the praise for it are drawn on the layer over the panels
+  // what is earned and the praise for it are drawn on the layer over the panels, which is left alone while it is bare
+  let overBare = true;
   function renderOver(): void {
     const g = fxPen;
     if (!g) return;
+    const nothing = !motes.length && !praise && !floaters.length;
+    if (nothing && overBare) return;
+    overBare = nothing;
     g.setTransform(S, 0, 0, S, 0, 0);
     g.clearRect(0, 0, W, H);
     for (const m of motes) {
@@ -2102,9 +2117,28 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   // ── the loop: paused while the page is out of sight
   let raf = 0;
   let last: number | null = null;
+  let timed = 0;
+  let drawn = 0;
+  /** Not judged yet: the first pictures wait for the land and for the page to settle. */
+  let settling = true;
+  /** Times the pictures, and draws them a step softer once they keep coming late. */
+  function pace(took: number): void {
+    timed += took;
+    drawn += 1;
+    if (timed < TIMED) return;
+    const late = timed / drawn > LATE;
+    timed = 0;
+    drawn = 0;
+    if (!settling && late && softer < SHARPNESS.length - 1) {
+      softer += 1;
+      fit();
+    }
+    settling = false;
+  }
   const frame = (now: number): void => {
     raf = 0;
     if (dead) return;
+    if (last !== null) pace((now - last) / 1000);
     const real = last === null ? 0 : Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     // the hit-stop eases the world to a third of its pace and straight back
@@ -2135,11 +2169,13 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     H = Math.round(clamp((W * cssH) / cssW, 640, 900));
     BIRD_Y = Math.round(H * 0.72);
     WAIT_Y = Math.round(H * 0.37);
-    S = Math.min(2, window.devicePixelRatio || 1);
-    for (const c of [dom.canvas, dom.fx, dom.film, shadow.canvas, low.canvas]) {
+    S = Math.min(SHARPNESS[softer] ?? 1, window.devicePixelRatio || 1);
+    for (const c of [dom.canvas, dom.fx, dom.film, low.canvas]) {
       c.width = Math.round(W * S);
       c.height = Math.round(H * S);
     }
+    shadow.canvas.width = Math.round((W * S) / 2);
+    shadow.canvas.height = Math.round((H * S) / 2);
     birdBuf.canvas.width = Math.round(300 * S);
     birdBuf.canvas.height = Math.round(220 * S);
     for (const r of rows) for (const c of r.clouds) c.place = '';
@@ -2299,9 +2335,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   if (watcher) watcher.observe(root);
   else window.addEventListener('resize', fit, { signal });
   run();
-  // the land takes a moment to paint, so it is painted once the first frame is up
-  later(() => {
-    land = buildLand(S);
+  let underWay = false;
+  const setOff = (): void => {
+    if (underWay || dead) return;
+    underWay = true;
     dom.loading.classList.add('is-gone');
     later(() => {
       dom.loading.hidden = true;
@@ -2309,7 +2346,21 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     showIntro();
     bird.x = bird.tx = W / 2;
     bird.y = holdY();
-  }, 60);
+  };
+  // the land is a picture (scripts/generate-flight-land.mjs), laid on a canvas as sharp as the flight; without it the ground stays plain
+  const picture = new Image();
+  picture.onload = () => {
+    const ground = sheet(W * S, TILE * S);
+    if (ground.pen) {
+      ground.pen.imageSmoothingQuality = 'high';
+      ground.pen.drawImage(picture, 0, 0, ground.canvas.width, ground.canvas.height);
+      land = ground.canvas;
+    }
+    setOff();
+  };
+  picture.onerror = setOff;
+  picture.src = LAND_PICTURE;
+  later(setOff, LAND_WAIT_MS);
 
   return {
     destroy(): void {
