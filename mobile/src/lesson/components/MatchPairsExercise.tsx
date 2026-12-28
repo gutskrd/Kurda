@@ -14,6 +14,7 @@ import { Tile, type TileState } from '../../theme/Tile';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { ExerciseHeadline } from './ExerciseHeadline';
+import { TipSpot } from './TipSpot';
 import { meaningText } from '../meaningText';
 
 interface Props {
@@ -142,10 +143,12 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
   return (
     <View style={styles.container}>
       <ExerciseHeadline>{t('lesson.match.prompt')}</ExerciseHeadline>
-      <AnswerMotion verdict={verdict} style={[styles.columns, { flexDirection: dir.row }]}>
-        <View style={styles.column}>{lefts.map((left) => card('left', left))}</View>
-        <View style={styles.column}>{rights.map((right) => card('right', right))}</View>
-      </AnswerMotion>
+      <TipSpot name="answers">
+        <AnswerMotion verdict={verdict} style={[styles.columns, { flexDirection: dir.row }]}>
+          <View style={styles.column}>{lefts.map((left) => card('left', left))}</View>
+          <View style={styles.column}>{rights.map((right) => card('right', right))}</View>
+        </AnswerMotion>
+      </TipSpot>
     </View>
   );
 }

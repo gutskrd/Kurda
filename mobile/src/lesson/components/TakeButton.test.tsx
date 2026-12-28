@@ -17,7 +17,7 @@ const noop = (): void => undefined;
 const quiet = { recording: false, busy: false, durationMs: 0, levels: [] };
 const take = (level: number, durationMs = 3400) => ({ recording: true, busy: false, durationMs, levels: [level] });
 /** How wide the halo round the button stands, 1 at its loudest. */
-const halo = (): number => Number(/scale\(([\d.]+)\)/.exec((screen.getByTestId('lesson-take').parentElement!.firstElementChild as HTMLElement).style.transform)?.[1]);
+const halo = (): number => Number(/scale\(([\d.]+)\)/.exec((screen.getByTestId('lesson-take').parentElement!.parentElement!.firstElementChild as HTMLElement).style.transform)?.[1]);
 
 describe('the speaking exercise’s button', () => {
   it('records, then stops, saying which and how long the take has run', () => {

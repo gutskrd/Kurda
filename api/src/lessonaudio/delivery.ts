@@ -34,6 +34,11 @@ export interface DeliveredAudio {
   modelAudioUrl?: string;
   /** who says `modelAudioUrl` */
   modelAudioVoice?: RecordingVoice;
+  /**
+   * Whose line the item's primary text is: its recording's speaker, or until one is recorded whoever the lesson plans it
+   * for. Sent even while the recording waits for the answer, since who says a line tells nothing of it.
+   */
+  saidBy?: SpeakerId;
   /** recordings of the cards a match-pairs item shows, by the exact text on the card */
   audio?: Record<string, string>;
   /** Who says the cards' recordings, keyed by text, for cards whose recording has a character. */
@@ -51,6 +56,8 @@ export interface DeliveredAudio {
 interface Plan {
   listening: string | null;
   primary: string | null;
+  /** whoever the payload plans the primary text for */
+  planned: SpeakerId | null;
   /** the primary text's recording may travel with the item, before it is answered */
   modelBeforeAnswer: boolean;
   /** Keys whose recording this item sends before the answer and which are the answer: a listening clip. */
@@ -116,6 +123,7 @@ function planFor(type: ExerciseType, payload: unknown): Plan {
   return {
     listening,
     primary,
+    planned: isSpeakerId(p.voice) ? p.voice : null,
     modelBeforeAnswer: primary !== null && modelBeforeAnswer(type, p, primary),
     answerBearing: type === 'listening' ? [listening, primary].filter((k): k is string => k !== null) : [],
     shown,
@@ -174,8 +182,7 @@ export async function lessonAudioFor(
   const keys = new Set<string>();
   for (const plan of plans) {
     if (plan.listening) keys.add(plan.listening);
-    const model = modelKey(plan);
-    if (model) keys.add(model);
+    if (plan.primary) keys.add(plan.primary);
     for (const [, key] of plan.shown) if (cardKey(key)) keys.add(key);
     for (const key of plan.lines) if (key) keys.add(key);
     for (const key of plan.plainLines) if (key) keys.add(key);
@@ -226,6 +233,11 @@ export async function lessonAudioFor(
       out.modelAudioUrl = model;
       const voice = voices.get(modelAt!);
       if (voice) out.modelAudioVoice = voice;
+    }
+    if (plan.primary) {
+      const speaker = speakers.get(plan.primary);
+      const who = isSpeakerId(speaker) ? speaker : plan.planned;
+      if (who) out.saidBy = who;
     }
     const audio: Record<string, string> = {};
     const audioVoices: Record<string, RecordingVoice> = {};

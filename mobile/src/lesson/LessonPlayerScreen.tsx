@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
 import { SubmitAnswerContext } from './components/submitAnswer';
+import { AnswerSaid } from './components/AnswerSaid';
+import { LessonTip, useLessonTip } from './components/LessonTip';
+import { TipSpots } from './components/TipSpot';
 import { MeltsUnderBar, PageSlid } from './components/UnderBar';
 import {
   answerMarkedInPlace,
@@ -45,6 +48,7 @@ import { encodeAnswer } from './answers';
 import { AskNoteBadge, KICKER, NewWordBadge, type AskNote } from './components/AskParts';
 import { ExerciseSlide } from './components/ExerciseSlide';
 import { FeedbackFooter } from './components/FeedbackFooter';
+import type { WindowSpeech } from '../characters/CharacterWindow';
 import { knownVoice, type CharacterReaction } from '../characters/SpeakingCharacter';
 import { conversationCast } from '../characters/ConversationStage';
 import { hushReactions, sayReactionLater, stopReaction } from '../characters/reactions';
@@ -69,6 +73,7 @@ import {
   type PutAwayType,
 } from './player';
 import { leaveWindowLesson } from '../widget/windowDay';
+import { lineSpeaker } from './asks';
 import { NO_MOMENTS, lessonMoments, type LessonMoments, type Standing, type StreakMark } from './moments';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -663,9 +668,26 @@ function SessionPlayerBody({
   // The verdict rises over the exercise's foot, so the page is given that much more room under it and scrolls to its end,
   // where the options and the answer are: neither the choice nor the right one is left hidden. The next starts at its top.
   const scroller = useRef<ScrollView>(null);
+  const page = useRef<View>(null);
+  const seen = useRef<View>(null);
+  // Over a question being asked, never over one asked again or something else on the page.
+  const asking = state.status === 'answering' && !reask && !outOfHearts && celebrating === null && !leaving && !showTips && !heartsOpen;
   const [covered, setCovered] = useState(0);
+  const [answerSaid, setAnswerSaid] = useState<WindowSpeech | null>(null);
   const slid = useRef(new Animated.Value(0)).current;
-  const onSlide = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: slid } } }], { useNativeDriver: false }), [slid]);
+  const slidTo = useRef(0);
+  const onSlide = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: slid } } }], {
+        useNativeDriver: false,
+        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          slidTo.current = e.nativeEvent.contentOffset.y;
+        },
+      }),
+    [slid],
+  );
+  const slide = useCallback((by: number) => scroller.current?.scrollTo({ y: slidTo.current + by, animated: !reduceMotion }), [reduceMotion]);
+  const tip = useLessonTip(asking ? ex : null, { page, window: seen, slide });
   const grading = state.status === 'feedback';
   const keepAnswerInView = useCallback(() => {
     if (grading) scroller.current?.scrollToEnd({ animated: !reduceMotion });
@@ -901,7 +923,7 @@ function SessionPlayerBody({
     ex?.type === 'listening' ||
     ((ex?.type === 'multiple_choice' || ex?.type === 'translate') && !!ex.prompt) ||
     (ex?.type === 'writing' && !!ex.ask && !!ex.prompt) ||
-    (ex?.type === 'speaking' && !!ex.modelAudioUrl && knownVoice(ex.modelAudioVoice) !== null) ||
+    (ex?.type === 'speaking' && lineSpeaker(ex) !== null) ||
     (ex?.type === 'conversation' && conversationCast(ex.speakers ?? []) !== null);
   const fb = state.feedback;
   const lastHeart = !!fb?.heartLost && state.hearts?.left === 0;
@@ -934,6 +956,10 @@ function SessionPlayerBody({
 
   return (
     <GradientBackground>
+      <TipSpots.Provider value={tip.spots}>
+      {/* Out of a screen reader's way while a tip lies over it. A touch on the part the tip leaves lit is that part's own,
+          and closes the tip on its way there. */}
+      <View ref={page} collapsable={false} style={styles.page} aria-hidden={tip.given !== null} onStartShouldSetResponderCapture={tip.passed}>
       {/* Check rides above the keyboard while an answer is typed. */}
       <KeyboardFollow behind={behind}>
         {/* The hills behind the bar and the lesson's name, drawn first so everything sits over them. */}
@@ -996,7 +1022,9 @@ function SessionPlayerBody({
         </Modal>
       ) : null}
 
+      <AnswerSaid.Provider value={answerSaid}>
       <PageSlid.Provider value={slid}>
+        <View ref={seen} collapsable={false} style={styles.page}>
         <ScrollView
           ref={scroller}
           onLayout={keepAnswerInView}
@@ -1050,7 +1078,9 @@ function SessionPlayerBody({
           </SubmitAnswerContext.Provider>
           <View style={{ height: covered }} />
         </ScrollView>
+        </View>
       </PageSlid.Provider>
+      </AnswerSaid.Provider>
 
         {outOfHearts ? null : stall ? (
           // It gives under the finger, so the tap is answered before the server is.
@@ -1099,6 +1129,7 @@ function SessionPlayerBody({
               missLine={firstHeart ? 'hearts.hint' : missLine(state.feedback, misses, lastHeart)}
               hardWon={!!ex?.hard && !!state.feedback?.accepted && !reask}
               onCover={setCovered}
+              onSaid={setAnswerSaid}
             />
           </PressAtOnce>
         )}
@@ -1113,6 +1144,9 @@ function SessionPlayerBody({
           />
         ) : null}
       </KeyboardFollow>
+      </View>
+      </TipSpots.Provider>
+      {tip.given ? <LessonTip given={tip.given} touched={tip.touched} onClose={tip.close} /> : null}
     </GradientBackground>
   );
 }
@@ -1149,12 +1183,11 @@ function Stuck({
 
 /**
  * Who stands on an exercise's own stage (PromptScene in components/SpeechBubble.tsx, the listening and speaking
- * stages): its recording's character, else Hevalo at his window; a conversation has a cast, so nobody alone.
+ * stages): whoever's line it is, else Hevalo at his window; a conversation has a cast, so nobody alone.
  */
 function stageSpeaker(ex: Exercise): SpeakerId | null {
   if (ex.type === 'conversation') return null;
-  if (ex.type === 'translate') return 'hevalo';
-  return knownVoice(ex.type === 'listening' ? ex.audioVoice : ex.modelAudioVoice)?.speaker ?? 'hevalo';
+  return lineSpeaker(ex) ?? 'hevalo';
 }
 
 /** The longest the finished lesson waits for its standing and the next lesson before its results show anyway. */
@@ -1250,6 +1283,7 @@ async function readStanding(client: ApiClient, leagueless = false): Promise<{ st
 const KICKER_MELT = { from: 4, to: 20 };
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   screen: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   // Under the ✕, where the player's exercise will start.

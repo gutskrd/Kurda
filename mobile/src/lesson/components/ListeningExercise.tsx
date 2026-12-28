@@ -14,6 +14,7 @@ import { useAutoplayOnce } from '../useAutoplay';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { knownVoice } from '../../characters/SpeakingCharacter';
+import { lineSpeaker } from '../asks';
 import { useAnswerMode } from '../answerModePref';
 import { ExerciseHeadline } from './ExerciseHeadline';
 import { KurdishAnswerInput } from './KurdishAnswerInput';
@@ -94,6 +95,7 @@ export function ListeningExercise({ exercise, text, onChangeText, disabled, dial
 
       <PromptScene
         voice={voice}
+        who={lineSpeaker(exercise)}
         audio={audio}
         reaction={verdict === 'right' ? 'cheer' : verdict === 'wrong' ? 'hmm' : null}
         onReplay={playable ? atSpeed : undefined}

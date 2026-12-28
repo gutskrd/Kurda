@@ -4,7 +4,7 @@
  * with their meanings, new words first. An item without an ask gets null from `askHeadline` and keeps its
  * exercise's usual headline.
  */
-import { characterName, GAP, isSoraniDialect, type ExerciseAsk, type NewWord, type PromptToken } from '@kurda/shared';
+import { characterName, GAP, isSoraniDialect, isSpeakerId, type ExerciseAsk, type NewWord, type PromptToken, type SpeakerId } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { Exercise } from './types';
 import { knownVoice } from '../characters/voice';
@@ -52,6 +52,18 @@ export function askHeadline(exercise: Exercise, { dialect, tiles = false, lang }
 /** The bubble's line is English for the learner to put into Kurdish, rather than Kurdish to hear and read. */
 export function lineIsEnglish(ask: ExerciseAsk | undefined): boolean {
   return ask === 'to-kurdish' || ask === 'choose-kurdish';
+}
+
+/**
+ * Who stands at the window beside an item's line: whoever says its recording or, while that waits for the answer, whose
+ * line it is. Null, which leaves the window to Hevalo, for a question in the learner's own language.
+ */
+export function lineSpeaker(exercise: Exercise): SpeakerId | null {
+  const heard = exercise.type === 'listening' || exercise.type === 'speaking';
+  if (lineIsEnglish(exercise.ask) || (exercise.type === 'translate' && !exercise.ask)) return null;
+  const voice = knownVoice(exercise.type === 'listening' ? exercise.audioVoice : exercise.modelAudioVoice);
+  if (voice) return voice.speaker;
+  return (heard || exercise.ask) && isSpeakerId(exercise.saidBy) ? exercise.saidBy : null;
 }
 
 /** The options are Kurdish, set in the display face like the lesson's other Kurdish. */

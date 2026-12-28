@@ -1,6 +1,6 @@
 /**
  * Makes the phone's sound effects out of recordings of real things; nothing is synthesised. The chimes are short tunes
- * on a long-necked lute plucked with the finger, a frame drum and a small hand bell; the garden, the letters and the
+ * struck with mallets on wood and metal, with a long-necked lute, a frame drum and a small hand bell; the garden, the letters and the
  * shop are heard as what they are: water, leaves, soil, stone, fire, wings, paper, a coin; and writing in the
  * typewriter's face as the keys of a real machine. Where each recording comes from is in the README beside it
  * (scripts/recordings, scripts/typewriter).
@@ -141,7 +141,7 @@ const TYPEWRITER = {
   'typewriter-return': carriageReturn(),
 };
 
-// ── The band: a lute, a frame drum and a bell
+// ── The band: mallets, a lute, a frame drum and a bell
 
 const heard = new Map();
 /** A recording of the band or of the village, read once. */
@@ -196,75 +196,108 @@ function make(seconds, level, draw) {
   return wav(buffer.map((v, i) => 0.8 * Math.tanh((v * gain) / 0.8) * Math.min(1, (buffer.length - i) / fade)));
 }
 
+/**
+ * The mallets: a marimba for the knock of wood, a vibraphone for the warmth that stays, and a glockenspiel for a little
+ * light on top. Each was recorded at a few pitches (in hertz); a note between them is the nearest one played faster or slower.
+ */
+const MALLETS = {
+  marimba: { c5: 524.6, g5: 783, b5: 987.9, f6: 1395.2, c7: 2093.8 },
+  vibraphone: { d5: 587.4, a5: 880, e6: 1318.5 },
+  glockenspiel: { g6: 1578.9, c7: 2112 },
+};
+
+const STEPS = { c: 0, cs: 1, d: 2, ds: 3, e: 4, f: 5, fs: 6, g: 7, gs: 8, a: 9, as: 10, b: 11 };
+/** The pitch of a note written as `fs5`. */
+const pitch = (note) => 440 * 2 ** ((STEPS[note.slice(0, -1)] - 9) / 12 + Number(note.slice(-1)) - 4);
+
+/** A mallet struck at `at`, its sound stopped after `ring` seconds and muffled above `low`. */
+function strike(buffer, mallet, note, at, gain, ring, low = 0) {
+  const wanted = pitch(note);
+  const [taken, from] = Object.entries(MALLETS[mallet]).reduce((best, next) => (Math.abs(Math.log(next[1] / wanted)) < Math.abs(Math.log(best[1] / wanted)) ? next : best));
+  play(buffer, `${mallet}-${taken}`, at, gain, { seconds: ring, rise: 0.001, fall: ring * 0.7, low, speed: wanted / from });
+}
+
+/** A note of the lessons: wood and warmth struck as one. */
+function sing(buffer, note, at, gain, ring) {
+  strike(buffer, 'marimba', note, at, gain, Math.min(ring, 0.5));
+  strike(buffer, 'vibraphone', note, at, gain * 0.6, ring);
+}
+
 /** A right answer: two notes climbing a fourth or a fifth, a step higher with each answer in a run, up to the fourth. */
 const CORRECT = [
-  ['a4', 'd5'],
-  ['b4', 'e5'],
-  ['cs5', 'fs5'],
-  ['d5', 'a5'],
+  ['a5', 'd6', 'd5'],
+  ['b5', 'e6', 'e5'],
+  ['cs6', 'fs6', 'fs5'],
+  ['d6', 'a6', 'a5'],
 ];
 
 const TUNES = {
   ...Object.fromEntries(
-    CORRECT.map(([first, second], i) => [
+    CORRECT.map(([first, second, under], i) => [
       `correct-${i + 1}`,
-      make(0.6, 0.17, (to) => {
-        pluck(to, first, 0, 0.7, 0.2);
-        pluck(to, second, 0.085, 1, 0.5);
-        play(to, 'drum-high', 0.085, 0.16);
+      make(0.7, 0.15, (to) => {
+        sing(to, first, 0, 0.7, 0.24);
+        sing(to, second, 0.09, 1, 0.6);
+        // An octave under the second note, for its warmth, and a glint over it.
+        strike(to, 'vibraphone', under, 0.09, 0.5, 0.6);
+        strike(to, 'glockenspiel', second, 0.09, 0.14, 0.5);
       }),
     ]),
   ),
-  // A miss: the string stopped by the hand, falling the smallest step there is, over a soft drum. Quiet and short.
-  wrong: make(0.45, 0.06, (to) => {
-    pluck(to, 'g4', 0, 0.8, 0.14, 900);
-    pluck(to, 'fs4', 0.12, 0.8, 0.26, 800);
-    play(to, 'drum-low-soft', 0.12, 0.5);
+  // A miss: two soft low knocks on wood, the second a little lower, and nothing left ringing. Quiet and short.
+  wrong: make(0.42, 0.055, (to) => {
+    strike(to, 'marimba', 'f5', 0, 0.8, 0.16, 1400);
+    strike(to, 'marimba', 'd5', 0.13, 1, 0.28, 1200);
+    play(to, 'drum-low-soft', 0.13, 0.35);
   }),
-  // A lesson finished: a run up the string to the keynote, then the answer above it over the whole chord, drum and all.
-  complete: make(2.2, 0.19, (to) => {
-    ['a4', 'b4', 'cs5'].forEach((note, i) => pluck(to, note, i * 0.11, 0.7, 0.24));
-    pluck(to, 'd5', 0.33, 0.9, 0.5);
-    pluck(to, 'fs4', 0.345, 0.45, 0.5);
-    pluck(to, 'e5', 0.55, 0.7, 0.2);
-    pluck(to, 'fs5', 0.66, 1, 1.5);
-    pluck(to, 'd5', 0.675, 0.6, 1.5);
-    pluck(to, 'a4', 0.69, 0.6, 1.5);
-    pluck(to, 'd4', 0.705, 0.7, 1.5);
-    for (const [at, gain] of [[0, 0.5], [0.33, 0.6], [0.66, 0.8]]) play(to, 'drum-low', at, gain);
-    for (const [at, gain] of [[0.11, 0.2], [0.22, 0.25], [0.44, 0.2], [0.55, 0.3], [0.88, 0.2], [0.99, 0.28]]) play(to, 'drum-high', at, gain);
+  // A lesson finished: a run up to the keynote, a breath, and the answer above it over the whole chord, drum and all.
+  complete: make(2.4, 0.18, (to) => {
+    ['d5', 'fs5', 'a5'].forEach((note, i) => sing(to, note, i * 0.1, 0.6 + 0.08 * i, 0.4));
+    sing(to, 'd6', 0.3, 0.9, 0.6);
+    sing(to, 'e6', 0.52, 0.6, 0.2);
+    sing(to, 'fs6', 0.64, 1, 1.7);
+    ['d5', 'a5', 'd6'].forEach((note, i) => strike(to, 'vibraphone', note, 0.64 + 0.012 * i, 0.55, 1.7));
+    ['d5', 'a5'].forEach((note) => strike(to, 'marimba', note, 0.64, 0.6, 0.6));
+    // The lute answers under it, and the glockenspiel climbs away.
+    pluck(to, 'd4', 0.64, 0.5, 1.6);
+    pluck(to, 'a4', 0.655, 0.35, 1.5);
+    ['a6', 'd7'].forEach((note, i) => strike(to, 'glockenspiel', note, 0.82 + 0.1 * i, 0.16, 1.2));
+    for (const [at, gain] of [[0, 0.35], [0.3, 0.5], [0.64, 0.75]]) play(to, 'drum-low', at, gain);
+    for (const [at, gain] of [[0.46, 0.14], [0.52, 0.2], [0.58, 0.16]]) play(to, 'drum-high', at, gain);
   }),
-  // Something earned (a goal met, a streak kept, a badge, a gift opened): three quick strings and the bell over them.
-  reward: make(1.4, 0.15, (to) => {
-    ['d5', 'fs5', 'a5'].forEach((note, i) => pluck(to, note, i * 0.07, 0.7, 0.5));
-    play(to, 'bell', 0.21, 0.55, { fall: 0.6, speed: 1.0688 });
-    pluck(to, 'd4', 0.21, 0.5, 1.1);
+  // Something earned (a goal met, a streak kept, a badge, a gift opened): three quick notes and the bell over them.
+  reward: make(1.5, 0.14, (to) => {
+    ['d6', 'fs6', 'a6'].forEach((note, i) => sing(to, note, i * 0.075, 0.7 + 0.1 * i, i === 2 ? 1.2 : 0.4));
+    strike(to, 'vibraphone', 'd5', 0.15, 0.6, 1.2);
+    strike(to, 'glockenspiel', 'd7', 0.27, 0.2, 1.1);
+    play(to, 'bell', 0.27, 0.25, { fall: 0.7, speed: 1.0688 });
   }),
-  // Five, ten, fifteen in a row: the drum rolls and the strings run up after it.
-  run: make(0.95, 0.17, (to) => {
-    [0, 0.06, 0.12].forEach((at, i) => play(to, 'drum-high', at, 0.3 + 0.12 * i));
-    ['e5', 'fs5', 'a5'].forEach((note, i) => pluck(to, note, 0.06 + i * 0.07, 0.8, i === 2 ? 0.7 : 0.2));
-    play(to, 'drum-low', 0.2, 0.7);
+  // Five, ten, fifteen in a row: the drum rolls and the notes run up after it.
+  run: make(1, 0.16, (to) => {
+    [0, 0.06, 0.12].forEach((at, i) => play(to, 'drum-high', at, 0.16 + 0.07 * i));
+    ['d6', 'e6', 'fs6', 'a6'].forEach((note, i) => sing(to, note, 0.06 + i * 0.065, 0.7 + 0.1 * i, i === 3 ? 0.7 : 0.2));
+    strike(to, 'vibraphone', 'a5', 0.255, 0.5, 0.7);
+    play(to, 'drum-low', 0.255, 0.55);
   }),
   // A game or a practice round over, won or not: three notes coming home to the keynote, warm and unhurried.
-  round: make(1.3, 0.12, (to) => {
-    pluck(to, 'fs4', 0, 0.7, 0.3);
-    pluck(to, 'e4', 0.14, 0.7, 0.3);
-    pluck(to, 'd4', 0.28, 0.9, 1);
-    pluck(to, 'a4', 0.295, 0.5, 0.9);
-    play(to, 'drum-low', 0.28, 0.6);
+  round: make(1.4, 0.11, (to) => {
+    sing(to, 'fs5', 0, 0.7, 0.35);
+    sing(to, 'e5', 0.15, 0.7, 0.35);
+    sing(to, 'd5', 0.3, 0.9, 1.1);
+    strike(to, 'vibraphone', 'a5', 0.315, 0.4, 1);
+    play(to, 'drum-low', 0.3, 0.45);
   }),
-  // A potion drunk and the hearts filled: poured into a glass, and three strings rising.
+  // A potion drunk and the hearts filled: poured into a glass, and three notes rising.
   potion: make(1.4, 0.14, (to) => {
     play(to, 'water-glass', 0, 0.9, { from: 0.25, seconds: 0.62, fall: 0.2 });
-    ['a4', 'cs5', 'e5'].forEach((note, i) => pluck(to, note, 0.36 + i * 0.1, 0.8, i === 2 ? 0.8 : 0.3));
+    ['a5', 'cs6', 'e6'].forEach((note, i) => sing(to, note, 0.36 + i * 0.1, 0.8, i === 2 ? 0.8 : 0.3));
   }),
-  // A message sent, and one arriving in the open conversation: one short string, and two. The quietest tunes of all,
+  // A message sent, and one arriving in the open conversation: one short knock, and two. The quietest tunes of all,
   // since a conversation can bring many.
-  'message-sent': make(0.24, 0.07, (to) => pluck(to, 'd5', 0, 1, 0.2, 2600)),
-  'message-received': make(0.42, 0.075, (to) => {
-    pluck(to, 'a4', 0, 0.8, 0.16, 2600);
-    pluck(to, 'd5', 0.1, 0.9, 0.3, 2600);
+  'message-sent': make(0.2, 0.06, (to) => strike(to, 'marimba', 'd6', 0, 1, 0.18, 2600)),
+  'message-received': make(0.42, 0.065, (to) => {
+    strike(to, 'marimba', 'fs5', 0, 0.8, 0.16, 2600);
+    strike(to, 'marimba', 'a5', 0.1, 0.9, 0.3, 2600);
   }),
 };
 

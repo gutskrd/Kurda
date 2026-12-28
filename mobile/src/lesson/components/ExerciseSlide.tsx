@@ -13,7 +13,7 @@ import { WritingExercise } from './WritingExercise';
 /** The answer being built, for any exercise kind, and how each part changes. */
 interface ExerciseDraft {
   choice: number | null;
-  onChoice: (index: number) => void;
+  onChoice: (index: number | null) => void;
   text: string;
   onText: (text: string) => void;
   match: MatchState;

@@ -80,10 +80,15 @@ function Chunk({
   children: ReactNode;
 }): React.JSX.Element {
   // The lip follows the face's corners, where a caller rounds them differently.
-  const corner = StyleSheet.flatten(faceStyle)?.borderRadius;
+  const { borderRadius, borderBottomLeftRadius, borderBottomRightRadius } = StyleSheet.flatten(faceStyle) ?? {};
+  const corners = {
+    ...(borderRadius !== undefined ? { borderRadius } : {}),
+    ...(borderBottomLeftRadius !== undefined ? { borderBottomLeftRadius } : {}),
+    ...(borderBottomRightRadius !== undefined ? { borderBottomRightRadius } : {}),
+  };
   return (
     <>
-      {tone.lip ? <View style={[styles.lip, { backgroundColor: tone.lip }, corner !== undefined && { borderRadius: corner }]} /> : null}
+      {tone.lip ? <View style={[styles.lip, { backgroundColor: tone.lip }, corners]} /> : null}
       <Animated.View
         onLayout={onFaceLayout}
         style={[styles.face, { backgroundColor: tone.face, borderColor: tone.edge, transform: [{ translateY }] }, faceStyle]}

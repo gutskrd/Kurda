@@ -1,0 +1,58 @@
+# The road's first lesson: opened from its card, the tip over each new kind of question, a word tapped for its meaning, a mistake and what it says, a picture, an answer slid into the chat, and leaving halfway.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://learn
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: lp-unit-go }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-road
+- tapOn: { id: lp-unit-go }
+- extendedWaitUntil: { visible: { id: lp-card-start }, timeout: 30000 }
+- takeScreenshot: 33-card
+- tapOn: { id: lp-card-start }
+- extendedWaitUntil: { visible: { id: lesson-tip-ok }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-tip-words
+- tapOn: { id: lesson-tip-ok }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-question
+- tapOn: Goodbye!
+- tapOn: Check
+- extendedWaitUntil: { visible: { id: lesson-verdict }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-missed
+- tapOn: Continue
+- extendedWaitUntil: { visible: { id: lesson-tip-ok }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-tip-picture
+- tapOn: { id: lesson-tip-ok }
+- tapOn: apple
+- tapOn: Check
+- extendedWaitUntil: { visible: { id: lesson-verdict }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-right
+- tapOn: Continue
+- tapOn: Thanks!
+- tapOn: Check
+- extendedWaitUntil: { visible: { id: lesson-verdict }, timeout: 30000 }
+- tapOn: Continue
+- extendedWaitUntil: { visible: { id: lesson-tip-ok }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-tip-reply
+- tapOn: { id: lesson-tip-ok }
+- waitForAnimationToEnd: { timeout: 6000 }
+- swipe: { from: { id: reply-place-0 }, direction: UP, duration: 700 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-said
+- assertVisible: { id: reply-said }
+- tapOn: Check
+- extendedWaitUntil: { visible: { id: lesson-verdict }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-replied
+- tapOn: Continue
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Quit lesson
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 33-leave
+- tapOn: Leave
+- extendedWaitUntil: { visible: { id: lp-unit-go }, timeout: 30000 }

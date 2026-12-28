@@ -13,7 +13,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { pressedDim } from '../../theme/motion';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
-import { lineIsEnglish } from '../asks';
+import { lineIsEnglish, lineSpeaker } from '../asks';
 import { meaningText } from '../meaningText';
 import type { Exercise } from '../types';
 import type { AudioControls } from '../useAudio';
@@ -99,7 +99,7 @@ export function AskScene({
     ) : undefined;
 
   return (
-    <PromptScene voice={voice} audio={english ? null : model} reaction={reaction} onReplay={playable ? say : undefined} below={below}>
+    <PromptScene voice={voice} who={lineSpeaker(exercise)} audio={english ? null : model} reaction={reaction} onReplay={playable ? say : undefined} below={below}>
       <SaidLine onSay={playable ? say : null} playing={playing && !slow}>
         {english ? (
           // A line to put into Kurdish, in the lesson language: its words with Kurdish to them open, the rest are plain.

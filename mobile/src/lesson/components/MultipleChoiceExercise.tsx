@@ -24,13 +24,16 @@ import { PlayDisc } from './ModelButton';
 import { OptionChip } from './OptionChip';
 import { PromptScene, saidStyle } from './SpeechBubble';
 import { PromptWords } from './PromptWords';
+import { ReplyChat } from './ReplyChat';
+import { TipSpot } from './TipSpot';
 import { pressedDim } from '../../theme/motion';
 import { meaningText } from '../meaningText';
 
 interface Props {
   exercise: Exercise;
   choice: number | null;
-  onSelect: (index: number) => void;
+  /** The option chosen, or null for an answer taken back. */
+  onSelect: (index: number | null) => void;
   disabled: boolean;
   /** The verdict once graded; null while choosing. */
   feedback?: Feedback | null;
@@ -45,7 +48,7 @@ interface Props {
  *
  * When the Kurdish has a recording that gives nothing away, the bubble carries a play mark. An item with `ask` gets
  * its headline and the line alone in the bubble (`AskScene`), answered by pictures (`PictureChoices`), gap words
- * (`WordChoices`) or option cards. A conversation's question has no bubble: it stands plainly under the
+ * (`WordChoices`), a reply in the learner's own bubble (`ReplyChat`) or option cards. A conversation's question has no bubble: it stands plainly under the
  * conversation in the display face, a step under the headline.
  */
 export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, feedback = null, standalone = true }: Props) {
@@ -59,7 +62,7 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
   // The right option is the chosen one when accepted, else the one the correction names.
   const isRight = (i: number): boolean => (feedback ? (feedback.accepted ? i === choice : feedback.correction === options[i]) : false);
   const say = model.supported ? () => model.play(1) : undefined;
-  const choose = (i: number): void => {
+  const choose = (i: number | null): void => {
     if (i !== choice) haptic('select');
     onSelect(i);
   };
@@ -103,43 +106,47 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
       ) : exercise.prompt ? (
         <Text style={[styles.prompt, dir.free, { color: colors.textPrimary }]}>{exercise.prompt}</Text>
       ) : null}
-      {ask === 'picture' ? (
-        <PictureChoices {...choices} meaningLang={exercise.meaningLang} />
-      ) : ask === 'missing' ? (
-        <WordChoices {...choices} />
-      ) : (
-        <View style={styles.options}>
-          {options.map((option, i) => {
-            const selected = choice === i;
-            const right = isRight(i);
-            const wrong = !!feedback && selected && !right;
-            const verdict = !feedback || !selected ? null : right ? 'right' : 'wrong';
-            const state: TileState = right ? 'right' : wrong ? 'wrong' : feedback ? 'disabled' : selected ? 'picked' : 'idle';
-            return (
-              <AnswerMotion key={i} verdict={verdict}>
-                <Tile
-                  state={state}
-                  disabled={disabled}
-                  onPress={() => choose(i)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={right ? `${option}, ${t('lesson.correct')}` : option}
-                  selected={selected}
-                  faceStyle={[styles.option, { flexDirection: dir.row }]}
-                >
-                  {(ink) => (
-                    <>
-                      <OptionChip state={state} selected={selected} n={formatNumber(i + 1, locale)} />
-                      <Text style={[styles.optionText, kurdish && styles.kurdishText, meaning ? meaning.style : dir.free, { color: ink }]} accessibilityLanguage={meaning?.lang}>
-                        {option}
-                      </Text>
-                    </>
-                  )}
-                </Tile>
-              </AnswerMotion>
-            );
-          })}
-        </View>
-      )}
+      <TipSpot name="answers">
+        {ask === 'picture' ? (
+          <PictureChoices {...choices} meaningLang={exercise.meaningLang} />
+        ) : ask === 'missing' ? (
+          <WordChoices {...choices} />
+        ) : ask === 'reply' ? (
+          <ReplyChat options={options} choice={choice} onSelect={choose} disabled={disabled} isRight={isRight} graded={!!feedback} />
+        ) : (
+          <View style={styles.options}>
+            {options.map((option, i) => {
+              const selected = choice === i;
+              const right = isRight(i);
+              const wrong = !!feedback && selected && !right;
+              const verdict = !feedback || !selected ? null : right ? 'right' : 'wrong';
+              const state: TileState = right ? 'right' : wrong ? 'wrong' : feedback ? 'disabled' : selected ? 'picked' : 'idle';
+              return (
+                <AnswerMotion key={i} verdict={verdict}>
+                  <Tile
+                    state={state}
+                    disabled={disabled}
+                    onPress={() => choose(i)}
+                    accessibilityRole="radio"
+                    accessibilityLabel={right ? `${option}, ${t('lesson.correct')}` : option}
+                    selected={selected}
+                    faceStyle={[styles.option, { flexDirection: dir.row }]}
+                  >
+                    {(ink) => (
+                      <>
+                        <OptionChip state={state} selected={selected} n={formatNumber(i + 1, locale)} />
+                        <Text style={[styles.optionText, kurdish && styles.kurdishText, meaning ? meaning.style : dir.free, { color: ink }]} accessibilityLanguage={meaning?.lang}>
+                          {option}
+                        </Text>
+                      </>
+                    )}
+                  </Tile>
+                </AnswerMotion>
+              );
+            })}
+          </View>
+        )}
+      </TipSpot>
     </View>
   );
 }
