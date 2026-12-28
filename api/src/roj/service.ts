@@ -16,7 +16,6 @@ import {
   ROJ_PER_DAY_MAX,
   checkRojLayers,
   orderDays,
-  ROJ_WHO,
   rojWords,
   settledRojWho,
   type NewRoj,
@@ -80,6 +79,9 @@ export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; 
   if (!layers.ok) throw invalidRoj(layers.problem);
   return { keys, ground: ground ?? null, layers: layers.value };
 }
+
+/** Who one is for where the app did not say, as an older one does not: its owner saw no word of everyone. */
+const FRIENDS: RojWho = { audience: 'friends', answers: 'friends' };
 
 /** Who a new Roj, or one its owner thought again about, is for; 403 where somebody not known to be an adult asks for everyone. */
 async function whoFor(pool: pg.Pool, userId: string, who: RojWho): Promise<RojWho> {
@@ -185,7 +187,7 @@ export class RojService {
    */
   async create(userId: string, input: Parameters<typeof checkNewRoj>[0] & { who?: RojWho }, publicUrl: PublicUrl): Promise<RojItem> {
     const { keys, ground, layers } = checkNewRoj(input);
-    const who = await whoFor(this.pool, userId, input.who ?? ROJ_WHO);
+    const who = await whoFor(this.pool, userId, input.who ?? FRIENDS);
     const card = input.card ? await makeRojCard(this.pool, userId, input.card, this.deps.garden) : null;
     // a media restriction also covers a picture uploaded before it
     if (keys.length > 0) await assertUnrestricted(this.pool, userId, 'media');
