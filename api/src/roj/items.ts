@@ -140,7 +140,7 @@ export async function toItems(rows: readonly ItemRow[], viewer: string, links: P
             ...(r.seen_by === null ? {} : { seenBy: r.seen_by }),
             reacted: { count: r.reacted?.count ?? 0, latest: (r.reacted?.latest ?? []).map((l) => toReacted(l, links.publicUrl)) },
           }
-        : { ...reaction(r), ...(r.may_react ? {} : { mayReact: false as const }), ...(r.may_write ? {} : { mayWrite: false as const }) }),
+        : { ...reaction(r), ...(r.audience === 'friends' ? { friendsOnly: true as const } : {}), ...(r.may_react ? {} : { mayReact: false as const }), ...(r.may_write ? {} : { mayWrite: false as const }) }),
     };
   });
 }

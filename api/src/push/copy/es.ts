@@ -81,6 +81,8 @@ export const es: PushLanguage = {
     badgeMany: { title: '{count} insignias nuevas', body: 'Vas a necesitar un estante más grande.' },
     messageGroupSticker: { title: '{group}', body: '{name} ha enviado una pegatina' },
     messageDirectSticker: { title: '{name}', body: 'Te ha enviado una pegatina' },
+    messageGroupPost: { title: '{group}', body: '{name} ha compartido una publicación' },
+    messageDirectPost: { title: '{name}', body: 'Ha compartido una publicación contigo' },
     messageGroupGift: { title: '{group}', body: '{name} ha enviado un regalo 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. ¿Quién juega? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Te ha enviado un regalo 🎁' },

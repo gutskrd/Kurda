@@ -6340,4 +6340,5 @@ export const ckb: Catalogue = {
   'garden.kind.sindoq.meaning': 'سندووقی بووک',
   'garden.kind.sindoq.about': 'سندووقێکی ڕەنگاوڕەنگ، پڕ لەو شتانەی لە ماڵەوە چنراون.',
   'garden.keepsake.cart': 'لەگەڵ عەرەبانەی گوند دێت.',
+  'chat.preview.day': 'ڕۆژێکی هاوبەشکراو',
 };

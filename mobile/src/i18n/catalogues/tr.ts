@@ -6097,4 +6097,7 @@ export const tr: Catalog = {
   'garden.step.load': 'Köy arabası bekliyor.',
   'garden.step.unpack': 'Araba bir hediyeyle döndü!',
   'garden.step.bake': 'Köy arabası için bir şey yap.',
+  'chat.preview.day': 'Paylaşılan bir gün',
+  'roj.closed': 'Bu gün açılamıyor.',
+  'roj.share.friends': 'Bunu yalnızca {name} ile arkadaş olanlar açabilir.',
 };

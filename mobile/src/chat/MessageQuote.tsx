@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ChatQuote } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -27,27 +28,50 @@ export function quoteWords(quote: ChatQuote, t: Translate): string {
   return messagePreview({ lastMessage: quote.body ?? '', lastKind: quote.kind ?? undefined }, t).replace(/\s+/g, ' ');
 }
 
-/** The quoted message itself: a line at its start, who wrote it, and its first words or its sticker. */
-export function QuoteBody({ quote, ink, line = ink, lines }: { quote: ChatQuote; ink: string; line?: string; lines: number }): React.JSX.Element {
-  const { t } = useI18n();
-  const { user } = useAuth();
+/** What is quoted, small: a line at its start, whose it is, its first words and, at its end, a picture of it. */
+export function QuotedLines({
+  name,
+  words,
+  ink,
+  line = ink,
+  lines,
+  children,
+}: {
+  name: string;
+  words: string;
+  ink: string;
+  line?: string;
+  lines: number;
+  children?: ReactNode;
+}): React.JSX.Element {
   const dir = useDirection();
-  const sticker = quote.open ? stickerOf(quote) : null;
   return (
     <View style={[styles.body, { flexDirection: dir.row }]}>
       <View style={[styles.line, { backgroundColor: line }]} />
       <View style={styles.words}>
-        {quote.open ? (
+        {name ? (
           <Text style={[styles.name, dir.free, { color: ink }]} numberOfLines={1}>
-            {quoteName(quote, user?.id, t)}
+            {name}
           </Text>
         ) : null}
         <Text style={[styles.said, dir.free, { color: ink }]} numberOfLines={lines}>
-          {quoteWords(quote, t)}
+          {words}
         </Text>
       </View>
-      {sticker ? <StickerArt kind={sticker} size={STICKER} /> : null}
+      {children}
     </View>
+  );
+}
+
+/** The quoted message itself: who wrote it, and its first words or its sticker. */
+export function QuoteBody({ quote, ink, line, lines }: { quote: ChatQuote; ink: string; line?: string; lines: number }): React.JSX.Element {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const sticker = quote.open ? stickerOf(quote) : null;
+  return (
+    <QuotedLines name={quote.open ? quoteName(quote, user?.id, t) : ''} words={quoteWords(quote, t)} ink={ink} line={line} lines={lines}>
+      {sticker ? <StickerArt kind={sticker} size={STICKER} /> : null}
+    </QuotedLines>
   );
 }
 

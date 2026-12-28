@@ -6332,4 +6332,5 @@ export const nl: Catalogue = {
   'garden.kind.sindoq.meaning': 'Bruidskist',
   'garden.kind.sindoq.about': 'Een beschilderde kist vol stoffen die thuis geweven zijn.',
   'garden.keepsake.cart': 'Komt mee met de dorpskar.',
+  'chat.preview.day': 'Een gedeelde dag',
 };

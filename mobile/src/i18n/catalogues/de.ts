@@ -6109,4 +6109,7 @@ export const de: Catalog = {
   'garden.step.load': 'Der Dorfkarren wartet.',
   'garden.step.unpack': 'Der Karren ist mit einem Geschenk zurück!',
   'garden.step.bake': 'Mach etwas für den Dorfkarren.',
+  'chat.preview.day': 'Ein geteilter Tag',
+  'roj.closed': 'Dieser Tag lässt sich nicht öffnen.',
+  'roj.share.friends': 'Nur wer mit {name} befreundet ist, kann ihn öffnen.',
 };

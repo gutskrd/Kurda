@@ -1,6 +1,5 @@
 import { StyleSheet, View, type PressableProps } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { postLinkOf, type PostLink } from '@kurda/shared';
+import { postLinkOf } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
@@ -9,15 +8,13 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { GiftBubble } from '../gifts/GiftBubble';
 import { ChatGameCard, gameCardOf, retiredGameOf } from '../play/ChatGameCard';
 import { useReportAction } from '../reports/reportAction';
-import { useDirection } from '../reports/direction';
-import { PressableScale } from '../theme/MotionParts';
-import type { RootNavigation } from '../navigation/rootStack';
 import { MentionText } from '../social/MentionText';
 import type { ChatMessage } from '../gifts/api';
+import { PassedOn } from './SharedCards';
 
 /**
  * What a chat message shows, by kind, shared by DMs and group threads: `text` (a text with a game invite link
- * becomes the game's live card, one with a post link a card that opens the post), `gift` (gifts/GiftBubble), `game`
+ * becomes the game's live card, one with a link to a post or a day its card, SharedCards.tsx), `gift` (gifts/GiftBubble), `game`
  * (play/ChatGameCard); an invitation to a retired game is a quiet line. Returns the content only; the row (chat/MessageRow.tsx) adds a bubble around
  * text. With `onReport`, a control inside a message also reports on a long press and lists Report among its
  * screen-reader actions, since it takes the row's long press.
@@ -58,12 +55,18 @@ export function MessageContent({
   if (game) return <GameMessage game={game} mine={mine} from={mine ? undefined : senderName || undefined} onReport={onReport} />;
   if (message.kind === 'game') return <GameFallback onReport={onReport} />;
   const post = sharedPostOf(message);
-  if (post) return <PostCard link={post.link} rest={post.rest} mine={mine} onHold={onHold} a11y={a11y} />;
+  if (post) return <PassedOn key={post.link.id} {...post} mine={mine} onHold={onHold} a11y={a11y} />;
   // Its words, or the word for a sticker this app does not have yet.
   return <TextBody body={message.body ?? (message.kind === 'sticker' ? t('chat.preview.sticker') : '')} mentions={message.mentions} mine={mine} onHold={onHold} />;
 }
 
-/** A post sent from the wall's share sheet, with the words sent beside its link; only a text carries one. */
+/** What somebody wrote beside a card, to be copied; null where the card is all there is. */
+export function wordsBeside(message: ChatMessage): string | null {
+  const post = sharedPostOf(message);
+  return post?.answers ? post.rest : null;
+}
+
+/** A post or a day passed on, with the words sent beside its link; only a text carries one. */
 function sharedPostOf(message: ChatMessage): ReturnType<typeof postLinkOf> {
   return !message.kind || message.kind === 'text' ? postLinkOf(message.body) : null;
 }
@@ -148,58 +151,6 @@ function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; on
   );
 }
 
-/**
- * A post sent to the thread: the words sent with it, then Open post, in the sender's bubble colours so it still reads
- * as their message. A tap opens the post here; a long press opens the message's menu, as on any other message.
- */
-function PostCard({
-  link,
-  rest,
-  mine,
-  onHold,
-  a11y,
-}: {
-  link: PostLink;
-  rest: string;
-  mine: boolean;
-  onHold?: () => void;
-  a11y?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
-}): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const navigation = useNavigation<RootNavigation>();
-  const ink = mine ? colors.bubbleMineInk : colors.bubbleTheirsInk;
-  const open = (): void => {
-    if (link.type === 'library') navigation.navigate('LibraryPost', { postId: link.id });
-    else navigation.navigate('MemeDetail', { postId: link.id });
-  };
-  return (
-    <PressableScale
-      onPress={open}
-      onLongPress={onHold}
-      delayLongPress={350}
-      accessibilityRole="link"
-      accessibilityLabel={rest ? `${rest}, ${t('chat.openPost')}` : t('chat.openPost')}
-      {...a11y}
-      style={[styles.post, { backgroundColor: mine ? colors.bubbleMine : colors.bubbleTheirs }]}
-      testID="post-card"
-    >
-      {rest ? (
-        <Text numberOfLines={4} style={[styles.body, dir.free, { color: ink }]}>
-          {rest}
-        </Text>
-      ) : null}
-      {rest ? <View style={[styles.postRule, { backgroundColor: ink }]} /> : null}
-      <View style={[styles.postOpen, { flexDirection: dir.row }]}>
-        <Icon name={link.type === 'library' ? 'book' : 'image'} size={18} color={ink} />
-        <Text style={[styles.cardText, styles.postOpenText, dir.text, { color: ink }]}>{t('chat.openPost')}</Text>
-        <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={16} color={ink} />
-      </View>
-    </PressableScale>
-  );
-}
-
 /** A gift whose card is gone (its recipient's account closed): it says only that it was a gift. */
 function GoneCard({ onReport }: { onReport?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
@@ -228,10 +179,4 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   cardText: { fontSize: typography.sizes.text },
-  // As wide as the thread lets a bubble be, so a short title still leaves room for Open post.
-  post: { borderRadius: radii.lg, paddingVertical: 9, paddingHorizontal: spacing.md - 2, gap: spacing.sm, minWidth: 200, maxWidth: '100%' },
-  // A faint hairline between the words and Open post, in the bubble's own ink.
-  postRule: { height: StyleSheet.hairlineWidth, opacity: 0.3 },
-  postOpen: { alignItems: 'center', gap: spacing.sm },
-  postOpenText: { flex: 1, fontWeight: typography.weights.semibold },
 });

@@ -565,6 +565,15 @@ describe('deleting your own post', () => {
     stop();
   });
 
+  it('leads from a friend’s post to the chat with them, the post along', async () => {
+    const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
+    open({ 'GET /library/posts/p1': ok({ ...POST, id, authorId: 'u-azad', author: azad, mayWrite: true }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    expect(waysOpen()).toEqual(['Message azad', 'Report', 'Block azad']);
+    chooseWay('Message azad');
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Chat', { userId: 'u-azad', username: '', displayName: 'azad', aboutPost: { type: 'library', id } });
+  });
+
   it('offers Report and Block on somebody else’s post, and closes once they are blocked', async () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-azad', author: azad }), 'POST /friends/u-azad/block': ok({ ok: true }) });

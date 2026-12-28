@@ -105,6 +105,16 @@ describe.skipIf(!DATABASE_URL)('pushes for messages (integration)', () => {
     expect(to(friend.id).map((p) => p.notification.body)).toEqual(['Rojda sent a sticker', 'Sent you a sticker']);
   });
 
+  it('says that a post came instead of its link, and only the words of an answer to one', async () => {
+    const link = 'https://hevalo.app/app/library/0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
+    await groupChat.send(owner.id, gid, `Kîjan peyv?\n${link}`);
+    await befriend(pool, owner.id, friend.id);
+    await chat.send(owner.id, friend.id, `${link}\nEv pir xweş e!`);
+    await settle();
+    expect(to(friend.id).map((p) => p.notification.body)).toEqual(['Rojda shared a post', 'Ev pir xweş e!']);
+    expect(to(friend.id)[0]!.notification.data).toMatchObject({ kind: 'group_message', what: 'post' });
+  });
+
   it('leaves out a member who muted the group, and one with a block between them and the writer', async () => {
     await groupChat.muteNotifications(muted.id, gid, '8h');
     await block(pool, blocker.id, owner.id);

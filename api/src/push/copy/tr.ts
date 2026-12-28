@@ -84,6 +84,8 @@ export const tr: PushLanguage = {
     badgeMany: { title: '{count} yeni rozet', body: 'Sana daha büyük bir raf lazım.' },
     messageGroupSticker: { title: '{group}', body: '{name} bir çıkartma gönderdi' },
     messageDirectSticker: { title: '{name}', body: 'Sana bir çıkartma gönderdi' },
+    messageGroupPost: { title: '{group}', body: '{name} bir gönderi paylaştı' },
+    messageDirectPost: { title: '{name}', body: 'Seninle bir gönderi paylaştı' },
     messageGroupGift: { title: '{group}', body: '{name} bir hediye gönderdi 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. Kim oynuyor? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Sana bir hediye gönderdi 🎁' },

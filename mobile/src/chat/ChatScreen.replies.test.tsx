@@ -13,6 +13,7 @@ vi.mock('./useChatSocket', () => ({
     live.send = onEvent;
   },
 }));
+import { aboutPost, type PostLink } from '@kurda/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { navigation } from '../play/testing/navigation';
 import { drag } from '../testing/finger';
@@ -49,11 +50,11 @@ const from = (id: string, senderId: string, body: string | null, ago: number, mo
 });
 const quote = (id: string, senderId: string, body: string, more: Record<string, unknown> = {}) => ({ id, open: true, senderId, username: senderId === 'u2' ? 'rojda' : 'me', displayName: null, kind: 'text', body, sticker: null, ...more });
 
-function open(messages: unknown[], routes: Record<string, unknown> = {}) {
+function open(messages: unknown[], routes: Record<string, unknown> = {}, about?: PostLink) {
   const client = fakeClient({ 'GET /chat/u2/messages': ok({ messages }), 'POST /chat/u2/read': ok({ ok: true }), 'GET /roj/faces': ok({ faces: [] }), ...routes } as never);
   testAuth.client = client;
   testAuth.user = { ...testAuth.user, id: 'me', username: 'me' };
-  renderWithProviders(<ChatScreen userId="u2" username="rojda" onExit={() => undefined} />);
+  renderWithProviders(<ChatScreen userId="u2" username="rojda" aboutPost={about} onExit={() => undefined} />);
   return client;
 }
 const said = (client: ReturnType<typeof open>) => client.calls.filter((c) => c.method === 'POST' && c.path === '/chat/u2/messages').map((c) => c.body);
@@ -196,6 +197,50 @@ describe('answering a message', () => {
     fireEvent.mouseDown(within(waiting).getByText('Roj baş'), { button: 0, buttons: 1 });
     const menu = await screen.findByTestId('message-menu', {}, { timeout: 3000 });
     expect(within(menu).queryByTestId('message-reply')).toBeNull();
+  });
+});
+
+describe('writing about a post', () => {
+  const POST: PostLink = { type: 'library', id: '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10' };
+  const URL = `https://hevalo.app/app/library/${POST.id}`;
+  const read = {
+    [`GET /chat/shared?posts=${POST.id}`]: ok({
+      posts: [{ gone: false, id: POST.id, author: { id: 'u2', username: 'rojda', displayName: 'Rojda', avatarUrl: null }, kind: 'gotin', title: null, excerpt: 'Baran dibare.', image: null, pictures: 0, poll: false, at: at(9) }],
+      days: [],
+    }),
+  };
+
+  it('has the post over the field, and sends it along with the words', async () => {
+    const client = open([], { ...read, 'POST /chat/u2/messages': ok(from('m9', 'me', aboutPost(URL, 'Li vir jî!'), 0)) }, POST);
+    expect(await screen.findByText('Baran dibare.')).toBeTruthy();
+    expect(strip()!.textContent).toContain('Rojda');
+    type('Li vir jî!');
+    send();
+    await waitFor(() => expect(said(client)).toEqual([{ body: aboutPost(URL, 'Li vir jî!') }]));
+    expect(await screen.findByText('Li vir jî!')).toBeTruthy();
+    expect(field().value).toBe('');
+  });
+
+  it('is let go of with ✕, and comes back with the words when the server refuses them', async () => {
+    const client = open([], { ...read, 'POST /chat/u2/messages': fail({ status: 429, kind: 'client', code: 'RATE_LIMITED', message: 'slow down' }) }, POST);
+    await screen.findByText('Baran dibare.');
+    type('Silav');
+    send();
+    await waitFor(() => expect(said(client)).toHaveLength(1));
+    await waitFor(() => expect(field().value).toBe('Silav'));
+    expect(strip()).toBeTruthy();
+    fireEvent.click(screen.getByTestId('reply-cancel'));
+    send();
+    await waitFor(() => expect(said(client)[1]).toEqual({ body: 'Silav' }));
+  });
+
+  it('goes before a sticker, which has no words to carry it', async () => {
+    const client = open([], { ...read, 'POST /chat/u2/messages': ok(from('m9', 'me', URL, 0)) }, POST);
+    await screen.findByText('Baran dibare.');
+    await tapSticker('chat-sticker', 'goose', 'animals');
+    await waitFor(() => expect(said(client)).toHaveLength(2));
+    expect(said(client)[0]).toEqual({ body: URL });
+    expect(said(client)[1]).toMatchObject({ sticker: expect.any(String) });
   });
 });
 

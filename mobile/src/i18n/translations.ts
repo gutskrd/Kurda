@@ -6119,7 +6119,10 @@ export type TranslationKey =
   | 'garden.cart.off'
   | 'garden.step.load'
   | 'garden.step.unpack'
-  | 'garden.step.bake';
+  | 'garden.step.bake'
+  | 'chat.preview.day'
+  | 'roj.closed'
+  | 'roj.share.friends';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

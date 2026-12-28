@@ -127,5 +127,6 @@ describe('messagePreview of a shared post', () => {
     const id = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
     expect(messagePreview(`Which word?\nhttps://hevalo.app/app/library/${id}`, t)).toBe('Which word? · Post');
     expect(messagePreview(`https://hevalo.app/app/dimen/${id}`, t)).toBe('Post');
+    expect(messagePreview(`https://hevalo.app/app/day/${id}`, t)).toBe('A shared day');
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PLAY_CARDS_PER_READ, batchedCardReads, playCardsPath, type CardClient, type ChatGameRef } from './chat-cards.js';
+import { PLAY_CARDS_PER_READ, SHARED_CARDS_PER_READ, batchedCardReads, batchedSharedReads, playCardsPath, sharedCardsPath, type CardClient, type ChatGameRef } from './chat-cards.js';
+import type { PostLink } from './post-links.js';
 import { ROUTE_NOT_FOUND_MESSAGE, type LobbyCard } from './play.js';
 
 const card = (ref: ChatGameRef, players = 1): LobbyCard => ({ ...ref, status: 'open', players, maxPlayers: 4, summary: {}, canJoin: true, isMember: false });
@@ -67,5 +68,33 @@ describe('reading a chat’s game cards', () => {
       { ok: true, data: card(ref(2), 2) },
     ]);
     expect(asked).toEqual([playCardsPath([ref(1), ref(2)]), `/play/cards/wordle-battle/${ref(1).lobbyId}`, `/play/cards/wordle-battle/${ref(2).lobbyId}`]);
+  });
+});
+
+describe('reading the posts and days passed on in a chat', () => {
+  const id = (n: number): string => ref(n).lobbyId;
+  const link = (type: PostLink['type'], n: number): PostLink => ({ type, id: id(n) });
+
+  it('reads those asked for in the same moment in one request, posts and days apart', async () => {
+    const asked: string[] = [];
+    const day = { id: id(2), open: false };
+    const get = async (path: string) => {
+      asked.push(path);
+      return { ok: true as const, data: { posts: [{ id: id(1), gone: false }], days: [day] } };
+    };
+    const read = batchedSharedReads({ get } as unknown as CardClient<never>);
+    const answers = await Promise.all([read(link('library', 1)), read(link('day', 2)), read(link('library', 1)), read(link('library', 3))]);
+    expect(asked).toEqual([sharedCardsPath({ posts: [id(1), id(3)], days: [id(2)] })]);
+    // one the answer leaves out reads as gone
+    expect(answers.map((a) => (a.ok ? a.data : null))).toEqual([{ id: id(1), gone: false }, day, { id: id(1), gone: false }, { id: id(3), gone: true }]);
+  });
+
+  it('splits many into reads the server takes, and gives each its read’s failure', async () => {
+    const down = { code: 'UNAVAILABLE', message: 'down' };
+    const get = vi.fn(async () => ({ ok: false as const, error: down }));
+    const read = batchedSharedReads({ get } as unknown as CardClient<typeof down>);
+    const answers = await Promise.all(Array.from({ length: SHARED_CARDS_PER_READ + 1 }, (_, i) => read(link('day', i))));
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(answers.every((a) => !a.ok && a.error === down)).toBe(true);
   });
 });

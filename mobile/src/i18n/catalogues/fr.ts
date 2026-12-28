@@ -6104,4 +6104,7 @@ export const fr: Catalog = {
   'garden.step.load': 'La charrette du village attend.',
   'garden.step.unpack': 'La charrette est revenue avec un cadeau !',
   'garden.step.bake': 'Prépare quelque chose pour la charrette du village.',
+  'chat.preview.day': 'Une journée partagée',
+  'roj.closed': 'Cette journée ne peut pas être ouverte.',
+  'roj.share.friends': 'Seuls les amis de {name} peuvent l’ouvrir.',
 };

@@ -47,6 +47,7 @@ export interface LibraryPost {
   /** Who may reply to it, and whether this reader may; an older API leaves these out, as open to anyone. */
   replyRule?: ReplyRule;
   canReply?: boolean;
+  mayWrite?: true;
   poll?: PostPollView | null;
   /** The post it quotes, as a small card under its words. */
   quoted?: PostQuoteView | null;

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { ChatMessageKind, PlayGame } from '@kurda/shared';
+import { postLinkOf, type ChatMessageKind, type PlayGame } from '@kurda/shared';
 import { notBlockedSql } from '../friends/blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { switchedOffSql } from '../parental/supervision.js';
@@ -43,9 +43,18 @@ export function pushExcerpt(text: string): string {
   return `${(space > MESSAGE_PUSH_CHARS * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-/** What a message push says: the writer's own words, or for a sticker, a gift or a game the English that push/copy/en.ts has. */
-function words(preview: MessagePreview, name: string, inGroup: boolean): string {
+/** What a push is about: the message's kind, or `post` for one that only passes a post or a day on; its link is never shown, only what the writer said of it. */
+type Told = Omit<MessagePreview, 'kind'> & { kind: ChatMessageKind | 'post' };
+function toldOf(preview: MessagePreview): Told {
+  const passed = preview.kind === 'text' ? postLinkOf(preview.body) : null;
+  if (!passed) return preview;
+  return passed.answers ? { ...preview, body: passed.rest } : { ...preview, kind: 'post', body: null };
+}
+
+/** What a message push says: the writer's own words, or for anything without any the English that push/copy/en.ts has. */
+function words(preview: Told, name: string, inGroup: boolean): string {
   if (preview.kind === 'sticker') return inGroup ? `${name} sent a sticker` : 'Sent you a sticker';
+  if (preview.kind === 'post') return inGroup ? `${name} shared a post` : 'Shared a post with you';
   if (preview.kind === 'gift') return inGroup ? `${name} sent a gift 🎁` : 'Sent you a gift 🎁';
   if (preview.kind === 'game') return inGroup ? `${name} invited everyone to play 🎮` : 'Invited you to play 🎮';
   const text = pushExcerpt(preview.body ?? '');
@@ -53,7 +62,7 @@ function words(preview: MessagePreview, name: string, inGroup: boolean): string 
 }
 
 /** What the message is, for a push worded in the reader's language. */
-const what = (preview: MessagePreview): Record<string, string> => ({ what: preview.kind, ...(preview.game ? { game: preview.game.game } : {}) });
+const what = (preview: Told): Record<string, string> => ({ what: preview.kind, ...(preview.game ? { game: preview.game.game } : {}) });
 
 /** A push title within what the queue takes. */
 const title = (text: string): string => (text.length > 120 ? `${text.slice(0, 119)}…` : text);
@@ -83,11 +92,12 @@ export class MessagePushes {
       const row = r.rows[0];
       if (!row || row.to.length === 0) return;
       const name = row.display_name?.trim() || row.username;
+      const told = toldOf(preview);
       const notification: Notification = {
         category: 'messages',
         title: title(row.group_name),
-        body: words(preview, name, true),
-        data: { kind: 'group_message', groupId, groupName: row.group_name, fromUserId: senderId, fromName: name, ...what(preview) },
+        body: words(told, name, true),
+        data: { kind: 'group_message', groupId, groupName: row.group_name, fromUserId: senderId, fromName: name, ...what(told) },
       };
       const to = await this.due(row.to, (userId) => `push:msg:group:${groupId}:${userId}`);
       if (to.length > 0) await this.deps.send(to.map((userId) => ({ userId, notification })));
@@ -106,11 +116,12 @@ export class MessagePushes {
       const row = r.rows[0];
       if (!row) return;
       const name = row.display_name?.trim() || row.username;
+      const told = toldOf(preview);
       const notification: Notification = {
         category: 'messages',
         title: title(name),
-        body: words(preview, name, false),
-        data: { kind: 'dm', fromUserId: fromId, fromName: name, username: row.username, ...what(preview) },
+        body: words(told, name, false),
+        data: { kind: 'dm', fromUserId: fromId, fromName: name, username: row.username, ...what(told) },
       };
       const to = await this.due([toId], () => `push:msg:dm:${fromId}:${toId}`);
       if (to.length > 0) await this.deps.send([{ userId: toId, notification }]);

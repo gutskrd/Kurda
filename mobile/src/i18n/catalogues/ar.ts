@@ -6092,4 +6092,7 @@ export const ar: Catalog = {
   'garden.step.load': 'عربة القرية في الانتظار.',
   'garden.step.unpack': 'عادت العربة ومعها هدية!',
   'garden.step.bake': 'أعدّ شيئًا لعربة القرية.',
+  'chat.preview.day': 'يوم تمت مشاركته',
+  'roj.closed': 'لا يمكن فتح هذا اليوم.',
+  'roj.share.friends': 'لا يستطيع فتحه إلا أصدقاء {name}.',
 };

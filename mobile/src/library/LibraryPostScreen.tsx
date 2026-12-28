@@ -242,6 +242,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
         // Only a published post that nobody is still checking can be opened from its link.
         href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
         replyRule: post.replyRule,
+        mayWrite: post.mayWrite,
         mentions: post.mentions,
       }}
     />

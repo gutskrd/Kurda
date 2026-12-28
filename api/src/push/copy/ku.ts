@@ -91,6 +91,8 @@ export const ku: PushLanguage = {
     badgeMany: { title: '{count} nîşanên nû', body: 'Refikeke mezintir ji te re lazim e.' },
     messageGroupSticker: { title: '{group}', body: '{name} zeliqokek şand' },
     messageDirectSticker: { title: '{name}', body: 'Ji te re zeliqokek şand' },
+    messageGroupPost: { title: '{group}', body: '{name} şandiyek parve kir' },
+    messageDirectPost: { title: '{name}', body: 'Şandiyek bi te re parve kir' },
     messageGroupGift: { title: '{group}', body: '{name} diyariyek şand 🎁' },
     messageGroupGame: { title: '{group}', body: '{name}: {game}. Kî dilîze? 🎮' },
     messageDirectGift: { title: '{name}', body: 'Ji te re diyariyek şand 🎁' },

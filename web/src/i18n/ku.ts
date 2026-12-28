@@ -6348,4 +6348,5 @@ export const ku: Catalogue = {
   'garden.kind.sindoq.meaning': 'Sindoqa bûkê',
   'garden.kind.sindoq.about': 'Sindoqeke rengîn, tije tiştên ku li malê hatine raçandin.',
   'garden.keepsake.cart': 'Bi erebeya gund re tê.',
+  'chat.preview.day': 'Rojeke parvekirî',
 };

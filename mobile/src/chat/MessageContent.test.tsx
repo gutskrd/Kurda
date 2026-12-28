@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeClient, testAuth } from '../reports/testing/auth';
+import { aboutPost, type PostQuoteView, type SharedDay } from '@kurda/shared';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import type { ChatMessage } from '../gifts/api';
 import { MessageContent, hasControls, isCardMessage } from './MessageContent';
@@ -20,8 +21,8 @@ afterEach(cleanup);
 const LOBBY = 'a1b2c3d4-0000-4000-8000-000000000001';
 const message = (over: Partial<ChatMessage>): ChatMessage => ({ id: 'm1', senderId: 'u2', body: null, createdAt: '2026-05-01T10:00:00Z', ...over }) as ChatMessage;
 
-function show(m: ChatMessage, mine = false): ReturnType<typeof fakeClient> {
-  const client = fakeClient();
+function show(m: ChatMessage, mine = false, routes: Record<string, unknown> = {}): ReturnType<typeof fakeClient> {
+  const client = fakeClient(routes as never);
   testAuth.client = client;
   renderWithProviders(<MessageContent message={m} mine={mine} senderName="Rojda" onOpenGift={() => undefined} onReport={mine ? undefined : () => undefined} />);
   return client;
@@ -58,15 +59,59 @@ describe('an invitation to a game that has been retired, in a chat', () => {
 const POST = '0b6f6b1e-3a7c-4c55-9a51-6f1f3f2a9d10';
 
 describe('a post sent to a friend from the wall', () => {
-  it('is a card with the words sent with it that opens the written post here, never the bare address', () => {
+  const card = (over: Partial<Extract<PostQuoteView, { gone: false }>> = {}): PostQuoteView => ({
+    gone: false,
+    id: POST,
+    author: { id: 'u9', username: 'zelal', displayName: 'Zelal', avatarUrl: null },
+    kind: 'gotin',
+    title: 'Which word do you like most?',
+    excerpt: 'Mine is baran.',
+    image: null,
+    pictures: 0,
+    poll: false,
+    at: '2026-05-01T09:00:00Z',
+    ...over,
+  });
+  const shared = (posts: PostQuoteView[], days: SharedDay[] = []) => ok({ posts, days });
+
+  it('is the post as a card that opens it here, and its own first line is not said twice', async () => {
     navigation.navigate.mockClear();
-    const client = show(message({ kind: 'text', body: `Which word do you like most?\nhttps://hevalo.app/app/library/${POST}` }));
-    expect(screen.getByText('Which word do you like most?')).toBeTruthy();
+    show(message({ kind: 'text', body: `Which word do you like most?\nhttps://hevalo.app/app/library/${POST}` }), false, { [`GET /chat/shared?posts=${POST}`]: shared([card()]) });
+    expect(await screen.findByText('Zelal')).toBeTruthy();
+    expect(screen.getAllByText('Which word do you like most?')).toHaveLength(1);
     expect(screen.queryByText(/hevalo\.app/)).toBeNull();
-    fireEvent.click(screen.getByTestId('post-card'));
+    fireEvent.click(screen.getByTestId('quote-card'));
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: POST });
-    // Nothing is fetched to draw it.
-    expect(client.calls).toEqual([]);
+  });
+
+  it('has what the sender says of it under it', async () => {
+    show(message({ kind: 'text', body: aboutPost(`https://hevalo.app/app/library/${POST}`, 'Ya min berf e!') }), false, { [`GET /chat/shared?posts=${POST}`]: shared([card()]) });
+    expect(await screen.findByText('Ya min berf e!')).toBeTruthy();
+    expect(screen.getByText('Mine is baran.')).toBeTruthy();
+  });
+
+  it('says that it is gone, and keeps a way to it where the card could not be read', async () => {
+    show(message({ kind: 'text', body: `/app/library/${POST}` }), false, { [`GET /chat/shared?posts=${POST}`]: shared([{ gone: true, id: POST }]) });
+    expect(await screen.findByText(TRANSLATIONS.en['quote.gone'])).toBeTruthy();
+    cleanup();
+    navigation.navigate.mockClear();
+    show(message({ kind: 'text', body: `Look!\n/app/library/${POST}` }));
+    fireEvent.click(await screen.findByTestId('post-card'));
+    expect(screen.getByText('Look!')).toBeTruthy();
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: POST });
+  });
+
+  it('is somebody’s day too, which opens by itself, or says only that it cannot', async () => {
+    navigation.navigate.mockClear();
+    const by = { id: 'u9', username: 'zelal', displayName: 'Zelal', avatarUrl: null };
+    const day: SharedDay = { id: POST, kind: 'words', picture: null, ground: 'meadow', card: null, open: true, memoryId: null, by };
+    show(message({ kind: 'text', body: `https://hevalo.app/app/day/${POST}` }), false, { [`GET /chat/shared?days=${POST}`]: shared([], [day]) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Zelal’s day' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Roj', { userId: 'u9', itemId: POST });
+    cleanup();
+    show(message({ kind: 'text', body: `https://hevalo.app/app/day/${POST}` }), false, { [`GET /chat/shared?days=${POST}`]: shared([], [{ ...day, ground: null, kind: null, open: false, by: null }]) });
+    expect(await screen.findByText('This day can’t be opened.')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('opens a picture post on its own page, and says Open post when nothing was sent with it', () => {
@@ -88,5 +133,6 @@ describe('a post sent to a friend from the wall', () => {
     const t = (key: TranslationKey): string => TRANSLATIONS.en[key];
     expect(messagePreview({ lastMessage: `Which word?\nhttps://hevalo.app/app/library/${POST}` }, t)).toBe('Which word? · Post');
     expect(messagePreview({ lastMessage: `https://hevalo.app/app/dimen/${POST}` }, t)).toBe('Post');
+    expect(messagePreview({ lastMessage: `https://hevalo.app/app/day/${POST}` }, t)).toBe('A shared day');
   });
 });

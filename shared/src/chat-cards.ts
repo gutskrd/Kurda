@@ -6,7 +6,9 @@
 import type { GiftCard } from './gifts.js';
 import type { Mention } from './mentions.js';
 import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
-import type { ChatRoj } from './roj.js';
+import type { PostLink } from './post-links.js';
+import type { PostQuoteView } from './post-replies.js';
+import type { ChatRoj, RojPerson } from './roj.js';
 import type { StickerKind } from './stickers.js';
 
 export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker'] as const;
@@ -66,6 +68,57 @@ export interface ChatMessageExtras {
   replyTo?: ChatQuote | null;
   /** whom its words mention, as its reader may see them; absent when nobody */
   mentions?: Mention[];
+}
+
+/** Somebody's day passed on in a chat, as its reader may open it; nobody is named (`by`) once it is over or closed to them. */
+export interface SharedDay extends ChatRoj {
+  by: RojPerson | null;
+}
+
+/** The posts and days behind the links of a chat (post-links.ts), each as its reader may see it. */
+export interface SharedCards {
+  posts: PostQuoteView[];
+  days: SharedDay[];
+}
+
+/** The most posts, and the most days, one read of them asks for. */
+export const SHARED_CARDS_PER_READ = 30;
+
+/** The read of several at once: `GET /chat/shared?posts=<id>,…&days=<id>,…`. */
+export function sharedCardsPath(of: { posts: readonly string[]; days: readonly string[] }): string {
+  return `/chat/shared?${(['posts', 'days'] as const).flatMap((key) => (of[key].length > 0 ? [`${key}=${of[key].join(',')}`] : [])).join('&')}`;
+}
+
+/** What a link in a chat leads to: a post's card, or a day's. */
+export type SharedCard = PostQuoteView | SharedDay;
+
+/**
+ * The cards behind the links of a chat asked for in the same moment, read in one request, as `batchedCardReads` does for
+ * games. One the answer leaves out reads as gone.
+ */
+export function batchedSharedReads<E extends { code?: string; message?: string }>(client: CardClient<E>, waitMs = 0): (link: PostLink) => Promise<Answer<SharedCard, E>> {
+  type Asked = { link: PostLink; waiting: Array<(answer: Answer<SharedCard, E>) => void> };
+  let queued = new Map<string, Asked>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const read = async (part: readonly Asked[]): Promise<void> => {
+    const ids = (days: boolean): string[] => part.flatMap(({ link }) => ((link.type === 'day') === days ? [link.id] : []));
+    const res = await client.get<SharedCards>(sharedCardsPath({ posts: ids(false), days: ids(true) }));
+    const found = new Map<string, SharedCard>(res.ok ? [...res.data.posts, ...res.data.days].map((card) => [card.id, card]) : []);
+    for (const { link, waiting } of part) for (const done of waiting) done(res.ok ? { ok: true, data: found.get(link.id) ?? { gone: true, id: link.id } } : res);
+  };
+  const flush = (): void => {
+    const asked = [...queued.values()];
+    queued = new Map();
+    timer = null;
+    for (let i = 0; i < asked.length; i += SHARED_CARDS_PER_READ) void read(asked.slice(i, i + SHARED_CARDS_PER_READ));
+  };
+  return (link) =>
+    new Promise((resolve) => {
+      const entry = queued.get(link.id) ?? { link, waiting: [] };
+      entry.waiting.push(resolve);
+      queued.set(link.id, entry);
+      timer ??= setTimeout(flush, waitMs);
+    });
 }
 
 /** The most cards one read asks for (GET /play/cards); more are split into further reads. */

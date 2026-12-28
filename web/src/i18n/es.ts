@@ -6333,4 +6333,5 @@ export const es: Catalogue = {
   'garden.kind.sindoq.meaning': 'Arcón de la novia',
   'garden.kind.sindoq.about': 'Un arcón pintado, lleno de telas tejidas en casa.',
   'garden.keepsake.cart': 'Llega con el carro del pueblo.',
+  'chat.preview.day': 'Un día compartido',
 };

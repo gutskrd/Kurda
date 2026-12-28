@@ -6300,4 +6300,5 @@ export const ar: Catalogue = {
   'garden.kind.sindoq.meaning': 'صندوق العروس',
   'garden.kind.sindoq.about': 'صندوق مزخرف مليء بأقمشة نُسجت في البيت.',
   'garden.keepsake.cart': 'تأتي مع عربة القرية.',
+  'chat.preview.day': 'يوم تمت مشاركته',
 };

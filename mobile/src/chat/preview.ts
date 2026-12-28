@@ -5,7 +5,7 @@ import type { IconName } from '../theme/Icon';
 /**
  * The line a conversation list shows for its last message. A sticker, a gift, a game card or a one-tap thanks has no words of
  * its own; the API sends a stand-in in `lastMessage` for older builds and the kind in `lastKind`, so the phone writes its
- * own line in the reader's language. A shared post reads as the words sent with it and "Post", never its bare
+ * own line in the reader's language. A post or a day passed on reads as the words sent with it and what it is, never its bare
  * address; other text is shown as is.
  */
 export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMessageKind }, t: Translate): string {
@@ -22,8 +22,9 @@ export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMess
     default: {
       const post = postLinkOf(convo.lastMessage);
       if (!post) return convo.lastMessage;
+      const what = t(post.link.type === 'day' ? 'chat.preview.day' : 'chat.preview.post');
       const rest = post.rest.replace(/\s+/g, ' ');
-      return rest ? `${rest} · ${t('chat.preview.post')}` : t('chat.preview.post');
+      return rest ? `${rest} · ${what}` : what;
     }
   }
 }

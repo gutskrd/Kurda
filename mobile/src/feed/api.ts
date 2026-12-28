@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope, type PostReactors, type PostTag } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, postLinkPath, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope, type PostLink, type PostReactors, type PostTag } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { FeedItem, FeedSection, PostEngagement } from './types';
@@ -64,6 +64,8 @@ export const SITE_ORIGIN = 'https://hevalo.app';
 
 /** The absolute URL of a post — a share target is somewhere else, so it needs the origin. */
 export const postUrl = (item: Pick<FeedItem, 'href'>): string => `${SITE_ORIGIN}${item.href}`;
+/** The same for a post, or a day, known by its id alone. */
+export const linkUrl = (link: PostLink): string => postUrl({ href: postLinkPath(link) });
 
 /** One post's reactions, and your part in them: what its own page shows under it. */
 export const getEngagement = (

@@ -143,6 +143,8 @@ export interface FeedItem {
   replyRule?: ReplyRule;
   /** Whether this reader may reply to it. */
   canReply?: boolean;
+  /** Its writer is a friend, so the reader may write to them about it. */
+  mayWrite?: true;
   poll?: PostPollView | null;
   /** Its writer's voice; absent where it has none, and from an older API. */
   voice?: PostVoice | null;

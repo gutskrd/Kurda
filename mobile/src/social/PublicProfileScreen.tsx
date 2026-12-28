@@ -34,7 +34,7 @@ import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfil
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
 import { ProfileFacts } from '../profile/ProfileFacts';
 import { usePeopleFacts } from '../profile/usePeopleFacts';
-import { AboutAccount } from '../profile/AboutAccount';
+import { aboutOf, AboutAccount } from '../profile/AboutAccount';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { DayFace } from '../roj/DayFace';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
@@ -389,16 +389,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       <AboutAccount
                         visible={aboutOpen}
                         onClose={() => setAboutOpen(false)}
-                        person={{
-                          name: shownName,
-                          username: profile.username,
-                          photoUrl: profile.avatarUrl,
-                          member: profile.premium,
-                          joinedYear: profile.joinedYear,
-                          country: profile.country,
-                          streak: profile.streak,
-                          sign: profile.kurdishSign,
-                        }}
+                        person={aboutOf(profile)}
                       />
                     )}
                     {profile.private ? null : (

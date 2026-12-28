@@ -6101,4 +6101,7 @@ export const ku: Catalog = {
   'garden.step.load': 'Erebeya gund li bendê ye.',
   'garden.step.unpack': 'Erebe bi diyariyekê vegeriya!',
   'garden.step.bake': 'Ji bo erebeya gund tiştekî çêke.',
+  'chat.preview.day': 'Rojeke parvekirî',
+  'roj.closed': 'Ev roj nayê vekirin.',
+  'roj.share.friends': 'Tenê hevalên {name} dikarin wê vekin.',
 };

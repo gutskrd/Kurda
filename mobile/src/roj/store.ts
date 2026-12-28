@@ -5,6 +5,7 @@ import { useFocusRead, type SharedRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { useParentalOff } from '../parental/supervision';
+import { useMuted } from '../feed/quiet';
 import { useHiddenByBlock } from '../social/blocks';
 import type { RailFriend, SocialRailData } from '../social/rail';
 
@@ -134,6 +135,11 @@ export function dropDay(of: string): void {
   if (held.visited.some((d) => d.user.id === of)) set({ ...held, visited: held.visited.filter((d) => d.user.id !== of) });
 }
 
+/** Somebody no longer followed: their day leaves the row at once. */
+export function dropPerson(of: string): void {
+  set({ ...held, tray: { ...held.tray, friends: held.tray.friends.filter((d) => d.user.id !== of) }, visited: held.visited.filter((d) => d.user.id !== of) });
+}
+
 /** Reads one person's day, from the row's own read where that has not been made yet; whether it is there is `useDayOf`'s to say. */
 export async function findDay(client: ApiClient, me: string, of: string, only: boolean): Promise<void> {
   if (!only && !(held.read && held.userId === me)) await readRoj(client, me);
@@ -154,10 +160,11 @@ export interface RojNow extends RojTray {
 /** The days as they stand now, wherever they are shown. */
 export function useRoj(): RojNow {
   const { user } = useAuth();
-  const hidden = useHiddenByBlock();
+  const blocked = useHiddenByBlock();
+  const muted = useMuted();
   const state = useSyncExternalStore(subscribe, () => held);
   const userId = user && !user.guest ? user.id : null;
-  const tray = useMemo(() => trayNow(state, userId, hidden), [state, userId, hidden]);
+  const tray = useMemo(() => trayNow(state, userId, new Set([...blocked, ...muted])), [state, userId, blocked, muted]);
   return { ...tray, read: state.read && state.userId === userId };
 }
 

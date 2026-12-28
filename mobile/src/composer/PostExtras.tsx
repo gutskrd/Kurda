@@ -27,6 +27,7 @@ import { postPlace, useTakeOut } from '../social/mentions';
 import { shownName } from '../social/format';
 import { useQuiet } from '../feed/quiet';
 import { useReport } from '../reports/ask';
+import { useParentalOff } from '../parental/supervision';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
 import { updateWrittenPost } from './api';
 import { ReplyRuleSheet } from './ReplyRule';
@@ -69,10 +70,10 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
 
 /**
  * A post as its sheet needs it: which of the two tables it is in, whose it is, the name its author is shown by (absent
- * where their account cannot be shown), what is passed on with its link, and who may reply to it (absent from an older
- * API). Its `href` is absent while nobody else may open it.
+ * where their account cannot be shown), what is passed on with its link, who may reply to it (absent from an older
+ * API), and whether the reader may write to its author. Its `href` is absent while nobody else may open it.
  */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'mentions'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule };
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'mentions'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule; mayWrite?: true };
 
 /** One from a list. Nobody else can open a post whose picture is still being checked, so it has no link to give yet. */
 export const menuPostOf = (item: FeedItem): MenuPost => ({
@@ -84,6 +85,7 @@ export const menuPostOf = (item: FeedItem): MenuPost => ({
   title: item.title,
   excerpt: item.excerpt,
   replyRule: item.replyRule,
+  mayWrite: item.mayWrite,
   mentions: item.mentions,
 });
 
@@ -128,6 +130,7 @@ export function usePostMenu(
   const { t } = useI18n();
   const say = useSayNotSaved();
   const mine = !!user && user.id === post.authorId;
+  const chatsOff = useParentalOff('chat');
   const takeOut = useTakeOut(postPlace(post), post.id, post.mentions);
   const rule = useReplyRule(post.id, post.replyRule);
   const [up, setUp] = useState(false);
@@ -198,6 +201,12 @@ export function usePostMenu(
   const somebodys = (): PostWay[] => {
     const name = post.authorName;
     const ways: (PostWay | false | undefined | '')[] = [
+      post.mayWrite && name && !chatsOff && post.href && {
+        key: 'write',
+        icon: 'chat',
+        label: t('rail.messageWho', { name }),
+        onPress: () => navigation.navigate('Chat', { userId: post.authorId, username: '', displayName: name, aboutPost: { type: post.targetType, id: post.id } }),
+      },
       takeOut && { key: 'mention', icon: 'at', label: t('mention.takeOut'), onPress: takeOut },
       onWall && { key: 'not', icon: 'eye-off', label: t('feed.notInterested'), onPress: () => quiet.notInterested(post) },
       onWall && name && { key: 'less', icon: 'user-minus', label: t('feed.lessFrom', { name }), onPress: () => quiet.less(post) },

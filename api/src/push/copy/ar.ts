@@ -76,6 +76,8 @@ export const ar: PushLanguage = {
     badgeMany: { title: 'شارات جديدة: {count}', body: 'تحتاج إلى رفّ أكبر.' },
     messageGroupSticker: { title: '{group}', body: 'ملصق من {name}' },
     messageDirectSticker: { title: '{name}', body: 'ملصق لك' },
+    messageGroupPost: { title: '{group}', body: 'منشور من {name}' },
+    messageDirectPost: { title: '{name}', body: 'منشور لك' },
     messageGroupGift: { title: '{group}', body: 'هدية من {name} 🎁' },
     messageGroupGame: { title: '{group}', body: 'دعوة من {name}: {game}. من يلعب؟ 🎮' },
     messageDirectGift: { title: '{name}', body: 'هدية لك 🎁' },

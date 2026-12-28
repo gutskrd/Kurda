@@ -173,6 +173,8 @@ export interface RojItem {
   /** somebody else's only, each missing where the reader may: react to it, and write to its owner about it */
   mayReact?: false;
   mayWrite?: false;
+  /** somebody else's only: shared with their friends alone, so passing it on opens it to nobody else */
+  friendsOnly?: true;
 }
 
 export interface RojPerson {

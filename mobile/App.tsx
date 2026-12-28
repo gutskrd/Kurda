@@ -611,6 +611,7 @@ function SignedInRoot() {
                 username={route.params.username}
                 displayName={route.params.displayName ?? null}
                 openGift={route.params.openGift}
+                aboutPost={route.params.aboutPost}
                 onExit={backFrom(navigation)}
               />
             </ParentalWall>
