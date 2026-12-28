@@ -186,11 +186,11 @@ describe('Home', () => {
 
   it('opens on the half of the wall a link or the menu asks for, once', async () => {
     const shown = vi.fn();
-    const path = '/home?scope=all&section=gotin&kind=cirok';
-    const client = openHome([], { [`GET ${path}`]: ok({ pages: [post('s1')], next: null }) }, { props: { section: 'gotin', kind: 'cirok', onFilterShown: shown } });
+    const path = '/home?scope=all&section=gotin';
+    const client = openHome([], { [`GET ${path}`]: ok({ pages: [post('s1')], next: null }) }, { props: { section: 'gotin', onFilterShown: shown } });
     expect(await screen.findByLabelText('Words s1')).toBeTruthy();
     expect(shown).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('home-narrowed').textContent).toContain('Writing · Story');
+    expect(screen.getByTestId('home-narrowed').textContent).toContain('Writing');
     expect(gets(client, path)).toBe(1);
   });
 

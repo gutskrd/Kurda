@@ -9,8 +9,11 @@ import {
   inOneRun,
   isPlainDecor,
   limitDetails,
+  holdsAnything,
+  mixedPages,
   moveStickers,
   pageCount,
+  pagesWith,
   postBodyLength,
   postProblems,
   checkPoll,
@@ -221,11 +224,11 @@ interface Row {
 /**
  * A decor as sent, checked against how many pictures its post will have: the decor to keep, null when it adds nothing to
  * plain paper, or why it cannot be. A post with pictures may carry paper, a face and stickers on its pictures, but
- * nothing drawn and no notes.
+ * nothing drawn and no notes, unless its pictures and its poll stand on pages of their own.
  */
-export function postDecor(raw: unknown, pictures: number): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
+export function postDecor(raw: unknown, pictures: number, poll = false): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
   if (raw === undefined || raw === null) return { ok: true, decor: null };
-  const checked = checkPostDecor(raw, { pictures });
+  const checked = checkPostDecor(raw, { pictures, poll });
   if (!checked.ok) return checked;
   return { ok: true, decor: isPlainDecor(checked.value) ? null : checked.value };
 }
@@ -255,6 +258,16 @@ export function decorFor(decor: LetterDecor | null, all: readonly string[], show
   return isPlainDecor(moved) ? null : moved;
 }
 
+/**
+ * A post's words and decor as one reader is shown them (`decorFor`). Where its pictures stand on pages of their own, a
+ * page whose picture they are not sent keeps only its words, and without any it goes.
+ */
+export function pagesFor(post: { body: string; decor: LetterDecor | null }, all: readonly string[], shown: readonly string[]): { body: string; decor: LetterDecor | null } {
+  if (!post.decor || !mixedPages(post.body, post.decor)) return { body: post.body, decor: decorFor(post.decor, all, shown) };
+  const { body, decor } = pagesWith({ body: post.body, decor: post.decor }, all, shown);
+  return { body, decor: isPlainDecor(decor) ? null : decor };
+}
+
 /** A drawing's lines in one canonical form, so an edit that sends the same lines back is known not to change it. */
 export function strokesKey(decor: Pick<LetterDecor, 'strokes' | 'pages'> | null | undefined): string {
   const drawn = sheetsOf(decor).filter((page) => page.strokes.length > 0);
@@ -263,7 +276,7 @@ export function strokesKey(decor: Pick<LetterDecor, 'strokes' | 'pages'> | null 
 
 /** The shape check for a new post, before anything else is looked at, with the author's own picture limit. */
 export function checkCreate(input: CreateInput, limits: PostLimits = {}): PostCheck {
-  const decor = postDecor(input.decor, input.media?.length ?? 0);
+  const decor = postDecor(input.decor, input.media?.length ?? 0, input.poll !== undefined);
   if (!decor.ok) return { ok: false, problem: { decor: decor.problem } };
   const [problem] = postProblems(contentOf(input, decor.decor), limits);
   return problem ? { ok: false, problem } : decor;
@@ -333,7 +346,7 @@ export function postWords(post: {
     .join('\n');
 }
 
-/** A decor without its later pages, which a post with pictures has none of. */
+/** A decor without its later pages, which a post gaining pictures has none of. */
 function onOnePage(decor: LetterDecor): LetterDecor {
   const first = { ...decor };
   delete first.pages;
@@ -812,8 +825,12 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
   const kept = current.decor;
   let decor: MergedEdit['decor'];
   if (patch.decor !== undefined) {
-    decor = postDecor(patch.decor, media.length);
+    decor = postDecor(patch.decor, media.length, current.pollChoices !== null);
     if (decor.ok && decor.decor && !patch.media) decor = { ok: true, decor: decorFor(decor.decor, keys(live), keys(current.media)) };
+  } else if (holdsAnything(kept)) {
+    // Its pictures stand on its pages, so another set of them needs those sent with it.
+    const same = !patch.media || keys(media).join() === keys(live).join();
+    decor = same ? { ok: true, decor: patch.media ? decorFor(kept, keys(current.media), keys(media)) : kept } : { ok: false, problem: 'shape' };
   } else if (media.length > 0 && kept && (drawnOn(kept) || notesOn(kept).length > 0 || stuckOn(kept))) {
     decor = { ok: false, problem: 'drawing-not-here' };
   } else {

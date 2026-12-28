@@ -2,12 +2,15 @@
  * A text written over several pages, turned like a slideshow's pictures. Its words are one body with a break between two
  * pages, so whatever reads a post's words (search, the word filter, mentions, the character count) reads every page. The
  * paper is one for the whole post; what is drawn, noted and stuck on a page after the first is kept in the decor's `pages`.
+ *
+ * A page may also hold one of the post's pictures or its poll (`PageHold`): a post is then made of pages of several kinds,
+ * each picture on a page of its own, in order. A slideshow and a poll alone have one page and hold nothing.
  */
 import { letterProblem } from './letters.js';
 import { isRecord, stripControlChars } from './sanitize.js';
 import {
   DECOR_BYTES_MAX, DECOR_POINTS_MAX, DECOR_STROKES_MAX, checkLetterDecor, decorBytes,
-  type DecorCheck, type LetterDecor, type LetterPaper, type PaperPage,
+  type DecorCheck, type LetterDecor, type LetterPaper, type PageHold, type PaperPage, type PaperSticker,
 } from './letter-paper.js';
 
 /** Between two pages in a post's body. Nobody can type one: it is a control character, which every other text loses. */
@@ -49,11 +52,26 @@ export const BARE_PAGE: PaperPage = { strokes: [], notes: [] };
 export const paperPages = (decor: LetterDecor | null | undefined): PaperPage[] => {
   if (!decor) return [BARE_PAGE];
   const { paper, strokes, notes, stickers, pages = [] } = decor;
-  return [{ ...(paper.text === undefined ? {} : { text: paper.text }), strokes, notes, ...(stickers ? { stickers } : {}) }, ...pages];
+  return [{ ...(paper.text === undefined ? {} : { text: paper.text }), strokes, notes, ...(stickers ? { stickers } : {}), ...holdOf(decor) }, ...pages];
 };
 
-/** Whether nothing is drawn, noted or stuck on a page. */
-export const isBarePage = (page: PaperPage): boolean => page.strokes.length === 0 && page.notes.length === 0 && !page.stickers?.length;
+const holdOf = ({ picture, poll }: PageHold): PageHold => ({ ...(picture === undefined ? {} : { picture }), ...(poll ? { poll } : {}) });
+const holds = ({ picture, poll }: PageHold): boolean => picture !== undefined || Boolean(poll);
+
+/** What each of a post's pages holds where they are of several kinds, for whoever knows how many it has; null for any other post. */
+export function pageHolds(decor: LetterDecor | null | undefined, pages = 1): PageHold[] | null {
+  if (!decor || pages < 2) return null;
+  const on = paperPages(decor);
+  return on.some(holds) ? Array.from({ length: pages }, (_, i) => holdOf(on[i] ?? {})) : null;
+}
+
+/** Whether nothing is drawn, noted or stuck on a page, and it holds nothing. */
+export const isBarePage = (page: PaperPage): boolean =>
+  page.strokes.length === 0 && page.notes.length === 0 && !page.stickers?.length && !holds(page);
+
+/** The stickers on a post's pictures, wherever those stand. */
+export const stickersOnPictures = (decor: Pick<LetterDecor, 'stickers' | 'pages'> | null | undefined): PaperSticker[] =>
+  decor ? [decor, ...(decor.pages ?? [])].flatMap((page) => (page.stickers ?? []).filter((s) => s.on !== undefined)) : [];
 
 /** How many pages a post has: a drawing alone makes a page, as words do. */
 export const pageCount = (body: string | null | undefined, decor?: Pick<LetterDecor, 'pages'> | null): number =>
@@ -68,8 +86,8 @@ function withText(paper: LetterPaper, text: LetterPaper['text']): LetterPaper {
 
 /** One page's paper with what is on it, as a decor of its own; `page` counts from 0. */
 export function pageDecor(decor: LetterDecor, page: number): LetterDecor {
-  const { text, ...on } = paperPages(decor)[page] ?? BARE_PAGE;
-  return { paper: withText(decor.paper, text), ...on };
+  const { text, strokes, notes, stickers } = paperPages(decor)[page] ?? BARE_PAGE;
+  return { paper: withText(decor.paper, text), strokes, notes, ...(stickers ? { stickers } : {}) };
 }
 
 /** A page as it is written: its words, and what is on its paper. */
@@ -83,6 +101,13 @@ export function writtenPages(body: string | null | undefined, decor?: LetterDeco
   const words = splitPages(body);
   const on = paperPages(decor);
   return Array.from({ length: Math.max(words.length, on.length) }, (_, i) => ({ words: words[i] ?? '', on: on[i] ?? BARE_PAGE }));
+}
+
+/** A post's pages where they are of several kinds, or null for any other post. */
+export function mixedPages(body: string | null | undefined, decor?: LetterDecor | null): WrittenPage[] | null {
+  if (!decor || !paperPages(decor).some(holds)) return null;
+  const pages = writtenPages(cleanPostBody(body), decor);
+  return pages.length > 1 ? pages : null;
 }
 
 /** Pages put back together as a post keeps them, on this paper. */
@@ -106,6 +131,22 @@ export function filledPages(pages: readonly WrittenPage[]): WrittenPage[] {
 }
 
 /**
+ * A post for somebody who is sent only some of its pictures: `from` names each picture in the order the post counts them,
+ * and `to` those sent. Pictures and the stickers on them are counted along those sent. A page whose picture is not among
+ * them keeps its words, and without any it goes.
+ */
+export function pagesWith(post: { body: string; decor: LetterDecor }, from: readonly string[], to: readonly string[]): { body: string; decor: LetterDecor } {
+  const pages = writtenPages(post.body, post.decor).flatMap((page): WrittenPage[] => {
+    const { picture, stickers, ...rest } = page.on;
+    if (picture === undefined) return [page];
+    const at = to.indexOf(from[picture] ?? '');
+    if (at < 0) return page.words.trim() ? [{ words: page.words, on: rest }] : [];
+    return [{ words: page.words, on: { ...rest, picture: at, ...(stickers ? { stickers: stickers.map((s) => ({ ...s, on: at })) } : {}) } }];
+  });
+  return bindPages(pages.length > 0 ? pages : [{ words: '', on: BARE_PAGE }], post.decor.paper);
+}
+
+/**
  * The pages after the first in a post's decor as received, each checked as a letter's sheet is, and all of them with the
  * first against one post's limits. Bare pages at the end are left out, their words standing in the body alone.
  */
@@ -120,6 +161,42 @@ export function checkPages(raw: unknown, first: LetterDecor): DecorCheck {
     if (!checked.ok) return checked;
     pages.push(paperPages(checked.value)[0]!);
   }
+  return boundPages(first, pages);
+}
+
+/** Whether a decor as received has a page that holds something. */
+export const holdsAnything = (raw: unknown): boolean =>
+  isRecord(raw) && [raw, ...(Array.isArray(raw.pages) ? (raw.pages as unknown[]) : [])].some((page) => isRecord(page) && ((page.picture ?? null) !== null || (page.poll ?? null) !== null));
+
+/**
+ * The decor of a post whose pages are of several kinds, as received: every one of its `pictures` on a page of its own, in
+ * order, with nothing beside it but its caption and the stickers on it, and its poll, if it has one, on one of the others.
+ */
+export function checkMixedPages(raw: unknown, { pictures, poll }: { pictures: number; poll: boolean }): DecorCheck {
+  if (!isRecord(raw) || !isRecord(raw.paper)) return { ok: false, problem: 'shape' };
+  const rest = raw.pages ?? [];
+  if (!Array.isArray(rest) || rest.length >= POST_PAGES_MAX_PLUS) return { ok: false, problem: 'shape' };
+  let [placed, polls] = [0, 0];
+  const sheets: LetterDecor[] = [];
+  for (const [i, asked] of [raw, ...(rest as unknown[])].entries()) {
+    if (!isRecord(asked)) return { ok: false, problem: 'shape' };
+    const hold = { picture: asked.picture ?? undefined, poll: asked.poll ?? undefined };
+    const pictured = hold.picture !== undefined;
+    if ((pictured && (hold.picture !== placed || hold.poll !== undefined)) || (hold.poll !== undefined && hold.poll !== true)) return { ok: false, problem: 'shape' };
+    const paper = i === 0 ? raw.paper : { ...raw.paper, text: asked.text };
+    const checked = checkLetterDecor({ paper, strokes: asked.strokes, notes: asked.notes, stickers: asked.stickers }, { strokes: !pictured, pictures: pictured ? pictures : 0 });
+    if (!checked.ok) return checked;
+    if (pictured && (checked.value.notes.length > 0 || checked.value.stickers?.some((s) => s.on !== placed))) return { ok: false, problem: 'drawing-not-here' };
+    sheets.push({ ...checked.value, ...(pictured ? { picture: placed } : {}), ...(hold.poll ? { poll: true as const } : {}) });
+    if (pictured) placed += 1;
+    if (hold.poll) polls += 1;
+  }
+  if (placed !== pictures || polls !== (poll ? 1 : 0)) return { ok: false, problem: 'shape' };
+  return boundPages(sheets[0]!, sheets.slice(1).map((sheet) => paperPages(sheet)[0]!));
+}
+
+/** The first sheet with the others behind it, all together against one post's limits; bare pages at the end are left out. */
+function boundPages(first: LetterDecor, pages: PaperPage[]): DecorCheck {
   while (pages.length > 0 && isBarePage(pages[pages.length - 1]!)) pages.pop();
   if (pages.length === 0) return { ok: true, value: first };
 

@@ -1,4 +1,4 @@
-# A text over two pages: written, turned between with the keyboard up, and moved; the reason a post with a poll has no second page, over the sheet it is written on; then one of three pages, slid through on a full page and on its own.
+# A poll with a second page, which is made a photo's and words again; a text over two pages: written, turned between with the keyboard up, and moved; then one of three pages, slid through on a full page and on its own.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -12,7 +12,18 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-poll
 - tapOn: { id: composer-page-add }
-- takeScreenshot: 25-refused
+- extendedWaitUntil: { visible: { id: composer-kind-photo }, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-kinds
+- tapOn: { id: composer-kind-photo }
+- extendedWaitUntil: { visible: { id: composer-page-library }, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-empty-print
+- tapOn: { id: composer-kind-words }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: composer-page-0 }
+- extendedWaitUntil: { visible: { id: composer-poll }, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
 # Tapped once: what moves up into its place would take a second tap.
 - tapOn: { text: Remove poll, retryTapIfNoChange: false }
 - waitForAnimationToEnd: { timeout: 4000 }

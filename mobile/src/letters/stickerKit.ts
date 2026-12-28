@@ -1,4 +1,4 @@
-import { PEEKING, PICTURE_W, STICKER_SIZES, STICKER_TURN_MAX, stickerSize, stickerSpot, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PEEKING, PICTURE_W, STICKER_SIZES, STICKER_TURN_MAX, stickerSize, stickerSpot, stickersOnPictures, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
 
 /**
  * The phone's arithmetic for stickers (shared letter-paper.ts defines them and their limits): where a new one lands,
@@ -206,15 +206,15 @@ export function renumberStickers(stickers: readonly PaperSticker[] | undefined, 
 }
 
 /** A decor carrying `stickers` on its first page, which are left out altogether when there are none. */
-export function decorWithStickers(decor: LetterDecor, stickers: readonly PaperSticker[]): LetterDecor {
-  const { paper, strokes, notes, sides, pages } = decor;
-  return { paper, strokes, notes, ...(stickers.length > 0 ? { stickers: [...stickers] } : {}), ...(sides ? { sides } : {}), ...(pages?.length ? { pages } : {}) };
+export function decorWithStickers({ stickers: _before, sides, pages, ...rest }: LetterDecor, stickers: readonly PaperSticker[]): LetterDecor {
+  return { ...rest, ...(stickers.length > 0 ? { stickers: [...stickers] } : {}), ...(sides ? { sides } : {}), ...(pages?.length ? { pages } : {}) };
 }
 
 /** Each picture with the stickers on it, by its place in the post. */
-export function withStickers<T extends object>(pictures: readonly T[], decor: Pick<LetterDecor, 'stickers'> | null | undefined): (T & { stickers?: PaperSticker[] })[] {
+export function withStickers<T extends object>(pictures: readonly T[], decor: Pick<LetterDecor, 'stickers' | 'pages'> | null | undefined): (T & { stickers?: PaperSticker[] })[] {
+  const stuck = stickersOnPictures(decor);
   return pictures.map((p, i) => {
-    const on = stickersOn(decor?.stickers, i);
+    const on = stickersOn(stuck, i);
     return on.length > 0 ? { ...p, stickers: on } : p;
   });
 }

@@ -47,6 +47,7 @@ interface Start {
 }
 const PHOTO: Start = { way: 'photo', icon: 'camera', label: 'roj.make.photo' };
 const RUBIRU: Start = { way: 'rubiru', icon: 'rubiru', label: 'roj.make.rubiru' };
+const PAGE_STARTS: readonly Start[] = [PHOTO, RUBIRU];
 const DAY_STARTS: readonly Start[] = [RUBIRU, PHOTO, { way: 'words', icon: 'text-t', label: 'roj.make.words' }];
 const POST_STARTS: readonly Start[] = [PHOTO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }];
 
@@ -71,6 +72,7 @@ export function RojCamera({
   onClose,
   done = false,
   post = false,
+  page = false,
 }: {
   /** The frame the picture is taken in, the same one it is dressed in after. */
   stage: Stage;
@@ -90,6 +92,8 @@ export function RojCamera({
   done?: boolean;
   /** A post can come of it too. */
   post?: boolean;
+  /** It is for a page of the post being written, so only a photo can come of it. */
+  page?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
@@ -247,7 +251,7 @@ export function RojCamera({
             <Text style={styles.oneText}>{t('roj.make.one')}</Text>
           </Pressable>
         ) : (
-          <RojWays starts={post ? POST_STARTS : DAY_STARTS} way={way} onWay={onWay} stage={stage.width} />
+          <RojWays starts={page ? PAGE_STARTS : post ? POST_STARTS : DAY_STARTS} way={way} onWay={onWay} stage={stage.width} />
         )}
       </View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.light, { opacity: flash }]} />

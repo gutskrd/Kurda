@@ -75,6 +75,9 @@ interface Taken {
   next: ((used: number, run: Run) => HomeCursor) | null;
 }
 
+/** A post as a page of Home, with the words of each of its pages. */
+const postPage = ({ card, body, pages }: { card: FeedItem; body: string | null; pages: number }): HomePage<FeedItem> => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(body, pages) } });
+
 export class HomeService {
   private readonly wall: FeedService;
   private readonly planner: HomePlanner;
@@ -133,7 +136,7 @@ export class HomeService {
     const nothing = cursor === null && taken.rows.length === 0;
     const learns = nothing || laid.slots.includes('learn');
     const [cards, shelf] = await Promise.all([
-      this.wall.cards(taken.rows.slice(0, used), reader?.id ?? null, ask.publicUrl),
+      this.wall.turned(taken.rows.slice(0, used), reader?.id ?? null, ask.publicUrl),
       learns ? learnShelf(this.pool, this.cache, known.dialect ?? ask.dialect ?? 'kmr') : null,
     ]);
 
@@ -147,8 +150,7 @@ export class HomeService {
       if (slot === 'learn') learn(nth++);
       else if (slot === 'pause') pages.push({ type: 'rest', key: `rest:${posts}`, why: 'pause' });
       else {
-        const card = cards[post]!;
-        pages.push({ type: 'post', key: card.key, post: { ...card, words: pageWords(taken.rows[post]!.body, taken.rows[post]!.pages) } });
+        pages.push(postPage(cards[post]!));
         post += 1;
         posts += 1;
       }
@@ -183,8 +185,8 @@ export class HomeService {
       next = read?.next && run.posts < COMMUNITY_CARDS ? { kind: 'wall', run, after: read.next } : null;
     }
 
-    const [cards, narrows] = await Promise.all([this.wall.cards(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.narrows(now)]);
-    const pages: HomePage<FeedItem>[] = cards.map((card, i) => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(rows[i]!.body, rows[i]!.pages) } }));
+    const [cards, narrows] = await Promise.all([this.wall.turned(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.narrows(now)]);
+    const pages: HomePage<FeedItem>[] = cards.map(postPage);
     if (!next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
     const offered = postTagsFor(adult);
     return { pages, next: next && encodeHomeCursor(next), ...(narrows ? { kinds: narrows.kinds.map(kindOfPost), tags: narrows.tags.filter((tag): tag is PostTag => offered.includes(tag as PostTag)) } : {}) };

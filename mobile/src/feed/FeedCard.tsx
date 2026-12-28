@@ -31,7 +31,7 @@ import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
 import { VoicePlayer } from '../library/VoicePlayer';
 import { VoiceOnPaper } from './VoiceOnPaper';
-import { CARD_LABEL_KEY, feedImages, voiceAlone, type FeedItem } from './types';
+import { feedImages, spokenKind, voiceAlone, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { menuPostOf, usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
@@ -49,6 +49,7 @@ import { withStickers } from '../letters/stickerKit';
 import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
 import { SidesCard } from './SidesCard';
+import { firstPage, openingPicture, openingPoll } from './mixed';
 import { sidesOf } from './postSides';
 import { SealedName } from '../social/SealedName';
 
@@ -117,7 +118,7 @@ export function PostActions({ item, engage, does }: { item: FeedItem; engage: Po
 }
 
 /**
- * One post on the wall, written or a picture, in one shape: a header line (author, kind, age, "⋯"), the text, the
+ * One post on the wall, written or a picture, in one shape: a header line (author, age, "⋯"), the text, the
  * pictures, and a row of pills (`PostActions`). A double tap reacts, and the reaction blooms; a single tap opens the post;
  * a finger held down opens its round menu (PostWheel.tsx).
  * `standalone` is the post on its own page. Memoised, since reacting to one post re-renders the wall.
@@ -210,13 +211,13 @@ export const FeedCard = memo(function FeedCard({
     }, DOUBLE_TAP_MS);
   }, [bloom, twice, love, open, require]);
 
-  // An unfamiliar kind prints itself rather than an empty word.
-  const badgeKey = voiceAlone(item) ? 'voice.name' : CARD_LABEL_KEY[item.kind];
-  const badge = badgeKey ? t(badgeKey) : item.kind;
+  const said = t(spokenKind(item));
   // Kept content of a suspended or banned account names nobody and opens nothing.
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   // Each picture with the stickers stuck on it.
-  const pictures = withStickers(feedImages(item), item.decor);
+  // Of a post whose pages are of several kinds the first page alone, as on a small card (mixed.ts).
+  const pictures = withStickers(feedImages(item), item.decor).slice(0, !firstPage(item) ? undefined : openingPicture(item) ? 1 : 0);
+  const poll = openingPoll(item);
   const when = noticeTime(item.at, t, locale);
   // A picture's words are its caption, under it; a written post's words are the post, on their sheet, as is a drawing alone.
   const pictured = pictures.length > 0;
@@ -233,7 +234,7 @@ export const FeedCard = memo(function FeedCard({
   return (
     <View style={[styles.post, !standalone && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
       {/*
-        One line: author, kind and age, with the "⋯" at the end. The picture, name and "⋯" each reach a fingertip
+        One line: author and age, with the "⋯" at the end. The picture, name and "⋯" each reach a fingertip
         up and down and split the gaps between them.
       */}
       <View style={[styles.head, { flexDirection: dir.row }]}>
@@ -267,7 +268,7 @@ export const FeedCard = memo(function FeedCard({
               </Pressable>
             )}
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {sideBySide([item.firstPost ? t('firstPost.mark') : badge, when], locale)}
+              {sideBySide([...(item.firstPost ? [t('firstPost.mark')] : []), when], locale)}
             </Text>
           </View>
           {menu.open ? <MoreButton label={t('post.menu')} onPress={menu.open} /> : null}
@@ -285,7 +286,7 @@ export const FeedCard = memo(function FeedCard({
                 onPress={tap}
                 {...withActions(menu.a11y, people([item.title, item.excerpt].filter(Boolean).join(' '), mentions))}
                 accessibilityRole={standalone ? undefined : 'button'}
-                accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
+                accessibilityLabel={item.title ? `${said}: ${item.title}` : `${said} — ${who}`}
                 accessibilityHint={t('feed.doubleTapHint')}
                 // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
                 style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
@@ -315,6 +316,7 @@ export const FeedCard = memo(function FeedCard({
               // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
               <View style={styles.pictures}>
                 <PostPictures images={pictures} onPress={tap} wall />
+                {firstPage(item) ? <SeveralMark item={item} /> : null}
               </View>
             ) : null}
           </Bloom>
@@ -323,9 +325,9 @@ export const FeedCard = memo(function FeedCard({
 
       {/* A voice, a poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
       {item.voice ? <View style={styles.answer}>{voiceAlone(item) ? <VoiceOnPaper voice={item.voice} paper={paperOfPost(item)} /> : <VoicePlayer voice={item.voice} />}</View> : null}
-      {item.poll ? (
+      {poll ? (
         <View style={styles.answer}>
-          <PollBlock postId={item.id} poll={item.poll} />
+          <PollBlock postId={item.id} poll={poll} />
         </View>
       ) : null}
       {item.quoted ? (
@@ -570,7 +572,7 @@ const styles = StyleSheet.create({
   // No box: a hairline across the page under each post, the same room above and below it.
   post: { paddingTop: spacing.ms, paddingBottom: spacing.ms },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, marginBottom: spacing.sm },
-  /* Author, kind and time on one line where they fit; otherwise kind and time wrap under the name rather than truncating it. */
+  /* Author and time on one line where they fit; otherwise the time wraps under the name rather than truncating it. */
   byline: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   whoLink: { flexShrink: 1 },
   who: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

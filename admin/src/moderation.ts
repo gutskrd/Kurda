@@ -16,7 +16,9 @@ import {
   SANCTION_DURATION_PRESETS,
   SANCTION_SCOPE,
   checkLetterDecor,
+  checkMixedPages,
   checkPages,
+  holdsAnything,
   isSanctionKind,
   sanctionHasDuration,
   type BanContentChoice,
@@ -31,9 +33,11 @@ import {
   type DecideRequest,
   type DecisionActionKind,
   type DecisionTarget,
+  type DecorCheck,
   type EvidenceSnapshot,
   type LetterDecor,
   type LetterPaper,
+  type PageHold,
   type PaperNote,
   type PermanentBanMode,
   type ReportCategory,
@@ -758,9 +762,19 @@ export function historyLine(action: string): string {
  */
 export function letterDecorOf(raw: unknown): { decor: LetterDecor | null; unreadable: boolean } {
   if (raw === null || raw === undefined) return { decor: null, unreadable: false };
-  const sheet = checkLetterDecor(raw, { strokes: true });
-  const checked = sheet.ok ? checkPages((raw as { pages?: unknown }).pages, sheet.value) : sheet;
+  const checked = holdsAnything(raw) ? checkMixed(raw as PageHold & { pages?: PageHold[] }) : checkSheets(raw);
   return checked.ok ? { decor: checked.value, unreadable: false } : { decor: null, unreadable: true };
+}
+
+function checkSheets(raw: unknown): DecorCheck {
+  const sheet = checkLetterDecor(raw, { strokes: true });
+  return sheet.ok ? checkPages((raw as { pages?: unknown }).pages, sheet.value) : sheet;
+}
+
+/** A post with its pictures and its poll on pages of their own: as many as its pages say, since the case has them apart. */
+function checkMixed(raw: PageHold & { pages?: PageHold[] }): DecorCheck {
+  const pages = [raw, ...(raw.pages ?? [])];
+  return checkMixedPages(raw, { pictures: pages.filter((page) => (page.picture ?? null) !== null).length, poll: pages.some((page) => page.poll) });
 }
 
 const STYLE_NAME: Readonly<Record<LetterPaper['style'], string>> = { plain: 'Plain', lined: 'Lined', margin: 'Lined with a margin', grid: 'Squared', dotted: 'Dotted', kilim: 'Kilim', mountains: 'Mountains', pomegranate: 'Pomegranates', tulips: 'Tulips' };

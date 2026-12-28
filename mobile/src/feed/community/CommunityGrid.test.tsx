@@ -160,12 +160,12 @@ describe('Community', () => {
 
   it('narrows to a kind there is, or to the newest first', async () => {
     const client = await openCommunity({
-      'GET /home?scope=community&section=gotin&kind=cirok': ok({ pages: [by('s1', 'Berfin')], next: null }),
+      'GET /home?scope=community&section=dimen&kind=wene': ok({ pages: [by('s1', 'Berfin')], next: null }),
       'GET /home?scope=community&section=all&sort=newest': ok({ pages: [by('n1', 'Zelal')], next: null }),
     });
     const list = within(screen.getByTestId('community-list'));
-    expect(list.queryByText('Poem')).toBeNull();
-    fireEvent.click(list.getByText('Story'));
+    expect(list.queryByText('Meme')).toBeNull();
+    fireEvent.click(list.getByText('Photo'));
     expect(await card('s1')).toBeTruthy();
     expect(shown()).toEqual(['s1']);
     fireEvent.click(list.getByText('Newest'));
@@ -196,13 +196,13 @@ describe('Community', () => {
     expect((await card('c2')).getAttribute('aria-label')).toMatch(/^Voice — /);
   });
 
-  it('narrows to a tag there are posts of, where poems have one chip and not two', async () => {
+  it('narrows to a tag there are posts of, and writing has no chips but its tags', async () => {
     await openCommunity({
-      [`GET ${COMMUNITY}`]: ok({ pages: POSTS, next: null, kinds: ['cirok', 'helbest'], tags: ['newroz', 'poem'] }),
+      [`GET ${COMMUNITY}`]: ok({ pages: POSTS, next: null, kinds: ['cirok', 'helbest', 'wene'], tags: ['newroz', 'poem'] }),
       'GET /home?scope=community&section=all&tag=poem': ok({ pages: [by('t1', 'Berfin')], next: null }),
     });
     const list = within(screen.getByTestId('community-list'));
-    expect(list.getAllByRole('button').slice(0, 5).map((chip) => chip.textContent)).toEqual(['Everything', 'Newest', 'Story', 'Newroz', 'Poems']);
+    expect(list.getAllByRole('button').slice(0, 5).map((chip) => chip.textContent)).toEqual(['Everything', 'Newest', 'Photo', 'Newroz', 'Poems']);
     fireEvent.click(list.getByText('Poems'));
     expect(await card('t1')).toBeTruthy();
     expect(shown()).toEqual(['t1']);

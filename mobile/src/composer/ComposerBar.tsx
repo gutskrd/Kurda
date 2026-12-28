@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Image, StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -11,6 +11,7 @@ import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
 import { heldDim } from '../theme/MotionParts';
 import { showNotice } from '../theme/notice';
+import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -24,11 +25,15 @@ import type { usePostPaper } from './usePostPaper';
  * Stickers, Voice, Poll and a new page, glyphs alone at the post row's size. With two pages or more it holds the pages instead,
  * as small numbered sheets of the post's own paper to turn to, the new page after them, and a "⋯" for the page in hand.
  *
- * A post carries pictures, a poll or several pages, one of them, and a voice beside any. An off tool still answers a press, saying why, rather
- * than ignoring it. Each press is felt as a light knock.
+ * A page is a photo, words or the post's poll (PageKinds.tsx), and its small sheet shows which. An off tool still
+ * answers a press, saying why, rather than ignoring it. Each press is felt as a light knock.
  */
 export interface ComposerBarProps {
-  desk: Pick<ReturnType<typeof usePostPaper>, 'page' | 'keys' | 'paper' | 'isEmpty' | 'turnTo' | 'addPage' | 'movePage' | 'removePage'>;
+  desk: Pick<ReturnType<typeof usePostPaper>, 'page' | 'keys' | 'kinds' | 'album' | 'order' | 'paper' | 'isEmpty' | 'turnTo' | 'addPage' | 'movePage'>;
+  /** Takes a page out, with the picture or the poll it holds. */
+  onRemovePage: (page: number) => void;
+  /** Where one of the post's pictures is, by name. */
+  uriOf: (picture: string) => string | null;
   /** The most pages this post may have; 1 where it can have no second one. */
   maxPages: number;
   /** No room for another picture. */
@@ -37,10 +42,8 @@ export interface ComposerBarProps {
   camera: boolean;
   /** Whether a poll can be added: only to a new post, since a poll cannot be edited in. */
   pollOffered: boolean;
-  /** A poll is being written, so pictures and pages cannot be added. */
+  /** A poll is being written. */
   pollOn: boolean;
-  /** Pictures are on the post, so a poll and pages cannot be added. */
-  pictures: boolean;
   onPictures: () => void;
   onCamera: () => void;
   onStickers: () => void;
@@ -55,7 +58,7 @@ export interface ComposerBarProps {
 }
 
 export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
-  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, pictures, onPictures, onCamera, onStickers, onPoll, onVoice, voiced, onTurned, tags } = props;
+  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, onRemovePage, uriOf, onPictures, onCamera, onStickers, onPoll, onVoice, voiced, onTurned, tags } = props;
   const { t, locale } = useI18n();
   const dir = useDirection();
   /** A tool's press: felt and done, or refused with the reason. */
@@ -68,15 +71,9 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
     haptic('tap');
     then();
   };
-  const noPictures = pollOn ? t('composer.picturesOffPoll') : null;
-  const several = desk.keys.length > 1;
-  const noPage = pictures
-    ? t('composer.pages.offPictures')
-    : pollOn
-      ? t('composer.pages.offPoll')
-      : desk.keys.length >= maxPages && !desk.isEmpty(desk.keys.length - 1)
-        ? t('composer.pages.full', { max: formatNumber(maxPages, locale) })
-        : null;
+  // An album's pictures are a page each as soon as another page joins them.
+  const pages = desk.album ? desk.order.length : desk.keys.length;
+  const noPage = pages >= maxPages && (desk.album || !desk.isEmpty(pages - 1)) ? t('composer.pages.full', { max: formatNumber(maxPages, locale) }) : null;
   const newPage = (
     <Tool
       icon="page-plus"
@@ -91,25 +88,14 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
     />
   );
   const voice = <Tool icon="microphone" label={t('composer.voice.add')} on={voiced} onPress={press(null, onVoice)} testID="composer-voice-add" />;
-  if (several && !pictures) return <Pages desk={desk} onTurned={onTurned} newPage={newPage} voice={voice} tags={tags} />;
+  if (desk.keys.length > 1) return <Pages desk={desk} fixed={!pollOffered} onRemovePage={onRemovePage} uriOf={uriOf} onTurned={onTurned} newPage={newPage} voice={voice} tags={tags} />;
   return (
     <View style={[styles.bar, { flexDirection: dir.row }]} testID="composer-tools">
-      <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onPictures)} />
-      {camera ? (
-        <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onCamera)} />
-      ) : null}
+      <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom} onPress={press(null, onPictures)} />
+      {camera ? <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom} onPress={press(null, onCamera)} /> : null}
       <Tool icon="sticker" label={t('composer.stickers.add')} onPress={press(null, onStickers)} />
       {voice}
-      {pollOffered ? (
-        <Tool
-          icon="poll"
-          label={t('composer.addPoll')}
-          on={pollOn}
-          off={pictures}
-          hint={pictures ? t('composer.pollOffPictures') : null}
-          onPress={press(pictures ? t('composer.pollOffPictures') : null, onPoll)}
-        />
-      ) : null}
+      {pollOffered ? <Tool icon="poll" label={t('composer.addPoll')} on={pollOn} onPress={press(desk.album && !pollOn ? noPage : null, onPoll)} /> : null}
       {maxPages > 1 ? newPage : null}
       {tags ? <View style={[styles.end, { flexDirection: dir.row }]}>{tags}</View> : null}
     </View>
@@ -119,11 +105,19 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
 /** The pages side by side, in reading order, with the new page after them and the "⋯" at the bar's end. */
 function Pages({
   desk,
+  fixed,
+  onRemovePage,
+  uriOf,
   onTurned,
   newPage,
   voice,
   tags,
-}: Pick<ComposerBarProps, 'desk' | 'onTurned' | 'tags'> & { newPage: React.JSX.Element; voice: React.JSX.Element }): React.JSX.Element {
+}: Pick<ComposerBarProps, 'desk' | 'onRemovePage' | 'uriOf' | 'onTurned' | 'tags'> & {
+  /** Its poll cannot be taken out any more. */
+  fixed: boolean;
+  newPage: React.JSX.Element;
+  voice: React.JSX.Element;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -155,17 +149,30 @@ function Pages({
     AccessibilityInfo.announceForAccessibility?.(t('post.pageOf', { n: formatNumber(to + 1, locale), total: formatNumber(total, locale) }));
   };
   const remove = (): void => {
-    if (desk.isEmpty(page)) return desk.removePage(page);
+    if (desk.isEmpty(page)) return onRemovePage(page);
     Alert.alert(t('composer.pages.deleteTitle', { n: formatNumber(page + 1, locale) }), t('composer.pages.deleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => desk.removePage(page) },
+      { text: t('common.delete'), style: 'destructive', onPress: () => onRemovePage(page) },
     ]);
   };
   const actions: SheetAction[] = [
     ...(page > 0 ? [{ label: t('composer.pages.earlier'), symbol: dir.rtl ? 'chevron.right' : 'chevron.left', onPress: () => move(page - 1) }] : []),
     ...(page < total - 1 ? [{ label: t('composer.pages.later'), symbol: dir.rtl ? 'chevron.left' : 'chevron.right', onPress: () => move(page + 1) }] : []),
-    { label: t('composer.pages.delete'), symbol: 'trash', destructive: true, group: 1, onPress: remove },
+    ...(fixed && desk.kinds[page] === 'poll' ? [] : [{ label: t('composer.pages.delete'), symbol: 'trash', destructive: true, group: 1, onPress: remove }]),
   ];
+  /** What stands on a page's small sheet: its photo, a glyph where it is to have one or holds the poll, else its number. */
+  const small = (i: number): React.JSX.Element => {
+    const held = desk.kinds[i];
+    const uri = held && held !== 'poll' && held.picture ? uriOf(held.picture) : null;
+    if (uri) return <Image source={{ uri }} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors />;
+    if (held) return <Icon name={held === 'poll' ? 'poll' : 'camera'} size={18} color={sheet.ink} />;
+    return (
+      <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.number, { color: sheet.ink }]}>
+        {formatNumber(i + 1, locale)}
+      </Text>
+    );
+  };
+  const kindOf = (i: number): string | null => (desk.kinds[i] ? t(desk.kinds[i] === 'poll' ? 'postStart.poll' : 'roj.make.photo') : null);
   const place = (n: number): string => t('post.pageOf', { n: formatNumber(n + 1, locale), total: formatNumber(total, locale) });
 
   return (
@@ -185,16 +192,14 @@ function Pages({
             key={key}
             onPress={() => turnTo(i)}
             accessibilityRole="button"
-            accessibilityLabel={place(i)}
+            accessibilityLabel={[place(i), kindOf(i)].filter(Boolean).join(', ')}
             accessibilityState={{ selected: i === page }}
             style={({ pressed }) => [styles.reach, pressed && heldDim]}
             testID={`composer-page-${i}`}
           >
             <View style={[styles.ring, { borderColor: i === page ? colors.accentText : 'transparent' }]}>
               <View style={[styles.sheet, { backgroundColor: sheet.sheet, borderColor: sheet.edge }]}>
-                <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.number, { color: sheet.ink }]}>
-                  {formatNumber(i + 1, locale)}
-                </Text>
+                {small(i)}
               </View>
             </View>
           </Pressable>
@@ -205,7 +210,7 @@ function Pages({
       <ActionMenu title={place(page)} actions={actions} cancel={t('common.cancel')}>
         {(open) => <Tool icon="more" label={t('composer.pages.options', { n: formatNumber(page + 1, locale) })} onPress={open} testID="composer-page-menu" />}
       </ActionMenu>
-      {tags}
+      {tags ? <View style={styles.last}>{tags}</View> : null}
     </View>
   );
 }
@@ -216,11 +221,13 @@ const styles = StyleSheet.create({
   bar: { height: MIN_TOUCH_TARGET, alignItems: 'center', paddingHorizontal: spacing.xs + 2 },
   // In line with Post under it.
   end: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.sm + 2 },
+  last: { paddingHorizontal: spacing.sm + 2 },
   pages: { flex: 1 },
   row: { flexGrow: 1 },
   reach: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   // The ring keeps its room round every sheet, so none moves as another is turned to.
   ring: { padding: 2, borderWidth: 2, borderRadius: radii.sm },
-  sheet: { width: 28, height: 34, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.xs, alignItems: 'center', justifyContent: 'center' },
+  sheet: { width: 28, height: 34, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.xs, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photo: { width: '100%', height: '100%' },
   number: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
 });

@@ -68,6 +68,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   decor,
   card = false,
   snug = false,
+  within = false,
   fill,
   bare = false,
   least = 0,
@@ -82,6 +83,8 @@ export const PostOnPaper = memo(function PostOnPaper({
   card?: boolean;
   /** Whole, but ending under its words: what they ask stands right beneath. */
   snug?: boolean;
+  /** Laid on a larger sheet of the same paper, which has the edge. */
+  within?: boolean;
   /** The height, in points, of a small picture of the sheet that it fills from the top. */
   fill?: number;
   /** Beside the pages looked at: only its words are laid out, to tell its length. */
@@ -121,7 +124,7 @@ export const PostOnPaper = memo(function PostOnPaper({
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityLabel={described}
-      style={[styles.sheet, { height: length * scale, backgroundColor: colors.sheet, borderColor: colors.edge }]}
+      style={[styles.sheet, { height: length * scale, backgroundColor: colors.sheet, borderColor: within ? 'transparent' : colors.edge }]}
       testID={testID}
     >
       {bare ? null : <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />}

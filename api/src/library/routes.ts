@@ -15,7 +15,7 @@ import {
   changedWords,
   checkCreate,
   checkEdit,
-  decorFor,
+  pagesFor,
   createAsks,
   editLimits,
   isNewDrawing,
@@ -126,7 +126,7 @@ export function registerLibraryRoutes(
 
   /**
    * Resolve the audio rendition's and the pictures' media keys to public CDN URLs. Anyone but the author is given only
-   * the pictures others may see, with the stickers on them counted along those (`decorFor`). The author is given every
+   * the pictures others may see, with the stickers on them counted along those (`pagesFor`). The author is given every
    * one with where it stands: one waiting for a person as a short-lived private link, one taken down with no address at
    * all.
    */
@@ -139,7 +139,7 @@ export function registerLibraryRoutes(
     return {
       ...post,
       ...answers,
-      decor: own ? post.decor : decorFor(post.decor, keys(post.media), keys(shownPictures(post.media))),
+      ...(own ? null : pagesFor(post, keys(post.media), keys(shownPictures(post.media)))),
       audioUrl: post.audioMediaId ? (answers.voice?.url ?? (own ? await ownerLink(post.audioMediaId) : null)) : null,
       media: own
         ? await Promise.all(

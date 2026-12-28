@@ -94,7 +94,7 @@ describe('a post with a voice', () => {
 
   it('has it over its writer’s name, to listen to without opening the comments', () => {
     const { talk } = open(page({ voice }));
-    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1. Voice, 1:14');
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Post — rojda. Words p1. Voice, 1:14');
     const listen = screen.getByRole('button', { name: 'Listen to the voice, 1:14' });
     expect(listen.compareDocumentPosition(screen.getByTestId('post-author')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(listen);
@@ -128,7 +128,7 @@ describe('a post as a page', () => {
 
   it('says its words and who wrote them, with what is done most at the side', async () => {
     const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
-    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Post — rojda. Words p1');
     expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-menu']);
     expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('React');
     expect(screen.getByTestId('page-comment').getAttribute('aria-label')).toBe('1,240 comments');
@@ -306,6 +306,20 @@ describe('a text written over several pages', () => {
     open(page(of('Yek', long.repeat(30))));
     fireEvent.click(screen.getByTestId('page-more'));
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
+  });
+
+  it('shows a page of words, one with a photo under its own words and one that asks the poll, in turn', async () => {
+    const poll = { choices: [{ text: 'Çay', votes: null }, { text: 'Qehwe', votes: null }], voters: 2, endsAt: new Date(Date.now() + 3_600_000).toISOString(), ended: false, mine: null, canVote: true };
+    const sheet = { strokes: [], notes: [] };
+    open(page({ ...of('Yek', 'Pira me', 'Kîjan?'), pages: 3, excerpt: 'Yek', images: [picture], imageUrl: picture.url, poll, decor: { paper: DEFAULT_PAPER, ...sheet, pages: [{ ...sheet, picture: 0 }, { ...sheet, poll: true }] } }));
+    expect(screen.getByTestId('page-leaves-dots').children).toHaveLength(3);
+    expect(screen.getByText('Yek')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Vote for Çay' })).toBeNull();
+    slideTo(1);
+    expect(await screen.findByText('Pira me')).toBeTruthy();
+    slideTo(2);
+    expect(await screen.findByText('Kîjan?')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Vote for Çay' })).toBeTruthy();
   });
 
   it('opens on the page that was being read', async () => {

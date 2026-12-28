@@ -16,6 +16,7 @@ import type { DayWords, RootNavigation, RootStackParamList } from '../navigation
 import { ownAvatarUrl } from '../profile/Avatar';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { useDirection } from '../reports/direction';
+import { givePagePictures } from '../composer/pagePicture';
 import { canPicture, pictureOf } from '../share/cardPicture';
 import { ClayButton } from '../theme/glass';
 import type { IconName } from '../theme/Icon';
@@ -44,6 +45,7 @@ import { stageFor } from './stage';
  * With `post`, from Home's "+", it is where everything new begins: a photo, a Rûbirû, words or a poll. A photo is made
  * first and then goes on the day or into a post, whichever of two equal buttons is pressed. Words and polls are written on
  * the post's own page, which opens over this one (composer/ComposeScreen.tsx) and hands short words back for the day.
+ * With `forPage` it is opened from that page instead, and the photo goes on the page of the post in hand.
  */
 
 /** The room under the picture for the ways in, and later the button that shares it. */
@@ -71,13 +73,15 @@ interface Props {
   made?: Made;
   /** What is made may become a post instead. */
   post?: boolean;
+  /** What is made goes on a page of the post under this one. */
+  forPage?: boolean;
   /** Written on the post's page, to go on the day after all. */
   words?: DayWords;
   onExit: () => void;
 }
 
 export function RojMakeScreen(props: Props): React.JSX.Element {
-  const { onExit, post } = props;
+  const { onExit, post, forPage } = props;
   const insets = useSafeAreaInsets();
   const held = useAccountHeld();
   const { t } = useI18n();
@@ -92,7 +96,7 @@ export function RojMakeScreen(props: Props): React.JSX.Element {
   }
   return (
     <ReachReset>
-      {post ? (
+      {post || forPage ? (
         <Maker {...props} />
       ) : (
         <Told onExit={onExit}>
@@ -162,7 +166,7 @@ function WhoSees({
   );
 }
 
-function Maker({ start, card: brought, made, post = false, words: handed, onExit }: Props): React.JSX.Element {
+function Maker({ start, card: brought, made, post = false, forPage = false, words: handed, onExit }: Props): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const sender = useSender();
   const { user } = useAuth();
@@ -213,7 +217,7 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
 
   // The way in as it was left, unless this opening says which; from the "+" always the same, so a hand can learn it.
   const camera = useRef<Exclude<RojWay, 'words'>>(made?.kind === 'photo' || post ? 'photo' : 'rubiru');
-  const asLeft = !start && !made && !card && !post;
+  const asLeft = !start && !made && !card && !post && !forPage;
   useEffect(() => {
     if (!asLeft) return;
     void deviceStore.get(WAY_KEY).then((was) => {
@@ -227,6 +231,7 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
   const goTo = (next: RojStart): void => {
     if (next === 'poll') return compose({ start: 'poll' });
     if (next === 'words' && post) return compose({ start: 'write' });
+    if (next === 'words' && forPage) return onExit();
     setWay(next);
     if (next === 'words') {
       if (!page) return;
@@ -236,7 +241,7 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
       return;
     }
     camera.current = next;
-    if (!post) void deviceStore.set(WAY_KEY, next);
+    if (!post && !forPage) void deviceStore.set(WAY_KEY, next);
   };
   /** From words to their photo: what is written becomes its other side, large as it was. */
   const addPhoto = (): void => {
@@ -299,27 +304,39 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
   const [telling, setTelling] = useState(false);
   const whole = useRef<View>(null);
   const taking = useRef(false);
-  /** Into a post: words as words, a photo as it was taken, and one with something on it or beside it as it looks here. */
+  /** For a post: a photo as it was taken, and one with something on it or beside it as it looks here; null once it could not be made. */
+  const asPictures = async (): Promise<PickedPicture[] | null> => {
+    const taken = [swapped && shots?.face ? shots.face : shots?.view, swapped ? shots?.view : shots?.face].filter((shot) => shot != null);
+    if (!words && !page && things.length === 0 && taken.length === 1) return taken;
+    taking.current = true;
+    const whatIsSeen = await pictureOf(whole, [page?.text, saidBy(things)].filter(Boolean).join('\n'));
+    taking.current = false;
+    if (!alive.current) return null;
+    if (whatIsSeen) return [whatIsSeen];
+    if (!canPicture && taken.length > 0) return taken;
+    haptic('error');
+    say(t('error.generic'));
+    return null;
+  };
   const toPost = async (): Promise<void> => {
     if (taking.current) return;
-    const written = saidBy(things);
     if (words && things.every((thing) => thing.kind === 'text')) {
-      compose({ words: written });
+      compose({ words: saidBy(things) });
       // They are the post's now: closed again, it leaves the camera here rather than the same words twice.
       setThings([]);
       setWay(camera.current);
       return;
     }
-    const taken = [swapped && shots?.face ? shots.face : shots?.view, swapped ? shots?.view : shots?.face].filter((shot) => shot != null);
-    if (!words && !page && things.length === 0 && taken.length === 1) return compose({ pictures: taken });
-    taking.current = true;
-    const whatIsSeen = await pictureOf(whole, [page?.text, written].filter(Boolean).join('\n'));
-    taking.current = false;
-    if (!alive.current) return;
-    if (whatIsSeen) return compose({ pictures: [whatIsSeen] });
-    if (!canPicture && taken.length > 0) return compose({ pictures: taken });
-    haptic('error');
-    say(t('error.generic'));
+    const pictures = await asPictures();
+    if (pictures) compose({ pictures });
+  };
+  const toPage = async (): Promise<void> => {
+    if (taking.current) return;
+    const pictures = await asPictures();
+    if (!pictures) return;
+    givePagePictures(pictures);
+    leaving.current = true;
+    onExit();
   };
 
   const share = (justRead = false): void => {
@@ -374,6 +391,7 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
           onClose={close}
           done={shots !== null}
           post={post}
+          page={forPage}
         />
       ) : null}
       {editing ? (
@@ -427,10 +445,14 @@ function Maker({ start, card: brought, made, post = false, words: handed, onExit
               />
             )}
             <View style={styles.share}>
-              <ClayButton label={t('roj.share')} icon="send" tone="primary" size="large" onPress={() => share()} testID="roj-make-share" />
+              {forPage ? (
+                <ClayButton label={t('common.done')} icon="check" tone="primary" size="large" onPress={() => void toPage()} testID="roj-make-page" />
+              ) : (
+                <ClayButton label={t('roj.share')} icon="send" tone="primary" size="large" onPress={() => share()} testID="roj-make-share" />
+              )}
             </View>
           </View>
-          <WhoButton who={who} onPress={() => setChoosing(true)} />
+          {forPage ? null : <WhoButton who={who} onPress={() => setChoosing(true)} />}
         </View>
       ) : null}
       {said ? (

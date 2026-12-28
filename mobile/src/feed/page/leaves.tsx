@@ -31,7 +31,7 @@ export function leavesOf(item: FeedItem & { words?: PageWords }): Leaf[] {
   });
 }
 
-interface LeafSetting {
+export interface LeafSetting {
   paper: LetterPaper;
   width: number;
   height: number;

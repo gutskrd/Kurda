@@ -139,7 +139,7 @@ describe('the “⋯” in the composer', () => {
     await openComposer();
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     dialogs.press(0, 'Add a title');
-    write(screen.getByLabelText('Title (stories and poems need one)'), 'Şev');
+    write(screen.getByLabelText('Title'), 'Şev');
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     dialogs.press(1, 'Add a source');
     expect(screen.getByLabelText('Source or credit')).toBeTruthy();
@@ -147,7 +147,7 @@ describe('the “⋯” in the composer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     expect(dialogs.choices(2)).toEqual(['Who can reply…', 'Remove the title', 'Remove the source', 'Start over', 'Cancel']);
     dialogs.press(2, 'Remove the title');
-    expect(screen.queryByLabelText('Title (stories and poems need one)')).toBeNull();
+    expect(screen.queryByLabelText('Title')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     dialogs.press(3, 'Remove the source');
     expect(screen.queryByLabelText('Source or credit')).toBeNull();

@@ -16,7 +16,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import type { SheetAction } from '../theme/actionSheet';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WordRuler } from '../theme/WordRuler';
 import { BodyCount, bodyCountText, Counter, type BodyCounted } from './ComposerParts';
 import { REPLY_PICTURE } from './ReplyRule';
@@ -164,7 +164,7 @@ export function ComposerFoot({
         style={[styles.foot, day && styles.footFull, styles.column, { flexDirection: dir.row }]}
         onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * spacing.md)}
       >
-        {day ? <WordRuler words={[counted, t('roj.mine'), postLabel]} style={styles.measured} onWidths={setWidths} /> : null}
+        {day ? <WordRuler words={[counted, t('roj.mine'), postLabel]} style={styles.measured} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} /> : null}
         {rule}
         <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>
           <BodyCount counter={count.counter} max={count.max} brief={fits === 'brief'} />
@@ -204,15 +204,12 @@ export function TitleField({
   inputRef,
   value,
   onChange,
-  missing,
   counter,
   onNext,
 }: {
   inputRef: RefObject<TextInput | null>;
   value: string;
   onChange: (value: string) => void;
-  /** A story or a poem still waiting for its title. */
-  missing: boolean;
   counter: { show: boolean; left: number; over: boolean };
   onNext: () => void;
 }): React.JSX.Element {
@@ -227,15 +224,11 @@ export function TitleField({
         onChangeText={onChange}
         placeholder={t('composer.titlePlaceholder')}
         placeholderTextColor={colors.textSecondary}
-        accessibilityLabel={t('composer.titleLabel')}
+        accessibilityLabel={t('composer.titlePlaceholder')}
         style={[styles.titleInput, dir.free, { color: colors.textPrimary }]}
         returnKeyType="next"
         onSubmitEditing={onNext}
       />
-      {missing ? (
-        // A hint while the title is still to come, not an error: nothing has gone wrong yet.
-        <Text style={[styles.fieldNote, { color: colors.textSecondary }]}>{t('composer.error.titleRequired')}</Text>
-      ) : null}
       {counter.show ? <Counter counter={counter} /> : null}
     </View>
   );
@@ -320,7 +313,6 @@ const styles = StyleSheet.create({
     fontWeight: typography.weights.bold,
     paddingVertical: spacing.sm,
   },
-  fieldNote: { fontSize: typography.sizes.text },
   picturesHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, marginBottom: -spacing.xs },
   pictureCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   picturesHint: { flex: 1 },

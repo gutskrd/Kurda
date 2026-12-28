@@ -3,12 +3,15 @@ import {
   FEED_PERIOD_DAYS,
   cleanPostTags,
   isPlainDecor,
+  mixedPages,
   moveStickers,
+  pagesWith,
   sortRanks,
   type FeedImage,
   type FeedPeriod,
   type FeedSort,
   splitPages,
+  writtenPages,
   type LetterDecor,
   type Mention,
   type PostGifts,
@@ -482,6 +485,11 @@ export class FeedService {
 
   /** A page of rows as cards: authors, engagement, pictures, papers, gifts and answers attached in a handful of lookups. */
   async cards(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<FeedItem[]> {
+    return (await this.turned(rows, viewerId, publicUrl)).map(({ card }) => card);
+  }
+
+  /** The same, each with as much of its words as its row has, for whoever turns its pages: those this reader is shown. */
+  async turned(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<Array<{ card: FeedItem; body: string | null; pages: number }>> {
     if (rows.length === 0) return [];
     const libraryIds = rows.filter((r) => r.source === 'library').map((r) => r.id);
 
@@ -514,22 +522,23 @@ export class FeedService {
       const mentions = (isImage ? imageNamed : libraryNamed).get(r.id);
       let images: FeedImage[] = shown?.images ?? [];
       if (isImage) images = oldPicture ? [{ url: oldPicture, alt: null, width: null, height: null }] : [];
-      return {
+      const { body, pages, decor } = isImage ? { body: r.body, pages: r.pages, decor: null } : shownPages(r, decors.get(r.id) ?? null, shown);
+      const card: FeedItem = {
         key: `${r.source}:${r.id}`,
         targetType: r.source,
         id: r.id,
         kind: r.subtype as FeedItem['kind'],
         author: authors.get(r.author_id) ?? unknownAuthor(r.author_id),
         title: r.title,
-        excerpt: excerpt(splitPages(r.body)[0]!),
-        ...(r.pages > 1 ? { pages: r.pages } : {}),
+        excerpt: excerpt(splitPages(body)[0]!),
+        ...(pages > 1 ? { pages } : {}),
         ...(mentions ? { mentions } : {}),
         imageUrl: images[0]?.url ?? null,
         imageAlt: images[0]?.alt ?? null,
         images,
         meme: r.meme,
         ...(r.tags.length > 0 ? { tags: cleanPostTags(r.tags) } : {}),
-        decor: isImage ? null : shownDecor(decors.get(r.id) ?? null, shown),
+        decor,
         href: isImage ? `/app/dimen/${r.id}` : `/app/library/${r.id}`,
         viewCount: r.view_count,
         commentCount: (isImage ? imageComments : libraryComments).get(r.id) ?? r.comment_count,
@@ -540,6 +549,7 @@ export class FeedService {
         ...(r.reposted_by?.length ? { repostedBy: { people: repostersOf(r).map((id) => authors.get(id) ?? unknownAuthor(id)), count: r.reposted_by.length } } : {}),
         ...((isImage ? null : answers.get(r.id)) ?? OPEN_ANSWERS),
       };
+      return { card, body, pages };
     });
   }
 
@@ -600,11 +610,17 @@ interface ShownPictures {
   shown: string[];
 }
 
-/** A post's decor on a card: the stickers on its pictures counted along the pictures the card shows (library `decorFor`). */
-function shownDecor(decor: LetterDecor | null, pictures: ShownPictures | undefined): LetterDecor | null {
-  if (!decor) return null;
-  const moved = moveStickers(decor, pictures?.all ?? [], pictures?.shown ?? []);
-  return isPlainDecor(moved) ? null : moved;
+/**
+ * A post's words and decor on a card: its pictures and the stickers on them counted along the pictures the card shows, and
+ * without a page of its own for one it does not (library `pagesFor`). The words are as much of them as the wall has read.
+ */
+function shownPages(row: Pick<FeedRow, 'body' | 'pages'>, decor: LetterDecor | null, pictures: ShownPictures | undefined): Pick<FeedRow, 'body' | 'pages'> & { decor: LetterDecor | null } {
+  const [all, shown] = [pictures?.all ?? [], pictures?.shown ?? []];
+  const kept = (d: LetterDecor): LetterDecor | null => (isPlainDecor(d) ? null : d);
+  const mixed = mixedPages(row.body, decor);
+  if (!mixed || !decor) return { body: row.body, pages: row.pages, decor: decor && kept(moveStickers(decor, all, shown)) };
+  const left = pagesWith({ body: row.body ?? '', decor }, all, shown);
+  return { body: left.body, pages: Math.max(1, row.pages - mixed.length + writtenPages(left.body, left.decor).length), decor: kept(left.decor) };
 }
 
 /** A card's excerpt from the start of a body, as the wall reads it (BODY_READ_CHARS). */

@@ -1,8 +1,9 @@
 # Community Library — written posts, with pictures
 
 A shared library of Kurdish writing that **admins and signed-in users**
-publish and **guests read/listen**. A post is a **gotin** (a saying, no title
-needed), a **çîrok** (story) or a **helbest** (poem). It is words, up to **four
+publish and **guests read/listen**. A post is kept as a **gotin** (no title), a **çîrok**
+(with a title) or a **helbest** (posted as a poem earlier); the phone app neither asks for the kind nor names it, since
+[tags](tags.md) say what a post is about. It is words, up to **four
 pictures**, its writer's **voice**, or any of them together. Commenting
 is #283; moderation/removal is #285.
 
@@ -108,9 +109,24 @@ and stuck on the first page stands in the decor as ever, and on the later ones i
 writing. The limits on lines, points and bytes count over all pages together, at most ten of them may be drawn on, and the
 picture check sees them laid out as one picture.
 
-Pages are for writing alone: a post with pictures, a poll or a quote has one page (`TOO_MANY_PAGES` otherwise), and adding
-pictures in the composer joins the pages into one caption. Cards and tiles show the first page with the mark a slideshow
-has, from `library_posts.pages`; Home and the phone's post page turn them, the website shows them one under another.
+Cards and tiles show the first page with the mark a slideshow has, from `library_posts.pages`; Home and the phone's post
+page turn them, the website shows them one under another. A post with a quote has one page (`TOO_MANY_PAGES` otherwise).
+
+#### Pages of several kinds
+
+A page may be writing, a photo with its own words, or the post's poll. A page names what it holds: `picture` is the place
+of its photo among the post's pictures, `poll: true` that the poll is asked there. The first page says so in the decor
+itself, the later ones in `decor.pages` (`PageHold` in `shared/src/letter-paper.ts`). Every picture then stands on exactly
+one page, in order, and the poll on exactly one other (`checkMixedPages`); a photo's page has stickers but no drawing. A
+reader who may not see a picture is sent the pages without it (`pagesWith`): its page keeps its words, and without any it
+goes. Nothing is stored for a post of one kind, so an album of pictures over one caption, a text and a poll stay as they are.
+
+In the composer a new page starts as what the last one is, and while nothing is on it a row over the foot turns it into a
+photo, words or the poll (`mobile/src/composer/PageKinds.tsx`). A photo is taken, chosen, or made with both cameras on
+the day's own screen (`mobile/src/roj/RojMakeScreen.tsx`, `forPage`). Pictures added to a few words stay an album with one
+caption; once a poll, a drawing or a second page joins them, each picture gets a page of its own (`usePostPaper.ts`). When
+only pictures are left again, with words on the first at most, they go back to being an album. The website shows such a
+post and leaves editing it to the app.
 
 ### Tags
 

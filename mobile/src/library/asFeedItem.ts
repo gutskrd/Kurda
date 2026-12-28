@@ -1,4 +1,4 @@
-import { cleanPostBody, pageCount, splitPages } from '@kurda/shared';
+import { cleanPostBody, holdsAnything, pageCount, pagesWith, splitPages } from '@kurda/shared';
 import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
 import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
 import type { LibraryPost } from './types';
@@ -16,8 +16,12 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     const m = post.media![i]!;
     return { url: m.url!, alt: m.altText, width: m.width, height: m.height };
   });
-  const decor = post.decor ? decorWithStickers(post.decor, renumberStickers(post.decor.stickers, seen)) : null;
-  const pages = pageCount(post.body, post.decor);
+  const names = (post.media ?? []).map((_, i) => String(i));
+  const { body, decor } =
+    post.decor && holdsAnything(post.decor)
+      ? pagesWith({ body: post.body, decor: post.decor }, names, seen.map(String))
+      : { body: post.body, decor: post.decor ? decorWithStickers(post.decor, renumberStickers(post.decor.stickers, seen)) : null };
+  const pages = pageCount(body, decor);
   return {
     key: `library:${post.id}`,
     targetType: 'library',
@@ -33,7 +37,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     },
     title: post.title,
     // As the wall sends a text of several pages: the first one's words, and how many there are.
-    excerpt: splitPages(cleanPostBody(post.body))[0] || null,
+    excerpt: splitPages(cleanPostBody(body))[0] || null,
     ...(pages > 1 ? { pages } : {}),
     imageUrl: images[0]?.url ?? null,
     images,

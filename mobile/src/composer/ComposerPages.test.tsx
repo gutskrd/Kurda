@@ -11,8 +11,9 @@ vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwa
 vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined] }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PAGE_BREAK, POST_PAGES_MAX, postDraftStorageKey, type LetterDecor } from '@kurda/shared';
+import { navigation } from '../play/testing/navigation';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -23,6 +24,7 @@ import { watchNotices } from '../testing/notices';
 import type { ComposerPost } from './api';
 import { ComposeScreen, type PickedPicture } from './ComposeScreen';
 import { resetLastPaper } from './lastPaper';
+import { givePagePictures } from './pagePicture';
 import type { PictureUpload } from './upload';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -64,7 +66,7 @@ async function open(props: Props = {}) {
   await act(async () => {
     renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} {...props} />);
   });
-  const sent = (method = 'POST') => client.calls.find((c) => c.method === method && c.path.startsWith('/library/posts'))?.body as { body?: string; decor?: LetterDecor } | undefined;
+  const sent = (method = 'POST') => client.calls.find((c) => c.method === method && c.path.startsWith('/library/posts'))?.body as { body?: string; decor?: LetterDecor; media?: unknown[]; poll?: unknown } | undefined;
   return { onExit, sent };
 }
 const words = () => screen.getByLabelText('Your post') as HTMLTextAreaElement;
@@ -199,15 +201,6 @@ describe('a post over several pages', () => {
     expect(said).toHaveBeenCalledWith('A post can have up to 10 pages.');
   });
 
-  it('says why a post with a poll has no second page', async () => {
-    const said = watchNotices();
-    await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
-    newPage();
-    expect(inBar()).toEqual([]);
-    expect(said).toHaveBeenCalledWith(expect.stringMatching(/poll/));
-  });
-
   it('keeps its pages in the draft, and brings each back with what is on it', async () => {
     const store = memoryStore();
     await open({ store });
@@ -229,16 +222,124 @@ describe('a post over several pages', () => {
     expect(sent()?.decor?.pages?.[0]?.strokes).toHaveLength(1);
   });
 
-  it('makes one caption of its pages when pictures are added', async () => {
-    const pick = vi.fn(async (): Promise<PickedPicture[]> => [{ uri: 'file:///one.jpg', contentType: 'image/jpeg' }]);
-    const upload = vi.fn(async (): Promise<PictureUpload> => ({ ok: true, mediaKey: 'images/one.webp', url: null, width: 800, height: 600, review: 'clear' }));
+  it('gives pictures added to it a page of their own', async () => {
     const kept = { version: 1, type: null, title: '', body: pages('Yek', 'Du'), pictures: [], meme: false, sourceCredit: '', savedAt: Date.now() };
-    const { onExit, sent } = await open({ store: memoryStore({ [KEY]: JSON.stringify(kept) }), pick, upload, startWithPictures: true });
-    await waitFor(() => expect(upload).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByTestId('composer-pages')).toBeNull());
+    const p = taken('one', 'two');
+    const { onExit, sent } = await open({ store: memoryStore({ [KEY]: JSON.stringify(kept) }), ...p, startWithPictures: true });
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(2));
     await act(async () => undefined);
+    expect(inHand()).toBe(2);
     post();
     await waitFor(() => expect(onExit).toHaveBeenCalled());
-    expect(sent()?.body).toBe('Yek\n\nDu');
+    expect(sent()?.body).toBe(pages('Yek', '', '', 'Du'));
+    expect(sent()?.media).toEqual([{ mediaKey: 'images/one.webp' }, { mediaKey: 'images/two.webp' }]);
+    expect(sent()?.decor?.pages?.map((page) => page.picture)).toEqual([0, 1]);
+  });
+});
+
+/** Pictures chosen from the phone, each uploaded at once. */
+function taken(...names: string[]) {
+  return {
+    pick: vi.fn(async (): Promise<PickedPicture[]> => names.map((name) => ({ uri: `file:///${name}.jpg`, contentType: 'image/jpeg' }))),
+    upload: vi.fn(
+      async (_client: unknown, { uri }: { uri: string }): Promise<PictureUpload> => ({ ok: true, mediaKey: `images/${uri.slice(8, -4)}.webp`, url: null, width: 800, height: 600, review: 'clear' }),
+    ),
+  };
+}
+const kind = (name: 'photo' | 'words' | 'poll') => screen.getByTestId(`composer-kind-${name}`);
+const picked = () => within(screen.getByTestId('composer-kinds')).getAllByRole('radio').find((el) => el.getAttribute('aria-checked') === 'true')?.textContent;
+const choice = (n: number) => screen.getByTestId(`composer-poll-choice-${n - 1}`);
+
+describe('pages of several kinds', () => {
+  it('starts a page as what the last one is, until another kind is chosen', async () => {
+    const p = taken('one');
+    await open(p);
+    write('Yek');
+    newPage();
+    expect(picked()).toBe('Write');
+    fireEvent.click(kind('photo'));
+    expect(screen.queryByLabelText('Your post')).toBeNull();
+    fireEvent.click(screen.getByTestId('composer-page-library'));
+    await waitFor(() => expect(p.upload).toHaveBeenCalled());
+    // Nothing is left to choose once something is on the page.
+    expect(screen.queryByTestId('composer-kinds')).toBeNull();
+    newPage();
+    expect(inHand()).toBe(3);
+    expect(picked()).toBe('Photo');
+    expect(screen.getByTestId('composer-empty-print')).toBeTruthy();
+    fireEvent.click(kind('words'));
+    write('Sê');
+    expect(screen.queryByTestId('composer-kinds')).toBeNull();
+  });
+
+  it('takes a photo of both cameras, made on a page of its own, onto the page in hand', async () => {
+    navigation.navigate.mockReset();
+    const p = taken();
+    await open(p);
+    write('Yek');
+    newPage();
+    fireEvent.click(kind('photo'));
+    fireEvent.click(screen.getByTestId('composer-page-rubiru'));
+    expect(navigation.navigate).toHaveBeenCalledWith('RojMake', { page: true });
+    act(() => givePagePictures([{ uri: 'file:///both.jpg', contentType: 'image/jpeg' }]));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    expect(page(2).getAttribute('aria-label')).toBe('Page 2 of 2, Photo');
+    expect(screen.queryByTestId('composer-empty-print')).toBeNull();
+  });
+
+  it('sends writing, a photo with its caption and a poll, each on its page', async () => {
+    const { onExit, sent } = await open(taken('one'));
+    write('Yek');
+    newPage();
+    fireEvent.click(kind('photo'));
+    fireEvent.click(screen.getByTestId('composer-page-library'));
+    fireEvent.change(await screen.findByPlaceholderText('Add a caption, if you like'), { target: { value: 'Pira me' } });
+    newPage();
+    fireEvent.click(kind('poll'));
+    write('Kîjan?');
+    fireEvent.change(choice(1), { target: { value: 'Çay' } });
+    fireEvent.change(choice(2), { target: { value: 'Qehwe' } });
+    // One poll a post: the next page cannot be another.
+    newPage();
+    expect(screen.queryByTestId('composer-kind-poll')).toBeNull();
+    post();
+    await waitFor(() => expect(onExit).toHaveBeenCalled());
+    expect(sent()?.body).toBe(pages('Yek', 'Pira me', 'Kîjan?'));
+    expect(sent()?.poll).toMatchObject({ choices: ['Çay', 'Qehwe'] });
+    expect(sent()?.decor?.pages).toMatchObject([{ picture: 0 }, { poll: true }]);
+  });
+
+  it('takes the picture or the poll away with its page, and is one caption again once only pictures are left', async () => {
+    const dialogs = watchDialogs();
+    const { onExit, sent } = await open(taken('one', 'two'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await screen.findByTestId('composer-picture-count');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    expect(screen.getAllByTestId(/^composer-page-\d+$/)).toHaveLength(3);
+    write('Kîjan?');
+    const before = dialogs.count();
+    fireEvent.click(screen.getByTestId('composer-page-menu'));
+    dialogs.press(before, 'Delete page');
+    dialogs.press(before + 1, 'Delete');
+    expect(screen.queryByTestId('composer-poll')).toBeNull();
+    post();
+    await waitFor(() => expect(onExit).toHaveBeenCalled());
+    expect(sent()?.poll).toBeUndefined();
+    expect(sent()?.media).toHaveLength(2);
+    expect(sent()?.decor?.pages).toBeUndefined();
+  });
+
+  it('comes back from the draft with each page as it was', async () => {
+    const store = memoryStore();
+    await open({ store, ...taken('one') });
+    write('Yek');
+    newPage();
+    fireEvent.click(kind('photo'));
+    fireEvent.click(screen.getByTestId('composer-page-library'));
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY) ?? '{}').decor?.pages?.[0]?.picture).toBe(0));
+    cleanup();
+    await open({ store });
+    expect(await screen.findAllByTestId(/^composer-page-\d+$/)).toHaveLength(2);
+    expect(page(2).getAttribute('aria-label')).toBe('Page 2 of 2, Photo');
   });
 });

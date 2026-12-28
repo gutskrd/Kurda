@@ -15,7 +15,7 @@ import { useWheelHold } from '../../theme/wheelFinger';
 import type { Spot } from '../../theme/wheelShape';
 import { Bloom, type Bloomed } from '../Bloom';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
-import { CARD_LABEL_KEY, voiceAlone, type FeedItem } from '../types';
+import { spokenKind, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
 import { SealedName } from '../../social/SealedName';
 
@@ -98,9 +98,8 @@ export const CommunityCard = memo(function CommunityCard({
 } & CardBox): React.JSX.Element {
   const { t } = useI18n();
   const card = useRef<View>(null);
-  const kind = voiceAlone(item) ? 'voice.name' : CARD_LABEL_KEY[item.kind];
   const who = item.author.unavailable ? t('account.unavailableByline') : item.author.displayName || item.author.username;
-  const said = [`${kind ? t(kind) : item.kind} — ${who}${item.author.member ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
+  const said = [`${t(spokenKind(item))} — ${who}${item.author.member ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
   const hold = useWheelHold(HOLD_MS, (at) => onHold(item, at));
   /** From a screen reader there is no finger, so the menu opens over the card's middle. */
   const holdMiddle = (): void => card.current?.measureInWindow((left, top, wide, tall) => onHold(item, { x: left + wide / 2, y: top + tall / 2 }));

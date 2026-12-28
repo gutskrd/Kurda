@@ -3,7 +3,6 @@ import { DEFAULT_PAPER, PAGE_BREAK, POST_DRAFT_VERSION, STICKER_SIZE, canPost, e
 import type { ComposerPost } from './api';
 import {
   UPLOAD_KEEP_MS,
-  captioned,
   counterFor,
   decorToSend,
   emptyComposer,
@@ -273,12 +272,8 @@ describe('a text over several pages', () => {
   const body = `Yek${PAGE_BREAK}Du`;
   const draft: PostDraft = { ...emptyPostDraft(1), body, decor };
 
-  it('goes up with what is on each page, and as one caption without it under pictures', () => {
+  it('goes up with what is on each page', () => {
     expect(toPostRequest(draft)).toMatchObject({ body, decor });
-    expect(decorToSend({ ...draft, pictures: [pic()] })).toBeNull();
-    const state = captioned({ draft, pictures: [pic()] });
-    expect(state.draft.body).toBe('Yek\n\nDu');
-    expect(captioned({ draft, pictures: [] }).draft.body).toBe(body);
   });
 
   it('is kept in the draft on the phone and read back whole', () => {

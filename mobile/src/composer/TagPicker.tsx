@@ -260,7 +260,7 @@ const TagChip = memo(function TagChip({ tag, on, off, x, y, width, tall, ready, 
 let flights = 0;
 const LEAST_TALL = 44;
 const SHAKE_MS = 55;
-const WORDED_FROM = 360;
+const WORDED_FROM = 375;
 const LINE = 24;
 /** The room the ✕ adds to a chosen tag. */
 const CROSS = 20;

@@ -17,7 +17,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
-import { paperColors, paperOfPost, writingFace } from '@kurda/shared';
+import { DEFAULT_PAPER, paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { NO_ENGAGEMENT, type FeedItem } from './types';
 import { watchDialogs } from '../testing/dialogs';
@@ -64,7 +64,7 @@ const changes = (client: ReturnType<typeof fakeClient>): string[] => client.call
 describe('your own post on the wall', () => {
   it('has Edit, who may reply and Delete in its round menu, which does not open the post', async () => {
     renderWithProviders(withWheel(<FeedCard item={item()} />));
-    await holdDown(screen.getByRole('button', { name: 'Poem: Şev' }));
+    await holdDown(screen.getByRole('button', { name: 'Post: Şev' }));
     expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'edit', 'replies', 'delete', 'more']);
     choosePetal('more');
     expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
@@ -92,7 +92,7 @@ describe('your own post on the wall', () => {
 
   it('offers none of it on somebody else’s', async () => {
     renderWithProviders(withWheel(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />));
-    await holdDown(screen.getByRole('button', { name: 'Poem: Şev' }));
+    await holdDown(screen.getByRole('button', { name: 'Post: Şev' }));
     expect(petals()).not.toEqual(expect.arrayContaining(['delete']));
   });
 
@@ -116,12 +116,26 @@ describe('your own post on the wall', () => {
 });
 
 describe('a post in the chain', () => {
-  it('says that it is somebody’s first, where another post says its kind', () => {
+  it('shows what stands on the first of its pages, and leaves the photo and the poll of the later ones to them', () => {
+    const poll = { choices: [{ text: 'Çay', votes: null }, { text: 'Qehwe', votes: null }], voters: 0, endsAt: new Date(Date.now() + 3_600_000).toISOString(), ended: false, mine: null, canVote: true };
+    const sheet = { strokes: [], notes: [] };
+    const images = [{ url: 'https://cdn.test/1.webp', alt: 'Pira Delal', width: 800, height: 600 }];
+    const mixed = { title: null, excerpt: 'Yek', pages: 3, images, imageUrl: images[0]!.url, poll };
+    renderWithProviders(<FeedCard item={item({ ...mixed, decor: { paper: DEFAULT_PAPER, ...sheet, pages: [{ ...sheet, picture: 0 }, { ...sheet, poll: true }] } })} />);
+    expect(screen.getByText('Yek')).toBeTruthy();
+    expect(screen.queryByLabelText(/Pira Delal/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Vote for Çay' })).toBeNull();
+    cleanup();
+    renderWithProviders(<FeedCard item={item({ ...mixed, decor: { paper: DEFAULT_PAPER, ...sheet, picture: 0, pages: [{ ...sheet, poll: true }, sheet] } })} />);
+    expect(screen.getByLabelText(/Pira Delal/)).toBeTruthy();
+  });
+
+  it('says that it is somebody’s first', () => {
     renderWithProviders(<FeedCard item={item({ firstPost: true })} />);
     expect(screen.getByText(/^First post · /)).toBeTruthy();
   });
 
-  it('says who, what and when on one line, the words before the picture, and keeps its numbers in the pills', () => {
+  it('says who and when on one line, the words before the picture, and keeps its numbers in the pills', () => {
     renderWithProviders(
       <FeedCard
         item={item({
@@ -138,8 +152,9 @@ describe('a post in the chain', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'rojda' })).toBeTruthy();
-    // What kind of post and how long ago, beside the name.
-    expect(screen.getByText(/^Meme · /)).toBeTruthy();
+    // Beside the name stands only when: the post itself shows what it is, and its tags what it is about.
+    expect(screen.getByText(/^(\w+ ago|\d+ \w+|\w+ \d+)/)).toBeTruthy();
+    expect(screen.queryByText(/Meme/)).toBeNull();
     expect(screen.getByRole('button', { name: 'React' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reactions (9,224)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '36 comments' })).toBeTruthy();
@@ -195,7 +210,7 @@ describe('a post in the chain', () => {
   it('opens a post one short moment after a single tap, and not at all on two', async () => {
     testAuth.client = fakeClient({});
     renderWithProviders(<FeedCard item={item()} />);
-    const words = screen.getByRole('button', { name: 'Poem: Şev' });
+    const words = screen.getByRole('button', { name: 'Post: Şev' });
     fireEvent.click(words);
     expect(navigation.navigate).not.toHaveBeenCalled();
     await act(() => new Promise((r) => setTimeout(r, DOUBLE_TAP_MS + 30)));

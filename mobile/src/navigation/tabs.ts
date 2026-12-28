@@ -86,9 +86,8 @@ export function legacyTabPath(path: string): string {
     case 'app/civak':
       return `${lead}home${query ? `?${query}` : ''}`;
     case 'app/stories':
-      return `${lead}home?section=gotin&kind=cirok`;
     case 'app/poems':
-      return `${lead}home?section=gotin&kind=helbest`;
+      return `${lead}home?section=gotin`;
     case 'app/dimen':
       return `${lead}home?section=dimen`;
     // The garden took the tree's place, so a link to the tree opens the garden.

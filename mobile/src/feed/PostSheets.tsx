@@ -1,41 +1,63 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { PAPER_TEXT, drawnOn, evenText, pageDecor, slideDots, writtenPages, type LetterDecor } from '@kurda/shared';
+import { PAPER_TEXT, PAPER_W, drawnOn, evenText, mentionInk, pageDecor, slideDots, writtenPages, type LetterDecor } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import type { PictureOwner } from '../composer/PictureViewer';
+import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import { useI18n } from '../i18n/I18nContext';
+import { useSheetColors, useSheetWidth } from '../letters/PaperSheet';
 import { useDirection } from '../reports/direction';
+import { MentionText, PaperMentions } from '../social/MentionText';
 import { usePageWidth } from '../theme/pageWidth';
 import { PageTurner, type PageTurnerHandle } from '../theme/PageTurner';
 import { useTheme } from '../theme/ThemeProvider';
 import { inked } from '../theme/inked';
-import { layout, radii, spacing } from '../theme/tokens';
-import { PostOnPaper, sheetFor } from './PostPaper';
+import { layout, radii, spacing, typography } from '../theme/tokens';
+import { PostOnPaper, sheetFor, useStripType } from './PostPaper';
 import { sheetLook } from './sheetLook';
 
 /**
  * A text on its own page, on its sheet; one written over several pages has them turned like those of a book, with a dot
- * for each over them. They are all as long as the longest, so what stands under them stays where it is.
+ * for each over them. They are all as long as the longest, so what stands under them stays where it is. A page may hold
+ * a picture, with its words under it, or the post's poll under its question (shared `pageHolds`).
  */
 
 export interface PostSheet {
   words: string;
   decor: LetterDecor;
+  picture?: SlideImage;
+  /** Its poll, to stand under its words in this ink. */
+  poll?: (ink: string) => React.ReactNode;
 }
 
 /** The sheets a post's pages are read on, their words in one size where nothing is drawn beside them. */
 export function sheetsFor({ id, title, body, decor }: { id: string; title?: string | null; body: string; decor?: LetterDecor | null }): PostSheet[] {
   const sheets = writtenPages(body, decor).map(({ words }, i) => ({ words, decor: sheetFor({ id, decor: decor && pageDecor(decor, i) }, i === 0 ? title : null, words) }));
-  const size = (sheet: PostSheet): number => sheet.decor.paper.text ?? PAPER_TEXT;
+  const size = (sheet: Pick<PostSheet, 'decor'>): number => sheet.decor.paper.text ?? PAPER_TEXT;
   const most = evenText(sheets.map((sheet) => ({ text: drawnOn(sheet.decor) ? null : sheet.words, fit: { textSize: size(sheet) } })));
   return sheets.map((sheet, i) => (size(sheet) > most[i]! ? { ...sheet, decor: { ...sheet.decor, paper: { ...sheet.decor.paper, text: most[i]! } } } : sheet));
 }
 
-export function PostSheets({ sheets, start = 0, title, snug, testID }: { sheets: readonly PostSheet[]; start?: number; title: string | null; snug: boolean; testID: string }): React.JSX.Element {
-  const [first] = sheets;
-  return sheets.length === 1 ? <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} testID={testID} /> : <Sheets sheets={sheets} start={Math.min(start, sheets.length - 1)} title={title} testID={testID} />;
+interface SheetsProps {
+  sheets: readonly PostSheet[];
+  start?: number;
+  title: string | null;
+  /** Whose pictures they are, said beside one that fills the screen. */
+  by?: PictureOwner;
+  testID: string;
 }
 
-function Sheets({ sheets, start, title, testID }: { sheets: readonly PostSheet[]; start: number; title: string | null; testID: string }): React.JSX.Element {
+export function PostSheets({ snug, start = 0, ...props }: SheetsProps & { snug: boolean }): React.JSX.Element {
+  const { sheets, title, testID } = props;
+  const [first] = sheets;
+  return sheets.length === 1 ? (
+    <PostOnPaper title={title} body={first!.words} decor={first!.decor} snug={snug} testID={testID} />
+  ) : (
+    <Sheets {...props} start={Math.min(start, sheets.length - 1)} />
+  );
+}
+
+function Sheets({ sheets, start = 0, title, by, testID }: SheetsProps): React.JSX.Element {
   const { t, digits } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -91,7 +113,7 @@ function Sheets({ sheets, start, title, testID }: { sheets: readonly PostSheet[]
               accessibilityElementsHidden={i !== index}
               importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
             >
-              <Sheet sheet={sheet} title={i === 0 ? title : null} index={i} least={longest} bare={Math.abs(i - index) > 1} onLength={onLength} testID={`${testID}-${i}`} />
+              <Sheet sheet={sheet} title={i === 0 ? title : null} index={i} least={longest} bare={Math.abs(i - index) > 1} by={by} onLength={onLength} testID={`${testID}-${i}`} />
             </View>
           )}
           width={width}
@@ -112,15 +134,64 @@ function Sheets({ sheets, start, title, testID }: { sheets: readonly PostSheet[]
   );
 }
 
-function Sheet({ sheet, title, index, least, bare, onLength, testID }: { sheet: PostSheet; title: string | null; index: number; least: number; bare: boolean; onLength: (index: number, length: number) => void; testID: string }): React.JSX.Element {
+interface SheetProps {
+  sheet: PostSheet;
+  title: string | null;
+  index: number;
+  least: number;
+  bare: boolean;
+  by?: PictureOwner;
+  onLength: (index: number, length: number) => void;
+  testID: string;
+}
+
+function Sheet(props: SheetProps): React.JSX.Element {
+  const { sheet, title, index, least, bare, onLength, testID } = props;
   const tell = useCallback((length: number) => onLength(index, length), [onLength, index]);
+  if (sheet.picture || sheet.poll) return <HeldSheet {...props} />;
   return <PostOnPaper title={title} body={sheet.words} decor={sheet.decor} least={least} bare={bare} onLength={tell} testID={testID} />;
 }
+
+/** A page that holds a picture or the poll: on the same paper and as long as the others, with what it holds from its top. */
+function HeldSheet({ sheet: { words, decor, picture, poll }, title, index, least, bare, by, onLength, testID }: SheetProps): React.JSX.Element {
+  const dir = useDirection();
+  const [width, setWidth] = useSheetWidth();
+  const colors = useSheetColors(decor.paper);
+  const type = useStripType(decor, words, typography.sizes.text, WORDS_LINE);
+  const called = useContext(PaperMentions);
+  const scale = width / PAPER_W;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.held, { minHeight: least * scale, backgroundColor: colors.sheet, borderColor: colors.edge }]} testID={testID}>
+      <View onLayout={(e) => scale > 0 && onLength(index, Math.ceil(e.nativeEvent.layout.height / scale))}>
+        {picture ? (
+          <>
+            <PostPictures images={[picture]} by={by} />
+            {words ? (
+              <View style={styles.under}>
+                <MentionText text={words} {...called} look={mentionInk(decor.paper)} selectable style={[dir.free, type]} testID={`${testID}-words`} />
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <PostOnPaper title={title} body={words} decor={decor} snug within bare={bare} testID={`${testID}-asked`} />
+            <View style={styles.under}>{poll?.(colors.ink)}</View>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** The line of a picture's words, as on a strip under a post's pictures. */
+const WORDS_LINE = 26;
 
 /** The strength of a dot whose page is not shown. */
 const REST = 0.3;
 
 const styles = StyleSheet.create({
+  held: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
+  under: { paddingHorizontal: spacing.md, paddingVertical: spacing.ms },
   block: { gap: spacing.ms },
   // The pages move across the whole width, past the page's own margins.
   wide: { marginHorizontal: -layout.gutter },

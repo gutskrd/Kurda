@@ -69,7 +69,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
-import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, mentionInk, pageCount, pageHolds, paperOfPost, postSides, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
 import { SealedName } from '../social/SealedName';
 
 /**
@@ -133,15 +133,29 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
 
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
-  const pictured = !!post && (post.media?.length ?? 0) > 0;
+  // Pages of several kinds are turned one by one, each with the picture or the poll it holds.
+  const holds = useMemo(() => (post ? pageHolds(post.decor, pageCount(post.body, post.decor)) : null), [post]);
+  const pictured = !!post && !holds && (post.media?.length ?? 0) > 0;
   const spoken = post ? voiceOfPost(post) : null;
   // A voice that is the whole post stands on its paper.
   const alone = !!post && !!item && voiceAlone({ ...item, voice: spoken, poll: post.poll, quoted: post.quoted });
   const decor = post && pictured && decorated(post.decor) ? post.decor : null;
   // Without pictures the words are on their sheet, with the title unless something is drawn there.
-  const sheets = useMemo(() => (item && post && !pictured && (item.title || item.excerpt || item.pages || drawnOn(post.decor)) ? sheetsFor(post) : null), [item, post, pictured]);
+  const sheets = useMemo(() => {
+    if (!item || !post || pictured || !(item.title || item.excerpt || item.pages || drawnOn(post.decor))) return null;
+    const images = postImages(post);
+    const { poll } = post;
+    return sheetsFor(post).map((sheet, i) => {
+      const { picture, poll: asks } = holds?.[i] ?? {};
+      return {
+        ...sheet,
+        ...(picture === undefined ? null : { picture: images[picture] }),
+        ...(asks && poll ? { poll: (ink: string) => <PollBlock postId={post.id} poll={poll} ink={ink} /> } : null),
+      };
+    });
+  }, [item, post, pictured, holds]);
   const sheet = sheets?.[0]?.decor;
-  const titled = !sheet || drawnOn(sheet);
+  const titled = !sheet || drawnOn(sheet) || holds?.[0]?.picture !== undefined;
   // Its pictures and its words as two sides, where its writer made them so.
   const sided = useMemo(() => {
     if (!post) return null;
@@ -226,7 +240,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
 
   const look = { color: colors.accentText };
   const plainWords = post?.body ? <MentionText text={post.body} {...called} look={look} style={[styles.postBody, dir.free, { color: colors.textPrimary }]} /> : null;
-  const title = t(alone ? 'voice.name' : post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
+  const title = t(alone ? 'voice.name' : 'chat.preview.post');
   const header = post ? (
     <PostHeader
       title={title}
@@ -342,13 +356,13 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 {post.review === 'held' ? <HeldNote body={post.voice && !post.voice.url ? 'voice.held' : undefined} testID="post-held" /> : null}
                 {sided ? (
                   <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? plainWords : null)} />
-                ) : (
+                ) : holds ? null : (
                   <PostPictures images={postImages(post)} start={page} by={owner} />
                 )}
                 {spoken ? alone ? <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} /> : <VoicePlayer voice={spoken} /> : null}
                 {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
                 {sheets ? (
-                  <PostSheets sheets={sheets} start={page} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
+                  <PostSheets sheets={sheets} start={page} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} by={owner} testID="post-paper" />
                 ) : sided ? null : decor && post.body ? (
                   <PostStrip decor={decor} testID="post-strip">
                     <StripWords decor={decor} text={post.body} />
@@ -356,7 +370,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 ) : post.body ? (
                   plainWords
                 ) : null}
-                {post.poll ? <PollBlock postId={post.id} poll={post.poll} /> : null}
+                {post.poll && !holds ? <PollBlock postId={post.id} poll={post.poll} /> : null}
                 {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
                 {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
                 {post.tags?.length ? <PostTags tags={post.tags} /> : null}

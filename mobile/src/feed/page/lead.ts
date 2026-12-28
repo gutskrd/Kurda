@@ -1,3 +1,4 @@
+import { openingPoll } from '../mixed';
 import { sidesOf } from '../postSides';
 import type { HomePageItem } from './useHomePages';
 
@@ -17,7 +18,7 @@ export type LeadPage = HomePageItem | { type: 'state'; key: string; loading: boo
 function leastOf(page: LeadPage): number {
   if (page.type === 'state') return page.loading ? LEAST.loading : LEAST.state;
   if (page.type !== 'post') return LEAST[page.type];
-  if (page.post.poll || page.post.quoted) return LEAST.asked;
+  if (openingPoll(page.post) || page.post.quoted) return LEAST.asked;
   return sidesOf(page.post) ? LEAST.sides : LEAST.post;
 }
 

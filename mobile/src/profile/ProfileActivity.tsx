@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../feed/PostArt';
-import { CARD_LABEL_KEY, voiceAlone, type FeedItem } from '../feed/types';
+import { spokenKind, type FeedItem } from '../feed/types';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
@@ -348,8 +348,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
   const { t, locale } = useI18n();
   const small = useMemo(() => smallPost(item), [item]);
   const ground = useSmallGround(small);
-  const labelKey = voiceAlone(item) ? 'voice.name' : CARD_LABEL_KEY[item.kind];
-  const label = labelKey ? t(labelKey) : item.kind;
+  const label = t(spokenKind(item));
   const name = item.title || item.excerpt || label;
   const several = severalSaid(item, t);
   return (

@@ -16,6 +16,7 @@ import { inked } from '../theme/inked';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { PAGE_INK, WordsOnPaper, inkOver } from './PaperPage';
 import { PostOnPaper } from './PostPaper';
+import { openingPicture, openingPoll } from './mixed';
 import { usePageLetters } from './page/letters';
 import { sidesOf } from './postSides';
 import { VoiceMark } from './VoiceOnPaper';
@@ -24,7 +25,8 @@ import { feedImages, voiceAlone, type FeedItem } from './types';
 /**
  * What a post is of, small: on a tile of the profile and a card of Community. Its first picture with its stickers, or its
  * words on their paper; of two sides, the one its writer made large with the other small in a corner, as on its page. A
- * sheet with something drawn on it is shown small, and a question has its poll's answers under it.
+ * sheet with something drawn on it is shown small, and a question has its poll's answers under it. Of pages of several
+ * kinds, the first.
  */
 
 const ROOM = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
@@ -61,14 +63,14 @@ export interface SmallPost {
 export function smallPost(item: FeedItem): SmallPost {
   const pictures = feedImages(item);
   const sides = sidesOf(item);
-  const first = sides?.front === 'words' ? undefined : pictures[0];
+  const first = openingPicture(item);
   const paper = paperOfPost(item);
   return {
     picture: first ? { url: first.url, small: first.small, aspect: aspectOf(first) } : null,
     drawn: !first && !sides && drawnOn(item.decor) ? (item.decor ?? null) : null,
     paper,
     ink: first ? PAGE_INK.light : inkOver(paper),
-    several: first ? pictures.length > 1 : !sides && (item.pages ?? 1) > 1,
+    several: (item.pages ?? 1) > 1 || (first !== null && pictures.length > 1),
     other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url, small: pictures[0].small } : null,
     spoken: !!item.voice && !voiceAlone(item),
   };
@@ -112,7 +114,7 @@ export function PostArt({
       </>
     );
   }
-  const answers = item.poll?.choices.map((choice) => choice.text) ?? [];
+  const answers = openingPoll(item)?.choices.map((choice) => choice.text) ?? [];
   const { most, height, between } = size.height >= TALL ? ANSWERS.tall : ANSWERS.short;
   const answer = Math.round(height * letters);
   const foot = Math.max(spacing.sm, bed);
@@ -160,8 +162,8 @@ export function PostArt({
 
 /** What a small post has behind it, said for a screen reader: how many pictures or pages, and a voice; null for neither. */
 export function severalSaid(item: FeedItem, t: Translate): string | null {
-  const pictures = feedImages(item).length;
-  const pages = pictures > 0 ? 1 : (item.pages ?? 1);
+  const pages = item.pages ?? 1;
+  const pictures = pages > 1 ? 1 : feedImages(item).length;
   return (
     [
       pictures > 1 ? t('pictures.count', { count: pictures }) : null,

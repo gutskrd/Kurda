@@ -31,6 +31,7 @@ import { backOut, navigation } from '../play/testing/navigation';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
+import { onPagePictures } from '../composer/pagePicture';
 import { RojMakeScreen } from './RojMakeScreen';
 import type { DayWords } from '../navigation/rootStack';
 import type { Made, MadeCard } from './sending';
@@ -39,7 +40,7 @@ patchReactNativeWeb({ reduceMotion: true });
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 const FACE = { uri: 'file:///face.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 
-function open(props: { start?: 'words'; made?: Made; card?: MadeCard; post?: boolean; words?: DayWords } = {}) {
+function open(props: { start?: 'words'; made?: Made; card?: MadeCard; post?: boolean; forPage?: boolean; words?: DayWords } = {}) {
   const onExit = vi.fn();
   renderWithProviders(<RojMakeScreen {...props} onExit={onExit} />);
   return onExit;
@@ -283,7 +284,7 @@ describe('making something new from the “+”', () => {
     expect(screen.queryByTestId('roj-make-share')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Post, Stays' }));
     // As it was taken, and still here should the post be thought better of.
-    expect(composed()).toEqual([{ pictures: [VIEW], over: true }]);
+    await waitFor(() => expect(composed()).toEqual([{ pictures: [VIEW], over: true }]));
     expect(seen.take).not.toHaveBeenCalled();
     expect(onExit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'My day, 24 hours' }));
@@ -299,6 +300,26 @@ describe('making something new from the “+”', () => {
     act(() => camera.now!.onShots(VIEW, FACE));
     fireEvent.click(screen.getByTestId('roj-make-post'));
     await waitFor(() => expect(composed()).toEqual([{ pictures: [one], over: true }]));
+  });
+
+  it('makes the photo for a page of the post under it, and gives it back there', async () => {
+    const one = { uri: 'file:///seen.jpg', contentType: 'image/jpeg' };
+    seen.take.mockResolvedValue(one);
+    const given = vi.fn();
+    const stop = onPagePictures(given);
+    const onExit = open({ forPage: true });
+    await settle();
+    expect(camera.now).toMatchObject({ way: 'rubiru', post: false, page: true });
+    act(() => camera.now!.onShots(VIEW, FACE));
+    // It is not a day, so nobody is asked who sees it.
+    expect(screen.queryByTestId('roj-make-share')).toBeNull();
+    expect(screen.queryByTestId('roj-who')).toBeNull();
+    fireEvent.click(screen.getByTestId('roj-make-page'));
+    await waitFor(() => expect(given).toHaveBeenCalledWith([one]));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(composed()).toEqual([]);
+    expect(sent.run).not.toHaveBeenCalled();
+    stop();
   });
 
   it('says so when that picture could not be made, and stays', async () => {

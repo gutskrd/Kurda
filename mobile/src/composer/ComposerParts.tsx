@@ -1,11 +1,10 @@
 import { Image, StyleSheet, View, type TextStyle } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import { POST_ALT_MAX, type WrittenPostType } from '@kurda/shared';
+import { POST_ALT_MAX } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
-import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
@@ -15,22 +14,11 @@ import { PressableScale, heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { ToggleRow } from '../theme/Toggle';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import type { ComposerPost } from './api';
 import { counterFor, type ComposerPicture } from './model';
 
-/** The composer's smaller pieces: its counts, toolbar buttons, switches, kind chips and the sheets it asks in. */
-
-const KINDS: ReadonlyArray<{ type: WrittenPostType; label: TranslationKey }> = [
-  { type: 'gotin', label: 'civak.kind.saying' },
-  { type: 'story', label: 'civak.kind.story' },
-  { type: 'poem', label: 'civak.kind.poem' },
-];
-
-/** A kind of post's name: a saying, a story or a poem. */
-export function kindLabel(type: WrittenPostType): TranslationKey {
-  return KINDS.find((k) => k.type === type)?.label ?? 'civak.kind.saying';
-}
+/** The composer's smaller pieces: its counts, toolbar buttons, switches and the sheets it asks in. */
 
 export interface BodyCounted {
   counter: { show: boolean; left: number; over: boolean };
@@ -52,6 +40,7 @@ export function BodyCount({ counter, max, brief = false }: BodyCounted & { /** O
       accessibilityLabel={counter.over ? t('composer.charsOver', { count: count(-counter.left) }) : t('composer.charsLeft', { count: count(counter.left) })}
       accessibilityLiveRegion={counter.show ? 'polite' : 'none'}
       numberOfLines={1}
+      maxFontSizeMultiplier={fontScaleCap.fixedBox}
       testID="composer-count"
     >
       {brief ? count(max - counter.left) : t('composer.charCount', { count: count(max - counter.left), max: count(max) })}
@@ -166,34 +155,6 @@ export function PlusLine({ text, testID }: { text: string; testID: string }): Re
   );
 }
 
-/** The kind of post: a saying, a story or a poem. */
-export function KindChips({ kind, onChoose }: { kind: WrittenPostType; onChoose: (type: WrittenPostType) => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  return (
-    <View style={styles.kinds}>
-      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('composer.kind')}</Text>
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('composer.kind')}>
-        {KINDS.map((k) => {
-          const on = kind === k.type;
-          return (
-            <Pressable
-              key={k.type}
-              onPress={() => onChoose(k.type)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={t(k.label)}
-              style={({ pressed }) => [styles.chip, { backgroundColor: on ? colors.pickedFill : colors.controlTrack }, pressed && heldDim]}
-            >
-              <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary }]}>{t(k.label)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 /** Describe a picture for someone who cannot see it, and say whose it is. */
 export function AltSheet({
   picture,
@@ -282,25 +243,6 @@ export function LeaveSheet({
   );
 }
 
-/**
- * Pictures asked for over a drawing: keep the drawing, or let it go and add them. Gone at once when answered, not sliding
- * away, since the picture library cannot open over a sheet still on the screen.
- */
-export function DrawingAsk({ onKeep, onDrop }: { onKeep: () => void; onDrop: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  return (
-    <BottomSheet visible onClose={onKeep} title={t('composer.drawing.askTitle')} testID="composer-drawing-ask">
-      <View style={styles.ask}>
-        <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.drawing.askBody')}</Text>
-        <ClayButton label={t('composer.drawing.keep')} tone="primary" onPress={onKeep} />
-        <ClayButton label={t('composer.drawing.drop')} variant="outline" onPress={onDrop} />
-      </View>
-    </BottomSheet>
-  );
-}
-
 /** The drafts an older app left on the server, opened from the top bar, one of which is opened to finish. */
 export function OldDraftsSheet({
   visible,
@@ -323,7 +265,7 @@ export function OldDraftsSheet({
         {drafts.map((d) => (
           <PressableScale key={d.id} onPress={() => onOpen(d)} accessibilityRole="button" style={[styles.draftRow, { backgroundColor: colors.controlTrack }]}>
             <Text style={[styles.switchTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-              {d.title || d.body.slice(0, 60) || t('civak.kind.saying')}
+              {d.title || d.body.slice(0, 60) || t('chat.preview.post')}
             </Text>
             {d.title && d.body ? (
               <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -348,11 +290,7 @@ const styles = StyleSheet.create({
   plusLinkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   moveRow: { gap: spacing.sm },
   moveButton: { flex: 1 },
-  kinds: { gap: spacing.xs },
   groupLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
-  chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.md },
   switchTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   hint: { fontSize: typography.sizes.text },

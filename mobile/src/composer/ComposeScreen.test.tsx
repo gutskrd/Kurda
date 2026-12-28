@@ -190,25 +190,20 @@ describe('writing a post', () => {
     expect(store.data.has(KEY)).toBe(false);
   });
 
-  it('asks a story for a title before it can go up', async () => {
+  it('keeps a post with a title as a story, without asking what kind it is', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ type: 'story' })) });
     testAuth.client = client;
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
 
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Carekê hebû…' } });
-    // The chip beside the name opens the title and the kind of post, and then names the kind.
     const chip = screen.getByTestId('composer-title-chip');
     expect(chip.getAttribute('aria-label')).toBe('Add a title');
     fireEvent.click(chip);
-    fireEvent.click(screen.getByRole('radio', { name: 'Story' }));
-    expect(chip.getAttribute('aria-label')).toBe('Story');
-    expect(screen.getByRole('radio', { name: 'Story' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByText('A story or a poem needs a title.')).toBeTruthy();
-    expect(disabled(postButton())).toBe(true);
-
-    fireEvent.change(screen.getByLabelText('Title (stories and poems need one)'), { target: { value: 'Rovî û Gur' } });
-    expect(chip.getAttribute('aria-label')).toBe('Rovî û Gur');
+    expect(screen.queryByRole('radio', { name: 'Story' })).toBeNull();
+    // A title opened and left empty holds nothing up.
     expect(disabled(postButton())).toBe(false);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Rovî û Gur' } });
+    expect(chip.getAttribute('aria-label')).toBe('Rovî û Gur');
     fireEvent.click(postButton());
     await waitFor(() =>
       expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: { paper: TYPED, strokes: [], notes: [] } }),
@@ -828,8 +823,7 @@ describe('drafts', () => {
       renderWithProviders(<ComposeScreen onExit={onExit} store={store} />);
     });
     expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Stêrk');
-    expect((screen.getByLabelText('Title (stories and poems need one)') as HTMLInputElement).value).toBe('Şev');
-    expect(screen.getByRole('radio', { name: 'Poem' }).getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Şev');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByText('Keep this draft?')).toBeTruthy();
@@ -1196,7 +1190,7 @@ describe('pictures as prints', () => {
     );
   });
 
-  it('asks before pictures go over a drawing, keeps it when asked to, and lets it go only when told', async () => {
+  it('gives pictures added to a drawing a page of their own, and keeps the drawing on the first', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     testAuth.client = client;
     const p = pictures('file:///one.jpg');
@@ -1205,21 +1199,17 @@ describe('pictures as prints', () => {
     await waitFor(() => expect(linesDrawn()).toBeGreaterThan(0));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
-    expect(screen.getByText('Pictures, or your drawing?')).toBeTruthy();
-    expect(p.pick).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep my drawing' }));
-    await waitFor(() => expect(screen.queryByText('Pictures, or your drawing?')).toBeNull());
-    expect(p.pick).not.toHaveBeenCalled();
-    expect(linesDrawn()).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Let the drawing go' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
     await act(async () => p.done(0));
+    expect(screen.getByTestId('composer-page-1').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(postButton());
-    // The paper's colour stays for the caption; the drawing went, as asked.
     await waitFor(() =>
-      expect(posted(client)).toEqual({ type: 'gotin', body: '', media: [{ mediaKey: 'images/0.webp' }], decor: { paper: DRAWN.paper, strokes: [], notes: [] } }),
+      expect(posted(client)).toEqual({
+        type: 'gotin',
+        body: '',
+        media: [{ mediaKey: 'images/0.webp' }],
+        decor: { ...DRAWN, pages: [{ strokes: [], notes: [], picture: 0 }] },
+      }),
     );
   });
 });

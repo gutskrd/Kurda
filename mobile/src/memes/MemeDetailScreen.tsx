@@ -228,7 +228,7 @@ function asFeedItem(post: ImagePost, engagement: PostEngagement): FeedItem {
 
 function Header({ onExit, right }: { onExit: () => void; right?: React.ReactNode }): React.JSX.Element {
   const { t } = useI18n();
-  return <ScreenHeader title={t('memes.post')} onBack={onExit} right={right} />;
+  return <ScreenHeader title={t('chat.preview.post')} onBack={onExit} right={right} />;
 }
 
 const styles = StyleSheet.create({

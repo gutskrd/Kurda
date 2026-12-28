@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { CaseDetail, CaseMediaItem, CopyrightCaseInfo, CopyrightNoticeView, EvidenceMessage, EvidenceSnapshot } from '@kurda/shared';
+import { holdsAnything, type CaseDetail, type CaseMediaItem, type CopyrightCaseInfo, type CopyrightNoticeView, type EvidenceMessage, type EvidenceSnapshot } from '@kurda/shared';
 import { caseEvidenceImagePath, useApiImage } from '../apiImage';
 import { GAME_DIALECT_NAME } from '../gameContent';
 import { isSnapshot, mediaKind, noticeFields, noticeStatusName, noticeStatusTone, noticeTargetText, notifierRoleName, targetName } from '../moderation';
@@ -154,7 +154,7 @@ export function Snapshot({
       {/* A letter is its words and the paper they are on: its drawing and its notes are part of what was reported. */}
       {s.targetType === 'letter' && 'decor' in s && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
       {/* So is a post's, whose words stand on paper unless it has pictures. */}
-      {s.targetType === 'library_post' && s.decor && pictures.length === 0 && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
+      {s.targetType === 'library_post' && s.decor && (pictures.length === 0 || holdsAnything(s.decor)) && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
       {s.caption && (
         <p className="snapshot-caption" dir="auto">
           <span className="subtle">Caption: </span>

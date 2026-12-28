@@ -6,7 +6,8 @@ import { Badge, Icon, useDialogs } from '../ui';
 /**
  * A reported letter as its reader saw it: the paper and drawing from the shared art (`letterPaperSvg`) with the notes
  * placed over it, and the notes again as plain text. The drawing is hidden until the moderator chooses to look, as
- * photos are; the paper and the notes' words show at once. A post written over several pages has a sheet for each.
+ * photos are; the paper and the notes' words show at once. A post written over several pages has a sheet for each,
+ * but for the pages its pictures fill, which the case shows with the others.
  */
 export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitive: boolean }): React.JSX.Element {
   const { decor, unreadable } = letterDecorOf(raw);
@@ -23,7 +24,7 @@ export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitiv
   if (pages.length === 1) return <LetterSheet decor={decor} sensitive={sensitive} />;
   return (
     <>
-      {pages.map((_, i) => (
+      {pages.map((page, i) => page.picture === undefined && (
         <section key={i} aria-label={`Page ${i + 1} of ${pages.length}`}>
           <h3 className="drawer-sub">{`Page ${i + 1} of ${pages.length}`}</h3>
           <LetterSheet decor={pageDecor(decor, i)} sensitive={sensitive} />

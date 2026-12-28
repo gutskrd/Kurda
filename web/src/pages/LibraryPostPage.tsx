@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { DEFAULT_REPLY_RULE, inOneRun, splitPages, type ReplyRule } from '@kurda/shared';
+import { DEFAULT_REPLY_RULE, inOneRun, mixedPages, splitPages, type ReplyRule } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { remember } from '../lib/apiMemory';
 import { useApiGet, useMemoryOwner } from '../lib/useApi';
@@ -15,6 +15,7 @@ import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import type { ComposedPost } from '../composer/types';
 import { CARD_LABEL_KEY } from '../feed/postKinds';
 import { PostActions, useEngagement } from '../feed/FeedCard';
+import { MixedPages } from '../feed/MixedPages';
 import { PostSheets, PostStrip, decorated, pictureStickers } from '../feed/PostPaper';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { useT } from '../i18n/I18nProvider';
@@ -41,7 +42,8 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * A post written on paper is read on its sheet, or over pictures on a strip of its colour, in its face (feed/PostPaper.tsx).
  * Its stickers are counted along the pictures this reader is sent: every one for its author, those shown for anyone else.
  * A poll sits under its words and a quoted post under its pictures; where its author keeps replies to fewer people, the
- * reply box says so instead, and the author sets who from the post's ⋯.
+ * reply box says so instead, and the author sets who from the post's ⋯. A post whose pages are of several kinds has them
+ * one under another, and is edited in the phone app alone.
  */
 export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
@@ -102,6 +104,7 @@ export function LibraryPostPage(): React.JSX.Element {
     .map((m) => ({ url: m.url!, alt: m.altText, width: m.width, height: m.height }));
   const ownSlides: SlideImage[] = post.media.map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, state: m.state }));
   const decor = decorated(post.decor) ? post.decor : null;
+  const mixed = mixedPages(post.body, post.decor);
   const words = inOneRun(post.body);
   // On a sheet only with no pictures shown to this reader, as on the wall; a drawing alone is the whole post.
   const onSheet = decor !== null && (mine ? ownSlides : pictures).length === 0;
@@ -146,7 +149,7 @@ export function LibraryPostPage(): React.JSX.Element {
               said={post.viewCount === 1 ? t('library.readsOne') : t('library.reads', { count: counted.whole(post.viewCount) })}
             />
           </span>
-          {mine && (
+          {mine && !mixed && (
             <button type="button" className="post-edit" onClick={() => setEditing(true)} aria-haspopup="dialog">
               {t('post.edit')}
             </button>
@@ -193,7 +196,9 @@ export function LibraryPostPage(): React.JSX.Element {
         )}
 
         {/* Pre-wrap keeps a poem's line breaks; dir=auto lets the post's language set its direction. */}
-        {onSheet ? (
+        {mixed ? (
+          <MixedPages pages={mixed} decor={post.decor!} pictures={mine ? ownSlides : pictures} poll={post.poll && <PollBlock postId={post.id} poll={post.poll} />} />
+        ) : onSheet ? (
           <PostSheets body={post.body} decor={decor} />
         ) : (
           post.body &&
@@ -208,9 +213,9 @@ export function LibraryPostPage(): React.JSX.Element {
           ))
         )}
 
-        {post.poll && <PollBlock postId={post.id} poll={post.poll} />}
+        {post.poll && !mixed && <PollBlock postId={post.id} poll={post.poll} />}
 
-        <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} stickers={pictureStickers(post.decor)} />
+        {!mixed && <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} stickers={pictureStickers(post.decor)} />}
 
         {post.quoted && <QuoteCard quote={post.quoted} />}
 
