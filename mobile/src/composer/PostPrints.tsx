@@ -18,6 +18,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import type { Mentioning } from '../social/MentionPeople';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
+import { useScreenReader } from '../a11y/useScreenReader';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
 import { Choice, Glyph, SwatchRow, ToneDot } from '../letters/PaperTools';
@@ -146,8 +147,8 @@ export function PrintPager({
 }
 
 /**
- * One picture as an instant print: remove, describe, stickers, and how its upload is going. A refused one is dimmed with
- * no retry, since the same picture would be refused again (the reason is said under the pictures), and takes no
+ * One picture as an instant print: remove, stickers, and how its upload is going; with a screen reader also a button to
+ * describe it, which nobody else has to look at. A refused one is dimmed with no retry, since the same picture would be refused again (the reason is said under the pictures), and takes no
  * stickers; a held one says it is checked before others see it. Its stickers are cut by the square as the picture is.
  */
 function Print({
@@ -175,6 +176,7 @@ function Print({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const reader = useScreenReader();
   const n = { n: index + 1, total };
   const described = picture.altText.trim().length > 0;
   const refused = picture.status === 'failed' && !!picture.rejection;
@@ -261,19 +263,21 @@ function Print({
           </View>
         </Pressable>
       </View>
-      {/* The description and the stickers sit on the print's foot, where a print is written on. */}
+      {/* These sit on the print's foot, where a print is written on. */}
       <View style={[styles.foot, { flexDirection: dir.row }]}>
-        <Pressable
-          onPress={onDescribe}
-          accessibilityRole="button"
-          accessibilityLabel={described ? t('composer.alt.edit', n) : t('composer.alt.add', n)}
-          style={({ pressed }) => [styles.alt, pressed && heldDim]}
-        >
-          <View style={[styles.pill, { backgroundColor: colors.controlTrack }]}>
-            {described ? <Icon name="check" size={12} color={colors.success} /> : null}
-            <Text style={[styles.pillText, styles.altText, { color: PRINT_INK }]}>{t('composer.alt.badge')}</Text>
-          </View>
-        </Pressable>
+        {reader ? (
+          <Pressable
+            onPress={onDescribe}
+            accessibilityRole="button"
+            accessibilityLabel={described ? t('composer.alt.edit', n) : t('composer.alt.add', n)}
+            style={({ pressed }) => [styles.alt, pressed && heldDim]}
+          >
+            <View style={[styles.pill, { backgroundColor: colors.controlTrack }]}>
+              {described ? <Icon name="check" size={12} color={colors.success} /> : null}
+              <Text style={[styles.pillText, styles.altText, { color: PRINT_INK }]}>{t('composer.alt.badge')}</Text>
+            </View>
+          </Pressable>
+        ) : null}
         {picture.localUri && !refused ? (
           <Pressable
             onPress={onStickers}

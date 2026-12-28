@@ -140,7 +140,7 @@ const POST_WORDS: DeskWords = {
  *
  * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
  * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding its small print and dragging,
- * by a screen reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
+ * or by a screen reader's actions. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
  * members can add more.
  */
 export function ComposeScreen(props: ComposeScreenProps): React.JSX.Element {

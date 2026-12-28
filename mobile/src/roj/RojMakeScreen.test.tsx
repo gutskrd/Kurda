@@ -65,6 +65,9 @@ describe('making a day', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(sent.run).toHaveBeenCalledTimes(1);
     expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'rubiru', view: VIEW, face: FACE, swapped: true, corner: 'top-left', things: [] });
+    // Taken back, it opens again as it was.
+    act(() => sent.run.mock.calls[0]![2]());
+    expect(navigation.navigate).toHaveBeenCalledWith('RojMake', { made: sent.run.mock.calls[0]![1] });
   });
 
   it('opens on a card already made, with no camera, and shares that card', async () => {

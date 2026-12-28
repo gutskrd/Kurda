@@ -27,19 +27,29 @@ export function SnackBar(): React.JSX.Element | null {
   const [height, setHeight] = useState(0);
   const place = useFootStyle('snack', snack ? height : 0);
   const next = useRef(0);
+  const showing = useRef<{ id: number; snack: Snack } | null>(null);
 
   useEffect(
     () =>
       onSnack((incoming) => {
         next.current += 1;
-        setSnack({ id: next.current, snack: incoming });
+        const before = showing.current;
+        showing.current = { id: next.current, snack: incoming };
+        setSnack(showing.current);
+        before?.snack.onGone?.();
         // Android reads the live region as it appears; iOS needs telling.
         if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(incoming.text);
       }),
     [],
   );
 
-  const gone = useCallback((id: number) => setSnack((now) => (now?.id === id ? null : now)), []);
+  const gone = useCallback((id: number) => {
+    const now = showing.current;
+    if (now?.id !== id) return;
+    showing.current = null;
+    setSnack(null);
+    now.snack.onGone?.();
+  }, []);
   if (!snack) return null;
   return (
     <OverSheets>

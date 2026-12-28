@@ -10,11 +10,13 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 const share = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('./share', async (real) => ({ ...(await real<object>()), shareRoj: share.run }));
-import { act, cleanup } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { deviceStore } from '../keyboard/deviceStore';
+import { SNACK_ACTION_MS, SnackBar } from '../theme/SnackBar';
 import { draftOf, resetSending, sendAgain, sendRoj, takeBack, useKeepSending, useSender, useSending, type Made, type Sender, type Sending } from './sending';
 
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
@@ -44,7 +46,11 @@ beforeEach(async () => {
   await deviceStore.remove(KEY);
   goOnline();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('a day on its way up', () => {
   it('goes up behind whatever comes next, one after the other', async () => {
@@ -120,5 +126,72 @@ describe('a day on its way up', () => {
     // The smaller picture of a Rûbirû stays behind, and does not go up.
     expect(draftOf(made({ corner: 'top-right', page }))).toMatchObject({ kind: 'photo', picture: VIEW, face: null, layers });
     expect(draftOf(made({ corner: 'top-right', page, swapped: true }))).toMatchObject({ kind: 'photo', picture: FACE, face: null, layers });
+  });
+});
+
+describe('a day that can still be taken back', () => {
+  const withUndo = async (): Promise<void> => {
+    vi.useFakeTimers();
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    renderWithProviders(
+      <>
+        <Home />
+        <SnackBar />
+      </>,
+    );
+    await settle();
+  };
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('waits on the phone while Undo is offered, and goes up once the offer is gone', async () => {
+    answers({ ok: true, item: null });
+    await withUndo();
+    act(() => sendRoj(sender!, made(), vi.fn()));
+    expect(screen.getByTestId('snack').textContent).toContain('Sharing…');
+    await pass(SNACK_ACTION_MS - 500);
+    expect(share.run).not.toHaveBeenCalled();
+    expect(jobs).toHaveLength(1);
+    await pass(2000);
+    expect(share.run).toHaveBeenCalledTimes(1);
+    expect(jobs).toHaveLength(0);
+  });
+
+  it('is gone from the phone when it is taken back, and nothing of it is ever sent', async () => {
+    const undo = vi.fn();
+    await withUndo();
+    act(() => sendRoj(sender!, made(), undo));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(jobs).toHaveLength(0);
+    await pass(120_000);
+    expect(share.run).not.toHaveBeenCalled();
+    expect(await deviceStore.get(KEY)).toBeNull();
+  });
+
+  it('goes up when the phone is put away, without waiting for the offer', async () => {
+    answers({ ok: true, item: null });
+    const listen = vi.spyOn(AppState, 'addEventListener');
+    await withUndo();
+    act(() => sendRoj(sender!, made(), vi.fn()));
+    const heard = listen.mock.calls.filter(([type]) => type === 'change').map(([, on]) => on as (state: AppStateStatus) => void);
+    await act(async () => heard.forEach((on) => on('background')));
+    await pass(50);
+    expect(share.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the first go when a second is shared, and offers to take back only the second', async () => {
+    answers({ ok: true, item: null });
+    const [first, second] = [vi.fn(), vi.fn()];
+    await withUndo();
+    act(() => sendRoj(sender!, made({ kind: 'photo', face: null }), first));
+    await pass(300);
+    act(() => sendRoj(sender!, made(), second));
+    await pass(300);
+    expect(share.run.mock.calls.map(([a]) => a.draft.kind)).toEqual(['photo']);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    await pass(120_000);
+    expect(share.run).toHaveBeenCalledTimes(1);
   });
 });

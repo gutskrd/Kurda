@@ -6104,4 +6104,13 @@ export const tr: Catalog = {
   'roj.make.dayLasts': '24 saat',
   'roj.make.postStays': 'Kalıcı',
   'composer.dayLong': 'Günüm’e en fazla {max} harf sığar.',
+  'profile.empty.photos': 'Henüz fotoğraf yok',
+  'profile.empty.notes': 'Henüz bir şey yazılmadı',
+  'profile.empty.likes': 'Henüz tepki yok',
+  'profile.empty.reposts': 'Henüz yeniden paylaşılan yok',
+  'profile.empty.likes.line': 'Şimdilik yalnızca kedi yüzünü buruşturuyor.',
+  'profile.empty.likes.body': 'Tepki verdiğin gönderiler burada görünür.',
+  'profile.empty.reposts.body': 'Bir gönderiye basılı tut ve Yeniden paylaş’ı seç; gönderi burada görünür.',
+  'empty.typist': 'Şimdilik yalnızca civciv yazıyor.',
+  'empty.snail': 'Biri yolda. Yavaş yavaş.',
 };

@@ -6115,4 +6115,13 @@ export const ckb: Catalog = {
   'roj.make.dayLasts': '٢٤ کاتژمێر',
   'roj.make.postStays': 'دەمێنێتەوە',
   'composer.dayLong': 'ڕۆژی من جێی {max} پیتی تێدایە.',
+  'profile.empty.photos': 'هێشتا وێنە نییە',
+  'profile.empty.notes': 'هێشتا هیچ نەنووسراوە',
+  'profile.empty.likes': 'هێشتا کاردانەوە نییە',
+  'profile.empty.reposts': 'هێشتا هیچ دووبارە بڵاو نەکراوەتەوە',
+  'profile.empty.likes.line': 'تا ئێستا تەنها پشیلەکە ڕووی خۆی گرژ کردووە.',
+  'profile.empty.likes.body': 'ئەو پۆستانەی کاردانەوەیان بۆ دەنێریت لێرە دەردەکەون.',
+  'profile.empty.reposts.body': 'پەنجەت لەسەر پۆستێک ڕابگرە و «دووبارە بڵاوکردنەوە» هەڵبژێرە تا لێرە دەربکەوێت.',
+  'empty.typist': 'تا ئێستا تەنها جووجەڵەکە نووسیویەتی.',
+  'empty.snail': 'یەکێک لە ڕێگایە. بەهێواشی دێت.',
 };

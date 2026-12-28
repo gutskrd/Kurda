@@ -117,4 +117,20 @@ describe('the snack at the foot of the screen', () => {
     act(() => vi.advanceTimersByTime(SNACK_ACTION_MS - SNACK_MS + 500));
     expect(snacks()).toEqual([]);
   });
+
+  it('tells whoever raised it that it is gone, once: by itself, for the next one, or answered', async () => {
+    vi.useFakeTimers();
+    renderWithProviders(<SnackBar />);
+    const gone = { first: vi.fn(), second: vi.fn(), third: vi.fn() };
+    act(() => showSnack({ text: 'one', onGone: gone.first }));
+    expect(gone.first).not.toHaveBeenCalled();
+    act(() => showSnack({ text: 'two', onGone: gone.second }));
+    expect(gone.first).toHaveBeenCalledTimes(1);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(SNACK_MS + 1000)));
+    expect(gone.second).toHaveBeenCalledTimes(1);
+    act(() => showSnack({ text: 'three', action: { label: 'Undo', onPress: vi.fn() }, onGone: gone.third }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(SNACK_ACTION_MS + 1000)));
+    expect(Object.values(gone).map((g) => g.mock.calls.length)).toEqual([1, 1, 1]);
+  });
 });

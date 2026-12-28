@@ -121,6 +121,26 @@ import hoopoeCrest0 from '../../assets/empty/hoopoe-crest0.webp';
 import hoopoeBody from '../../assets/empty/hoopoe-body.webp';
 import hoopoeEyes from '../../assets/empty/hoopoe-eyes.webp';
 import hoopoeLids from '../../assets/empty/hoopoe-lids.webp';
+import typistGround from '../../assets/empty/typist-ground.webp';
+import typistPaper from '../../assets/empty/typist-paper.webp';
+import typistUpper from '../../assets/empty/typist-upper.webp';
+import typistLower from '../../assets/empty/typist-lower.webp';
+import typistMark1 from '../../assets/empty/typist-mark1.webp';
+import typistMark2 from '../../assets/empty/typist-mark2.webp';
+import typistMark3 from '../../assets/empty/typist-mark3.webp';
+import typistMark4 from '../../assets/empty/typist-mark4.webp';
+import typistCarriage from '../../assets/empty/typist-carriage.webp';
+import typistMachine from '../../assets/empty/typist-machine.webp';
+import typistChick from '../../assets/empty/typist-chick.webp';
+import typistChickLid from '../../assets/empty/typist-chickLid.webp';
+import snailGround from '../../assets/empty/snail-ground.webp';
+import snailTuft1 from '../../assets/empty/snail-tuft1.webp';
+import snailTuft2 from '../../assets/empty/snail-tuft2.webp';
+import snailPicture from '../../assets/empty/snail-picture.webp';
+import snailSnail from '../../assets/empty/snail-snail.webp';
+import snailCord from '../../assets/empty/snail-cord.webp';
+import snailEyes from '../../assets/empty/snail-eyes.webp';
+import snailLids from '../../assets/empty/snail-lids.webp';
 
 export const EMPTY_FILES: Readonly<Record<EmptySceneName, Readonly<Record<string, ImageSourcePropType>>>> = {
   duck: {
@@ -266,5 +286,29 @@ export const EMPTY_FILES: Readonly<Record<EmptySceneName, Readonly<Record<string
     body: hoopoeBody,
     eyes: hoopoeEyes,
     lids: hoopoeLids,
+  },
+  typist: {
+    ground: typistGround,
+    paper: typistPaper,
+    upper: typistUpper,
+    lower: typistLower,
+    mark1: typistMark1,
+    mark2: typistMark2,
+    mark3: typistMark3,
+    mark4: typistMark4,
+    carriage: typistCarriage,
+    machine: typistMachine,
+    chick: typistChick,
+    chickLid: typistChickLid,
+  },
+  snail: {
+    ground: snailGround,
+    tuft1: snailTuft1,
+    tuft2: snailTuft2,
+    picture: snailPicture,
+    snail: snailSnail,
+    cord: snailCord,
+    eyes: snailEyes,
+    lids: snailLids,
   },
 };

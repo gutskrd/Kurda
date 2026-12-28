@@ -6111,4 +6111,13 @@ export const sv: Catalog = {
   'roj.make.dayLasts': '24 timmar',
   'roj.make.postStays': 'Stannar kvar',
   'composer.dayLong': 'Min dag rymmer {max} tecken.',
+  'profile.empty.photos': 'Inga foton än',
+  'profile.empty.notes': 'Inget skrivet än',
+  'profile.empty.likes': 'Inga reaktioner än',
+  'profile.empty.reposts': 'Inget vidaredelat än',
+  'profile.empty.likes.line': 'Hittills är det bara katten som grimaserar.',
+  'profile.empty.likes.body': 'Inlägg du reagerar på visas här.',
+  'profile.empty.reposts.body': 'Håll in ett inlägg och välj Dela vidare för att visa det här.',
+  'empty.typist': 'Hittills har bara kycklingen skrivit.',
+  'empty.snail': 'Ett är på väg. Långsamt.',
 };

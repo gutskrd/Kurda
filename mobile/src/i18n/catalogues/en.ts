@@ -6103,4 +6103,13 @@ export const en: Catalog = {
   'roj.make.dayLasts': '24 hours',
   'roj.make.postStays': 'Stays',
   'composer.dayLong': 'My day has room for {max} letters.',
+  'profile.empty.photos': 'No photos yet',
+  'profile.empty.notes': 'Nothing written yet',
+  'profile.empty.likes': 'No reactions yet',
+  'profile.empty.reposts': 'No reposts yet',
+  'profile.empty.likes.line': 'So far, only the cat has pulled a face.',
+  'profile.empty.likes.body': 'Posts you react to show up here.',
+  'profile.empty.reposts.body': 'Hold a post and choose Repost to show it here.',
+  'empty.typist': 'So far, only the chick has typed.',
+  'empty.snail': 'One is on its way. Slowly.',
 };

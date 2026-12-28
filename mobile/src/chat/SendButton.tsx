@@ -1,17 +1,17 @@
 import { type Ref } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
-import { TextInput } from '../theme/Text';
+import { StyleSheet, View } from 'react-native';
+import type { TextInput } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
-import { BAR_FIELD } from '../theme/KeyboardFollow';
+import { BarField, BarSlot } from '../theme/BarField';
 import { useTheme } from '../theme/ThemeProvider';
 import type { StickerKind } from '@kurda/shared';
 import type { Mentioning } from '../social/MentionPeople';
 import { StickerButton } from './StickerButton';
-import { radii, spacing, typography } from '../theme/tokens';
+import { radii } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 
 /** The filled circle the arrow sits in, inside the 44pt touch. */
@@ -49,22 +49,18 @@ export function MessageField({
   const dir = useDirection();
   return (
     <View style={[styles.field, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-      <TextInput
+      <BarField
         ref={ref}
-        style={[styles.fieldInput, dir.free, { color: colors.textPrimary }]}
-        placeholder={placeholder ?? t('chat.messagePlaceholder')}
-        placeholderTextColor={colors.textSecondary}
+        hint={placeholder ?? t('chat.messagePlaceholder')}
         value={value}
         onChangeText={onChangeText}
         {...naming}
         maxLength={maxLength}
-        multiline
-        // A browser draws an empty multi-line field two lines tall; a phone draws one, and is left to it.
-        {...(Platform.OS === 'web' ? { rows: 1 } : null)}
         accessibilityLabel={t('chat.messagePlaceholder')}
-        nativeID={BAR_FIELD}
       />
-      {onSticker && value.trim() === '' ? <StickerButton onPick={onSticker} testID="chat-sticker" /> : <SendButton ready={value.trim().length > 0} onPress={onSend} />}
+      <BarSlot>
+        {onSticker && value.trim() === '' ? <StickerButton onPick={onSticker} testID="chat-sticker" /> : <SendButton ready={value.trim().length > 0} onPress={onSend} />}
+      </BarSlot>
     </View>
   );
 }
@@ -99,18 +95,6 @@ export function SendButton({ ready, onPress, label }: { ready: boolean; onPress:
 const styles = StyleSheet.create({
   // The buttons stay by the last line as a long message grows the field upwards.
   field: { flex: 1, alignItems: 'flex-end', borderRadius: radii.xl },
-  // 44 on one line, as every field is: the line and the padding round it add up to it.
-  fieldInput: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    maxHeight: 120,
-    paddingHorizontal: spacing.md,
-    paddingTop: 11,
-    paddingBottom: 11,
-    fontSize: typography.sizes.text,
-    lineHeight: 22,
-    textAlignVertical: 'center',
-  },
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   disc: { width: DISC, height: DISC, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
 });

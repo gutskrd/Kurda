@@ -29,6 +29,7 @@ vi.mock('expo-camera', async () => {
 });
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { Platform } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, READY_PAPERS, STICKERS_MAX, STICKER_SIZE, TYPED_TEXT, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -103,7 +104,10 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   resetHardwareBack();
+  vi.restoreAllMocks();
 });
+/** Read out loud, a picture has a button to describe it, which nobody else is shown. */
+const readAloud = () => vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
 
 describe('writing a post', () => {
   it('is laid out as a page: Cancel over your face and name, the words, and the tools and Post at the foot', async () => {
@@ -259,7 +263,19 @@ describe('a limit on posting', () => {
 });
 
 describe('pictures', () => {
+  it('offers a description only to somebody using a screen reader', async () => {
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Describe picture/ })).toBeNull());
+  });
+
   it('uploads pictures as they are added, and posts them with their descriptions as a meme', async () => {
+    readAloud();
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     testAuth.client = client;
     const p = pictures('file:///one.jpg', 'file:///two.jpg');
@@ -705,6 +721,7 @@ describe('a slideshow', () => {
   });
 
   it('moves a picture from its details, and posts them in that order', async () => {
+    readAloud();
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     testAuth.client = client;
     const p = pictures('file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg');
@@ -1269,6 +1286,7 @@ describe('stickers on a post', () => {
   });
 
   it('moves a picture’s stickers with it when the pictures are reordered, and lets them go with a picture taken out', async () => {
+    readAloud();
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     await withPictures(client, 'file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg');
     stickOn('picture 1 of 3', 'Trophy');

@@ -6126,7 +6126,16 @@ export type TranslationKey =
   | 'postCamera.rest'
   | 'roj.make.dayLasts'
   | 'roj.make.postStays'
-  | 'composer.dayLong';
+  | 'composer.dayLong'
+  | 'profile.empty.photos'
+  | 'profile.empty.notes'
+  | 'profile.empty.likes'
+  | 'profile.empty.reposts'
+  | 'profile.empty.likes.line'
+  | 'profile.empty.likes.body'
+  | 'profile.empty.reposts.body'
+  | 'empty.typist'
+  | 'empty.snail';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

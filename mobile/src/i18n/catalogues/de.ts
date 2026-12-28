@@ -6116,4 +6116,13 @@ export const de: Catalog = {
   'roj.make.dayLasts': '24 Stunden',
   'roj.make.postStays': 'Bleibt',
   'composer.dayLong': '„Mein Tag“ hat Platz für {max} Zeichen.',
+  'profile.empty.photos': 'Noch keine Fotos',
+  'profile.empty.notes': 'Noch nichts geschrieben',
+  'profile.empty.likes': 'Noch keine Reaktionen',
+  'profile.empty.reposts': 'Noch keine Reposts',
+  'profile.empty.likes.line': 'Bisher verzieht nur die Katze das Gesicht.',
+  'profile.empty.likes.body': 'Hier siehst du Beiträge, auf die du reagiert hast.',
+  'profile.empty.reposts.body': 'Halte einen Beitrag gedrückt und wähle „Reposten“, damit er hier erscheint.',
+  'empty.typist': 'Bisher tippt nur das Küken.',
+  'empty.snail': 'Einer ist unterwegs. Langsam.',
 };

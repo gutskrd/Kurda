@@ -345,7 +345,9 @@ function AccountProfile() {
   const { require } = useAccountGate();
   const postsClosed = useClosedHere('posts') !== null;
   const post = (): void => {
-    if (require('post')) navigation.navigate('Compose', activity.active === 'photos' ? { pickPictures: true } : { start: 'write' });
+    if (!require('post')) return;
+    if (activity.active === 'photos') navigation.navigate('RojMake', { post: true });
+    else navigation.navigate('Compose', { start: 'write' });
   };
 
   const look = { frameSku: progress?.frameSku, frameUrl: progress?.frameUrl, icon: me?.icon };
@@ -542,7 +544,7 @@ function AccountProfile() {
           <ActivityTabs activity={activity} width={windowWidth} />
         </View>
         <View style={styles.bleed}>
-          <ActivityGrid activity={activity} width={windowWidth} onPost={postsClosed ? undefined : post} />
+          <ActivityGrid activity={activity} width={windowWidth} onPost={postsClosed ? undefined : post} onBrowse={() => navigation.navigate('Tabs', { screen: 'Home' })} />
         </View>
       </ScrollView>
       <AboutAccount

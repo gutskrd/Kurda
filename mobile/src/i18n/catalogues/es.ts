@@ -6109,4 +6109,13 @@ export const es: Catalog = {
   'roj.make.dayLasts': '24 horas',
   'roj.make.postStays': 'Se queda',
   'composer.dayLong': '«Mi día» tiene sitio para {max} letras.',
+  'profile.empty.photos': 'Aún no hay fotos',
+  'profile.empty.notes': 'Aún no hay nada escrito',
+  'profile.empty.likes': 'Aún no hay reacciones',
+  'profile.empty.reposts': 'Aún no hay republicaciones',
+  'profile.empty.likes.line': 'Por ahora, solo la gata pone caras.',
+  'profile.empty.likes.body': 'Aquí aparecen las publicaciones a las que reaccionas.',
+  'profile.empty.reposts.body': 'Mantén pulsada una publicación y elige Republicar para que aparezca aquí.',
+  'empty.typist': 'Por ahora, solo escribe el pollito.',
+  'empty.snail': 'Una viene de camino. Despacio.',
 };

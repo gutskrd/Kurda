@@ -6108,4 +6108,13 @@ export const ku: Catalog = {
   'roj.make.dayLasts': '24 saet',
   'roj.make.postStays': 'Dimîne',
   'composer.dayLong': 'Di Roja min de ji bo {max} tîpan cih heye.',
+  'profile.empty.photos': 'Hîn wêne tune',
+  'profile.empty.notes': 'Hîn tiştek nehatiye nivîsandin',
+  'profile.empty.likes': 'Hîn bertek tune',
+  'profile.empty.reposts': 'Hîn tiştek ji nû ve nehatiye weşandin',
+  'profile.empty.likes.line': 'Heta niha tenê pisîkê rûyê xwe tirş kiriye.',
+  'profile.empty.likes.body': 'Şandiyên ku tu bertekê nîşanî wan didî li vir xuya dibin.',
+  'profile.empty.reposts.body': 'Tiliya xwe li ser şandiyekê bigire û “Ji nû ve biweşîne” hilbijêre, da ku li vir xuya bibe.',
+  'empty.typist': 'Heta niha tenê cûcikê nivîsiye.',
+  'empty.snail': 'Yek di rê de ye. Hêdî hêdî tê.',
 };

@@ -83,6 +83,7 @@ import { Loading } from '../theme/Loading';
 import { groupDraft, useChatDraft } from '../chat/drafts';
 import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
+import { BarSlot } from '../theme/BarField';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useOlderPages } from '../chat/olderPages';
 
@@ -846,17 +847,19 @@ export function GroupThreadScreen({
                 <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
                 <MentionPeople of={naming} />
                 <View style={[styles.inputRow, { flexDirection: dir.row }]}>
-                  {canGiveGifts(user) ? (
-                    <Pressable
-                      onPress={() => openPicker()}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('gift.button')}
-                      style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                    >
-                      <Icon name="gift" size={22} color={colors.goldText} />
-                    </Pressable>
-                  ) : null}
-                  <ChatGameButton target={{ kind: 'group', groupId }} />
+                  <BarSlot style={styles.beside}>
+                    {canGiveGifts(user) ? (
+                      <Pressable
+                        onPress={() => openPicker()}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('gift.button')}
+                        style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                      >
+                        <Icon name="gift" size={22} color={colors.goldText} />
+                      </Pressable>
+                    ) : null}
+                    <ChatGameButton target={{ kind: 'group', groupId }} />
+                  </BarSlot>
                   <MessageField
                     ref={field}
                     value={draft}
@@ -985,6 +988,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
   },
+  beside: { gap: spacing.xs },
   foot: { borderTopWidth: StyleSheet.hairlineWidth },
   // In place of the composer for a held account: the notice where the field was, over the same divider.
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
