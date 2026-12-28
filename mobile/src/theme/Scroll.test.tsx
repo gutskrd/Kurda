@@ -15,3 +15,16 @@ describe('what scrolls', () => {
     expect(ScrollView({ keyboardShouldPersistTaps: 'always' }).props).toMatchObject({ keyboardShouldPersistTaps: 'always' });
   });
 });
+
+describe('a row that scrolls sideways', () => {
+  it('is as tall as what it holds, so what follows it stays on the screen', () => {
+    const own = { marginTop: 8 };
+    expect(ScrollView({ horizontal: true, style: own }).props.style).toEqual([{ flexGrow: 0 }, own]);
+    expect(FlatList({ horizontal: true, data: [], renderItem: row }).props.style).toEqual([{ flexGrow: 0 }, undefined]);
+  });
+
+  it('fills when it turns whole pages, as a list down the page does', () => {
+    expect(ScrollView({ horizontal: true, pagingEnabled: true }).props.style).toBeUndefined();
+    expect(ScrollView({}).props.style).toBeUndefined();
+  });
+});

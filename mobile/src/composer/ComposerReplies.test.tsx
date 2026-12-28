@@ -83,7 +83,7 @@ describe('who may reply to a new post', () => {
     expect(chip.textContent).toBe('Anyone');
     expect(chip.getAttribute('aria-label')).toBe('Anyone can reply');
     // It starts the foot, before the count and Post.
-    expect(chip.parentElement).toBe(postButton().parentElement);
+    expect(postButton().parentElement!.firstElementChild!.contains(chip)).toBe(true);
 
     fireEvent.click(chip);
     const sheet = await ruleSheet();

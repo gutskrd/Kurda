@@ -280,6 +280,6 @@ const styles = StyleSheet.create({
   footWrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.xs, gap: spacing.xs },
   foot: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
   // The count keeps its one line beside Post; the reply chip gives up room first.
-  footCount: { flexGrow: 1, flexShrink: 0 },
+  footCount: { flexShrink: 0 },
   post: { minWidth: 88 },
 });

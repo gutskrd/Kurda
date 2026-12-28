@@ -1,4 +1,4 @@
-import { memo, useRef, type ReactNode } from 'react';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { ArabicScript, Text } from '../theme/Text';
@@ -7,11 +7,12 @@ import { READY_PAPERS, STROKE_LOOK, paintColor, paperColors, paperPrintRoom, sam
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
+import { WordRuler } from '../theme/WordRuler';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
 import { Icon, type IconName } from '../theme/Icon';
-import { fontScaleCap, radii, typography } from '../theme/tokens';
+import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { PaperArt } from '../feed/PaperPage';
@@ -56,8 +57,17 @@ export function ToolBar({
     paper: t('letters.paper.paper'),
   };
   const mirrored = dir.row === 'row-reverse';
+  const [room, setRoom] = useState(0);
+  const [widths, setWidths] = useState<readonly number[]>([]);
+  const fit = useMemo(() => namesFit(widths, room), [widths, room]);
   return (
-    <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={label ?? t('letters.paper.tools')}>
+    <View
+      style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}
+      accessibilityRole="tablist"
+      accessibilityLabel={label ?? t('letters.paper.tools')}
+      onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+    >
+      <WordRuler words={TOOLS.map((each) => name[each])} style={styles.barText} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} />
       {TOOLS.map((each, i) => {
         const active = each === tool;
         // Each tool takes half the gaps beside it, and the end ones reach the bar's own edge.
@@ -93,13 +103,10 @@ export function ToolBar({
             ) : (
               <Icon name={TOOL_ICON[each]} size={17} color={tint} />
             )}
-            {/* A longer name, as some languages have for a tool, shrinks a little to fit rather than being cut short. */}
             <Text
               maxFontSizeMultiplier={fontScaleCap.fixedBox}
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-              style={[styles.barText, { color: tint }]}
+              style={[styles.barText, { color: tint, fontSize: fitted(typography.sizes.text, fit) }]}
             >
               {name[each]}
             </Text>
@@ -115,6 +122,18 @@ const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { w
 /** The tool bar's padding and the gap between its tools, as `styles.bar` draws them. */
 const BAR_PAD = 3;
 const BAR_GAP = 2;
+/** Either side of a tool's name, with half a point to spare. */
+const NAME_PAD = 2.5;
+
+/** How far all five names shrink, alike, so that the longest names some languages have still stand whole in the bar. */
+export function namesFit(widths: readonly number[], room: number): number {
+  if (widths.length === 0 || room <= 0) return 1;
+  const across = (fit: number): number => widths.reduce((sum, width) => sum + Math.max(MIN_TOUCH_TARGET, width * fit + 2 * NAME_PAD), 0);
+  const free = room - 2 * BAR_PAD - (widths.length - 1) * BAR_GAP;
+  let fit = 1;
+  while (fit > 0.5 && across(fit) > free) fit -= 0.02;
+  return fit;
+}
 
 /**
  * Choices sit 2pt apart and their rows at least 4pt apart; each answers taps in its half of the gaps around it, so

@@ -15,14 +15,21 @@ import {
  */
 const TAPS = 'handled';
 
+/**
+ * A row that scrolls sideways is as tall as what it holds. The platform's own takes all the height its page has left,
+ * on a phone though not in a browser, and pushes what follows it off the screen. Pages turned sideways still fill.
+ */
+const ROW = { flexGrow: 0 } as const;
+const rowOf = ({ horizontal, pagingEnabled, style }: ScrollViewProps): ScrollViewProps['style'] => (horizontal && !pagingEnabled ? [ROW, style] : style);
+
 export type ScrollView = NativeScrollView;
 export function ScrollView(props: ScrollViewProps & { ref?: Ref<NativeScrollView> }): React.JSX.Element {
-  return <NativeScrollView keyboardShouldPersistTaps={TAPS} {...props} />;
+  return <NativeScrollView keyboardShouldPersistTaps={TAPS} {...props} style={rowOf(props)} />;
 }
 
 export type FlatList<Item = unknown> = NativeFlatList<Item>;
 export function FlatList<Item>(props: FlatListProps<Item> & { ref?: Ref<NativeFlatList<Item>> }): React.JSX.Element {
-  return <NativeFlatList keyboardShouldPersistTaps={TAPS} {...props} />;
+  return <NativeFlatList keyboardShouldPersistTaps={TAPS} {...props} style={rowOf(props)} />;
 }
 
 export type SectionList<Item = unknown, Section = unknown> = NativeSectionList<Item, Section>;
