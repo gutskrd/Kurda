@@ -25,9 +25,9 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale, Rise } from '../theme/MotionParts';
-import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { display, sectionLabel } from '../theme/fonts';
+import { display } from '../theme/fonts';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { exercisesOf, type PhoneExercise } from './exercises';
 import { ROW_COVERS, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
@@ -47,7 +47,6 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const dialect = useCourseDialect();
   const [hub, setHub] = useKept<PracticeHub | null>('practice', null);
   const [exercises, setExercises] = useKept<PhoneExercise[]>(`practice:games:${dialect}`, NO_GAMES);
@@ -130,9 +129,6 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
                   onLessons={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
                 />
               </Rise>
-              <Text style={[sectionLabel, styles.section, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {t('practice.hub.list')}
-              </Text>
               <View style={styles.rows}>
                 {rows.map((row, i) => (
                   // The card at the top is the first to arrive; each row follows a beat after the one above.
@@ -318,13 +314,12 @@ function UnitPicker({
   );
 }
 
-/** The hub while it loads, shape for shape: the card, the heading, the five kinds and the sentence-building row. */
+/** The hub while it loads, shape for shape: the card, the five kinds and the sentence-building row. */
 function HubSkeleton(): React.JSX.Element {
   const { t } = useI18n();
   return (
     <View style={styles.content} accessibilityLabel={t('common.loading')}>
       <Skeleton height={HERO_HEIGHT} radius={radii.lg} />
-      <SkeletonText size={typography.sizes.text} width={96} style={styles.section} />
       <View style={styles.rows}>
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} height={ROW_HEIGHT} radius={radii.lg} />
@@ -358,8 +353,7 @@ const styles = StyleSheet.create({
   // He stands at the card's foot, waist at its padding, so the button sits under his hands.
   heroCharacter: { marginBottom: -(spacing.ml) + spacing.xs },
 
-  section: { marginTop: spacing.lg, marginBottom: spacing.xs },
-  rows: { gap: spacing.sm },
+  rows: { gap: spacing.sm, marginTop: spacing.md },
   row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.sm + 2, paddingEnd: spacing.md, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.ms },
   rowWords: { flex: 1, gap: 2 },
   rowTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

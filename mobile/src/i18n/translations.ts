@@ -1898,7 +1898,6 @@ export type TranslationKey =
   | 'auth.verify.enterCode'
   | 'auth.verify.expiresIn15'
   | 'practice.title'
-  | 'practice.hub.list'
   | 'practice.hub.start'
   | 'practice.hub.dueBody'
   | 'practice.hub.unitReview'

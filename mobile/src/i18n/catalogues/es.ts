@@ -1360,7 +1360,6 @@ export const es: Catalog = {
   'auth.verify.enterCode': 'Escribe el código de {digits} dígitos de tu correo.',
   'auth.verify.expiresIn15': 'El código caduca 15 minutos después de enviarse.',
   'practice.title': 'Practicar',
-  'practice.hub.list': 'Practicar',
   'practice.hub.start': 'Empezar',
   'practice.hub.dueBody': 'Repásalas ahora, antes de que se te olviden.',
   'practice.hub.unitReview': 'Repaso del capítulo {n}',

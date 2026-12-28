@@ -1359,7 +1359,6 @@ export const fr: Catalog = {
   'auth.verify.enterCode': 'Saisis le code à {digits} chiffres reçu par e-mail.',
   'auth.verify.expiresIn15': 'Le code expire 15 minutes après son envoi.',
   'practice.title': 'Entraînement',
-  'practice.hub.list': 'S’entraîner',
   'practice.hub.start': 'Commencer',
   'practice.hub.dueBody': 'Révise-les maintenant, avant qu’ils ne t’échappent.',
   'practice.hub.unitReview': 'Révision du chapitre {n}',

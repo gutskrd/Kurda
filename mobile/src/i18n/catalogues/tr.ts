@@ -1358,7 +1358,6 @@ export const tr: Catalog = {
   'auth.verify.enterCode': 'E-postandaki {digits} haneli kodu gir.',
   'auth.verify.expiresIn15': 'Kod, gönderildikten 15 dakika sonra geçersiz olur.',
   'practice.title': 'Alıştırma',
-  'practice.hub.list': 'Alıştırma yap',
   'practice.hub.start': 'Başla',
   'practice.hub.dueBody': 'Unutmadan önce şimdi tekrar et.',
   'practice.hub.unitReview': '{n}. bölüm tekrarı',

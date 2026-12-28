@@ -1357,7 +1357,6 @@ export const fa: Catalog = {
   'auth.verify.enterCode': 'کد {digits} رقمی را که برایتان ایمیل کرده‌ایم وارد کنید.',
   'auth.verify.expiresIn15': 'کد تا ۱۵ دقیقه پس از ارسال معتبر است.',
   'practice.title': 'تمرین',
-  'practice.hub.list': 'تمرین',
   'practice.hub.start': 'شروع',
   'practice.hub.dueBody': 'تا از یادتان نرفته، همین حالا مرورشان کنید.',
   'practice.hub.unitReview': 'مرور فصل {n}',

@@ -1358,7 +1358,6 @@ export const ku: Catalog = {
   'auth.verify.enterCode': 'Koda {digits}-hejmarî ya di e-nameya te de binivîse.',
   'auth.verify.expiresIn15': 'Kod 15 xulek piştî şandinê diqede.',
   'practice.title': 'Rahênan',
-  'practice.hub.list': 'Rahênan bike',
   'practice.hub.start': 'Dest pê bike',
   'practice.hub.dueBody': 'Niha wan dubare bike, berî ku ji bîra te biçin.',
   'practice.hub.unitReview': 'Dubarekirina beşa {n}',

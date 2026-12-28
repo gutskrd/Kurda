@@ -1358,7 +1358,6 @@ export const ckb: Catalog = {
   'auth.verify.enterCode': 'کۆدی {digits} ژمارەیی ناو ئیمەیڵەکەت بنووسە.',
   'auth.verify.expiresIn15': 'کۆدەکە ١٥ خولەک دوای ناردنی بەسەردەچێت.',
   'practice.title': 'ڕاهێنان',
-  'practice.hub.list': 'ڕاهێنان بکە',
   'practice.hub.start': 'دەست پێ بکە',
   'practice.hub.dueBody': 'ئێستا پێیاندا بچۆرەوە، پێش ئەوەی لە بیرت بچن.',
   'practice.hub.unitReview': 'پێداچوونەوەی بەشی {n}',

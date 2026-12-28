@@ -1357,7 +1357,6 @@ export const ar: Catalog = {
   'auth.verify.enterCode': 'أدخل الرمز المكوّن من {digits} أرقام من بريدك.',
   'auth.verify.expiresIn15': 'تنتهي صلاحية الرمز بعد 15 دقيقة من إرساله.',
   'practice.title': 'التدريب',
-  'practice.hub.list': 'تدرّب',
   'practice.hub.start': 'ابدأ',
   'practice.hub.dueBody': 'راجعها الآن قبل أن تنساها.',
   'practice.hub.unitReview': 'مراجعة الفصل {n}',

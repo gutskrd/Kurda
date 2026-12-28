@@ -1357,7 +1357,6 @@ export const sv: Catalog = {
   'auth.verify.enterCode': 'Skriv in den {digits}-siffriga koden från mejlet.',
   'auth.verify.expiresIn15': 'Koden slutar gälla 15 minuter efter att den skickats.',
   'practice.title': 'Öva',
-  'practice.hub.list': 'Öva',
   'practice.hub.start': 'Starta',
   'practice.hub.dueBody': 'Gå igenom dem nu, innan de försvinner ur minnet.',
   'practice.hub.unitReview': 'Repetition av kapitel {n}',

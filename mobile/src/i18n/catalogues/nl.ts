@@ -1357,7 +1357,6 @@ export const nl: Catalog = {
   'auth.verify.enterCode': 'Voer de {digits}-cijferige code uit je e-mail in.',
   'auth.verify.expiresIn15': 'De code verloopt 15 minuten nadat hij is verstuurd.',
   'practice.title': 'Oefenen',
-  'practice.hub.list': 'Oefenen',
   'practice.hub.start': 'Beginnen',
   'practice.hub.dueBody': 'Herhaal ze nu, voordat ze wegglippen.',
   'practice.hub.unitReview': 'Herhaling hoofdstuk {n}',
