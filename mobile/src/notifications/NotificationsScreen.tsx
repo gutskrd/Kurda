@@ -21,6 +21,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { DevicePushControl } from '../push/DevicePushControl';
 import {
+  CATEGORY_ICON,
   CATEGORY_LABEL,
   NOTIFICATION_CATEGORIES,
   formatMinute,
@@ -132,6 +133,7 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
             {categories.map((cat: NotificationCategory) => (
               <SettingsSwitch
                 key={cat}
+                icon={CATEGORY_ICON[cat]}
                 title={cat === 'streak' && daily ? t('notifications.pref.dailyStreak') : t(CATEGORY_LABEL[cat])}
                 subtitle={cat === 'streak' && daily ? t('notifications.pref.dailyStreakHint') : undefined}
                 value={shown[cat]}

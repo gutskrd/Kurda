@@ -37,15 +37,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('the proverbs’ list', () => {
-  it('opens on the proverb of the day, each proverb with its translation and where it comes from', async () => {
+  it('opens on the proverb of the day, each proverb with its translation, a new one marked as new', async () => {
     testAuth.client = fakeClient({ 'GET /proverbs?dialect=kmr': ok(PROVERBS) });
     renderWithProviders(<ProverbsScreen dialect="kmr" onExit={() => undefined} />);
     const today = await screen.findByTestId('proverb-today');
     expect(today.textContent).toContain('Av dilop dilop dibe gol.');
     expect(today.textContent).toContain('Drop by drop, water becomes a lake.');
     expect(screen.getByRole('heading', { name: 'Gotinên pêşiyan, Proverbs' })).toBeTruthy();
-    expect(screen.getByText('Traditional')).toBeTruthy();
-    // A new one is never shown as old.
+    // Most are traditional, which goes without saying; a new one is never shown as old.
+    expect(screen.queryByText('Traditional')).toBeNull();
     expect(screen.getByText('Newly written')).toBeTruthy();
   });
 

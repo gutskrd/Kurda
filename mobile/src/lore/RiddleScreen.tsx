@@ -99,7 +99,10 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
     if (!res.ok) {
       // A hint taken on another phone first: the page is read again, with every hint it has.
       if (res.error.code === 'HINT_ORDER') load();
-      else setProblem(describeError(res.error, t));
+      else {
+        haptic('error');
+        setProblem(describeError(res.error, t));
+      }
       return;
     }
     haptic('tap');
@@ -117,6 +120,7 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
     const res = await client.post<RiddleGuessResult>(`/riddles/${encodeURIComponent(slug)}/guess`, { guess: text, locale });
     setBusy(null);
     if (!res.ok) {
+      haptic('error');
       setProblem(describeError(res.error, t));
       return;
     }

@@ -1276,7 +1276,7 @@ const styles = StyleSheet.create({
   path: { position: 'relative', marginHorizontal: -layout.gutter },
   // And a little under the heading above.
   pathUnderHead: { marginTop: -spacing.md },
-  eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
+  eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   pinLip: { borderRadius: radii.lg, paddingBottom: 4, zIndex: 2 },
   // The banner stands on its lip: room under the face for it, and the lip the face's shape, set that far down.
   bannerStand: { paddingBottom: BANNER_LIP, zIndex: 2 },

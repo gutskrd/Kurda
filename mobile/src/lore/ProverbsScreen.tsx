@@ -10,6 +10,7 @@ import { describeError } from '../api/errors';
 import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -108,9 +109,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
           style={[styles.round, { backgroundColor: colors.surface, flexDirection: dir.row }]}
           testID="proverbs-round"
         >
-          <View style={[styles.roundIcon, { backgroundColor: colors.controlTrack }]}>
-            <Icon name="target" size={20} color={colors.primary} />
-          </View>
+          <GameArt game="proverbs" size={ROUND_PICTURE} />
           <View style={styles.flex}>
             <Text style={[styles.roundTitle, dir.text, { color: colors.textPrimary }]}>{t('lore.round.play')}</Text>
             <Text style={[styles.roundLine, dir.text, { color: colors.textSecondary }]}>{t('lore.round.blurb')}</Text>
@@ -175,7 +174,7 @@ function ListSkeleton(): React.JSX.Element {
         </View>
       </View>
       <View style={[styles.round, { backgroundColor: colors.surface, flexDirection: dir.row }]}>
-        <Skeleton width={styles.roundIcon.width} height={styles.roundIcon.height} radius={radii.pill} />
+        <Skeleton width={ROUND_PICTURE} height={ROUND_PICTURE} radius={radii.sm} />
         <View style={styles.flex}>
           <SkeletonText size={text} width={96} />
           <SkeletonText size={text} lineHeight={styles.roundLine.lineHeight} width="88%" />
@@ -240,14 +239,14 @@ function TodayProverb({ proverb, onOpen }: { proverb: ProverbView; onOpen: () =>
   );
 }
 
-/** One proverb in the list: the saying, its translation, and where it comes from. */
+/** One proverb in the list: the saying, its translation, and where it comes from when that is more than "traditional", which most are and their own pages say. */
 function ProverbRow({ proverb, first, onOpen }: { proverb: ProverbView; first: boolean; onOpen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const ku = kurdishIn(proverb.dialect);
   const translation = proverbTranslation(proverb, locale);
-  const mark = traditionMark(proverb.tradition, proverb.region, t);
+  const mark = proverb.tradition === 'traditional' ? null : traditionMark(proverb.tradition, proverb.region, t);
   return (
     <Pressable
       onPress={onOpen}
@@ -266,12 +265,15 @@ function ProverbRow({ proverb, first, onOpen }: { proverb: ProverbView; first: b
             {translation.value.translation}
           </Text>
         ) : null}
-        <Text style={[styles.rowMark, dir.text, { color: proverb.tradition === 'new' ? colors.textSecondary : colors.goldText }]}>{mark}</Text>
+        {mark ? <Text style={[styles.rowMark, dir.text, { color: colors.textSecondary }]}>{mark}</Text> : null}
       </View>
       <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
     </Pressable>
   );
 }
+
+/** The round's picture on its row. */
+const ROUND_PICTURE = 56;
 
 const styles = StyleSheet.create({
   content: { ...COLUMN, paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.lg },
@@ -284,7 +286,6 @@ const styles = StyleSheet.create({
   todayFoot: { alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, minHeight: 28 },
   go: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   round: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2, minHeight: 64 },
-  roundIcon: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   roundTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   roundLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   group: { gap: spacing.sm, marginBottom: -spacing.sm },

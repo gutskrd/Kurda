@@ -3872,7 +3872,6 @@ export type TranslationKey =
   | 'stories.library.progressTitle'
   | 'stories.library.finishedOf'
   | 'stories.library.averageScore'
-  | 'stories.library.noScore'
   | 'stories.library.search'
   | 'stories.library.continue'
   | 'stories.library.featured'

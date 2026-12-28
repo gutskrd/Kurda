@@ -75,7 +75,7 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
             {name}
           </Text>
           {under ? (
-            <Text style={[styles.under, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.under, dir.free, { color: colors.textSecondary }]} numberOfLines={/\s/.test(under) ? 3 : 1}>
               {under}
             </Text>
           ) : null}

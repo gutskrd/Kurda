@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
   stage: { alignSelf: 'stretch', height: STAGE, alignItems: 'center', justifyContent: 'flex-end', borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: 'hidden', marginBottom: spacing.xs },
   stageRise: { position: 'absolute', left: '-14%', right: '-14%', bottom: -RISE * 0.58, height: RISE, borderRadius: radii.pill },
   // Small capitals, as on a medal's label: when it was earned.
-  sheetKicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, letterSpacing: 1.2, textTransform: 'uppercase', textAlign: 'center' },
+  sheetKicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   sheetName: { ...display(typography.sizes.title), textAlign: 'center' },
   sheetMeaning: { fontSize: typography.sizes.text, textAlign: 'center' },
   sheetRule: { width: 132, height: StyleSheet.hairlineWidth * 2, marginVertical: spacing.sm },

@@ -165,7 +165,8 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: spacing.xs },
   byline: { flex: 1, minWidth: 0, alignItems: 'baseline', columnGap: spacing.xs },
   name: { lineHeight: LINE, flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  meta: { lineHeight: LINE, flexShrink: 1, fontSize: typography.sizes.text },
+  // The name keeps the width it needs; the handle and the time are what gives way.
+  meta: { lineHeight: LINE, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: '30%', fontSize: typography.sizes.text },
   main: { gap: spacing.sm },
   words: { flex: 1, minWidth: 0, gap: 2 },
   title: { lineHeight: LINE, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

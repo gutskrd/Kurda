@@ -811,6 +811,63 @@ const proverbs: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── the riddles
+
+const SAGE = '#a5cbb0';
+const SHELL: Tones = { light: '#dcae7a', base: '#bd8853', shade: '#85572f' };
+const KERNEL: Tones = { light: '#f8e6c4', base: '#ecd0a0', shade: '#c39c66' };
+
+/** A whole walnut, its seam down the middle, standing on its foot at the origin. */
+function walnut(dr: Drawing): void {
+  form(dr, 'M0 -62C5 -60 7 -57 10 -55C24 -50 30 -40 30 -28C30 -10 17 0 0 0C-17 0 -30 -10 -30 -28C-30 -40 -24 -50 -10 -55C-7 -57 -5 -60 0 -62Z', SHELL, 0, 2.2);
+  line(dr, 'M0 -58C5 -42 5 -18 0 -3', SHELL.shade, 2.6);
+  line(dr, 'M-13 -48C-19 -41 -21 -33 -20 -25', SHELL.shade, 2.2);
+  line(dr, 'M-10 -30C-13 -23 -13 -17 -10 -11', SHELL.shade, 2.2);
+  line(dr, 'M14 -46C19 -40 21 -34 20 -27', SHELL.shade, 2.2);
+}
+/** Half a walnut lying open: the kernel fills its shell, in two wrinkled halves with a thin wall between them. */
+function openWalnut(dr: Drawing): void {
+  form(dr, oval(0, 0, 27, 23), SHELL, 3.4, 2);
+  fill(dr, oval(0, 0.6, 23, 19), SHELL.shade);
+  form(
+    dr,
+    'M0 -12C-2 -17 -9 -18 -12.500 -14C-19 -14 -22 -7 -19 -1.500C-22 4 -19.500 12 -13 12.500C-10 17 -2.500 17 0 12C2.500 17 10 17 13 12.500C19.500 12 22 4 19 -1.500C22 -7 19 -14 12.500 -14C9 -18 2 -17 0 -12Z',
+    KERNEL,
+    0,
+    1.6,
+  );
+  line(dr, 'M0 -11.500V11.500', SHELL.shade, 2.2);
+  for (const side of [-1, 1]) {
+    line(dr, `M${n(side * 4.6)} -9.500C${n(side * 9)} -12.500 ${n(side * 9)} -5.500 ${n(side * 14.500)} -8.500`, KERNEL.shade, 1.7);
+    line(dr, `M${n(side * 4.6)} -1.500C${n(side * 8)} -4.500 ${n(side * 11)} 2.500 ${n(side * 15.500)} -1.500`, KERNEL.shade, 1.7);
+    line(dr, `M${n(side * 4.6)} 7C${n(side * 8.500)} 3.500 ${n(side * 9.500)} 10.500 ${n(side * 13.500)} 6.500`, KERNEL.shade, 1.7);
+  }
+}
+
+/** The riddles: what is inside a closed walnut, and the question over it. */
+const riddles: Cover = {
+  title: 'Metelok',
+  loopMs: 5200,
+  parts: [
+    { draw: (dr) => ground(dr, SAGE, [60, 58, 49], [62, 105, 46, 4.6]) },
+    {
+      draw: (dr) => placed(dr, 42, 104, -4, 1, () => walnut(dr)),
+      pivot: [42, 104],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.17, { r: -5 }, 'inOut'], [0.27, { r: 4 }, 'inOut'], [0.37, { r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+    { draw: (dr) => placed(dr, 82, 85, 0, 1, () => openWalnut(dr)) },
+    {
+      draw: (dr) => {
+        tile(dr, 72, 17, 34, CREAM, null, RED);
+        line(dr, 'M83.500 29.500C83.500 25.600 86 23.600 89.200 23.600C92.600 23.600 95 25.800 95 28.900C95 33 89.300 33.400 89.300 38', RED, 4.2);
+        fill(dr, ring(89.300, 44, 2.600), RED);
+      },
+      pivot: [89, 34],
+      keys: [[0, {}], [0.4, {}, 'hold'], [0.46, { y: -4, r: -6, s: 1.06 }, 'out'], [0.54, { y: 0, r: 4, s: 1 }, 'inOut'], [0.61, { r: 0 }, 'inOut'], [1, {}, 'hold']],
+    },
+  ],
+};
+
 // ───────────────────────────────────────────────────────────── the colouring game
 
 const SHALLOWS = '#8fd0cf';
@@ -876,6 +933,7 @@ export const COVER_GROUNDS: Readonly<Record<CoverName, string>> = {
   'build-sentence': LAGOON,
   'hear-it': MIST,
   proverbs: CLAY,
+  riddles: SAGE,
   colouring: SHALLOWS,
 };
 
@@ -894,5 +952,6 @@ export const COVERS = {
   'build-sentence': buildSentence,
   'hear-it': hearIt,
   proverbs,
+  riddles,
   colouring,
 } as const satisfies Record<string, Cover>;

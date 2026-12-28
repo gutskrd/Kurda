@@ -9,6 +9,7 @@ import { useDirection } from '../../reports/direction';
 import { timing } from '../../theme/animate';
 import { Icon, type IconName } from '../../theme/Icon';
 import { duration, pressedDim } from '../../theme/motion';
+import { usePressOrigin } from '../../theme/origin';
 import { PressAtOnce, Pressable, ReachGroup } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { usePageWidth } from '../../theme/pageWidth';
@@ -96,9 +97,7 @@ export function HomeHeader({
       outputRange: HOME_SCOPES.map((scope, i) => (tight || !OPENING.includes(scope) ? 0 : ((i < index ? OPENS_ROOM : -OPENS_ROOM) / 2) * (dir.rtl ? -1 : 1))),
     });
   const button = (icon: IconName, label: string, onPress: () => void, testID: string, size = 26): React.JSX.Element => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-      <Icon name={icon} size={size} color={ink} />
-    </Pressable>
+    <HeadButton icon={icon} label={label} onPress={onPress} testID={testID} size={size} ink={ink} />
   );
   return (
     <PressAtOnce>
@@ -175,6 +174,24 @@ export function HomeHeader({
         </ReachGroup>
       </Animated.View>
     </PressAtOnce>
+  );
+}
+
+function HeadButton({ icon, label, onPress, testID, size, ink }: { icon: IconName; label: string; onPress: () => void; testID: string; size: number; ink: string }): React.JSX.Element {
+  // The menu the "+" opens comes out of it, on whichever side of the page it stands.
+  const origin = usePressOrigin();
+  return (
+    <Pressable
+      ref={origin.ref}
+      onPress={onPress}
+      onPressIn={() => origin.note()}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+    >
+      <Icon name={icon} size={size} color={ink} />
+    </Pressable>
   );
 }
 

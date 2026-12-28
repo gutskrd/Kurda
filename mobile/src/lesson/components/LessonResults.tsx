@@ -506,7 +506,6 @@ const BAND_SIDE = 4;
 const MEASURE_ROOM = 1000;
 /** A point to spare, so rounding never sends a last letter onto a line of its own. */
 const LABEL_SLACK = 1;
-const LABEL_SPACING = 0.6;
 
 /**
  * One of the three cards: a coloured band naming what it counts, over a framed icon and number counting up. They
@@ -586,7 +585,7 @@ function StatCard({
     >
       <View style={[styles.cardBand, { minHeight: band }]} onLayout={(e) => setRoom(e.nativeEvent.layout.width - BAND_SIDE * 2)}>
         <Text
-          style={[styles.cardLabel, { color: tone.ink, fontSize: fitted(typography.sizes.text, labelFit), letterSpacing: LABEL_SPACING * labelFit }]}
+          style={[styles.cardLabel, { color: tone.ink, fontSize: fitted(typography.sizes.text, labelFit) }]}
           numberOfLines={2}
           // The measured fit can fall short where a script's letters join wider than the word measured alone (a Soranî
           // label on a narrow phone); the phone then shrinks the label rather than cut a word.
@@ -845,7 +844,7 @@ const styles = StyleSheet.create({
   // A coloured band over the framed body; the band's fill is the frame.
   card: { flex: 1, minWidth: 0, borderRadius: radii.lg, padding: 3, paddingTop: 0 },
   cardBand: { justifyContent: 'center', paddingVertical: BAND_PAD, paddingHorizontal: BAND_SIDE },
-  cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: LABEL_SPACING, textTransform: 'uppercase', textAlign: 'center' },
+  cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   measureClip: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
   measureRoom: { width: MEASURE_ROOM, alignItems: 'flex-start' },
   cardBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg - 3, paddingVertical: spacing.sm + 6, paddingHorizontal: spacing.xs },

@@ -332,7 +332,7 @@ function ConvertSheet({ visible, childId, name, onClose }: { visible: boolean; c
       setError(describeError(res.error, t));
       return;
     }
-    haptic('celebrate');
+    haptic('correct');
     forgetFamily();
     onClose();
     navigation.goBack();
@@ -395,7 +395,7 @@ export function PairingPage({ teenId: childId, onExit }: { teenId: string; onExi
           return;
         }
         if (ids.some((id) => !known!.has(id))) {
-          haptic('celebrate');
+          haptic('correct');
           setPaired(true);
         }
       };

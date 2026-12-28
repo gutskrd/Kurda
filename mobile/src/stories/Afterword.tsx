@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   body: { fontSize: typography.sizes.text, lineHeight: 27 },
   sources: { gap: spacing.xs },
   source: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingVertical: spacing.xs },
-  sourceType: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  sourceType: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   sourceTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
   sourceMeta: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

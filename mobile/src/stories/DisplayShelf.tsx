@@ -195,7 +195,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
   return (
     <View style={styles.section} testID={`story-shelf-${shelf}`}>
       <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Text style={[sectionLabel, styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header" numberOfLines={1}>
+        <Text style={[sectionLabel, styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header" numberOfLines={2}>
           {title}
         </Text>
         {seeAll ? (

@@ -2,6 +2,7 @@
 
 import { dateText } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations.js';
+import type { IconName } from '../theme/Icon.js';
 
 export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'garden', 'posts', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
@@ -22,6 +23,20 @@ export const CATEGORY_LABEL: Record<NotificationCategory, TranslationKey> = {
   // What friends post and share of their day, and who reacts, a few a day; off by default for a minor.
   posts: 'notifications.pref.posts',
   marketing: 'notifications.pref.news',
+};
+
+/** Each kind's picture, as the app shows that place elsewhere, for whoever does not read the words. */
+export const CATEGORY_ICON: Record<NotificationCategory, IconName> = {
+  streak: 'flame',
+  friends: 'people',
+  letters: 'mail',
+  messages: 'send',
+  games: 'game',
+  events: 'target',
+  progress: 'trophy',
+  garden: 'plant',
+  posts: 'image',
+  marketing: 'gift',
 };
 
 export interface NotificationPrefs {
