@@ -219,6 +219,7 @@ function TimeRow({ label, earlier, later, minute, onStep }: { label: string; ear
   const { locale } = useI18n();
   return (
     <SettingsRow
+      icon="clock"
       title={label}
       trailing={
         <View style={styles.stepper}>

@@ -12,10 +12,10 @@ import { saveOfferShown, settingsAction, type PushPermissionState } from './perm
  * the phone will still show it, the phone's settings once it will not. Rechecked on returning from those
  * settings; nothing on the web build.
  *
- * The row leading to the system prompt says "Continue", not "Allow": allowing is the prompt's own choice to
- * offer. Whatever the prompt's outcome, the row stays pressable and says where it leads now. A prompt answered
- * here counts as reminders having been raised (permission.ts), so Learn's banner does not follow up on the next
- * visit.
+ * While the phone can still ask, the line saying that notifications are off is itself the way to its prompt: allowing
+ * is the prompt's own choice to offer, so no button here is named for it. Whatever the prompt's outcome, a way on
+ * stays. A prompt answered here counts as reminders having been raised (permission.ts), so Learn's banner does not
+ * follow up on the next visit.
  */
 export function DevicePushControl({ store = deviceStore }: { store?: DeviceStore } = {}): React.JSX.Element | null {
   const { t } = useI18n();
@@ -69,16 +69,14 @@ export function DevicePushControl({ store = deviceStore }: { store?: DeviceStore
       <SettingsSection title={t('notifications.device.title')} first>
         <View accessibilityLiveRegion="polite">
           {/* On, in ink: nothing to do; off or not yet asked, in violet: the one thing here to act on. */}
-          <SettingsRow icon={state.status === 'granted' ? 'check' : 'alert'} title={line} attention={state.status !== 'granted'} />
-        </View>
-        {action !== 'none' ? (
           <SettingsRow
-            icon={action === 'request' ? 'bell' : 'gear'}
-            title={action === 'request' ? t('common.continue') : t('notifications.device.openSettings')}
-            opens={action === 'openSettings'}
-            onPress={asking ? undefined : () => void press()}
+            icon={state.status === 'granted' ? 'check' : action === 'request' ? 'bell' : 'alert'}
+            title={line}
+            attention={state.status !== 'granted'}
+            onPress={action === 'request' && !asking ? () => void press() : undefined}
           />
-        ) : null}
+        </View>
+        {action === 'openSettings' ? <SettingsRow icon="gear" title={t('notifications.device.openSettings')} opens onPress={() => void press()} /> : null}
       </SettingsSection>
       {/* The switches come next: a band between, as between any two sections. */}
       <SettingsBand />

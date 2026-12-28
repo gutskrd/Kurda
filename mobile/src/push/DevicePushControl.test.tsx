@@ -79,19 +79,19 @@ afterEach(() => cleanup());
 const settle = () => act(async () => undefined);
 
 describe('this phone’s notifications, in Settings → Notification settings', () => {
-  it('says it has not been turned on, and shows the system prompt from a row that says Continue', async () => {
+  it('says it has not been turned on, and shows the system prompt from that very line', async () => {
     renderWithProviders(<DevicePushControl />);
     expect(await screen.findByText('This phone')).toBeTruthy();
     expect(screen.getByText('Notifications aren’t on yet')).toBeTruthy();
     expect(notificationsStub.requests).toBe(0); // Nothing is asked just by looking.
-    // Allowing is the system prompt's own word: the app's row never says it.
+    // Allowing is the system prompt's own word: the app never says it.
     expect(screen.queryByText(/allow/i)).toBeNull();
 
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications aren’t on yet' }));
     expect(await screen.findByText('Notifications are on')).toBeTruthy();
     expect(notificationsStub.requests).toBe(1);
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Notifications aren’t on yet' })).toBeNull();
     expect(phone.openSettings).not.toHaveBeenCalled();
   });
 
@@ -99,11 +99,11 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     notificationsStub.afterRequest = { ...REFUSED_FOR_GOOD };
     renderWithProviders(<DevicePushControl />);
     await settle();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications aren’t on yet' }));
     expect(await screen.findByText('Notifications are off')).toBeTruthy();
     // From now on only the phone's settings can change it, and the button says where it goes.
     const row = screen.getByRole('button', { name: 'Open phone settings' });
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Notifications are off' })).toBeNull();
     // Idle again: it answers a press, and that press is the settings, not a prompt that would not show.
     await settle();
     fireEvent.click(row);
@@ -118,7 +118,7 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     await settle();
     // Looking at the page counts for nothing.
     expect(await store.get(OFFER_KEY)).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications aren’t on yet' }));
     expect(await screen.findByText('Notifications are off')).toBeTruthy();
     await settle();
     expect(parseOfferRecord(await store.get(OFFER_KEY))?.shown).toBe(1);
@@ -132,11 +132,11 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     notificationsStub.afterRequest = { status: 'denied', granted: false, canAskAgain: true };
     renderWithProviders(<DevicePushControl />);
     await settle();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications aren’t on yet' }));
     await settle();
     // One question at a time.
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
-    expect(screen.getByText('Continue')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Notifications aren’t on yet' })).toBeNull();
+    expect(screen.getByText('Notifications aren’t on yet')).toBeTruthy();
     expect(notificationsStub.requests).toBe(1);
 
     // Answered no, on a phone that would ask again: the row can be pressed again.
@@ -145,7 +145,7 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     notificationsStub.prompt = null;
     notificationsStub.afterRequest = { ...ALLOWED };
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications are off' }));
     expect(await screen.findByText('Notifications are on')).toBeTruthy();
     expect(notificationsStub.requests).toBe(2);
   });
@@ -154,14 +154,14 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     notificationsStub.failRequest = true;
     renderWithProviders(<DevicePushControl />);
     await settle();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications aren’t on yet' }));
     await settle();
     // Nothing changed on the phone, and nothing is left waiting.
     expect(screen.getByText('Notifications aren’t on yet')).toBeTruthy();
     expect(notificationsStub.requests).toBe(1);
     notificationsStub.failRequest = false;
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications aren’t on yet' }));
     expect(await screen.findByText('Notifications are on')).toBeTruthy();
   });
 
@@ -192,7 +192,7 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     renderWithProviders(<DevicePushControl />);
     expect(await screen.findByText('Notifications are off')).toBeTruthy();
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications are off' }));
     expect(await screen.findByText('Notifications are on')).toBeTruthy();
     expect(notificationsStub.requests).toBe(1);
   });
@@ -228,6 +228,6 @@ describe('this phone’s notifications, in Settings → Notification settings', 
     const control = await screen.findByText('This phone');
     const categories = await screen.findByText('Categories');
     expect(control.compareDocumentPosition(categories) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Continue' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Notifications aren’t on yet' })).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DEFAULT_REPLY_RULE, REPLY_RULES, isReplyRule, type ReplyRule } from '@kurda/shared';
 import { Text } from '../theme/Text';
@@ -12,6 +13,7 @@ import { Icon, type IconName } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
+import { WordRuler } from '../theme/WordRuler';
 import { radii, spacing, typography } from '../theme/tokens';
 
 /** Who may reply to a post: its chip in the composer's foot, the sheet that chooses, and the writer's last choice. */
@@ -27,26 +29,40 @@ export function repliesClosedKey(rule: ReplyRule | undefined): TranslationKey {
   return rule === 'friends' ? 'replies.friendsOnly' : 'replies.authorOnly';
 }
 
-/** The chip at the start of the composer's foot, saying who may reply; a press opens the sheet. */
+/** What the chip holds beside its word: its padding, the two pictures and the gaps, and a point to spare. */
+const AROUND_WORD = 2 * spacing.ms + 16 + 12 + 2 * spacing.xs + 1;
+
+/**
+ * The chip at the start of the composer's foot, saying who may reply; a press opens the sheet. It has the room the
+ * count and Post leave: where its word would be cut, its picture stands alone.
+ */
 export function ReplyRuleChip({ rule, onPress }: { rule: ReplyRule; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const word = t(ROW[rule]);
+  const [room, setRoom] = useState(Infinity);
+  const [needs, setNeeds] = useState(0);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t(CHIP[rule])}
-      accessibilityHint={t('replyRule.title')}
-      testID="composer-reply-rule"
-      style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
-    >
-      <Icon name={GLYPH[rule]} size={16} color={colors.primary} />
-      <Text style={[styles.chipText, { color: colors.primary }]} numberOfLines={1}>
-        {t(ROW[rule])}
-      </Text>
-      <Icon name="chevron-down" size={12} color={colors.primary} />
-    </Pressable>
+    <View style={[styles.slot, { flexDirection: dir.row }]} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+      <WordRuler words={[word]} style={styles.chipText} onWidths={([width]) => setNeeds(width! + AROUND_WORD)} />
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t(CHIP[rule])}
+        accessibilityHint={t('replyRule.title')}
+        testID="composer-reply-rule"
+        style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
+      >
+        <Icon name={GLYPH[rule]} size={16} color={colors.primary} />
+        {needs <= room ? (
+          <Text style={[styles.chipText, { color: colors.primary }]} numberOfLines={1}>
+            {word}
+          </Text>
+        ) : null}
+        <Icon name="chevron-down" size={12} color={colors.primary} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -105,6 +121,7 @@ export async function saveReplyRule(userId: string, rule: ReplyRule, store: Devi
 }
 
 const styles = StyleSheet.create({
+  slot: { flex: 1 },
   // Drawn smaller than a fingertip; the Pressable makes up its reach.
   chip: { flexShrink: 1, alignItems: 'center', gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.ms, borderRadius: radii.pill },
   chipText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

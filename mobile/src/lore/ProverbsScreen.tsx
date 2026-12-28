@@ -220,8 +220,8 @@ function TodayProverb({ proverb, onOpen }: { proverb: ProverbView; onOpen: () =>
       testID="proverb-today"
     >
       <View style={[styles.kicker, { flexDirection: dir.row }]}>
-        <Icon name="calendar" size={14} color={colors.goldText} />
-        <Text style={[sectionLabel, { color: colors.goldText }]}>{t('lore.proverbs.today')}</Text>
+        <Icon name="calendar" size={14} color={colors.textSecondary} />
+        <Text style={[sectionLabel, { color: colors.textSecondary }]}>{t('lore.proverbs.today')}</Text>
       </View>
       <Text {...ku.props} style={[styles.todayText, { color: colors.textPrimary }, ku.style]}>
         {proverb.text}

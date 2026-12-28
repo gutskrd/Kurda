@@ -23,6 +23,7 @@ import { forgetReach, pressablePropsOf } from '../testing/reach';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { forgetLately } from './favouriteStickers';
 import { PaperLayers } from './PaperLayers';
+import { namesFit } from './PaperTools';
 import { StickerSheet, type StickerPicking } from './StickerTray';
 
 /** The sheet the stickers are picked from: its trays, the favourites, and those stuck on last; and what paper is painted with. */
@@ -129,5 +130,24 @@ describe('what a sheet of paper is painted with', () => {
     }
     const { container } = renderWithProviders(<PaperLayers paper={{ tone: 'cream' }} width={300} height={400} />);
     expect(container.querySelector('[data-testid^="paper-feel"]')).toBeNull();
+  });
+});
+
+/** The bar's own padding, the gaps between five tools, and the room either side of each name. */
+const AROUND = 6 + 8 + 25;
+
+describe('the names of the five tools over a paper', () => {
+  it('keep their size where they fit, and before anything is measured', () => {
+    expect(namesFit([40, 45, 60, 40, 32], 361)).toBe(1);
+    expect(namesFit([], 361)).toBe(1);
+    expect(namesFit([40, 45, 60, 40, 32], 0)).toBe(1);
+  });
+
+  it('shrink alike until all of them stand whole', () => {
+    const german = [82, 53, 60, 76, 34];
+    const fit = namesFit(german, 288);
+    expect(fit).toBeLessThan(1);
+    expect(fit).toBeGreaterThan(0.6);
+    expect(german.reduce((sum, width) => sum + width * fit, 0)).toBeLessThanOrEqual(288 - AROUND);
   });
 });

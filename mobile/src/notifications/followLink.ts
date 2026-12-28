@@ -263,7 +263,7 @@ function mentionText(data: Record<string, unknown>, t: Translate): { title: stri
   const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
   const line: TranslationKey | null =
     data.where === 'post' ? 'notifications.mention.post' : data.where === 'comment' ? 'notifications.mention.comment' : data.where === 'bio' ? 'notifications.mention.bio' : null;
-  return name && line ? { title: t('notifications.mention.title'), body: t(line, { name }) } : null;
+  return name && line ? { title: t('notifications.mention.title', { name }), body: t(line) } : null;
 }
 
 /**

@@ -187,8 +187,8 @@ describe('a mention, in the reader’s language', () => {
   it('names who it was and says where', () => {
     for (const where of ['post', 'comment', 'bio'] as const) {
       expect(notificationText(mentioned({ where, fromName: 'Berîvan' }), say, 'de')).toEqual({
-        title: say('notifications.mention.title'),
-        body: say(`notifications.mention.${where}`, { name: 'Berîvan' }),
+        title: say('notifications.mention.title', { name: 'Berîvan' }),
+        body: say(`notifications.mention.${where}`),
       });
     }
   });
