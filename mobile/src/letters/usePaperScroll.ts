@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, View } from 'react-native';
+import { Platform, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
 import { useAnimatedRef, useDerivedValue, useScrollOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { ScrollView } from '../theme/Scroll';
 import type { PageRoll } from '../writing/ride';
@@ -49,6 +49,8 @@ const AIR = 10;
 const PINS_FROM = 220;
 /** How much of the room shows over a sheet's head kept in sight, in points. */
 const ABOVE = 8;
+/** How long after the keyboard took room Android may still move the page by itself, in ms, on a slow phone too. */
+const HOLD_MS = 1500;
 
 /** What the scroller also answers to, which its types leave out: the view that holds the page's content. */
 type Scroller = ScrollView & { getInnerViewRef?: () => View | null };
@@ -90,6 +92,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
     scrollEnabled: boolean;
     scrollEventThrottle: number;
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+    onScrollBeginDrag: () => void;
     onLayout: (e: LayoutChangeEvent) => void;
     onContentSizeChange: (w: number, h: number) => void;
   };
@@ -109,6 +112,11 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const rolling = useRef<number | null>(null);
   /** The page stands where it was rolled to. */
   const fed = useRef(false);
+  /**
+   * Where the page stays for a moment as the keyboard takes room. Android's scroller then brings the whole field being
+   * typed in to the top, whatever `scrollsChildToFocus` says, which puts the line being written under the tools.
+   */
+  const held = useRef<{ y: number; until: number } | null>(null);
   const [tall, setTall] = useState(true);
   const pinned = pinsTools && tall;
   const pins = useRef(pinned);
@@ -124,7 +132,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const under = useSharedValue(Number.MAX_SAFE_INTEGER);
   const past = useDerivedValue(() => Math.max(0, offset.get() - under.get()));
 
-  const { host, look, moved, place } = useMemo(() => {
+  const { host, look, moved, place, back } = useMemo(() => {
     const content = (): View | null => (ref.current as Scroller | null)?.getInnerViewRef?.() ?? null;
     const moved = (): void => setStuck(toolsTop.current !== null && at.current.y > toolsTop.current + 1);
     const rows = new Map<PaperRow, View>();
@@ -141,6 +149,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       const most = Math.max(0, at.current.content - at.current.seen);
       const to = Math.max(0, most > 0 ? Math.min(most, y) : y);
       at.current.y = to;
+      if (held.current) held.current.y = to;
       fed.current = false;
       ref.current?.scrollTo({ y: to, animated: false });
       moved();
@@ -210,6 +219,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
           const from = rolling.current ?? at.current.y;
           const end = Math.max(0, Math.min(Math.max(from, at.current.content - at.current.seen), from + by));
           rolling.current = end;
+          held.current = null;
           fed.current = true;
           return { by: end - from, end };
         },
@@ -238,6 +248,14 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       look: () => {
         if (wanted.current) show(wanted.current);
       },
+      /** Undoes a move that was neither the page's own nor a finger's; false when there is none to undo. */
+      back: (y: number): boolean => {
+        const keep = held.current;
+        if (!keep || !wanted.current || Date.now() > keep.until) return false;
+        if (Math.abs(y - Math.min(keep.y, Math.max(0, at.current.content - at.current.seen))) <= 1) return false;
+        scrollTo(keep.y);
+        return true;
+      },
     };
   }, [ref, gone, head, past, under]);
   // The sheet's head goes by under the tools while they are kept, and off the top of the page once they are not.
@@ -249,12 +267,18 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       scrollEnabled: !locked,
       scrollEventThrottle: 16,
       onScroll: (e) => {
-        at.current.y = e.nativeEvent.contentOffset.y;
+        const { y } = e.nativeEvent.contentOffset;
+        if (back(y)) return;
+        at.current.y = y;
         moved();
+      },
+      onScrollBeginDrag: () => {
+        held.current = null;
       },
       onLayout: (e) => {
         const seen = e.nativeEvent.layout.height;
         const shrank = seen < at.current.seen;
+        if (shrank && Platform.OS === 'android') held.current = { y: at.current.y, until: Date.now() + HOLD_MS };
         at.current.seen = seen;
         setTall(seen >= PINS_FROM);
         // The keyboard came up and shrank the page, so look again.

@@ -33,8 +33,8 @@ appId: app.hevalo.mobile
 - tapOn: { id: comment-gift }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 27-gift
-# Both sheets are pulled down by their headings, the upper one first: their two close buttons carry the same name.
+# The upper sheet is pulled down by its heading, since both close buttons carry the same name; the lower one has the only one left then.
 - swipe: { start: "50%,42%", end: "50%,97%", duration: 400 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- swipe: { start: "50%,47%", end: "50%,97%", duration: 400 }
+- tapOn: Close
 - extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }

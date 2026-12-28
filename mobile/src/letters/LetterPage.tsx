@@ -46,7 +46,8 @@ export function LetterPage({
         <LetterComposer label={t('letters.yourLetter')} busy={busy} onSend={onSend} error={error} autoFocus canDraw={false} paper={paper} host={page.host} draft={draft} testID="letters-paper">
           {({ desk, count, said, send }) => (
             <>
-              <ScrollView {...page.scroll} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {/* The page keeps the line being written in sight; Android would bring the whole sheet instead. */}
+              <ScrollView {...page.scroll} scrollsChildToFocus={false} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 {desk}
                 <Text style={[styles.words, dir.text, { color: colors.textSecondary }]}>{t('letters.hint')}</Text>
               </ScrollView>

@@ -75,6 +75,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useFootRoom } from '../navigation/footRoom';
 import { useScreenBottomInset, useTabBarInset, useTabBarRoom } from '../navigation/tabBarLayout';
 import { TabHeader } from '../navigation/TopBar';
 import { deriveAsyncState } from '../net/asyncState';
@@ -385,6 +386,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     foot: foot + SAYS_TALL + spacing.sm,
     tray: paths || placing ? tray : null,
   });
+  // What floats over the page stands above the tray, whose buttons are being used.
+  useFootRoom(paths || placing ? tray - (inTab ? tabRoom : 0) : 0);
 
   // Keepsakes that arrived when the garden was opened, or read again after a lesson, are each said once.
   useEffect(() => {
@@ -1596,7 +1599,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     ) : null}
                   </View>
                 ) : (
-                  <WorldFoot bottom={foot}>
+                  <WorldFoot bottom={foot} bar={inTab ? tabRoom : 0}>
                     <GardenSays
                       {...says}
                       go={rests ? null : goButton()}
