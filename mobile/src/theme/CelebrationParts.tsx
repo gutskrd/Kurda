@@ -93,6 +93,15 @@ export function useCelebration({ feel = true, sound = 'reward', delayMs = 0 }: {
   return { plan, art, ring, burst, details, playing, skip };
 }
 
+/** A flat paler round behind the art, as on the games' covers. */
+export function PaleDisc({ size }: { size: number }): React.JSX.Element {
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.disc, { width: size, height: size }]} />
+    </View>
+  );
+}
+
 /** A soft round glow in the moment's colour, behind the art, still. */
 export function SoftGlow({ colour, size, id = 'celebrate-glow' }: { colour: string; size: number; id?: string }): React.JSX.Element {
   return (
@@ -200,4 +209,5 @@ function BurstFleck({ fleck, progress, colour }: { fleck: Fleck; progress: Anima
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
+  disc: { borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.12)' },
 });

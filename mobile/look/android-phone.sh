@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Starts an emulated Android phone for the walk with Hevalo on it, and leaves it running.
+set -euo pipefail
+look="$(cd "$(dirname "$0")" && pwd)"
+. "$look/limit.sh"
+. "$look/on-android.sh"
+mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
+
+tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+system='system-images;android-36;google_apis;x86_64'
+{ yes 2>/dev/null || true; } | "$tools/sdkmanager" --install emulator platform-tools "$system" >sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+echo no | "$tools/avdmanager" create avd --force --name Look --package "$system" --device pixel_7
+# Its own keyboard on the screen, as a hand would see it, and room for the app and its pictures.
+printf 'hw.keyboard=no\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >>"$HOME/.android/avd/Look.avd/config.ini"
+
+nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+  -gpu swiftshader_indirect -camera-back emulated -camera-front emulated >emulator.log 2>&1 </dev/null &
+limit 300 adb wait-for-device
+for _ in $(seq 120); do
+  [ "$(limit 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  sleep 3
+done
+phone=$(find_phone)
+[ -n "$phone" ] || { tail -40 emulator.log; exit 1; }
+echo "$(date +%T) started"
+
+on_phone settings put global window_animation_scale 1
+on_phone cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+on_phone settings put secure show_ime_with_hard_keyboard 1
+on_phone settings put system screen_off_timeout 1800000
+on_phone svc power stayon true
+on_phone input keyevent 82
+# The same hour and a full battery in every picture.
+on_phone settings put global sysui_demo_allowed 1
+on_phone am broadcast -a com.android.systemui.demo -e command enter >/dev/null
+on_phone am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 >/dev/null
+on_phone am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
+on_phone am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
+appearance light
+
+# The phone reaches the practice server and its pictures at its own address.
+limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000
+limit 30 adb -s "$phone" reverse tcp:9455 tcp:9455
+limit 600 adb -s "$phone" install -r "$LOOK_APP"
+on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 20
+picture first-start.png
+reports first-start
+close_app

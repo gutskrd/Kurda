@@ -1,0 +1,34 @@
+# What a walk asks of the phone, on a simulated iPhone. The same names stand in on-android.sh; both need limit.sh.
+hevalo=app.hevalo.mobile
+find_phone() { limit 60 xcrun simctl list devices booted | sed -nE 's/^ *Look \(([0-9A-F-]+)\).*/\1/p' | head -1; }
+picture() { limit 60 xcrun simctl io "$phone" screenshot "$1"; }
+close_app() { limit 60 xcrun simctl terminate "$phone" "$hevalo"; }
+# appearance <light|dark>
+appearance() { limit 60 xcrun simctl ui "$phone" appearance "$1"; }
+# letters <usual|large>
+letters() { limit 60 xcrun simctl ui "$phone" content_size "$([ "$1" = large ] && echo accessibility-large || echo large)"; }
+# still <true|false>: Reduce Motion, which Hevalo reads as it starts, so an open Hevalo is closed.
+still() {
+  limit 60 xcrun simctl spawn "$phone" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$1"
+  close_app
+}
+allow_microphone() { limit 60 xcrun simctl privacy "$phone" grant microphone "$hevalo"; }
+# The program that taps is running already (hand.sh).
+hand() { maestro --device "$phone" "$1" --no-reinstall-driver "${@:2}"; }
+
+# strip <folder>: one picture after another, for what moves under a finger. A film would starve these machines.
+strip() {
+  mkdir -p "$1"
+  for number in $(seq -w 300); do
+    limit 20 xcrun simctl io "$phone" screenshot --type=jpeg "$1/$number.jpg"
+    sleep 0.3
+  done
+}
+end_strip() { kill -KILL -- "-$2" 2>/dev/null; }
+
+# reports <flow>: what the phone wrote down as the app failed or closed. The machine writes a crash report a little after.
+reports() {
+  sleep 5
+  find ~/Library/Logs/DiagnosticReports -name 'Hevalo*.ips' -exec mv {} . \; 2>/dev/null
+  limit 60 xcrun simctl spawn "$phone" log show --last 3m --style compact --predicate 'process == "Hevalo" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -200 >"$1-phone.log"
+}

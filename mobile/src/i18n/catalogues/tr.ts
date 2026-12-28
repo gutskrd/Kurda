@@ -2269,7 +2269,7 @@ export const tr: Catalog = {
   'settings.blocked.since': '{date} tarihinde engellendi',
   'friends.title': 'Arkadaşlar',
   'profile.yourProgress': 'İlerlemen',
-  'profile.onlyYou': 'Bunu yalnızca sen görürsün',
+  'profile.onlyYou': 'Yalnızca sen görürsün',
   'profile.addBio': 'Kendin hakkında birkaç söz ekle',
   'profile.stat.streak': 'Seri',
   'profile.tab.posts': 'Gönderiler',

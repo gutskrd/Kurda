@@ -105,7 +105,8 @@ describe('the league week’s ceremony', () => {
     patchReactNativeWeb({ reduceMotion: true });
     renderWithProviders(<LeagueMoment league={view(closed({ tier: 'cem', tierAfter: 'cem', outcome: 'stayed', rank: 9, zer: 0 }))} store={memoryStore()} />);
     expect(await screen.findByRole('heading', { name: 'You finished #9 last week and stay in Çem.' })).toBeTruthy();
-    expect(screen.getByText('Last week')).toBeTruthy();
+    // The line says which week it was; no heading says it again.
+    expect(screen.queryByText('Last week')).toBeNull();
     expect(screen.getByText('410 XP')).toBeTruthy();
     cleanup();
 

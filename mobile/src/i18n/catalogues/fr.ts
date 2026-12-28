@@ -1932,7 +1932,7 @@ export const fr: Catalog = {
   'letters.notify.homeTitle': 'Ton oiseau est rentré',
   'letters.notify.homeBody': 'Il rapporte une réponse à ta lettre.',
   'letters.row.yourTurn': '{name} t’a écrit',
-  'letters.row.invite': 'Fais-toi de nouveaux amis',
+  'letters.row.invite': 'Écris à quelqu’un',
   'letters.paper.tools': 'Outils de la lettre',
   'letters.paper.write': 'Écrire',
   'letters.paper.draw': 'Dessiner',

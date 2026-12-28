@@ -793,8 +793,9 @@ describe('the results', () => {
     // The results arrive whole: today's goal and the next lesson are there from the first frame, nothing moving after.
     expect(screen.getByText('19 of 20 XP today')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next lesson' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Practise these now' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Back to your path' })).toBeTruthy();
+    // Practising stands with the mistakes, over the foot's ways on.
+    const practise = screen.getByRole('button', { name: 'Practise these now' });
+    expect(practise.compareDocumentPosition(screen.getByRole('button', { name: 'Back to your path' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Today kept the streak, so its moment comes first, then the chosen way on.
     fireEvent.click(screen.getByRole('button', { name: 'Practise these now' }));
