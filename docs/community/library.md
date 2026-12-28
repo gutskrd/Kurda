@@ -88,7 +88,8 @@ paper is made of, `edge` how it is cut or torn, `ink` and `font` the writing, an
 the size it was set in. `READY_PAPERS` in `shared/src/post-paper.ts` are the sheets offered in one tap, and a post
 without a paper gets one of them by its id, the same everywhere. `shared/src/art/paper-page.ts` draws a page at any size:
 the whole screen on Home, a tile with a turned-up corner on a profile. Home and the tiles set the words afresh, as large
-as they fit; a sheet with a drawing, a note or a sticker on it is shown as it was written, so nothing moves off the words.
+as they fit; a sheet with a drawing, a note or a sticker on it is shown as it was written, so nothing moves off the words, and
+whole where they go down the sheet.
 
 **The typewriter.** On the typewriter's paper (`font: 'typewriter'`) the words are typed: one size however long the text is
 (`TYPED_TEXT`), wide margins, uneven ink and letters that differ a little each time. The typeface is made by
@@ -106,7 +107,7 @@ A text may go over several pages, turned like a book's: 10, or 30 with Hevalo+ (
 stay one `body` with a form feed (`\f`) between two pages, so search, the word filter, mentions and the character count
 read all of them; `inOneRun` gives the words without the breaks. The paper is one for the whole post. What is drawn, noted
 and stuck on the first page stands in the decor as ever, and on the later ones in `decor.pages`, each with its own size of
-writing. The limits on lines, points and bytes count over all pages together, at most ten of them may be drawn on, and the
+writing ([drawing.md](drawing.md)). The limits on lines, points and bytes count over all pages together, at most ten of them may be drawn on, and the
 picture check sees them laid out as one picture.
 
 Cards and tiles show the first page with the mark a slideshow has, from `library_posts.pages`; Home and the phone's post

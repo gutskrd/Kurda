@@ -29,14 +29,11 @@
   "lastletter/LastLetterBoard.tsx": {
     "scroller": 1
   },
-  "leagues/LeagueScreen.tsx": {
-    "scroller": 1
-  },
   "legal/links.tsx": {
     "textOnPress": 1
   },
   "lesson/components/FeedbackFooter.tsx": {
-    "hitSlop": 3
+    "hitSlop": 2
   },
   "lesson/components/LessonResults.tsx": {
     "hitSlop": 1

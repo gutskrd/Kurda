@@ -778,6 +778,9 @@ export {
 } from './letters.js';
 /** A letter's own paper, the drawing and notes on it, the colours it is drawn in, and the letter widget's shapes. */
 export * from './letter-paper.js';
+export * from './ink.js';
+export * from './bucket.js';
+export * from './neat-shapes.js';
 export * from './stickers.js';
 export * from './writing-fonts.js';
 /** The letters window, worked out once for both apps: which bird is where on the sill, and what is said under it. */
@@ -1296,7 +1299,7 @@ export {
   type LetterSpriteOptions,
   type LetterWindowOptions,
   type LetterWindowPart,
-  letterEdgeSvg, letterPaperSvg,
+  letterEdgeSvg, letterPaperSvg, GRAIN_SIDE, TOOL_PICTURE, drawToolSvg, type ToolPicture, grainCover, grainHref, grainId, grainTile,
   type LetterPaperOptions,
   PIGEON_FLIGHT,
   PIGEON_POSES,

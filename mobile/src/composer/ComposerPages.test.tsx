@@ -26,6 +26,7 @@ import { ComposeScreen, type PickedPicture } from './ComposeScreen';
 import { resetLastPaper } from './lastPaper';
 import { givePagePictures } from './pagePicture';
 import type { PictureUpload } from './upload';
+import { drawOn } from '../draw/testing/hand';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -78,19 +79,6 @@ const inBar = () => screen.queryAllByTestId(/^composer-page-\d+$/).map((el) => e
 const inHand = () => screen.queryAllByTestId(/^composer-page-\d+$/).findIndex((el) => el.getAttribute('aria-selected') === 'true') + 1;
 const post = () => fireEvent.click(screen.getByRole('button', { name: 'Post' }));
 
-async function drawLine(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-  const sheet = screen.getByTestId('composer-paper-canvas');
-  const at = (x: number, y: number) => ({ clientX: x, clientY: y });
-  fireEvent.mouseDown(sheet, { ...at(40, 60), button: 0, buttons: 1 });
-  for (const [x, y] of [[90, 80], [140, 120]] as const) {
-    await new Promise((resolve) => setTimeout(resolve, 3));
-    fireEvent.mouseMove(sheet, { ...at(x, y), buttons: 1 });
-  }
-  fireEvent.mouseUp(sheet, { ...at(140, 120), button: 0 });
-  fireEvent.click(sheet);
-}
-
 /** Takes one of the choices of the page in hand. */
 function choose(dialogs: ReturnType<typeof watchDialogs>, name: string): void {
   const before = dialogs.count();
@@ -124,7 +112,7 @@ describe('a post over several pages', () => {
     const { onExit, sent } = await open();
     write('Yek');
     newPage();
-    await drawLine();
+    await drawOn('composer-paper');
     fireEvent.click(page(1));
     expect(screen.getByTestId('letter-paper-strokes').querySelectorAll('path')).toHaveLength(0);
     post();
@@ -207,7 +195,7 @@ describe('a post over several pages', () => {
     write('Yek');
     newPage();
     write('Du');
-    await drawLine();
+    await drawOn('composer-paper');
     await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.pages?.[0]?.strokes).toHaveLength(1));
     cleanup();
 

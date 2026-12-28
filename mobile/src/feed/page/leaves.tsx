@@ -6,7 +6,7 @@ import { useDirection } from '../../reports/direction';
 import { MentionText } from '../../social/MentionText';
 import { fontScaleCap, spacing, typography } from '../../theme/tokens';
 import { UnderSheet, WordsOnPaper, inkOver, settleWords, type WordsRoom } from '../PaperPage';
-import { PostOnPaper, madeWhole } from '../PostPaper';
+import { PostOnPaper, fillsSheet, madeWhole } from '../PostPaper';
 import { sheetLook } from '../sheetLook';
 import { feedImages, type FeedItem } from '../types';
 import { PageSlides } from './PageSlides';
@@ -21,8 +21,9 @@ export interface Leaf extends Pick<PageWords, 'text' | 'goesOn'> {
   title: string | null;
   /** The sheet with what is drawn, noted or stuck on it. */
   drawn: LetterDecor | null;
-  /** That sheet is shown whole, with the post's pictures for the prints on it. */
+  /** That sheet is shown whole, a page long. */
   whole?: true;
+  /** The post's pictures, for the prints on it. */
   prints?: readonly SlideImage[];
 }
 
@@ -33,7 +34,8 @@ export function leavesOf(item: FeedItem & { words?: PageWords }): Leaf[] {
   return [words, ...(words.more ?? [])].map(({ text, goesOn }, i) => {
     const sheet = decor && pageDecor(decor, i);
     const drawn = drawnOn(sheet) ? sheet : null;
-    return { text, goesOn, title: i === 0 ? title : null, drawn, ...(drawn && madeWhole(item, drawn) ? { whole: true as const, prints } : {}) };
+    const made = drawn !== null && madeWhole(item, drawn);
+    return { text, goesOn, title: i === 0 ? title : null, drawn, ...(made || (drawn && fillsSheet(drawn)) ? { whole: true as const } : {}), ...(made ? { prints } : {}) };
   });
 }
 

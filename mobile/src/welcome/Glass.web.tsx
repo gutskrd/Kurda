@@ -2,11 +2,9 @@
  * The welcome's glass in the web preview, where Skia's engine has to be fetched before anything is drawn: the glass
  * shows once it has loaded, and is simply missing until then or if it cannot load.
  */
-import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
-import { Asset } from 'expo-asset';
 import { useEffect, useState, type RefObject } from 'react';
 import type { View } from 'react-native';
-import ENGINE from 'canvaskit-wasm/bin/full/canvaskit.wasm';
+import { skiaLoaded } from '../theme/skiaWeb';
 import type { LensProps, SkinProps, Snapshot } from './glassTypes';
 
 type Drawn = typeof import('./GlassCanvas');
@@ -15,7 +13,7 @@ let drawn: Drawn | null = null;
 let loading: Promise<Drawn> | null = null;
 
 function load(): Promise<Drawn> {
-  loading ??= LoadSkiaWeb({ locateFile: () => Asset.fromModule(ENGINE).uri })
+  loading ??= skiaLoaded()
     .then(() => import('./GlassCanvas'))
     .then((m) => (drawn = m));
   return loading;

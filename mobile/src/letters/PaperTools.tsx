@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { ArabicScript, Text } from '../theme/Text';
 import Svg, { Path } from 'react-native-svg';
-import { READY_PAPERS, STROKE_LOOK, paintColor, paperColors, paperPrintRoom, samePaper, strokeLayers, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
+import { READY_PAPERS, paintColor, paperColors, paperPrintRoom, samePaper, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
@@ -18,7 +18,6 @@ import { haptic } from '../feedback/haptics';
 import { PaperArt } from '../feed/PaperPage';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { HIDDEN, paperName } from './PaperSheet';
-import { PEN_WIDTHS, RUB_REACH, type PenSize } from './paperKit';
 
 /**
  * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Paper, Stickers,
@@ -256,74 +255,6 @@ export function PaintDot({ paint, tone, size = 26 }: { paint: Paint; tone: Paper
   );
 }
 
-/** Each tool's width in a sample, in the sample's own units, so each reads as itself at a glance. */
-const SAMPLE_WIDTH: Readonly<Record<DrawTool, number>> = { pen: 2.2, brush: 7, marker: 6, pencil: 2.6, crayon: 7 };
-/** The sample's wave as points, laid down by the same rules as a stroke on the paper. */
-const SAMPLE_WAVE = [6, 22, 9, 15, 12, 11, 15, 12, 18, 17, 21, 21, 24, 22, 27, 19, 30, 12];
-
-/**
- * A tool as a sample stroke in the chosen colour on a square of the paper, every pass of its paint as on the sheet
- * (`strokeLayers`): fine pen, soft wide brush, translucent marker, grainy pencil, waxy crayon.
- */
-export function ToolSample({ tool, paint, tone }: { tool: DrawTool; paint: Paint; tone: PaperTone }): React.JSX.Element {
-  const sheet = paperColors({ style: 'plain', tone, ink: 'navy' });
-  const color = paintColor(paint, tone);
-  return (
-    <View {...HIDDEN} style={[styles.sample, { backgroundColor: sheet.sheet, borderColor: sheet.edge }]}>
-      <Svg width={36} height={34} viewBox="0 0 36 34">
-        {strokeLayers({ tool, width: SAMPLE_WIDTH[tool], points: SAMPLE_WAVE }).map((layer, i) => (
-          <Path
-            key={i}
-            d={layer.d}
-            stroke={color}
-            strokeWidth={layer.width}
-            strokeOpacity={layer.opacity}
-            strokeLinecap={layer.cap}
-            strokeLinejoin="round"
-            strokeDasharray={layer.dash ? `${layer.dash[0]} ${layer.dash[1]}` : undefined}
-            fill="none"
-          />
-        ))}
-      </Svg>
-    </View>
-  );
-}
-
-/** The eraser on a square of the paper: a block of rubber in its paper sleeve, worn at the end that rubs. */
-export function EraserSample({ tone }: { tone: PaperTone }): React.JSX.Element {
-  const sheet = paperColors({ style: 'plain', tone, ink: 'navy' });
-  return (
-    <View {...HIDDEN} style={[styles.sample, { backgroundColor: sheet.sheet, borderColor: sheet.edge }]}>
-      <Svg width={36} height={34} viewBox="0 0 36 34">
-        <Path d="M7.5 21.5l12-12a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4l-12 12a2.4 2.4 0 0 1-3.4 0l-5.6-5.6a2.4 2.4 0 0 1 0-3.4z" fill="#e98a8f" />
-        <Path d="M10 19l9 9-2.5 2.5a2.4 2.4 0 0 1-3.4 0l-5.6-5.6a2.4 2.4 0 0 1 0-3.4z" fill="#d46f75" />
-        <Path d="M16 13l9 9 3.5-3.5a2.4 2.4 0 0 0 0-3.4l-5.6-5.6a2.4 2.4 0 0 0-3.4 0z" fill="#4f7fb8" />
-        <Path d="M16 13l3.5-3.5 1.25 1.25-3.5 3.5z" fill="#7ea4d4" />
-      </Svg>
-    </View>
-  );
-}
-
-/** A size as the dot it draws, relative to the tool's widest; for the eraser, the ring it reaches. */
-export function SizeDot({ tool, size, paint, tone }: { tool: DrawTool | 'eraser'; size: PenSize; paint: Paint; tone: PaperTone }): React.JSX.Element {
-  const { colors } = useTheme();
-  if (tool === 'eraser') {
-    const across = 7 + (RUB_REACH[size] / RUB_REACH.l) * 17;
-    return (
-      <View {...HIDDEN} style={styles.sizeBox}>
-        <View style={[styles.dot, styles.ring, { width: across, height: across, borderColor: colors.textSecondary }]} />
-      </View>
-    );
-  }
-  const most = PEN_WIDTHS[tool].l;
-  const across = 5 + (PEN_WIDTHS[tool][size] / most) * 15;
-  return (
-    <View {...HIDDEN} style={styles.sizeBox}>
-      <View style={[styles.dot, { width: across, height: across, backgroundColor: paintColor(paint, tone), opacity: STROKE_LOOK[tool].opacity }]} />
-    </View>
-  );
-}
-
 /** A paper's colour as a round of it. */
 export function ToneDot({ tone }: { tone: PaperTone }): React.JSX.Element {
   const c = paperColors({ style: 'plain', tone, ink: 'navy' });
@@ -437,9 +368,6 @@ const styles = StyleSheet.create({
   action: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
   dotRound: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth },
   dot: { borderRadius: radii.pill },
-  ring: { borderWidth: 1.5, borderStyle: 'dashed' },
-  sample: { width: 36, height: 34, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  sizeBox: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   toneDot: { width: 34, height: 34, borderRadius: radii.pill, borderWidth: 1 },
   mini: { overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
   miniWords: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },

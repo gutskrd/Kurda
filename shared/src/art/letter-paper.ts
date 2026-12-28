@@ -6,9 +6,10 @@
  * console and the server (for the home-screen widget, via sharp) all draw it, so it uses only a rectangle, paths and a
  * title: no patterns or filters.
  */
-import { DEFAULT_PAPER, PAPER_EDGE, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paintColor, paperColors, paperLay, printBelow, strokeLayers } from '../letter-paper.js';
+import { DEFAULT_PAPER, PAPER_EDGE, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paperColors, paperLay, printBelow } from '../letter-paper.js';
 import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
 import type { StickerKind } from '../stickers.js';
+import { inkSvg } from './ink-svg.js';
 import { paperEdge } from './paper-edge.js';
 import { paperPrint } from './paper-page.js';
 import { escapeXml, hashOf, n, n2, prefixFor } from './svg.js';
@@ -117,21 +118,7 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
   if (!opts.goesOn || !PAPER_PRINT[paper.style]?.foot) parts.push(paperPrint(paper, { head: cut.head + printBelow(paper), foot: length - cut.foot }));
   if (opts.edged !== false) parts.push(edgeOf(paper, length, opts.goesOn));
 
-  if (strokes.length > 0) {
-    const lines: string[] = [];
-    // Each tool is painted as its layers (`strokeLayers`), the same ones the apps draw while writing.
-    for (const s of strokes) {
-      const color = paintColor(s.color, paper.tone);
-      for (const layer of strokeLayers(s)) {
-        if (!layer.d) continue;
-        const opacity = layer.opacity === 1 ? '' : ` stroke-opacity="${n2(layer.opacity)}"`;
-        const cap = layer.cap === 'round' ? '' : ` stroke-linecap="${layer.cap}"`;
-        const dash = layer.dash ? ` stroke-dasharray="${n(layer.dash[0])} ${n(layer.dash[1])}"` : '';
-        lines.push(`<path d="${layer.d}" stroke="${color}" stroke-width="${n(layer.width)}"${opacity}${cap}${dash}/>`);
-      }
-    }
-    parts.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${lines.join('')}</g>`);
-  }
+  if (strokes.length > 0) parts.push(inkSvg(strokes, paper.tone, length, prefix));
 
   for (const k of opts.stickers ?? []) {
     const href = k.on === undefined && opts.picture?.(k.kind);

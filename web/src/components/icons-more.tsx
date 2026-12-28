@@ -62,6 +62,7 @@ import { UserCircle } from '@phosphor-icons/react/dist/icons/UserCircle';
 import { PaintBrush } from '@phosphor-icons/react/dist/icons/PaintBrush';
 import { PaintBrushBroad } from '@phosphor-icons/react/dist/icons/PaintBrushBroad';
 import { Pen } from '@phosphor-icons/react/dist/icons/Pen';
+import { Drop } from '@phosphor-icons/react/dist/icons/Drop';
 import { Highlighter } from '@phosphor-icons/react/dist/icons/Highlighter';
 import { PencilSimple } from '@phosphor-icons/react/dist/icons/PencilSimple';
 import { Scribble } from '@phosphor-icons/react/dist/icons/Scribble';
@@ -185,14 +186,15 @@ export const AtIcon = /*#__PURE__*/ named(At, 22);
 /** The account's standing: a tier's shield in outline at a row's size. */
 export const StandingIcon = /*#__PURE__*/ named(ShieldCheck, 22);
 
-/* A letter's paper (letters/LetterComposer): drawing on it with a fine pen, a broad brush, a see-through marker, a
-   pencil or a crayon, rubbing lines out, sticking stickers on, and choosing its lines, colour and ink. */
+/* A letter's paper (letters/LetterComposer): drawing on it with a fine pen, a broad brush, a felt marker, a
+   pencil, a crayon or watercolour, rubbing lines out, sticking stickers on, and choosing its lines, colour and ink. */
 export const PaintIcon = /*#__PURE__*/ named(PaintBrush, 18);
 export const PenIcon = /*#__PURE__*/ named(Pen, 18);
 export const BrushIcon = /*#__PURE__*/ named(PaintBrushBroad, 18);
 export const MarkerIcon = /*#__PURE__*/ named(Highlighter, 18);
 export const PencilIcon = /*#__PURE__*/ named(PencilSimple, 18);
 export const CrayonIcon = /*#__PURE__*/ named(Scribble, 18);
+export const WatercolourIcon = /*#__PURE__*/ named(Drop, 18);
 export const EraserIcon = /*#__PURE__*/ named(Eraser, 18);
 export const PaperIcon = /*#__PURE__*/ named(Swatches, 18);
 export const StickerIcon = /*#__PURE__*/ named(Sticker, 18);

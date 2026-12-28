@@ -1,0 +1,135 @@
+import { Canvas, ClipOp, Picture, Skia, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
+import { PixelRatio, Platform, StyleSheet } from 'react-native';
+import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { PAPER_W } from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
+import type { Stage, View } from './drawKit';
+import { paintLine } from './ink';
+import type { LiveLine } from './useHand';
+
+/**
+ * The drawing on its page as it is being made (DrawPage.tsx): what is drawn so far, and over it the line under the finger,
+ * painted on the phone's own thread. While the sheet lies still the drawing is kept as a picture of the screen, so a full
+ * one costs no more to draw on than an empty one; while it is moved it is painted anew, sharp at every size.
+ */
+
+/** The drawing so far. */
+export interface Settled {
+  picture: SkPicture;
+  /** Goes up with each change. */
+  version: number;
+  /** Lines from this number on are not in it yet. */
+  next: number;
+  /** Paint just poured spreads from here, this far, over what was there before. */
+  pour: { was: SkPicture; x: number; y: number; far: number } | null;
+}
+
+/** A picture of the screen is kept in the phone's graphics card. The web preview would need a card of its own for each. */
+const KEEPS = Platform.OS !== 'web';
+
+interface Kept extends View, Stage {
+  image: SkImage;
+  version: number;
+}
+
+export function DrawCanvas({
+  stage,
+  scale,
+  length,
+  view,
+  moving,
+  settled,
+  lines,
+  spread,
+}: {
+  stage: Stage;
+  /** Points to a page unit with the sheet whole, and how deep the sheet is. */
+  scale: number;
+  length: number;
+  view: SharedValue<View>;
+  moving: SharedValue<boolean>;
+  settled: SharedValue<Settled>;
+  lines: SharedValue<LiveLine[]>;
+  /** How far the paint poured last has spread, from 0 to 1. */
+  spread: SharedValue<number>;
+}): React.JSX.Element {
+  const px = PixelRatio.get();
+  const kept = useSharedValue<Kept | null>(null);
+  const { width, height } = stage;
+
+  /** Whether what is kept is the drawing as it is, where it is. */
+  const isNow = (has: Kept | null, drawn: Settled, at: View): boolean => {
+    'worklet';
+    return has !== null && has.version === drawn.version && has.zoom === at.zoom && has.x === at.x && has.y === at.y && has.width === width && has.height === height;
+  };
+  /** Lays the page under what is painted, cut at the sheet's edge. */
+  const onSheet = (canvas: SkCanvas, at: View): void => {
+    'worklet';
+    canvas.translate(at.x, at.y);
+    canvas.scale(scale * at.zoom, scale * at.zoom);
+    canvas.clipRect(Skia.XYWHRect(0, 0, PAPER_W, length), ClipOp.Intersect, true);
+  };
+
+  useAnimatedReaction(
+    () => ({ at: view.get(), still: !moving.get() && spread.get() >= 1, drawn: settled.get() }),
+    ({ at, still, drawn }) => {
+      const has = kept.get();
+      if (!KEEPS || !still || width <= 0 || height <= 0) return;
+      if (isNow(has, drawn, at)) return;
+      const surface = Skia.Surface.MakeOffscreen(Math.ceil(width * px), Math.ceil(height * px));
+      if (!surface) return;
+      const canvas = surface.getCanvas();
+      canvas.scale(px, px);
+      onSheet(canvas, at);
+      canvas.drawPicture(drawn.picture);
+      surface.flush();
+      kept.set({ image: surface.makeImageSnapshot(), version: drawn.version, width, height, ...at });
+      surface.dispose();
+      has?.image.dispose();
+    },
+    [width, height, scale, length, px],
+  );
+
+  const picture = useDerivedValue(() => {
+    const at = view.get();
+    const drawn = settled.get();
+    const has = kept.get();
+    const share = spread.get();
+    const live = lines.get().filter((one) => one.n >= drawn.next);
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording();
+    const rubs = live.some((one) => one.line.tool === 'eraser');
+    if (rubs) canvas.saveLayer();
+    canvas.save();
+    if (has && isNow(has, drawn, at)) {
+      canvas.save();
+      canvas.scale(1 / px, 1 / px);
+      canvas.drawImage(has.image, 0, 0);
+      canvas.restore();
+      onSheet(canvas, at);
+    } else {
+      onSheet(canvas, at);
+      if (drawn.pour && share < 1) {
+        const { was, x, y, far } = drawn.pour;
+        canvas.drawPicture(was);
+        canvas.save();
+        const round = Skia.PathBuilder.Make();
+        round.addCircle(x, y, Math.max(1, far * share));
+        canvas.clipPath(round.build(), ClipOp.Intersect, true);
+        canvas.clear(Skia.Color('transparent'));
+        canvas.drawPicture(drawn.picture);
+        canvas.restore();
+      } else canvas.drawPicture(drawn.picture);
+    }
+    for (const { coats, line } of live) paintLine(canvas, coats, line);
+    canvas.restore();
+    if (rubs) canvas.restore();
+    return recorder.finishRecordingAsPicture();
+  });
+
+  return (
+    <Canvas {...decorative()} colorSpace="srgb" pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Picture picture={picture} />
+    </Canvas>
+  );
+}

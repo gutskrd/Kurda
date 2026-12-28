@@ -50,6 +50,7 @@ import { CLOSED } from '../checkout/checkout';
 import { backOut, navigation, swipeBack } from '../play/testing/navigation';
 import { watchDialogs } from '../testing/dialogs';
 import { moveKeyboard } from '../testing/keyboard';
+import { drawOn } from '../draw/testing/hand';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -862,7 +863,7 @@ describe('drafts', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
-  it('is pulled away on an iPhone, asks if something is written, and stays put under the pen', async () => {
+  it('is pulled away on an iPhone, and asks if something is written', async () => {
     const { OS } = Platform;
     Object.assign(Platform, { OS: 'ios' });
     try {
@@ -870,13 +871,6 @@ describe('drafts', () => {
       renderWithProviders(<ComposeScreen onExit={vi.fn()} store={memoryStore()} />);
       fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
       expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-      expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
-      act(swipeBack);
-      expect(screen.queryByText('Keep this draft?')).toBeNull();
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
       act(swipeBack);
       expect(screen.getByText('Keep this draft?')).toBeTruthy();
     } finally {
@@ -1018,19 +1012,6 @@ describe('a post going up', () => {
   });
 });
 
-/** A finger drawn across a sheet. */
-async function drag(target: HTMLElement, path: [number, number][]): Promise<void> {
-  const [first, ...rest] = path;
-  fireEvent.mouseDown(target, { clientX: first![0], clientY: first![1], button: 0, buttons: 1 });
-  for (const [x, y] of rest) {
-    await new Promise((resolve) => setTimeout(resolve, 3));
-    fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
-  }
-  fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
-  // As a browser does after every press; the gesture takes it.
-  fireEvent.click(target);
-}
-
 /** A colour as the browser reports it back. */
 function rgb(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
@@ -1076,8 +1057,7 @@ describe('writing on paper', () => {
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
     await screen.findByLabelText('Your post');
     expect(disabled(postButton())).toBe(true);
-    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
-    await drag(screen.getByTestId('composer-paper-canvas'), [[40, 60], [90, 80], [140, 120]]);
+    await drawOn('composer-paper');
     await waitFor(() => expect(disabled(postButton())).toBe(false));
 
     fireEvent.click(postButton());

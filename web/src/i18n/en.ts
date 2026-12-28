@@ -6429,6 +6429,17 @@ export const en = {
   'notify.jointAsked.body': 'One sheet, lots of hands. Mind your elbows!',
   'notify.jointPosted.title': 'Your post together is up 🎉',
   'notify.jointPosted.body': 'That one belongs on the fridge.',
+  'letters.paper.watercolour': 'Watercolour',
+  'letters.paint.poppy': 'Poppy red',
+  'letters.paint.orange': 'Orange',
+  'letters.paint.pink': 'Pink',
+  'letters.paint.violet': 'Violet',
+  'letters.paint.sky': 'Sky blue',
+  'letters.paint.spring': 'Spring green',
+  'letters.paint.grey': 'Grey',
+  'letters.paint.apricot': 'Apricot',
+  'letters.paint.honey': 'Honey',
+  'letters.paint.brown': 'Brown',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -16,7 +16,6 @@ import {
   paintColor,
   paperColors,
   paperPrint,
-  strokeLayers,
   type DrawTool,
   type Ink,
   type LetterPaper,
@@ -47,7 +46,9 @@ import {
   TextIcon,
   TrashIcon,
   UndoIcon,
+  WatercolourIcon,
 } from '../components/icons';
+import { DrawnInk } from './Ink';
 import { StickerTray } from './Stickers';
 
 /**
@@ -75,6 +76,7 @@ const PEN_NAMES: Readonly<Record<Pen, MessageKey>> = {
   marker: 'letters.paper.marker',
   pencil: 'letters.paper.pencil',
   crayon: 'letters.paper.crayon',
+  watercolour: 'letters.paper.watercolour',
   eraser: 'letters.paper.eraser',
 };
 const PEN_ICONS: Readonly<Record<Pen, React.ReactNode>> = {
@@ -83,6 +85,7 @@ const PEN_ICONS: Readonly<Record<Pen, React.ReactNode>> = {
   marker: <MarkerIcon size={17} />,
   pencil: <PencilIcon size={17} />,
   crayon: <CrayonIcon size={17} />,
+  watercolour: <WatercolourIcon size={17} />,
   eraser: <EraserIcon size={17} />,
 };
 
@@ -109,6 +112,16 @@ const PAINT_NAMES: Readonly<Record<Paint, MessageKey>> = {
   sea: 'letters.paint.sea',
   sand: 'letters.paint.sand',
   white: 'letters.paint.white',
+  poppy: 'letters.paint.poppy',
+  orange: 'letters.paint.orange',
+  pink: 'letters.paint.pink',
+  violet: 'letters.paint.violet',
+  sky: 'letters.paint.sky',
+  spring: 'letters.paint.spring',
+  grey: 'letters.paint.grey',
+  apricot: 'letters.paint.apricot',
+  honey: 'letters.paint.honey',
+  brown: 'letters.paint.brown',
 };
 
 const STYLE_NAMES: Readonly<Record<PaperStyle, MessageKey>> = {
@@ -290,7 +303,7 @@ export function WritePanel({ paper, font, onChange }: { paper: LetterPaper; font
 }
 
 /**
- * A short line as the chosen tool lays it down (shared strokeLayers), at the sheet's own scale where that fits the
+ * A short line as the chosen tool lays it down, at the sheet's own scale where that fits the
  * round, on a round of the paper.
  */
 function LineSample({ tool, width, unit, paint, tone }: { tool: DrawTool; width: number; unit: number; paint: Paint; tone: PaperTone }): React.JSX.Element {
@@ -302,18 +315,7 @@ function LineSample({ tool, width, unit, paint, tone }: { tool: DrawTool; width:
   return (
     <span className="paper-size-dot" aria-hidden="true" style={{ background: paperColors({ style: 'plain', tone, ink: 'navy' }).sheet }}>
       <svg viewBox={`0 0 ${across} ${across}`} width={SIDE} height={SIDE} focusable="false">
-        <g fill="none" stroke={paintColor(paint, tone)} strokeLinejoin="round">
-          {strokeLayers({ tool, width, points }).map((layer, i) => (
-            <path
-              key={i}
-              d={layer.d}
-              strokeWidth={layer.width}
-              strokeOpacity={layer.opacity}
-              strokeLinecap={layer.cap}
-              strokeDasharray={layer.dash ? layer.dash.join(' ') : undefined}
-            />
-          ))}
-        </g>
+        <DrawnInk strokes={[{ tool, color: paint, width, points }]} tone={tone} length={across} />
       </svg>
     </span>
   );

@@ -29,7 +29,7 @@ export const JOINT_BATCH_MAX = 60;
  * What one sheet carries when several draw on it, and what all of them carry together. The counts are what a board is held
  * to as things are laid; the bytes are more than those counts ever come to, so a board that took everything can be posted.
  */
-export const JOINT_SHEET: DecorLimits = { strokes: 400, points: 9000, notes: 16, stickers: 24, bytes: 128 * 1024 };
+export const JOINT_SHEET: DecorLimits = { strokes: 600, points: 9000, notes: 16, stickers: 24, bytes: 128 * 1024 };
 export const JOINT_ALL: DecorLimits = { strokes: 900, points: 16_000, notes: 160, stickers: 240, bytes: 288 * 1024 };
 
 export const JOINT_KINDS = ['line', 'note', 'sticker', 'photo'] as const;

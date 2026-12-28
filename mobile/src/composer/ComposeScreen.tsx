@@ -515,7 +515,7 @@ function Composer({
   const [headedTo, setHeadedTo] = useState<NavigationAction | null>(null);
   const leaving = useRef(false);
   // The page sheet is pulled away as any sheet, and one with something in it asks. It stays put while it posts, and while
-  // a finger going down belongs to the camera, the pen or a picture being moved.
+  // a finger going down belongs to the camera or to something being moved.
   const pullable = sheet && !cameraUp && !posting && !plane && !dragging && page.scroll.scrollEnabled;
   useEffect(() => navigation.setOptions({ gestureEnabled: pullable }), [navigation, pullable]);
   usePreventRemove(changed && ready, ({ data }) => {

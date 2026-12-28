@@ -1,9 +1,9 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { GestureDetector, type TapGesture } from 'react-native-gesture-handler';
-import Moving, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Moving, { useAnimatedStyle } from 'react-native-reanimated';
 import { ArabicScript, Text } from '../theme/Text';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_PAPER,
   DEFAULT_WRITING_FONT,
@@ -19,10 +19,6 @@ import {
   paperColors,
   paperInsets,
   paperLay,
-  strokeEnd,
-  strokeLayers,
-  strokePasses,
-  strokeStart,
   type Ink,
   type LetterDecor,
   type LetterPaper,
@@ -34,7 +30,6 @@ import {
   type PaperStroke,
   type PaperStyle,
   type PaperTone,
-  type StrokePass,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -44,8 +39,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
-import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor, type Pen } from './paperKit';
-import type { LiveLine } from './usePen';
+import { InkPicture } from '../draw/InkPicture';
+import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor } from './paperKit';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
@@ -128,6 +123,16 @@ export const PAINT_NAME: Readonly<Record<Paint, TranslationKey>> = {
   sea: 'letters.paint.sea',
   sand: 'letters.paint.sand',
   white: 'letters.paint.white',
+  poppy: 'letters.paint.poppy',
+  orange: 'letters.paint.orange',
+  pink: 'letters.paint.pink',
+  violet: 'letters.paint.violet',
+  sky: 'letters.paint.sky',
+  spring: 'letters.paint.spring',
+  grey: 'letters.paint.grey',
+  apricot: 'letters.paint.apricot',
+  honey: 'letters.paint.honey',
+  brown: 'letters.paint.brown',
 };
 export const inkName = (ink: Ink): TranslationKey => PAINT_NAME[ink];
 
@@ -232,126 +237,13 @@ export const PaperPicture = memo(function PaperPicture({
   );
 });
 
-/** One stroke, every pass of its paint as the shared rules lay it down (`strokeLayers`): a pencil's grain, a crayon's wax. */
-const StrokeShape = memo(function StrokeShape({ stroke, tone }: { stroke: Pick<PaperStroke, 'tool' | 'color' | 'width' | 'points'>; tone: PaperTone }) {
-  const color = paintColor(stroke.color, tone);
-  return (
-    <>
-      {strokeLayers(stroke).map((layer, i) =>
-        layer.d ? (
-          <Path
-            key={i}
-            d={layer.d}
-            stroke={color}
-            strokeWidth={layer.width}
-            strokeOpacity={layer.opacity}
-            strokeLinecap={layer.cap}
-            strokeLinejoin="round"
-            strokeDasharray={layer.dash ? `${layer.dash[0]} ${layer.dash[1]}` : undefined}
-            fill="none"
-          />
-        ) : null,
-      )}
-    </>
-  );
-});
-
-/** How strongly lines under the eraser still show while it is on them, before they fade away. */
-export const RUBBED = 0.3;
-
-/**
- * The drawing as native lines over the paper, so adding a line draws only that line. Lines the eraser is on (`rubbed`, by
- * place) are set apart at `fade`, which falls to nothing as they go.
- */
-export function StrokeLines({
-  strokes,
-  tone,
-  length,
-  width,
-  rubbed,
-  fade,
-}: {
-  strokes: readonly PaperStroke[];
-  tone: PaperTone;
-  length: number;
-  width: number;
-  rubbed?: ReadonlySet<number>;
-  fade?: Animated.Value;
-}): React.JSX.Element {
-  const drawn = Math.min(length, DRAWING_DEEPEST);
-  const height = (drawn * width) / PAPER_W;
-  const out = rubbed && rubbed.size > 0 ? rubbed : null;
+/** The drawing over the paper, as every tool lays its paint down (draw/ink.ts). */
+export function StrokeLines({ strokes, tone, length, width }: { strokes: readonly PaperStroke[]; tone: PaperTone; length: number; width: number }): React.JSX.Element {
+  const height = (Math.min(length, DRAWING_DEEPEST) * width) / PAPER_W;
   return (
     <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
-      <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-strokes">
-        {strokes.map((s, i) => (out?.has(i) ? null : <StrokeShape key={i} stroke={s} tone={tone} />))}
-      </Svg>
-      {out ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade ?? RUBBED }]}>
-          <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-rubbed">
-            {strokes.map((s, i) => (out.has(i) ? <StrokeShape key={i} stroke={s} tone={tone} /> : null))}
-          </Svg>
-        </Animated.View>
-      ) : null}
+      <InkPicture strokes={strokes} tone={tone} width={width} height={height} testID="letter-paper-strokes" />
     </View>
-  );
-}
-
-const LivePath = Moving.createAnimatedComponent(Path);
-/** Lines ready for the pen: the one under the finger, and those begun before the app has drawn the one before. */
-const LIVE_LINES = 3;
-
-/**
- * The lines a finger is drawing (usePen.ts), over the drawing and apart from it, so nothing but them is drawn again as they
- * grow. They are numbered on from `first`, the next the drawing will have: a line leaves here as it is drawn there.
- */
-export function LiveLines({
-  lines,
-  first,
-  pen,
-  tone,
-  length,
-  width,
-}: {
-  lines: SharedValue<LiveLine[]>;
-  first: number;
-  pen: Pen;
-  tone: PaperTone;
-  length: number;
-  width: number;
-}): React.JSX.Element {
-  const drawn = Math.min(length, DRAWING_DEEPEST);
-  const height = (drawn * width) / PAPER_W;
-  const color = paintColor(pen.color, tone);
-  return (
-    <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
-      <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-live">
-        {Array.from({ length: LIVE_LINES }, (_, i) => first + i).map((n) =>
-          strokePasses(pen).map((pass, i) => <LivePass key={`${n}-${i}`} lines={lines} n={n} pass={pass} at={i} color={color} />),
-        )}
-      </Svg>
-    </View>
-  );
-}
-
-/** One pass of a live line's paint, lengthened by the phone's own thread. */
-function LivePass({ lines, n, pass, at, color }: { lines: SharedValue<LiveLine[]>; n: number; pass: StrokePass; at: number; color: string }): React.JSX.Element {
-  const { dx, dy } = pass;
-  const path = useAnimatedProps(() => {
-    const line = lines.get().find((one) => one.n === n);
-    return { d: line ? strokeStart(line.points, dx, dy) + (line.curves[at] ?? '') + strokeEnd(line.points, dx, dy) : '' };
-  });
-  return (
-    <LivePath
-      animatedProps={path}
-      stroke={color}
-      strokeWidth={pass.width}
-      strokeOpacity={pass.opacity}
-      strokeLinecap={pass.cap}
-      strokeLinejoin="round"
-      strokeDasharray={pass.dash ? `${pass.dash[0]} ${pass.dash[1]}` : undefined}
-      fill="none"
-    />
   );
 }
 

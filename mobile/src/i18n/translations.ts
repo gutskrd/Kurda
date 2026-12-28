@@ -2453,7 +2453,6 @@ export type TranslationKey =
   | 'letters.paper.pencil'
   | 'letters.paper.crayon'
   | 'letters.paper.eraser'
-  | 'letters.paper.eraserHint'
   | 'letters.paper.size'
   | 'letters.paper.size.s'
   | 'letters.paper.size.m'
@@ -2461,9 +2460,6 @@ export type TranslationKey =
   | 'letters.paper.colour'
   | 'letters.paper.redo'
   | 'letters.paper.clear'
-  | 'letters.paper.clearAsk'
-  | 'letters.paper.clearYes'
-  | 'letters.paper.clearKeep'
   | 'letters.paper.full'
   | 'letters.paper.twoFingers'
   | 'letters.paper.lines'
@@ -6142,7 +6138,21 @@ export type TranslationKey =
   | 'notifications.jointAsked.title'
   | 'notifications.jointAsked.body'
   | 'notifications.jointPosted.title'
-  | 'notifications.jointPosted.body';
+  | 'notifications.jointPosted.body'
+  | 'letters.paper.watercolour'
+  | 'letters.paper.bucket'
+  | 'letters.paint.poppy'
+  | 'letters.paint.orange'
+  | 'letters.paint.pink'
+  | 'letters.paint.violet'
+  | 'letters.paint.sky'
+  | 'letters.paint.spring'
+  | 'letters.paint.grey'
+  | 'letters.paint.apricot'
+  | 'letters.paint.honey'
+  | 'letters.paint.brown'
+  | 'letters.paper.whole'
+  | 'letters.paper.holdStill';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -9,7 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import WebSocket from 'ws';
 import {
-  DEFAULT_PAPER, JOINT_OPEN_MAX, JOINT_SHEET, boardFrom, boardWith, paperPages, thingsOn,
+  DEFAULT_PAPER, JOINT_BATCH_MAX, JOINT_OPEN_MAX, JOINT_SHEET, boardFrom, boardWith, paperPages, thingsOn,
   type HomePages, type JointBoard, type JointChange, type JointChanged, type JointEvent, type JointFriend, type JointPerson, type JointView, type LetterDecor,
 } from '@kurda/shared';
 import { buildApp } from '../app.js';
@@ -303,6 +303,23 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts made together (integration)'
       await until(() => hers.heard.filter((e) => e.type === 'joint_live').length === 2);
       expect(hers.heard.filter((e) => e.type === 'joint_live').map((e) => 'by' in e && e.by)).toEqual([hamo!.id, hamo!.id]);
     });
+  });
+
+  it('posts a page as full as all of them may make it', async () => {
+    const { id, pages } = await together(hamo!, zelal!, narin!);
+    const page = pages[0]!.id;
+    const people = [hamo!, zelal!, narin!];
+    for (let k = 0; k < JOINT_SHEET.strokes; k += JOINT_BATCH_MAX) {
+      const who = people[(k / JOINT_BATCH_MAX) % 3]!;
+      expect((await lay(who, id, ...Array.from({ length: JOINT_BATCH_MAX }, (_, i) => line(page, 100 + ((k + i) % 800), undefined, 24)))).refused).toEqual([]);
+    }
+    for (const who of people) await lay(who, id, ...Array.from({ length: 5 }, (_, i) => note(page, `Silav ${i}`)));
+    expect((await lay(hamo!, id, line(page))).refused).toHaveLength(1);
+    for (const who of people.slice(1)) await done(who, id);
+    const res = await post(hamo!, id);
+    expect(res.statusCode, res.body).toBe(201);
+    const [first] = paperPages(await decorOf(res.json<{ postId: string }>().postId));
+    expect([first!.strokes.length, first!.notes.length]).toEqual([JOINT_SHEET.strokes, 15]);
   });
 
   describe('photos', () => {

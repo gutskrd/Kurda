@@ -48,7 +48,7 @@ export const PAGE_FOOT = PAPER_H * PAPER_PAGES;
  * How wide each tool draws when it is first picked up: a writing pen, a brush for colour, a marker for underlining, a
  * pencil for a sketch and a crayon for colouring in.
  */
-export const START_WIDTH: Readonly<Record<DrawTool, number>> = { pen: 4, brush: 26, marker: 16, pencil: 3, crayon: 18 };
+export const START_WIDTH: Readonly<Record<DrawTool, number>> = { pen: 4, brush: 26, marker: 16, pencil: 3, crayon: 18, watercolour: 44 };
 
 /** A width kept inside what its tool draws (shared STROKE_WIDTHS). */
 export function widthFor(tool: DrawTool, width: number): number {
@@ -65,12 +65,12 @@ export function pointsUsed(strokes: readonly PaperStroke[]): number {
 
 /**
  * How many more points a new line may have: the points left under the limit, capped near the size limit by the bytes
- * left at about ten per point.
+ * left at up to thirteen per point.
  */
 export function pointsLeft(decor: LetterDecor): number {
   if (decor.strokes.length >= DECOR_STROKES_MAX) return 0;
   const byCount = DECOR_POINTS_MAX - pointsUsed(decor.strokes);
-  const byBytes = Math.floor((DECOR_BYTES_MAX - decorBytes(decor) - 80) / 10);
+  const byBytes = Math.floor((DECOR_BYTES_MAX - decorBytes(decor) - 80) / 13);
   return Math.max(0, Math.min(byCount, byBytes));
 }
 

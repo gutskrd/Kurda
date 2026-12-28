@@ -11,7 +11,6 @@ import {
   paperColors,
   paperInsets,
   paperLay,
-  strokeLayers,
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
@@ -20,6 +19,7 @@ import {
   type PaperTone,
 } from '@kurda/shared';
 import { writingFaceStyle } from '../lib/writingFaces';
+import { DrawnInk } from './Ink';
 import { PAGE_FOOT } from './paper';
 import { PaperStickers } from './Stickers';
 import './paper.css';
@@ -128,8 +128,7 @@ export function BaselineProbe({ probeRef }: { probeRef: React.RefObject<HTMLSpan
 }
 
 /**
- * The lines drawn on a sheet, in page units over a sheet `length` long: every tool laid down as its passes of paint
- * (shared strokeLayers), as the phone and the server draw them. Drawn again only when the lines or the paper change.
+ * The lines drawn on a sheet, in page units over a sheet `length` long. Drawn again only when the lines or the paper change.
  */
 export const PaperStrokes = memo(function PaperStrokes({
   strokes,
@@ -145,24 +144,7 @@ export const PaperStrokes = memo(function PaperStrokes({
   if (strokes.length === 0) return null;
   return (
     <svg className={className} viewBox={`0 0 ${PAPER_W} ${length}`} aria-hidden="true" focusable="false">
-      <g fill="none" strokeLinejoin="round">
-        {strokes.flatMap((s, i) => {
-          const color = paintColor(s.color, tone);
-          return strokeLayers(s).map((layer, j) =>
-            layer.d ? (
-              <path
-                key={`${i}.${j}`}
-                d={layer.d}
-                stroke={color}
-                strokeWidth={layer.width}
-                strokeOpacity={layer.opacity === 1 ? undefined : layer.opacity}
-                strokeLinecap={layer.cap}
-                strokeDasharray={layer.dash ? layer.dash.join(' ') : undefined}
-              />
-            ) : null,
-          );
-        })}
-      </g>
+      <DrawnInk strokes={strokes} tone={tone} length={length} />
     </svg>
   );
 });
@@ -188,7 +170,7 @@ export function PaperArt({
   const id = `lp${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const named = Boolean(label) && strokes.length > 0;
   const art = Math.min(PAGE_FOOT, Math.max(PAPER_W / 4, length));
-  // The shared picture draws the sheet alone; the lines go over it from strokeLayers, the one description of each tool.
+  // The shared picture draws the sheet alone; the lines go over it (Ink).
   const svg = useMemo(
     () => ({ __html: letterPaperSvg({ paper, strokes: [], length: art, title: named ? label : undefined, idPrefix: id }) }),
     [paper, art, label, named, id],

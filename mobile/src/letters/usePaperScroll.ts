@@ -5,9 +5,9 @@ import type { ScrollView } from '../theme/Scroll';
 import type { PageRoll } from '../writing/ride';
 
 /**
- * What a sheet of letter paper needs from the scrolling page it lies on (LettersScreen, LetterThreadScreen). While
- * drawing, the page is held still (`lock`) and two fingers move it instead (`by`). Whatever is being typed stays
- * above the keyboard (`reveal`); since the keyboard shrinks the page, the target is re-checked each time it does.
+ * What a sheet of letter paper needs from the scrolling page it lies on (LettersScreen, LetterThreadScreen). The page is
+ * held still while a finger moves something on the sheet (`lock`). Whatever is being typed stays above the keyboard
+ * (`reveal`); since the keyboard shrinks the page, the target is re-checked each time it does.
  *
  * A typewriter rolls the page itself, a line at a time (`roll`), and nothing else moves it meanwhile.
  *
@@ -15,10 +15,8 @@ import type { PageRoll } from '../writing/ride';
  * gone. A page may keep its tools at the top as the rest goes by under them (`pinsTools`), while there is height for it.
  */
 export interface PaperHost {
-  /** Holds the page still while drawing (true), or lets it scroll again. */
+  /** Holds the page still while something on the sheet is moved (true), or lets it scroll again. */
   lock: (still: boolean) => void;
-  /** Scrolls the page by `dy` points, as a two-finger drag on the sheet does. */
-  by: (dy: number) => void;
   /**
    * Keeps `view` in sight, whole or only its last `tail` points with `room` to spare below, until asked again or
    * cleared with null; with `once`, scrolls it into sight now only.
@@ -206,7 +204,6 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         paper = view;
       },
       lock: (still) => setLocked(still),
-      by: (dy) => scrollTo(at.current.y + dy),
       row: (place) => refs[place],
       reveal: (view, options) => {
         const ask = view ? { view, tail: options?.tail, room: options?.room } : null;

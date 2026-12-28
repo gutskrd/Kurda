@@ -195,7 +195,7 @@ async function writeAndSend(body = 'Silav Baran!'): Promise<void> {
   fireEvent.click(screen.getByTestId('c-send'));
 }
 
-const pageHost = () => ({ lock: vi.fn<PaperHost['lock']>(), by: vi.fn<PaperHost['by']>(), reveal: vi.fn<PaperHost['reveal']>() });
+const pageHost = () => ({ lock: vi.fn<PaperHost['lock']>(), reveal: vi.fn<PaperHost['reveal']>() });
 
 /** The sheet is 340 points wide in these tests: a point is this many page units. */
 const SCALE = 340 / PAPER_W;
@@ -346,7 +346,7 @@ describe('the stickers tool', () => {
     const sent = compose({ host });
     fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
     await slap('Hevalo the deer');
-    expect(host.lock).toHaveBeenLastCalledWith(false);
+    expect(host.lock).not.toHaveBeenCalled();
     const held = screen.getByTestId('c-sticker-0');
     fireEvent.mouseDown(held, { clientX: 100, clientY: 100, button: 0, buttons: 1 });
     expect(host.lock).toHaveBeenLastCalledWith(true);

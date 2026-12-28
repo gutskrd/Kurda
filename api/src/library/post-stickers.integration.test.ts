@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { DEFAULT_PAPER, STICKERS_MAX, type LetterDecor, type PaperSticker } from '@kurda/shared';
+import { DEFAULT_PAPER, JOINT_SHEET, STICKERS_MAX, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { StubImageScanner } from '../moderation/image-scanner.js';
@@ -175,8 +175,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('stickers on posts (integration)', 
     expect(moved.statusCode, moved.body).toBe(200);
     expect(places(moved.json().decor)).toEqual({ heart: 0 });
 
-    // and the database holds the line on the count too
-    const over = { paper, strokes: [], notes: [], stickers: many };
+    // and the database holds the line too, at the most a page several people make may have
+    const over = { paper, strokes: [], notes: [], stickers: Array.from({ length: JOINT_SHEET.stickers + 1 }, () => sticker({})) };
     await expect(pool.query(`UPDATE library_posts SET decor = $2::jsonb WHERE id = $1`, [post.id, JSON.stringify(over)])).rejects.toThrow(/library_posts_decor_shape/);
   });
 });

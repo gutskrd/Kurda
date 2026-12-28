@@ -3,8 +3,8 @@ import {
   DEFAULT_PAPER, PAGE_BREAK, READY_PAPERS, bindPages, heldText, paperPages, paperText, readPostSides, splitPages, withPageWords, writtenPages,
   type LetterDecor, type LetterPaper, type PaperPage, type PostSides,
 } from '@kurda/shared';
-import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
-import { decorOf, drawingFrom, keptNotes, placedFrom, type Placed } from '../letters/PaperDesk';
+import { EMPTY_DRAWING, drawingFrom, type Drawing } from '../draw/drawKit';
+import { decorOf, keptNotes, placedFrom, type Placed } from '../letters/PaperDesk';
 import { paperStickers, stuckFrom, type Stuck } from '../letters/stickerKit';
 import { fontOf } from '../writing/faces';
 import { wideOf } from '../writing/setting';
