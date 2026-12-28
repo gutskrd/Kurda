@@ -26,7 +26,7 @@ const STARTING_GOAL: GoalOption = 20;
 const CAN_DO: ReadonlyArray<{ toy: CanDoToy; tilt: number; key: TranslationKey }> = [
   { toy: 'lessons', tilt: -3, key: 'learn.view.lessons' },
   { toy: 'dictionary', tilt: 2, key: 'nav.dictionary' },
-  { toy: 'games', tilt: -2, key: 'learn.view.games' },
+  { toy: 'games', tilt: -2, key: 'nav.games' },
 ];
 
 /**

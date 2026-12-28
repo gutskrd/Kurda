@@ -3219,7 +3219,6 @@ export const fa: Catalog = {
   'nav.tabWaiting': '{tab}، چیز تازه‌ای هست',
   'nav.menuWaiting': 'منو، هدیه‌ای منتظر شماست',
   'learn.view.lessons': 'درس‌ها',
-  'learn.view.games': 'بازی‌ها',
   'learn.continue.button': 'ادامه',
   'learn.today.title': 'امروز',
   'learn.today.goal': 'امروز {xp} از {goal} XP',

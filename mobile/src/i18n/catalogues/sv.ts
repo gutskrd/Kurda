@@ -3221,7 +3221,6 @@ export const sv: Catalog = {
   'nav.tabWaiting': '{tab}, något nytt',
   'nav.menuWaiting': 'Meny, en present väntar',
   'learn.view.lessons': 'Lektioner',
-  'learn.view.games': 'Spel',
   'learn.continue.button': 'Fortsätt',
   'learn.today.title': 'I dag',
   'learn.today.goal': '{xp} av {goal} XP i dag',

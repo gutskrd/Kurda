@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { AccessibilityInfo, Image, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Image, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   GARDEN_KINDS,
@@ -107,6 +107,7 @@ import { GoalsCard } from './GardenGoals';
 import { GardenNewroz } from './GardenNewroz';
 import { isLightInk, seenIn, skyInk, useGardenLight } from './light';
 import { GardenLooks, lookName } from './GardenLooks';
+import { GamesDoor, doorWide } from './GamesDoor';
 import { GardenPassing, type Passing } from './GardenPassing';
 import { GardenPurse, PURSE_TALL, type Flight, type Reward } from './GardenPurse';
 import { GardenSays, SAYS_TALL, type GoButton } from './GardenSays';
@@ -126,6 +127,8 @@ import { useWellFull } from './well';
 import { GardenWays, WayArt, type GardenWay } from './GardenWays';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
 
+/** A phone this short has its hill close under the header. */
+const SHORT_SCREEN = 640;
 /** How long things that have just grown are marked to spring up, and how long drops fall and a sign bursts. */
 const SPRING_MS = 900;
 const RAIN_MS = 1100;
@@ -275,6 +278,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const dir = useDirection();
   const reduce = useReducedMotion();
   const width = usePageWidth();
+  const short = useWindowDimensions().height < SHORT_SCREEN;
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const { answer, at, error, missing, load, act, arrange } = useGarden();
   const light = useGardenLight(answer?.garden.theme ?? 'default');
@@ -1309,7 +1313,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const ink = world ? skyInk(sky) : undefined;
   const title = [meaning, t('garden.scene')].filter(Boolean).join('. ');
   // The round buttons go on under the header's, as far apart; where the purse reaches that far they wait below it.
-  const beside = purseWide + 2 * layout.gutter + MIN_TOUCH_TARGET + spacing.sm <= full;
+  const beside = purseWide + 2 * layout.gutter + (inTab ? doorWide(short) + spacing.lg : MIN_TOUCH_TARGET + spacing.sm) <= full;
   const corner = beside ? (inTab ? insets.top + spacing.xs + MIN_TOUCH_TARGET : 0) + spacing.sm : head + spacing.sm;
   // Plain sky behind the name; the purse has a plate of its own.
   const shade = inTab ? purseTop : 0;
@@ -1440,6 +1444,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 {passing ? <GardenPassing key={passing.key} passing={passing} onLanded={passedOver} /> : null}
                 {placing || paths || carrying ? null : (
                   <View pointerEvents="box-none" style={[styles.corner, { top: corner }, dir.rtl ? styles.atLeft : styles.atRight]}>
+                    {inTab ? <GamesDoor small={short} onOpen={(game) => navigation.navigate('Games', { game })} /> : null}
                     {came.length > 0 ? <CallersButton face={came[0]!.avatarUrl} count={number(came.length)} onPress={() => setCallers(true)} /> : null}
                     {undo.length > 0 ? <HeaderButton icon="undo" label={t('common.undo')} onPress={takeBack} testID="garden-undo" /> : null}
                   </View>
@@ -1769,7 +1774,7 @@ const styles = StyleSheet.create({
   line: { fontSize: typography.sizes.text },
   center: { textAlign: 'center' },
   grow: { flex: 1 },
-  corner: { position: 'absolute', gap: spacing.sm },
+  corner: { position: 'absolute', gap: spacing.ms, alignItems: 'center' },
   atRight: { right: layout.gutter },
   atLeft: { left: layout.gutter },
   caller: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

@@ -4,7 +4,7 @@ import type { RootStackParamList } from '../navigation/rootStack';
 /**
  * Where each online game's lobby lives in the app. Every way into a game (invite banner, notification, chat card,
  * link, rematch) goes through here, and each screen joins the lobby itself when allowed. A game name from old data
- * that this version does not have opens Learn's games instead of nothing.
+ * that this version does not have opens the list of games instead of nothing.
  */
 type LobbyRoute =
   | { name: 'WordleBattle'; params: RootStackParamList['WordleBattle'] }
@@ -14,10 +14,10 @@ type LobbyRoute =
   | { name: 'Impostor'; params: RootStackParamList['Impostor'] }
   | { name: 'WhoAmI'; params: RootStackParamList['WhoAmI'] }
   | { name: 'Quiz'; params: RootStackParamList['Quiz'] }
-  | { name: 'Tabs'; params: RootStackParamList['Tabs'] };
+  | { name: 'Games'; params: RootStackParamList['Games'] };
 
-/** Learn's Games view, where a link to a game no longer here lands. */
-export const GAMES_LIST: LobbyRoute = { name: 'Tabs', params: { screen: 'Learn', params: { view: 'games' } } };
+/** The list of games, where a link to a game no longer here lands. */
+export const GAMES_LIST: LobbyRoute = { name: 'Games', params: undefined };
 
 export function lobbyRoute(game: PlayGame, id: string): LobbyRoute {
   switch (game) {

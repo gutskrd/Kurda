@@ -32,6 +32,12 @@ pour the water held, fetch the well when it is full and something drinks, light 
 asks for, open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
 is left to do the button goes, Hevalo rests and one line says that all is done for now. The next lesson stays one quiet tap away.
 
+## The games
+
+In the phone app the games are the garden's: a small stamp in the sky shows the day's featured game and opens their list
+(`mobile/src/garden/GamesDoor.tsx`, `mobile/src/games/GamesScreen.tsx`), there from the first day and for guests too. Learn holds
+the lessons and the stories. On the website the games are still a part of Learn.
+
 ## The first week
 
 The garden opens a little at a time, one new thing on each day of learning (not of the calendar), so the first days

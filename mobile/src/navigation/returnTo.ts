@@ -12,6 +12,7 @@ import { afterSheets } from './afterSheets';
 export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof RootStackParamList>([
   'Tabs',
   'Search',
+  'Games',
   'PracticeHub',
   'Shop',
   'Rankings',

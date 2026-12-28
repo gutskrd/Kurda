@@ -7,7 +7,7 @@ export const LEARN_VIEW_KEY = 'hevalo_learn_view_v1';
 
 /**
  * Which half of Learn is showing: Lessons the first time, then whichever the reader last chose, on this device. A
- * link asking for a view (`hevalo://play`) opens it without becoming the remembered choice. `requested` is the
+ * link asking for a view (`app/learn/stories`) opens it without becoming the remembered choice. `requested` is the
  * view a link asked for; `onRequestShown` lets the caller clear it once shown, so the same link works again.
  */
 export function useLearnView(requested: LearnView | undefined, onRequestShown?: () => void): [LearnView, (next: LearnView) => void] {

@@ -52,11 +52,10 @@ describe('tab registry', () => {
 });
 
 describe('old addresses', () => {
-  it('opens Learn on its Games view for the old Play tab, on the phone and the website', () => {
-    expect(legacyTabPath('play')).toBe('learn?view=games');
-    expect(legacyTabPath('/play')).toBe('/learn?view=games');
-    expect(legacyTabPath('/app/games')).toBe('/learn?view=games');
-    expect(legacyTabPath('app/games/')).toBe('learn?view=games');
+  it('opens the games for the old Play tab, on the phone and the website', () => {
+    expect(legacyTabPath('play')).toBe('app/games');
+    expect(legacyTabPath('/play')).toBe('/app/games');
+    expect(legacyTabPath('/app/games')).toBe('/app/games');
   });
 
   it('opens the person a friend code names, read in the capitals the code carries', () => {
@@ -93,19 +92,19 @@ describe('old addresses', () => {
   });
 
   it('opens Join with a code on Learn’s games for a game’s invite link, with the code filled in', () => {
-    expect(legacyTabPath('join/impostor/KVXV5E?from=0b1e2d3c-4a5f-4c6d-8e7f-9a0b1c2d3e4f')).toBe('learn?view=games&code=KVXV5E');
-    expect(legacyTabPath('/join/peyvok-battle/abc234')).toBe('/learn?view=games&code=ABC234');
+    expect(legacyTabPath('join/impostor/KVXV5E?from=0b1e2d3c-4a5f-4c6d-8e7f-9a0b1c2d3e4f')).toBe('app/games?code=KVXV5E');
+    expect(legacyTabPath('/join/peyvok-battle/abc234')).toBe('/app/games?code=ABC234');
     // Only the link's own shape: anything longer is left for the navigator to refuse.
     expect(legacyTabPath('join/impostor/KVXV5E/more')).toBe('join/impostor/KVXV5E/more');
   });
 
   it('opens Learn’s games for a link to a game that was retired, whatever room it named', () => {
     for (const path of ['app/games/dont-say?id=abc12345', '/app/games/bluff?id=abc12345', 'app/games/bluff', 'app/games/village', 'app/games/kingdom']) {
-      expect(legacyTabPath(path), path).toBe(`${path.startsWith('/') ? '/' : ''}learn?view=games`);
+      expect(legacyTabPath(path), path).toBe(`${path.startsWith('/') ? '/' : ''}app/games`);
     }
     // A game played alone had no room, only its own page.
     for (const path of ['app/games/what-would-you-say', '/app/games/what-would-you-say', 'app/games/what-would-you-say/']) {
-      expect(legacyTabPath(path), path).toBe(`${path.startsWith('/') ? '/' : ''}learn?view=games`);
+      expect(legacyTabPath(path), path).toBe(`${path.startsWith('/') ? '/' : ''}app/games`);
     }
   });
 
@@ -117,7 +116,7 @@ describe('old addresses', () => {
   });
 
   it('keeps a query the old address carried', () => {
-    expect(legacyTabPath('play?from=push')).toBe('learn?view=games&from=push');
+    expect(legacyTabPath('play?from=push')).toBe('app/games?from=push');
     expect(legacyTabPath('inbox?from=push')).toBe('messages?from=push');
   });
 
@@ -136,7 +135,7 @@ describe('old addresses', () => {
     expect(legacyTabPath('app/learn')).toBe('learn');
     expect(legacyTabPath('/app/learn/stories')).toBe('/learn?view=stories');
     expect(legacyTabPath('app/learn/stories?from=share')).toBe('learn?view=stories&from=share');
-    expect(legacyTabPath('app/learn/games')).toBe('learn?view=games');
+    expect(legacyTabPath('app/learn/games')).toBe('app/games');
     expect(legacyTabPath('/app/learn/stories/nane-germ')).toBe('/app/games/stories/nane-germ');
   });
 
@@ -152,10 +151,10 @@ describe('old addresses', () => {
   });
 
   it('knows the three groups of Learn, in order, and nothing else', () => {
-    expect(LEARN_VIEWS).toEqual(['lessons', 'stories', 'games']);
+    expect(LEARN_VIEWS).toEqual(['lessons', 'stories']);
     expect(isLearnView('lessons')).toBe(true);
     expect(isLearnView('stories')).toBe(true);
-    expect(isLearnView('games')).toBe(true);
+    expect(isLearnView('games')).toBe(false);
     expect(isLearnView('play')).toBe(false);
     expect(isLearnView(undefined)).toBe(false);
   });

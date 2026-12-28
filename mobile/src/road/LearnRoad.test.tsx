@@ -99,7 +99,7 @@ describe('the road at the head of Learn', () => {
     fireEvent.click(screen.getByTestId('sorani-note-stories'));
     expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'stories' } });
     fireEvent.click(screen.getByTestId('sorani-note-games'));
-    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'games' } });
+    expect(navigation.navigate).toHaveBeenCalledWith('Games');
 
     // Put away, it stays away on this phone.
     fireEvent.click(screen.getByTestId('sorani-note-hide'));

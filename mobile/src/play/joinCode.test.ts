@@ -13,12 +13,12 @@ describe('the words round a code', () => {
   });
 
   it('says where a friend types it, as a path that reads either way', () => {
-    expect(codePath(t)).toBe('learn.view.games › stories.join.open');
+    expect(codePath(t)).toBe('garden.profile.title › nav.games › stories.join.open');
   });
 
   it('shares the code as it is read out, with where to type it and no link', () => {
     const game = shareMessage({ game: 'Pêşbaziya Peyvan', code: 'ABC234' }, t, formatJoinCode);
-    expect(game).toBe('play.code.shareText {"code":"ABC 234","path":"learn.view.games › stories.join.open","game":"Pêşbaziya Peyvan"}');
+    expect(game).toBe('play.code.shareText {"code":"ABC 234","path":"garden.profile.title › nav.games › stories.join.open","game":"Pêşbaziya Peyvan"}');
     const story = shareMessage({ game: 'Stories', code: 'ABC234', storyTitle: 'Nanê Germ' }, t, formatJoinCode);
     expect(story).toContain('play.code.shareStory');
     expect(story).toContain('"title":"Nanê Germ"');

@@ -16,7 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { resetCourseDialect } from '../learn/courseDialect';
-import { GamesView } from '../learn/GamesView';
+import { GamesScreen } from './GamesScreen';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { DetectiveScreen } from './DetectiveScreen';
 import { Portrait } from './detectiveRoom';
@@ -261,7 +261,7 @@ describe('the games list', () => {
       'GET /play/invites': ok({ incoming: [], outgoing: [] }),
       'GET /games/availability?dialect=kmr': availability(),
     });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     // On the ring, and its Play under it once turned to the front.
     fireEvent.click(await screen.findByTestId('pick-detective', {}, SLOW));
     const card = await screen.findByTestId('game-detective');

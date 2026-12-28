@@ -16,7 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
-import { GamesView } from '../learn/GamesView';
+import { GamesScreen } from './GamesScreen';
 import { MemoryThiefScreen, memoryTokens } from './MemoryThiefScreen';
 
 // Under Reduce Motion the thief's ink lifts at once, so the gaps are there without waiting.
@@ -414,7 +414,7 @@ describe('the games list', () => {
 
   it('adds Dizê Bîrê as a card once it can be played, one tap to open', async () => {
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability('kmr') });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     // On the ring, and its Play under it once turned to the front.
     fireEvent.click(await screen.findByTestId('pick-memory-thief'));
     const card = await screen.findByTestId('game-memory-thief');

@@ -40,9 +40,9 @@ export function joinCodeError(error: ApiError, t: Translate): string {
   return describeError(error, t);
 }
 
-/** Where a friend finds the code boxes, "Games › Join with a code", in the app's own words; › mirrors itself in right-to-left text. */
+/** Where a friend finds the code boxes, "Garden › Games › Join with a code", in the app's own words; › mirrors itself in right-to-left text. */
 export function codePath(t: Translate): string {
-  return `${t('learn.view.games')} › ${t('stories.join.open')}`;
+  return `${t('garden.profile.title')} › ${t('nav.games')} › ${t('stories.join.open')}`;
 }
 
 /**

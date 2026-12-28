@@ -47,7 +47,7 @@ describe('starting as a guest', () => {
     renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} onRegister={() => undefined} />);
     expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.hello.says']);
-    for (const word of ['learn.view.lessons', 'learn.view.games', 'nav.dictionary'] as const) {
+    for (const word of ['learn.view.lessons', 'nav.games', 'nav.dictionary'] as const) {
       expect(screen.getByText(en[word])).toBeTruthy();
     }
     await press(en['common.continue']);

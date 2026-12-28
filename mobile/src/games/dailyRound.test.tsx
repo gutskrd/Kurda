@@ -26,7 +26,7 @@ import { pageShown } from '../auth/challenge/testing/webview';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { LastLetterScreen } from '../lastletter/LastLetterScreen';
 import { resetCourseDialect } from '../learn/courseDialect';
-import { GamesView } from '../learn/GamesView';
+import { GamesScreen } from './GamesScreen';
 import { InviteSheet } from '../play/InviteSheet';
 import { RematchPanel } from '../play/RematchPanel';
 import { navigation, refocus } from '../play/testing/navigation';
@@ -80,7 +80,7 @@ describe('the Games screen', () => {
 
   it('says that one round of each game is free and when the next ones come, with the way to Hevalo+', async () => {
     serve({ ...list, 'GET /me/daily-plays': plays('race') });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByText('One free round of each game a day. New rounds in 5h 0m.')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: PLUS }));
     expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'games' });
@@ -88,7 +88,7 @@ describe('the Games screen', () => {
 
   it('reads the rounds again on coming back to the tab', async () => {
     serve({ ...list, 'GET /me/daily-plays': plays() });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await screen.findByText(/One free round of each game a day/);
     expect(askedAbout('/me/daily-plays')).toBe(1);
     act(() => refocus());
@@ -98,7 +98,7 @@ describe('the Games screen', () => {
   it('asks nothing for a member', async () => {
     testAuth.user = { ...learner, knownAdult: true, premiumUntil: '2999-01-01T00:00:00.000Z' };
     serve({ ...list, 'GET /me/daily-plays': plays('race') });
-    renderWithProviders(<GamesView />);
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
     await screen.findByTestId('ring-wordle');
     expect(screen.queryByText(/One free round of each game a day/)).toBeNull();
     expect(askedAbout('/me/daily-plays')).toBe(0);

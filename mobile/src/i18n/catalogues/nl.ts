@@ -3221,7 +3221,6 @@ export const nl: Catalog = {
   'nav.tabWaiting': '{tab}, iets nieuws',
   'nav.menuWaiting': 'Menu, er wacht een cadeau',
   'learn.view.lessons': 'Lessen',
-  'learn.view.games': 'Spellen',
   'learn.continue.button': 'Verder',
   'learn.today.title': 'Vandaag',
   'learn.today.goal': 'Vandaag {xp} van {goal} XP',
