@@ -128,8 +128,8 @@ export function AlphabetAudio({ initialFilter }: { initialFilter?: Filter } = {}
               {done} of {ALPHABET_CLIPS.length} recorded
             </strong>
             <div className="subtle">
-              The sounds on the alphabet page, and the colours, numbers, days and months. The rest use the synthesised voice until they are
-              recorded, or have no sound where there is none.
+              The sounds on the alphabet page, and the colours, numbers, days and months. In the app the rest are silent until they
+              are recorded; the website uses the synthesised voice where there is one.
             </div>
           </div>
         </div>
@@ -344,7 +344,7 @@ function Studio({
           });
         }}
         removePrompt={`Remove the recording of “${clip.say}”?\n\n${
-          synthesised ? 'The synthesised voice plays there again until a new one is saved.' : 'It has no sound until a new one is saved.'
+          synthesised ? 'It is silent in the app until a new one is saved; the website uses the synthesised voice again.' : 'It has no sound until a new one is saved.'
         }`}
         onRemove={async () => {
           await api(`/admin/alphabet/audio?key=${encodeURIComponent(clip.key)}`, { method: 'DELETE' });
