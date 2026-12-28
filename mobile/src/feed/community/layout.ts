@@ -1,6 +1,6 @@
 import { linesOf } from '@kurda/shared';
-import { feedImages, type FeedItem } from '../types';
-import { sidesOf } from '../postSides';
+import type { FeedItem } from '../types';
+import { openingPicture, openingPoll } from '../mixed';
 import { fitted, spacing, typography } from '../../theme/tokens';
 
 /**
@@ -36,21 +36,21 @@ const TALLEST = 1.6;
 
 /** What is printed under a card's picture; a sheet of paper says its own words. */
 export function wordsUnder(item: FeedItem): string | null {
-  if (feedImages(item).length === 0 || sidesOf(item)?.front === 'words') return null;
+  if (!openingPicture(item)) return null;
   return (item.title || item.excerpt)?.trim() || null;
 }
 
 /** The shape of a card's picture: near the picture's own, and for words as tall as they need, with room for a poll's answers. */
 export function shapeOf(item: FeedItem): number {
-  const picture = feedImages(item)[0];
-  if (item.poll) return TALL;
-  if (!picture || sidesOf(item)?.front === 'words') return [item.title, item.excerpt].filter(Boolean).join(' ').length <= SHORT_WORDS ? SQUARE : TALL;
+  const picture = openingPicture(item);
+  if (openingPoll(item)) return TALL;
+  if (!picture) return [item.title, item.excerpt].filter(Boolean).join(' ').length <= SHORT_WORDS ? SQUARE : TALL;
   if (!picture.width || !picture.height) return SQUARE;
   const own = picture.height / picture.width;
   return own >= 1.15 ? TALL : own >= 0.87 ? SQUARE : WIDE;
 }
 
-const lowestOf = (item: FeedItem): number => (item.poll ? LOWEST.poll : feedImages(item).length === 0 || sidesOf(item)?.front === 'words' ? LOWEST.words : LOWEST.picture);
+const lowestOf = (item: FeedItem): number => (openingPoll(item) ? LOWEST.poll : openingPicture(item) ? LOWEST.picture : LOWEST.words);
 
 export interface Placed<Item> {
   item: Item;

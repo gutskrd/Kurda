@@ -5,8 +5,8 @@
  * `GET /me/library/drafts` finds what they saved.
  */
 import { stripControlChars } from './sanitize.js';
-import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
-import { POST_PAGES_MAX, checkPages, cleanPostBody, pageCount, paperPages, postBodyLength } from './post-pages.js';
+import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperPage, type PaperSticker } from './letter-paper.js';
+import { POST_PAGES_MAX, checkMixedPages, checkPages, cleanPostBody, holdsAnything, mixedPages, pageCount, paperPages, postBodyLength } from './post-pages.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
 import { cleanPostTags, type PostTag } from './post-tags.js';
@@ -90,8 +90,8 @@ export interface PostContent {
   voiced?: boolean;
   /** a poll under its words, which then ask its question */
   poll?: PollInput | null;
-  /** the paper its words are on, for the pages something is on without words */
-  decor?: Pick<LetterDecor, 'pages'> | null;
+  /** the paper its words are on, for the pages something is on without words, and for what each page holds */
+  decor?: LetterDecor | null;
   /** another post is quoted under its words */
   quoting?: boolean;
 }
@@ -107,13 +107,13 @@ export type PostProblem =
   | { code: 'TITLE_REQUIRED' }
   | { code: 'TOO_LONG'; field: PostTextField; max: number }
   | { code: 'TOO_MANY_PICTURES'; max: number }
-  /** more pages than its writer may write, or more than one beside pictures, a poll or a quote */
+  /** more pages than its writer may make, or more than one with a quote, or beside pictures or a poll that are not on pages of their own */
   | { code: 'TOO_MANY_PAGES'; max: number }
   /** "meme" was asked for on a post with no pictures */
   | { code: 'MEME_NEEDS_PICTURE' }
   /** a poll with no words to ask its question */
   | { code: 'POLL_NEEDS_QUESTION' }
-  /** a poll on a post with pictures; a post carries one or the other */
+  /** a poll on a post with pictures, neither on a page of its own */
   | { code: 'POLL_WITH_PICTURES' }
   | { code: 'POLL_INVALID'; problem: PollProblem };
 
@@ -142,17 +142,19 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
   const max = { ...LIMITS, body: limits.maxBody ?? POST_BODY_MAX };
 
+  const mixed = mixedPages(post.body, post.decor);
   const words = postBodyLength(post.body) > 0;
-  // A poll's question is the post's words, so a poll alone is told to ask one rather than that the post is empty.
-  if (post.poll && !words) problems.push({ code: 'POLL_NEEDS_QUESTION' });
+  const asked = mixed ? mixed.some((page) => page.on.poll && postTextLength(page.words) > 0) : words;
+  // A poll's question is the words on its page, so a poll alone is told to ask one rather than that the post is empty.
+  if (post.poll && !asked) problems.push({ code: 'POLL_NEEDS_QUESTION' });
   else if (!words && pictures.length === 0 && !post.drawn && !post.stuck && !post.voiced) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
-  const maxPages = pictures.length > 0 || post.poll || post.quoting ? 1 : limits.maxPages ?? POST_PAGES_MAX;
+  const maxPages = ((pictures.length > 0 || post.poll) && !mixed) || post.quoting ? 1 : limits.maxPages ?? POST_PAGES_MAX;
   if (pageCount(post.body, post.decor) > maxPages) problems.push({ code: 'TOO_MANY_PAGES', max: maxPages });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
   if (post.poll) {
-    if (pictures.length > 0) problems.push({ code: 'POLL_WITH_PICTURES' });
+    if (pictures.length > 0 && !mixed) problems.push({ code: 'POLL_WITH_PICTURES' });
     const poll = checkPoll(post.poll);
     if (!poll.ok) problems.push({ code: 'POLL_INVALID', problem: poll.problem });
   }
@@ -204,7 +206,7 @@ export interface CreatePostRequest {
   language?: string;
   /** The paper, face and drawing it is written on (`checkPostDecor`); left out or null, plain. */
   decor?: LetterDecor | null;
-  /** A poll under its words (`checkPoll`); a post with pictures cannot carry one. */
+  /** A poll under its words (`checkPoll`); beside pictures only on a page of its own. */
   poll?: PollInput;
   /** Who may reply to and quote it; left out, anyone. */
   replyRule?: ReplyRule;
@@ -269,9 +271,11 @@ export function postSides(post: { decor?: Pick<LetterDecor, 'sides'> | null; pic
  * A post's decor as received, checked as a letter's is and returned as it will be kept. A written post's paper is a
  * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
  * and face, stickers on the pictures themselves and its two sides; lines, notes and stickers on its paper are refused
- * there ('drawing-not-here'). A text of several pages has what is on each of them.
+ * there ('drawing-not-here'). A text of several pages has what is on each of them, and one whose pages are of several
+ * kinds has its pictures and its poll on them too (post-pages.ts).
  */
-export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorCheck {
+export function checkPostDecor(raw: unknown, opts: { pictures: number; poll?: boolean }): DecorCheck {
+  if (holdsAnything(raw)) return checkMixedPages(raw, { pictures: opts.pictures, poll: opts.poll ?? false });
   const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
   if (!checked.ok) return checked;
   if (opts.pictures === 0) return checkPages((raw as { pages?: unknown }).pages, checked.value);
@@ -295,6 +299,7 @@ export function paperStickers(decor: Pick<LetterDecor, 'stickers'> | null | unde
  * stickers counted along the pictures it sends them, and an edit that moves or drops pictures moves their stickers too.
  */
 export function moveStickers(decor: LetterDecor, from: readonly string[], to: readonly string[]): LetterDecor {
+  if (holdsAnything(decor)) return movePages(decor, from, to);
   if (!decor.stickers?.some((s) => s.on !== undefined)) return decor;
   const at = new Map(to.map((key, i) => [key, i]));
   const stickers = decor.stickers.flatMap((s) => {
@@ -305,6 +310,18 @@ export function moveStickers(decor: LetterDecor, from: readonly string[], to: re
   });
   const rest: LetterDecor = { paper: decor.paper, strokes: decor.strokes, notes: decor.notes, ...(decor.sides ? { sides: decor.sides } : {}) };
   return stickers.length > 0 ? { ...rest, stickers } : rest;
+}
+
+/** The same for a post whose pictures stand on pages of their own: each page's picture goes with the stickers on it. */
+function movePages(decor: LetterDecor, from: readonly string[], to: readonly string[]): LetterDecor {
+  const moved = <P extends PaperPage>(page: P): P => {
+    if (page.picture === undefined) return page;
+    const { picture, stickers, ...rest } = page;
+    const on = to.indexOf(from[picture!] ?? '');
+    return { ...rest, ...(on < 0 ? {} : { picture: on, ...(stickers ? { stickers: stickers.map((s) => ({ ...s, on })) } : {}) }) } as P;
+  };
+  const { pages, ...first } = decor;
+  return { ...moved(first), ...(pages ? { pages: pages.map(moved) } : {}) };
 }
 
 /**
@@ -466,7 +483,7 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
     savedAt: typeof v.savedAt === 'number' && Number.isFinite(v.savedAt) ? v.savedAt : 0,
   };
   // Kept only when the draft had them, so a draft from before polls reads back as it was written.
-  const poll = pictures.length > 0 ? null : parsePollDraft(v.poll);
+  const poll = pictures.length > 0 && !holdsAnything(v.decor) ? null : parsePollDraft(v.poll);
   if (poll) draft.poll = poll;
   if (isReplyRule(v.replyRule)) draft.replyRule = v.replyRule;
   if (strOrNull(v.quoteOf)) draft.quoteOf = strOrNull(v.quoteOf);
@@ -495,7 +512,7 @@ export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null 
     if (draft.meme) request.meme = true;
   }
   if (source) request.sourceCredit = source;
-  const poll = draft.pictures.length > 0 ? null : pollRequest(draft.poll);
+  const poll = draft.pictures.length > 0 && !mixedPages(draft.body, draft.decor) ? null : pollRequest(draft.poll);
   if (poll) request.poll = poll;
   if (draft.replyRule && draft.replyRule !== DEFAULT_REPLY_RULE) request.replyRule = draft.replyRule;
   if (draft.quoteOf) request.quoteOf = draft.quoteOf;

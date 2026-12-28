@@ -12,6 +12,7 @@ import { ownAvatarUrl } from '../../profile/Avatar';
 import { quietKey, useNotInterested, useQuieted } from '../quiet';
 import { getHomePages, tellSeen, type FeedQuery } from '../api';
 import { onEngaged } from '../engaged';
+import { firstPage, openingPicture } from '../mixed';
 import { sidesOf, wordsLarge } from '../postSides';
 import { feedImages, type FeedItem } from '../types';
 
@@ -59,12 +60,14 @@ export interface HomePagesState {
 
 type PostPageItem = Extract<HomePageItem, { type: 'post' }>;
 const isPost = (page: HomePageItem): page is PostPageItem => page.type === 'post';
-/** What a page is on, for the ink of what stands over it: its paper, pictures, or null for a plain page. A post's two sides may have been `turned`. */
+/** What a page is on, for the ink of what stands over it: its paper, pictures, or null for a plain page. A post may have been `turned` to its other side. */
 export function groundOf(page: { type: string } | HomePageItem, turned = false): LetterPaper | 'pictures' | null {
   if (page.type === 'post' && 'post' in page) {
     const sides = sidesOf(page.post);
     if (sides && wordsLarge(sides, turned)) return paperOfPost(page.post);
-    return feedImages(page.post).length > 0 ? 'pictures' : paperOfPost(page.post);
+    // Of pages of several kinds the first, or one on the other ground than the first.
+    const pictured = firstPage(page.post) ? (openingPicture(page.post) !== null) !== turned : feedImages(page.post).length > 0;
+    return pictured ? 'pictures' : paperOfPost(page.post);
   }
   if (page.type === 'learn' && 'learn' in page) return paperOfPost({ id: page.learn.slug });
   return null;

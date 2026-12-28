@@ -915,6 +915,7 @@ function SignedInRoot() {
                 card={route.params?.card}
                 made={route.params?.made}
                 post={route.params?.post}
+                forPage={route.params?.page}
                 words={route.params?.words}
                 onExit={backFrom(navigation)}
               />

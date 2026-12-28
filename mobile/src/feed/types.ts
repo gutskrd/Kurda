@@ -20,14 +20,7 @@ export interface KindOption {
   labelKey: TranslationKey;
 }
 
-/** Written posts. A gotin is a saying and needs no title; the others do. */
-export const GOTIN_KINDS: readonly KindOption[] = [
-  { key: 'gotin', labelKey: 'civak.kind.saying' },
-  { key: 'cirok', labelKey: 'civak.kind.story' },
-  { key: 'helbest', labelKey: 'civak.kind.poem' },
-];
-
-/** Pictures. */
+/** The kinds of pictures. Writing has none to choose from: what a post is about, a poem among it, is said by its tags. */
 export const DIMEN_KINDS: readonly KindOption[] = [
   { key: 'wene', labelKey: 'civak.kind.photo' },
   { key: 'mim', labelKey: 'civak.kind.meme' },
@@ -44,7 +37,7 @@ export const SECTIONS: ReadonlyArray<{
   kinds: readonly KindOption[];
 }> = [
   { key: 'all', labelKey: 'civak.filter.everything', kinds: [] },
-  { key: 'gotin', labelKey: 'civak.section.writing', kinds: GOTIN_KINDS },
+  { key: 'gotin', labelKey: 'civak.section.writing', kinds: [] },
   { key: 'dimen', labelKey: 'civak.section.pictures', kinds: DIMEN_KINDS },
 ];
 
@@ -53,17 +46,11 @@ export function asSection(value: unknown): FeedSection {
   return value === 'gotin' || value === 'dimen' ? value : 'all';
 }
 
-/**
- * What a card's badge says, keyed by the API's kind. Deliberately open: an unknown kind has no entry and the card
- * prints the raw kind instead of an empty chip.
- */
-export const CARD_LABEL_KEY: Record<string, TranslationKey> = {
-  gotin: 'civak.kind.saying',
-  story: 'civak.kind.story',
-  poem: 'civak.kind.poem',
-  image: 'civak.kind.photo',
-  meme: 'civak.kind.meme',
-};
+/** What a post is, for somebody who hears it instead of seeing it; on the page itself it needs no word. */
+export function spokenKind(item: FeedItem): TranslationKey {
+  if (voiceAlone(item)) return 'voice.name';
+  return item.kind === 'image' ? 'civak.kind.photo' : item.kind === 'meme' ? 'civak.kind.meme' : 'chat.preview.post';
+}
 
 /**
  * A kind is only valid inside its own half; switching from Gotin to Dîmen with `helbest` selected would be a

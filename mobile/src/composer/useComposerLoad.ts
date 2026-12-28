@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { DEFAULT_REPLY_RULE, type PostDraft } from '@kurda/shared';
+import { DEFAULT_REPLY_RULE } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { getWrittenPost, listServerDrafts, type ComposerPost } from './api';
 import { clearDraft, loadDraft, pictureExists, saveDraft } from './drafts';
-import { captioned, fromPost, fromStoredDraft, toStoredDraft, type ComposerPicture, type ComposerState } from './model';
+import { fromPost, fromStoredDraft, toStoredDraft, type ComposerPicture, type ComposerState } from './model';
 import { loadReplyRule } from './ReplyRule';
 
 /**
@@ -30,7 +30,7 @@ export function useComposerLoad({
   setOriginal: (post: ComposerPost) => void;
   startUpload: (picture: ComposerPicture) => Promise<void>;
   /** Puts the opened post's or draft's pages on the desk, and shows its title and source fields when it has them. */
-  onOpen: (draft: PostDraft, showTitle: boolean, showSource: boolean) => void;
+  onOpen: (opened: ComposerState, showTitle: boolean, showSource: boolean) => void;
 }) {
   const { client, user } = useAuth();
   const [mode, setMode] = useState<'new' | 'edit' | 'finish'>(postId ? 'edit' : 'new');
@@ -45,7 +45,7 @@ export function useComposerLoad({
     const opened = fromPost(post);
     setState(opened);
     // A post opens on the paper it is shown on, with its drawing and notes.
-    onOpen(opened.draft, !!post.title, !!post.sourceCredit);
+    onOpen(opened, !!post.title, !!post.sourceCredit);
     setReady(true);
   };
 
@@ -80,12 +80,8 @@ export function useComposerLoad({
       if (restored.draft.voice && !(await pictureExists(restored.draft.voice.localUri))) restored.draft.voice = null;
       if (!active()) return;
       // A photo the camera took while the draft was loading joins the draft's pictures.
-      setState((s) => captioned({ draft: { ...opening, ...restored.draft }, pictures: [...pictures, ...s.pictures] }));
-      onOpen(
-        restored.draft,
-        !!restored.draft.title.trim() || (restored.draft.type !== null && restored.draft.type !== 'gotin'),
-        !!restored.draft.sourceCredit.trim(),
-      );
+      setState((s) => ({ draft: { ...opening, ...restored.draft }, pictures: [...pictures, ...s.pictures] }));
+      onOpen(restored, !!restored.draft.title.trim(), !!restored.draft.sourceCredit.trim());
       for (const p of pictures) if (p.status === 'uploading') void startUpload(p);
     } else if (Object.keys(opening).length > 0) {
       setState((s) => ({ ...s, draft: { ...s.draft, ...opening } }));

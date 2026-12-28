@@ -6,7 +6,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { FilterHeading, FilterOption, FilterOptions, FilterPill, FilterPills, FilterSheet, FilterSubheading } from '../theme/FilterSheet';
 import type { IconName } from '../theme/Icon';
 import { spacing } from '../theme/tokens';
-import { SECTIONS, kindWithin, type FeedSection } from './types';
+import { DIMEN_KINDS, SECTIONS, kindWithin, type FeedSection } from './types';
 
 /** How the wall is read: in what order, from how far back, and which posts. */
 export interface FeedFilterValue {
@@ -29,8 +29,6 @@ export function isDefaultFilter(v: FeedFilterValue, plain: FeedSort): boolean {
   const n = normalise(v);
   return n.section === 'all' && !n.kind && n.sort === plain && n.period === DEFAULT_FEED_PERIOD;
 }
-
-const ALL_OF: Partial<Record<FeedSection, TranslationKey>> = { gotin: 'civak.filter.allWriting', dimen: 'civak.filter.allPictures' };
 
 const SORT_WORD: Record<FeedSort, TranslationKey> = {
   foryou: 'feed.sort.foryou',
@@ -146,15 +144,14 @@ export function FeedFilterSheet({
       <FilterHeading>{t('civak.filter.title')}</FilterHeading>
       <FilterOptions label={t('civak.filter.title')}>
         <FilterOption label={t('civak.filter.everything')} on={is('all', null)} onPress={() => set({ section: 'all', kind: null })} />
-        {SECTIONS.filter((s) => s.key !== 'all').map((s) => (
-          <View key={s.key} style={styles.group}>
-            <FilterSubheading>{t(s.labelKey)}</FilterSubheading>
-            <FilterOption label={t(ALL_OF[s.key] ?? s.labelKey)} on={is(s.key, null)} onPress={() => set({ section: s.key, kind: null })} />
-            {s.kinds.map((k) => (
-              <FilterOption key={k.key} label={t(k.labelKey)} on={is(s.key, k.key)} onPress={() => set({ section: s.key, kind: k.key })} />
-            ))}
-          </View>
-        ))}
+        <FilterOption label={t('civak.section.writing')} on={is('gotin', null)} onPress={() => set({ section: 'gotin', kind: null })} />
+        <View style={styles.group}>
+          <FilterSubheading>{t('civak.section.pictures')}</FilterSubheading>
+          <FilterOption label={t('civak.filter.allPictures')} on={is('dimen', null)} onPress={() => set({ section: 'dimen', kind: null })} />
+          {DIMEN_KINDS.map((k) => (
+            <FilterOption key={k.key} label={t(k.labelKey)} on={is('dimen', k.key)} onPress={() => set({ section: 'dimen', kind: k.key })} />
+          ))}
+        </View>
       </FilterOptions>
     </FilterSheet>
   );

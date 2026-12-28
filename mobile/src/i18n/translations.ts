@@ -1222,7 +1222,6 @@ export type TranslationKey =
   | 'civak.filter.everything'
   | 'civak.filter.title'
   | 'civak.filter.clear'
-  | 'civak.filter.allWriting'
   | 'civak.filter.allPictures'
   | 'feed.sortFilter.title'
   | 'feed.sortFilter.button'
@@ -1248,9 +1247,6 @@ export type TranslationKey =
   | 'feed.period.all'
   | 'civak.section.writing'
   | 'civak.section.pictures'
-  | 'civak.kind.saying'
-  | 'civak.kind.story'
-  | 'civak.kind.poem'
   | 'civak.kind.photo'
   | 'civak.kind.meme'
 
@@ -1967,7 +1963,6 @@ export type TranslationKey =
   | 'grammar.title'
   | 'lesson.answer'
   | 'lesson.review'
-  | 'memes.post'
   | 'memes.notFound'
   | 'notifications.title'
   | 'notifications.categories'
@@ -2846,8 +2841,6 @@ export type TranslationKey =
   | 'streak.repair.wonBackBody'
   | 'streak.repair.gone'
   | 'username.rules'
-  | 'library.kind.story'
-  | 'library.kind.poem'
   | 'nav.menu'
   | 'nav.menu.discover'
   | 'nav.menu.yours'
@@ -2988,8 +2981,6 @@ export type TranslationKey =
   | 'composer.captionPlaceholder'
   | 'composer.bodyLabel'
   | 'composer.titlePlaceholder'
-  | 'composer.titleLabel'
-  | 'composer.kind'
   | 'composer.meme'
   | 'composer.memeHint'
   | 'composer.sourceLabel'
@@ -3064,10 +3055,6 @@ export type TranslationKey =
   | 'composer.stickers.addTo'
   | 'composer.error.drawingWithPictures'
   | 'composer.error.drawingsToday'
-  | 'composer.drawing.askTitle'
-  | 'composer.drawing.askBody'
-  | 'composer.drawing.keep'
-  | 'composer.drawing.drop'
   | 'composer.source'
   | 'composer.commentOne'
   | 'composer.edit'
@@ -5305,8 +5292,6 @@ export type TranslationKey =
   | 'quests.card.done'
   // --- Polls, quotes and who may reply on a post (composer/, feed/PollBlock, feed/QuoteCard) ---
   | 'composer.addPoll'
-  | 'composer.pollOffPictures'
-  | 'composer.picturesOffPoll'
   | 'composer.poll.ask'
   | 'composer.poll.choice'
   | 'composer.poll.addChoice'
@@ -5917,8 +5902,6 @@ export type TranslationKey =
   | 'composer.pages.deleteTitle'
   | 'composer.pages.deleteBody'
   | 'composer.pages.full'
-  | 'composer.pages.offPoll'
-  | 'composer.pages.offPictures'
   | 'composer.plusPages'
   | 'post.pageCount'
   | 'empty.noMatch'
@@ -6150,7 +6133,8 @@ export type TranslationKey =
   | 'lessonTip.pairs'
   | 'lessonTip.talk'
   | 'lessonTip.words'
-  | 'lessonTip.translate';
+  | 'lessonTip.translate'
+  | 'composer.pages.kind';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import {
-  PAPER_H, PAPER_SIDE, PAPER_W, isPlainDecor, pageDecor, paperColors, paperLay, paperPages, paperStickers, writtenPages, type LetterDecor, type PaperSticker,
+  PAPER_H, PAPER_SIDE, PAPER_W, isPlainDecor, pageDecor, paperColors, paperLay, paperPages, paperStickers, stickersOnPictures, writtenPages, type LetterDecor, type PaperSticker,
 } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { writingFaceStyle } from '../lib/writingFaces';
@@ -27,7 +27,7 @@ export function decorated(decor: LetterDecor | null | undefined): decor is Lette
 /** The stickers on each of a post's pictures, by the picture's place among those shown. */
 export function pictureStickers(decor: LetterDecor | null | undefined): Map<number, PaperSticker[]> {
   const on = new Map<number, PaperSticker[]>();
-  for (const s of decor?.stickers ?? []) if (s.on !== undefined) on.set(s.on, [...(on.get(s.on) ?? []), s]);
+  for (const s of stickersOnPictures(decor)) on.set(s.on!, [...(on.get(s.on!) ?? []), s]);
   return on;
 }
 

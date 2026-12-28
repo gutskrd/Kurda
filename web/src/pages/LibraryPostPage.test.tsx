@@ -208,6 +208,28 @@ describe('a post written on paper, on its own page', () => {
     expect(within(screen.getByRole('listitem', { name: 'Page 1 of 2' })).getByText('Em derketin.')).toBeInTheDocument();
   });
 
+  it('shows pages of several kinds one under another, each picture and the poll on its own, and is not edited here', async () => {
+    const bare = { strokes: [], notes: [] };
+    serve(
+      post({
+        body: 'Silav!\fBaxçeyê min\fKîjan xweştir e?',
+        media: [{ mediaKey: 'k1', url: 'https://cdn.test/1.webp', altText: 'Baxçe', width: 800, height: 600 }],
+        poll: { choices: [{ text: 'Çay', votes: null }, { text: 'Qehwe', votes: null }], voters: 0, endsAt: '2099-01-01T00:00:00Z', ended: false, mine: null, canVote: true },
+        decor: { paper: { style: 'lined', tone: 'rose', ink: 'crimson' }, ...bare, pages: [{ ...bare, picture: 0 }, { ...bare, poll: true }] },
+      }),
+      { id: 'a1', username: 'dilan' },
+    );
+    show();
+    const page = async (n: number): Promise<HTMLElement> => screen.findByRole('listitem', { name: `Page ${n} of 3` });
+    expect(within(await page(1)).getByText('Silav!')).toHaveClass('paper-body');
+    expect(within(await page(2)).getByRole('button', { name: /Baxçe/ })).toBeInTheDocument();
+    expect(within(await page(2)).getByText('Baxçeyê min')).toHaveClass('post-body');
+    expect(within(await page(3)).getByRole('group', { name: 'Poll' })).toBeInTheDocument();
+    expect(screen.getAllByRole('group', { name: 'Poll' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /: Baxçe|Baxçe$/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
   it('shows a picture post’s words on a strip of its paper, in its face', async () => {
     serve(
       post({

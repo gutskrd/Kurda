@@ -102,7 +102,7 @@ describe('the activity tabs', () => {
 
   it('opens on the notes of somebody without photos, in one answer, and asks for the photos only when they are tapped', async () => {
     open({ own: true }, { [OPENS]: ok({ items: [post('s1')], half: 'notes' }), 'GET /users/u1/activity?kind=posts&half=photos&limit=12': empty });
-    expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Post: Çîroka min/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Notes' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
     await act(async () => undefined);
@@ -155,12 +155,12 @@ describe('the activity tabs', () => {
 describe('the grid', () => {
   it('paints a post of words with its title, or its opening words when it has none, and opens the post', async () => {
     open({ own: true }, { [OPENS]: ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
-    const tile = await screen.findByRole('button', { name: 'Story: Çîroka min' });
+    const tile = await screen.findByRole('button', { name: 'Post: Çîroka min' });
     expect(tile.querySelector('svg')).not.toBeNull();
     // The title is typed on its paper, in letters of its own, and read as it was written.
     expect(within(tile).getByLabelText('Çîroka min')).toBeTruthy();
     expect(tile.textContent).toContain('1.2K');
-    expect(within(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ })).getByLabelText(/^Rojekê Hevalo/)).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: /^Post: Rojekê Hevalo/ })).getByLabelText(/^Rojekê Hevalo/)).toBeTruthy();
     fireEvent.click(tile);
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 's1' });
   });
@@ -168,7 +168,7 @@ describe('the grid', () => {
   it('draws a slideshow as its first picture with a small mark, and says how many pictures it has', async () => {
     const images = Array.from({ length: 12 }, (_, i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
     open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images })] }) });
-    const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 12 pictures' });
+    const tile = await screen.findByRole('button', { name: 'Post: Çîroka min, 12 pictures' });
     expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(within(tile).getByTestId('small-several')).toBeTruthy();
     expect(tile.querySelector('svg[data-xml="drawn"]')).toBeNull();
@@ -179,11 +179,11 @@ describe('the grid', () => {
     const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } });
     const two = (id: string, front: 'picture' | 'words') => post(id, { title: front, imageUrl: images[0]!.url, images, decor: decor(front) });
     open({ own: true }, { [OPENS]: ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
-    const words = await screen.findByRole('button', { name: 'Story: words' });
+    const words = await screen.findByRole('button', { name: 'Post: words' });
     expect(within(words).getByTestId('small-other').querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(words.querySelectorAll('img')).toHaveLength(1);
     expect(words.textContent).toContain('words');
-    const picture = screen.getByRole('button', { name: 'Story: picture' });
+    const picture = screen.getByRole('button', { name: 'Post: picture' });
     expect(picture.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(within(picture).getByTestId('small-other').querySelector('img')).toBeNull();
   });
@@ -193,7 +193,7 @@ describe('the grid', () => {
     const star = { kind: 'star', x: 500, y: 500, size: 200, turn: 0 };
     const decor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], stickers: [{ ...star, on: 0 }, { ...star, on: 0 }, { ...star, on: 1 }] };
     open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
-    const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 2 pictures' });
+    const tile = await screen.findByRole('button', { name: 'Post: Çîroka min, 2 pictures' });
     expect(tile.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(2);
   });
 
@@ -245,7 +245,7 @@ describe('the grid', () => {
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText('No photos yet')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Post: Çîroka min/ })).toBeTruthy();
     expect(screen.queryByTestId('profile-section-failed')).toBeNull();
   });
 });

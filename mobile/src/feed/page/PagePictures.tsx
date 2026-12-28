@@ -42,6 +42,44 @@ export function pictureBox(image: SlideImage, page: { width: number; height: num
   return { top, width, height };
 }
 
+/** One picture where it stands on its page, with the stickers on it and the shade under the page's buttons. */
+export function PagePicture({
+  image,
+  index: i,
+  width,
+  height,
+  room,
+  rail,
+  place,
+  onLoad,
+}: {
+  image: SlideImage;
+  index: number;
+  width: number;
+  height: number;
+  room: { top: number; bottom: number };
+  rail: boolean;
+  /** What it is called where nobody described it. */
+  place: string;
+  onLoad: () => void;
+}): React.JSX.Element | null {
+  const dir = useDirection();
+  if (!image.url || image.state === 'removed') return null;
+  const box = pictureBox(image, { width, height }, room);
+  return (
+    <View style={{ position: 'absolute', top: box.top, width: box.width, height: box.height, overflow: 'hidden' }}>
+      <Picture uri={image.url} small={image.small} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={image.alt?.trim() || place} onLoad={onLoad} testID={`page-picture-${i}`} />
+      <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={{ width: box.width, height: box.height }} />
+      {/* Behind the page's buttons, so they read on a bright picture. */}
+      {rail ? (
+        <View pointerEvents="none" {...decorative()} style={[styles.side, { top: height * 0.32 - box.top, height: height * 0.7 }, dir.rtl ? { left: -SHADE } : { right: -SHADE }]}>
+          <SvgXml xml={SIDE} width="100%" height="100%" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function PagePictures({
   images,
   width,
@@ -75,35 +113,18 @@ export function PagePictures({
   onShown?: (index: number) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const dir = useDirection();
   const [index, setIndex] = useState(0);
   const { arrived, onArrived } = useArrived();
   useEffect(() => {
     if (near) fetchAhead([images[index + 1]?.url]);
   }, [images, index, near]);
 
-  const slide = (image: SlideImage, i: number): React.JSX.Element => {
-    const box = pictureBox(image, { width, height }, room);
-    const place = t('composer.picture.label', { n: i + 1, total: images.length });
-    const alt = image.alt?.trim();
-    return (
-      <View style={{ width, height }}>
-        {images.length > 1 ? <PictureBed paper={under} /> : null}
-        {image.url && image.state !== 'removed' ? (
-          <View style={{ position: 'absolute', top: box.top, width: box.width, height: box.height, overflow: 'hidden' }}>
-            <Picture uri={image.url} small={image.small} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} onLoad={() => onArrived(i)} testID={`page-picture-${i}`} />
-            <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={{ width: box.width, height: box.height }} />
-            {/* Behind the page's buttons, so they read on a bright picture. */}
-            {rail ? (
-              <View pointerEvents="none" {...decorative()} style={[styles.side, { top: height * 0.32 - box.top, height: height * 0.7 }, dir.rtl ? { left: -SHADE } : { right: -SHADE }]}>
-                <SvgXml xml={SIDE} width="100%" height="100%" />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-    );
-  };
+  const slide = (image: SlideImage, i: number): React.JSX.Element => (
+    <View style={{ width, height }}>
+      {images.length > 1 ? <PictureBed paper={under} /> : null}
+      <PagePicture image={image} index={i} width={width} height={height} room={room} rail={rail} place={t('composer.picture.label', { n: i + 1, total: images.length })} onLoad={() => onArrived(i)} />
+    </View>
+  );
   if (images.length === 1) return slide(images[0]!, 0);
   return (
     <PageSlides

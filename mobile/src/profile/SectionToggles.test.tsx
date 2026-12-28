@@ -33,7 +33,7 @@ describe('the sections your profile shows', () => {
     const posts = await screen.findByRole('switch', { name: 'Posts' });
     expect(posts.getAttribute('aria-checked')).toBe('true');
 
-    fireEvent.click(screen.getByText('Everything you have posted: sayings, stories, poems, photos and memes.'));
+    fireEvent.click(screen.getByText('Everything you have posted.'));
 
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Posts' }).getAttribute('aria-checked')).toBe('false'));
     expect(client.calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ posts: false }]);

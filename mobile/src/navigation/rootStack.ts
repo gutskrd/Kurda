@@ -104,9 +104,10 @@ export type RootStackParamList = {
   /**
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
    * `made` opens one again that could not be shared as it was. With `post`, from the "+", what is made may go on your
-   * day or become a post, and `words` come back from the post's paper to go on the day.
+   * day or become a post, and `words` come back from the post's paper to go on the day. With `page`, from the post being
+   * written, the photo goes on one of its pages.
    */
-  RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made; post?: true; words?: DayWords } | undefined;
+  RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made; post?: true; page?: true; words?: DayWords } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /**

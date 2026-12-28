@@ -6,7 +6,7 @@ import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { useAuth } from '../auth/AuthContext';
 import { getFeed } from '../feed/api';
-import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
+import { feedImages, spokenKind, type FeedItem } from '../feed/types';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
@@ -16,7 +16,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
-import { stickersOn } from '../letters/stickerKit';
+import { withStickers } from '../letters/stickerKit';
 
 /** How many pictures the grid asks for: six rows of three, a screenful and a bit. */
 const ASK = 18;
@@ -81,11 +81,10 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
       {title}
       <View style={[styles.grid, { flexDirection: dir.row }]}>
         {items.map((item) => {
-          const pictures = feedImages(item);
+          const pictures = withStickers(feedImages(item), item.decor);
           const first = pictures[0]!;
-          const badgeKey = CARD_LABEL_KEY[item.kind];
           const who = item.author.displayName || item.author.username;
-          const label = first.alt?.trim() || `${badgeKey ? t(badgeKey) : item.kind} — ${who}`;
+          const label = first.alt?.trim() || `${t(spokenKind(item))} — ${who}`;
           return (
             <PressableScale
               key={item.key}
@@ -100,8 +99,8 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
               style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.controlTrack }]}
             >
               <Picture uri={first.url} small={first.small} tile fade style={styles.fill} />
-              <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={first.small ?? first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
-              {pictures.length > 1 ? (
+              <PictureStickerLayer stickers={first.stickers} uri={first.small ?? first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
+              {pictures.length > 1 || (item.pages ?? 1) > 1 ? (
                 <View style={styles.more} pointerEvents="none">
                   <Icon name="pictures" size={20} color="#FFFFFF" />
                 </View>

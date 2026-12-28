@@ -12,8 +12,8 @@ import {
   STICKERS_MAX,
   canPost,
   cleanRojText,
-  derivePostType,
   emptyPollDraft,
+  holdsAnything,
   pageCount,
   paperPages,
   postBodyLength,
@@ -23,7 +23,6 @@ import {
   type PictureRejection,
   type ReplyRule,
   type VoiceDraft,
-  type WrittenPostType,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
@@ -73,6 +72,8 @@ import { uploadPicture } from './upload';
 import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
 import { PostCamera } from './PostCamera';
+import { EmptyPrint, PageKinds } from './PageKinds';
+import { onPagePictures } from './pagePicture';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
 import { PostLook } from './PostLook';
@@ -88,12 +89,12 @@ import { decorative } from '../a11y/a11y';
 import { PaperPlane } from './PaperPlane';
 import { ComposerBar } from './ComposerBar';
 import { AuthorLine, ComposerFoot, ComposerTopBar, PictureCount, SourceField, TitleField } from './ComposerFields';
-import { AltSheet, DrawingAsk, KindChips, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard, kindLabel } from './ComposerParts';
+import { AltSheet, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard } from './ComposerParts';
 import type { PickedPicture } from './picked';
 import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
-import { usePostPaper } from './usePostPaper';
+import { usePostPaper, type PageKind } from './usePostPaper';
 import { RecordingBar, VoiceRow, usePostVoice } from './PostVoice';
 import { uploadVoiceNote } from '../library/voiceUpload';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -119,20 +120,21 @@ const POST_WORDS: DeskWords = {
 };
 
 /**
- * Writing a post: your face and name with a chip for a title and the kind of post, then the words across the whole
+ * Writing a post: your face and name with a chip for a title, then the words across the whole
  * width. The way out is at the top; at the foot, above the keyboard, which is up as it opens, stand the tools and Post
  * with the count.
  *
  * Without pictures the post is written on a sheet of paper as a letter is (letters/PaperDesk.tsx): a face to type in, a
  * pen to draw with, notes to stick on and a paper to choose. It may go on over several pages (ten, or thirty with
  * Hevalo+), one on the desk at a time and the others a tap away on the bar (ComposerBar.tsx). With pictures (ten, or thirty with Hevalo+, uploading while
- * you write) they lie as instant prints with the caption on a strip of the paper under them (PostPrints.tsx); a drawing
- * cannot go over pictures, so adding pictures to one asks first. It opens for a new post (its draft kept on this phone,
+ * you write) they lie as instant prints with the caption on a strip of the paper under them (PostPrints.tsx). A page may be a
+ * photo, words or the poll: a new one starts as what the last one is, and a row over the foot makes it another
+ * (PageKinds.tsx). It opens for a new post (its draft kept on this phone,
  * drafts.ts), for editing your own post (`postId`), or to finish a draft an older app saved on the server.
  * `@kurda/shared` post-composer, which the API runs too, decides what may be posted, so Post is enabled exactly when the
  * server would accept it.
  *
- * A new post may carry a poll instead of pictures, its question the post's words. The chip at the foot says who may
+ * A new post may carry a poll, its question the words of the page it is on. The chip at the foot says who may
  * reply to it.
  *
  * Opened from the "+" it lies over the page where new things begin (roj/RojMakeScreen.tsx), with what was made there in
@@ -229,14 +231,25 @@ function Composer({
 
   // The paper and what is on it, joined to the draft (`full`) to save and to send; each picture keeps its own stickers.
   const setBody = useCallback((change: (body: string) => string) => setState((s) => ({ ...s, draft: { ...s.draft, body: change(s.draft.body) } })), []);
-  const desk = usePostPaper({ body: state.draft.body, onBody: setBody, pictured: state.pictures.length > 0 });
-  const { paper, setPaper, decor, restorePaper, unlessDrawn } = desk;
+  const names = state.pictures.map((p) => p.id);
+  const desk = usePostPaper({ body: state.draft.body, onBody: setBody, pictures: names, polled: !!(state.draft.poll || original?.poll) });
+  const { paper, setPaper, decor, order, restorePaper } = desk;
   const setVoice = useCallback((voice: VoiceDraft | null) => setState((s) => ({ ...s, draft: { ...s.draft, voice } })), []);
   const mic = usePostVoice(state.draft.voice ?? null, setVoice);
   const full = useMemo<ComposerState>(
-    () => withPictureStickers({ ...state, draft: withoutEmptyPages({ ...state.draft, decor }) }),
-    [state, decor],
+    () =>
+      withPictureStickers({
+        pictures: order.flatMap((id) => state.pictures.filter((p) => p.id === id)),
+        draft: withoutEmptyPages({ ...state.draft, decor }),
+      }),
+    [state, decor, order],
   );
+  // Pictures added to pages, a drawing or a poll each take a page of their own.
+  const loose = desk.album ? '' : names.filter((id) => !order.includes(id)).join(' ');
+  const place = useEffectEvent(() => desk.placePictures(loose.split(' ')));
+  useEffect(() => {
+    if (loose) place();
+  }, [loose]);
   const sheetColors = useSheetColors(paper);
   const reduce = useReducedMotion();
   /** A drawing the check refused, said under the sheet with the way to ask a person. */
@@ -266,18 +279,19 @@ function Composer({
   const maxPictures = Math.max(slideshowMaxPictures(member), original ? editablePictures(original).length : 0);
   const maxBody = Math.max(postBodyMax(member), original ? postBodyLength(original.body) : 0);
   // A quoted post or a poll already there leaves no room for a second page.
-  const maxPages = original?.quoted || original?.poll ? 1 : Math.max(postPagesMax(member), original ? pageCount(original.body, original.decor) : 0);
+  const maxPages = original?.quoted || (original?.poll && !holdsAnything(original.decor)) ? 1 : Math.max(postPagesMax(member), original ? pageCount(original.body, original.decor) : 0);
+
+  const pageRoom = desk.album || (desk.keys.length === 1 && desk.isEmpty(0)) ? maxPictures : maxPages - desk.keys.length + (desk.isEmpty(desk.page) ? 1 : 0);
 
   // Pictures: chosen, taken or brought back with a draft, kept on the phone and uploaded.
   const { notice, setNotice, shown, setShown, patchPicture, startUpload, addPicked, addPictures, placePicture, removePicture } = useComposerPictures({
     state,
     setState,
     maxPictures,
+    pageRoom,
     asMeme,
     pick,
     upload,
-    drawnNow: desk.drawnNow,
-    unlessDrawn,
   });
 
   // Loading: what the composer opens on, and the new post's draft kept on this phone.
@@ -289,7 +303,10 @@ function Composer({
     setOriginal,
     startUpload,
     onOpen: (kept, title, source) => {
-      restorePaper(kept);
+      restorePaper(
+        kept.draft,
+        kept.pictures.map((p) => p.id),
+      );
       setShowTitle(title);
       setShowSource(source);
     },
@@ -304,10 +321,10 @@ function Composer({
     if (!startWithPictures || !ready || mode !== 'new' || held || postsOff || pickedOnOpen.current) return;
     const timer = setTimeout(() => {
       pickedOnOpen.current = true;
-      unlessDrawn(() => void addPicturesNow.current());
+      void addPicturesNow.current();
     }, 350);
     return () => clearTimeout(timer);
-  }, [startWithPictures, ready, mode, held, postsOff, unlessDrawn]);
+  }, [startWithPictures, ready, mode, held, postsOff]);
 
   const broughtIn = useRef(false);
   const bring = useEffectEvent(async (pictures: PickedPicture[]): Promise<void> => {
@@ -353,38 +370,37 @@ function Composer({
   // A picture from the "+" screen is still there under this page, so alone it is nothing to ask about.
   const bare = onDone && onlyBrought(full);
   const changed = mic.recording || (mode === 'new' ? !bare && !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch));
-  const kind = derivePostType(state.draft);
   const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || !!mic.voice || drawnOrNoted(decor);
-  // With pictures the post is its prints and a caption; without, a sheet of paper.
-  const prints = state.pictures.length > 0;
-  const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
+  // The page in hand is an album's prints or its own one, with a caption, or a sheet of paper.
+  const holds = desk.kinds[desk.page] ?? null;
+  const single = holds === null || holds === 'poll' ? null : holds;
+  const inHand = desk.album ? state.pictures : state.pictures.filter((p) => p.id === single?.picture);
+  const prints = inHand.length > 0;
+  const waits = single !== null && !prints;
+  const front = desk.album ? Math.min(shown, state.pictures.length - 1) : 0;
+  const several = desk.keys.length > 1;
   const words = [state.draft.title.trim(), state.draft.body.trim()].filter(Boolean).join('\n');
-  // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
-  const drawn = !prints && paperPages(decor).some((page) => page.strokes.length > 0);
+  // A drawing's checks are the day's picture checks.
+  const drawn = !desk.album && paperPages(decor).some((page) => page.strokes.length > 0);
   const postable =
     !held && check.ok && !mic.busy && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   const poll = state.draft.poll ?? null;
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
   const pollOffered = mode === 'new';
+  const asks = !!poll && (!several || holds === 'poll');
+  /** The choices of a posted poll, which stand under its question as they are. */
+  const posted = mode !== 'new' && (!several || holds === 'poll') ? (original?.poll?.choices ?? null) : null;
 
   const setDraftField = (field: 'title' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
   const naming = useMentioning(desk.words, desk.setWords);
 
-  const chooseKind = (type: WrittenPostType) => {
-    setState((s) => ({ ...s, draft: { ...s.draft, type } }));
-    if (type !== 'gotin') {
-      setShowTitle(true);
-      setTimeout(() => titleRef.current?.focus(), 50);
-    }
-  };
-
   const toggleTitle = () => {
     if (!showTitle) {
       setShowTitle(true);
       setTimeout(() => titleRef.current?.focus(), 50);
-    } else if (!state.draft.title.trim() && kind === 'gotin') {
+    } else if (!state.draft.title.trim()) {
       setShowTitle(false);
     } else {
       titleRef.current?.focus();
@@ -421,20 +437,40 @@ function Composer({
   useEffect(() => {
     if (!waiting) return;
     setWaiting(false);
-    if (!desk.words) bodyRef.current?.focus();
-  }, [waiting, desk.words]);
+    if (waits) Keyboard.dismiss();
+    else if (!desk.words && !prints) bodyRef.current?.focus();
+  }, [waiting, desk.words, waits, prints]);
 
-  // A poll asks the post's words, so the cursor goes there while they are still empty.
+  // A page is looked at from its photo down, wherever the page before it stood.
+  const looked = waits || (several && prints) ? `${desk.page} ${single?.picture ?? ''}` : null;
+  useEffect(() => {
+    if (looked) page.scroll.ref.current?.scrollTo({ y: 0, animated: false });
+  }, [looked, page.scroll.ref]);
+
+  // A poll asks the words of its page, so the cursor goes there while they are still empty.
   const openPoll = () => {
     if (poll) return;
     setState((s) => ({ ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
-    if (!state.draft.body.trim()) setTimeout(() => bodyRef.current?.focus(), 50);
+    if (desk.album) desk.addPage('poll');
+    if (desk.album || !desk.words.trim()) setTimeout(() => bodyRef.current?.focus(), 50);
   };
   const removePoll = () => setState((s) => ({ ...s, draft: { ...s.draft, poll: null } }));
+  const turnInto = (kind: PageKind) => {
+    if (kind === 'poll') openPoll();
+    desk.turnInto(kind);
+    turned();
+  };
+  // A page goes with the picture or the poll on it.
+  const removePage = (page: number) => {
+    const held = desk.kinds[page];
+    if (held === 'poll') removePoll();
+    else if (held?.picture) removePicture(held.picture);
+    desk.removePage(page);
+  };
 
   // Stickers go on the front picture when there are pictures, otherwise on the paper.
   const openStickers = () => {
-    const picture = state.pictures[front];
+    const picture = inHand[front];
     if (picture) {
       Keyboard.dismiss();
       setStickersFor(picture.id);
@@ -586,6 +622,12 @@ function Composer({
     setNotice(null);
     setShooting(true);
   };
+  const openBoth = () => {
+    setNotice(null);
+    navigation.navigate('RojMake', { page: true });
+  };
+  const tookBoth = useEffectEvent((pictures: readonly PickedPicture[]) => void addPicked(pictures));
+  useEffect(() => onPagePictures((pictures) => tookBoth(pictures)), []);
   const tookPhoto = useCallback(
     (picture: PickedPicture) => {
       setNotice(null);
@@ -612,7 +654,7 @@ function Composer({
   useEffect(() => () => letGo.current?.(), []);
 
   // A few plain words can go on the writer's day instead; anything a day cannot carry is a post's alone.
-  const plain = onDay && mode === 'new' && !prints && !poll && !mic.voice && !mic.recording && !state.draft.title.trim() && desk.keys.length === 1 && !drawnOrNoted(decor);
+  const plain = onDay && mode === 'new' && state.pictures.length === 0 && !poll && !mic.voice && !mic.recording && !state.draft.title.trim() && desk.keys.length === 1 && !drawnOrNoted(decor);
   const dayText = plain ? cleanRojText(state.draft.body) : '';
   const toDay = async () => {
     leaving.current = true;
@@ -633,14 +675,13 @@ function Composer({
   const bodyCounter = counterFor(state.draft.body, maxBody);
   const titleCounter = counterFor(state.draft.title, FIELD_MAX.title);
   const sourceCounter = counterFor(state.draft.sourceCredit, FIELD_MAX.sourceCredit);
-  const titleMissing = !check.ok && check.problem.code === 'TITLE_REQUIRED' && (state.draft.type === 'story' || state.draft.type === 'poem');
   const postLabel = mode === 'edit' ? t('composer.save') : mode === 'finish' ? t('composer.publish') : t('post.button');
   const altPicture = state.pictures.find((p) => p.id === altFor) ?? null;
   const stickerPicture = state.pictures.find((p) => p.id === stickersFor) ?? null;
 
   const name = user?.displayName || user?.username || '';
-  const titled = showTitle || kind !== 'gotin';
-  const chip = state.draft.title.trim() || (kind !== 'gotin' ? t(kindLabel(kind)) : t('composer.addTitle'));
+  const titled = showTitle || !!state.draft.title.trim();
+  const chip = state.draft.title.trim() || t('composer.addTitle');
   // What Post waits for, said over it when pressed: what the poll still needs, a picture on its way, or words for an empty post.
   const blocked = !check.ok ? blockerText(check.problem, t) : null;
   const pictureWait =
@@ -669,7 +710,7 @@ function Composer({
       : null;
 
   // The typewriter's paper lies in a dark room of its own, as wide as a phone's screen.
-  useTypeRoom(ready && !prints && !held && !postsOff && fontOf(paper) === 'typewriter');
+  useTypeRoom(ready && !prints && !waits && !held && !postsOff && fontOf(paper) === 'typewriter');
   const bleed = usePageWidth() <= COLUMN ? spacing.md : 0;
 
   return (
@@ -709,7 +750,7 @@ function Composer({
               contentContainerStyle={[styles.body, styles.column]}
               keyboardShouldPersistTaps="handled"
               // The page keeps the line being written in sight. Android brings the whole sheet instead, which hides its first line.
-              scrollsChildToFocus={titled || showSource || !!poll}
+              scrollsChildToFocus={titled || showSource || asks || prints}
               stickyHeaderIndices={page.pinned && deskTools ? [1] : undefined}
             >
               {/* One child of the scroller, whether or not there is a title, so the tools are always its second. */}
@@ -726,17 +767,13 @@ function Composer({
                 </View>
 
                 {titled ? (
-                  <>
-                    <TitleField
-                      inputRef={titleRef}
-                      value={state.draft.title}
-                      onChange={(v) => setDraftField('title', v)}
-                      missing={titleMissing}
-                      counter={titleCounter}
-                      onNext={() => bodyRef.current?.focus()}
-                    />
-                    <KindChips kind={kind} onChoose={chooseKind} />
-                  </>
+                  <TitleField
+                    inputRef={titleRef}
+                    value={state.draft.title}
+                    onChange={(v) => setDraftField('title', v)}
+                    counter={titleCounter}
+                    onNext={() => bodyRef.current?.focus()}
+                  />
                 ) : null}
               </>
 
@@ -750,13 +787,15 @@ function Composer({
                 </View>
               ) : null}
 
-              {prints ? (
+              {waits ? (
+                <EmptyPrint camera={!postsOff} onCamera={openCamera} onRubiru={openBoth} onLibrary={() => void addPictures()} />
+              ) : prints ? (
                 <>
                   <PrintPager
-                    pictures={state.pictures}
+                    pictures={inHand}
                     shown={front}
                     onShown={setShown}
-                    onRemove={removePicture}
+                    onRemove={desk.album ? removePicture : () => removePage(desk.page)}
                     onDescribe={setAltFor}
                     onRetry={(p) => void startUpload(p)}
                     onMove={placePicture}
@@ -776,6 +815,7 @@ function Composer({
                     inputRef={bodyRef}
                     tones={!desk.sides}
                     look={
+                      desk.album ? (
                       <PostLook
                         sides={desk.sides}
                         onSides={(sides) => {
@@ -788,10 +828,11 @@ function Composer({
                         paper={paper}
                         onPaper={setPaper}
                       />
+                      ) : null
                     }
                   />
-                  <PictureCount count={state.pictures.length} max={maxPictures} />
-                  {state.pictures.length > 1 ? (
+                  {desk.album ? <PictureCount count={state.pictures.length} max={maxPictures} /> : null}
+                  {inHand.length > 1 ? (
                     <PrintRow
                       pictures={state.pictures}
                       shown={front}
@@ -807,7 +848,7 @@ function Composer({
                     label={t('composer.bodyLabel')}
                     fieldLabel={t('composer.bodyLabel')}
                     hint={t('composer.paper.hint')}
-                    placeholder={poll ? t('composer.poll.ask') : desk.page > 0 ? pageLabel(desk.page) : t('whatsNew.p1')}
+                    placeholder={asks ? t('composer.poll.ask') : desk.page > 0 ? pageLabel(desk.page) : t('whatsNew.p1')}
                     page={desk.page}
                     whole={decor}
                     body={desk.words}
@@ -829,8 +870,8 @@ function Composer({
                     inputRef={bodyRef}
                     sheetRef={flight.sheetRef}
                     asked={asked}
-                    short={!!poll}
-                    below={poll ? POLL_SHOWS : 0}
+                    short={asks || posted !== null}
+                    below={asks ? POLL_SHOWS : 0}
                     bleed={bleed}
                     onTools={setDeskTools}
                     testID="composer-paper"
@@ -838,8 +879,8 @@ function Composer({
                 </Animated.View>
               )}
 
-              {poll && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
-              {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
+              {asks && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
+              {posted ? <PollLocked choices={posted.map((c) => c.text)} /> : null}
               {original?.quoted ? <QuoteCard quoted={original.quoted} openable={false} /> : null}
 
               <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.copyHint')}</Text>
@@ -866,7 +907,7 @@ function Composer({
                 ) : null,
               )}
 
-              {state.pictures.length > 0 ? (
+              {desk.album || state.draft.meme ? (
                 <SwitchCard
                   title={t('composer.meme')}
                   hint={t('composer.memeHint')}
@@ -903,16 +944,25 @@ function Composer({
                     {naming.people.length > 0 ? (
                       <MentionPeople of={naming} style={styles.naming} />
                     ) : (
+                      <>
+                      {several && desk.isEmpty(desk.page) ? (
+                        <PageKinds
+                          kind={waits ? 'photo' : 'words'}
+                          kinds={[...(roomForPictures(state, maxPictures) > 0 ? (['photo'] as const) : []), 'words', ...(pollOffered && !poll ? (['poll'] as const) : [])]}
+                          onKind={turnInto}
+                        />
+                      ) : null}
                       <ComposerBar
                         desk={desk}
+                        onRemovePage={removePage}
+                        uriOf={(id) => state.pictures.find((p) => p.id === id)?.localUri ?? null}
                         maxPages={maxPages}
-                        noRoom={roomForPictures(state, maxPictures) === 0}
+                        noRoom={Math.min(roomForPictures(state, maxPictures), pageRoom) <= 0}
                         camera={!postsOff}
                         pollOffered={pollOffered}
                         pollOn={!!poll}
-                        pictures={prints}
-                        onPictures={() => unlessDrawn(() => void addPictures())}
-                        onCamera={() => unlessDrawn(openCamera)}
+                        onPictures={() => void addPictures()}
+                        onCamera={openCamera}
                         onStickers={openStickers}
                         onPoll={openPoll}
                         onVoice={mic.start}
@@ -928,6 +978,7 @@ function Composer({
                           />
                         }
                       />
+                      </>
                     )}
                   </>
                 )
@@ -959,13 +1010,12 @@ function Composer({
       {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
       <LeaveSheet visible={closing} isNew={mode === 'new'} onKeep={finish} onDelete={() => void deleteDraft()} onStay={stay} />
-      {desk.asking ? <DrawingAsk onKeep={desk.keepDrawing} onDrop={desk.dropDrawing} /> : null}
 
       {stickerPicture ? (
         <PictureStickers
           picture={stickerPicture}
-          index={state.pictures.indexOf(stickerPicture)}
-          total={state.pictures.length}
+          index={full.pictures.indexOf(stickerPicture)}
+          total={full.pictures.length}
           // A post holds so many stickers in all, those on its other pictures counted.
           room={STICKERS_MAX - state.pictures.reduce((n, p) => n + (p === stickerPicture ? 0 : (p.stickers?.length ?? 0)), 0)}
           onDone={(stickers) => {
@@ -979,8 +1029,9 @@ function Composer({
         {altPicture ? (
           <AltSheet
             picture={altPicture}
-            index={state.pictures.indexOf(altPicture)}
-            total={state.pictures.length}
+            // On a page of its own it moves with the page.
+            index={desk.album ? state.pictures.indexOf(altPicture) : 0}
+            total={desk.album ? state.pictures.length : 1}
             onMove={(to) => placePicture(state.pictures.indexOf(altPicture), to)}
             onChange={(patchPic) => patchPicture(altPicture.id, patchPic)}
             onClose={() => setAltFor(null)}

@@ -220,7 +220,7 @@ export interface PaperSticker {
  * A letter's paper, drawing, notes and stickers; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn.
  * `stickers` is left out when there are none, so a decor reads the same to an app from before stickers.
  */
-export interface LetterDecor {
+export interface LetterDecor extends PageHold {
   paper: LetterPaper;
   strokes: PaperStroke[];
   notes: PaperNote[];
@@ -231,8 +231,17 @@ export interface LetterDecor {
   pages?: PaperPage[];
 }
 
-/** What is on one page's paper: the size its words are written in, and everything drawn, noted and stuck on it. */
-export type PaperPage = Pick<LetterPaper, 'text'> & Pick<LetterDecor, 'strokes' | 'notes' | 'stickers'>;
+/**
+ * What stands on a page of a post whose pages are of several kinds (post-pages.ts), with the page's words as its caption or
+ * its question: one of the post's pictures, counted from 0, or its poll.
+ */
+export interface PageHold {
+  picture?: number;
+  poll?: true;
+}
+
+/** What is on one page's paper: the size its words are written in, everything drawn, noted and stuck on it, and what the page holds. */
+export type PaperPage = Pick<LetterPaper, 'text'> & Pick<LetterDecor, 'strokes' | 'notes' | 'stickers'> & PageHold;
 
 // ───────────────────────────────────────────────────────────── limits
 
@@ -639,6 +648,8 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     (decor.stickers?.length ?? 0) === 0 &&
     !decor.sides &&
     !decor.pages?.length &&
+    decor.picture === undefined &&
+    !decor.poll &&
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&

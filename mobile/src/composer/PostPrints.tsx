@@ -41,9 +41,9 @@ import type { ComposerPicture } from './model';
 const TILTS = ['-2deg', '1.4deg', '-0.8deg', '2deg', '-1.4deg'] as const;
 /** The print's white edge and its deeper foot, in points, as the camera's print has. */
 const EDGE = 10;
-const FOOT = 34;
+export const PRINT_FOOT = 34;
 /** How much of the page's width a print takes, leaving room for its tilt and the next one's edge. */
-const PRINT_SHARE = 0.86;
+export const PRINT_SHARE = 0.86;
 /** Each page keeps room round its print, so the print's buttons reach as far as they would anywhere. */
 const PAGE_ROOM = reachRoom(0);
 /** A small print in the row that orders them, and its photo inside the white edge and the ring. */
@@ -301,7 +301,7 @@ function Print({
 const PRINT_GUESS = 290;
 
 /** A print's card is white whatever the theme, and what is written on it dark, as on the camera's print. */
-const PRINT_WHITE = '#FFFFFF';
+export const PRINT_WHITE = '#FFFFFF';
 const PRINT_INK = '#1F1F1F';
 
 /** How long a small print is held before it lifts, and how much larger it is then. */
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   },
   printGuess: { width: PRINT_GUESS },
   photo: { width: '100%', aspectRatio: 1, overflow: 'hidden' },
-  foot: { height: FOOT, alignItems: 'center', gap: spacing.xs },
+  foot: { height: PRINT_FOOT, alignItems: 'center', gap: spacing.xs },
   // The bar across the picture's middle, clear of the corner button.
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
   track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },

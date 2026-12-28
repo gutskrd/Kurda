@@ -143,8 +143,8 @@ describe('old addresses', () => {
     expect(legacyTabPath('/app')).toBe('/home');
     expect(legacyTabPath('app?section=dimen&kind=mim')).toBe('home?section=dimen&kind=mim');
     expect(legacyTabPath('/app/civak?section=gotin')).toBe('/home?section=gotin');
-    expect(legacyTabPath('app/stories')).toBe('home?section=gotin&kind=cirok');
-    expect(legacyTabPath('/app/poems')).toBe('/home?section=gotin&kind=helbest');
+    expect(legacyTabPath('app/stories')).toBe('home?section=gotin');
+    expect(legacyTabPath('/app/poems')).toBe('/home?section=gotin');
     expect(legacyTabPath('app/dimen')).toBe('home?section=dimen');
     // A picture post keeps its own page.
     expect(legacyTabPath('app/dimen/p1')).toBe('app/dimen/p1');

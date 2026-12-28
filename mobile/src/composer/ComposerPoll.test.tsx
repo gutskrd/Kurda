@@ -20,7 +20,6 @@ import { memoryStore } from '../keyboard/deviceStore';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { resetHardwareBack } from '../navigation/testing/hardwareBack';
-import { watchNotices } from '../testing/notices';
 import type { ComposerPost } from './api';
 import { ComposeScreen, type PickedPicture } from './ComposeScreen';
 import type { PictureUpload } from './upload';
@@ -172,34 +171,32 @@ describe('writing a poll', () => {
   });
 });
 
-describe('a poll or pictures', () => {
-  it('turns the picture tools off while a poll is open, a press saying why, and on again once it goes', async () => {
-    const said = watchNotices();
+describe('a poll and pictures', () => {
+  it('puts a picture added to a poll on the page after it', async () => {
     const p = onePicture();
     await openComposer({ pick: p.pick, upload: p.upload });
     fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
-    felt.length = 0;
+    write(screen.getByLabelText('Your post'), 'Kîjan?');
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
-    expect(said).toHaveBeenLastCalledWith('Remove the poll to add pictures');
-    expect(felt).toEqual(['wrong']);
-    fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
-    expect(said).toHaveBeenCalledTimes(2);
-    expect(p.pick).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove poll' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
-    await waitFor(() => expect(p.pick).toHaveBeenCalled());
+    await waitFor(() => expect(p.upload).toHaveBeenCalled());
+    expect(screen.getByTestId('composer-page-1').getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('composer-poll')).toBeNull();
+    fireEvent.click(screen.getByTestId('composer-page-0'));
+    expect(screen.getByTestId('composer-poll')).toBeTruthy();
+    expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Kîjan?');
   });
 
-  it('turns the poll off while there are pictures, a press saying why', async () => {
-    const said = watchNotices();
+  it('puts a poll added to pictures on a page of its own, each picture on one too', async () => {
     const p = onePicture();
     await openComposer({ pick: p.pick, upload: p.upload });
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
-    expect(said).toHaveBeenLastCalledWith('Remove the pictures to add a poll');
+    expect(screen.getByTestId('composer-poll')).toBeTruthy();
+    expect(screen.getByTestId('composer-page-1').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByTestId('composer-page-0'));
     expect(screen.queryByTestId('composer-poll')).toBeNull();
+    expect(screen.getAllByTestId(/^composer-page-\d+$/)).toHaveLength(2);
   });
 });
 
