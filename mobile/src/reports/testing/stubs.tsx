@@ -16,8 +16,12 @@ export async function setItemAsync(): Promise<void> {}
 export async function deleteItemAsync(): Promise<void> {}
 
 // expo-linear-gradient.
-export function LinearGradient({ children, style }: { children?: ReactNode; style?: unknown }): React.JSX.Element {
-  return <View style={style as never}>{children}</View>;
+export function LinearGradient({ children, style, testID }: { children?: ReactNode; style?: unknown; testID?: string }): React.JSX.Element {
+  return (
+    <View style={style as never} testID={testID}>
+      {children}
+    </View>
+  );
 }
 
 // react-native-safe-area-context.

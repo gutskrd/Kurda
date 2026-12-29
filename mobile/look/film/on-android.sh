@@ -1,10 +1,14 @@
-# How an emulated Android phone is filmed. It plays into a pretended loudspeaker of the machine's, which can be listened to,
-# or else into a file that only grows while something plays: then how long that is every tenth of a second says when it did.
-sound_on() {
-  if [ "$(cat "$LOOK_OUT/phone/sound.txt")" = wav ]; then
-    while sleep 0.1; do echo "$(date +%s%3N) $(stat -c %s "$QEMU_WAV_PATH")"; done >"${1%.wav}-grew.txt"
-  fi
-  exec parec -d film.monitor --rate=48000 --channels=2 --file-format=wav "$1"; }
+# How an emulated Android phone is filmed. Its machine has no loudspeaker it can use, so it is heard from inside (Hear.java).
+kept_in=/data/local/tmp
+# sound_on <file.wav> [bell]
+sound_on() { exec adb -s "$phone" shell "rm -f $kept_in/film.wav*; CLASSPATH=$kept_in/hear.jar app_process / Hear $kept_in/film.wav ${2:-}"; }
+sound_off() {
+  on_phone touch "$kept_in/film.wav.stop"
+  for _ in $(seq 50); do kill -0 "$2" 2>/dev/null || break; sleep 0.2; done
+  kill "$2" 2>/dev/null
+  wait "$2" 2>/dev/null
+  limit 120 adb -s "$phone" pull "$kept_in/film.wav" "$1.wav"
+}
 picture_on() { exec adb -s "$phone" shell screenrecord --bit-rate 12000000 --time-limit 0 /sdcard/film.mp4; }
 picture_runs() { sleep 1; }
 # The valley behind a lesson and the garden never stop moving, and this phone cannot be tapped through while they do.
@@ -16,29 +20,26 @@ picture_off() {
   on_phone rm -f /sdcard/film.mp4
 }
 
-# listens: makes the pretended loudspeaker, and plays a sound to hear whether it arrives.
-listens() {
-  command -v parec >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils sox libpulse-dev libasound2-dev libasound2-plugins; }
-  # The phone's program looks for the loudspeaker at this place alone, and plays to nobody without a word when it is empty.
-  export XDG_RUNTIME_DIR="$HOME/film-sound"
-  export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
-  export QEMU_PA_SERVER="$PULSE_SERVER"
-  export QEMU_WAV_PATH="$LOOK_OUT/phone.wav"
-  install -d -m 700 "$XDG_RUNTIME_DIR"
-  printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' >"$HOME/.asoundrc"
-  printf '%s\n' "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" "PULSE_SERVER=$PULSE_SERVER" "QEMU_PA_SERVER=$QEMU_PA_SERVER" "QEMU_WAV_PATH=$QEMU_WAV_PATH" >>"${GITHUB_ENV:-/dev/null}"
-  env -u PULSE_SERVER pulseaudio --start --exit-idle-time=-1
-  ls -l "$XDG_RUNTIME_DIR/pulse"
-  pactl load-module module-null-sink sink_name=film rate=48000
-  pactl set-default-sink film
-  timeout 4 parec -d film.monitor --rate=48000 --channels=2 --file-format=wav heard.wav &
-  sleep 1
-  sox -q -n -r 48000 -c 2 bell.wav synth 1 sine 880 vol 0.5
-  paplay bell.wav
-  # The listening ends by being stopped.
-  wait $! || true
-  sox heard.wav -n stat 2>&1 | grep -i 'maximum amplitude'
+# phone_heard: gives the phone the program that listens, and plays a bell to hear whether it works.
+phone_heard() {
+  local jar d8 made
+  jar=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -n 1)
+  d8=$(ls -d "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -n 1)
+  made=$(mktemp -d "$RUNNER_TEMP/hear.XXXXXX")
+  javac -nowarn --release 11 -cp "$jar" -d "$made" "$film/Hear.java" &&
+    "$d8" --min-api 31 --lib "$jar" --output "$made" "$made/Hear.class" &&
+    jar cf "$made/hear.jar" -C "$made" classes.dex &&
+    limit 60 adb -s "$phone" push "$made/hear.jar" "$kept_in/hear.jar" || return 1
+  on_phone cmd media_session volume --stream 3 --set 15
+  (sound_on bell.wav bell) >bell.log 2>&1 &
+  sleep 5
+  sound_off bell "$!"
+  cat bell.log
+  awk '/^loudest/ { heard = $2 > 0.01 } END { exit !heard }' bell.log
 }
 
-# phone_says <scene>: what the phone wrote down about the sounds it played.
-phone_says() { on_phone dumpsys audio 2>/dev/null | grep -aE 'player|volume|stream' | tail -200 >"$1-phone.log"; }
+# phone_says <scene>: what the phone wrote down about the sounds it played, and its clock between two looks at this machine's.
+phone_says() {
+  on_phone dumpsys audio 2>/dev/null | grep -aE 'player|volume|stream' | tail -200 >"$1-phone.log"
+  echo "$(date +%s%3N) $(on_phone 'echo $EPOCHREALTIME') $(date +%s%3N)" >"$1-clock.txt"
+}

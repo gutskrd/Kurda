@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contrastRatio, gameEmblemGround, type CoverName } from '@kurda/shared';
@@ -13,6 +14,7 @@ import { timing } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { duration } from '../theme/motion';
+import { clearOf } from '../theme/palette';
 import { ScrollView } from '../theme/Scroll';
 import { Text, type Text as TextNode } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -133,6 +135,8 @@ export function FrontPage({
   const [bar, setBar] = useState(0);
   const measure = useCallback((set: (n: number) => void) => (e: LayoutChangeEvent) => set(Math.round(e.nativeEvent.layout.height)), []);
   const measured = page > 0 && panel > 0 && feet > 0 ? Math.max(bar + least, page - panel - feet) : null;
+  // A panel longer than its room fades out over the buttons, which says that it goes on.
+  const long = measured !== null && page - panel - feet < measured;
   const room = measured ?? lastRoom;
   useEffect(() => {
     if (measured !== null) lastRoom = measured;
@@ -179,6 +183,7 @@ export function FrontPage({
         </View>
       </ScrollView>
       <View style={[styles.foot, { backgroundColor: colors.surface, paddingBottom: bottom }]} onLayout={measure(setFeet)}>
+        {long ? <LinearGradient pointerEvents="none" colors={[clearOf(colors.surface), colors.surface]} style={styles.fade} testID="game-front-fade" /> : null}
         <View style={styles.footIn}>{foot}</View>
       </View>
       {how ? (
@@ -234,6 +239,7 @@ const styles = StyleSheet.create({
   line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: PANEL_MOST },
   choices: { alignSelf: 'stretch', width: '100%', maxWidth: PANEL_MOST, marginHorizontal: 'auto', gap: spacing.ms, paddingTop: spacing.md },
   foot: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, alignItems: 'center' },
+  fade: { position: 'absolute', left: 0, right: 0, top: -spacing.lg, height: spacing.lg },
   footIn: { alignSelf: 'stretch', width: '100%', maxWidth: PANEL_MOST, marginHorizontal: 'auto', gap: spacing.ms },
   steps: { gap: spacing.md, paddingBottom: spacing.sm },
   step: { gap: spacing.ms, alignItems: 'center' },

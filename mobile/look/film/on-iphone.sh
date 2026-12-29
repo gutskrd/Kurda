@@ -1,6 +1,10 @@
 # How a simulated iPhone is filmed. It plays into the Mac's own sound, which is a pretended device that can be listened to.
 device='BlackHole 2ch'
 sound_on() { exec sox -q -t coreaudio "$device" -c 2 -r 48000 -b 16 "$1"; }
+sound_off() {
+  kill -INT -- "-$2" 2>/dev/null
+  wait "$2" 2>/dev/null
+}
 picture_on() { exec xcrun simctl io "$phone" recordVideo --codec=h264 --force "$1.mp4"; }
 # It says so once the first picture is in.
 picture_runs() { for _ in $(seq 100); do grep -q 'Recording started' "$1-picture.log" 2>/dev/null && return; sleep 0.1; done; }

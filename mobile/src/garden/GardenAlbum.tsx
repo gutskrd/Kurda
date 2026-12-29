@@ -83,7 +83,7 @@ export function GardenAlbum({
   };
 
   return (
-    <BottomSheet visible onClose={onClose} title={open ? cardNamed(t, open).name : t('garden.album')} onBack={open ? back : undefined} detents={['large']} contentStyle={styles.sheet}>
+    <BottomSheet visible onClose={onClose} title={open ? cardNamed(t, open).name : t('garden.album')} onBack={open ? back : undefined} detents={['large']} toEdge contentStyle={styles.sheet}>
       <SheetScrollView
         ref={scroller}
         stickyHeaderIndices={open ? undefined : [0]}

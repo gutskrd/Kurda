@@ -131,11 +131,11 @@ const share = async (person, ground, text) => (await call('POST', '/roj', { toke
 // The day a walk opens has much to read, so it is still open when a slow machine comes to its last step.
 const told = POSTS.map((_, i) => [0, 1, 2].map((n) => POSTS[(i + n) % POSTS.length][1]).join(' '));
 
-// Days to open: two of a friend's, five of another's, and one's own with friends' faces on it.
+// Days to open: two of a friend's, eight of another's (some are still unseen when a slow machine opens it again), and one's own with friends' faces on it.
 const theirs = await share(friends[0], 'tea', 'Çaya sibê');
 await share(friends[0], 'meadow', 'Îro li ber çem');
 await share(friends[1], 'clay', 'Nanê germ');
-for (const [i, ground] of ['meadow', 'tea', 'dawn', 'night'].entries()) await share(friends[1], ground, told[i]);
+for (const [i, ground] of ['meadow', 'tea', 'dawn', 'night', 'clay', 'meadow', 'tea'].entries()) await share(friends[1], ground, told[i % told.length]);
 const mine = await share(me, 'dawn', told[0]);
 // Kept on one's own profile, to be held down and changed.
 await call('POST', '/roj/memories', { token: me.token, body: { title: 'Newroz', items: [mine] } });

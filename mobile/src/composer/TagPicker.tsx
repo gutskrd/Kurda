@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'rea
 import Moving, { useAnimatedStyle, useSharedValue, withDelay, withSequence, type SharedValue } from 'react-native-reanimated';
 import { ADULT_TAGS, POST_TAGS_MAX, postTagsFor, type PostTag } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -36,8 +37,9 @@ export function TagsChip({ tags, onPress }: { tags: readonly PostTag[]; onPress:
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  // On the narrowest phones the picture alone stands beside the tools.
-  const worded = usePageWidth() >= WORDED_FROM;
+  const large = useLargeText();
+  // On the narrowest phones, and on any phone in large letters, the picture alone stands beside the tools.
+  const worded = usePageWidth() >= (large ? WORDED_LARGE_FROM : WORDED_FROM);
   return (
     <Pressable
       onPress={onPress}
@@ -52,7 +54,7 @@ export function TagsChip({ tags, onPress }: { tags: readonly PostTag[]; onPress:
         <>
           <Icon name="tag" size={18} color={colors.primary} />
           {worded ? (
-            <Text style={[styles.openerText, { color: colors.primary }]} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.openerText, { color: colors.primary }]} numberOfLines={1}>
               {t('postTags.title')}
             </Text>
           ) : null}
@@ -261,6 +263,7 @@ let flights = 0;
 const LEAST_TALL = 44;
 const SHAKE_MS = 55;
 const WORDED_FROM = 375;
+const WORDED_LARGE_FROM = 480;
 const LINE = 24;
 /** The room the ✕ adds to a chosen tag. */
 const CROSS = 20;

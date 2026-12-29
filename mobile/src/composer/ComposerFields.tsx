@@ -72,7 +72,7 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
   const dir = useDirection();
   return (
     <View style={[styles.author, { flexDirection: dir.row }]}>
-      <Text style={[styles.authorName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+      <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.authorName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
         {name}
       </Text>
       <View style={dir.flip} {...decorative()}>
@@ -86,7 +86,7 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
         testID="composer-title-chip"
         style={({ pressed }) => [styles.chip, { borderColor: colors.separator }, chipOn && { backgroundColor: colors.controlTrack }, pressed && heldDim]}
       >
-        <Text style={[styles.chipText, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.chipText, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
           {chip}
         </Text>
       </Pressable>
