@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { AnySticker } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { Category, Comment, ImagePost } from './types';
@@ -26,7 +26,7 @@ export const listComments = (
 export const addComment = (
   client: ApiClient,
   postId: string,
-  said: { body: string } | { sticker: StickerKind },
+  said: { body: string } | { sticker: AnySticker },
   parentId?: string,
 ): Promise<ApiResult<Comment>> => client.post(`/images/${encodeURIComponent(postId)}/comments`, { ...said, ...(parentId ? { parentId } : {}) });
 

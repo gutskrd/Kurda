@@ -111,6 +111,7 @@ describe('a person’s decision in the inbox', () => {
       body: 'Your friends can see it now.',
       link: null,
     });
+    expect(said({ outcome: 'approved', surface: 'post', asked: false, target: { type: 'own_sticker', id: POST } })).toMatchObject({ body: 'Your sticker is ready to use.', link: null });
     // A profile photo has nothing else to open: your own profile, wearing it.
     expect(said({ outcome: 'approved', surface: 'profile_photo', asked: false, target: null })).toEqual({
       title: 'Your picture was checked and it’s fine.',

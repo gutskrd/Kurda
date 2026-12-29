@@ -21,9 +21,10 @@ const CARDS = '1751001280000_roj-cards';
 const WHO = '1751001310000_roj-who';
 const ON_POSTS = '1751001340000_post-reactions';
 const ON_MESSAGES = '1751001450000_message-answers';
-/** These two widen what a report can be about once more, so they go down before the others, the last first, and come back after them. */
+/** These widen what a report or a ban can be about once more, so they go down before the others, the last first, and come back after them. */
 const CHAT_BACKGROUNDS = '1751001620000_chat-backgrounds';
 const JOINT_POSTS = '1751001650000_joint-posts';
+const OWN_STICKERS = '1751001700000_own-stickers';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -79,6 +80,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasColumn('face_id', 'dm_message_reactions'))) await migrate('up', ON_MESSAGES);
     if (!(await hasColumn('look', 'chat_backgrounds'))) await migrate('up', CHAT_BACKGROUNDS);
     if (!(await hasColumn('laid', 'joint_boards'))) await migrate('up', JOINT_POSTS);
+    if (!(await hasColumn('picture_key', 'own_stickers'))) await migrate('up', OWN_STICKERS);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -94,6 +96,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', OWN_STICKERS);
     await migrate('down', JOINT_POSTS);
     await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
@@ -115,6 +118,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', ON_MESSAGES);
     await migrate('up', CHAT_BACKGROUNDS);
     await migrate('up', JOINT_POSTS);
+    await migrate('up', OWN_STICKERS);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -138,6 +142,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
       return r.rows.map((x) => x.reaction);
     };
 
+    await migrate('down', OWN_STICKERS);
     await migrate('down', JOINT_POSTS);
     await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
@@ -155,6 +160,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', ON_MESSAGES);
     await migrate('up', CHAT_BACKGROUNDS);
     await migrate('up', JOINT_POSTS);
+    await migrate('up', OWN_STICKERS);
     expect(await reactions()).toEqual(['😍', null]);
     const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
     expect(at.rows).toEqual([{ same: true }]);

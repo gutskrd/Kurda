@@ -9,7 +9,7 @@ import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { BarField, BarSlot } from '../theme/BarField';
 import { useTheme } from '../theme/ThemeProvider';
-import type { StickerKind } from '@kurda/shared';
+import type { AnySticker } from '@kurda/shared';
 import type { Mentioning } from '../social/MentionPeople';
 import { StickerButton } from './StickerButton';
 import { MicButton } from './voice/VoiceRecording';
@@ -42,7 +42,7 @@ export function MessageField({
   /** What the empty field says; "Message" without one, which is also its name to a screen reader. */
   placeholder?: string;
   /** Sends a sticker: its button stands in Send's place until something is typed. */
-  onSticker?: (kind: StickerKind) => void;
+  onSticker?: (kind: AnySticker) => void;
   /** Records a voice message: the microphone stands beside the stickers until something is typed. */
   voice?: { desk: VoiceTakeDesk; pull: SharedValue<number> };
   /** Somebody being mentioned in it (social/MentionPeople.tsx), whose row the screen stands over the field. */

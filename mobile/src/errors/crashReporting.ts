@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { defaultApiBaseUrl } from '../api/env';
+import { apiUrl } from '../api/env';
 import { APP_VERSION, appPlatform, nativeBuildNumber } from '../feedback/appInfo';
 import { CrashReporter, installGlobalErrorHandler, type ErrorUtilsLike } from './reporter';
 
@@ -13,7 +13,7 @@ import { CrashReporter, installGlobalErrorHandler, type ErrorUtilsLike } from '.
 const enabled = typeof __DEV__ === 'boolean' && !__DEV__ && Platform.OS !== 'web';
 
 // The same address the rest of the app talks to (auth/AuthContext.tsx), without a trailing slash.
-const apiBase = (process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl()).replace(/\/+$/, '');
+const apiBase = apiUrl();
 
 /** A report unanswered by then is dropped, so a stalled request never holds up the next batch. */
 const SEND_TIMEOUT_MS = 15_000;

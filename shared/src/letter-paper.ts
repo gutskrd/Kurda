@@ -16,7 +16,8 @@ import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
 import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
 import type { PostSides } from './post-composer.js';
-import { isStickerKind, stickerSays, type StickerKind } from './stickers.js';
+import { isAnySticker, isOwnSticker, type AnySticker } from './own-stickers.js';
+import { stickerSays } from './stickers.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -222,7 +223,7 @@ export interface PaperNote {
  * `PICTURE_W` across it and the same units down, so it keeps its place and shape at any size the picture is shown.
  */
 export interface PaperSticker {
-  kind: StickerKind;
+  kind: AnySticker;
   x: number;
   y: number;
   size: number;
@@ -305,7 +306,7 @@ export const STICKER_SIZE = 300;
 const WORDED_SIZE = 380;
 export const STICKER_SIZES: readonly [min: number, max: number] = [80, 640];
 /** The width a sticker lands at. */
-export const stickerSize = (kind: StickerKind): number => (stickerSays(kind) ? WORDED_SIZE : STICKER_SIZE);
+export const stickerSize = (kind: AnySticker): number => (stickerSays(kind) ? WORDED_SIZE : STICKER_SIZE);
 /** How far a sticker may be turned either way, in degrees. */
 export const STICKER_TURN_MAX = 45;
 /** How far apart new stickers land on their spiral, as a share of a sticker, and how each leans as first stuck on. */
@@ -599,10 +600,11 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 /**
  * Checks a decor as received and returns it as it will be kept: only known fields, whole-unit numbers (a line's points and
  * a turn to a tenth), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing;
- * `pictures` is how many pictures stickers may be stuck on (none on a letter). The cheap counts run before the walks over
- * every point, so an oversized decor is refused at once.
+ * `pictures` is how many pictures stickers may be stuck on (none on a letter), and `own` whether the stickers may be ones
+ * people made (not on a letter; whose they are is the caller's to ask). The cheap counts run before the walks over every
+ * point, so an oversized decor is refused at once.
  */
-export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number; limits?: DecorLimits }): DecorCheck {
+export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number; own?: boolean; limits?: DecorLimits }): DecorCheck {
   const { limits = ONE_HAND } = opts;
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
@@ -674,7 +676,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
 
   const stickers: PaperSticker[] = [];
   for (const k of rawStickers) {
-    if (!isRecord(k) || !isStickerKind(k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
+    if (!isRecord(k) || !isAnySticker(k.kind) || (isOwnSticker(k.kind) && !opts.own) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
     const size = Math.round(k.size);
     if (size < STICKER_SIZES[0] || size > STICKER_SIZES[1] || Math.abs(k.turn) > STICKER_TURN_MAX) return fail('shape');
     const [x, y] = [Math.round(k.x), Math.round(k.y)];

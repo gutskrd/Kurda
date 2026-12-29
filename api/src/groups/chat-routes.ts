@@ -15,7 +15,8 @@ import { newMessageReaction, takeReaction } from '../chat/routes.js';
 import type { RojFaces } from '../roj/faces.js';
 import type { ChatVoices } from '../chat/voices.js';
 import type { ChatBackgrounds } from '../chat/backgrounds.js';
-import { GROUP_NOTIFY_MUTES, STICKERS } from '@kurda/shared';
+import { GROUP_NOTIFY_MUTES } from '@kurda/shared';
+import { anySticker } from '../stickers/access.js';
 
 const idParam = z.object({ id: lowerUuid() });
 const messageParams = z.object({ id: lowerUuid(), messageId: lowerUuid() });
@@ -35,7 +36,7 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
       schema: {
         params: idParam,
         body: z.union([
-          z.object({ sticker: z.enum(STICKERS), replyTo: lowerUuid().optional() }),
+          z.object({ sticker: anySticker, replyTo: lowerUuid().optional() }),
           z.object({ voice: lowerUuid(), replyTo: lowerUuid().optional() }),
           z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),
@@ -78,9 +79,9 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
       const { id } = req.params;
       const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-      const { background, voices: voicesOpen, ...page } = await chat.history(req.user!.id, id, before, 30, publicUrl);
-      // `voices`: whether the caller may speak here, so the apps show the microphone only where it works
-      return { ...page, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'group', publicUrl), voices: voicesOpen }) };
+      const { background, voices: voicesOpen, madeStickers, ...page } = await chat.history(req.user!.id, id, before, 30, publicUrl);
+      // `voices`: whether the caller may speak here, so the apps show the microphone only where it works; `madeStickers`: the same of stickers people made
+      return { ...page, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'group', publicUrl), voices: voicesOpen, madeStickers }) };
     },
   );
 

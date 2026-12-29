@@ -1,4 +1,4 @@
-import { PEEKING, PICTURE_W, STICKER_SIZES, STICKER_TURN_MAX, stickerSize, stickerSpot, stickersOnPictures, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, STICKER_SIZES, STICKER_TURN_MAX, peeksFrom, stickerSize, stickerSpot, stickersOnPictures, type AnySticker, type LetterDecor, type PaperSticker } from '@kurda/shared';
 
 /**
  * The phone's arithmetic for stickers (shared letter-paper.ts defines them and their limits): where a new one lands,
@@ -91,11 +91,11 @@ function clearSpot(size: number, area: StickerArea, { stuck, ...room }: FreeRoom
  * surface, where the shared spiral puts it (letter-paper.ts `stickerSpot`). One that looks round a corner lands on the
  * edge it looks in from.
  */
-export function placeSticker(kind: StickerKind, centre: { x: number; y: number }, area: StickerArea, count: number, free?: FreeRoom): PaperSticker {
+export function placeSticker(kind: AnySticker, centre: { x: number; y: number }, area: StickerArea, count: number, free?: FreeRoom): PaperSticker {
   const size = stickerSize(kind);
   const { turn, ...near } = stickerSpot(centre, area, count, size);
   const { x, y } = (free && clearSpot(size, area, free)) ?? near;
-  const from = PEEKING[kind];
+  const from = peeksFrom(kind);
   if (!from) return fitSticker({ kind, x, y, size, turn }, area);
   const at = from === 'bottom' ? { x, y: area.height - size / 2 } : { x: from === 'left' ? size / 2 : area.width - size / 2, y };
   return fitSticker({ kind, ...at, size, turn: 0 }, area);

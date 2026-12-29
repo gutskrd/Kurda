@@ -808,6 +808,7 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
                  AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM own_stickers o WHERE o.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM joint_things t WHERE t.media_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)

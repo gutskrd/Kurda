@@ -1,4 +1,4 @@
-import type { PostVoice, StickerKind } from '@kurda/shared';
+import type { AnySticker, PostVoice } from '@kurda/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
@@ -74,7 +74,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     setVoice((now) => now ?? spoken);
   };
 
-  const say = (body: string, spoken: PostVoice | null, sticker?: StickerKind): Promise<boolean> =>
+  const say = (body: string, spoken: PostVoice | null, sticker?: AnySticker): Promise<boolean> =>
     thread.send({ body: body || null, voice: spoken, sticker }, async (parentId) => {
       if (!written) {
         const res = await answerPicture(client, item.id, sticker ? { sticker } : { body }, parentId);

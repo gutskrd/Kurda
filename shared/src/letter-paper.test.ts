@@ -256,6 +256,11 @@ describe('checking a decor', () => {
     expect(problem(decor({ stickers: [sticker({ x: PAPER_W + 1 })] }))).toBe('off-page');
     expect(problem(decor({ stickers: 'heart' as never }))).toBe('shape');
     expect(problem(decor({ stickers: [{ ...sticker(), size: '170' as never }] }))).toBe('shape');
+    // one somebody made is for the pages that say so, which a letter does not
+    const made = decor({ stickers: [sticker({ kind: 'own:6f0a2f8e-3f1c-4a55-9d0c-0a4f8f3f2b11' })] });
+    expect(problem(made)).toBe('shape');
+    expect(checkLetterDecor(made, { strokes: true, own: true })).toMatchObject({ ok: true, value: { stickers: [{ kind: made.stickers![0]!.kind }] } });
+    expect(checkLetterDecor(decor({ stickers: [sticker({ kind: 'own:someone' })] }), { strokes: true, own: true })).toMatchObject({ ok: false, problem: 'shape' });
     // a letter has no pictures to stick one on
     expect(problem(decor({ stickers: [sticker({ on: 0 })] }))).toBe('shape');
   });

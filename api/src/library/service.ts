@@ -57,6 +57,7 @@ import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
 import { tellPosted } from '../social/friend-news.js';
 import { saveMentions, tellMentioned, withMentions } from '../social/mentions.js';
+import { assertOwnStickers, stickersOn } from '../stickers/access.js';
 
 // Re-exported so callers importing from here get the one shared loader.
 export { loadAuthors, unknownAuthor, type Author };
@@ -437,6 +438,8 @@ export class LibraryService {
     const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)), joint !== undefined);
     if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
     const { decor } = checked;
+    // on a post made together everybody's own were asked about as they were stuck on (joint/service.ts)
+    if (!joint) await assertOwnStickers(this.pool, authorId, stickersOn(decor));
     const type = derivePostType(contentOf(input, decor));
     const media = (input.media ?? []).map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null }));
     const publish = input.publish !== false;
@@ -627,6 +630,7 @@ export class LibraryService {
       if (problem) return { ok: false as const, reason: 'invalid' as const, problem };
       const decor = edit.decor.decor;
       const words = editWords(edit);
+      await assertOwnStickers(client, row.author_id, stickersOn(decor), stickersOn(current.decor));
 
       // New lines are a new drawing: its picture, if a person must check it first, is what the post waits for now.
       const redrawn = strokesKey(decor) !== strokesKey(current.decor);

@@ -1,8 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { PICTURE_W, isStickerKind, stickerLabel, stickerSays, type PaperSticker, type PicturedSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, isAnySticker, isOwnSticker, ownStickerPath, stickerLabel, stickerSays, type AnySticker, type OwnSticker, type PaperSticker, type PicturedSticker } from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
+import { apiUrl } from '../api/env';
 import type { Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
+import { Icon } from '../theme/Icon';
+import { Picture } from '../theme/Picture';
+import { useTheme } from '../theme/ThemeProvider';
 import { STICKER_FILES } from './stickerFiles';
 import { pictureFrame, type StickerFrame } from './stickerKit';
 
@@ -15,10 +20,26 @@ import { pictureFrame, type StickerFrame } from './stickerKit';
 /** Hidden from screen readers; written out here since the sheet (PaperSheet.tsx) draws these layers itself. */
 const HIDDEN = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
-/** One sticker's picture, `size` points square. */
-export const StickerArt = memo(function StickerArt({ kind, size }: { kind: StickerKind; size: number }): React.JSX.Element {
+/**
+ * One sticker's picture, `size` points square. One somebody made comes from the server and may be gone: then nothing is
+ * drawn, or, where the sticker was all that was said, a faint `mark` of one.
+ */
+export const StickerArt = memo(function StickerArt({ kind, size, mark = false }: { kind: AnySticker; size: number; mark?: boolean }): React.JSX.Element | null {
+  if (isOwnSticker(kind)) return <MadeArt sticker={kind} size={size} mark={mark} />;
   return <Image source={STICKER_FILES[kind]} resizeMode="contain" resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />;
 });
+
+function MadeArt({ sticker, size, mark }: { sticker: OwnSticker; size: number; mark: boolean }): React.JSX.Element | null {
+  const { colors } = useTheme();
+  const [gone, setGone] = useState<OwnSticker | null>(null);
+  if (gone !== sticker) return <Picture uri={`${apiUrl()}${ownStickerPath(sticker)}`} fit="contain" onError={() => setGone(sticker)} style={{ width: size, height: size }} />;
+  if (!mark) return null;
+  return (
+    <View {...decorative()} style={[styles.gone, { width: size, height: size }]}>
+      <Icon name="sticker" size={size * 0.4} color={colors.textSecondary} />
+    </View>
+  );
+}
 
 /** The name of each sticker that shows something; one with words on it is called by those. */
 const STICKER_NAME: Readonly<Record<PicturedSticker, TranslationKey>> = {
@@ -109,7 +130,8 @@ const STICKER_NAME: Readonly<Record<PicturedSticker, TranslationKey>> = {
   sky: 'letters.sticker.name.sky',
 };
 
-export function stickerName(t: Translate, kind: StickerKind): string {
+export function stickerName(t: Translate, kind: AnySticker): string {
+  if (isOwnSticker(kind)) return t('letters.sticker.name.own');
   return stickerSays(kind)?.says ?? (kind in STICKER_NAME ? t(STICKER_NAME[kind as keyof typeof STICKER_NAME]) : stickerLabel(kind));
 }
 
@@ -125,7 +147,7 @@ export function StickerLayer({ stickers, frame, testID }: { stickers: readonly P
   return (
     <View {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill} testID={testID}>
       {stickers.map((s, i) =>
-        isStickerKind(s.kind) ? (
+        isAnySticker(s.kind) ? (
           <View key={i} style={[styles.sticker, stickerBox(s, frame)]}>
             <StickerArt kind={s.kind} size={s.size * frame.scale} />
           </View>
@@ -220,5 +242,6 @@ export const PictureStickerLayer = memo(function PictureStickerLayer({
 
 const styles = StyleSheet.create({
   sticker: { position: 'absolute' },
+  gone: { alignItems: 'center', justifyContent: 'center' },
   clip: { position: 'absolute', overflow: 'hidden' },
 });

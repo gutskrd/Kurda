@@ -59,7 +59,8 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
               WHERE p.author_id = $1 AND p.status IN ('published','held')) AS post_pictures,
             (SELECT count(*)::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS rojs,
             (SELECT (count(picture_key) + count(face_key))::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS roj_pictures,
-            (SELECT count(*)::int FROM roj_faces WHERE user_id = $1 AND status = 'published') AS faces,
+            (SELECT count(*)::int FROM roj_faces WHERE user_id = $1 AND status = 'published')
+              + (SELECT count(*)::int FROM own_stickers WHERE user_id = $1 AND status = 'published') AS faces,
             (SELECT count(*)::int FROM library_comments WHERE author_id = $1 AND status = 'visible')
               + (SELECT count(*)::int FROM image_comments WHERE author_id = $1 AND status = 'visible') AS comments,
             (SELECT count(*)::int FROM group_messages WHERE sender_id = $1 AND deleted_at IS NULL AND moderated_at IS NULL) AS group_messages,
@@ -75,7 +76,7 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
   const c = r.rows[0]!;
   return {
     posts: c.library_posts + c.image_posts + c.rojs,
-    // a picture post is one picture; a written post has its whole slideshow, a Roj up to two, a face to react with one
+    // a picture post is one picture; a written post has its whole slideshow, a Roj up to two, a face to react with and a sticker they made one
     pictures: c.image_posts + c.post_pictures + c.roj_pictures + c.faces,
     comments: c.comments,
     groupMessages: c.group_messages,
@@ -153,14 +154,16 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
     ),
   };
 
-  // the faces they react with, which are no post: the reactions they stand behind are the emoji alone
-  await db.query(
-    `WITH t AS (SELECT id, status FROM roj_faces WHERE user_id = $2 AND status = 'published' FOR UPDATE),
-     ins AS (INSERT INTO ban_takedown_items (takedown_id, item_type, item_id, previous)
-             SELECT $1, 'roj_face', t.id::text, jsonb_build_object('status', t.status) FROM t)
-     UPDATE roj_faces x SET status = 'removed', updated_at = now() FROM t WHERE x.id = t.id`,
-    p,
-  );
+  // the faces they react with and the stickers they made, which are no posts: a reaction is the emoji alone, a sticker is gone from where it was stuck
+  for (const [table, type] of [['roj_faces', 'roj_face'], ['own_stickers', 'own_sticker']] as const) {
+    await db.query(
+      `WITH t AS (SELECT id, status FROM ${table} WHERE user_id = $2 AND status = 'published' FOR UPDATE),
+       ins AS (INSERT INTO ban_takedown_items (takedown_id, item_type, item_id, previous)
+               SELECT $1, '${type}', t.id::text, jsonb_build_object('status', t.status) FROM t)
+       UPDATE ${table} x SET status = 'removed', updated_at = now() FROM t WHERE x.id = t.id`,
+      p,
+    );
+  }
 
   // a comment becomes a tombstone, as a removal makes it, and its post counts one fewer
   let comments = 0;
@@ -252,6 +255,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
          UNION SELECT r.face_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.face_key IS NOT NULL
          UNION SELECT b.photo_key FROM chat_backgrounds b WHERE b.set_by = $2 AND b.photo_key IS NOT NULL
          UNION SELECT f.picture_key FROM roj_faces f JOIN taken t ON t.item_type = 'roj_face' AND t.item_id = f.id::text
+         UNION SELECT o.picture_key FROM own_stickers o JOIN taken t ON t.item_type = 'own_sticker' AND t.item_id = o.id::text
          UNION SELECT l.audio_media_id FROM library_posts l JOIN taken t ON t.item_type = 'library_post' AND t.item_id = l.id::text
           WHERE l.audio_media_id IS NOT NULL
          UNION SELECT t.previous->>'audio' FROM taken t WHERE t.item_type = 'library_comment' AND t.previous->>'audio' IS NOT NULL
@@ -310,7 +314,7 @@ interface TakedownRow {
  */
 export async function restoreTakedown(db: Executor, takedownId: string, reason: string): Promise<void> {
   const p = [takedownId];
-  for (const [table, type] of [['library_posts', 'library_post'], ['image_posts', 'image_post'], ['roj_items', 'roj'], ['roj_faces', 'roj_face']] as const) {
+  for (const [table, type] of [['library_posts', 'library_post'], ['image_posts', 'image_post'], ['roj_items', 'roj'], ['roj_faces', 'roj_face'], ['own_stickers', 'own_sticker']] as const) {
     await db.query(
       `UPDATE ${table} x SET status = i.previous->>'status', updated_at = now()
          FROM ban_takedown_items i
@@ -472,6 +476,11 @@ export async function purgeDue(db: Executor, limit = 50): Promise<number> {
     await db.query(
       `DELETE FROM roj_faces x USING ban_takedown_items i
         WHERE i.takedown_id = $1 AND i.item_type = 'roj_face' AND x.id = i.item_id::uuid AND x.status = 'removed'`,
+      [id],
+    );
+    await db.query(
+      `DELETE FROM own_stickers x USING ban_takedown_items i
+        WHERE i.takedown_id = $1 AND i.item_type = 'own_sticker' AND x.id = i.item_id::uuid AND x.status = 'removed'`,
       [id],
     );
     await db.query(

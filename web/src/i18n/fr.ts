@@ -6356,4 +6356,8 @@ export const fr: Catalogue = {
   'chat.voice.goneMine': 'Ce message vocal n’est plus disponible. Les messages vocaux sont gardés {days} jours.',
   'chat.voice.closed': 'Seuls les amis de la personne qui l’a envoyé peuvent l’écouter.',
   'privacy.retention.voices': 'Un message vocal dans une discussion ou un groupe : 90 jours, et supprimé aussitôt si tu le retires. Notre équipe ne peut l’écouter que si quelqu’un de la conversation le signale ; un message signalé est conservé avec son dossier.',
+  'letters.stickers.own': 'Autocollant fait maison',
+  'pictureCheck.notify.approvedSticker': 'Ton autocollant est prêt.',
+  'limits.ownStickers': 'Tu as {max} autocollants à toi, le maximum. Supprimes-en un pour en faire un autre.',
+  'limits.ownStickersToday': 'Tu as fait {max} autocollants aujourd’hui, le maximum pour une journée. Tu pourras en refaire demain.',
 };

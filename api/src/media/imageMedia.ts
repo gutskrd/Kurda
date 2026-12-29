@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { mediaKey, type MediaStorage } from './storage.js';
-import { processImage } from './imageProcess.js';
+import { processImage, type ProcessResult } from './imageProcess.js';
 import {
   ACCOUNT_STORAGE_LIMIT_BYTES,
   ACCOUNT_STORAGE_MESSAGE,
@@ -78,6 +78,8 @@ export interface StoreImageOptions {
   ownerId?: string;
   /** It is for a post, so cards and tiles will show its small copy (small-picture.ts). */
   small?: boolean;
+  /** Makes the picture to be stored out of what was sent, in place of resizing it: a sticker (stickers/cut.ts). */
+  made?: (raw: Buffer) => Promise<ProcessResult>;
 }
 
 export async function storeImageMedia(
@@ -97,12 +99,14 @@ export async function storeImageMedia(
     return reject(503, 'MEDIA_OP_LIMIT_REACHED', 'media operation limit reached; try later', 'op-limit');
   }
 
-  const proc = await processImage(raw, {
-    maxDimension: limits.maxDimension,
-    maxStoredBytes: limits.maxStoredBytes,
-    square: limits.square,
-    allowedTypes: limits.allowedTypes,
-  });
+  const proc = options.made
+    ? await options.made(raw)
+    : await processImage(raw, {
+        maxDimension: limits.maxDimension,
+        maxStoredBytes: limits.maxStoredBytes,
+        square: limits.square,
+        allowedTypes: limits.allowedTypes,
+      });
   if (!proc.ok) {
     const [status, code, message] =
       proc.reason === 'invalid-type'
@@ -116,7 +120,9 @@ export async function storeImageMedia(
             ]
           : proc.reason === 'malformed'
             ? [422, 'MALFORMED_IMAGE', 'the image could not be decoded']
-            : [422, 'IMAGE_TOO_LARGE', 'image could not be compressed to the size limit'];
+            : proc.reason === 'nothing-there'
+              ? [422, 'EMPTY_STICKER', 'there is nothing to make a sticker of']
+              : [422, 'IMAGE_TOO_LARGE', 'image could not be compressed to the size limit'];
     return reject(status as number, code as string, message as string, proc.reason);
   }
 

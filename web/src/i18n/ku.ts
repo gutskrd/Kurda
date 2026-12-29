@@ -6377,4 +6377,8 @@ export const ku: Catalogue = {
   'chat.voice.goneMine': 'Ev peyama dengî êdî venabe. Peyamên dengî {days} rojan têne parastin.',
   'chat.voice.closed': 'Tenê hevalên kesê ku ew şandiye dikarin guhdariya wê bikin.',
   'privacy.retention.voices': 'Peyama dengî di axaftin an komekê de: 90 roj, û heke tu wê paşve bikişînî, yekser tê jêbirin. Tîma me tenê dema ku kesek ji axaftinê wê ragihîne dikare guhdariya wê bike; ya ku hatiye ragihandin, bi dosyeya xwe re tê parastin.',
+  'letters.stickers.own': 'Zeliqoka destçêkirî',
+  'pictureCheck.notify.approvedSticker': 'Zeliqoka te amade ye.',
+  'limits.ownStickers': '{max} zeliqokên te yên destçêkirî hene, ya herî zêde. Yekê jê bibe da ku yeke din çêbikî.',
+  'limits.ownStickersToday': 'Te îro {max} zeliqok çêkirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa çêbikî.',
 };

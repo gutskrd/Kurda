@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { STICKERS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -17,6 +16,7 @@ import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
 import { tellCommented } from '../social/friend-news.js';
 import { tellMentioned } from '../social/mentions.js';
+import { anySticker } from '../stickers/access.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 function authorRole(req: FastifyRequest): AuthorRole {
@@ -28,7 +28,7 @@ function authorRole(req: FastifyRequest): AuthorRole {
 
 const reactionBody = z.object({ reaction: z.enum(REACTIONS) });
 const commentBody = z.union([
-  z.object({ sticker: z.enum(STICKERS), parentId: lowerUuid().optional() }),
+  z.object({ sticker: anySticker, parentId: lowerUuid().optional() }),
   z.object({ body: z.string().min(1).max(2_000), parentId: lowerUuid().optional() }),
 ]);
 const editBody = z.object({ body: z.string().min(1).max(2_000) });

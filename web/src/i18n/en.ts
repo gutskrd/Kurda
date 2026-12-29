@@ -6450,6 +6450,10 @@ export const en = {
   'chat.voice.goneMine': 'This voice message no longer plays. Voice messages are kept for {days} days.',
   'chat.voice.closed': 'Only friends of the person who sent it can listen to this.',
   'privacy.retention.voices': 'A voice message in a chat or a group: 90 days, and deleted at once if you unsend it. Our team can only listen to one when somebody in the conversation reports it; a reported one is kept with its case.',
+  'letters.stickers.own': 'Homemade sticker',
+  'pictureCheck.notify.approvedSticker': 'Your sticker is ready to use.',
+  'limits.ownStickers': 'You have {max} stickers of your own, as many as fit. Delete one to make another.',
+  'limits.ownStickersToday': 'You’ve made {max} stickers today, the most for one day. You can make more tomorrow.',
 } as const;
 
 export type MessageKey = keyof typeof en;

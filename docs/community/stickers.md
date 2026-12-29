@@ -38,10 +38,30 @@ A sticker is sent with one tap and shown large, without a bubble. The body is `{
 | Group | `POST /groups/:id/chat` |
 | Comment on a post or a picture post | `POST /library/posts/:postId/comments`, `POST /images/:id/comments` |
 
-It counts toward the same limits as a message or a comment, and the same people may send it. It carries only a kind from
-our own list, so no word filter and no picture check runs on it. It can be reacted to, reported, unsent and exported like
+It counts toward the same limits as a message or a comment, and the same people may send it. It carries a kind from our own
+list or one its sender made, so no word filter runs on it. It can be reacted to, reported, unsent and exported like
 any other message. The website shows sent stickers and does not offer them;
 only its letters and posts have a small tray of their own (`STICKER_SETS`).
+
+## Stickers people make
+
+A member makes a sticker from a photo or by drawing one. It is named `own:<id>` wherever a kind stands
+(`shared/src/own-stickers.ts`), and only its maker can stick or send it.
+
+- **Making**: `POST /me/stickers/own?cut=<shape or line>` takes the photo as the phone cropped it, `POST
+  /me/stickers/own/drawing` the strokes. The server cuts it (`api/src/stickers/cut.ts`), gives it a white edge, and keeps
+  the cut picture alone: 512 px, under 40 KB. The shapes and the finger's line come from shared code, so the cut seen
+  while making it is the one that comes out.
+- **Checked** like every picture before anybody else sees it. One a person must look at is shown to its maker alone and
+  can be used nowhere until it is cleared.
+- **Shown** from `GET /stickers/:id`, which leads to the public picture and stops answering when the sticker is deleted,
+  held or taken down, so it is gone from every page and message at once.
+- **Where**: posts, pictures, days, joint pages, comments, chats and groups. In a chat or a group only when everybody there
+  is known to be an adult, as with a photo behind a chat; the first page of a conversation says so in `madeStickers`.
+  Not on letters (`checkLetterDecor` without `own`).
+- **How many**: 100 kept, 20 made in a day. Making one asks for the same right to post pictures as a post does.
+- A report on a message, comment, post or day shows the moderator the stickers on it. Removing a sticker that was a whole
+  message or comment removes the sticker everywhere; a ban, an export and an erasure treat it as the member's picture.
 
 ## Papers
 

@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { MESSAGE_MARKS, SHARED_CARDS_PER_READ, STICKERS, type ChatUnread, type SharedCards } from '@kurda/shared';
+import { MESSAGE_MARKS, SHARED_CARDS_PER_READ, type ChatUnread, type SharedCards } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -20,6 +20,7 @@ import { newReaction } from '../roj/routes.js';
 import { reactToMessage } from './reactions.js';
 import { sharedCards } from './shared.js';
 import type { ChatVoices } from './voices.js';
+import { anySticker } from '../stickers/access.js';
 
 const userParam = z.object({ userId: lowerUuid() });
 /** Ids in one query value, apart by commas. */
@@ -62,7 +63,7 @@ export function registerChatRoutes(
     async (req): Promise<SharedCards> => sharedCards(app.db, req.user!.id, req.query, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
   );
 
-  /** Paginated history with a user, the first page with the chat's background; marks their messages delivered. */
+  /** Paginated history with a user, the first page with the chat's background and whether stickers people made can be sent here; marks their messages delivered. */
   app.get(
     '/chat/:userId/messages',
     {
@@ -76,8 +77,8 @@ export function registerChatRoutes(
       const { userId } = req.params;
       const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-      const { messages, background } = await chat.history(req.user!.id, userId, before, 30, publicUrl);
-      return { messages, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'person', publicUrl) }) };
+      const { messages, background, madeStickers } = await chat.history(req.user!.id, userId, before, 30, publicUrl);
+      return { messages, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'person', publicUrl), madeStickers }) };
     },
   );
 
@@ -90,7 +91,7 @@ export function registerChatRoutes(
       schema: {
         params: userParam,
         body: z.union([
-          z.object({ sticker: z.enum(STICKERS), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
+          z.object({ sticker: anySticker, rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
           z.object({ voice: lowerUuid(), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
           z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),

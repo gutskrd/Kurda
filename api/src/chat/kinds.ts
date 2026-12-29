@@ -1,4 +1,4 @@
-import { chatVoiceExpired, isPlayGame, isStickerKind, stickerLabel, type ChatGameRef, type ChatMessageKind, type ChatVoice, type StickerKind } from '@kurda/shared';
+import { chatVoiceExpired, isPlayGame, isAnySticker, isOwnSticker, isStickerKind, stickerLabel, type AnySticker, type ChatGameRef, type ChatMessageKind, type ChatVoice } from '@kurda/shared';
 
 /** Message kinds shared by direct messages and group chat, whose tables carry the same kind columns. */
 
@@ -20,8 +20,8 @@ export function gameRef(row: KindColumns): ChatGameRef | null {
 }
 
 /** A sticker message's sticker, or null once a moderator's words stand in its place (`body`). */
-export function stickerRef(row: Pick<KindColumns, 'kind' | 'sticker'> & { body: string | null }): StickerKind | null {
-  return row.kind === 'sticker' && row.body === null && isStickerKind(row.sticker) ? row.sticker : null;
+export function stickerRef(row: Pick<KindColumns, 'kind' | 'sticker'> & { body: string | null }): AnySticker | null {
+  return row.kind === 'sticker' && row.body === null && isAnySticker(row.sticker) ? row.sticker : null;
 }
 
 /** A voice message as it is drawn, or null once a moderator's words stand in its place (`body`). */
@@ -45,9 +45,9 @@ export function wordless(message: { sticker?: string | null; voice_ms?: number |
   return stickerWords(message.sticker ?? null);
 }
 
-/** What a moderator reads for a sticker someone sent: which one, in the console's English. */
+/** What a moderator reads for a sticker someone sent: which one, in the console's English; the picture of one they made stands beside it. */
 export function stickerWords(sticker: string | null): string | null {
-  return sticker === null ? null : `Sticker: ${isStickerKind(sticker) ? stickerLabel(sticker) : sticker}`;
+  return sticker === null ? null : isOwnSticker(sticker) ? 'A sticker they made' : `Sticker: ${isStickerKind(sticker) ? stickerLabel(sticker) : sticker}`;
 }
 
 /**

@@ -5,10 +5,13 @@ import {
   STICKER_SETS,
   STICKER_SIZES,
   STICKER_TURN_MAX,
-  isStickerKind,
+  isAnySticker,
+  isOwnSticker,
+  ownStickerPath,
   stickerLabel,
   stickerSize,
   stickerSpot,
+  type AnySticker,
   type PaperSticker,
   type StickerKind,
   type StickerSet,
@@ -17,6 +20,7 @@ import type { MessageKey } from '../i18n/en';
 import { useT } from '../i18n/I18nProvider';
 import { CloseIcon } from '../components/icons';
 import { captureIfPossible } from '../images/layers';
+import { API_URL } from '../lib/config';
 import './paper.css';
 import './stickers.css';
 
@@ -53,7 +57,8 @@ export const STICKER_NAMES: Readonly<Partial<Record<StickerKind, MessageKey>>> =
 };
 
 /** A sticker's name: one that only the phone app offers is called by the words on it or its English name. */
-function stickerName(t: ReturnType<typeof useT>, kind: StickerKind): string {
+function stickerName(t: ReturnType<typeof useT>, kind: AnySticker): string {
+  if (isOwnSticker(kind)) return t('letters.stickers.own');
   const name = STICKER_NAMES[kind];
   return name ? t(name) : stickerLabel(kind);
 }
@@ -61,7 +66,7 @@ function stickerName(t: ReturnType<typeof useT>, kind: StickerKind): string {
 /** A sticker sent by itself from the phone app, as a message or a comment; one this version does not know is named as a sticker. */
 export function SentSticker({ kind }: { kind: string | null | undefined }): React.JSX.Element {
   const t = useT();
-  if (!isStickerKind(kind)) return <em className="muted">{t('chat.preview.sticker')}</em>;
+  if (!isAnySticker(kind)) return <em className="muted">{t('chat.preview.sticker')}</em>;
   return <img className="sent-sticker" src={stickerUrl(kind)} alt={t('chat.sticker', { name: stickerName(t, kind) })} width={132} height={132} draggable={false} />;
 }
 
@@ -72,8 +77,8 @@ const SET_NAMES: Readonly<Record<StickerSet, MessageKey>> = {
 };
 const SETS = Object.keys(STICKER_SETS) as StickerSet[];
 
-/** A sticker's image address. */
-export const stickerUrl = (kind: StickerKind): string => `/paper-stickers/${kind}.webp`;
+/** A sticker's image address; one somebody made comes from the server, until it is deleted. */
+export const stickerUrl = (kind: AnySticker): string => (isOwnSticker(kind) ? `${API_URL}${ownStickerPath(kind)}` : `/paper-stickers/${kind}.webp`);
 
 /** How far a sticker's centre may go: across the sheet or picture, and down it. */
 export interface StickerRoom {

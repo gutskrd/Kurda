@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PICTURE_W, STICKERS_MAX, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, STICKERS_MAX, type AnySticker, type PaperSticker } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { ReachReset } from '../theme/Pressable';
 import { ClayButton } from '../theme/glass';
@@ -55,7 +55,7 @@ export function PictureStickers({
   const done = (): void => onDone(keptStickers(stuck));
 
   /** Slaps a sticker on the middle of the picture, a little apart from the last. */
-  const add = (kind: StickerKind): void => {
+  const add = (kind: AnySticker): void => {
     if (stuck.length >= room) return;
     setStuck((list) => (list.length >= room ? list : [...list, { key: nextStickerKey(list), sticker: placeSticker(kind, { x: area.width / 2, y: area.height / 2 }, area, list.length) }]));
     haptic('tap');

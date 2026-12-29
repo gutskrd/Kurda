@@ -70,6 +70,11 @@ export function facePictureLimits(config: AppConfig): MediaLimits {
   };
 }
 
+/** Limits for a sticker somebody makes: the photo or drawing it is cut from is any upload's size, what comes out is small. */
+export function stickerPictureLimits(config: AppConfig): MediaLimits {
+  return { ...imagePostLimits(config), maxStoredBytes: 140 * 1024, uploadRateMax: config.MEDIA_FACE_UPLOAD_RATE_MAX };
+}
+
 /** Limits for voice-note audio, stored as uploaded, so `maxUploadBytes` is the cost lever; shares the storage and op ceilings. */
 export interface AudioLimits {
   maxUploadBytes: number;

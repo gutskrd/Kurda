@@ -14,6 +14,7 @@ import type { MultiplayerService } from '../mp/service.js';
 import { standaloneMultiplayer } from '../mp/standalone.js';
 import { eraseRanks, exportRanks } from '../ranks/gdpr.js';
 import { eraseRoj, exportRoj } from '../roj/gdpr.js';
+import { exportOwnStickers } from '../stickers/own.js';
 import { exportMarks, exportPosts } from './posts-export.js';
 import { exportProgress } from './progress-export.js';
 import { EXPORT_MESSAGES_MAX, exportMessages } from './messages-export.js';
@@ -684,6 +685,8 @@ export class GdprService {
       postsMarked: await exportMarks(this.pool, userId),
       // what they shared of their days with who opened it, their memories, the faces they react with, and whose they opened (roj/gdpr.ts)
       roj: await exportRoj(this.pool, userId, publicUrl),
+      // the stickers they made (stickers/own.ts)
+      ownStickers: await exportOwnStickers(this.pool, userId, publicUrl),
       sessions: sessions.rows,
       signInDevices: devices.rows,
       networksSeen: networks.rows,
@@ -911,6 +914,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
      UNION SELECT picture_key FROM roj_items WHERE author_id = $1 AND picture_key IS NOT NULL
      UNION SELECT face_key FROM roj_items WHERE author_id = $1 AND face_key IS NOT NULL
      UNION SELECT picture_key FROM roj_faces WHERE user_id = $1
+     UNION SELECT picture_key FROM own_stickers WHERE user_id = $1
      UNION SELECT photo_key FROM chat_backgrounds WHERE (set_by = $1 OR user_lo = $1 OR user_hi = $1) AND photo_key IS NOT NULL
      UNION SELECT audio_media_id FROM library_posts WHERE author_id = $1 AND audio_media_id IS NOT NULL
      UNION SELECT audio_media_id FROM library_comments WHERE author_id = $1 AND audio_media_id IS NOT NULL`,
@@ -1098,6 +1102,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM posts_not_interested WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM home_seen WHERE user_id = $1`);
   await q(`DELETE FROM favourite_stickers WHERE user_id = $1`);
+  await q(`DELETE FROM own_stickers WHERE user_id = $1`);
   await eraseChatBackgrounds(executor, userId);
   await q(`DELETE FROM device_tokens WHERE user_id = $1`);
   await q(`DELETE FROM notification_prefs WHERE user_id = $1`);
@@ -1146,6 +1151,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = k.key)
+        AND NOT EXISTS (SELECT 1 FROM own_stickers o WHERE o.picture_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM joint_things t WHERE t.media_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = k.key)`,

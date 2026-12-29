@@ -1,6 +1,6 @@
 /** Types and pure helpers for the meme and image feed. */
 
-import type { Mention, StickerKind } from '@kurda/shared';
+import type { AnySticker, Mention } from '@kurda/shared';
 import type { CommentAuthor } from '../comments/thread';
 
 export type Category = 'meme' | 'image';
@@ -39,7 +39,7 @@ export interface Comment {
   depth: number;
   body: string | null;
   /** a sticker instead of words; left out by an older server */
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;

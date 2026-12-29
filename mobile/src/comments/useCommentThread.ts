@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import type { PostVoice, StickerKind } from '@kurda/shared';
+import type { AnySticker, PostVoice } from '@kurda/shared';
 import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, notReached } from '../api/errors';
@@ -71,7 +71,7 @@ export interface CommentThread {
 export interface CommentDraft {
   body: string | null;
   voice?: PostVoice | null;
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
 }
 
 /** The thread without what is still on its way or did not go: the request to send it again goes with the page. */

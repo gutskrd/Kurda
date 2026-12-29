@@ -9,7 +9,7 @@ import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
 import type { PostLink } from './post-links.js';
 import type { PostQuoteView } from './post-replies.js';
 import type { ChatRoj, RojPerson } from './roj.js';
-import type { StickerKind } from './stickers.js';
+import type { AnySticker } from './own-stickers.js';
 import type { ChatVoice } from './chat-voice.js';
 
 export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker', 'voice'] as const;
@@ -48,7 +48,7 @@ export interface ChatQuote {
   kind: ChatMessageKind | null;
   /** its first QUOTE_MAX characters; null for a voice message, a sticker, a gift or a game card */
   body: string | null;
-  sticker: StickerKind | null;
+  sticker: AnySticker | null;
   /** how long a voice message runs, in milliseconds; absent for anything else */
   voiceMs?: number;
 }
@@ -64,7 +64,7 @@ export interface ChatMessageExtras {
   /** for a one-tap thanks, the gift it answers; absent from an API older than thanks */
   thanks?: ChatThanksRef | null;
   /** for a sticker, which one; null once a moderator took it down, whose words then stand in `body` */
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
   /** for a voice message, how it is drawn; null once a moderator took it down, whose words then stand in `body` */
   voice?: ChatVoice | null;
   /** the friend's Roj this message answers; absent from an API older than Roj */

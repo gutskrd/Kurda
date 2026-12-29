@@ -2,6 +2,7 @@ import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { API_URL } from '../lib/config';
 import { MessageList } from './MessageList';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { preloadCatalogue } from '../i18n/catalogues';
@@ -63,6 +64,7 @@ describe('MessageList', () => {
         messages={[
           msg('1', 'me', null as never, at(10, 0), { kind: 'sticker', sticker: 'tulips' }),
           msg('2', 'u2', null as never, at(10, 5), { username: 'zana', kind: 'sticker', sticker: 'from-later' }),
+          msg('3', 'u2', null as never, at(10, 6), { username: 'zana', kind: 'sticker', sticker: 'own:6f0a2f8e-3f1c-4a55-9d0c-0a4f8f3f2b11' }),
         ]}
         myId="me"
         onUnsend={onUnsend}
@@ -72,6 +74,7 @@ describe('MessageList', () => {
     expect(picture.getAttribute('src')).toBe('/paper-stickers/tulips.webp');
     expect(picture.closest('.bubble')!.className).toContain('is-sticker');
     expect(screen.getByText('Sticker')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Sticker: Homemade sticker' }).getAttribute('src')).toBe(`${API_URL}/stickers/6f0a2f8e-3f1c-4a55-9d0c-0a4f8f3f2b11`);
     fireEvent.contextMenu(picture);
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Unsend' }));
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unsend' }));

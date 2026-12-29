@@ -6373,4 +6373,8 @@ export const de: Catalogue = {
   'chat.voice.goneMine': 'Diese Sprachnachricht lässt sich nicht mehr abspielen. Sprachnachrichten werden {days} Tage aufbewahrt.',
   'chat.voice.closed': 'Nur Freunde der Person, die sie gesendet hat, können sie anhören.',
   'privacy.retention.voices': 'Eine Sprachnachricht in einem Chat oder einer Gruppe: 90 Tage, und sofort gelöscht, wenn du sie zurückziehst. Unser Team kann sie nur anhören, wenn jemand aus dem Gespräch sie meldet; eine gemeldete bleibt mit ihrem Fall gespeichert.',
+  'letters.stickers.own': 'Selbst gemachter Sticker',
+  'pictureCheck.notify.approvedSticker': 'Dein Sticker ist bereit.',
+  'limits.ownStickers': 'Du hast {max} eigene Sticker, mehr passen nicht hinein. Lösche einen, um einen neuen zu machen.',
+  'limits.ownStickersToday': 'Du hast heute {max} Sticker gemacht, mehr geht an einem Tag nicht. Morgen kannst du wieder welche machen.',
 };

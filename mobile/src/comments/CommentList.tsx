@@ -1,4 +1,4 @@
-import type { PostVoice, StickerKind } from '@kurda/shared';
+import { isStickerKind, type AnySticker, type PostVoice } from '@kurda/shared';
 import type { ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
@@ -127,7 +127,7 @@ function CommentRow({
   const removed = c.status === 'removed';
   const sticker = removed ? null : stickerOf(c);
   const keepSticker = useKeepSticker();
-  const keeping = sticker ? keepSticker(sticker) : null;
+  const keeping = isStickerKind(sticker) ? keepSticker(sticker) : null;
   const mine = c.authorId === user?.id;
   const place = thread.surface === 'library' ? 'comment' : 'image_comment';
   const mentions = useMentionsOf(place, c.id, c.mentions);
@@ -336,7 +336,7 @@ export function CommentComposer({
   /** Where a comment may be spoken: the microphone stands in Send's place until there is something to send. */
   voice?: VoiceNote;
   /** Sends a sticker as the comment: its button stands there until there is something to send. */
-  onSticker: (kind: StickerKind) => void;
+  onSticker: (kind: AnySticker) => void;
   /** Opens a gift for the post's writer, where there may be one: its button stands beside the box. */
   onGift?: () => void;
 }): React.JSX.Element {

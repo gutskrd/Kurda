@@ -51,6 +51,8 @@ import { setJointNews } from '../joint/news.js';
 import { registerJointRoutes } from '../joint/routes.js';
 import { JointService } from '../joint/service.js';
 import { registerFavouriteStickerRoutes } from '../letters/favourite-stickers.js';
+import { OwnStickers } from '../stickers/own.js';
+import { registerOwnStickerRoutes } from '../stickers/routes.js';
 import { registerLetterRoutes } from '../letters/routes.js';
 import { LetterService } from '../letters/service.js';
 import { registerLibraryCommentRoutes } from '../library/comment-routes.js';
@@ -361,7 +363,9 @@ export function registerLiveSocial(
     pictures: moderationKit.pictures,
   });
   registerLetterRoutes(app, letterService);
-  registerFavouriteStickerRoutes(app, app.db);
+  const ownStickers = new OwnStickers(app.db, { pictures: moderationKit.pictures, storage: () => (app.hasDecorator('storage') ? (app.storage ?? null) : null), log: app.log });
+  registerFavouriteStickerRoutes(app, app.db, ownStickers);
+  registerOwnStickerRoutes(app, config, ownStickers);
   // and once a person approves it, its reader hears of it the way any letter's reader does
   moderationKit.pictures.useLetters(letterService);
 

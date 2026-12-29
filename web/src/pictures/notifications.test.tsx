@@ -74,6 +74,7 @@ describe('a checked picture’s notification', () => {
       body: 'Your letter is on its way.',
       to: `/app/letters/${THREAD}`,
     });
+    expect(socialNotification(note(approved('post', { type: 'own_sticker', id: PICTURE })), t)).toEqual({ title: fine, body: 'Your sticker is ready to use.' });
   });
 
   it('opens your own profile for a profile photo, which has nothing else to open', () => {

@@ -21,6 +21,7 @@ import { pictureStateSql } from '../media/postMedia.js';
 import { boundOf, pagesOf, thingsOf, type BoardRow } from '../joint/boards.js';
 import type { Executor } from './tx.js';
 import { stickerWords, wordless } from '../chat/kinds.js';
+import { ownStickerKeysOn } from '../stickers/access.js';
 
 /**
  * Evidence snapshots: what the server freezes when something is reported.
@@ -75,6 +76,9 @@ const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() 
 function editedAt(created: Date, updated: Date | null): string | null {
   return updated && updated.getTime() - created.getTime() > 1000 ? updated.toISOString() : null;
 }
+
+/** Pictures nobody described, as a case lists them. */
+const asPictures = (keys: readonly string[]): Array<{ mediaKey: string; altText: string | null }> => keys.map((mediaKey) => ({ mediaKey, altText: null }));
 
 function base(targetType: ReportTargetType, targetId: string, now: Date): Pick<EvidenceSnapshot, 'targetType' | 'targetId' | 'capturedAt' | 'mediaKeys'> {
   return { targetType, targetId, capturedAt: now.toISOString(), mediaKeys: [] };
@@ -188,6 +192,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
   );
   const pages = paperPages(p.decor);
   const parts = await partsOf(db, p.id);
+  const made = await ownStickerKeysOn(db, 'library_post', p.id);
   return {
     targetId: p.id,
     subjectUserId: p.author_id,
@@ -200,8 +205,8 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(p.created_at),
       editedAt: editedAt(p.created_at, p.updated_at),
       status: p.status,
-      mediaKeys: [...pictures.rows.map((m) => m.media_key), ...(p.audio_media_id ? [p.audio_media_id] : [])],
-      pictures: pictures.rows.map((m) => ({ mediaKey: m.media_key, altText: m.alt_text })),
+      mediaKeys: [...pictures.rows.map((m) => m.media_key), ...(p.audio_media_id ? [p.audio_media_id] : []), ...made],
+      pictures: [...pictures.rows.map((m) => ({ mediaKey: m.media_key, altText: m.alt_text })), ...asPictures(made)],
       // The paper as readers saw it, its drawing included; its notes and whether it was drawn on are listed as a letter's are.
       decor: p.decor ?? null,
       ...(parts.length > 0 ? { parts } : {}),
@@ -234,6 +239,7 @@ const resolveLibraryComment: Resolver = async (db, targetId, ctx) => {
   const self = selfRefusal(ctx, c.author_id);
   if (self) return self;
   if (!visibleTo(ctx, c.visible)) return { refused: 'not_found' };
+  const made = await ownStickerKeysOn(db, 'library_comment', c.id);
   return {
     targetId: c.id,
     subjectUserId: c.author_id,
@@ -244,7 +250,8 @@ const resolveLibraryComment: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(c.created_at),
       editedAt: editedAt(c.created_at, c.updated_at),
       status: c.status,
-      mediaKeys: c.audio_media_id ? [c.audio_media_id] : [],
+      mediaKeys: [...(c.audio_media_id ? [c.audio_media_id] : []), ...made],
+      ...(made.length > 0 ? { pictures: asPictures(made) } : {}),
       extra: { postId: c.post_id, parentCommentId: c.parent_comment_id },
     },
   };
@@ -304,7 +311,7 @@ const resolveRoj: Resolver = async (db, targetId, ctx) => {
   const self = selfRefusal(ctx, p.author_id);
   if (self) return self;
   if (!visibleTo(ctx, p.visible)) return { refused: 'not_found' };
-  const keys = pictureKeys(p);
+  const keys = [...pictureKeys(p), ...(await ownStickerKeysOn(db, 'roj', p.id))];
   return {
     targetId: p.id,
     subjectUserId: p.author_id,
@@ -315,7 +322,7 @@ const resolveRoj: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(p.created_at),
       status: p.status,
       mediaKeys: keys,
-      ...(keys.length > 0 ? { pictures: keys.map((mediaKey) => ({ mediaKey, altText: null })) } : {}),
+      ...(keys.length > 0 ? { pictures: asPictures(keys) } : {}),
       extra: {
         kind: p.kind,
         ground: p.ground,
@@ -430,7 +437,7 @@ const resolveJointPart: Resolver = async (db, targetId, ctx) => {
       text: notes.join('\n') || null,
       ...(part.joined_at ? { createdAt: iso(part.joined_at) } : {}),
       mediaKeys,
-      pictures: mediaKeys.map((mediaKey) => ({ mediaKey, altText: null })),
+      pictures: asPictures(mediaKeys),
       decor,
       extra: { notes, drawn: pages.some((page) => page.strokes.length > 0) },
     },
@@ -467,6 +474,7 @@ const resolveImageComment: Resolver = async (db, targetId, ctx) => {
   const self = selfRefusal(ctx, c.author_id);
   if (self) return self;
   if (!visibleTo(ctx, c.visible)) return { refused: 'not_found' };
+  const made = await ownStickerKeysOn(db, 'image_comment', c.id);
   return {
     targetId: c.id,
     subjectUserId: c.author_id,
@@ -477,6 +485,7 @@ const resolveImageComment: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(c.created_at),
       editedAt: editedAt(c.created_at, c.updated_at),
       status: c.status,
+      ...(made.length > 0 ? { mediaKeys: made, pictures: asPictures(made) } : {}),
       extra: { postId: c.post_id, parentCommentId: c.parent_comment_id },
     },
   };
@@ -563,6 +572,7 @@ const resolveDmMessage: Resolver = async (db, targetId, ctx) => {
   if (self) return self;
   const rows = await contextAround(db, 'dm_messages', 'm.user_lo = $1 AND m.user_hi = $2', [m.user_lo, m.user_hi], m.id);
   const reported = rows.find((x) => x.id === m.id);
+  const made = await ownStickerKeysOn(db, 'dm_message', m.id);
   return {
     targetId: m.id,
     subjectUserId: m.sender_id,
@@ -573,7 +583,8 @@ const resolveDmMessage: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(m.created_at),
       context: rows.map((x) => toEvidenceMessage(x, m.id)),
       // the reported recording is kept to be listened to; the ones around it stay private
-      mediaKeys: reported?.voice_key ? [reported.voice_key] : [],
+      mediaKeys: reported?.voice_key ? [reported.voice_key] : made,
+      ...(made.length > 0 ? { pictures: asPictures(made) } : {}),
       extra: { kind: reported?.kind ?? 'text' },
     },
   };
@@ -596,6 +607,7 @@ const resolveGroupMessage: Resolver = async (db, targetId, ctx) => {
   if (self) return self;
   const rows = await contextAround(db, 'group_messages', 'm.group_id = $1', [m.group_id], m.id);
   const reported = rows.find((x) => x.id === m.id);
+  const made = await ownStickerKeysOn(db, 'group_message', m.id);
   return {
     targetId: m.id,
     subjectUserId: m.sender_id,
@@ -608,7 +620,8 @@ const resolveGroupMessage: Resolver = async (db, targetId, ctx) => {
       group: { id: m.group_id, name: m.name },
       context: rows.map((x) => toEvidenceMessage(x, m.id)),
       // the reported recording is kept to be listened to; the ones around it stay private
-      mediaKeys: reported?.voice_key ? [reported.voice_key] : [],
+      mediaKeys: reported?.voice_key ? [reported.voice_key] : made,
+      ...(made.length > 0 ? { pictures: asPictures(made) } : {}),
       extra: { kind: reported?.kind ?? 'text' },
     },
   };

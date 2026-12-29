@@ -71,7 +71,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
-import { FIRST_POST_ANSWERS, drawnOn, mentionInk, pageCount, pageHolds, paperOfPost, postSides, writtenPages, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, mentionInk, pageCount, pageHolds, paperOfPost, postSides, writtenPages, type AnySticker, type LetterDecor, type PostVoice, type ReplyRule } from '@kurda/shared';
 import { SealedName } from '../social/SealedName';
 
 /**
@@ -193,7 +193,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
   const send = thread.send;
   /** A comment into the thread and to the server; false when it was refused. */
   const say = useCallback(
-    (body: string, spoken: PostVoice | null, sticker?: StickerKind) =>
+    (body: string, spoken: PostVoice | null, sticker?: AnySticker) =>
       send({ body: body || null, voice: spoken, sticker }, async (parentId) => {
         // The voice note goes up first; the comment carries the id it comes back with.
         let audioMediaId: string | undefined;

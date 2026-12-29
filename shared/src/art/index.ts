@@ -99,6 +99,7 @@ export {
   letterViewShift,
   type LetterViewKey,
 } from './letter-view.js';
+export { drawnStickerSvg } from './ink-svg.js';
 export { letterEdgeSvg, letterPaperSvg, type LetterPaperOptions } from './letter-paper.js';
 export { TOOL_PICTURE, drawToolSvg, type ToolPicture } from './draw-tools.js';
 export { GRAIN_SIDE, grainCover, grainHref, grainId, grainTile } from './paper-grain.js';

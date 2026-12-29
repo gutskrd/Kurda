@@ -18,6 +18,8 @@ const LIMIT_COPY: Record<LimitKind, { mine: TranslationKey; theirs?: Translation
   blocks: { mine: 'limits.blocks' },
   mutes: { mine: 'limits.mutes' },
   saved_words: { mine: 'limits.savedWords' },
+  own_stickers: { mine: 'limits.ownStickers' },
+  own_stickers_per_day: { mine: 'limits.ownStickersToday' },
   play_invites_pending: { mine: 'limits.playInvites' },
   // Codes the games and reports used before the shared limit list existed.
   hosted_games: { mine: 'stories.error.tooManyGames' },

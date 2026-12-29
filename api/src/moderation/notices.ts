@@ -224,9 +224,11 @@ export function pictureReviewNotice(
         ? 'Your friends can see your Roj for the rest of its day.'
         : target?.type === 'roj_face'
           ? 'Friends you react to with it can see it now.'
-          : target?.type === 'chat_background'
-            ? 'The others in the chat can see it now.'
-            : APPROVED_NEXT[surface];
+          : target?.type === 'own_sticker'
+            ? 'Your sticker is ready to use.'
+            : target?.type === 'chat_background'
+              ? 'The others in the chat can see it now.'
+              : APPROVED_NEXT[surface];
   return { title: 'Your picture was checked', body: `Your picture was checked and it’s fine. ${next}`, data };
 }
 

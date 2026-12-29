@@ -1,6 +1,5 @@
 import {
   NO_LAYERS,
-  PEEKING,
   ROJ_CORNERS,
   ROJ_GROUND_INK,
   ROJ_H,
@@ -12,6 +11,7 @@ import {
   ROJ_TEXT_SIZES,
   ROJ_W,
   cleanPageText,
+  peeksFrom,
   stickerSize,
   type RojCorner,
   type RojGround,
@@ -20,7 +20,7 @@ import {
   type RojPage,
   type RojSticker,
   type RojText,
-  type StickerKind,
+  type AnySticker,
   type RojKind,
 } from '@kurda/shared';
 import { rested, type Limits, type Pose } from '../theme/holding';
@@ -167,11 +167,11 @@ export function withText(things: readonly Thing[], text: NewText, corner: RojCor
 /** How much wider a sticker lands on a day than on paper. */
 const WIDER = 1.3;
 
-export function withSticker(things: readonly Thing[], kind: StickerKind, corner: RojCorner | null = null): Thing[] {
+export function withSticker(things: readonly Thing[], kind: AnySticker, corner: RojCorner | null = null): Thing[] {
   const size = Math.round(stickerSize(kind) * WIDER);
   const at = freePlace(things, corner, { w: size, h: size });
   // One that looks round a corner lands on the edge it looks in from.
-  const from = PEEKING[kind];
+  const from = peeksFrom(kind);
   if (from === 'bottom') at.y = ROJ_H - size / 2;
   else if (from) at.x = from === 'left' ? size / 2 : ROJ_W - size / 2;
   return [...things, { key: nextKey(things), kind: 'sticker', at: { kind, ...at, size, turn: 0 } }];

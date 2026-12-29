@@ -6362,4 +6362,8 @@ export const es: Catalogue = {
   'chat.voice.goneMine': 'Este mensaje de voz ya no se puede escuchar. Los mensajes de voz se guardan {days} días.',
   'chat.voice.closed': 'Solo pueden escucharlo los amigos de quien lo envió.',
   'privacy.retention.voices': 'Un mensaje de voz en un chat o un grupo: 90 días, y se elimina al instante si anulas su envío. Nuestro equipo solo puede escucharlo cuando alguien de la conversación lo denuncia; uno denunciado se guarda con su caso.',
+  'letters.stickers.own': 'Pegatina hecha a mano',
+  'pictureCheck.notify.approvedSticker': 'Tu pegatina está lista.',
+  'limits.ownStickers': 'Tienes {max} pegatinas propias, el máximo. Elimina una para hacer otra.',
+  'limits.ownStickersToday': 'Hoy has hecho {max} pegatinas, el máximo en un día. Mañana podrás hacer más.',
 };

@@ -6,6 +6,7 @@
  */
 import { CHAT_VOICES_PER_DAY } from './chat-voice.js';
 import { MAX_GROUP_MEMBERS } from './group-roles.js';
+import { OWN_STICKERS_A_DAY, OWN_STICKERS_MAX } from './own-stickers.js';
 import { REPORTS_PER_DAY } from './reports.js';
 import { ROJ_MEMORIES_MAX, ROJ_PER_DAY_MAX } from './roj.js';
 
@@ -82,6 +83,8 @@ export const LIMITS = {
   messages_per_day: MESSAGES_PER_DAY,
   voices_per_day: CHAT_VOICES_PER_DAY,
   posts_per_day: POSTS_PER_DAY,
+  own_stickers: OWN_STICKERS_MAX,
+  own_stickers_per_day: OWN_STICKERS_A_DAY,
   roj_per_day: ROJ_PER_DAY_MAX,
   roj_memories: ROJ_MEMORIES_MAX,
 } as const;

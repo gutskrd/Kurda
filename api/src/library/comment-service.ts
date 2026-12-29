@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
+import { isAnySticker, stripControlChars, type AnySticker } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from './service.js';
 import { commentedForSql, writtenForSql } from '../users/age.js';
@@ -9,6 +9,7 @@ import { saveMentions, withMentions, type WithMentions } from '../social/mention
 import { mayAnswerSql } from './answers.js';
 import { pictureStateSql } from '../media/postMedia.js';
 import type { PictureReviewService } from '../moderation/pictures-service.js';
+import { assertOwnStickers } from '../stickers/access.js';
 
 export type AuthorRole = 'user' | 'admin';
 export const MAX_COMMENT_LEN = 10_000;
@@ -17,7 +18,7 @@ export interface CreateCommentInput {
   body?: string | null;
   audioMediaId?: string | null;
   /** a sticker instead of words and voice */
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
   parentId?: string | null;
 }
 
@@ -30,7 +31,7 @@ export interface Comment {
   depth: number;
   body: string | null;
   audioMediaId: string | null;
-  sticker: StickerKind | null;
+  sticker: AnySticker | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: Date;
@@ -95,6 +96,7 @@ export class LibraryCommentService {
     const body = input.body != null && !sticker ? clean(input.body) : null;
     const audio = sticker ? null : input.audioMediaId ?? null;
     if (!body && !audio && !sticker) return { ok: false, reason: 'empty' };
+    await assertOwnStickers(this.pool, authorId, [sticker]);
 
     const client = await this.pool.connect();
     try {
@@ -264,6 +266,6 @@ function toComment(r: Row): Comment {
   return {
     id: r.id, postId: r.post_id, authorId: r.author_id, authorRole: r.author_role,
     parentCommentId: r.parent_comment_id, depth: r.depth, body: r.body, audioMediaId: r.audio_media_id,
-    sticker: isStickerKind(r.sticker) ? r.sticker : null, status: r.status, replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
+    sticker: isAnySticker(r.sticker) ? r.sticker : null, status: r.status, replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }

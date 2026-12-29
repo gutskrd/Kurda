@@ -48,6 +48,7 @@ import type { RojGate } from './gate.js';
 import { itemColumnsSql, itemJoinsSql, toItems, toPerson, toReacted, type ItemRow, type PersonRow, type PictureLinks, type ReactedRow } from './items.js';
 import { MEMORIES_LOCK, dropEmptyMemories } from './memories.js';
 import { finishPictures, lockPictures, pictureKeys, pictureRefused } from './pictures.js';
+import { assertOwnStickers } from '../stickers/access.js';
 
 /** How many who opened a Roj its owner is shown: those who reacted first, newest first. */
 export const ROJ_SEEN_SHOWN = 200;
@@ -187,6 +188,7 @@ export class RojService {
    */
   async create(userId: string, input: Parameters<typeof checkNewRoj>[0] & { who?: RojWho }, publicUrl: PublicUrl): Promise<RojItem> {
     const { keys, ground, layers } = checkNewRoj(input);
+    await assertOwnStickers(this.pool, userId, layers.stickers.map((s) => s.kind));
     const who = await whoFor(this.pool, userId, input.who ?? FRIENDS);
     const card = input.card ? await makeRojCard(this.pool, userId, input.card, this.deps.garden) : null;
     // a media restriction also covers a picture uploaded before it
