@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { OfflineAudio, OfflineExercise, OfflineUnit } from '@kurda/shared';
 import { deviceStore } from '../keyboard/deviceStore';
+import { recordingName } from '../recording/kept';
 
 export interface KeptLesson {
   lessonId: string;
@@ -59,22 +60,9 @@ export function offlineSupported(): boolean {
 const unitDir = (unitId: string): string => `${ROOT}${unitId}/`;
 const packFile = (unitId: string): string => `${unitDir(unitId)}lessons.json`;
 
-/** Two 32-bit FNV-1a hashes side by side: a short, stable file name for a recording's address. */
-function nameHash(text: string): string {
-  let a = 0x811c9dc5;
-  let b = 0x01000193;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193) >>> 0;
-    b = Math.imul(b ^ c, 0x811c9dc5) >>> 0;
-  }
-  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
-}
-
 /** Where a unit keeps one of its recordings. */
 export function recordingFile(unitId: string, url: string): string {
-  const ext = /\.(mp3|m4a|aac|wav|ogg|opus|webm)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase() ?? 'audio';
-  return `${unitDir(unitId)}${nameHash(url)}.${ext}`;
+  return `${unitDir(unitId)}${recordingName(url)}`;
 }
 
 /** Only an address on the web can be fetched; anything else is left as it is. */

@@ -125,8 +125,9 @@ await call('POST', '/library/posts', {
     publish: true,
   },
 });
-const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
-const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
+// The ink the app itself starts in on each ground.
+const words = (text, ground) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: ['clay', 'sky'].includes(ground) ? 'black' : 'white', font: 'clean', plate: false }], stickers: [], word: null });
+const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text, ground) } })).id;
 
 // The day a walk opens has much to read, so it is still open when a slow machine comes to its last step.
 const told = POSTS.map((_, i) => [0, 1, 2].map((n) => POSTS[(i + n) % POSTS.length][1]).join(' '));

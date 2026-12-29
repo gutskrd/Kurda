@@ -9,6 +9,7 @@ import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import type { RootNavigation } from '../navigation/rootStack';
+import { useInTime } from '../theme/useInTime';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useLargeText } from '../a11y/useFontScale';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -42,6 +43,7 @@ import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
+import { useMemories } from '../roj/memories';
 import { MemoriesRow } from '../roj/MemoriesRow';
 import { useReport } from '../reports/ask';
 import { useBlock } from './blocks';
@@ -131,7 +133,10 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const large = useLargeText();
   const [profile, setProfile] = useKept<Profile | null>(`profile:${userId}`, null);
   // Who they know, read with the profile so the line arrives with the rest.
+  const memories = useMemories(userId);
   const [circle, setCircle] = useKept<{ friends: FriendOf[]; total: number }>(`profile:${userId}:friends`, { friends: [], total: 0 });
+  // The page comes with the memories in it, which stand over the posts.
+  const { waiting } = useInTime(profile !== null, memories.asking);
   // Gone or hidden from you, or an account that is suspended or banned, which is said as that.
   const [notFound, setNotFound] = useState<false | 'profile' | 'account'>(false);
   const report = useReport({ onBlocked: onExit });
@@ -282,7 +287,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
               postsAt.current = e.nativeEvent.layout.height;
             }}
           >
-            <AsyncBoundary loading={!profile} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton width={windowWidth} />}>
+            <AsyncBoundary loading={!profile || waiting} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton width={windowWidth} />}>
               {() => {
                 if (!profile) return null;
                 const framed = wearsFrame(profile);
@@ -386,7 +391,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       {profile.private ? null : <ProfileFriends of={{ userId, name: shownName }} friends={circle.friends} total={circle.total} />}
                     </ProfileHead>
                     {profile.private && profile.asks ? <ClosedAccount name={shownName} waiting={hasAsked(status)} /> : null}
-                    {profile.private ? null : <MemoriesRow userId={profile.userId} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
+                    {profile.private ? null : <MemoriesRow of={memories} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
 
                     {profile.private ? null : (
                       <AboutAccount
@@ -415,8 +420,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
               }}
             </AsyncBoundary>
           </View>
-          <View style={styles.bleed}>{profile ? <ActivityTabs activity={activity} width={windowWidth} /> : null}</View>
-          <View style={styles.bleed}>{profile ? <ActivityGrid activity={activity} width={windowWidth} /> : <ProfileActivitySkeleton width={windowWidth} />}</View>
+          <View style={styles.bleed}>{profile && !waiting ? <ActivityTabs activity={activity} width={windowWidth} /> : null}</View>
+          <View style={styles.bleed}>{profile && !waiting ? <ActivityGrid activity={activity} width={windowWidth} /> : <ProfileActivitySkeleton width={windowWidth} />}</View>
         </ScrollView>
       </View>
       {region}

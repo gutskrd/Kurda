@@ -162,7 +162,7 @@ describe('a finger on the garden', () => {
     expect(thingLabel).not.toHaveBeenCalled();
     act(() => up());
     // Lifted, then over one other square.
-    expect(felt).toEqual(['tap', 'select']);
+    expect(felt).toEqual(['hold', 'select']);
   });
 
   it('sets a lifted thing down on the square under the finger, however fast it was let go', async () => {

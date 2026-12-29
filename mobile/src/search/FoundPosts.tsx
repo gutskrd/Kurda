@@ -4,7 +4,6 @@ import { UNDER } from '../feed/community/layout';
 import { PostGrid, useCardGrid } from '../feed/community/PostGrid';
 import { useScreenSize } from '../feed/page/screenSize';
 import type { HomePagesState } from '../feed/page/useHomePages';
-import { useI18n } from '../i18n/I18nContext';
 import { layout, spacing } from '../theme/tokens';
 
 /**
@@ -40,13 +39,12 @@ export function FoundGrid({
   /** A post is being opened, so the search led somewhere. */
   onOpened: () => void;
 }): React.JSX.Element {
-  const { t } = useI18n();
   const [size, measure] = useScreenSize();
   const room = useMemo(() => ({ top: spacing.md, bottom: foot }), [foot]);
   return (
     <View style={styles.page} onLayout={measure} testID="found-posts">
       {size ? (
-        <PostGrid name="found" read={read} size={size} room={room} head={head} empty={<View style={styles.empty}>{empty}</View>} endLabel={t('feed.caughtUp.title')} onOpened={onOpened} />
+        <PostGrid name="found" read={read} size={size} room={room} head={head} empty={<View style={styles.empty}>{empty}</View>} onOpened={onOpened} />
       ) : null}
     </View>
   );

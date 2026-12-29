@@ -50,7 +50,7 @@ export function usePostWheel(post: HeldPost): { hold: PanGesture; wheel: ReactNo
     setAt(spot);
   });
   const held = useSteady((spot: Spot) => {
-    haptic('tap');
+    haptic('hold');
     openAt(spot);
   });
   const hold = useWheelHold(held);

@@ -19,6 +19,7 @@ import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { forgetReach, pressablePropsOf } from '../testing/reach';
 import { watchNotices } from '../testing/notices';
+import { useMemories } from './memories';
 import { MemoriesRow } from './MemoriesRow';
 import { MemoryMakeScreen } from './MemoryMakeScreen';
 import { RojKeepSheet } from './RojSheets';
@@ -66,10 +67,15 @@ describe('keeping a day', () => {
   });
 });
 
+/** The row as a profile lays it out, which asks for them itself. */
+function Row({ userId, ...row }: { userId: string; name: string; own?: boolean }): React.JSX.Element {
+  return <MemoriesRow of={useMemories(userId)} {...row} />;
+}
+
 describe('the memories on a profile', () => {
   it('opens one, and on your own starts a new one', async () => {
     serve({ 'GET /users/u1/memories': ok({ memories: [MEMORY] }) });
-    renderWithProviders(<MemoriesRow userId="u1" name="Azad" own />);
+    renderWithProviders(<Row userId="u1" name="Azad" own />);
     fireEvent.click(await screen.findByTestId('memories-m1'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { memoryId: 'm1' });
     fireEvent.click(screen.getByTestId('memories-new'));
@@ -78,7 +84,7 @@ describe('the memories on a profile', () => {
 
   it('takes no room on a friend’s profile without any', async () => {
     const client = serve({ 'GET /users/u2/memories': ok({ memories: [] }) });
-    renderWithProviders(<MemoriesRow userId="u2" name="Narîn" />);
+    renderWithProviders(<Row userId="u2" name="Narîn" />);
     await waitFor(() => expect(client.calls).toHaveLength(1));
     expect(screen.queryByTestId('memories-row')).toBeNull();
   });
@@ -87,7 +93,7 @@ describe('the memories on a profile', () => {
 describe('a memory of your own held down', () => {
   const hold = async (routes: Record<string, unknown> = {}) => {
     const client = serve({ 'GET /users/u1/memories': ok({ memories: [MEMORY] }), ...routes });
-    renderWithProviders(<MemoriesRow userId="u1" name="Azad" own />);
+    renderWithProviders(<Row userId="u1" name="Azad" own />);
     await screen.findByTestId('memories-m1');
     act(() => pressablePropsOf('memories-m1').onLongPress?.({} as never));
     await screen.findByTestId('memory-menu');
@@ -126,7 +132,7 @@ describe('a memory of your own held down', () => {
 
   it('is only the owner’s: a friend’s has nothing behind a hold', async () => {
     serve({ 'GET /users/u2/memories': ok({ memories: [MEMORY] }) });
-    renderWithProviders(<MemoriesRow userId="u2" name="Narîn" />);
+    renderWithProviders(<Row userId="u2" name="Narîn" />);
     await screen.findByTestId('memories-m1');
     expect(pressablePropsOf('memories-m1').onLongPress).toBeUndefined();
   });

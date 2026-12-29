@@ -12,14 +12,14 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 // The event look as the provider computes it: the test sets which pack is live and whether looks are turned off.
-const eventTheme = vi.hoisted(() => ({ value: { pack: null as unknown, optedOut: false } }));
+const eventTheme = vi.hoisted(() => ({ value: { event: null as unknown, pack: null as unknown, optedOut: false } }));
 vi.mock('../theme/EventThemeContext', () => ({ useEventTheme: () => eventTheme.value }));
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { Text } from 'react-native';
 import { EventBanner } from '../events/EventBanner';
 import { Avatar } from '../profile/Avatar';
 import { BadgeMedal, Framed, LeagueEmblem, SeasonFramed } from '../ranks/art';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fakeClient, ok } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { EVENT_THEME_PACKS } from '../theme/eventThemes';
@@ -51,7 +51,7 @@ const drawings = (container: HTMLElement): number => container.querySelectorAll(
 const pictureStyle = (name: string): string => screen.getByRole('img', { name }).firstElementChild?.getAttribute('style') ?? '';
 
 beforeEach(() => {
-  eventTheme.value = { pack: null, optedOut: false };
+  eventTheme.value = { event: null, pack: null, optedOut: false };
 });
 afterEach(() => {
   cleanup();
@@ -232,13 +232,10 @@ describe('a default profile picture', () => {
 });
 
 describe('an event banner', () => {
-  const live = () => {
-    testAuth.client = fakeClient({ 'GET /events/active': ok({ events: [{ key: 'newroz-2026', name: 'Newroz', theme: 'newroz' }] }) });
-  };
+  const event = { key: 'newroz-2026', name: 'Newroz', theme: 'newroz' };
 
   it('keeps the theme’s colour and glyph when the theme has no picture, with the words in the theme’s own ink', async () => {
-    live();
-    eventTheme.value = { pack: EVENT_THEME_PACKS.newroz, optedOut: false };
+    eventTheme.value = { event, pack: EVENT_THEME_PACKS.newroz, optedOut: false };
     const { container } = renderWithProviders(<EventBanner />);
     expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();
     // The flame, drawn from the app's icons in the ink that reads on Newroz's gold.
@@ -250,8 +247,7 @@ describe('an event banner', () => {
   });
 
   it('shows the theme’s picture behind the event’s name, with the words in white over a dimming', async () => {
-    live();
-    eventTheme.value = { pack: EVENT_THEME_PACKS.newroz, optedOut: false };
+    eventTheme.value = { event, pack: EVENT_THEME_PACKS.newroz, optedOut: false };
     await overrides({ 'event:newroz': `${CDN}/newroz.webp` });
     const { container } = renderWithProviders(<EventBanner />);
     expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();
@@ -264,15 +260,14 @@ describe('an event banner', () => {
   });
 
   it('shows a picture for an event whose theme has no pack of its own', async () => {
-    testAuth.client = fakeClient({ 'GET /events/active': ok({ events: [{ key: 'sersal', name: 'Sersal', theme: 'sersal' }] }) });
+    eventTheme.value = { event: { key: 'sersal', name: 'Sersal', theme: 'sersal' }, pack: null, optedOut: false };
     await overrides({ 'event:sersal': `${CDN}/sersal.webp` });
     const { container } = renderWithProviders(<EventBanner />);
     expect(await picture(container)).toBe(`${CDN}/sersal.webp`);
   });
 
   it('shows no picture to someone who turned the event looks off', async () => {
-    live();
-    eventTheme.value = { pack: null, optedOut: true };
+    eventTheme.value = { event, pack: null, optedOut: true };
     await overrides({ 'event:newroz': `${CDN}/newroz.webp` });
     const { container } = renderWithProviders(<EventBanner />);
     expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();

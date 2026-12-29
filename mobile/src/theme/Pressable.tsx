@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { REACH_OPEN, reachSlop, type HitSlop } from '../a11y/a11y';
-import { pressFelt } from '../feedback/haptics';
+import { holdFelt, pressFelt } from '../feedback/haptics';
 import { ScrollView } from './Scroll';
 
 /**
@@ -28,7 +28,7 @@ import { ScrollView } from './Scroll';
  * where reaches overlap the later one takes the tap.
  *
  * A press is felt as a soft thud after its handler, unless the handler gave a haptic of its own (feedback/haptics.ts
- * `pressFelt`); `haptic={false}` keeps a control silent.
+ * `pressFelt`), and a hold in the same way (`holdFelt`); `haptic={false}` keeps a control silent.
  */
 export const PRESS_DELAY_MS = 110;
 
@@ -274,7 +274,8 @@ export function Pressable({
   const onLongPress = hold
     ? (e: GestureResponderEvent): void => {
         held.current = true;
-        hold(e);
+        if (haptic) holdFelt(() => hold(e));
+        else hold(e);
       }
     : hold;
   const started = (e: GestureResponderEvent): void => {

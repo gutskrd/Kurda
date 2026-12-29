@@ -2,7 +2,6 @@ import { memo, useRef } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import type { RojMemory } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { HeldRect } from '../theme/HeldMenu';
 import { Icon } from '../theme/Icon';
@@ -75,7 +74,6 @@ export function RoundButton({
   const circle = useRef<View>(null);
   const hold = (): void =>
     circle.current?.measureInWindow((x, y, width, height) => {
-      haptic('select');
       // Measured as it gives under the finger, it is lifted out at its own size.
       onHold?.({ x: x + (width - size) / 2, y: y + (height - size) / 2, width: size, height: size });
     });

@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { refreshFelt } from '../feedback/haptics';
 import { ClayButton, ErrorRetry } from '../theme/glass';
+import { useInTime } from '../theme/useInTime';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -70,7 +71,7 @@ export function LessonsView({
   toLesson?: number;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { client, isGuest } = useAuth();
+  const { client, user, isGuest } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -135,6 +136,12 @@ export function LessonsView({
   // The course on the path: the one chosen, else the one the learner is furthest into.
   const courseId = chosen && courses?.some((c) => c.course.id === chosen) ? chosen : courses ? firstCourse(courses) : null;
   const entry = courses?.find((c) => c.course.id === courseId) ?? null;
+  const roadReady = Boolean(entry?.map) && dueSettled;
+  const [together, setTogether] = useState(isGuest);
+  const onTogether = useCallback(() => setTogether(true), []);
+  // The learner's own road, or the way to make one, stands over it too.
+  const ownRoad = !user || user.kind === 'child' || user.road !== undefined;
+  const { waiting } = useInTime(roadReady, !together || !ownRoad);
   // The learner's Kurdish, for whatever else speaks to them in it (learn/courseDialect.ts).
   const dialect = entry?.course.dialect;
   useEffect(() => rememberCourseDialect(dialect), [dialect]);
@@ -359,7 +366,7 @@ export function LessonsView({
             <LearnTools />
           </View>
           {/* Circles are made of friends and family, which only an account has. */}
-          {!isGuest ? <TogetherCard /> : null}
+          {!isGuest ? <TogetherCard onAnswered={onTogether} /> : null}
         </View>
 
         {courses && courses.length > 0 ? (
@@ -385,7 +392,7 @@ export function LessonsView({
                 })}
               </View>
             ) : null}
-            {entry?.map && dueSettled ? (
+            {entry?.map && dueSettled && !waiting ? (
               <View onLayout={(e: LayoutChangeEvent) => setPathInCourse(e.nativeEvent.layout.y)}>
                 <LessonPath
                   key={entry.course.id}
@@ -406,7 +413,7 @@ export function LessonsView({
                 />
               </View>
             ) : entry?.map ? (
-              // The path waits for the review count, which places review on it.
+              // The path waits for the review count, which places review on it, and for the card over it.
               <LessonPathSkeleton />
             ) : entry && !entry.map ? (
               <View style={[styles.failed, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>

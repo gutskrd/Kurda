@@ -75,7 +75,7 @@ describe('Posts in Search', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See all, Posts' }));
     layOut('found-posts');
     await waitFor(() => expect(shown()).toEqual(['p1', 'p2', 'p3', 'p4', 'p5', 'p6']));
-    expect(within(screen.getByTestId('found-list')).getByTestId('page-end')).toBeTruthy();
+    expect(within(screen.getByTestId('found-list')).queryByTestId('page-end')).toBeNull();
     expect(asked(client)).toEqual(['/home/search?words=newroz']);
   });
 

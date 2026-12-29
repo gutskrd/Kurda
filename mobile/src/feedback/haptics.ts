@@ -10,6 +10,7 @@ export type { HapticEvent } from './hapticPacing';
  *   press      a soft thud for any press with no meaning of its own; theme/Pressable adds it after the handler
  *   strike     a typewriter key's crisp knock, while writing in its face (writing/typewriterFeel.ts)
  *   select     a selection tick: a choice changing (segment, chip, radio, picker, stepper, switch, tab)
+ *   hold       a soft thud as something held gives: its menu opens, or it comes up under the finger; theme/Pressable adds it
  *   tap        a light impact: something landing or sent (a sheet settling, a banner arriving, a message, post or like)
  *   correct    system success: a right answer, an outcome
  *   wrong      system warning (Android's reject): a wrong answer, never the harsh error, since learners miss to learn
@@ -72,7 +73,9 @@ const nativeDriver: Driver = (event) => {
   const android = Platform.OS === 'android';
   switch (event) {
     case 'press':
-      // The softest impact iOS has; Android's context click, or a key's click where that type is missing.
+    case 'hold':
+      // The softest impact iOS has; Android's context click, or a key's click where that type is missing. Android's own
+      // long press is its heavy click, too hard for something people do all day.
       return android
         ? quietly(() => h.performAndroidHapticsAsync('context-click'), () => h.performAndroidHapticsAsync('virtual-key'))
         : quietly(() => h.impactAsync('soft'));
@@ -161,7 +164,14 @@ export function pressFelt(run: () => void): void {
   if (asked === before) haptic('press');
 }
 
-/** Said by a handler whose press is felt otherwise, or not at all (the end of a drag), so `pressFelt` adds nothing for it. */
+/** Runs a hold's handler as `pressFelt` does a press's, with the soft thud of something held. */
+export function holdFelt(run: () => void): void {
+  const before = asked;
+  run();
+  if (asked === before) haptic('hold');
+}
+
+/** Said by a handler whose press or hold is felt otherwise, or not at all (the end of a drag), so that nothing is added for it. */
 export function stayStill(): void {
   asked += 1;
 }

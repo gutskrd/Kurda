@@ -2,7 +2,8 @@
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/search
-- extendedWaitUntil: { visible: "People, posts, words.*", timeout: 15000 }
+# An empty box has no name for the tapping tool on an iPhone, so what stands beside it says that the page is there.
+- extendedWaitUntil: { visible: "All", timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - inputText: cay
 - extendedWaitUntil: { visible: { id: "community-card-.*" }, timeout: 20000 }

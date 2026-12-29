@@ -340,7 +340,7 @@ function OpenHeldLink(): React.JSX.Element | null {
 function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof useAccountGate>['require']): MenuGroup[] {
   const { gifts, followers } = useUnread().counts;
   // The events page only while one runs; between events it could only say "check back soon".
-  const { live: eventLive } = useEventTheme();
+  const eventLive = useEventTheme().event !== null;
   return [
     {
       titleKey: null,

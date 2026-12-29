@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import type { PlaybackClock } from '../characters/voice';
 import { useListening } from '../recording/audioSession';
+import { dropRecording, recordingAt } from '../recording/kept';
 
 /**
  * Minimal audio playback for listening exercises, model recordings and dictionary pronunciations. Uses the DOM
@@ -120,11 +121,13 @@ function elementPlayback(Ctor: AudioCtor, url: string, on: Events): Loaded {
 }
 
 async function phonePlayback(url: string, on: Events): Promise<Loaded> {
-  const { createAudioPlayer } = await import('expo-audio');
-  const player = createAudioPlayer({ uri: url });
+  const [{ createAudioPlayer }, uri] = await Promise.all([import('expo-audio'), recordingAt(url)]);
+  const player = createAudioPlayer({ uri });
   const sub = player.addListener('playbackStatusUpdate', (status) => {
     on.playing(status.playing);
-    if (status.error) on.error();
+    if (!status.error) return;
+    if (uri !== url) void dropRecording(url);
+    on.error();
   });
   return {
     clock: player,
@@ -147,6 +150,8 @@ export function useAudio(url: string | undefined): AudioControls {
   const phone = !Ctor && Platform.OS !== 'web';
   const supported = (Ctor !== null || phone) && !!url;
   const loadedRef = useRef<Loaded | null>(null);
+  // Asked for before it had arrived: how fast, for the moment it does.
+  const awaited = useRef<number | null>(null);
   const [error, setError] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState<{ url: string; clock: PlaybackClock } | null>(null);
@@ -177,6 +182,8 @@ export function useAudio(url: string | undefined): AudioControls {
       loaded = next;
       loadedRef.current = next;
       setCurrent({ url, clock: next.clock });
+      if (awaited.current !== null) next.play(awaited.current);
+      awaited.current = null;
     };
     setError(false);
     if (Ctor) take(elementPlayback(Ctor, url, on));
@@ -186,13 +193,15 @@ export function useAudio(url: string | undefined): AudioControls {
       hush(mine);
       loaded?.release();
       loadedRef.current = null;
+      awaited.current = null;
       setPlaying(false);
       setCurrent(null);
     };
   }, [Ctor, phone, url, attempt]);
 
   const play = useCallback((rate = 1) => {
-    loadedRef.current?.play(rate);
+    if (loadedRef.current) loadedRef.current.play(rate);
+    else awaited.current = rate;
   }, []);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 

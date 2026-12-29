@@ -16,7 +16,7 @@ import { showNotice } from '../theme/notice';
 import { layout, spacing } from '../theme/tokens';
 import { MemoryDelete, MemoryRename } from './MemoryChanges';
 import { MemoryRound, RoundButton } from './MemoryRound';
-import { removeMemory, useMemories } from './memories';
+import { removeMemory, type Memories } from './memories';
 import { useRojOpen } from './store';
 
 /**
@@ -27,7 +27,7 @@ import { useRojOpen } from './store';
 
 const ROUND = 76;
 
-export function MemoriesRow({ userId, name, own = false }: { userId: string; /** Whose memories they are. */ name: string; own?: boolean }): React.JSX.Element | null {
+export function MemoriesRow({ of, name, own = false }: { of: Memories; /** Whose memories they are. */ name: string; own?: boolean }): React.JSX.Element | null {
   const { client } = useAuth();
   const { t } = useI18n();
   const dir = useDirection();
@@ -35,7 +35,7 @@ export function MemoriesRow({ userId, name, own = false }: { userId: string; /**
   const locked = useAccountHeld();
   const open = useRojOpen();
   const { width } = useWindowDimensions();
-  const { memories, again, show } = useMemories(open ? userId : null);
+  const { memories, again, show } = of;
   const [held, setHeld] = useState<{ memory: RojMemory; rect: HeldRect } | null>(null);
   const [changing, setChanging] = useState<{ memory: RojMemory; how: 'name' | 'delete' | null } | null>(null);
   const scroller = useRef<ScrollView>(null);

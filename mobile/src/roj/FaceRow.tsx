@@ -3,7 +3,6 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { ROJ_MARKS, ROJ_NOW, type MessageMark, type RojMark } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { useDirection } from '../reports/direction';
@@ -156,14 +155,10 @@ export function FaceButton<Mark extends MessageMark>({
   const face = chosen ? mineFace : made;
   const own = made !== null || faces.plain(mark);
   const { round } = size;
-  const change = (): void => {
-    haptic('select');
-    onRow('change');
-  };
   return (
     <PressableScale
       onPress={() => (!changing ? onPick(mark) : own ? onDelete(mark) : onRow('open'))}
-      onLongPress={own && !changing ? change : undefined}
+      onLongPress={own && !changing ? () => onRow('change') : undefined}
       accessibilityRole="radio"
       accessibilityState={{ checked: chosen }}
       accessibilityLabel={mark === ROJ_NOW ? t('roj.face.now') : t(face ? 'roj.face.mine' : 'chat.reactions.with', { emoji: mark })}

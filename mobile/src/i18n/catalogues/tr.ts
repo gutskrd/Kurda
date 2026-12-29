@@ -6133,7 +6133,6 @@ export const tr: Catalog = {
   'joint.ready': 'Hazırım',
   'joint.ready.said': 'Sen hazırsın. Herkes hazır olunca {name} paylaşacak.',
   'joint.ready.back': 'Devam et',
-  'joint.post.title': 'Paylaşılsın mı?',
   'joint.post.waits': 'Bekleniyor: {names}',
   'joint.people.title': 'Kimler burada',
   'joint.people.page': '{n}. sayfada',

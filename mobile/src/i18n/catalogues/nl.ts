@@ -6141,7 +6141,6 @@ export const nl: Catalog = {
   'joint.ready': 'Klaar',
   'joint.ready.said': 'Jij bent klaar. {name} plaatst het als iedereen klaar is.',
   'joint.ready.back': 'Verdergaan',
-  'joint.post.title': 'Plaatsen?',
   'joint.post.waits': 'Wachten op {names}',
   'joint.people.title': 'Wie is er',
   'joint.people.page': 'Op pagina {n}',

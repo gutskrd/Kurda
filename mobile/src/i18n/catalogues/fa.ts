@@ -6130,7 +6130,6 @@ export const fa: Catalog = {
   'joint.ready': 'آماده‌ام',
   'joint.ready.said': 'شما آماده‌اید. وقتی همه آماده شدند، {name} منتشرش می‌کند.',
   'joint.ready.back': 'ادامه',
-  'joint.post.title': 'منتشر شود؟',
   'joint.post.waits': 'در انتظار {names}',
   'joint.people.title': 'چه کسانی اینجا هستند',
   'joint.people.page': 'در صفحهٔ {n}',

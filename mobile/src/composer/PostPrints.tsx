@@ -360,7 +360,7 @@ export function PrintRow({
   }, [key, order]);
 
   const pickUp = useSteady(() => {
-    haptic('select');
+    haptic('hold');
     onDragging(true);
   });
   const tick = useSteady(() => haptic('select'));

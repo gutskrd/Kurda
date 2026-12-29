@@ -36,6 +36,9 @@ export function resetOrigins(): void {
 
 type Measurable = View & { getBoundingClientRect?: () => { x: number; y: number; width: number; height: number } };
 
+/** How tall a view is in the layout just made, for a layout effect; null where the platform cannot say at once. */
+export const tallNow = (view: View | null): number | null => (view as Measurable | null)?.getBoundingClientRect?.().height || null;
+
 /**
  * For anything pressed that may open a menu beside itself: `ref` on the pressed view and `note()` as the press begins.
  * The place is read synchronously where the platform allows, since the menu opens within the same turn.

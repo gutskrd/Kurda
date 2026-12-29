@@ -19,6 +19,7 @@ import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
+import { useEventTheme } from '../theme/EventThemeContext';
 import { FlatList } from '../theme/Scroll';
 import { timing } from '../theme/animate';
 import { EmptyState } from '../theme/EmptyState';
@@ -170,9 +171,10 @@ export function CivakScreen({
   const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
-  // under somebody further on, and only once the day is read, since a first lesson takes that room.
+  // under somebody further on, and only once the day and what stands over its row are known, since they take that room.
   const [top, setTop] = useState<number | null>(null);
-  const dayKnown = !day || day.row !== null || day.today.failed || !day.onHome;
+  const events = useEventTheme().read;
+  const dayKnown = events && (!day || (day.row !== null && !day.waiting) || day.today.failed);
   const settled = top !== null && dayKnown;
   const [left, setLeft] = useState(0);
   useEffect(() => {
@@ -334,7 +336,7 @@ export function CivakScreen({
     if (page.type !== 'today') return draw(page, { ...size, room }, Math.abs(i - index) <= 1, i === index && !inGrid, true);
     // Nothing sounds as Home opens: a voice under the friends' days waits to be pressed.
     return (
-      <TodayPage day={day} {...size} room={room} refreshKey={pulls} onPosts={settled ? () => toPage(1, !reduce) : null} onTop={setTop} left={left}>
+      <TodayPage day={day} {...size} room={room} refreshKey={pulls} known={dayKnown} onPosts={settled ? () => toPage(1, !reduce) : null} onTop={setTop} left={left}>
         {first ? draw(first, { width: size.width, height: left, room: underRoom }, index <= 1, index === 0 && !inGrid, false) : null}
       </TodayPage>
     );

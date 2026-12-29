@@ -229,7 +229,7 @@ describe('holding a face', () => {
     await hold(THUMB);
     expect(screen.getByTestId('roj-react-done')).toBeTruthy();
     expect(clock.running).toBe(false);
-    expect(felt.mock.calls.map(([event]) => event as string)).toContain('select');
+    expect(felt.mock.calls.map(([event]) => event as string)).toContain('hold');
     // Every face made carries a ✕, not only the one held, and nothing else does.
     expect(crosses()).toEqual([at(HEARTS), at(THUMB)]);
     expect(answers()).toEqual([]);

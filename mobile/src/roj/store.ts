@@ -25,11 +25,13 @@ interface Held {
   visited: readonly RojDay[];
   /** the server has answered at least once */
   read: boolean;
+  /** it has been asked, whether or not it could answer: nothing waits for the days any longer */
+  asked: boolean;
   /** the reader's friends, for the ones without a day; null until they are read */
   friends: readonly RailFriend[] | null;
 }
 
-const NOTHING: Held = { userId: null, tray: EMPTY, visited: [], read: false, friends: null };
+const NOTHING: Held = { userId: null, tray: EMPTY, visited: [], read: false, asked: false, friends: null };
 let held: Held = NOTHING;
 const listeners = new Set<() => void>();
 const set = (next: Held): void => {
@@ -61,10 +63,13 @@ const withSeen = (item: RojItem): RojItem => (item.seen || !opened.has(item.id) 
 
 export async function readRoj(client: ApiClient, userId: string): Promise<boolean> {
   const res = await client.get<RojTray>('/roj');
-  if (!res.ok) return false;
+  if (!res.ok) {
+    set({ ...heldFor(userId), asked: true });
+    return false;
+  }
   const friends = (res.data.friends ?? []).map((d) => ({ ...d, items: d.items.map(withSeen) }));
   const mine = heldFor(userId);
-  set({ ...mine, read: true, tray: { own: res.data.own ?? [], friends }, visited: mine.visited.filter((d) => d.items.length > 0) });
+  set({ ...mine, read: true, asked: true, tray: { own: res.data.own ?? [], friends }, visited: mine.visited.filter((d) => d.items.length > 0) });
   return true;
 }
 
@@ -155,6 +160,7 @@ export function useDayOf(of: string): RojDay | undefined {
 
 export interface RojNow extends RojTray {
   read: boolean;
+  asked: boolean;
 }
 
 /** The days as they stand now, wherever they are shown. */
@@ -165,7 +171,8 @@ export function useRoj(): RojNow {
   const state = useSyncExternalStore(subscribe, () => held);
   const userId = user && !user.guest ? user.id : null;
   const tray = useMemo(() => trayNow(state, userId, new Set([...blocked, ...muted])), [state, userId, blocked, muted]);
-  return { ...tray, read: state.read && state.userId === userId };
+  const theirs = state.userId === userId;
+  return { ...tray, read: state.read && theirs, asked: state.asked && theirs };
 }
 
 /** Whether the reader has days at all: an account, in a country and under a parent's switches that allow posts. */

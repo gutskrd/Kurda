@@ -715,7 +715,7 @@ export function GardenScene({
         if (!grip) return setCarry(null);
         // Caught while still coming down, it keeps the picture it is already flying in.
         setCarry((c) => ({ ...(c?.id === e.id ? c : grip), stage: 'held' }));
-        haptic('tap');
+        haptic('hold');
         return onCarry?.(e.id);
       }
       case 'over':

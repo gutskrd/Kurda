@@ -46,6 +46,7 @@ import { NotificationPrefsService } from './notifications/prefs-service.js';
 import { registerClientErrorRoutes } from './observability/client-errors.js';
 import { setupMetrics } from './observability/metrics.js';
 import { LOG_REDACT, LOG_SERIALIZERS } from './observability/redact.js';
+import { OneLineLog } from './observability/request-log.js';
 import { pushMutedByParent } from './parental/supervision.js';
 import { installActivationGate } from './plugins/activation.js';
 import { setupAuth } from './plugins/auth.js';
@@ -118,6 +119,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       redact: LOG_REDACT,
       serializers: LOG_SERIALIZERS,
     },
+    logController: new OneLineLog(),
     // An upstream request id when it looks like one, else a fresh one; read here, not by fastify, which takes any text.
     requestIdHeader: false,
     genReqId: requestIdGenerator(),

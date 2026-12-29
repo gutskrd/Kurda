@@ -47,6 +47,8 @@ export const EVENT_THEME_PACKS: Record<string, EventThemePack> = {
 };
 
 export interface ActiveEventLite {
+  key: string;
+  name: string;
   /** Null for events with no theme. */
   theme: string | null;
 }
@@ -56,7 +58,7 @@ export interface ActiveEventLite {
  * first live event with a known pack, or null. Reverting is just resolving again, with no state to unwind.
  */
 export function resolveEventTheme(
-  active: readonly ActiveEventLite[],
+  active: readonly Pick<ActiveEventLite, 'theme'>[],
   optedOut: boolean,
 ): EventThemePack | null {
   if (optedOut) return null;

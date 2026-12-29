@@ -84,7 +84,7 @@ export function useCardGrid({ name, read, width, most, onOpened }: { name: GridN
   });
   const [held, setHeld] = useState<{ item: FeedItem; at: Spot | null } | null>(null);
   const hold = useSteady((item: FeedItem, at: Spot) => {
-    haptic('tap');
+    haptic('hold');
     setHeld({ item, at });
   });
   const [bloomed, setBloomed] = useState<(Bloomed & { key: string }) | null>(null);
@@ -145,7 +145,8 @@ export function PostGrid({
   head?: ReactNode;
   headRoom?: number;
   empty: ReactNode;
-  endLabel: string;
+  /** What is said once everything has been seen; a search has nothing to say there. */
+  endLabel?: string;
   refreshing?: boolean;
   onRefresh?: () => Promise<void>;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;

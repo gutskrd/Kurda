@@ -12,9 +12,9 @@ const share = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('./share', async (real) => ({ ...(await real<object>()), shareRoj: share.run }));
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
-import { renderWithProviders } from '../reports/testing/harness';
+import { renderWithProviders, settle } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { RojRow } from './RojRow';
 import { resetSending, sendRoj, useSender, type Made, type Sender } from './sending';
@@ -82,6 +82,18 @@ describe('the row of days on Home', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: 'n' });
     fireEvent.click(screen.getByRole('button', { name: 'rojin, online' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'o' });
+  });
+
+  it('brings the friends without a day only once the days are known, or could not be read', async () => {
+    let answer = (_: unknown): void => {};
+    const friends = [{ userId: 'o', username: 'rojin', online: true }];
+    const later = (() => new Promise((go) => (answer = go))) as never;
+    testAuth.client = fakeClient({ 'GET /me/social': ok({ friends, unread: {} }), 'GET /roj': later });
+    renderWithProviders(<RojRow />);
+    await settle();
+    expect(screen.queryByRole('button', { name: 'rojin, online' })).toBeNull();
+    await act(async () => answer(fail({ kind: 'server', status: 503 })));
+    expect(screen.getByRole('button', { name: 'rojin, online' })).toBeTruthy();
   });
 
   it('writes a first name under a face and says the whole one', async () => {

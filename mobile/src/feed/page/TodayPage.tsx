@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { EventBanner } from '../../events/EventBanner';
 import { TodayRow, type HomeDay } from '../../home/TodayRow';
@@ -9,6 +9,7 @@ import { ScrollView } from '../../theme/Scroll';
 import { GradientBackground } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
 import { heldDim } from '../../theme/MotionParts';
+import { tallNow } from '../../theme/origin';
 import { Pressable } from '../../theme/Pressable';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing } from '../../theme/tokens';
@@ -30,6 +31,7 @@ export function TodayPage({
   height,
   room,
   refreshKey,
+  known,
   onPosts,
   onTop,
   left,
@@ -40,6 +42,8 @@ export function TodayPage({
   height: number;
   room: PageRoom;
   refreshKey: number;
+  /** What the page's own part holds is known, so it takes the room it will have. */
+  known: boolean;
   /** Goes to the posts; null until it is known whether one stands here. */
   onPosts: (() => void) | null;
   /** Told how high the page's own part is, whenever that changes. */
@@ -54,6 +58,12 @@ export function TodayPage({
   const [long, setLong] = useState(0);
   const [under, setUnder] = useState(false);
   const own = height - room.top;
+  const part = useRef<View>(null);
+  // Told with the layout itself: a frame later, the post under it would first have been laid too tall.
+  useLayoutEffect(() => {
+    const tall = known ? tallNow(part.current) : null;
+    if (tall !== null) onTop(tall);
+  }, [known, onTop]);
   return (
     <View style={{ width, height }} testID="today-page">
       <GradientBackground>
@@ -68,7 +78,7 @@ export function TodayPage({
           scrollEventThrottle={16}
           contentContainerStyle={children ? { height: own } : { minHeight: own, paddingBottom: room.bottom }}
         >
-          <View onLayout={(e) => onTop(e.nativeEvent.layout.height)} testID="today-page-top">
+          <View ref={part} onLayout={(e) => onTop(e.nativeEvent.layout.height)} testID="today-page-top">
             <RojRow refreshKey={refreshKey} />
             <View style={styles.rest}>
               {/* Where a held account lands: what waits and that learning does not. */}

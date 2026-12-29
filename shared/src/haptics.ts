@@ -6,16 +6,18 @@
  */
 
 /** The moments that may be felt, by what they mean rather than how they feel. */
-export type HapticEvent = 'strike' | 'select' | 'tap' | 'correct' | 'wrong' | 'celebrate' | 'error';
+export type HapticEvent = 'strike' | 'select' | 'hold' | 'tap' | 'correct' | 'wrong' | 'celebrate' | 'error';
 
-export const HAPTIC_EVENTS: readonly HapticEvent[] = ['strike', 'select', 'tap', 'correct', 'wrong', 'celebrate', 'error'];
+export const HAPTIC_EVENTS: readonly HapticEvent[] = ['strike', 'select', 'hold', 'tap', 'correct', 'wrong', 'celebrate', 'error'];
 
 export interface PacingRules {
   /** two buzzes closer than this are one, unless the second says more (`WEIGHT`), so an instantly refused message still feels refused */
   minGapMs: number;
-  /** at most `burstMax` buzzes in any window this long, counting light ticks and taps apart from the buzzes that say something */
+  /** at most `burstMax` buzzes in any window this long; taps, and the buzzes that say something, are each counted apart */
   burstWindowMs: number;
   burstMax: number;
+  /** the faint ticks of choices going by under a finger, counted apart as well, so that the tap at the end of them is felt */
+  tickMax: number;
   /** a celebration is felt at most once in this long, however many arrive together */
   celebrateGapMs: number;
   /** a typewriter's key strikes come as fast as someone types, so they keep a pace of their own: at most one in this long */
@@ -26,6 +28,7 @@ export const PACING: PacingRules = {
   minGapMs: 60,
   burstWindowMs: 2000,
   burstMax: 4,
+  tickMax: 8,
   celebrateGapMs: 2000,
   strikeGapMs: 30,
 };
@@ -34,6 +37,7 @@ export const PACING: PacingRules = {
 const WEIGHT: Readonly<Record<HapticEvent, number>> = {
   strike: -1,
   select: 0,
+  hold: 1,
   tap: 1,
   correct: 2,
   wrong: 2,
@@ -41,9 +45,11 @@ const WEIGHT: Readonly<Record<HapticEvent, number>> = {
   error: 3,
 };
 
-/** Ticks and taps are counted apart, so a run of tile taps never uses up the allowance of the verdict that follows it. */
-function isLight(event: HapticEvent): boolean {
-  return WEIGHT[event] <= WEIGHT.tap;
+/** What is counted together: ticks, taps, and what says something, so a run of one never uses up the allowance of the next. */
+type Kind = 'tick' | 'tap' | 'word';
+function kindOf(event: HapticEvent): Kind {
+  if (WEIGHT[event] > WEIGHT.tap) return 'word';
+  return event === 'select' ? 'tick' : 'tap';
 }
 
 export interface Pacer {
@@ -59,7 +65,7 @@ export function createPacer(rules: PacingRules = PACING): Pacer {
   let lastCelebrate = Number.NEGATIVE_INFINITY;
   let lastStrike = Number.NEGATIVE_INFINITY;
   // The buzzes still inside the burst window, oldest first.
-  let recent: { at: number; light: boolean }[] = [];
+  let recent: { at: number; kind: Kind }[] = [];
   return {
     allow(event, now) {
       if (event === 'strike') {
@@ -71,12 +77,12 @@ export function createPacer(rules: PacingRules = PACING): Pacer {
       }
       if (now - last < rules.minGapMs && WEIGHT[event] <= lastWeight) return false;
       recent = recent.filter((r) => now - r.at < rules.burstWindowMs);
-      const light = isLight(event);
-      if (recent.filter((r) => r.light === light).length >= rules.burstMax) return false;
+      const kind = kindOf(event);
+      if (recent.filter((r) => r.kind === kind).length >= (kind === 'tick' ? rules.tickMax : rules.burstMax)) return false;
       if (event === 'celebrate' && now - lastCelebrate < rules.celebrateGapMs) return false;
       last = now;
       lastWeight = WEIGHT[event];
-      recent.push({ at: now, light });
+      recent.push({ at: now, kind });
       if (event === 'celebrate') lastCelebrate = now;
       return true;
     },

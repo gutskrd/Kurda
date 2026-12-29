@@ -100,6 +100,19 @@ describe('useAudio on a phone', () => {
     expect(made.removed).toBe(true);
   });
 
+  it('plays a recording asked for before it had arrived as soon as it has, and never one of a question already left', async () => {
+    const view = render(<Probe url="https://media.test/early.wav" />);
+    act(() => controls.play(0.75));
+    await act(async () => undefined);
+    expect(phone.made[0]!.calls).toEqual(['rate 0.75', 'seek 0', 'play']);
+
+    view.rerender(<Probe url="https://media.test/left.wav" />);
+    act(() => controls.play());
+    view.unmount();
+    await act(async () => undefined);
+    expect(phone.made.at(-1)!.calls).not.toContain('play');
+  });
+
   it('lets the last recording go when asked for another', async () => {
     const view = render(<Probe url="https://media.test/e.wav" />);
     await act(async () => undefined);
