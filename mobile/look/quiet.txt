@@ -16,7 +16,6 @@ com.apple.appstored
 com.apple.apsd
 com.apple.askpermissiond
 com.apple.asktod
-com.apple.assetsd
 com.apple.assetsd.nebulad
 com.apple.assetsubscriptiond
 com.apple.assistant_cdmd

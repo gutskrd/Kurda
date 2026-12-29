@@ -179,7 +179,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const stage = stageFor({ width, height: height - panel - foot }, insets.top);
 
   const card = made?.card ?? brought ?? null;
-  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' ? made.kind : start === 'words' ? 'words' : post ? 'photo' : 'rubiru');
+  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' && made.kind !== 'video' ? made.kind : start === 'words' ? 'words' : post ? 'photo' : 'rubiru');
   const [shots, setShots] = useState<Shots | null>(made?.view ? { view: made.view, face: made.face } : null);
   /** The picture is on the screen, so the camera whose last sight stood in for it is gone. */
   const [covered, setCovered] = useState(shots !== null);

@@ -361,7 +361,7 @@ describe('My security', () => {
   it('lists what a moderator’s permissions let them do', async () => {
     fakeApi(on('GET', '/me/sessions', json({ sessions: [] })));
     renderUi(<AuthProvider>{asRoles(['moderator'], <Security />)}</AuthProvider>);
-    expect(await screen.findByText(/Moderation, Feedback/)).toBeInTheDocument();
+    expect(await screen.findByText(/Moderation, Videos, Feedback/)).toBeInTheDocument();
     expect(screen.getByText(/Look people up/)).toBeInTheDocument();
     expect(screen.queryByText(/You are the owner/)).not.toBeInTheDocument();
   });

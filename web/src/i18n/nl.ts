@@ -6362,4 +6362,8 @@ export const nl: Catalogue = {
   'limits.ownStickers': 'Je hebt {max} eigen stickers, meer passen er niet. Verwijder er een om een nieuwe te maken.',
   'limits.ownStickersToday': 'Je hebt vandaag {max} stickers gemaakt, het maximum voor één dag. Morgen kun je er weer maken.',
   'games.draw': 'Gelijkspel!',
+  'pictureCheck.notify.videoApproved': 'Iemand heeft je video bekeken en die is in orde.',
+  'pictureCheck.notify.approvedVideo': 'Anderen kunnen hem nu zien.',
+  'limits.videosToday': 'Je hebt vandaag {max} video’s gedeeld, het maximum voor één dag. Morgen kun je er weer meer delen.',
+  'pictureCheck.notify.videoUpheld': 'Een mens heeft je video bekeken. Die kan niet op Hevalo worden gedeeld.',
 };

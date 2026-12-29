@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { PictureRejectReason, PictureSurface } from '@kurda/shared';
-import { decidePicture, legacyAction, legacyReasons, legacyScores, type PictureLevels, type PictureOutcome } from './image-scan.js';
+import { atLeastPossible, decidePicture, legacyAction, legacyReasons, legacyScores, worstLevels, type PictureLevels, type PictureOutcome } from './image-scan.js';
 import type { ImageScanner } from './image-scanner.js';
 import type { Executor } from './tx.js';
 import { premiumUntilSql } from '../cosmetics/access.js';
@@ -173,6 +173,39 @@ export class ImageModerationService {
       this.opts.log?.warn({ err: err instanceof Error ? err.message : String(err), surface }, 'picture check unavailable; held for a person');
       return held('checker_unavailable', 'unavailable');
     }
+  }
+
+  /**
+   * Checks a video by pictures taken out of it: the surest finding of any of them is the video's. Each counts toward the
+   * service's day, none toward its owner's, whose videos have a count of their own. One picture that could not be checked
+   * holds the whole video for a person, as every picture is held then.
+   */
+  async checkFrames(frames: readonly Buffer[]): Promise<PictureCheck> {
+    if (!this.scanner || this.mode === 'people' || frames.length === 0) return held('people_only', 'people');
+    const found: PictureLevels[] = [];
+    const usage = { inputTokens: 0, outputTokens: 0 };
+    let model = '';
+    for (const bytes of frames) {
+      if (await this.limitReached()) {
+        await this.tellLimitReached().catch((err) => this.opts.log?.warn({ err }, 'could not tell moderators the picture check limit was reached'));
+        return held('people_only', 'daily-limit');
+      }
+      try {
+        const report = await this.scanner.scan({ bytes });
+        found.push(report.levels);
+        model = report.model;
+        usage.inputTokens += report.usage?.inputTokens ?? 0;
+        usage.outputTokens += report.usage?.outputTokens ?? 0;
+        this.opts.onCheck?.({ outcome: decidePicture(report.levels, 'video').state, usage: report.usage });
+        if (atLeastPossible(report.levels.minor_safety)) break;
+      } catch (err) {
+        this.opts.onCheck?.({ outcome: 'unavailable' });
+        this.opts.log?.warn({ err: err instanceof Error ? err.message : String(err), surface: 'video' }, 'video check unavailable; held for a person');
+        return { ...held('checker_unavailable', 'unavailable'), levels: found.length > 0 ? worstLevels(found) : null };
+      }
+    }
+    const levels = worstLevels(found);
+    return { outcome: decidePicture(levels, 'video'), levels, model, checkedBy: 'auto', usage };
   }
 
   /**

@@ -913,6 +913,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
      UNION SELECT image_media_id FROM image_posts WHERE author_id = $1
      UNION SELECT picture_key FROM roj_items WHERE author_id = $1 AND picture_key IS NOT NULL
      UNION SELECT face_key FROM roj_items WHERE author_id = $1 AND face_key IS NOT NULL
+     UNION SELECT video_key FROM roj_items WHERE author_id = $1 AND video_key IS NOT NULL
      UNION SELECT picture_key FROM roj_faces WHERE user_id = $1
      UNION SELECT picture_key FROM own_stickers WHERE user_id = $1
      UNION SELECT photo_key FROM chat_backgrounds WHERE (set_by = $1 OR user_lo = $1 OR user_hi = $1) AND photo_key IS NOT NULL
@@ -1149,7 +1150,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
         AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = k.key)
-        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key OR r.video_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM own_stickers o WHERE o.picture_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = k.key)

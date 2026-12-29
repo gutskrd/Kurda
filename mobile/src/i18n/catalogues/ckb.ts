@@ -6220,4 +6220,7 @@ export const ckb: Catalog = {
   'voice.playBy': 'گوێ لە {name} بگرە، {time}',
   'settings.sounds.postVoices': 'دەنگی ناو پۆستەکان بە شێوەی خۆکار لێبدە',
   'settings.sounds.postVoicesHint': 'کاتێک لەسەر پۆستێک دەوەستیت',
+  'notifications.video.approvedTitle': 'کەسێک سەیری ڤیدیۆکەتی کرد و هیچ کێشەیەکی نییە.',
+  'limits.videosToday': 'ئەمڕۆ {max} ڤیدیۆت هاوبەش کردووە، کە زۆرترینە بۆ یەک ڕۆژ. سبەینێ دەتوانیت دیسان هاوبەش بکەیت.',
+  'notifications.video.upheldTitle': 'کەسێک سەیری ڤیدیۆکەتی کرد.',
 };

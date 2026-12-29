@@ -1,11 +1,12 @@
 /**
- * A picture waiting for a decision, hidden until a moderator chooses to look: nothing is requested before then, and
- * the first look fetches it once through the API, which writes the fetch to the audit log. A child-safety hit asks
- * first and warns not to share it.
+ * A picture, a recording or a video waiting for a decision, hidden until a moderator chooses to look: nothing is requested
+ * before then, and the first look fetches it once through the API, which writes the fetch to the audit log. A child-safety
+ * hit asks first and warns not to share it.
  */
 import { useCallback, useRef, useState } from 'react';
 import { PICTURE_IMAGE_PATH } from '@kurda/shared';
 import { useApiImage } from '../apiImage';
+import type { PictureThing } from '../pictureChecks';
 import { Icon, useDialogs } from '../ui';
 import { Recording } from './Recording';
 
@@ -24,7 +25,7 @@ export interface Reveal {
   failed: () => void;
 }
 
-export function usePictureReveal(caseId: string, sensitive: boolean): Reveal {
+export function usePictureReveal(caseId: string, sensitive: boolean, thing: PictureThing = 'picture'): Reveal {
   const dialogs = useDialogs();
   const image = useApiImage(PICTURE_IMAGE_PATH(caseId), 'picture checks');
   const [seen, setSeen] = useState(false);
@@ -37,7 +38,7 @@ export function usePictureReveal(caseId: string, sensitive: boolean): Reveal {
     try {
       if (sensitive) {
         const yes = await dialogs.confirm({
-          title: 'Show this picture?',
+          title: `Show this ${thing}?`,
           body:
             'The automatic check found it may be child sexual abuse material. Look only as much as you need. ' +
             'Never download, forward or screenshot it: its case keeps the evidence for the report.',
@@ -50,7 +51,7 @@ export function usePictureReveal(caseId: string, sensitive: boolean): Reveal {
     } finally {
       asking.current = false;
     }
-  }, [sensitive, dialogs, fetchAndShow]);
+  }, [sensitive, thing, dialogs, fetchAndShow]);
 
   const loaded = useCallback(() => setSeen(true), []);
   const failed = useCallback(() => {
@@ -78,7 +79,7 @@ export function PictureFrame({
   sensitive,
   alt,
   hint,
-  sound = false,
+  thing = 'picture',
   voice = null,
 }: {
   reveal: Reveal;
@@ -86,12 +87,12 @@ export function PictureFrame({
   alt: string;
   /** A line under the button while hidden. */
   hint?: string;
-  /** It is a recording: played here, and heard once it has started. */
-  sound?: boolean;
+  /** A recording is played here and a video watched, each looked at once it has started. */
+  thing?: PictureThing;
   /** Its length and bars, when they are known. */
   voice?: { seconds: number; bars: string } | null;
 }): React.JSX.Element {
-  if (sound) {
+  if (thing === 'recording') {
     return (
       <div className="media-frame pcheck-frame is-sound">
         {sensitive && <span className="pcheck-hidden-warn">May be child sexual abuse material</span>}
@@ -101,10 +102,14 @@ export function PictureFrame({
     );
   }
   return (
-    <div className={`media-frame pcheck-frame${reveal.url ? ' is-shown' : ''}`}>
+    <div className={`media-frame pcheck-frame${thing === 'video' ? ' is-video' : ''}${reveal.url ? ' is-shown' : ''}`}>
       {reveal.url ? (
         <>
-          <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
+          {thing === 'video' ? (
+            <video src={reveal.url} aria-label={alt} controls autoPlay playsInline onPlaying={reveal.loaded} onError={reveal.failed} />
+          ) : (
+            <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
+          )}
           <button type="button" className="pcheck-hide" onClick={reveal.hide}>
             <Icon name="eyeOff" size={18} />
             Hide
@@ -115,8 +120,8 @@ export function PictureFrame({
           <Icon name="eyeOff" size={24} className="pcheck-hidden-icon" />
           {sensitive && <span className="pcheck-hidden-warn">May be child sexual abuse material</span>}
           <button type="button" className="media-reveal" onClick={() => void reveal.show()} disabled={reveal.busy} aria-busy={reveal.busy || undefined}>
-            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="eye" />}
-            Show picture
+            {reveal.busy ? <span className="spinner" aria-hidden="true" /> : <Icon name={thing === 'video' ? 'play' : 'eye'} />}
+            {thing === 'video' ? 'Play video' : 'Show picture'}
           </button>
           {reveal.error ? (
             <span className="pcheck-hidden-error" role="alert">
@@ -132,7 +137,7 @@ export function PictureFrame({
 }
 
 /** A picture on its own, for a page that only shows it: the Appeals page, beside what the person wrote. */
-export function PictureReveal({ caseId, sensitive, alt, sound }: { caseId: string; sensitive: boolean; alt: string; sound?: boolean }): React.JSX.Element {
-  const reveal = usePictureReveal(caseId, sensitive);
-  return <PictureFrame reveal={reveal} sensitive={sensitive} alt={alt} sound={sound} />;
+export function PictureReveal({ caseId, sensitive, alt, thing }: { caseId: string; sensitive: boolean; alt: string; thing?: PictureThing }): React.JSX.Element {
+  const reveal = usePictureReveal(caseId, sensitive, thing);
+  return <PictureFrame reveal={reveal} sensitive={sensitive} alt={alt} thing={thing} />;
 }

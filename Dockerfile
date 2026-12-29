@@ -22,6 +22,9 @@ COPY api/package.json api/
 COPY shared/package.json shared/
 RUN npm ci --omit=dev --workspace api --workspace shared --include-workspace-root
 
+# Reads and checks the videos people share (api/src/media/video.ts).
+RUN apk add --no-cache ffmpeg
+
 COPY shared/ shared/
 COPY api/ api/
 

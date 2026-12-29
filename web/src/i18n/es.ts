@@ -6363,4 +6363,8 @@ export const es: Catalogue = {
   'limits.ownStickers': 'Tienes {max} pegatinas propias, el máximo. Elimina una para hacer otra.',
   'limits.ownStickersToday': 'Hoy has hecho {max} pegatinas, el máximo en un día. Mañana podrás hacer más.',
   'games.draw': '¡Empate!',
+  'pictureCheck.notify.videoApproved': 'Una persona ha visto tu vídeo y está bien.',
+  'pictureCheck.notify.approvedVideo': 'Los demás ya pueden verlo.',
+  'limits.videosToday': 'Hoy has compartido {max} vídeos, el máximo en un día. Mañana podrás compartir más.',
+  'pictureCheck.notify.videoUpheld': 'Una persona ha visto tu vídeo. No se puede compartir en Hevalo.',
 };

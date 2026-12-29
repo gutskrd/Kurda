@@ -6451,6 +6451,10 @@ export const en = {
   'limits.ownStickers': 'You have {max} stickers of your own, as many as fit. Delete one to make another.',
   'limits.ownStickersToday': 'You’ve made {max} stickers today, the most for one day. You can make more tomorrow.',
   'games.draw': 'It’s a draw!',
+  'pictureCheck.notify.videoApproved': 'Somebody watched your video and it’s fine.',
+  'pictureCheck.notify.approvedVideo': 'Others can see it now.',
+  'limits.videosToday': 'You’ve shared {max} videos today, the most for one day. You can share more tomorrow.',
+  'pictureCheck.notify.videoUpheld': 'A person watched your video. It can’t be shared on Hevalo.',
 } as const;
 
 export type MessageKey = keyof typeof en;

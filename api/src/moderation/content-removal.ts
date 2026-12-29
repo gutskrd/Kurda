@@ -324,7 +324,7 @@ const PICTURES_OF: Readonly<Record<keyof typeof POST_TABLES, string>> = {
   image_post: `SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`,
   library_post: `SELECT k FROM (SELECT media_key AS k, position FROM library_post_media WHERE post_id = $1::uuid
                  UNION ALL SELECT s.key, 1000 FROM library_posts p, LATERAL ${postVoicesSql('p')} s WHERE p.id = $1::uuid) f ORDER BY position`,
-  roj: `SELECT p.k FROM roj_items r, unnest(ARRAY[r.picture_key, r.face_key]) AS p(k) WHERE r.id = $1::uuid AND p.k IS NOT NULL`,
+  roj: `SELECT p.k FROM roj_items r, unnest(ARRAY[r.picture_key, r.face_key, r.video_key]) AS p(k) WHERE r.id = $1::uuid AND p.k IS NOT NULL`,
 };
 
 async function picturesOfPost(db: Executor, type: keyof typeof POST_TABLES, id: string): Promise<string[]> {
@@ -397,17 +397,17 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
     tellMentionedAfter(db, 'post', ready);
     tellSharedAfter(db, 'library', ready);
   }
-  const rojs = await db.query<{ id: string; previous: string; picture_key: string | null; face_key: string | null }>(
+  const rojs = await db.query<{ id: string; previous: string; picture_key: string | null; face_key: string | null; video_key: string | null }>(
     `UPDATE roj_items r SET status = 'removed', updated_at = now()
        FROM (SELECT id, status FROM roj_items
-              WHERE (picture_key = ANY($1::text[]) OR face_key = ANY($1::text[])) AND status <> 'removed' ORDER BY id FOR UPDATE) o
+              WHERE (picture_key = ANY($1::text[]) OR face_key = ANY($1::text[]) OR video_key = ANY($1::text[])) AND status <> 'removed' ORDER BY id FOR UPDATE) o
       WHERE r.id = o.id
-      RETURNING r.id, o.status AS previous, r.picture_key, r.face_key`,
+      RETURNING r.id, o.status AS previous, r.picture_key, r.face_key, r.video_key`,
     [keys],
   );
   const withdrawn = await withdrawPictures(
     db,
-    rojs.rows.flatMap((r) => [r.picture_key, r.face_key]).filter((k): k is string => k !== null && !keys.includes(k)),
+    rojs.rows.flatMap((r) => [r.picture_key, r.face_key, r.video_key]).filter((k): k is string => k !== null && !keys.includes(k)),
   );
   const photos = await db.query<{ id: string }>(
     `UPDATE users SET profile_photo_key = NULL WHERE profile_photo_key = ANY($1::text[]) RETURNING id`,

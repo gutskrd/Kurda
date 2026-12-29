@@ -280,7 +280,7 @@ export class ModerationQueueService {
               COALESCE((SELECT p.author_id FROM image_posts p WHERE p.image_media_id = s.media_key ORDER BY p.created_at LIMIT 1),
                        (SELECT l.author_id FROM library_post_media pm JOIN library_posts l ON l.id = pm.post_id
                          WHERE pm.media_key = s.media_key),
-                       (SELECT r.author_id FROM roj_items r WHERE r.picture_key = s.media_key OR r.face_key = s.media_key LIMIT 1),
+                       (SELECT r.author_id FROM roj_items r WHERE r.picture_key = s.media_key OR r.face_key = s.media_key OR r.video_key = s.media_key LIMIT 1),
                        (SELECT f.user_id FROM roj_faces f WHERE f.picture_key = s.media_key),
                        (SELECT u.id FROM users u WHERE u.profile_photo_key = s.media_key LIMIT 1),
                        (SELECT m.uploader_id FROM media_uploads m WHERE m.key = s.media_key)) AS subject
@@ -806,7 +806,7 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
              OR (NOT EXISTS (SELECT 1 FROM users u WHERE u.profile_photo_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
-                 AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key OR r.video_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM own_stickers o WHERE o.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = m.key)

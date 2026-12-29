@@ -6214,4 +6214,7 @@ export const ku: Catalog = {
   'voice.playBy': 'Guhdariya {name} bike, {time}',
   'settings.sounds.postVoices': 'Dengên di şandiyan de bixweber lê bide',
   'settings.sounds.postVoicesHint': 'Dema tu li ser şandiyekê disekinî',
+  'notifications.video.approvedTitle': 'Kesekî li vîdyoya te nêrî û ew baş e.',
+  'limits.videosToday': 'Te îro {max} vîdyo parve kirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa parve bikî.',
+  'notifications.video.upheldTitle': 'Kesekî li vîdyoya te nêrî.',
 };

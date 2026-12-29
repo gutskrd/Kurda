@@ -3,11 +3,22 @@
  * read by each reader's own right: a post or a day somebody may not open is `gone` or closed for them, whoever sent it.
  */
 import type pg from 'pg';
-import type { RojPerson, SharedCards } from '@kurda/shared';
+import { postLinkOf, type RojPerson, type SharedCards } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { quotesFor } from '../library/answers.js';
 import { toPerson, type PersonRow } from '../roj/items.js';
+import type { Executor } from '../moderation/tx.js';
 import { rojRefs } from '../roj/replies.js';
+
+/** Counts a day somebody passes on in a chat, once each however many they send it to: for its own numbers, never for its owner's friends. */
+export async function countPassedOn(db: Executor, userId: string, words: string | null | undefined): Promise<void> {
+  const link = postLinkOf(words)?.link;
+  if (link?.type !== 'day') return;
+  await db.query(
+    `INSERT INTO roj_shares (roj_id, user_id) SELECT r.id, $2::uuid FROM roj_items r WHERE r.id = $1::uuid AND r.author_id <> $2::uuid ON CONFLICT DO NOTHING`,
+    [link.id, userId],
+  );
+}
 
 async function authorsOf(db: pg.Pool, dayIds: readonly string[], publicUrl: PublicUrl): Promise<Map<string, RojPerson>> {
   if (dayIds.length === 0) return new Map();

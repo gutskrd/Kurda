@@ -103,7 +103,13 @@ const APPROVED_KEY: Readonly<Record<PictureSurface, TranslationKey>> = {
   group_photo: 'notifications.picture.approvedGroup',
   letter: 'notifications.picture.approvedLetter',
   voice: 'notifications.voice.approvedBody',
+  video: 'roj.make.shared',
 };
+
+/** What was done with it, where it is no picture. */
+const CHECKED: Readonly<Partial<Record<PictureSurface, TranslationKey>>> = { voice: 'notifications.voice.approvedTitle', video: 'notifications.video.approvedTitle' };
+/** And as somebody looked at it and it stays away. */
+const UPHELD: Readonly<Partial<Record<PictureSurface, TranslationKey>>> = { voice: 'notifications.voice.upheldTitle', video: 'notifications.video.upheldTitle' };
 
 /** Where a cleared picture is no post's. */
 const OF_ITS_OWN: Readonly<Partial<Record<string, TranslationKey>>> = { own_sticker: 'notifications.picture.approvedSticker', chat_background: 'chat.ground.checked' };
@@ -115,10 +121,9 @@ const ofADay = (target: PictureReviewTarget | null): boolean => target?.type ===
  * refused one its owner asked about, that it may be shared again, since nothing was put back for them.
  */
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
-  const heard = review.surface === 'voice';
-  if (review.outcome === 'upheld') return { title: t(heard ? 'notifications.voice.upheldTitle' : 'notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
+  if (review.outcome === 'upheld') return { title: t((review.surface && UPHELD[review.surface]) || 'notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
   const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : OF_ITS_OWN[review.target?.type ?? ''] ?? APPROVED_KEY[review.surface];
-  return { title: t(heard ? 'notifications.voice.approvedTitle' : 'notifications.picture.approvedTitle'), body: t(approved) };
+  return { title: t((review.surface && CHECKED[review.surface]) || 'notifications.picture.approvedTitle'), body: t(approved) };
 }
 
 /** Where a tap goes: what the picture belongs to, your own profile for a profile photo, else nowhere. */

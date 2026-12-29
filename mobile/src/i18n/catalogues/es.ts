@@ -6213,4 +6213,7 @@ export const es: Catalog = {
   'voice.playBy': 'Escuchar a {name}, {time}',
   'settings.sounds.postVoices': 'Reproducir automáticamente las voces de las publicaciones',
   'settings.sounds.postVoicesHint': 'Al detenerte en una publicación',
+  'notifications.video.approvedTitle': 'Una persona ha visto tu vídeo y está bien.',
+  'limits.videosToday': 'Hoy has compartido {max} vídeos, el máximo en un día. Mañana podrás compartir más.',
+  'notifications.video.upheldTitle': 'Una persona ha visto tu vídeo.',
 };

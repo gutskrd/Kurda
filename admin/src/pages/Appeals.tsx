@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { useRoute } from '../nav';
 import { categoryName, sanctionName } from '../moderation';
+import { thingOf } from '../pictureChecks';
 import {
   Badge,
   Banner,
@@ -133,12 +134,12 @@ function AppealCard({ appeal: a, mine, onAnswer }: { appeal: AdminAppealItem; mi
       )}
       {a.picture && (
         <div className="appeal-picture">
-          <h3 className="drawer-sub">The {a.picture.voice ? 'recording' : 'picture'} that was removed</h3>
+          <h3 className="drawer-sub">The {thingOf(a.picture.surface)} that was removed</h3>
           <PictureReveal
             caseId={a.picture.caseId}
             sensitive={sensitive}
-            alt={`The removed ${a.picture.voice ? 'recording' : 'picture'}${a.user ? ` by @${a.user.username}` : ''}`}
-            sound={a.picture.voice}
+            alt={`The removed ${thingOf(a.picture.surface)}${a.user ? ` by @${a.user.username}` : ''}`}
+            thing={thingOf(a.picture.surface)}
           />
         </div>
       )}

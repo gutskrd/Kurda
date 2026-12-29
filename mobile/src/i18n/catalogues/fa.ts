@@ -6205,4 +6205,7 @@ export const fa: Catalog = {
   'voice.playBy': 'گوش دادن به {name}، {time}',
   'settings.sounds.postVoices': 'پخش خودکار صداهای پست‌ها',
   'settings.sounds.postVoicesHint': 'وقتی روی پستی می‌ایستید',
+  'notifications.video.approvedTitle': 'یک نفر ویدیوی شما را دید و مشکلی ندارد.',
+  'limits.videosToday': 'امروز {max} ویدیو گذاشته‌اید و سقف روزانه همین است. فردا می‌توانید باز هم بگذارید.',
+  'notifications.video.upheldTitle': 'یک نفر از ما ویدیوی شما را دید.',
 };

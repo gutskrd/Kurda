@@ -10,7 +10,7 @@ import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 import { inTransaction } from '../moderation/tx.js';
 import { inMemorySql } from './access.js';
 import { dropFaces } from './faces.js';
-import { finishPictures, letGoOfPictures, lockPictures, pictureKeys } from './pictures.js';
+import { finishPictures, letGoOfPictures, lockPictures, pictureKeys, type Files } from './pictures.js';
 
 /** How many go in one transaction. */
 const BATCH = 200;
@@ -46,8 +46,8 @@ export async function deleteEndedRoj(
         [ROJ_KEEP_DAYS, batch],
       );
       // asked again now they are locked: one may have gone into a memory, or been reported, while the first read ran
-      const over = await client.query<{ picture_key: string | null; face_key: string | null }>(
-        `DELETE FROM roj_items r WHERE r.id = ANY($2::uuid[]) AND ${overSql('r')} RETURNING r.picture_key, r.face_key`,
+      const over = await client.query<Files>(
+        `DELETE FROM roj_items r WHERE r.id = ANY($2::uuid[]) AND ${overSql('r')} RETURNING r.picture_key, r.face_key, r.video_key`,
         [ROJ_KEEP_DAYS, due.rows.map((r) => r.id)],
       );
       return { found: due.rows.length, gone: over.rows.length, letGo: await letGoOfPictures(client, over.rows.flatMap(pictureKeys)) };

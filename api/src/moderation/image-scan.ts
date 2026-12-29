@@ -11,7 +11,7 @@ import {
 /**
  * What a picture check's findings mean, pure and deterministic: how sure the check is per category, turned into clear,
  * held for a person, refused with a reason, or a child-safety hit. Anything uncertain is held rather than shown, and a
- * letter's drawing is never refused outright (only held), except for child safety.
+ * letter's drawing or a video is never refused outright (only held), except for child safety.
  */
 
 export type PictureLevels = Record<PictureScanCategory, PictureScanLevel>;
@@ -25,6 +25,8 @@ export type PictureOutcome =
 const RANK: Readonly<Record<PictureScanLevel, number>> = { none: 0, possible: 1, likely: 2, certain: 3 };
 
 const atLeast = (level: PictureScanLevel, floor: PictureScanLevel): boolean => RANK[level] >= RANK[floor];
+
+export const atLeastPossible = (level: PictureScanLevel): boolean => atLeast(level, 'possible');
 
 /** The categories that refuse a picture at likely or certain, in the order a tie is named, with the reason its owner sees. */
 const REFUSING: ReadonlyArray<readonly [PictureScanCategory, PictureRejectReason]> = [
@@ -43,12 +45,19 @@ export function decidePicture(levels: PictureLevels, surface: PictureSurface): P
     const rank = RANK[levels[category]];
     if (rank >= RANK.likely && (!worst || rank > worst.rank)) worst = { rank, reason };
   }
-  if (worst) return surface === 'letter' ? { state: 'held' } : { state: 'refused', reason: worst.reason };
+  if (worst) return surface === 'letter' || surface === 'video' ? { state: 'held' } : { state: 'refused', reason: worst.reason };
   const uncertain =
     REFUSING.some(([category]) => atLeast(levels[category], 'possible')) ||
     atLeast(levels.suggestive, 'possible') ||
     atLeast(levels.drugs, 'likely');
   return uncertain ? { state: 'held' } : { state: 'clear' };
+}
+
+/** The findings of several pictures of one thing, as one: the surest of each category. */
+export function worstLevels(all: readonly PictureLevels[]): PictureLevels {
+  const worst = { ...CLEAN_LEVELS };
+  for (const levels of all) for (const c of PICTURE_SCAN_CATEGORIES) if (RANK[levels[c]] > RANK[worst[c]]) worst[c] = levels[c];
+  return worst;
 }
 
 /** Every category at `none`: what a picture nobody could find anything in looks like. */
@@ -147,6 +156,8 @@ export const SURFACE_OF_KIND: Readonly<Record<string, PictureSurface>> = {
   // a post's drawing is as public as its pictures, so it is judged as one of them
   'post-drawing': 'post',
   'voice-note': 'voice',
+  'roj-video': 'video',
+  'roj-video-poster': 'video',
 };
 
 export function surfaceOfKind(kind: string | null | undefined): PictureSurface {

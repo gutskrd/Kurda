@@ -851,6 +851,7 @@ export * from './chat-reactions.js';
 /** Roj, what someone shares of their day with friends: its limits, and what may lie over a picture. */
 export * from './roj.js';
 export * from './roj-faces.js';
+export * from './roj-video.js';
 export * from './post-reactions.js';
 export * from './first-post.js';
 export * from './no-proof.js';

@@ -1,7 +1,7 @@
 /**
  * Roj: what someone shares of their day. The word means day, and a Roj lasts twenty-four hours. It is a photo, a Rûbirû
  * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
- * they finished or grew, with texts and stickers laid over it as data, so they can be read aloud and checked. A photo
+ * they finished or grew, or a short video (roj-video.ts), with texts and stickers laid over it as data, so they can be read aloud and checked. A photo
  * can have a page of words as its other side, small in a corner like the face of a Rûbirû. Friends see it for a day, or
  * everyone where its owner says so; they may keep it on their profile as a memory. Nobody is told to post, nothing
  * counts who posts, and no number is public. The rules here are the server's and the app's alike.
@@ -10,6 +10,7 @@ import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
 import { cleanNoteText } from './letter-paper.js';
 import type { RojMark, RojReacted } from './roj-faces.js';
+import type { RojVideoPosters } from './roj-video.js';
 import { isRecord } from './sanitize.js';
 import { isAnySticker, type AnySticker } from './own-stickers.js';
 import { WRITING_FONTS, type WritingFont } from './writing-fonts.js';
@@ -47,7 +48,7 @@ export function settledRojWho({ audience, answers }: RojWho, adult: boolean): Ro
   return { audience: seen, answers: seen === 'friends' && answers === 'everyone' ? 'friends' : answers };
 }
 
-export const ROJ_KINDS = ['photo', 'rubiru', 'words', 'card'] as const;
+export const ROJ_KINDS = ['photo', 'rubiru', 'words', 'card', 'video'] as const;
 export type RojKind = (typeof ROJ_KINDS)[number];
 
 /** What a painted card can be of: a lesson, a chapter or the whole road finished, or the sharer's garden as it stood. */
@@ -146,12 +147,17 @@ export interface RojLayers {
 
 export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
 
-/** One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words and a card. */
+/**
+ * One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words and a
+ * card. A video's `picture` is its first frame.
+ */
 export interface RojItem {
   id: string;
   kind: RojKind;
   picture: string | null;
   face: string | null;
+  /** a video's own: where it is played from, null while nobody may, and how long it is */
+  video?: { url: string | null; ms: number };
   ground: RojGround | null;
   card: RojCard | null;
   layers: RojLayers;
@@ -165,6 +171,8 @@ export interface RojItem {
   reactionFace?: string | null;
   /** the owner's own only: a person is checking a picture before friends see it */
   checking?: boolean;
+  /** the owner's own video only: the server is still getting it ready, which takes seconds */
+  making?: true;
   /** the owner's own only, and only from 18: how many friends opened it */
   seenBy?: number;
   /** the owner's own only: how many reacted, and the newest few of them */
@@ -209,6 +217,8 @@ export interface RojTray {
   own: RojItem[];
   /** friends' days, and what others the reader follows shared with everyone */
   friends: RojDay[];
+  /** who may share a video now (roj-video.ts `rojVideoDoor`); nobody where it is not said */
+  videos?: RojVideoPosters;
 }
 
 /**
@@ -221,6 +231,8 @@ export interface NewRoj {
   faceKey?: string;
   ground?: RojGround;
   card?: NewRojCard;
+  /** a video's upload (`POST /roj/videos`), in place of pictures */
+  videoId?: string;
   layers?: RojLayers;
   /** friends alone, and friends' reactions, when it is not said */
   who?: RojWho;
@@ -288,8 +300,9 @@ export function orderDays(days: readonly RojDay[]): RojDay[] {
   return [...days].filter((d) => d.items.length > 0).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || newest(b) - newest(a));
 }
 
-/** How long one stays on the screen: longer with a second side and with more to read, and never hurried. */
-export function rojMillis(layers: RojLayers, kind: RojKind): number {
+/** How long one stays on the screen: a video as long as it is, else longer with a second side and with more to read, and never hurried. */
+export function rojMillis(layers: RojLayers, kind: RojKind, videoMs?: number): number {
+  if (kind === 'video' && videoMs) return videoMs;
   const letters = layers.texts.reduce((sum, t) => sum + t.text.length, layers.page?.text.length ?? 0);
   const base = kind === 'rubiru' || layers.page ? 7000 : 6000;
   return Math.min(15_000, base + Math.max(0, letters - 40) * 55);

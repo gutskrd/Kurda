@@ -6378,4 +6378,8 @@ export const ku: Catalogue = {
   'limits.ownStickers': '{max} zeliqokên te yên destçêkirî hene, ya herî zêde. Yekê jê bibe da ku yeke din çêbikî.',
   'limits.ownStickersToday': 'Te îro {max} zeliqok çêkirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa çêbikî.',
   'games.draw': 'Lîstik bi wekheviyê qediya!',
+  'pictureCheck.notify.videoApproved': 'Kesekî li vîdyoya te nêrî û ew baş e.',
+  'pictureCheck.notify.approvedVideo': 'Niha kesên din jî dikarin wê bibînin.',
+  'limits.videosToday': 'Te îro {max} vîdyo parve kirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa parve bikî.',
+  'pictureCheck.notify.videoUpheld': 'Kesekî li vîdyoya te nêrî. Ew li Hevalo nayê parvekirin.',
 };

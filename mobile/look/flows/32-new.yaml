@@ -33,6 +33,7 @@ appId: app.hevalo.mobile
 - takeScreenshot: 32-paper
 - runFlow: leave-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
+- extendedWaitUntil: { visible: Delete draft, timeout: 30000 }
 - tapOn: Delete draft
 - extendedWaitUntil: { notVisible: New post, timeout: 10000 }
 - runFlow:

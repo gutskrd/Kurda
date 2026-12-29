@@ -59,7 +59,7 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
             (SELECT count(*)::int FROM library_post_media m JOIN library_posts p ON p.id = m.post_id
               WHERE p.author_id = $1 AND p.status IN ('published','held')) AS post_pictures,
             (SELECT count(*)::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS rojs,
-            (SELECT (count(picture_key) + count(face_key))::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS roj_pictures,
+            (SELECT (count(picture_key) + count(face_key) + count(video_key))::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS roj_pictures,
             (SELECT count(*)::int FROM roj_faces WHERE user_id = $1 AND status = 'published')
               + (SELECT count(*)::int FROM own_stickers WHERE user_id = $1 AND status = 'published') AS faces,
             (SELECT count(*)::int FROM library_comments WHERE author_id = $1 AND status = 'visible')
@@ -254,6 +254,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
          UNION SELECT m.media_key FROM library_post_media m JOIN taken t ON t.item_type = 'library_post' AND t.item_id = m.post_id::text
          UNION SELECT r.picture_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.picture_key IS NOT NULL
          UNION SELECT r.face_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.face_key IS NOT NULL
+         UNION SELECT r.video_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.video_key IS NOT NULL
          UNION SELECT b.photo_key FROM chat_backgrounds b WHERE b.set_by = $2 AND b.photo_key IS NOT NULL
          UNION SELECT f.picture_key FROM roj_faces f JOIN taken t ON t.item_type = 'roj_face' AND t.item_id = f.id::text
          UNION SELECT o.picture_key FROM own_stickers o JOIN taken t ON t.item_type = 'own_sticker' AND t.item_id = o.id::text

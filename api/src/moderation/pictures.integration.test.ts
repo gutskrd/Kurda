@@ -287,7 +287,7 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     const appeal = await kit.call('POST', '/me/appeals', me.token, { sanctionId: sanction.id, text: 'It is a swimsuit at the sea.' });
     expect(appeal.statusCode).toBe(201);
     const listed = (await kit.call('GET', '/admin/appeals', second.token)).json().appeals.find((a: { id: string }) => a.id === appeal.json().id);
-    expect(listed.picture).toEqual({ caseId: waiting.id, sensitive: false });
+    expect(listed.picture).toEqual({ caseId: waiting.id, sensitive: false, surface: 'profile_photo' });
     const decided = await kit.call('POST', `/admin/appeals/${appeal.json().id}/decide`, second.token, { outcome: 'overturned', note: 'Fine after all.' });
     expect(decided.statusCode).toBe(200);
     expect(await media(pendingKey)).toMatchObject({ scan_status: 'cleared' });

@@ -91,6 +91,7 @@ import { MemoryKV, RedisKV } from '../realtime/kv.js';
 import { endedSessions } from '../realtime/sessions.js';
 import { RojFaces } from '../roj/faces.js';
 import { registerRojRoutes } from '../roj/routes.js';
+import { registerVideoAdminRoutes } from '../roj/video-admin.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
 import { registerPostReactionRoutes } from '../social/post-reaction-routes.js';
 import { setFriendNews } from '../social/friend-news.js';
@@ -346,7 +347,10 @@ export function registerLiveSocial(
   registerChatRoutes(app, chat, { faces, backgrounds, voices, trust, aiMod });
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
-  registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
+  const { videos } = registerRojRoutes(app, config, {
+    moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id), videoTool: options.moderation?.videoTool,
+  });
+  registerVideoAdminRoutes(app, videos, moderationKit);
   // The same faces as reactions on posts.
   registerPostReactionRoutes(app, { pictures: moderationKit.pictures });
 

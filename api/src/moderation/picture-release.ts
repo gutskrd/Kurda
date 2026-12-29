@@ -1,4 +1,4 @@
-import type { PictureReviewTarget, PictureSurface } from '@kurda/shared';
+import { ROJ_HOURS, ROJ_VIDEO_MAX_BYTES, type PictureReviewTarget, type PictureSurface } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
 import { POST_PICTURE_KIND, drawingWaitsSql, pictureStateSql, postsSpokenOnSql, voiceWaitsSql } from '../media/postMedia.js';
 import { surfaceOfKind } from './image-scan.js';
@@ -39,7 +39,14 @@ export interface ReleaseOptions {
  * its owner took it down, so it goes to the orphan sweep and they are told nothing.
  */
 export async function releasePicture(db: Executor, key: string, opts: ReleaseOptions = {}): Promise<ReleasedPicture | null> {
-  const keys = [...new Set([key, ...(opts.copies ?? [])])];
+  const asked = [...new Set([key, ...(opts.copies ?? [])])];
+  // a video and its first picture are shown together
+  const pairs = await db.query<{ key: string }>(
+    `SELECT k.key FROM roj_items r, unnest(ARRAY[r.video_key, r.picture_key]) AS k(key)
+      WHERE r.video_key IS NOT NULL AND (r.video_key = ANY($1::text[]) OR r.picture_key = ANY($1::text[])) AND k.key IS NOT NULL`,
+    [asked],
+  );
+  const keys = [...new Set([...asked, ...pairs.rows.map((p) => p.key)])];
   const found = await db.query<{ key: string; kind: string | null; uploader_id: string | null }>(
     `SELECT key, kind, uploader_id FROM media_uploads WHERE key = ANY($1::text[]) ORDER BY key FOR UPDATE`,
     [keys],
@@ -63,10 +70,10 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
   // a post's upload that was used, which nothing uses any more
   const gone = await db.query<{ key: string }>(
     `UPDATE media_uploads m SET publish_state = NULL, confirmed_at = NULL
-      WHERE m.key = ANY($1::text[]) AND m.kind = $2 AND m.confirmed_at IS NOT NULL
+      WHERE m.key = ANY($1::text[]) AND (m.kind = $2 OR m.kind LIKE 'roj-video%') AND m.confirmed_at IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
-        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key OR r.video_key = m.key)
         AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
         AND NOT EXISTS (SELECT 1 FROM own_stickers o WHERE o.picture_key = m.key)
         AND NOT EXISTS (SELECT 1 FROM chat_backgrounds b WHERE b.photo_key = m.key)
@@ -101,13 +108,14 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
   tellMentionedAfter(db, 'post', written.rows.map((p) => p.id));
   tellSharedAfter(db, 'library', written.rows.map((p) => p.id));
   target ??= at('library_post', written.rows[0]?.id);
-  // a Rûbirû waits for both of its pictures
+  // a Rûbirû waits for both of its pictures; a video's day begins the first time it goes up, since it takes a while to check one
   const rojs = await db.query<{ id: string }>(
-    `UPDATE roj_items r SET status = 'published', updated_at = now()
-      WHERE r.status = 'held' AND (r.picture_key = ANY($1::text[]) OR r.face_key = ANY($1::text[]))
-        AND NOT EXISTS (SELECT 1 FROM media_uploads m WHERE m.key IN (r.picture_key, r.face_key) AND ${pictureStateSql('m')} = 'held')
+    `UPDATE roj_items r SET status = 'published', updated_at = now(),
+            expires_at = CASE WHEN r.kind = 'video' AND r.expires_at <= r.created_at + make_interval(hours => $2::int) THEN now() + make_interval(hours => $2::int) ELSE r.expires_at END
+      WHERE r.status = 'held' AND (r.picture_key = ANY($1::text[]) OR r.face_key = ANY($1::text[]) OR r.video_key = ANY($1::text[]))
+        AND NOT EXISTS (SELECT 1 FROM media_uploads m WHERE m.key IN (r.picture_key, r.face_key, r.video_key) AND ${pictureStateSql('m')} = 'held')
       RETURNING r.id`,
-    [keys],
+    [keys, ROJ_HOURS],
   );
   tellSharedAfter(db, 'roj', rojs.rows.map((r) => r.id));
   target ??= at('roj', rojs.rows[0]?.id);
@@ -119,7 +127,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
        UNION ALL SELECT pm.post_id, 'library_post' FROM library_post_media pm JOIN library_posts p ON p.id = pm.post_id
                   WHERE pm.media_key = $1 AND p.status <> 'removed'
        UNION ALL SELECT id, 'library_post' FROM library_posts WHERE (drawing_key = $1 OR audio_media_id = $1 OR id IN ${postsSpokenOnSql('ARRAY[$1]')}) AND status <> 'removed'
-       UNION ALL SELECT id, 'roj' FROM roj_items WHERE (picture_key = $1 OR face_key = $1) AND status <> 'removed'
+       UNION ALL SELECT id, 'roj' FROM roj_items WHERE (picture_key = $1 OR face_key = $1 OR video_key = $1) AND status <> 'removed'
        UNION ALL SELECT id, 'roj_face' FROM roj_faces WHERE picture_key = $1 AND status <> 'removed'
        UNION ALL SELECT id, 'own_sticker' FROM own_stickers WHERE picture_key = $1 AND status <> 'removed'
        UNION ALL SELECT id, 'chat_background' FROM chat_backgrounds WHERE photo_key = $1
@@ -203,6 +211,21 @@ interface Log {
 }
 
 /**
+ * A picture deleted, withdrawn or taken down in the moment it was being copied to the public bucket: whoever did that found
+ * nothing public to take away yet, so this copy goes again. The lock waits for a deletion that is under way.
+ */
+async function takeBack(db: Executor, storage: MediaStorage, row: { key: string; content_type: string }): Promise<void> {
+  const r = await db.query<{ scan_status: string; quarantine_state: string | null }>(`SELECT scan_status, quarantine_state FROM media_uploads WHERE key = $1 FOR SHARE`, [row.key]);
+  const now = r.rows[0];
+  // published by another instance, or on its way to quarantine, which takes the public copy along
+  if (now?.scan_status === 'cleared' || now?.quarantine_state === 'pending') return;
+  const target = evidenceObjectKey(row.key);
+  if (now && !(await storage.evidenceExists(target))) await storage.copyToEvidence(row.key, target, row.content_type);
+  await storage.delete(row.key);
+  await storage.purgePublic([row.key]);
+}
+
+/**
  * Copy approved pictures from private storage to the public bucket; returns how many finished. Never throws: without
  * storage nothing moves, and a failure stays pending for the sweep. The private copy goes once the public one is in
  * place, unless something must keep it (a report's evidence, a child-safety hit).
@@ -214,8 +237,8 @@ export async function runPicturePublishing(
 ): Promise<number> {
   if (!storage) return 0;
   if (opts.keys && opts.keys.length === 0) return 0;
-  const pending = await db.query<{ key: string; content_type: string; private_key: string | null; preserve_evidence: boolean }>(
-    `SELECT key, content_type, private_key, preserve_evidence FROM media_uploads
+  const pending = await db.query<{ key: string; content_type: string; private_key: string | null }>(
+    `SELECT key, content_type, private_key FROM media_uploads
       WHERE publish_state = 'pending' AND ($1::text[] IS NULL OR key = ANY($1::text[]))
       ORDER BY key LIMIT $2`,
     [opts.keys ?? null, opts.limit ?? 100],
@@ -225,13 +248,19 @@ export async function runPicturePublishing(
     try {
       if (row.private_key && (await storage.evidenceExists(row.private_key))) {
         await storage.publishFromEvidence(row.private_key, row.key, row.content_type);
-        if (!row.preserve_evidence) await storage.deleteEvidence(row.private_key);
       }
-      await db.query(
-        `UPDATE media_uploads SET publish_state = NULL, private_key = CASE WHEN preserve_evidence THEN private_key END
-          WHERE key = $1 AND publish_state = 'pending'`,
+      const up = await db.query<{ private_key: string | null }>(
+        `UPDATE media_uploads SET publish_state = NULL WHERE key = $1 AND publish_state = 'pending' RETURNING CASE WHEN NOT preserve_evidence THEN private_key END AS private_key`,
         [row.key],
       );
+      if (!up.rows[0]) {
+        await takeBack(db, storage, row);
+        continue;
+      }
+      if (up.rows[0].private_key) {
+        await storage.deleteEvidence(up.rows[0].private_key);
+        await db.query(`UPDATE media_uploads SET private_key = NULL WHERE key = $1 AND scan_status = 'cleared' AND NOT preserve_evidence`, [row.key]);
+      }
       done++;
     } catch (err) {
       opts.log?.warn({ err, key: row.key }, 'could not publish an approved picture yet; the sweep will retry');
@@ -314,8 +343,8 @@ export interface StoredPicture {
   contentType: string;
 }
 
-/** The longest picture a moderator's fetch reads, well above any stored upload. */
-const MAX_READ_BYTES = 8 * 1024 * 1024;
+/** The longest file a moderator's fetch reads: a video's, the largest there is. */
+const MAX_READ_BYTES = ROJ_VIDEO_MAX_BYTES;
 
 /** A file's bytes from wherever it is kept now: private storage (held, refused, quarantined) or the public bucket. */
 export async function readStoredPicture(db: Executor, storage: MediaStorage | null | undefined, key: string): Promise<StoredPicture | null> {

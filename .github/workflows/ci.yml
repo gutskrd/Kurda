@@ -77,6 +77,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The server reads videos with it, and its tests read real ones.
+      - if: matrix.package == 'api'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: npm run lint --workspace ${{ matrix.package }}
       - run: npm run typecheck --workspace ${{ matrix.package }}
       - run: npm run test --workspace ${{ matrix.package }}
@@ -124,8 +127,12 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: hevalo-api:check
           build-args: |
             NODE_IMAGE=${{ env.NODE_IMAGE }}
+      - name: The image can read a video
+        run: docker run --rm hevalo-api:check sh -c 'ffmpeg -version && ffprobe -version' | grep version
       - run: docker compose config -q
 
   # Runs migrations against a throwaway Postgres and enforces migration

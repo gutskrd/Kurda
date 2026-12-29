@@ -19,6 +19,7 @@ import type { FlaggedMessage } from '../moderation/service.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
 import { drawnVoice, gameRef, KEEP_VOICE_SQL, stickerRef, voiceRef, type KindColumns } from '../chat/kinds.js';
 import type { SentVoice } from '../chat/voices.js';
+import { countPassedOn } from '../chat/shared.js';
 import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
@@ -318,6 +319,7 @@ export class GroupChatService {
       replyTo: toQuote(row.rows[0]!),
     };
     if (kind === 'text') await saveMentions(this.pool, 'group_message', message.id, userId, body);
+    if (kind === 'text') await countPassedOn(this.pool, userId, body);
     const readBy = async (reader: string | null): Promise<GroupMessage> =>
       (await withMentions(this.pool, 'group_message', [message], (m) => (kind === 'text' ? m.body : null), reader))[0]!;
     const quoted = message.replyTo;

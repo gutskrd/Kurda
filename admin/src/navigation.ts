@@ -95,6 +95,7 @@ export const NAV: readonly NavEntry[] = [
   { id: 'team', label: 'Team', group: 'people', icon: 'staff', page: 'team', access: need('team.manage'), keywords: 'staff admins permissions roles access voices rights invite remove' },
 
   { id: 'moderation', label: 'Queue', title: 'Moderation queue', group: 'moderation', icon: 'flag', page: 'moderation', access: need('moderation.act'), keywords: 'reports cases moderation' },
+  { id: 'videos', label: 'Videos', group: 'moderation', icon: 'video', page: 'videos', access: need('videos.manage'), keywords: 'stories my day clips reactions likes shares most loved contest competition winner watch who may post members' },
   { id: 'picture-checks', label: 'Picture checks', group: 'moderation', icon: 'image', page: 'picture-checks', access: need('moderation.act'), keywords: 'pictures photos images held uploads nudity gore refused asked reported review approve remove' },
   { id: 'appeals', label: 'Appeals', group: 'moderation', icon: 'scale', page: 'appeals', access: need('moderation.act'), keywords: 'review standing sanctions' },
   { id: 'ban-approvals', label: 'Ban approvals', group: 'moderation', icon: 'gavel', page: 'ban-approvals', access: need('moderation.act'), keywords: 'permanent ban second admin' },
