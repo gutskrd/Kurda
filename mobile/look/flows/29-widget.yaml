@@ -27,7 +27,7 @@ appId: com.apple.springboard
       - takeScreenshot: 29-icon-held
       - tapOn: { text: Edit Home Screen, optional: true }
       - waitForAnimationToEnd: { timeout: 4000 }
-      - tapOn: { point: '18%,4.5%' }
+      - tapOn: { point: '18%,5%' }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-edit
 # Failing that, the page of widgets before the first offers it with taps alone.
@@ -39,8 +39,14 @@ appId: com.apple.springboard
       - swipe: { direction: RIGHT }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-widgets-page
-      # Its widgets are white until each has been drawn for the first time.
-      - scrollUntilVisible: { element: Edit, direction: DOWN, timeout: 90000 }
+      # Its widgets are white until each has been drawn for the first time, and the button stands under the last of them.
+      - repeat:
+          times: 5
+          while: { notVisible: Edit }
+          commands:
+            - swipe: { start: '50%,85%', end: '50%,15%', duration: 250 }
+            - waitForAnimationToEnd: { timeout: 3000 }
+      - takeScreenshot: 29-widgets-foot
       - tapOn: Edit
       - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-editing

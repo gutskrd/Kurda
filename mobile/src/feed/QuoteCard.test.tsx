@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -7,6 +7,8 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+const reader = vi.hoisted(() => ({ large: false }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { PostQuoteView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -41,6 +43,17 @@ describe('a quoted post', () => {
     expect(screen.getByText('Carekê hebû, carekê tune bû…')).toBeTruthy();
     expect(screen.getByText('+2')).toBeTruthy();
     expect(screen.getByText('Poll')).toBeTruthy();
+  });
+
+  it('puts the time under the name in large letters, where one line would cut it', () => {
+    const byline = (): string => getComputedStyle(screen.getByText(/^@azad · /).parentElement!).flexDirection;
+    const { unmount } = renderWithProviders(<QuoteCard quoted={QUOTED} />);
+    expect(byline()).toBe('row');
+    unmount();
+    reader.large = true;
+    onTestFinished(() => void (reader.large = false));
+    renderWithProviders(<QuoteCard quoted={QUOTED} />);
+    expect(byline()).toBe('column');
   });
 
   it('opens the quoted post when tapped, named for a screen reader', () => {

@@ -45,7 +45,7 @@ export interface CheckRules<Q> {
   explain: (q: Q) => React.ReactNode;
   /** The letter or word a question is about, to go back to when it was missed. */
   topic: (q: Q) => CheckFace;
-  words: { perfect: TranslationKey; reviewHint: TranslationKey; focus: TranslationKey };
+  words: { perfect: TranslationKey; focus: TranslationKey };
 }
 
 interface Item<Q> {
@@ -270,7 +270,7 @@ export function SelfCheck<Q>({
             <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{t(rules.words.perfect)}</Text>
           ) : (
             <>
-              <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{`${t('alphabet.practice.review')} ${t(rules.words.reviewHint)}`}</Text>
+              <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{t('alphabet.practice.review')}</Text>
               <View style={[styles.review, { flexDirection: dir.row }]}>
                 {missed.map((m) => (
                   <Pressable

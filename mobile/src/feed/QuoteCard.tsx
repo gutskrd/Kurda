@@ -4,6 +4,7 @@ import { linesOf, type PostQuoteView } from '@kurda/shared';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import { sideBySide } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -71,6 +72,8 @@ export function QuoteCard({
   const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
+  // Side by side, large letters cut the time in half. On a paper they are capped, and its height is reckoned with one line.
+  const large = useLargeText() && !ink;
   const most = ink ? fontScaleCap.page : undefined;
   const strong = ink ?? colors.textPrimary;
   const soft = ink ? inked(ink, SOFT) : colors.textSecondary;
@@ -97,13 +100,13 @@ export function QuoteCard({
     <>
       <View style={[styles.head, { flexDirection: dir.row }]}>
         {makers ? <MakerFaces people={makers} size={FACE} ground={under ?? 'transparent'} row /> : <Avatar name={name} size={FACE} photoUrl={gone ? null : quoted.author.avatarUrl} />}
-        <View style={[styles.byline, { flexDirection: dir.row }]}>
+        <View style={[styles.byline, large ? { flexDirection: 'column', alignItems: dir.rtl ? 'flex-end' : 'flex-start' } : { flexDirection: dir.row }]}>
           <SealedName member={!makers && quoted.author.member} size={14}>
             <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: gone ? soft : strong }]} numberOfLines={1}>
               {name}
             </Text>
           </SealedName>
-          <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={most} style={[styles.meta, large && styles.metaUnder, { color: soft }]} numberOfLines={1}>
             {gone || makers || under ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
           </Text>
         </View>
@@ -179,6 +182,7 @@ const styles = StyleSheet.create({
   name: { lineHeight: LINE, flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   // The name keeps the width it needs; the handle and the time are what gives way.
   meta: { lineHeight: LINE, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: '30%', fontSize: typography.sizes.text },
+  metaUnder: { flexGrow: 0, flexBasis: 'auto' },
   main: { gap: spacing.sm },
   words: { flex: 1, minWidth: 0, gap: 2 },
   title: { lineHeight: LINE, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

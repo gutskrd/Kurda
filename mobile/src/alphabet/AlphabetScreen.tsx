@@ -30,7 +30,8 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { display } from '../theme/fonts';
-import { ClayButton, GradientBackground, Segmented } from '../theme/glass';
+import { SettingsRow } from '../settings/list';
+import { GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
@@ -225,15 +226,14 @@ export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScr
               onVerdict={(end) => shown.reveal(practiceY.current + end)}
             />
           </View>
-          <View style={[styles.card, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.cardTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+          <View style={styles.group}>
+            <Text style={[styles.groupTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
               {t('alphabet.next.title')}
             </Text>
-            {/* Stacked from the reading side: side by side, the longest overflowed the card in English and German. */}
-            <View style={[styles.links, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
-              <ClayButton label={t('alphabet.next.dictionary')} icon="dictionary" onPress={() => navigation.navigate('Dictionary')} />
-              <ClayButton label={t('alphabet.next.wordle')} icon="grid" onPress={() => navigation.navigate('Wordle')} />
-              <ClayButton label={t('words.fromAlphabet')} icon="palette" onPress={() => navigation.popTo('Words')} />
+            <View style={[styles.links, { backgroundColor: colors.surface }]}>
+              <SettingsRow title={t('nav.dictionary')} icon="dictionary" onPress={() => navigation.navigate('Dictionary')} />
+              <SettingsRow title={t('games.wordle.name')} icon="grid" onPress={() => navigation.navigate('Wordle')} />
+              <SettingsRow title={t('words.fromAlphabet')} icon="palette" onPress={() => navigation.popTo('Words')} />
             </View>
           </View>
         </ScrollView>
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   ruleGlyph: { ...display(RULE_GLYPH), lineHeight: RULE_LINE },
   ruleArabic: { fontSize: RULE_GLYPH, lineHeight: Math.round(RULE_GLYPH * 1.5) },
   arrow: { fontSize: typography.sizes.text },
-  links: { gap: spacing.sm, marginTop: spacing.xs },
+  links: { borderRadius: radii.lg, overflow: 'hidden' },
 
   group: { gap: spacing.sm },
   groupHead: { alignItems: 'baseline', gap: spacing.sm },
