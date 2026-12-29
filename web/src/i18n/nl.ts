@@ -6361,4 +6361,8 @@ export const nl: Catalogue = {
   'chat.voice.goneMine': 'Dit spraakbericht speelt niet meer af. Spraakberichten worden {days} dagen bewaard.',
   'chat.voice.closed': 'Alleen vrienden van de afzender kunnen dit beluisteren.',
   'privacy.retention.voices': 'Een spraakbericht in een chat of groep: 90 dagen, en meteen verwijderd als je het intrekt. Ons team kan er alleen naar luisteren als iemand uit het gesprek het meldt; een gemeld bericht blijft bij de zaak bewaard.',
+  'letters.stickers.own': 'Zelfgemaakte sticker',
+  'pictureCheck.notify.approvedSticker': 'Je sticker is klaar voor gebruik.',
+  'limits.ownStickers': 'Je hebt {max} eigen stickers, meer passen er niet. Verwijder er een om een nieuwe te maken.',
+  'limits.ownStickersToday': 'Je hebt vandaag {max} stickers gemaakt, het maximum voor één dag. Morgen kun je er weer maken.',
 };

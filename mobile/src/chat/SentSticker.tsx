@@ -1,16 +1,16 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Animated } from 'react-native';
-import { isStickerKind, type StickerKind } from '@kurda/shared';
+import { isAnySticker, type AnySticker } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { StickerArt, stickerName } from '../letters/StickerArt';
 import { springTo } from '../theme/animate';
 
-/** The sticker a message or a comment is, if it is one this app has. */
-export const stickerOf = (said: { sticker?: StickerKind | null }): StickerKind | null => (isStickerKind(said.sticker) ? said.sticker : null);
+/** The sticker a message or a comment is, if it is one this app has or one somebody made. */
+export const stickerOf = (said: { sticker?: AnySticker | null }): AnySticker | null => (isAnySticker(said.sticker) ? said.sticker : null);
 
 /** A sticker somebody sent: large and on its own, read out by its name. One that has just come lands with a little spring. */
-export function SentSticker({ kind, size = 148, landing = false }: { kind: StickerKind; size?: number; landing?: boolean }): React.JSX.Element {
+export function SentSticker({ kind, size = 148, landing = false }: { kind: AnySticker; size?: number; landing?: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(landing && !reduce ? 0.6 : 1)).current;
@@ -20,7 +20,7 @@ export function SentSticker({ kind, size = 148, landing = false }: { kind: Stick
   useEffect(() => land(), []);
   return (
     <Animated.View accessible accessibilityRole="image" accessibilityLabel={t('chat.sticker', { name: stickerName(t, kind) })} style={{ transform: [{ scale }] }} testID={`sticker-${kind}`}>
-      <StickerArt kind={kind} size={size} />
+      <StickerArt kind={kind} size={size} mark />
     </Animated.View>
   );
 }

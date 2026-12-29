@@ -6361,4 +6361,8 @@ export const sv: Catalogue = {
   'chat.voice.goneMine': 'Det här röstmeddelandet går inte att spela upp längre. Röstmeddelanden sparas i {days} dagar.',
   'chat.voice.closed': 'Bara vänner till den som skickade det kan lyssna.',
   'privacy.retention.voices': 'Ett röstmeddelande i en chatt eller grupp: 90 dagar, och det raderas direkt om du tar tillbaka det. Vårt team kan bara lyssna på det när någon i samtalet rapporterar det; ett rapporterat sparas med sitt ärende.',
+  'letters.stickers.own': 'Eget klistermärke',
+  'pictureCheck.notify.approvedSticker': 'Ditt klistermärke är klart att använda.',
+  'limits.ownStickers': 'Du har {max} egna klistermärken, och fler får inte plats. Ta bort ett för att göra ett nytt.',
+  'limits.ownStickersToday': 'Du har gjort {max} klistermärken i dag, och fler går inte på en dag. I morgon kan du göra fler.',
 };

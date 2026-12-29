@@ -212,7 +212,7 @@ export function checkJointWhat(raw: unknown): { ok: true; value: JointWhat } | {
   }
   const on = raw.kind === 'line' ? { strokes: [raw.line] } : raw.kind === 'note' ? { notes: [raw.note] } : raw.kind === 'sticker' ? { stickers: [raw.sticker] } : null;
   if (!on) return fail('shape');
-  const checked = checkLetterDecor({ paper: DEFAULT_PAPER, ...on }, { strokes: true });
+  const checked = checkLetterDecor({ paper: DEFAULT_PAPER, ...on }, { strokes: true, own: true });
   if (!checked.ok) return checked;
   const { strokes, notes, stickers = [] } = checked.value;
   const value: JointWhat = strokes[0] ? { kind: 'line', line: strokes[0] } : notes[0] ? { kind: 'note', note: notes[0] } : { kind: 'sticker', sticker: stickers[0]! };

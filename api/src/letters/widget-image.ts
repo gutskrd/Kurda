@@ -14,6 +14,8 @@ import {
   paperColors,
   paperPages,
   type LetterDecor,
+  isStickerKind,
+  type AnySticker,
   type StickerKind,
   type WidgetSky,
 } from '@kurda/shared';
@@ -50,8 +52,9 @@ function placed(svg: string, x: number, y: number, width: number, height: number
 }
 
 const paintings = new Map<StickerKind, string>();
-/** A sticker's small picture (scripts/generate-stickers.mjs), read once. */
-function stickerPicture(kind: StickerKind): string {
+/** A sticker's small picture (scripts/generate-stickers.mjs), read once; a letter holds none that people made. */
+function stickerPicture(kind: AnySticker): string | null {
+  if (!isStickerKind(kind)) return null;
   let href = paintings.get(kind);
   if (href === undefined) {
     href = `data:image/png;base64,${readFileSync(new URL(`../../content/stickers/${kind}.png`, import.meta.url)).toString('base64')}`;

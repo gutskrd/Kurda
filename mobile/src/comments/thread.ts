@@ -1,4 +1,4 @@
-import type { Mention, PostVoice, StickerKind } from '@kurda/shared';
+import type { AnySticker, Mention, PostVoice } from '@kurda/shared';
 
 /**
  * The comment thread under a post and the optimistic changes made to it before the server answers. Native-free,
@@ -41,7 +41,7 @@ export interface ThreadComment {
   voice?: PostVoice | null;
   voiceWaits?: true;
   /** A sticker instead of words; left out by an older server. */
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;

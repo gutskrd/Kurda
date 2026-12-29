@@ -18,7 +18,7 @@ import {
   type LetterPaper,
   type PaperNote,
   type PaperTone,
-  type StickerKind,
+  type AnySticker,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -451,7 +451,7 @@ export function PaperDesk({
   // A sticker lies anywhere a note may, on the sheet as long as it is now.
   const stickerArea = { width: PAPER_W, height: deep };
   /** Slaps a sticker on the part of the sheet in sight, clear of the words while there is room. */
-  const addSticker = (kind: StickerKind): void => {
+  const addSticker = (kind: AnySticker): void => {
     if (stuck.length >= STICKERS_MAX) return;
     const area = stickerArea;
     const place = (top: number, height: number): void => {

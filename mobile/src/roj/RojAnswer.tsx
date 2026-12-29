@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROJ_NOW, type RojItem, type RojMark, type StickerKind } from '@kurda/shared';
+import { ROJ_NOW, type AnySticker, type RojItem, type RojMark } from '@kurda/shared';
 import { StickerButton } from '../chat/StickerButton';
 import { decorative, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -167,7 +167,7 @@ function Writing({
   const [sending, setSending] = useState(false);
   const ready = text.trim() !== '' && !sending;
 
-  const send = async (said: { body: string } | { sticker: StickerKind }): Promise<void> => {
+  const send = async (said: { body: string } | { sticker: AnySticker }): Promise<void> => {
     if (sending) return;
     setSending(true);
     const res = await client.post(`/chat/${to}/messages`, { ...said, rojId: id });

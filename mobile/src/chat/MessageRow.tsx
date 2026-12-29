@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving from 'react-native-reanimated';
-import { closedQuote, isEmojiOnly, myReaction, timeLabel, type MessageMark, type ThreadPlace } from '@kurda/shared';
+import { closedQuote, isEmojiOnly, isStickerKind, myReaction, timeLabel, type MessageMark, type ThreadPlace } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -150,7 +150,7 @@ function MessageRowView<M extends RowMessage>({
     people: deleted ? undefined : people(message.body, message.mentions),
     onQuote: quote?.open ? () => onQuote(quote.id) : undefined,
     words: deleted ? null : card ? wordsBeside(message) : message.body,
-    keep: sticker ? keepSticker(sticker) : undefined,
+    keep: isStickerKind(sticker) ? keepSticker(sticker) : undefined,
     react: answerable && onPick ? { mine: myReaction(message.reactions), mineFace: message.faces?.find((f) => f.userId === user?.id)?.face ?? null, onPick: (mark) => onPick(message, mark), onFaceGone } : undefined,
     onUnsend: settled && mine && (message.kind === 'text' || message.kind === 'sticker' || message.kind === 'voice') && onUnsend ? () => onUnsend(message) : undefined,
     onReport: report,

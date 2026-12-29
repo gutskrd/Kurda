@@ -19,6 +19,8 @@ const LIMIT_COPY: Record<LimitKind, { mine: MessageKey; theirs?: MessageKey }> =
   blocks: { mine: 'limits.blocks' },
   mutes: { mine: 'limits.mutes' },
   saved_words: { mine: 'limits.savedWords' },
+  own_stickers: { mine: 'limits.ownStickers' },
+  own_stickers_per_day: { mine: 'limits.ownStickersToday' },
   play_invites_pending: { mine: 'limits.playInvites' },
   // Existing sentences from before the limit list.
   hosted_games: { mine: 'stories.error.tooMany' },

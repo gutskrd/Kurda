@@ -1,16 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
-import type { ChatQuote, StickerKind } from '@kurda/shared';
+import type { AnySticker, ChatQuote } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import { sendVoice, type VoiceTake } from './voice/send';
 
 /** What one message says: words, or a sticker or a voice instead of them, and the message it answers. */
-export type Said = ({ body: string; sticker?: null; voice?: null } | { body: null; sticker: StickerKind; voice?: null } | { body: null; sticker?: null; voice: VoiceTake }) & {
+export type Said = ({ body: string; sticker?: null; voice?: null } | { body: null; sticker: AnySticker; voice?: null } | { body: null; sticker?: null; voice: VoiceTake }) & {
   replyTo?: ChatQuote | null;
 };
 
 /** What a send tells the server. */
-export type Saying = ({ body: string } | { sticker: StickerKind } | { voice: string }) & { replyTo?: string };
+export type Saying = ({ body: string } | { sticker: AnySticker } | { voice: string }) & { replyTo?: string };
 
 /** Sends `said` with `tell`; a recording goes into storage first, and the message names it there. */
 export function deliver<T>(client: ApiClient, { body, sticker, voice, replyTo }: Said, tell: (saying: Saying) => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
@@ -20,7 +20,7 @@ export function deliver<T>(client: ApiClient, { body, sticker, voice, replyTo }:
 }
 
 /** What tells one message from another before the server has named it; a voice by its bars. */
-type Told = { body: string | null; sticker?: StickerKind | null; voice?: { bars: string } | null };
+type Told = { body: string | null; sticker?: AnySticker | null; voice?: { bars: string } | null };
 const same = (a: Said, b: Told): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null) && (a.voice?.bars ?? null) === (b.voice?.bars ?? null);
 
 /**

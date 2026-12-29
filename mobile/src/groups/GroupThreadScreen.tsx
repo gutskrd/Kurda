@@ -15,7 +15,7 @@ import {
   type GiftTier,
   type GroupChatCleared,
   type GroupNotifications,
-  type StickerKind,
+  type AnySticker,
   type ChatBackground,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -677,13 +677,13 @@ export function GroupThreadScreen({
   );
   const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
   const sendPiece = useCallback(
-    (piece: { sticker: StickerKind } | { voice: VoiceTake }) => {
+    (piece: { sticker: AnySticker } | { voice: VoiceTake }) => {
       setReplyTo(null);
       void sendAtOnce({ body: null, ...piece, replyTo: answering });
     },
     [sendAtOnce, answering, setReplyTo],
   );
-  const sendSticker = useCallback((sticker: StickerKind) => sendPiece({ sticker }), [sendPiece]);
+  const sendSticker = useCallback((sticker: AnySticker) => sendPiece({ sticker }), [sendPiece]);
   const voicePath = useCallback((id: string) => `/groups/${groupId}/chat/${id}/voice`, [groupId]);
   /** Asking for a voice again that no longer plays: an answer to it, with words for it unless some are there. */
   const askAgain = useCallback(

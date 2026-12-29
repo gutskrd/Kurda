@@ -8,7 +8,7 @@
  */
 import { DEFAULT_PAPER, PAPER_EDGE, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paperColors, paperLay, printBelow } from '../letter-paper.js';
 import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
-import type { StickerKind } from '../stickers.js';
+import type { AnySticker } from '../own-stickers.js';
 import { inkSvg } from './ink-svg.js';
 import { paperEdge } from './paper-edge.js';
 import { paperPrint } from './paper-page.js';
@@ -21,7 +21,7 @@ export interface LetterPaperOptions {
   /** The stickers stuck on it, in page units; one stuck on a post's picture (`on`) is not on the paper and is left out. */
   stickers?: readonly PaperSticker[];
   /** A sticker's picture as an address the drawing can hold; without one, stickers are left out. */
-  picture?: (kind: StickerKind) => string | null;
+  picture?: (kind: AnySticker) => string | null;
   /** The sheet's length in page units: one page by default, up to `PAPER_H * PAPER_PAGES` for a long letter. */
   length?: number;
   /** The sheet goes on past this drawing, so what is printed at a sheet's foot is left out. */

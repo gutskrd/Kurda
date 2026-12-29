@@ -42,6 +42,7 @@ import { recordsByCase } from './record.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { deliverNotice, logAdminAction } from './sanctions-service.js';
 import { inTransaction, type Executor } from './tx.js';
+import { ownStickerKeysOn } from '../stickers/access.js';
 
 /**
  * Pictures from upload to decision: every picture is checked before anyone else sees it, and what is not clear waits
@@ -886,7 +887,9 @@ export class PictureReviewService {
    */
   async afterReport(input: { targetType: ReportTargetType; targetId: string; category: ReportCategory; reportCaseId: string }): Promise<void> {
     const live = await this.livePicturesOf(input.targetType, input.targetId);
-    if (live.keys.length === 0) return;
+    // stickers people made that are on it: held by themselves, since what they stand on is whole without them
+    const stuck = await ownStickerKeysOn(this.pool, input.targetType, input.targetId);
+    if (live.keys.length + stuck.length === 0) return;
     const urgent = input.category === 'child_safety';
     const counted = await this.pool.query<{ reporters: number; reports: number }>(
       `SELECT count(DISTINCT r.reporter_id)::int AS reporters, count(*)::int AS reports
@@ -902,7 +905,7 @@ export class PictureReviewService {
     const opened = await inTransaction(this.pool, async (client) => {
       const out: string[] = [];
       const hidden: string[] = [];
-      for (const key of live.keys) {
+      for (const key of [...live.keys, ...stuck]) {
         // already waiting for a person
         const waiting = await client.query(
           `SELECT 1 FROM moderation_cases WHERE source = 'image_flag' AND evidence->>'mediaKey' = $1 AND ${OPEN_CASE_PREDICATE} LIMIT 1`,
@@ -928,7 +931,7 @@ export class PictureReviewService {
           checkedBy: last.rows[0]?.checked_by ?? 'auto',
         };
         const surface = surfaceOfKind(m.rows[0].kind);
-        const owner = live.ownerId ?? m.rows[0].uploader_id;
+        const owner = (stuck.includes(key) ? null : live.ownerId) ?? m.rows[0].uploader_id;
         const scanId = await this.checks.record(client, { key, surface, check, uploaderId: owner, status: 'pending' });
         out.push(
           await this.openCase(client, {
@@ -939,7 +942,7 @@ export class PictureReviewService {
             check,
             uploaderId: owner,
             reason: null,
-            context: live.context,
+            context: stuck.includes(key) ? undefined : live.context,
             priority: urgent ? 0 : 1,
             category: input.category,
             reportCount: reports,
@@ -949,7 +952,7 @@ export class PictureReviewService {
         );
       }
       if (hidden.length === 0) return { cases: out, hidden };
-      if (live.postTable && live.postId) {
+      if (live.postTable && live.postId && hidden.some((key) => live.keys.includes(key))) {
         await client.query(`UPDATE ${live.postTable} SET status = 'held', updated_at = now() WHERE id = $1 AND status = 'published'`, [live.postId]);
       }
       if (live.profileOf) {

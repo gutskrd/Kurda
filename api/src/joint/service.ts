@@ -75,6 +75,7 @@ import {
   type ThingRow,
 } from './boards.js';
 import { partFromBoardAfter, tellBoardAfter } from './news.js';
+import { assertOwnStickers } from '../stickers/access.js';
 
 /** Things ever laid on one board, taken away ones too: far past what its pages hold, so only a machine meets it. */
 const LAID_MAX = 20_000;
@@ -568,6 +569,10 @@ export class JointService {
     if (!checked.ok) return checked.problem;
     const what = this.said(checked.value);
     if (!isJointId(asked.id)) return 'shape';
+    if (what.kind === 'sticker') {
+      const was = hand.things.get(asked.id)?.data as { kind?: string } | null | undefined;
+      await assertOwnStickers(client, hand.userId, [what.sticker.kind], was?.kind ? [was.kind] : []);
+    }
     if (!hand.pages.some((p) => p.id === asked.page)) return 'page-gone';
     const there = hand.things.get(asked.id);
     if (there && there.user_id !== hand.userId) return 'not-yours';

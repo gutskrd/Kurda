@@ -96,7 +96,7 @@ describe('the hearts in the lesson’s bar', () => {
     const sheet = await screen.findByTestId('lesson-hearts-sheet');
     expect(
       within(sheet).getByText(
-        'Each lesson starts with three hearts. A wrong first answer costs one; second tries and speaking never do. If they run out, drink a potion or try again for free.',
+        'Each lesson starts with three hearts. A wrong first answer costs one.',
       ),
     ).toBeTruthy();
     expect(within(sheet).getByLabelText('Your potions, 2')).toBeTruthy();

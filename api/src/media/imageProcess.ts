@@ -5,7 +5,9 @@ export type ProcessReject =
   | 'invalid-type'
   | 'malformed'
   | 'codec-unavailable'
-  | 'too-large-after-compression';
+  | 'too-large-after-compression'
+  /** a sticker cut from nothing, or drawn with nothing on it (stickers/cut.ts) */
+  | 'nothing-there';
 
 /**
  * Formats whose container is recognised but whose data needs a codec the build may lack. Prebuilt sharp decodes AVIF

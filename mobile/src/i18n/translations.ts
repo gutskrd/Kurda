@@ -6218,7 +6218,11 @@ export type TranslationKey =
   | 'error.code.voiceClosed'
   | 'garden.raise.then'
   | 'follow.follower.one'
-  | 'profile.posts.one';
+  | 'profile.posts.one'
+  | 'letters.sticker.name.own'
+  | 'notifications.picture.approvedSticker'
+  | 'limits.ownStickers'
+  | 'limits.ownStickersToday';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

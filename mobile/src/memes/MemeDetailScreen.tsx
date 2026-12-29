@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { AnySticker } from '@kurda/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
@@ -89,7 +89,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
 
   const send = thread.send;
   const say = useCallback(
-    (said: { body: string } | { sticker: StickerKind }) =>
+    (said: { body: string } | { sticker: AnySticker }) =>
       send({ body: null, ...said }, async (parentId) => {
         const res = await addComment(client, postId, said, parentId);
         return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };

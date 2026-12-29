@@ -783,6 +783,7 @@ export * from './bucket.js';
 export * from './neat-shapes.js';
 export * from './drawn-again.js';
 export * from './stickers.js';
+export * from './own-stickers.js';
 export * from './writing-fonts.js';
 /** The letters window, worked out once for both apps: which bird is where on the sill, and what is said under it. */
 export {
@@ -1301,7 +1302,7 @@ export {
   type LetterSpriteOptions,
   type LetterWindowOptions,
   type LetterWindowPart,
-  letterEdgeSvg, letterPaperSvg, GRAIN_SIDE, TOOL_PICTURE, drawToolSvg, type ToolPicture, grainCover, grainHref, grainId, grainTile,
+  drawnStickerSvg, letterEdgeSvg, letterPaperSvg, GRAIN_SIDE, TOOL_PICTURE, drawToolSvg, type ToolPicture, grainCover, grainHref, grainId, grainTile,
   type LetterPaperOptions,
   PIGEON_FLIGHT,
   PIGEON_POSES,

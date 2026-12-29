@@ -87,7 +87,7 @@ export function pictureReviewOf(data: Record<string, unknown>): PictureReviewNot
   return { kind: 'picture_review', outcome: data.outcome, surface, asked: data.asked === true, target: targetOf(data.target) };
 }
 
-const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj', 'roj_face', 'chat_background'];
+const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj', 'roj_face', 'own_sticker', 'chat_background'];
 const UUIDISH = /^[0-9a-f-]{8,64}$/i;
 
 /** A target this app can open; an unknown kind or an id that is not an id is never followed. */
@@ -105,6 +105,9 @@ const APPROVED_KEY: Readonly<Record<PictureSurface, TranslationKey>> = {
   voice: 'notifications.voice.approvedBody',
 };
 
+/** Where a cleared picture is no post's. */
+const OF_ITS_OWN: Readonly<Partial<Record<string, TranslationKey>>> = { own_sticker: 'notifications.picture.approvedSticker', chat_background: 'chat.ground.checked' };
+
 const ofADay = (target: PictureReviewTarget | null): boolean => target?.type === 'roj' || target?.type === 'roj_face';
 
 /**
@@ -114,7 +117,7 @@ const ofADay = (target: PictureReviewTarget | null): boolean => target?.type ===
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
   const heard = review.surface === 'voice';
   if (review.outcome === 'upheld') return { title: t(heard ? 'notifications.voice.upheldTitle' : 'notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
-  const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : review.target?.type === 'chat_background' ? 'chat.ground.checked' : APPROVED_KEY[review.surface];
+  const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : OF_ITS_OWN[review.target?.type ?? ''] ?? APPROVED_KEY[review.surface];
   return { title: t(heard ? 'notifications.voice.approvedTitle' : 'notifications.picture.approvedTitle'), body: t(approved) };
 }
 
@@ -144,6 +147,7 @@ export function pictureReviewLink(review: PictureReviewNotificationData): Pictur
     case 'roj_face':
       // It stands on a friend's day, or on several, which may be over: nothing to open.
       return null;
+    case 'own_sticker':
     case 'chat_background':
       return null;
   }

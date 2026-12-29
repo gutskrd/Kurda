@@ -9,7 +9,7 @@ import {
   type ChatThanksRef,
   type MessageReactionExtras,
   type MessageReactor,
-  type StickerKind,
+  type AnySticker,
 } from '@kurda/shared';
 import type pg from 'pg';
 import { chatBackgroundSql, type ChatBackgroundRow } from '../chat/backgrounds.js';
@@ -31,6 +31,7 @@ import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from '../chat
 import { faceToSql, messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from '../chat/reactions.js';
 import { refuseContactDetails, type ContactFlags } from '../chat/contact.js';
 import { mentionsIn, saveMentions, withMentions } from '../social/mentions.js';
+import { adultsAloneSql, assertAdultsForOwn, assertOwnStickers } from '../stickers/access.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
 
@@ -119,17 +120,17 @@ export class GroupChatService {
    * `requireMember` in one read: the membership, whether they are muted in the group (asked only when posting), and
    * what they have cleared (used only by history). A non-member is told GROUP_BANNED with its end when that is why, so
    * a thread left open can say so, and NOT_A_MEMBER otherwise, also for a group that does not exist. With `opening`,
-   * the chat's background and whether they may send voice messages (`voicesOpen`) come along.
+   * the chat's background and whether they may send voice messages (`voicesOpen`) and stickers people made come along.
    */
   private async member(
     groupId: string,
     userId: string,
     opening = false,
-  ): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean }> {
+  ): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean; madeStickers: boolean }> {
     const r = await this.pool.query<{
       role: string | null; muted: boolean; username: string;
       banned: boolean; until: Date | null; group_cleared_at: Date | null; group_cleared_by: string | null; my_cleared_at: Date | null;
-      background: ChatBackgroundRow | null; voices: boolean;
+      background: ChatBackgroundRow | null; voices: boolean; made_stickers: boolean;
     }>(
       `SELECT me.role, u.username,
               EXISTS (SELECT 1 FROM group_mutes gm WHERE gm.group_id = g.id AND gm.user_id = u.id
@@ -137,7 +138,8 @@ export class GroupChatService {
               b.user_id IS NOT NULL AS banned, b.until,
               g.chat_cleared_at AS group_cleared_at, c.username AS group_cleared_by, me.chat_cleared_at AS my_cleared_at,
               ${opening ? chatBackgroundSql('group', '$2::uuid', '$1::uuid') : 'NULL'} AS background,
-              ${opening ? `NOT EXISTS (SELECT 1 FROM ${strangersSql('g.id', 'u')})` : 'false'} AS voices
+              ${opening ? `NOT EXISTS (SELECT 1 FROM ${strangersSql('g.id', 'u')})` : 'false'} AS voices,
+              ${opening ? adultsAloneSql('SELECT all_of.user_id FROM group_members all_of WHERE all_of.group_id = g.id') : 'false'} AS made_stickers
          FROM groups g
          JOIN users u ON u.id = $2
          LEFT JOIN group_members me ON me.group_id = g.id AND me.user_id = u.id
@@ -155,7 +157,7 @@ export class GroupChatService {
       forEveryone: row.group_cleared_at ? { at: row.group_cleared_at.toISOString(), by: row.group_cleared_by } : null,
       forMe: row.my_cleared_at ? row.my_cleared_at.toISOString() : null,
     };
-    return { role: row.role, muted: row.muted, username: row.username, cleared, background: row.background, voices: row.voices };
+    return { role: row.role, muted: row.muted, username: row.username, cleared, background: row.background, voices: row.voices, madeStickers: row.made_stickers };
   }
 
   /**
@@ -247,10 +249,12 @@ export class GroupChatService {
     groupId: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, replyTo, sticker = null, voice = null }: { thanksFor?: string; replyTo?: string; sticker?: StickerKind | null; voice?: SentVoice | null } = {},
+    { thanksFor, replyTo, sticker = null, voice = null }: { thanksFor?: string; replyTo?: string; sticker?: AnySticker | null; voice?: SentVoice | null } = {},
   ): Promise<GroupMessage> {
     await this.assertCanPost(groupId, userId);
     if (voice && !(await this.voicesOpen(groupId, userId))) throw new AppError('VOICE_CLOSED', 403, 'voice messages are for groups of adults and friends');
+    await assertOwnStickers(this.pool, userId, [sticker]);
+    await assertAdultsForOwn(this.pool, sticker, 'SELECT user_id FROM group_members WHERE group_id = $1', [groupId]);
     const wordless = sticker !== null || voice !== null;
     const kind = voice ? 'voice' : sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
     const trimmed = wordless ? '' : thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
@@ -381,8 +385,8 @@ export class GroupChatService {
     before?: string,
     limit = 30,
     publicUrl: PublicUrl = () => null,
-  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean }> {
-    const { cleared, background, voices } = await this.member(groupId, userId, !before);
+  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean; madeStickers: boolean }> {
+    const { cleared, background, voices, madeStickers } = await this.member(groupId, userId, !before);
     // grant this member access to the live room for the WS join
     await this.hub.invite(room(groupId), userId, ROOM_TTL).catch(() => undefined);
     // Every member reads what every other member wrote, whatever their ages, except across a block (friends/blocked.ts).
@@ -443,7 +447,7 @@ export class GroupChatService {
         };
       })
       .reverse();
-    return { messages, cleared, background, voices };
+    return { messages, cleared, background, voices, madeStickers };
   }
 
   /**

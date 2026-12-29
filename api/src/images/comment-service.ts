@@ -1,10 +1,11 @@
 import type pg from 'pg';
-import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
+import { isAnySticker, stripControlChars, type AnySticker } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { commentedForSql, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
+import { assertOwnStickers } from '../stickers/access.js';
 
 export type AuthorRole = 'user' | 'admin' | 'founder';
 export const MAX_COMMENT_LEN = 2_000;
@@ -12,7 +13,7 @@ export const MAX_COMMENT_LEN = 2_000;
 export interface CreateCommentInput {
   body?: string | null;
   /** a sticker instead of words */
-  sticker?: StickerKind | null;
+  sticker?: AnySticker | null;
   parentId?: string | null;
 }
 
@@ -24,7 +25,7 @@ export interface Comment {
   parentCommentId: string | null;
   depth: number;
   body: string | null;
-  sticker: StickerKind | null;
+  sticker: AnySticker | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: Date;
@@ -65,6 +66,7 @@ export class ImageCommentService {
     const sticker = input.sticker ?? null;
     const body = input.body != null && !sticker ? clean(input.body) : null;
     if (!body && !sticker) return { ok: false, reason: 'empty' };
+    await assertOwnStickers(this.pool, authorId, [sticker]);
 
     const client = await this.pool.connect();
     try {
@@ -225,7 +227,7 @@ function toComment(r: Row): Comment {
   return {
     id: r.id, postId: r.post_id, authorId: r.author_id, authorRole: r.author_role,
     parentCommentId: r.parent_comment_id, depth: r.depth, body: r.body,
-    sticker: isStickerKind(r.sticker) ? r.sticker : null, status: r.status,
+    sticker: isAnySticker(r.sticker) ? r.sticker : null, status: r.status,
     replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }

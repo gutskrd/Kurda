@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink, type StickerKind } from '@kurda/shared';
+import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type AnySticker, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -538,7 +538,7 @@ export function ChatScreen({
   );
   const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
   const sendPiece = useCallback(
-    (piece: { sticker: StickerKind } | { voice: VoiceTake }) => {
+    (piece: { sticker: AnySticker } | { voice: VoiceTake }) => {
       setReplyTo(null);
       setAbout(null);
       const go = (): void => void sendAtOnce({ body: null, ...piece, replyTo: answering });
@@ -548,7 +548,7 @@ export function ChatScreen({
     },
     [sendAtOnce, answering, about, setReplyTo],
   );
-  const sendSticker = useCallback((sticker: StickerKind) => sendPiece({ sticker }), [sendPiece]);
+  const sendSticker = useCallback((sticker: AnySticker) => sendPiece({ sticker }), [sendPiece]);
   const voicePath = useCallback((id: string) => `/chat/${userId}/messages/${id}/voice`, [userId]);
   /** Asking for a voice again that no longer plays: an answer to it, with words for it unless some are there. */
   const askAgain = useCallback(

@@ -1,4 +1,4 @@
-import { MODERATED_MESSAGE_BODY, type ReportTargetType } from '@kurda/shared';
+import { isOwnSticker, MODERATED_MESSAGE_BODY, ownStickerId, type ReportTargetType } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { flagTarget, parseTargetRef, type CaseSourceRow } from './sources.js';
 import { pictureStateSql } from '../media/postMedia.js';
@@ -47,8 +47,9 @@ export type RemovalRecord =
       previousBody: string | null;
       previousAudio: string | null;
       previousSticker?: string | null;
+      madeSticker?: MadeStickerRemoval;
     }
-  | { type: 'dm_message' | 'group_message'; id: string; previousBody: string | null; kind: string }
+  | { type: 'dm_message' | 'group_message'; id: string; previousBody: string | null; kind: string; madeSticker?: MadeStickerRemoval }
   /** a letter between pen pals: taken down for both, its words kept for the case and for an appeal */
   | { type: 'letter'; id: string; previousStatus: string }
   /** what one person had on an open board, taken off it with them; the others went on without it, so it is never put back */
@@ -59,6 +60,12 @@ export type RemovalRecord =
    * originals have left the public bucket; undoing it is a deliberate manual act.
    */
   | { type: 'csam'; parts: RemovalRecord[] };
+
+/** A sticker of its sender's own that was all a comment or message held, taken from everywhere with it. */
+interface MadeStickerRemoval {
+  id: string;
+  withdrawn: Array<{ key: string; previousScanStatus: string }>;
+}
 
 /** A file hidden wherever it is used: blocked, its pictures removed, the profile photos it was taken off. */
 export interface MediaRemoval {
@@ -209,6 +216,7 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
         await db.query(`UPDATE ${table} SET status = 'removed', body = NULL${clearAudio}, sticker = NULL, updated_at = now() WHERE id = $1::uuid`, [target.id]);
         await db.query(`UPDATE ${posts} SET comment_count = GREATEST(0, comment_count - 1) WHERE id = $1`, [row.post_id]);
       }
+      const madeSticker = await takeMadeSticker(db, row.sticker);
       return {
         type: target.type,
         id: target.id,
@@ -217,13 +225,14 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
         previousBody: row.body,
         previousAudio: row.audio,
         previousSticker: row.sticker,
+        ...(madeSticker ? { madeSticker } : {}),
       };
     }
     case 'dm_message':
     case 'group_message': {
       const table = target.type === 'dm_message' ? 'dm_messages' : 'group_messages';
-      const r = await db.query<{ body: string | null; kind: string; moderated_at: Date | null }>(
-        `SELECT body, kind, moderated_at FROM ${table} WHERE id = $1::uuid FOR UPDATE`,
+      const r = await db.query<{ body: string | null; kind: string; sticker: string | null; moderated_at: Date | null }>(
+        `SELECT body, kind, sticker, moderated_at FROM ${table} WHERE id = $1::uuid FOR UPDATE`,
         [target.id],
       );
       const row = r.rows[0];
@@ -240,7 +249,8 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
           [target.id, adminId, MODERATED_MESSAGE_BODY],
         );
       }
-      return { type: target.type, id: target.id, previousBody: row.moderated_at === null ? row.body : null, kind: row.kind };
+      const madeSticker = await takeMadeSticker(db, row.sticker);
+      return { type: target.type, id: target.id, previousBody: row.moderated_at === null ? row.body : null, kind: row.kind, ...(madeSticker ? { madeSticker } : {}) };
     }
     case 'letter': {
       const r = await db.query<{ status: string }>(`SELECT status FROM letters WHERE id = $1::uuid FOR UPDATE`, [target.id]);
@@ -258,6 +268,22 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
     default:
       throw new AppError('NOTHING_TO_REMOVE', 422, 'this case is not about a piece of content');
   }
+}
+
+async function takeMadeSticker(db: Executor, kind: string | null): Promise<MadeStickerRemoval | null> {
+  if (!isOwnSticker(kind)) return null;
+  const r = await db.query<{ id: string; picture_key: string }>(
+    `UPDATE own_stickers SET status = 'removed', updated_at = now() WHERE id = $1::uuid AND status = 'published' RETURNING id, picture_key`,
+    [ownStickerId(kind)],
+  );
+  const taken = r.rows[0];
+  return taken ? { id: taken.id, withdrawn: await withdrawPictures(db, [taken.picture_key]) } : null;
+}
+
+async function restoreMadeSticker(db: Executor, taken: MadeStickerRemoval | undefined): Promise<void> {
+  if (!taken) return;
+  await db.query(`UPDATE own_stickers SET status = 'published', updated_at = now() WHERE id = $1::uuid AND status = 'removed'`, [taken.id]);
+  await restoreWithdrawn(db, taken.withdrawn);
 }
 
 /**
@@ -285,6 +311,7 @@ export function withdrawnKeys(rec: RemovalRecord | null | undefined): string[] {
   if (!rec) return [];
   if (rec.type === 'library_post' || rec.type === 'image_post' || rec.type === 'roj') return (rec.withdrawn ?? []).map((w) => w.key);
   if (rec.type === 'media') return (rec.withdrawn ?? []).map((w) => w.key);
+  if ('madeSticker' in rec) return (rec.madeSticker?.withdrawn ?? []).map((w) => w.key);
   if (rec.type === 'csam') return rec.parts.flatMap(withdrawnKeys);
   return [];
 }
@@ -460,7 +487,11 @@ export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<
       return [...new Set([...keys, ...(rec.media ?? []).flatMap(removedKeys)])];
     }
     case 'library_comment':
-      return rec.previousAudio ? [rec.previousAudio] : [];
+      return [...(rec.previousAudio ? [rec.previousAudio] : []), ...withdrawnKeys(rec)];
+    case 'image_comment':
+    case 'dm_message':
+    case 'group_message':
+      return withdrawnKeys(rec);
     case 'media':
       return removedKeys(rec);
     case 'csam':
@@ -503,6 +534,7 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
     }
     case 'library_comment':
     case 'image_comment': {
+      await restoreMadeSticker(db, rec.madeSticker);
       if (rec.previousStatus !== 'visible') return;
       const table = rec.type === 'library_comment' ? 'library_comments' : 'image_comments';
       const posts = rec.type === 'library_comment' ? 'library_posts' : 'image_posts';
@@ -546,6 +578,7 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
     case 'dm_message':
     case 'group_message': {
       const table = rec.type === 'dm_message' ? 'dm_messages' : 'group_messages';
+      await restoreMadeSticker(db, rec.madeSticker);
       await db.query(
         `UPDATE ${table} SET moderated_at = NULL, moderated_by = NULL,
                 body = CASE WHEN kind = 'text' THEN COALESCE($2, body) WHEN kind IN ('voice', 'sticker') THEN NULL ELSE body END

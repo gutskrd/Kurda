@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Keyboard, StyleSheet } from 'react-native';
-import type { StickerKind } from '@kurda/shared';
+import type { AnySticker } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { StickerSheet } from '../letters/StickerTray';
@@ -13,7 +13,7 @@ import { pressedDim } from '../theme/motion';
  * The stickers inside a field that sends, in a chat and under a post: it opens them over the page, and a tap on one sends
  * it at once, so nothing has to be written or read. It stands there while nothing is typed.
  */
-export function StickerButton({ onPick, color, size = 22, testID }: { onPick: (kind: StickerKind) => void; color?: string; size?: number; testID: string }): React.JSX.Element {
+export function StickerButton({ onPick, color, size = 22, testID }: { onPick: (kind: AnySticker) => void; color?: string; size?: number; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);

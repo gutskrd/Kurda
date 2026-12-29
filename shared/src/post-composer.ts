@@ -279,7 +279,7 @@ export function postSides(post: { decor?: Pick<LetterDecor, 'sides'> | null; pic
 export function checkPostDecor(raw: unknown, opts: { pictures: number; poll?: boolean; joint?: boolean }): DecorCheck {
   if (opts.joint) return checkMixedPages(raw, { pictures: opts.pictures, poll: false, limits: JOINT_SHEET, all: JOINT_ALL });
   if (holdsAnything(raw)) return checkMixedPages(raw, { pictures: opts.pictures, poll: opts.poll ?? false });
-  const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
+  const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures, own: true });
   if (!checked.ok) return checked;
   if (opts.pictures === 0) return checkPages((raw as { pages?: unknown }).pages, checked.value);
   const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);

@@ -116,6 +116,18 @@ describe('a sticker in a chat', () => {
     stop();
   });
 
+  it('shows one somebody made from the server and keeps it nowhere', async () => {
+    const made = 'own:6f0a2f8e-3f1c-4a55-9d0c-0a4f8f3f2b11';
+    open({ 'GET /chat/u2/messages': ok({ messages: [sticker('m1', 'u2', made)] }) });
+    const art = await screen.findByRole('img', { name: 'Sticker: Homemade sticker' });
+    expect(art.querySelector('img')!.getAttribute('src')).toMatch(/\/stickers\/6f0a2f8e-3f1c-4a55-9d0c-0a4f8f3f2b11$/);
+    fireEvent.mouseDown(art, { button: 0, buttons: 1 });
+    const menu = await screen.findByTestId('message-menu', {}, { timeout: 3000 });
+    fireEvent.mouseUp(art, { button: 0 });
+    await settle();
+    expect(within(menu).queryByText('Add to favourites')).toBeNull();
+  });
+
   it('reads as words once a moderator took it down, and as “Sticker” when this app does not have it yet', async () => {
     open({
       'GET /chat/u2/messages': ok({ messages: [sticker('m1', 'u2', null, { body: 'Removed by a moderator' }), sticker('m2', 'u2', 'fromNextYear')] }),

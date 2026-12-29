@@ -1,5 +1,6 @@
 /** A drawing as SVG, every stroke laid down as its passes of paint (letter-paper.ts `strokeLayers`), as the apps draw it. */
 import { inkGroups, passColor } from '../ink.js';
+import { CUT_BOX } from '../own-stickers.js';
 import { PAPER_W, paintColor, strokeLayers, type PaperStroke, type PaperTone, type StrokeLayer } from '../letter-paper.js';
 import { grainHref, grainId } from './paper-grain.js';
 import { n, n2 } from './svg.js';
@@ -36,3 +37,7 @@ export function inkSvg(strokes: readonly PaperStroke[], tone: PaperTone, length:
   });
   return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${defs.size > 0 ? `<defs>${[...defs.values()].join('')}</defs>` : ''}${groups.join('')}</g>`;
 }
+
+/** What somebody drew for a sticker, on nothing: the server cuts it out from this (api/src/stickers/cut.ts). */
+export const drawnStickerSvg = (strokes: readonly PaperStroke[], size: number): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${n(size)}" height="${n(size)}" viewBox="0 0 ${CUT_BOX} ${CUT_BOX}">${inkSvg(strokes, 'white', CUT_BOX, 'own-')}</svg>`;

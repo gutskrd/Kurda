@@ -3,8 +3,8 @@ import { AccessibilityInfo, Keyboard, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  DEFAULT_PAPER, DEFAULT_REPLY_RULE, JOINT_PAGES_MAX, PAPER_H, PAPER_W, PEEKING, PHOTO_SIZE, letterProblem, thingsOn,
-  type DecorProblem, type JointChange, type JointPicture, type JointRefusal, type JointWhat, type PaperNote, type PostTag, type ReplyRule, type StickerKind,
+  DEFAULT_PAPER, DEFAULT_REPLY_RULE, JOINT_PAGES_MAX, PAPER_H, PAPER_W, PHOTO_SIZE, letterProblem, peeksFrom, thingsOn,
+  type AnySticker, type DecorProblem, type JointChange, type JointPicture, type JointRefusal, type JointWhat, type PaperNote, type PostTag, type ReplyRule,
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { generateRequestId } from '../api/client';
@@ -313,12 +313,12 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     else if (tool === 'photo') setCamera(true);
     else setSheetUp(tool === 'stickers' ? 'stickers' : 'paper');
   };
-  const addSticker = (kind: StickerKind): void => {
+  const addSticker = (kind: AnySticker): void => {
     const id = generateRequestId();
     const count = board && page ? thingsOn(board, page).filter(isLoose).length : 0;
     const usual = placeSticker(kind, sheet.current?.middle() ?? { x: 500, y: 600 }, { width: PAPER_W, height: PAPER_H }, count);
     // One that peeks in from an edge keeps to it.
-    const sticker = PEEKING[kind] ? usual : { ...usual, ...placeFor({ w: usual.size, h: usual.size }) };
+    const sticker = peeksFrom(kind) ? usual : { ...usual, ...placeFor({ w: usual.size, h: usual.size }) };
     if (lay({ kind: 'sticker', sticker }, id)) {
       setPicked(id);
       say({ doing: 'sticker', at: besideOf({ kind: 'sticker', id, page: page ?? '', by: me, n: 0, sticker }) });

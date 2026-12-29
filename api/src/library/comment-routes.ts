@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { STICKERS, type PostVoice } from '@kurda/shared';
+import type { PostVoice } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -16,13 +16,14 @@ import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
 import { tellCommented } from '../social/friend-news.js';
 import { tellMentioned } from '../social/mentions.js';
+import { anySticker } from '../stickers/access.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new comment records as its author's role. */
 const isAdmin = (req: FastifyRequest): boolean => !!req.user?.roles.some((r) => ADMIN_ROLES.includes(r));
 
 const createBody = z.union([
-  z.object({ sticker: z.enum(STICKERS), parentId: lowerUuid().optional() }),
+  z.object({ sticker: anySticker, parentId: lowerUuid().optional() }),
   z.object({
     body: z.string().min(1).max(10_000).optional(),
     audioMediaId: z.string().max(512).optional(),

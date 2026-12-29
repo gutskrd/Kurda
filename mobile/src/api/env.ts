@@ -22,6 +22,9 @@ export function defaultApiBaseUrl(): string {
   return apiBaseUrl('production');
 }
 
+/** The API this build talks to, without a slash at its end. */
+export const apiUrl = (): string => (process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl()).replace(/\/+$/, '');
+
 /**
  * Where the site's static art lives. Cosmetic assets (default avatars, profile backgrounds, icons) ship with the
  * website, so the API returns site-relative paths like `/cosmetics/avatars/default-01.png` that a phone cannot

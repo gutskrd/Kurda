@@ -6353,4 +6353,8 @@ export const tr: Catalogue = {
   'chat.voice.goneMine': 'Bu sesli mesaj artık çalmıyor. Sesli mesajlar {days} gün saklanır.',
   'chat.voice.closed': 'Bunu yalnızca gönderen kişinin arkadaşları dinleyebilir.',
   'privacy.retention.voices': 'Bir sohbette ya da gruptaki sesli mesaj: 90 gün; gönderimini geri alırsan hemen silinir. Ekibimiz onu yalnızca konuşmadaki biri bildirdiğinde dinleyebilir; bildirilen mesaj dosyasıyla birlikte saklanır.',
+  'letters.stickers.own': 'El yapımı çıkartma',
+  'pictureCheck.notify.approvedSticker': 'Çıkartman hazır.',
+  'limits.ownStickers': 'Kendi yaptığın {max} çıkartma var; daha fazlası sığmıyor. Yenisini yapmak için birini sil.',
+  'limits.ownStickersToday': 'Bugün {max} çıkartma yaptın; bir gün için en fazlası bu. Yarın yeniden yapabilirsin.',
 };

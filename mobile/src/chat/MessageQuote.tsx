@@ -72,7 +72,7 @@ export function QuoteBody({ quote, ink, line, lines }: { quote: ChatQuote; ink: 
   const sticker = quote.open ? stickerOf(quote) : null;
   return (
     <QuotedLines name={quote.open ? quoteName(quote, user?.id, t) : ''} words={quoteWords(quote, t, digits)} ink={ink} line={line} lines={lines}>
-      {sticker ? <StickerArt kind={sticker} size={STICKER} /> : null}
+      {sticker ? <StickerArt kind={sticker} size={STICKER} mark /> : null}
     </QuotedLines>
   );
 }

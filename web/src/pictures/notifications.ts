@@ -6,7 +6,7 @@ import type { NoteView } from '../reports/notifications';
 /** An id the app follows; anything else is never put in an address. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const TARGET_TYPES: ReadonlySet<string> = new Set<PictureReviewTarget['type']>(['library_post', 'image_post', 'group', 'letter_thread']);
+const TARGET_TYPES: ReadonlySet<string> = new Set<PictureReviewTarget['type']>(['library_post', 'image_post', 'group', 'letter_thread', 'own_sticker']);
 
 const APPROVED: Record<PictureSurface, MessageKey> = {
   post: 'pictureCheck.notify.approvedPost',
@@ -23,7 +23,7 @@ function targetOf(value: unknown): PictureReviewTarget | null {
   return typeof type === 'string' && TARGET_TYPES.has(type) && typeof id === 'string' && ID.test(id) ? { type: type as PictureReviewTarget['type'], id } : null;
 }
 
-/** Where a checked picture is seen: its written post, its Dîmen picture, its group, or its letter's correspondence. A Roj and a face are seen on the phone. */
+/** Where a checked picture is seen: its written post, its Dîmen picture, its group, or its letter's correspondence. What the phone alone shows leads nowhere. */
 function placeOf(target: PictureReviewTarget): string | null {
   switch (target.type) {
     case 'library_post':
@@ -36,6 +36,7 @@ function placeOf(target: PictureReviewTarget): string | null {
       return `/app/letters/${target.id}`;
     case 'roj':
     case 'roj_face':
+    case 'own_sticker':
     case 'chat_background':
       return null;
   }
@@ -57,6 +58,7 @@ export function pictureReviewNotification(data: Record<string, unknown>, t: Tran
   const link = to ? { to } : {};
   if (data.outcome === 'upheld') return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceUpheld' : 'pictureCheck.notify.upheld'), body: null, ...link };
   if (data.outcome !== 'approved') return null;
-  const body = asked ? t('pictureCheck.notify.approvedAsked') : surface ? t(APPROVED[surface]) : null;
+  const cleared = target?.type === 'own_sticker' ? 'pictureCheck.notify.approvedSticker' : surface && APPROVED[surface];
+  const body = asked ? t('pictureCheck.notify.approvedAsked') : cleared ? t(cleared) : null;
   return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceApproved' : 'pictureCheck.notify.approved'), body, ...link };
 }

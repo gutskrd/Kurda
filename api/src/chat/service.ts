@@ -10,7 +10,7 @@ import {
   type KurdishSign,
   type MessageReactionExtras,
   type MessageReactor,
-  type StickerKind,
+  type AnySticker,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
@@ -38,6 +38,7 @@ import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from './reactions.js';
 import { refuseContactDetails, type ContactFlags } from './contact.js';
 import { mentionsIn, saveMentions, withMentions } from '../social/mentions.js';
+import { adultsAloneSql, assertAdultsForOwn, assertOwnStickers } from '../stickers/access.js';
 
 export const MAX_MESSAGE_LEN = 2000;
 
@@ -124,7 +125,7 @@ export class ChatService {
     to: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, rojId, replyTo, sticker = null, voice = null }: { thanksFor?: string; rojId?: string; replyTo?: string; sticker?: StickerKind | null; voice?: SentVoice | null } = {},
+    { thanksFor, rojId, replyTo, sticker = null, voice = null }: { thanksFor?: string; rojId?: string; replyTo?: string; sticker?: AnySticker | null; voice?: SentVoice | null } = {},
   ): Promise<DmMessage> {
     if (from === to) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
     const wordless = sticker !== null || voice !== null;
@@ -169,6 +170,8 @@ export class ChatService {
       throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
     }
     if (rojId && !(await canAnswerRoj(this.pool, { rojId, authorId: to, senderId: from }))) throw rojGone();
+    await assertOwnStickers(this.pool, from, [sticker]);
+    await assertAdultsForOwn(this.pool, sticker, 'SELECT unnest(ARRAY[$1, $2]::uuid[])', [from, to]);
     if (kind === 'text') {
       await refuseContactDetails(this.pool, this.moderation, { writerId: from, text: trimmed, targetType: 'dm_message', readersSql: '$2', params: [to] }, this.log);
     }
@@ -354,16 +357,18 @@ export class ChatService {
     before?: string,
     limit = 30,
     publicUrl: PublicUrl = () => null,
-  ): Promise<{ messages: DmMessage[]; background: ChatBackgroundRow | null }> {
+  ): Promise<{ messages: DmMessage[]; background: ChatBackgroundRow | null; madeStickers: boolean }> {
     const { lo, hi } = canonicalPair(user, other);
     // An open thread polls this, so it is one statement: whether a block stands between them (then nothing is
-    // returned or marked), the page, with the first one the chat's background, and their messages marked delivered. The page comes from the statement's
+    // returned or marked), the page, with the first one the chat's background and whether stickers people made can be
+    // sent here, and their messages marked delivered. The page comes from the statement's
     // snapshot, before the marking; there is always one row carrying the flags.
     const result = await this.pool.query<
       Partial<KindColumns> & QuoteColumns & {
         blocked: boolean;
         delivered: number;
         background: ChatBackgroundRow | null;
+        made_stickers: boolean;
         id: string | null;
         sender_id: string;
         username: string;
@@ -386,7 +391,8 @@ export class ChatService {
             AND NOT (SELECT blocked FROM flags)
           RETURNING 1
        )
-       SELECT f.blocked, (SELECT count(*)::int FROM delivered) AS delivered, ${before ? 'NULL' : chatBackgroundSql('person', '$4::uuid', '$5::uuid')} AS background, page.*
+       SELECT f.blocked, (SELECT count(*)::int FROM delivered) AS delivered, ${before ? 'NULL' : chatBackgroundSql('person', '$4::uuid', '$5::uuid')} AS background,
+              ${before ? 'false' : adultsAloneSql('$4::uuid, $5::uuid')} AS made_stickers, page.*
          FROM flags f
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
@@ -401,7 +407,7 @@ export class ChatService {
       before ? [lo, hi, limit, user, other, before] : [lo, hi, limit, user, other],
     );
     const head = result.rows[0]!;
-    if (head.blocked) return { messages: [], background: null };
+    if (head.blocked) return { messages: [], background: null, madeStickers: false };
     if (head.delivered > 0) {
       await this.notifier.notifyUser(other, { type: 'dm_delivered', by: user }).catch(() => undefined);
     }
@@ -450,7 +456,7 @@ export class ChatService {
         };
       })
       .reverse();
-    return { messages, background: head.background }; // ascending for display
+    return { messages, background: head.background, madeStickers: head.made_stickers }; // ascending for display
   }
 
   /** Mark all messages from `other` read; notify them (read receipt). */

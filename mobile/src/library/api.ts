@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { AnySticker } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { LibraryComment, LibraryPost, PostType } from './types';
@@ -26,7 +26,7 @@ export const listComments = (
 export const addComment = (
   client: ApiClient,
   postId: string,
-  input: { body?: string; audioMediaId?: string; sticker?: StickerKind; parentId?: string },
+  input: { body?: string; audioMediaId?: string; sticker?: AnySticker; parentId?: string },
 ): Promise<ApiResult<LibraryComment>> =>
   client.post(`/library/posts/${encodeURIComponent(postId)}/comments`, {
     ...(input.body ? { body: input.body } : {}),

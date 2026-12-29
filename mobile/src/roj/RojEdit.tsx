@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { RojCard, RojCorner, RojGround, RojPage, RojText, StickerKind } from '@kurda/shared';
+import type { AnySticker, RojCard, RojCorner, RojGround, RojPage, RojText } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -122,7 +122,7 @@ export function RojEdit({
     }
     onThings((all) => (text ? all.map((thing) => (thing.key === at.key && thing.kind === 'text' ? { ...thing, at: rewritten(thing.at, text) } : thing)) : all.filter((thing) => thing.key !== at.key)));
   };
-  const stick = (kind: StickerKind): void => onThings((all) => withSticker(all, kind, small));
+  const stick = (kind: AnySticker): void => onThings((all) => withSticker(all, kind, small));
   const paged = (next: RojPage | null): void => {
     setPaging(null);
     if ((next === null) !== (page === null)) setCame(true);
