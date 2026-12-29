@@ -1124,8 +1124,6 @@ export const sv: Catalog = {
   'upload.sessionExpired': 'Du har loggats ut. Logga in igen.',
   'upload.noPhotoReturned': 'Fotot laddades inte upp helt. Försök igen.',
   'upload.noAudioReturned': 'Inspelningen laddades inte upp helt. Försök igen.',
-  'upload.photoFailed': 'Fotot kunde inte laddas upp.',
-  'upload.audioFailed': 'Inspelningen kunde inte laddas upp.',
   'upload.didNotFinish': 'Uppladdningen blev inte klar. Kolla uppkopplingen och försök igen.',
   'upload.notSupportedImage': 'Den filen kan vi inte använda. Välj en JPEG-, PNG- eller WebP-bild.',
   'upload.unreadableImage': 'Bilden kunde inte öppnas. Prova ett annat foto.',
@@ -6223,4 +6221,5 @@ export const sv: Catalog = {
   'error.code.madeStickerGone': 'Det klistermärket finns inte längre. Välj ett annat.',
   'search.scope.posts': 'Inlägg',
   'games.draw': 'Oavgjort!',
+  'voice.playBy': 'Lyssna på {name}, {time}',
 };

@@ -46,7 +46,7 @@ export async function uploadVoiceNote(
       return { ok: false, error: t('upload.noAudioReturned') };
     }
     return { ok: false, error: describeUploadFailure(res.status, res.body, t, locale), limited: uploadWasLimited(res.status, res.body) };
-  } catch (e) {
-    return { ok: false, error: (e as Error)?.message ?? t('upload.audioFailed') };
+  } catch {
+    return { ok: false, error: t('error.offline') };
   }
 }

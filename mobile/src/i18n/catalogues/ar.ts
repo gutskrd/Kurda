@@ -1124,8 +1124,6 @@ export const ar: Catalog = {
   'upload.sessionExpired': 'انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.',
   'upload.noPhotoReturned': 'اكتمل الرفع لكن لم تُرجَع أي صورة. يُرجى المحاولة مرة أخرى.',
   'upload.noAudioReturned': 'اكتمل الرفع لكن لم يُرجَع أي صوت. يُرجى المحاولة مرة أخرى.',
-  'upload.photoFailed': 'تعذّر رفع الصورة.',
-  'upload.audioFailed': 'تعذّر رفع التسجيل.',
   'upload.didNotFinish': 'لم يكتمل الرفع. تحقّق من اتصالك وحاول مرة أخرى.',
   'upload.notSupportedImage': 'هذا الملف ليس صورة مدعومة. يُرجى اختيار JPEG أو PNG أو WebP.',
   'upload.unreadableImage': 'تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.',
@@ -6212,4 +6210,5 @@ export const ar: Catalog = {
   'error.code.madeStickerGone': 'لم يعد هذا الملصق موجودًا. اختر غيره.',
   'search.scope.posts': 'منشورات',
   'games.draw': 'تعادل!',
+  'voice.playBy': 'استمع إلى {name}، {time}',
 };

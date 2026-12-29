@@ -1124,8 +1124,6 @@ export const fa: Catalog = {
   'upload.sessionExpired': 'از حسابتان خارج شده‌اید. دوباره وارد شوید.',
   'upload.noPhotoReturned': 'آپلود عکس کامل نشد. دوباره امتحان کنید.',
   'upload.noAudioReturned': 'آپلود صدا کامل نشد. دوباره امتحان کنید.',
-  'upload.photoFailed': 'عکس آپلود نشد.',
-  'upload.audioFailed': 'صدای ضبط‌شده آپلود نشد.',
   'upload.didNotFinish': 'آپلود کامل نشد. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.',
   'upload.notSupportedImage': 'از این فایل نمی‌شود استفاده کرد. یک تصویر JPEG، PNG یا WebP انتخاب کنید.',
   'upload.unreadableImage': 'این تصویر باز نشد. تصویر دیگری را امتحان کنید.',
@@ -6212,4 +6210,5 @@ export const fa: Catalog = {
   'error.code.madeStickerGone': 'آن استیکر دیگر وجود ندارد. یکی دیگر انتخاب کنید.',
   'search.scope.posts': 'پست‌ها',
   'games.draw': 'مساوی شد!',
+  'voice.playBy': 'گوش دادن به {name}، {time}',
 };

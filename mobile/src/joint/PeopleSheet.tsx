@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { JOINT_PEOPLE_MAX, type JointFriend, type JointPerson } from '@kurda/shared';
+import { JOINT_PEOPLE_MAX, type JointFriend, type JointPerson, type PostVoice } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { describePostError } from '../composer/errors';
 import { haptic } from '../feedback/haptics';
-
+import { SpeakingFace } from '../feed/voice/VoiceFace';
+import { usePostVoice } from '../feed/voice/usePostVoice';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -30,7 +31,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { askOnto, friendsToAsk, takeOff, throwAway } from './api';
 import { usePages, type Together } from './together';
 
-/** Everybody on a board: where each of them is, going to them, asking one more, and leaving or ending it. */
+/** Everybody on a board: where each of them is, going to them, hearing what they said on it, asking one more, and leaving or ending it. */
 
 const FACE = 48;
 
@@ -154,6 +155,7 @@ export function PeopleSheet({ visible, boardId, people, pages, me, starter, here
                   const actions = actionsFor(person);
                   return (
                     <View key={person.id} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
+                      {person.voice ? <Spoken person={person} voice={person.voice} /> : null}
                       <PressableScale
                         disabled={!page}
                         onPress={() => {
@@ -168,7 +170,7 @@ export function PeopleSheet({ visible, boardId, people, pages, me, starter, here
                         style={[styles.who, { flexDirection: dir.row }]}
                         testID={`joint-person-${person.username}`}
                       >
-                        <Avatar name={shownName(person)} size={FACE} photoUrl={person.avatarUrl} style={!page && styles.away} />
+                        {person.voice ? null : <Avatar name={shownName(person)} size={FACE} photoUrl={person.avatarUrl} style={!page && styles.away} />}
                         <View style={styles.words}>
                           <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
                             {shownName(person)}
@@ -198,6 +200,27 @@ export function PeopleSheet({ visible, boardId, people, pages, me, starter, here
     </SheetSlot>
   );
 }
+
+/** The face of somebody who said something on it, to hear them by. */
+function Spoken({ person, voice }: { person: JointPerson; voice: PostVoice }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const heard = usePostVoice([voice], NOW);
+  return (
+    <SpeakingFace
+      speaker={{ id: person.id, name: shownName(person), photoUrl: person.avatarUrl, voice }}
+      heard={heard}
+      onPress={heard.press}
+      look={{ ink: colors.textPrimary, glyph: colors.background }}
+      size={FACE + 2 * spacing.xs}
+      // As far in as the faces without a voice, whose room this ring takes.
+      style={dir.rtl ? { marginRight: IN, marginLeft: -spacing.xs } : { marginLeft: IN, marginRight: -spacing.xs }}
+      testID={`joint-person-${person.username}-voice`}
+    />
+  );
+}
+const NOW = {};
+const IN = spacing.ms - spacing.xs;
 
 /** One more friend to ask onto it, asked with a tap. */
 function AskOne({ boardId, onAsked }: { boardId: string; onAsked: (people: readonly JointPerson[]) => void }): React.JSX.Element {

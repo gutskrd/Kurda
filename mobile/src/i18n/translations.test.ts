@@ -114,7 +114,7 @@ describe('translation catalogs', () => {
     const ku = TRANSLATIONS.ku;
     expect(ku['settings.group.account']).toBe('Tomar');
     for (const text of Object.values(ku)) expect(text).not.toMatch(/hesab/i);
-    for (const key of ['lesson.listen.failed', 'recorder.remove', 'upload.audioFailed', 'games.hear.play', 'error.code.audioTooLong'] as const) {
+    for (const key of ['lesson.listen.failed', 'recorder.remove', 'games.hear.play', 'error.code.audioTooLong'] as const) {
       expect(ku[key], key).toMatch(/tomarkirin/i);
     }
   });

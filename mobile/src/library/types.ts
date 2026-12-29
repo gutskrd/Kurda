@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, RojSign } from '@kurda/shared';
+import type { LetterDecor, MakerVoice, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, RojSign } from '@kurda/shared';
 import type { CommentAuthor } from '../comments/thread';
 
 /** A gotin is a saying, with no title; a çîrok (story) and a helbest (poem) have one. */
@@ -24,6 +24,8 @@ export interface LibraryPost {
   audioUrl: string | null;
   /** Its writer's voice and how that is drawn; an older API leaves it out. */
   voice?: PostVoice | null;
+  /** On a post made together, what each who spoke on it says, in the order they are heard. */
+  voices?: MakerVoice[];
   language: string;
   status: 'draft' | 'published' | 'removed';
   /** Its author is new and this is the first thing they share; never said to the author. */

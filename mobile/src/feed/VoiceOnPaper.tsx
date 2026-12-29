@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { paperColors, paperPrintRoom, type LetterPaper, type PostVoice } from '@kurda/shared';
+import { paperColors, paperPrintRoom, type LetterPaper } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { WordsOnPaper, inkOver } from './PaperPage';
+import type { Speaker } from './voice/speakers';
 import { VoiceFace } from './voice/VoiceFace';
 
-/** A post that is only its writer's voice: their picture speaking on the post's paper, or a mark on a small tile. */
+/** A post that is only what is said on it: the picture of whoever speaks on the post's paper, or a mark on a small tile. */
 
 /** What the picture needs of the sheet, with the round that swells, over what is printed at the sheet's head and foot. */
 const ROOM = 284;
+const ROOM_FRIENDS = 340;
 
-export function VoiceOnPaper({ voice, paper, name, photoUrl, byItself }: { voice: PostVoice; paper: LetterPaper; name: string; photoUrl: string | null; byItself: boolean }): React.JSX.Element {
+export function VoiceOnPaper({ speakers, paper, byItself }: { speakers: readonly Speaker[]; paper: LetterPaper; byItself: boolean }): React.JSX.Element {
   const dir = useDirection();
   const [width, setWidth] = useState(0);
   const { head, foot } = paperPrintRoom(paper, width || ROOM);
-  const height = Math.round(ROOM + head + foot);
+  const room = speakers.length > 1 ? ROOM_FRIENDS : ROOM;
+  const height = Math.round(room + head + foot);
   return (
     <View style={[styles.sheet, { height }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} testID="voice-paper">
       {width > 0 ? (
@@ -26,7 +29,7 @@ export function VoiceOnPaper({ voice, paper, name, photoUrl, byItself }: { voice
         </View>
       ) : null}
       <View style={[styles.middle, { top: head, bottom: foot }]} pointerEvents="box-none">
-        <VoiceFace voice={voice} name={name} photoUrl={photoUrl} look={{ ink: inkOver(paper), glyph: paperColors(paper).sheet }} room={ROOM} byItself={byItself} />
+        <VoiceFace speakers={speakers} look={{ ink: inkOver(paper), glyph: paperColors(paper).sheet }} room={room} byItself={byItself} />
       </View>
     </View>
   );

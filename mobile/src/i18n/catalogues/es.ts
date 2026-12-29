@@ -1124,8 +1124,6 @@ export const es: Catalog = {
   'upload.sessionExpired': 'Tu sesión ha caducado. Inicia sesión de nuevo.',
   'upload.noPhotoReturned': 'La subida terminó, pero no se devolvió ninguna foto. Inténtalo de nuevo.',
   'upload.noAudioReturned': 'La subida terminó, pero no se devolvió ningún audio. Inténtalo de nuevo.',
-  'upload.photoFailed': 'No se pudo subir la foto.',
-  'upload.audioFailed': 'No se pudo subir la grabación.',
   'upload.didNotFinish': 'La subida no se completó. Revisa tu conexión e inténtalo de nuevo.',
   'upload.notSupportedImage': 'Ese archivo no es una imagen compatible. Elige un JPEG, PNG o WebP.',
   'upload.unreadableImage': 'No se pudo leer esa imagen. Prueba con otra foto.',
@@ -6220,4 +6218,5 @@ export const es: Catalog = {
   'error.code.madeStickerGone': 'Esa pegatina ya no existe. Elige otra.',
   'search.scope.posts': 'Publicaciones',
   'games.draw': '¡Empate!',
+  'voice.playBy': 'Escuchar a {name}, {time}',
 };

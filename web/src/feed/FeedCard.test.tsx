@@ -599,6 +599,17 @@ describe('the repost menu, a poll and a quoted post on a card', () => {
     expect(container.querySelector('audio')).toBeNull();
   });
 
+  it('plays each maker’s voice under their name, on a post several people made', () => {
+    const makers = [{ id: 'u-7', username: 'zelal', displayName: 'Zelal', avatarUrl: null }];
+    const said = (by: string, ms: number) => ({ by, url: `https://cdn.test/${by}.m4a`, ms, bars: '' });
+    const post = item({ kind: 'gotin', title: null, excerpt: null, makers });
+    const voices = [said(post.author.id, 23_000), said('u-7', 9000), { ...said('u-9', 5000) }];
+    renderApp(<FeedCard item={{ ...post, voices }} />);
+    const players = screen.getAllByRole('group', { name: /: Voice$/ });
+    expect(players.map((player) => player.textContent)).toEqual([expect.stringContaining('0:00 / 0:23'), expect.stringContaining('0:00 / 0:09')]);
+    expect(screen.getByRole('group', { name: 'Zelal: Voice' })).toBe(players[1]);
+  });
+
   it('draws a poll under the words and the quoted post under the pictures', () => {
     renderApp(
       <FeedCard

@@ -105,6 +105,19 @@ describe('a post with a voice', () => {
     expect(talk).not.toHaveBeenCalled();
   });
 
+  it('of friends who made it together shows them over the names, once', () => {
+    const [a, b] = [{ id: 'a', username: 'rojda', displayName: 'Rojda', avatarUrl: null }, { id: 'b', username: 'zelal', displayName: 'Zelal', avatarUrl: null }];
+    const said = ['a', 'b'].map((by, i) => ({ ...voice, url: `https://cdn.test/made-${by}.m4a`, ms: [74_000, 9000][i]!, by }));
+    open(page({ author: a, makers: [b], voices: said }));
+    expect(screen.getByRole('button', { name: 'Listen to Rojda, 1:14' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Listen to Zelal, 0:09' })).toBeTruthy();
+    expect(screen.queryByTestId('maker-faces')).toBeNull();
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toContain('Voice, 1:23');
+    cleanup();
+    open(page({ author: a, makers: [b], voices: said, excerpt: null }));
+    expect(screen.getByTestId('voice-name').textContent).toBe('Rojda');
+  });
+
   it('and nothing else is its writer’s picture large on the paper, named as a voice', () => {
     open(page({ excerpt: null, voice }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Voice — rojda. Voice, 1:14');

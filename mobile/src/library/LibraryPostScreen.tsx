@@ -17,6 +17,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceOnPaper } from '../feed/VoiceOnPaper';
+import { someWait, speakersOf } from '../feed/voice/speakers';
 import { VoiceButton } from '../feed/voice/VoiceFace';
 import { addComment, getPost } from './api';
 import { useReport } from '../reports/ask';
@@ -140,7 +141,8 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
   const holds = useMemo(() => (post ? pageHolds(post.decor, pageCount(post.body, post.decor)) : null), [post]);
   const pictured = !!post && !holds && (post.media?.length ?? 0) > 0;
   const spoken = post ? voiceOfPost(post) : null;
-  // A voice that is the whole post stands on its paper.
+  const speakers = post ? speakersOf({ author: post.author ?? NOBODY, makers: post.makers, voice: spoken, voices: post.voices }) : [];
+  // What is said and is the whole post stands on its paper.
   const alone = !!post && !!item && voiceAlone({ ...item, voice: spoken, poll: post.poll, quoted: post.quoted });
   const decor = post && pictured && decorated(post.decor) ? post.decor : null;
   // Without pictures the words are on their sheet, with the title unless something is drawn there.
@@ -360,16 +362,16 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                   </View>
                 ) : null}
                 {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
-                {post.review === 'held' ? <HeldNote body={post.voice && !post.voice.url ? 'voice.held' : undefined} testID="post-held" /> : null}
+                {post.review === 'held' ? <HeldNote body={(post.voices ? someWait(speakers) : post.voice && !post.voice.url) ? 'voice.held' : undefined} testID="post-held" /> : null}
                 {sided ? (
                   <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? plainWords : null)} />
                 ) : holds ? null : (
                   <PostPictures images={postImages(post)} start={page} by={owner} />
                 )}
-                {!spoken ? null : alone ? (
-                  <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} name={post.author ? shownName(post.author) : ''} photoUrl={post.author?.avatarUrl ?? null} byItself />
+                {speakers.length === 0 ? null : alone ? (
+                  <VoiceOnPaper speakers={speakers} paper={paperOfPost(post)} byItself />
                 ) : (
-                  <VoiceButton voice={spoken} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself />
+                  <VoiceButton speakers={speakers} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself />
                 )}
                 {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
                 {sheets ? (
@@ -526,9 +528,10 @@ const BYLINE_GAP = spacing.ms;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  byline: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
+  byline: { maxWidth: '100%', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   bylineFace: { gap: BYLINE_GAP },
-  bylineWords: { flexShrink: 1 },
+  // In large letters the time goes under the name.
+  bylineWords: { flexShrink: 1, flexWrap: 'wrap', rowGap: 0 },
   author: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   when: { flexShrink: 1, fontSize: typography.sizes.text },
   reads: { alignItems: 'center', gap: spacing.xs },

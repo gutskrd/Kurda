@@ -187,11 +187,14 @@ describe('Home', () => {
     const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
     vi.spyOn(list, 'scrollTo').mockImplementation(({ y }) => {
       list.scrollTop = y;
-      fireEvent.scroll(list);
+      // Word of a scroll comes after it, as on a phone.
+      setTimeout(() => void fireEvent.scroll(list));
     });
     const hidden = () => screen.getByTestId('home-header').style.opacity === '0';
     fireEvent.click(screen.getByRole('tab', { name: en['page.following'] }));
     expect(await screen.findByText('Words f')).toBeTruthy();
+    // A list tells of a scroll at most every 16 ms.
+    await act(async () => void (await new Promise((later) => setTimeout(later, 40))));
     expect(list.scrollTop).toBe(SIZE.height);
     expect(hidden()).toBe(false);
     act(() => turnTo(2));

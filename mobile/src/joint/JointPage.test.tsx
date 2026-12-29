@@ -16,13 +16,19 @@ vi.mock('../composer/PostCamera', () => import('./testing/camera'));
 vi.mock('../composer/useComposerPictures', () => ({ pickFromLibrary: async () => [picture] }));
 const upload = vi.hoisted(() => ({ answer: null as unknown }));
 vi.mock('../composer/upload', () => ({ uploadPicture: async () => upload.answer }));
+vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
+vi.mock('expo-file-system/legacy', () => import('../recording/testing/fakeMic'));
+const sent = vi.hoisted(() => ({ up: null as unknown }));
+vi.mock('../library/voiceUpload', () => ({ uploadVoiceNote: async () => sent.up }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PAPER_H, PAPER_W, type JointChange } from '@kurda/shared';
 import { drawLine, SCALE } from '../draw/testing/hand';
 import { putToolsBack } from '../draw/useTools';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { mic } from '../recording/testing/fakeMic';
 import { testAuth } from '../reports/testing/auth';
+import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
 import { drag } from '../testing/finger';
 import { laidOut } from '../testing/layout';
 import { JointBoardPage } from './JointPage';
@@ -53,12 +59,15 @@ const touch = (on: Element): void => {
 };
 
 beforeEach(() => {
+  mic.reset();
+  sent.up = { ok: true, audioMediaId: 'voice-note/new', url: 'https://cdn.test/new' };
   wire.said = [];
   wire.state = 'open';
 });
 afterEach(() => {
   cleanup();
   putToolsBack();
+  resetHardwareBack();
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -326,5 +335,71 @@ describe('finishing it', () => {
     await waitFor(() => expect(screen.getByTestId('joint-ready')).toBeTruthy());
     at.friend.posts();
     expect(news.onPosted).toHaveBeenCalledWith(POST);
+  });
+});
+
+describe('what each of them says on it', () => {
+  const LOUD = '9'.repeat(40);
+  const said = { url: 'https://cdn.test/rojda.m4a', ms: 23_000, bars: LOUD };
+  const speaks = (at: Awaited<ReturnType<typeof open>>): unknown[] => at.calls.filter((call) => call.path === `/joint/${BOARD}/voice`).map((call) => call.body);
+  const record = async (): Promise<void> => {
+    tap('letter-tool-voice');
+    await screen.findByTestId('composer-recording');
+    act(() => mic.recorder!.run(4000, -10));
+    await act(async () => tap('composer-voice-stop'));
+  };
+
+  it('goes up as soon as it is taken, stands over the tools and can be taken off', async () => {
+    const at = await open();
+    expect(screen.queryByTestId('joint-voice')).toBeNull();
+    await record();
+    expect(await screen.findByTestId('joint-voice-remove')).toBeTruthy();
+    expect(speaks(at)).toEqual([{ audioMediaId: 'voice-note/new' }]);
+    expect(screen.getByTestId('letter-tool-voice')).toBeTruthy();
+    await act(async () => tap('joint-voice-remove'));
+    expect(speaks(at)).toEqual([{ audioMediaId: 'voice-note/new' }, { audioMediaId: null }]);
+    expect(screen.queryByTestId('joint-voice')).toBeNull();
+  });
+
+  it('that could not go up says why, waits on the phone and goes again', async () => {
+    sent.up = { ok: false, error: 'No connection.' };
+    const at = await open();
+    await record();
+    expect((await screen.findByTestId('joint-said')).textContent).toBe('No connection.');
+    expect(speaks(at)).toEqual([]);
+    // The page is left and opened again with a connection.
+    cleanup();
+    sent.up = { ok: true, audioMediaId: 'voice-note/new', url: 'https://cdn.test/new' };
+    testAuth.client = at.client;
+    renderWithProviders(<JointBoardPage boardId={BOARD} {...news} />);
+    expect(await screen.findByTestId('joint-voice-remove')).toBeTruthy();
+    await waitFor(() => expect(speaks(at)).toEqual([{ audioMediaId: 'voice-note/new' }]));
+    expect(screen.queryByTestId('joint-voice-again')).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('of a friend is seen on their face, heard from the people on it, and waited for', async () => {
+    const at = await open();
+    expect(screen.queryByTestId('joint-speaks-rojda')).toBeNull();
+    at.friend.speaks(said);
+    expect(screen.getByTestId('joint-speaks-rojda')).toBeTruthy();
+    tap('joint-people');
+    const face = await screen.findByTestId('joint-person-rojda-voice');
+    expect(face.getAttribute('aria-label')).toBe('Listen to Rojda, 0:23');
+    fireEvent.click(face);
+    expect(mic.players.some((one) => one.asked.includes(`load ${said.url}`) && one.status.playing)).toBe(true);
+    tap('joint-post');
+    expect((await screen.findByTestId('joint-waits')).textContent).toContain('Rojda');
+  });
+
+  it('is stopped by the phone’s way back before the page is left', async () => {
+    await open();
+    tap('letter-tool-voice');
+    await screen.findByTestId('composer-recording');
+    expect(screen.queryByTestId('joint-post')).toBeNull();
+    act(() => mic.recorder!.run(4000, -10));
+    await act(async () => void pressBack());
+    expect(news.onExit).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('joint-voice')).toBeTruthy();
   });
 });

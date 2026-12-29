@@ -17,6 +17,7 @@ import {
   postBodyLength,
   postProblems,
   checkPoll,
+  DEFAULT_PAPER,
   type DecorProblem,
   type PollInput,
   type ReplyRule,
@@ -41,6 +42,7 @@ import {
   pictureStateSql,
   releasePostPictures,
   type PictureClaimFailure,
+  postVoicesSql,
   voiceWaitsSql,
 } from '../media/postMedia.js';
 import { postLimits, type PostAsks } from './limits.js';
@@ -123,6 +125,8 @@ export interface CreateInput {
 /** A post several people made (joint/service.ts): who besides its author, whose board claimed its pictures already. */
 export interface JointMake {
   madeWith: readonly string[];
+  /** What each of them says on it, which stays with the board; one still waiting for a person makes the post wait. */
+  voices: ReadonlyArray<{ key: string; held: boolean }>;
   /** Runs in the post's transaction once it is written; what it throws leaves no post. */
   confirm(client: pg.PoolClient, postId: string): Promise<void>;
 }
@@ -289,11 +293,11 @@ export function strokesKey(decor: Pick<LetterDecor, 'strokes' | 'pages'> | null 
 }
 
 /** The shape check for a new post, before anything else is looked at, with the author's own picture limit. One made together may be notes alone. */
-export function checkCreate(input: CreateInput, limits: PostLimits = {}, joint = false): PostCheck {
-  const decor = postDecor(input.decor, input.media?.length ?? 0, input.poll !== undefined, joint);
+export function checkCreate(input: CreateInput, limits: PostLimits = {}, joint?: Pick<JointMake, 'voices'>): PostCheck {
+  const decor = postDecor(input.decor, input.media?.length ?? 0, input.poll !== undefined, joint !== undefined);
   if (!decor.ok) return { ok: false, problem: { decor: decor.problem } };
   const content = contentOf(input, decor.decor);
-  const [problem] = postProblems(joint && notesOn(decor.decor).length > 0 ? { ...content, stuck: true } : content, limits);
+  const [problem] = postProblems(joint && (joint.voices.length > 0 || notesOn(decor.decor).length > 0) ? { ...content, stuck: true } : content, limits);
   return problem ? { ok: false, problem } : decor;
 }
 
@@ -435,7 +439,7 @@ export class LibraryService {
   }
 
   async create(authorId: string, authorRole: AuthorRole, input: CreateInput, joint?: JointMake): Promise<CreateResult> {
-    const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)), joint !== undefined);
+    const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)), joint);
     if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
     const { decor } = checked;
     // on a post made together everybody's own were asked about as they were stuck on (joint/service.ts)
@@ -479,6 +483,7 @@ export class LibraryService {
       const held = [...claim.pictures.filter((p) => p.held).map((p) => p.key), ...(drawing ? [drawing] : [])];
       // so does a voice; one on a draft is listened to when the draft is posted
       if (publish && (await this.voiceWaits(client, authorId, authorRole, input.audioMediaId, words))) held.push(input.audioMediaId!);
+      held.push(...(joint?.voices ?? []).filter((v) => v.held).map((v) => v.key));
 
       const res = await client.query<Row>(
         `INSERT INTO library_posts
@@ -682,7 +687,7 @@ export class LibraryService {
           `SELECT pm.media_key AS key FROM library_post_media pm JOIN media_uploads m ON m.key = pm.media_key
             WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held'
            UNION SELECT p.drawing_key FROM library_posts p WHERE p.id = $1 AND ${drawingWaitsSql('p')}
-           UNION SELECT p.audio_media_id FROM library_posts p WHERE p.id = $1 AND ${voiceWaitsSql('p')}`,
+           UNION SELECT s.key FROM library_posts p, LATERAL ${postVoicesSql('p')} s JOIN media_uploads v ON v.key = s.key WHERE p.id = $1 AND ${pictureStateSql('v')} = 'held'`,
           [id],
         );
         await attachPostContext(client, waiting.rows.map((w) => w.key), words || null, id);
@@ -817,17 +822,19 @@ export class LibraryService {
 
 /**
  * A post several people made as it is without what one of them had on it (joint/boards.ts), inside the caller's
- * transaction. Nothing new is on it, so nothing is checked again; with nothing left it is taken down.
+ * transaction. Nothing new is on it, so nothing is checked again; with nothing left on it and nobody speaking it is taken down.
  */
-export async function remakePost(client: Executor, id: string, next: { decor: LetterDecor; mediaKeys: readonly string[]; madeWith: readonly string[] }): Promise<void> {
+export async function remakePost(client: Executor, id: string, next: { decor: LetterDecor; mediaKeys: readonly string[]; madeWith: readonly string[]; spoken: boolean }): Promise<void> {
   const there = await client.query(`SELECT 1 FROM library_posts WHERE id = $1 AND status <> 'removed' FOR UPDATE`, [id]);
   if (!there.rows[0]) return;
   const had = await client.query<{ media_key: string; alt_text: string | null }>(`DELETE FROM library_post_media WHERE post_id = $1 RETURNING media_key, alt_text`, [id]);
   await writeMedia(client, id, next.mediaKeys.flatMap((key) => had.rows.filter((m) => m.media_key === key).map((m) => ({ mediaKey: key, altText: m.alt_text }))));
-  const empty = isPlainDecor(next.decor);
+  const plain = isPlainDecor(next.decor);
+  // A paper of another kind with nothing on it is no post either.
+  const gone = !next.spoken && isPlainDecor({ ...next.decor, paper: DEFAULT_PAPER });
   await client.query(
     `UPDATE library_posts SET decor = $2::jsonb, pages = $3, made_with = $4::uuid[], status = CASE WHEN $5 THEN 'removed' ELSE status END, updated_at = now() WHERE id = $1`,
-    [id, empty ? null : JSON.stringify(next.decor), pageCount('', next.decor), next.madeWith.length > 0 ? next.madeWith : null, empty],
+    [id, plain ? null : JSON.stringify(next.decor), pageCount('', next.decor), next.madeWith.length > 0 ? next.madeWith : null, gone],
   );
   await letUp(client, id);
 }
@@ -895,8 +902,8 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       meme: patch.meme ?? (current.meme && media.length > 0),
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
       drawn: decor.ok && drawnOn(decor.decor),
-      // Notes alone make no post, but what was made of them together stays one when something else about it changes.
-      stuck: decor.ok && (stuckOn(decor.decor) || (patch.decor === undefined && notesOn(decor.decor).length > 0)),
+      // Notes alone make no post, nor does paper nobody wrote on, but what was made together stays one when something else about it changes.
+      stuck: decor.ok && (stuckOn(decor.decor) || (patch.decor === undefined && (notesOn(decor.decor).length > 0 || current.madeWith !== undefined))),
       voiced: Boolean(patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId),
       // The poll stays as it was posted, so an edit is held to it: words to ask, and no pictures.
       poll: current.pollChoices ? { choices: current.pollChoices } : undefined,

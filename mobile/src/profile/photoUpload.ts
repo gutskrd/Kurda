@@ -80,7 +80,7 @@ async function uploadPicture(
       limited: uploadWasLimited(res.status, res.body),
       ...(rejection ? { rejection } : {}),
     };
-  } catch (e) {
-    return { ok: false, error: (e as Error)?.message ?? t('upload.photoFailed') };
+  } catch {
+    return { ok: false, error: t('error.offline') };
   }
 }

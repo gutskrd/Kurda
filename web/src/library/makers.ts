@@ -1,3 +1,4 @@
+import type { MakerVoice, PostVoice } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 import type { Author } from './PostAuthor';
 
@@ -28,4 +29,15 @@ export function madeBy(post: Made, t: Translate): string {
 export function madeByAll(post: Made, t: Translate): string | undefined {
   const people = makersOf(post);
   return people ? `${t('post.made.title')}: ${people.map((p) => nameOf(p, t)).join(', ')}` : undefined;
+}
+
+/** What is said on a post, each with a name to it: its writer's voice, or those of the people who made it together. */
+export function voicesOf(post: Made & { voice?: PostVoice | null; voices?: MakerVoice[] }, t: Translate): { name: string | null; voice: PostVoice; label: string }[] {
+  if (!post.voices?.length) return post.voice ? [{ name: null, voice: post.voice, label: t('post.voice') }] : [];
+  const people = [post.author, ...(post.makers ?? [])];
+  return post.voices.flatMap((voice) => {
+    const by = people.find((p) => p.id === voice.by);
+    const name = by ? nameOf(by, t) : null;
+    return name ? [{ name, voice, label: `${name}: ${t('post.voice')}` }] : [];
+  });
 }

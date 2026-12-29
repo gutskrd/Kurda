@@ -1124,8 +1124,6 @@ export const en: Catalog = {
   'upload.sessionExpired': 'You’ve been signed out. Please sign in again.',
   'upload.noPhotoReturned': 'The photo didn’t finish uploading. Please try again.',
   'upload.noAudioReturned': 'The recording didn’t finish uploading. Please try again.',
-  'upload.photoFailed': 'Couldn’t upload the photo.',
-  'upload.audioFailed': 'Couldn’t upload the recording.',
   'upload.didNotFinish': 'The upload didn’t finish. Check your connection and try again.',
   'upload.notSupportedImage': 'We can’t use that file. Please pick a JPEG, PNG or WebP picture.',
   'upload.unreadableImage': 'That picture couldn’t be opened. Please try a different photo.',
@@ -6215,4 +6213,5 @@ export const en: Catalog = {
   'error.code.madeStickerGone': 'That sticker is gone. Pick another one.',
   'search.scope.posts': 'Posts',
   'games.draw': 'It’s a draw!',
+  'voice.playBy': 'Listen to {name}, {time}',
 };

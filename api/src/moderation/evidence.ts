@@ -18,7 +18,7 @@ import { namedReactorSql } from '../social/post-reactions.js';
 import { chatFaceSeenSql } from '../chat/reactions.js';
 import { commentedForSql, notKnownAdultSql, writtenForSql } from '../users/age.js';
 import { pictureStateSql } from '../media/postMedia.js';
-import { boundOf, pagesOf, thingsOf, type BoardRow } from '../joint/boards.js';
+import { boundOf, pagesOf, saidOn, thingsOf, type BoardRow } from '../joint/boards.js';
 import type { Executor } from './tx.js';
 import { stickerWords, wordless } from '../chat/kinds.js';
 import { ownStickerKeysOn } from '../stickers/access.js';
@@ -205,7 +205,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(p.created_at),
       editedAt: editedAt(p.created_at, p.updated_at),
       status: p.status,
-      mediaKeys: [...pictures.rows.map((m) => m.media_key), ...(p.audio_media_id ? [p.audio_media_id] : []), ...made],
+      mediaKeys: [...pictures.rows.map((m) => m.media_key), ...(p.audio_media_id ? [p.audio_media_id] : []), ...parts.flatMap((part) => part.voice ?? []), ...made],
       pictures: [...pictures.rows.map((m) => ({ mediaKey: m.media_key, altText: m.alt_text })), ...asPictures(made)],
       // The paper as readers saw it, its drawing included; its notes and whether it was drawn on are listed as a letter's are.
       decor: p.decor ?? null,
@@ -409,7 +409,7 @@ const resolveChatBackground: Resolver = async (db, targetId, ctx) => {
   };
 };
 
-/** What one person laid on an open board, for one of the others on it: their things alone, on the pages they lie on. */
+/** What one person laid on an open board and says on it, for one of the others there: their things alone, on the pages they lie on. */
 const resolveJointPart: Resolver = async (db, targetId, ctx) => {
   if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
   const r = await db.query<BoardRow & { user_id: string; username: string; joined_at: Date | null; visible: boolean }>(
@@ -426,6 +426,7 @@ const resolveJointPart: Resolver = async (db, targetId, ctx) => {
   if (!visibleTo(ctx, part.visible)) return { refused: 'not_found' };
   const things = (await thingsOf(db, part.id)).filter((t) => t.user_id === part.user_id);
   const { decor, mediaKeys } = boundOf(part, await pagesOf(db, part.id), things);
+  const voice = (await saidOn(db, part.id)).find((s) => s.user_id === part.user_id)?.key;
   const pages = paperPages(decor);
   const notes = pages.flatMap((page) => page.notes.map((n) => n.text));
   return {
@@ -436,7 +437,7 @@ const resolveJointPart: Resolver = async (db, targetId, ctx) => {
       author: { id: part.user_id, username: part.username },
       text: notes.join('\n') || null,
       ...(part.joined_at ? { createdAt: iso(part.joined_at) } : {}),
-      mediaKeys,
+      mediaKeys: [...mediaKeys, ...(voice ? [voice] : [])],
       pictures: asPictures(mediaKeys),
       decor,
       extra: { notes, drawn: pages.some((page) => page.strokes.length > 0) },
@@ -444,16 +445,17 @@ const resolveJointPart: Resolver = async (db, targetId, ctx) => {
   };
 };
 
-/** What each maker of a post made together laid on it. */
+/** What each maker of a post made together laid on it, and says on it. */
 async function partsOf(db: Executor, postId: string): Promise<NonNullable<EvidenceSnapshot['parts']>> {
   const r = await db.query<BoardRow>(`SELECT id, starter_id, status, paper, seq, laid, post_id FROM joint_boards WHERE post_id = $1`, [postId]);
   const board = r.rows[0];
   if (!board) return [];
-  const [things, pages] = [await thingsOf(db, board.id), await pagesOf(db, board.id)];
-  const people = await db.query<{ id: string; username: string }>(`SELECT id, username FROM users WHERE id = ANY($1::uuid[])`, [[...new Set(things.map((t) => t.user_id))]]);
+  const [things, pages, said] = [await thingsOf(db, board.id), await pagesOf(db, board.id), await saidOn(db, board.id)];
+  const people = await db.query<{ id: string; username: string }>(`SELECT id, username FROM users WHERE id = ANY($1::uuid[])`, [[...new Set([...things, ...said].map((t) => t.user_id))]]);
   return people.rows.map(({ id, username }) => {
+    const voice = said.find((s) => s.user_id === id)?.key;
     const { decor, mediaKeys } = boundOf(board, pages, things.filter((t) => t.user_id === id));
-    return { id, username, decor, pictures: mediaKeys };
+    return { id, username, decor, pictures: mediaKeys, ...(voice ? { voice } : {}) };
   });
 }
 

@@ -1125,8 +1125,6 @@ export const ku: Catalog = {
   'upload.sessionExpired': 'Danişîna te qediya. Ji kerema xwe dîsa têkeve.',
   'upload.noPhotoReturned': 'Barkirin qediya lê tu wêne venegeriya. Ji kerema xwe dîsa biceribîne.',
   'upload.noAudioReturned': 'Barkirin qediya lê tu deng venegeriya. Ji kerema xwe dîsa biceribîne.',
-  'upload.photoFailed': 'Wêne nehate barkirin.',
-  'upload.audioFailed': 'Tomarkirin nehate barkirin.',
   'upload.didNotFinish': 'Barkirin neqediya. Girêdana xwe kontrol bike û dîsa biceribîne.',
   'upload.notSupportedImage': 'Ew pel ne wêneyek e ku em dikarin bixwînin. Ji kerema xwe JPEG, PNG an WebP hilbijêre.',
   'upload.unreadableImage': 'Ew wêne nehate xwendin. Ji kerema xwe wêneyekî din biceribîne.',
@@ -6221,4 +6219,5 @@ export const ku: Catalog = {
   'error.code.madeStickerGone': 'Ew zeliqok êdî tune ye. Yeke din hilbijêre.',
   'search.scope.posts': 'Şandî',
   'games.draw': 'Lîstik bi wekheviyê qediya!',
+  'voice.playBy': 'Guh bide {name}, {time}',
 };

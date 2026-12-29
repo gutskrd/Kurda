@@ -1124,8 +1124,6 @@ export const tr: Catalog = {
   'upload.sessionExpired': 'Oturumun sona erdi. Lütfen tekrar giriş yap.',
   'upload.noPhotoReturned': 'Yükleme bitti ama fotoğraf alınamadı. Lütfen tekrar dene.',
   'upload.noAudioReturned': 'Yükleme bitti ama ses alınamadı. Lütfen tekrar dene.',
-  'upload.photoFailed': 'Fotoğraf yüklenemedi.',
-  'upload.audioFailed': 'Kayıt yüklenemedi.',
   'upload.didNotFinish': 'Yükleme tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
   'upload.notSupportedImage': 'Bu dosya desteklenen bir görsel değil. Lütfen JPEG, PNG veya WebP seç.',
   'upload.unreadableImage': 'Bu görsel okunamadı. Lütfen başka bir fotoğraf dene.',
@@ -6215,4 +6213,5 @@ export const tr: Catalog = {
   'error.code.madeStickerGone': 'O çıkartma artık yok. Başka birini seç.',
   'search.scope.posts': 'Gönderiler',
   'games.draw': 'Berabere!',
+  'voice.playBy': '{name} dinle, {time}',
 };

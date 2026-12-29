@@ -1125,8 +1125,6 @@ export const fr: Catalog = {
   'upload.sessionExpired': 'Ta session a expiré. Reconnecte-toi.',
   'upload.noPhotoReturned': 'L’envoi est terminé, mais aucune photo n’a été renvoyée. Réessaie.',
   'upload.noAudioReturned': 'L’envoi est terminé, mais aucun audio n’a été renvoyé. Réessaie.',
-  'upload.photoFailed': 'La photo n’a pas pu être envoyée.',
-  'upload.audioFailed': 'L’enregistrement n’a pas pu être envoyé.',
   'upload.didNotFinish': 'L’envoi n’a pas abouti. Vérifie ta connexion et réessaie.',
   'upload.notSupportedImage': 'Ce fichier n’est pas une image prise en charge. Choisis un JPEG, PNG ou WebP.',
   'upload.unreadableImage': 'Cette image n’a pas pu être lue. Essaie une autre photo.',
@@ -6223,4 +6221,5 @@ export const fr: Catalog = {
   'error.code.madeStickerGone': 'Cet autocollant n’existe plus. Choisis-en un autre.',
   'search.scope.posts': 'Publications',
   'games.draw': 'Égalité !',
+  'voice.playBy': 'Écouter {name}, {time}',
 };

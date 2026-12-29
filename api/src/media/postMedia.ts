@@ -24,9 +24,19 @@ export function drawingWaitsSql(p: string): string {
   return `EXISTS (SELECT 1 FROM media_uploads d WHERE d.key = ${p}.drawing_key AND ${pictureStateSql('d')} = 'held')`;
 }
 
-/** SQL: the voice on written post `p` waits for a person to listen to it, which makes the post wait as well. */
+/** SQL: the recordings on written post `p`, a row (`key`) each: its writer's, or on one made together one of each who spoke. */
+export function postVoicesSql(p: string): string {
+  return `(SELECT ${p}.audio_media_id AS key WHERE ${p}.audio_media_id IS NOT NULL
+           UNION ALL SELECT jp.voice_key FROM joint_boards jb JOIN joint_people jp ON jp.board_id = jb.id WHERE jb.post_id = ${p}.id AND jp.voice_key IS NOT NULL)`;
+}
+
+/** SQL: the ids of the posts made together that carry one of the recordings `keys` (a text[] placeholder). */
+export const postsSpokenOnSql = (keys: string): string =>
+  `(SELECT jb.post_id FROM joint_people jp JOIN joint_boards jb ON jb.id = jp.board_id WHERE jp.voice_key = ANY(${keys}::text[]) AND jb.post_id IS NOT NULL)`;
+
+/** SQL: a voice on written post `p` waits for a person to listen to it, which makes the post wait as well. */
 export function voiceWaitsSql(p: string): string {
-  return `EXISTS (SELECT 1 FROM media_uploads v WHERE v.key = ${p}.audio_media_id AND ${pictureStateSql('v')} = 'held')`;
+  return `EXISTS (SELECT 1 FROM ${postVoicesSql(p)} s JOIN media_uploads v ON v.key = s.key WHERE ${pictureStateSql('v')} = 'held')`;
 }
 
 /** Why a picture cannot go on a post. */

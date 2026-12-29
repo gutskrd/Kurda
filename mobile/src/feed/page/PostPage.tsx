@@ -42,6 +42,7 @@ import { feedImages, spokenKind, voiceAlone, type FeedItem } from '../types';
 import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostWheel } from '../PostWheel';
+import { someWait, speakersOf, spokenFor } from '../voice/speakers';
 import { VOICE_TALL, VoiceButton, VoiceFace } from '../voice/VoiceFace';
 import { usePostEngagement, type Mine } from '../usePostEngagement';
 import { PagePictures, pictureBox } from './PagePictures';
@@ -130,8 +131,9 @@ export const PostPage = memo(function PostPage({
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  // Somebody's voice is a loudspeaker over their name, or, where it is the whole post, their picture large on the paper.
-  const { voice } = item;
+  // What is said stands over the names, or, where it is the whole post, as the picture of whoever speaks large on the paper.
+  const speakers = speakersOf(item);
+  const spoken = speakers.length > 0;
   const alone = voiceAlone(item);
   // Made by hand from its first line, it can be watched being drawn again.
   const byHand = useMemo(
@@ -140,7 +142,7 @@ export const PostPage = memo(function PostPage({
   );
   const { watch, watching } = useDrawnAgain(byHand);
   const tagged = Boolean(item.tags?.length || watch);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (tagged ? tagsRoom(letters) + spacing.sm : 0) + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (tagged ? tagsRoom(letters) + spacing.sm : 0) + (spoken && !alone ? VOICE_TALL + spacing.ms : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   const { require: mayDo } = useAccountGate();
@@ -275,7 +277,7 @@ export const PostPage = memo(function PostPage({
   const who = madeBy(item, t);
   const openAuthor = (): void => (makers ? makers.open() : navigation.navigate('UserProfile', { userId: item.author.id }));
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
-  const spoken = voice ? t('voice.label', { time: digits(clock(voice.ms / 1000)) }) : null;
+  const runs = spoken ? t('voice.label', { time: digits(clock(spokenFor(speakers))) }) : null;
   const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
@@ -360,7 +362,7 @@ export const PostPage = memo(function PostPage({
   /** What the post is of, with the touches that belong to it: two taps, and a finger held down. */
   const body = (of: React.ReactNode): React.JSX.Element => (
     <GestureDetector gesture={gesture}>
-      <View style={StyleSheet.absoluteFill} {...withActions(menu.a11y, people(said, mentions))} accessible={!pictured && !mixed} accessibilityLabel={pictured || mixed ? undefined : [`${t(spokenKind(item))} — ${who}`, said, spoken].filter(Boolean).join('. ')} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
+      <View style={StyleSheet.absoluteFill} {...withActions(menu.a11y, people(said, mentions))} accessible={!pictured && !mixed} accessibilityLabel={pictured || mixed ? undefined : [`${t(spokenKind(item))} — ${who}`, said, runs].filter(Boolean).join('. ')} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
         {of}
       </View>
     </GestureDetector>
@@ -371,9 +373,9 @@ export const PostPage = memo(function PostPage({
   const heard = { top: Math.max(from, head + print.head + spacing.md), bottom: Math.max(to, bed + print.foot) };
   const over = (
     <>
-      {voice && alone ? (
+      {spoken && alone ? (
         <View style={[styles.alone, { left: Math.max(left, right), right: Math.max(left, right), ...heard }]} pointerEvents="box-none">
-          <VoiceFace voice={voice} name={who} photoUrl={gone ? null : item.author.avatarUrl} look={look} room={height - heard.top - heard.bottom} front={front} near={near} byItself={byItself} />
+          <VoiceFace speakers={speakers} look={look} room={height - heard.top - heard.bottom} front={front} near={near} byItself={byItself} />
         </View>
       ) : null}
       {under ? (
@@ -388,24 +390,24 @@ export const PostPage = memo(function PostPage({
         pointerEvents={shut ? 'box-none' : 'none'}
         {...(shut ? {} : decorative())}
       >
-        {item.review === 'held' ? <HeldNote body={voice && !voice.url ? 'voice.held' : undefined} testID="post-held" /> : null}
+        {item.review === 'held' ? <HeldNote body={someWait(speakers) ? 'voice.held' : undefined} testID="post-held" /> : null}
         {item.repostedBy ? <RepostedBy by={item.repostedBy} ink={ink} /> : null}
         {piled ? (
           <View style={{ flexDirection: dir.row }} pointerEvents="box-none">
             <OthersReacted reacted={shown.reacted} size={OTHERS} ink={onPicture ? undefined : ink} line={onPicture ? undefined : 'transparent'} onPress={showReacted} />
           </View>
         ) : null}
-        {voice && !alone ? (
+        {spoken && !alone ? (
           <View style={styles.voice} pointerEvents="box-none">
-            <VoiceButton voice={voice} look={look} front={front} near={near} byItself={byItself} />
+            <VoiceButton speakers={speakers} look={look} front={front} near={near} byItself={byItself} />
           </View>
         ) : null}
         <View style={[styles.byline, { flexDirection: dir.row }]} pointerEvents="box-none">
           <ReachGroup gap={spacing.sm}>
             {gone ? (
               <Avatar name="" size={FACE} photoUrl={null} />
-            ) : makers ? (
-              // Hidden from a screen reader, which reads the names beside them.
+            ) : speakers.length > 1 ? null : makers ? (
+              // Hidden from a screen reader, which reads the names beside them. Friends who speak are seen right above.
               <Pressable onPress={openAuthor} {...decorative()} testID="post-makers" style={({ pressed }) => pressed && heldDim}>
                 <MakerFaces people={makers.people} size={FACE} ground={paperColors(paper).sheet} />
               </Pressable>

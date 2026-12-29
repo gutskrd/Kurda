@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import { act } from '@testing-library/react';
 import {
   DEFAULT_PAPER, jointRoom,
-  type JointCard, type JointChange, type JointEvent, type JointFriend, type JointLive, type JointPerson, type JointRefusal, type JointThing, type JointView, type JointWhat,
+  type JointCard, type JointChange, type JointEvent, type JointFriend, type JointLive, type JointPerson, type JointRefusal, type JointThing, type JointView, type JointVoice, type JointWhat,
 } from '@kurda/shared';
 import type { ApiClient } from '../../api/client';
 import type { ApiResult } from '../../api/types';
@@ -104,6 +104,9 @@ export function board(me: string, over: Partial<Board> = {}) {
     at.seq += 1;
     return { from, seq: at.seq, things, ...(pages ? { pages: at.pages } : {}) };
   };
+  const speaks = (who: string, said: JointVoice | null): void => {
+    at.people = at.people.map(({ voice: _, ...one }) => (one.id === who ? { ...one, ready: false, ...(said ? { voice: said } : {}) } : { ...one, ...(_ ? { voice: _ } : {}) }));
+  };
   const reach = <T,>(answer: () => ApiResult<T>) => (): ApiResult<T> => (at.down ? (fail({ kind: 'network' }) as ApiResult<T>) : at.gone ? (fail({ kind: 'client', status: 404, code: 'JOINT_NOT_FOUND' }) as ApiResult<T>) : answer());
   const server = fakeClient({
     'GET /joint': reach(() => ok({ boards: at.cards, canStart: at.canStart })),
@@ -128,6 +131,12 @@ export function board(me: string, over: Partial<Board> = {}) {
     [`POST /joint/${BOARD}/post`]: (body: unknown) =>
       at.waiting ? fail({ kind: 'client', status: 409, code: 'JOINT_NOT_READY' }) : (body as { seq: number }).seq !== at.seq ? fail({ kind: 'client', status: 409, code: 'JOINT_CHANGED' }) : ok({ postId: POST, held: false }),
     [`PUT /joint/${BOARD}/paper`]: (body: unknown) => ok({ seq: (at.seq += 1), paper: (body as { paper: unknown }).paper }),
+    [`PUT /joint/${BOARD}/voice`]: (body: unknown) => {
+      if (at.down) return fail({ kind: 'network' });
+      const { audioMediaId } = body as { audioMediaId: string | null };
+      speaks(me, audioMediaId ? { url: `https://cdn.test/${audioMediaId}.m4a`, ms: 4000, bars: '9'.repeat(40) } : null);
+      return ok({ from: at.seq, seq: (at.seq += 1), people: at.people });
+    },
     [`POST /joint/${BOARD}/ask`]: () => ok({ people: at.people }),
     [`DELETE /joint/${BOARD}/people/${me}`]: () => ok(null),
     [`DELETE /joint/${BOARD}/people/u-rojda`]: () => ok(null),
@@ -148,6 +157,11 @@ export function board(me: string, over: Partial<Board> = {}) {
       ready: (by = 'u-rojda'): void => {
         at.people = at.people.map((one) => (one.id === by ? { ...one, ready: true } : one));
         tell({ type: 'joint_people', people: at.people } as unknown as JointEvent);
+      },
+      speaks: (said: JointVoice | null, by = 'u-rojda'): void => {
+        speaks(by, said);
+        tell({ type: 'joint_things', by, from: at.seq, seq: (at.seq += 1), things: [] });
+        tell({ type: 'joint_people', people: at.people });
       },
       posts: (): void => tell({ type: 'joint_posted', postId: POST } as unknown as JointEvent),
       ends: (): void => tell({ type: 'joint_over' } as unknown as JointEvent),

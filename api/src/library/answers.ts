@@ -1,6 +1,6 @@
 /**
  * What a written post carries for each reader beyond its words and pictures: its poll as they may see it, who may
- * answer it and whether they may, the post it quotes, and its writer's voice. The post's own page and the wall both attach these here, in
+ * answer it and whether they may, the post it quotes, and its writer's voice or its makers'. The post's own page and the wall both attach these here, in
  * one query for a page of posts and one more each only when some of them carry a poll or a quote.
  */
 import type pg from 'pg';
@@ -10,11 +10,12 @@ import {
   type PostPollView,
   type PostQuoteView,
   type QuotedAuthor,
+  type MakerVoice,
   type PostVoice,
   type ReplyRule,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
-import { pictureStateSql } from '../media/postMedia.js';
+import { pictureStateSql, postVoicesSql } from '../media/postMedia.js';
 import { smallUrl } from '../media/storage.js';
 import { loadAuthors, unknownAuthor } from '../social/authors.js';
 import { areFriendsSql, writtenForSql } from '../users/age.js';
@@ -33,6 +34,8 @@ export interface PostAnswers {
   quoted: PostQuoteView | null;
   /** its writer's voice: null where it has none, or, to anyone but them, while it waits for a person */
   voice: PostVoice | null;
+  /** what each of several who made it says, whoever started it first; absent where nobody does */
+  voices?: MakerVoice[];
 }
 
 /** What a post without these carries: an older picture post, or one this reader is not sent. */
@@ -51,7 +54,15 @@ export interface AnswerRuleRow {
   quote_of: string | null;
   friend: boolean;
   has_poll: boolean;
-  voice: { key: string; ms: number | null; bars: string | null; state: 'clear' | 'held' | 'removed' } | null;
+  voice: SaidRow | null;
+  voices: (SaidRow & { by: string })[] | null;
+}
+/** A recording as its upload has it. */
+interface SaidRow {
+  key: string;
+  ms: number | null;
+  bars: string | null;
+  state: 'clear' | 'held' | 'removed';
 }
 
 /** The columns `answersFrom` reads off a written post row `l`, for a caller that reads that row for more besides. */
@@ -59,7 +70,11 @@ export function answerRuleColumnsSql(viewer: string): string {
   return `l.id, l.author_id, l.reply_rule, l.quote_of, ${areFriendsSql('l.author_id', viewer)} AS friend,
           EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = l.id) AS has_poll,
           (SELECT jsonb_build_object('key', v.key, 'ms', v.sound_ms, 'bars', v.sound_bars, 'state', ${pictureStateSql('v')})
-             FROM media_uploads v WHERE v.key = l.audio_media_id) AS voice`;
+             FROM media_uploads v WHERE v.key = l.audio_media_id) AS voice,
+          CASE WHEN l.made_with IS NOT NULL THEN
+            (SELECT jsonb_agg(jsonb_build_object('by', jp.user_id, 'key', v.key, 'ms', v.sound_ms, 'bars', v.sound_bars, 'state', ${pictureStateSql('v')})
+                              ORDER BY jp.user_id = l.author_id DESC, array_position(l.made_with, jp.user_id))
+               FROM joint_boards jb JOIN joint_people jp ON jp.board_id = jb.id JOIN media_uploads v ON v.key = jp.voice_key WHERE jb.post_id = l.id) END AS voices`;
 }
 
 /** These posts' answers for one reader, by post id; ids that are not written posts are left out. */
@@ -94,6 +109,10 @@ export async function answersFrom(
     quotesFor(db, quotedIds, viewerId, publicUrl),
   ]);
   for (const r of rows) {
+    const voices = (r.voices ?? []).flatMap((v): MakerVoice[] => {
+      const said = voiceOf(v, viewerId === v.by, publicUrl);
+      return said ? [{ by: v.by, ...said }] : [];
+    });
     out.set(r.id, {
       replyRule: r.reply_rule,
       canReply: mayAnswer(r.reply_rule, { isAuthor: viewerId === r.author_id, isFriend: r.friend }),
@@ -101,6 +120,7 @@ export async function answersFrom(
       poll: polls.get(r.id) ?? null,
       quoted: r.quote_of ? (quotes.get(r.quote_of) ?? { gone: true, id: r.quote_of }) : null,
       voice: voiceOf(r.voice, viewerId === r.author_id, publicUrl),
+      ...(voices.length > 0 ? { voices } : {}),
     });
   }
   return out;
@@ -180,7 +200,7 @@ export async function quotesFor(db: Executor, ids: readonly string[], viewerId: 
             (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedPostOpenSql('q', '$2::uuid')}
              AND ${notBlockedSql('q.author_id', '$2::uuid')}) AS shown,
             EXISTS (SELECT 1 FROM post_polls p WHERE p.post_id = q.id) AS has_poll,
-            (SELECT COALESCE(v.sound_ms, 0) FROM media_uploads v WHERE v.key = q.audio_media_id AND ${pictureStateSql('v')} = 'clear') AS voice_ms
+            (SELECT sum(COALESCE(v.sound_ms, 0))::int FROM ${postVoicesSql('q')} s JOIN media_uploads v ON v.key = s.key WHERE ${pictureStateSql('v')} = 'clear') AS voice_ms
        FROM library_posts q WHERE q.id = ANY($1::uuid[])`,
     [ids, viewerId],
   );

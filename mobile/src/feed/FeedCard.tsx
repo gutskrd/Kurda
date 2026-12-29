@@ -30,6 +30,7 @@ import { usePostWheel } from './PostWheel';
 import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
 import { VoiceOnPaper } from './VoiceOnPaper';
+import { someWait, speakersOf } from './voice/speakers';
 import { VoiceButton } from './voice/VoiceFace';
 import { feedImages, spokenKind, voiceAlone, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
@@ -159,6 +160,7 @@ export const FeedCard = memo(function FeedCard({
   // The post's sheet, behind its "⋯" (and as an action for a screen reader). Blocking the author on its own
   // page closes the page, as deleting does; on a wall the card simply leaves.
   const makers = useMakers(item);
+  const speakers = speakersOf(item);
   const gone = item.author.unavailable === true && !makers;
   const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onBlocked: standalone ? onDeleted : undefined, onWall });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
@@ -278,7 +280,7 @@ export const FeedCard = memo(function FeedCard({
       </View>
 
       {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
-      {item.review === 'held' ? <HeldNote body={item.voice && !item.voice.url ? 'voice.held' : undefined} style={styles.held} testID="post-held" /> : null}
+      {item.review === 'held' ? <HeldNote body={someWait(speakers) ? 'voice.held' : undefined} style={styles.held} testID="post-held" /> : null}
 
       <PaperMentions.Provider value={called}>
         <GestureDetector gesture={hold} touchAction="pan-y">
@@ -326,12 +328,12 @@ export const FeedCard = memo(function FeedCard({
       </PaperMentions.Provider>
 
       {/* A voice, a poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
-      {item.voice ? (
+      {speakers.length > 0 ? (
         <View style={styles.answer}>
           {voiceAlone(item) ? (
-            <VoiceOnPaper voice={item.voice} paper={paperOfPost(item)} name={who} photoUrl={gone ? null : item.author.avatarUrl} byItself={standalone} />
+            <VoiceOnPaper speakers={speakers} paper={paperOfPost(item)} byItself={standalone} />
           ) : (
-            <VoiceButton voice={item.voice} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself={standalone} />
+            <VoiceButton speakers={speakers} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself={standalone} />
           )}
         </View>
       ) : null}

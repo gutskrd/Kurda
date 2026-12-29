@@ -1124,8 +1124,6 @@ export const ckb: Catalog = {
   'upload.sessionExpired': 'ماوەی چوونەژوورەوەکەت بەسەرچوو. تکایە دووبارە بچۆ ژوورەوە.',
   'upload.noPhotoReturned': 'بارکردنەکە تەواو بوو بەڵام هیچ وێنەیەک نەگەڕایەوە. تکایە دووبارە هەوڵ بدەرەوە.',
   'upload.noAudioReturned': 'بارکردنەکە تەواو بوو بەڵام هیچ دەنگێک نەگەڕایەوە. تکایە دووبارە هەوڵ بدەرەوە.',
-  'upload.photoFailed': 'نەتوانرا وێنەکە بار بکرێت.',
-  'upload.audioFailed': 'نەتوانرا تۆمارەکە بار بکرێت.',
   'upload.didNotFinish': 'بارکردن تەواو نەبوو. پەیوەندییەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.',
   'upload.notSupportedImage': 'ئەم فایلە وێنەیەکی پشتگیریکراو نییە. تکایە JPEG یان PNG یان WebP هەڵبژێرە.',
   'upload.unreadableImage': 'نەتوانرا ئەم وێنەیە بخوێنرێتەوە. تکایە وێنەیەکی تر تاقی بکەرەوە.',
@@ -6227,4 +6225,5 @@ export const ckb: Catalog = {
   'error.code.madeStickerGone': 'ئەو ستیکەرە نەماوە. یەکێکی تر هەڵبژێرە.',
   'search.scope.posts': 'پۆستەکان',
   'games.draw': 'یارییەکە بە یەکسانی کۆتایی هات!',
+  'voice.playBy': 'گوێ لە {name} بگرە، {time}',
 };

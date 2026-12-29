@@ -12,6 +12,7 @@ import {
   type JointPerson,
   type JointPicture,
   type JointThing,
+  type JointVoice,
   type JointWhat,
   type LetterPaper,
 } from '@kurda/shared';
@@ -86,6 +87,24 @@ export function thingSent(t: SeenThing, publicUrl: PublicUrl, own: ReadonlyMap<s
   return { ...whatOf(t), id: t.id, page: t.page_id, by: t.user_id, n: t.n, ...(picture ? { picture } : {}) };
 }
 
+/** Somebody's recording on a board. */
+export interface SaidRow {
+  user_id: string;
+  key: string;
+  state: 'clear' | 'held';
+}
+
+/** What is said on the board, as far as it was not taken down, in the order `peopleOf` has them. */
+export async function saidOn(db: Executor, boardId: string): Promise<SaidRow[]> {
+  const r = await db.query<SaidRow>(
+    `SELECT p.user_id, v.key, ${pictureStateSql('v')} AS state
+       FROM joint_people p JOIN joint_boards b ON b.id = p.board_id JOIN media_uploads v ON v.key = p.voice_key
+      WHERE p.board_id = $1 AND ${pictureStateSql('v')} <> 'removed' ORDER BY p.user_id = b.starter_id DESC, p.joined_at, p.user_id`,
+    [boardId],
+  );
+  return r.rows;
+}
+
 interface PersonRow {
   board_id: string;
   part: string;
@@ -96,21 +115,31 @@ interface PersonRow {
   selected_avatar_key: string | null;
   joined: boolean;
   ready: boolean;
+  voice: { key: string; ms: number | null; bars: string | null; state: 'clear' | 'held' | 'removed' } | null;
+}
+
+/** Somebody's recording as a phone is sent it; one that waits for a person comes without its file, as a picture does (`thingSent`). */
+function voiceSent(voice: PersonRow['voice'], publicUrl: PublicUrl, own?: ReadonlyMap<string, string>): JointVoice | null {
+  if (!voice || voice.state === 'removed') return null;
+  const held = voice.state === 'held';
+  return { url: held ? (own?.get(voice.key) ?? null) : publicUrl(voice.key), ms: voice.ms ?? 0, bars: voice.bars ?? '', ...(held ? { held: true as const } : {}) };
 }
 
 /** Who is on these boards or asked to them, whoever started each first, then in the order they came. */
-export async function peopleOf(db: Executor, boardIds: readonly string[], publicUrl: PublicUrl): Promise<Map<string, JointPerson[]>> {
+export async function peopleOf(db: Executor, boardIds: readonly string[], publicUrl: PublicUrl, own?: ReadonlyMap<string, string>): Promise<Map<string, JointPerson[]>> {
   const out = new Map<string, JointPerson[]>();
   if (boardIds.length === 0) return out;
   const r = await db.query<PersonRow>(
     `SELECT p.board_id, p.id AS part, u.id, u.username::text AS username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-            p.joined_at IS NOT NULL AS joined, p.ready_at IS NOT NULL AS ready
+            p.joined_at IS NOT NULL AS joined, p.ready_at IS NOT NULL AS ready,
+            (SELECT jsonb_build_object('key', v.key, 'ms', v.sound_ms, 'bars', v.sound_bars, 'state', ${pictureStateSql('v')}) FROM media_uploads v WHERE v.key = p.voice_key) AS voice
        FROM joint_people p JOIN joint_boards b ON b.id = p.board_id JOIN users u ON u.id = p.user_id
       WHERE p.board_id = ANY($1::uuid[])
       ORDER BY p.user_id = b.starter_id DESC, p.joined_at NULLS LAST, p.asked_at, u.id`,
     [boardIds],
   );
   for (const p of r.rows) {
+    const voice = voiceSent(p.voice, publicUrl, own);
     const person: JointPerson = {
       id: p.id,
       part: p.part,
@@ -119,6 +148,7 @@ export async function peopleOf(db: Executor, boardIds: readonly string[], public
       avatarUrl: resolveAvatarUrl(p.profile_photo_key, p.selected_avatar_key, publicUrl),
       asked: !p.joined,
       ready: p.ready,
+      ...(voice ? { voice } : {}),
     };
     out.set(p.board_id, [...(out.get(p.board_id) ?? []), person]);
   }
@@ -130,8 +160,9 @@ export async function tellPeople(db: Executor, boardId: string, publicUrl: Publi
   tellBoardAfter(db, boardId, { type: 'joint_people', people: (await peopleOf(db, [boardId], publicUrl)).get(boardId) ?? [] });
 }
 
-/** Everyone but whoever started it who has something in what the board would be, or is, as a post. */
-export const makersOf = (starter: string, things: readonly Pick<ThingRow, 'user_id'>[]): string[] => [...new Set(things.map((t) => t.user_id))].filter((id) => id !== starter);
+/** Everyone but whoever started it who has something in what the board would be, or is, as a post: laid on it, or said. */
+export const makersOf = (starter: string, things: readonly Pick<ThingRow, 'user_id'>[], said: readonly Pick<SaidRow, 'user_id'>[]): string[] =>
+  [...new Set([...things, ...said].map((t) => t.user_id))].filter((id) => id !== starter);
 
 /** The post a board makes, from what lies on it that may be shown. */
 export function boundOf(board: Pick<BoardRow, 'paper'>, pages: readonly JointPage[], things: readonly SeenThing[]): ReturnType<typeof bindJoint> {
@@ -145,8 +176,8 @@ export function boundOf(board: Pick<BoardRow, 'paper'>, pages: readonly JointPag
  * post its starter is left alone with is theirs from then on, and the board goes.
  */
 export async function takeOut(db: Executor, board: BoardRow, userId: string): Promise<boolean> {
-  const there = await db.query(`DELETE FROM joint_people WHERE board_id = $1 AND user_id = $2`, [board.id, userId]);
-  if (!there.rowCount) return false;
+  const there = await db.query<{ voice_key: string | null }>(`DELETE FROM joint_people WHERE board_id = $1 AND user_id = $2 RETURNING voice_key`, [board.id, userId]);
+  if (!there.rows[0]) return false;
   const seq = board.seq + 1;
   const photos = await db.query<{ media_key: string }>(`SELECT media_key FROM joint_things WHERE board_id = $1 AND user_id = $2 AND media_key IS NOT NULL`, [board.id, userId]);
   const theirs = await db.query<{ id: string }>(
@@ -154,9 +185,11 @@ export async function takeOut(db: Executor, board: BoardRow, userId: string): Pr
     [board.id, userId, seq],
   );
   const keys = photos.rows.map((p) => p.media_key);
+  // A recording nothing uses any more is let go by the sweep (media/service.ts).
+  const had = theirs.rows.length > 0 || there.rows[0].voice_key !== null;
   if (board.status === 'open') {
     await releasePostPictures(db, keys);
-    if (theirs.rows.length > 0) {
+    if (had) {
       await db.query(`UPDATE joint_boards SET seq = $2, updated_at = now() WHERE id = $1`, [board.id, seq]);
       const event: JointEvent = { type: 'joint_things', from: board.seq, seq, by: userId, things: theirs.rows.map(({ id }) => ({ id, gone: true })) };
       tellBoardAfter(db, board.id, event);
@@ -164,13 +197,16 @@ export async function takeOut(db: Executor, board: BoardRow, userId: string): Pr
     partFromBoardAfter(db, board.id, [userId]);
     return true;
   }
-  if (!board.post_id || theirs.rows.length === 0) return true;
-  const things = await thingsOf(db, board.id);
-  const madeWith = makersOf(board.starter_id, things);
+  if (!board.post_id || !had) return true;
+  const [things, said] = [await thingsOf(db, board.id), await saidOn(db, board.id)];
+  const madeWith = makersOf(board.starter_id, things, said);
   const kept = await underReport(db, board.post_id);
-  await remakePost(db, board.post_id, { ...boundOf(board, await pagesOf(db, board.id), things), madeWith });
+  await remakePost(db, board.post_id, { ...boundOf(board, await pagesOf(db, board.id), things), madeWith, spoken: said.length > 0 });
   if (!kept) await releasePostPictures(db, keys);
-  if (madeWith.length === 0) await db.query(`DELETE FROM joint_boards WHERE id = $1`, [board.id]);
+  if (madeWith.length === 0) {
+    await db.query(`UPDATE library_posts SET audio_media_id = $2 WHERE id = $1`, [board.post_id, said[0]?.key ?? null]);
+    await db.query(`DELETE FROM joint_boards WHERE id = $1`, [board.id]);
+  }
   return true;
 }
 

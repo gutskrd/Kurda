@@ -5,8 +5,9 @@ import { AUDIO_KINDS } from './audioMedia.js';
 
 export const ORPHAN_AGE_HOURS = 24;
 
-/** No post or comment uses upload `m` as its recording; true of every picture, which neither holds. */
+/** No post, comment or page made together uses upload `m` as its recording; true of every picture, which none of them holds. */
 const UNPOSTED_AUDIO = `NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)
+          AND NOT EXISTS (SELECT 1 FROM joint_people jp WHERE jp.voice_key = m.key)
           AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = m.key)`;
 
 /**
@@ -34,7 +35,7 @@ export class MediaService {
 
   /**
    * Deletes unconfirmed uploads older than the orphan window. Recordings are confirmed when stored, so first a
-   * recording past the window that no post or comment uses is released and swept with the rest. Voice messages go by
+   * recording past the window that nothing uses is released and swept with the rest. Voice messages go by
    * their own days (chat/voices.ts).
    */
   async cleanupOrphans(now = new Date()): Promise<number> {
