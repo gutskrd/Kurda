@@ -3638,7 +3638,7 @@ export const ku: Catalog = {
   'learn.tools.alphabetHint': 'Her tîp û dengê wê',
   'words.title': 'Tîp û peyv',
   'words.fromAlphabet': 'Reng, hejmar, roj û mehan hîn bibe',
-  'words.lead': 'Bi tîpan dest pê bike, paşê bi peyvên pêşîn. Li tîpekê an peyvekê bitikîne da ku bibihîzî.',
+  'words.lead': 'Li tîpekê an peyvekê bitikîne da ku bibihîzî.',
   'words.setLead': 'Li peyvekê bitikîne da ku bibihîzî.',
   'words.set.colours': 'Reng',
   'words.set.numbers': 'Hejmar',

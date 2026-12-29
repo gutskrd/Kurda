@@ -3638,7 +3638,7 @@ export const nl: Catalog = {
   'learn.tools.alphabetHint': 'Elke letter en hoe hij klinkt',
   'words.title': 'Letters en woorden',
   'words.fromAlphabet': 'Leer kleuren, getallen, dagen en maanden',
-  'words.lead': 'Begin met de letters, daarna de eerste woorden. Tik op een letter of woord om het te horen.',
+  'words.lead': 'Tik op een letter of woord om het te horen.',
   'words.setLead': 'Tik op een woord om het te horen.',
   'words.set.colours': 'Kleuren',
   'words.set.numbers': 'Getallen',

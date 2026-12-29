@@ -3633,7 +3633,7 @@ export const en: Catalog = {
   'learn.tools.alphabetHint': 'Every letter, and how it sounds',
   'words.title': 'Letters and words',
   'words.fromAlphabet': 'Learn colours, numbers, days and months',
-  'words.lead': 'Start with the letters, then the first words. Tap a letter or a word to hear it.',
+  'words.lead': 'Tap a letter or a word to hear it.',
   'words.setLead': 'Tap a word to hear it.',
   'words.set.colours': 'Colours',
   'words.set.numbers': 'Numbers',

@@ -3630,7 +3630,7 @@ export const fa: Catalog = {
   'learn.tools.alphabetHint': 'همهٔ حرف‌ها و صدایشان',
   'words.title': 'حرف‌ها و واژه‌ها',
   'words.fromAlphabet': 'یادگیری رنگ‌ها، عددها، روزها و ماه‌ها',
-  'words.lead': 'از حرف‌ها شروع کنید، بعد نوبت نخستین واژه‌هاست. روی هر حرف یا واژه بزنید تا آن را بشنوید.',
+  'words.lead': 'روی هر حرف یا واژه بزنید تا آن را بشنوید.',
   'words.setLead': 'روی هر واژه بزنید تا آن را بشنوید.',
   'words.set.colours': 'رنگ‌ها',
   'words.set.numbers': 'عددها',

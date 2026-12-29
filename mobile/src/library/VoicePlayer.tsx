@@ -47,12 +47,15 @@ export function VoicePlayer({
   voice,
   look,
   large = false,
+  room = Infinity,
   front = true,
 }: {
   voice: PostVoice;
   look?: VoiceLook;
   /** All there is on its page: set large, one part under the other. */
   large?: boolean;
+  /** The height there is for it set large; in a low one it is drawn smaller. */
+  room?: number;
   /** Its page is the one on screen. */
   front?: boolean;
 }): React.JSX.Element {
@@ -148,7 +151,8 @@ export function VoicePlayer({
   }, [asked, isLoaded, stop, t]);
 
   const ink = look?.ink ?? colors.textPrimary;
-  const size = large ? LARGE : SMALL;
+  const low = room < LARGE_TALL;
+  const size = !large ? SMALL : low ? LOW : LARGE;
   const time = digits(clock(asked || at > 0 ? now : seconds));
   const button = (
     <Pressable
@@ -195,7 +199,7 @@ export function VoicePlayer({
   );
   if (large) {
     return (
-      <View style={styles.large} testID="voice">
+      <View style={[styles.large, low && styles.low]} testID="voice">
         {button}
         <View style={styles.wide}>{bars}</View>
         {clockLine}
@@ -271,12 +275,16 @@ export function barsPath(bars: string, width: number, height: number): { d: stri
 
 const SMALL = { button: 40, glyph: 18, bars: 30 };
 const LARGE = { button: 88, glyph: 38, bars: 72 };
+const LOW = { button: 60, glyph: 26, bars: 48 };
+/** What the three parts set large take, with the room between them. */
+const LARGE_TALL = LARGE.button + LARGE.bars + 2 * spacing.lg + 24;
 /** The height of the strip, for a page that leaves it room. */
 export const VOICE_TALL = SMALL.button;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   large: { alignItems: 'center', gap: spacing.lg },
+  low: { gap: spacing.ms },
   wide: { alignSelf: 'stretch', flexDirection: 'row' },
   button: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   bars: { flex: 1 },

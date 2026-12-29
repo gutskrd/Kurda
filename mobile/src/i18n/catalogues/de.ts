@@ -3641,7 +3641,7 @@ export const de: Catalog = {
   'learn.tools.alphabetHint': 'Jeder Buchstabe und sein Klang',
   'words.title': 'Buchstaben und Wörter',
   'words.fromAlphabet': 'Farben, Zahlen, Tage und Monate lernen',
-  'words.lead': 'Fang mit den Buchstaben an, dann kommen die ersten Wörter. Tippe auf einen Buchstaben oder ein Wort, um es zu hören.',
+  'words.lead': 'Tippe auf einen Buchstaben oder ein Wort, um es zu hören.',
   'words.setLead': 'Tippe auf ein Wort, um es zu hören.',
   'words.set.colours': 'Farben',
   'words.set.numbers': 'Zahlen',

@@ -3637,7 +3637,7 @@ export const fr: Catalog = {
   'learn.tools.alphabetHint': 'Chaque lettre et comment elle se prononce',
   'words.title': 'Lettres et mots',
   'words.fromAlphabet': 'Apprendre couleurs, nombres, jours et mois',
-  'words.lead': 'Commence par les lettres, puis les premiers mots. Touche une lettre ou un mot pour l’entendre.',
+  'words.lead': 'Touche une lettre ou un mot pour l’entendre.',
   'words.setLead': 'Touche un mot pour l’entendre.',
   'words.set.colours': 'Couleurs',
   'words.set.numbers': 'Nombres',

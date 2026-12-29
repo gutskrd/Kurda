@@ -46,6 +46,15 @@ describe('a voice', () => {
     expect(button().getAttribute('aria-label')).toBe('Pause the voice');
   });
 
+  it('is drawn smaller where its page has little height, so it stays within it', () => {
+    const wide = (): string => getComputedStyle(button()).width;
+    renderWithProviders(<VoicePlayer voice={voice()} large room={400} />);
+    expect(wide()).toBe('88px');
+    cleanup();
+    renderWithProviders(<VoicePlayer voice={voice()} large room={170} />);
+    expect(wide()).toBe('60px');
+  });
+
   it('counts along while it plays, stops where it is, and goes on from there', () => {
     renderWithProviders(<VoicePlayer voice={voice()} />);
     fireEvent.click(button());

@@ -19,15 +19,23 @@ appId: app.hevalo.mobile
 - takeScreenshot: 37-recording
 - tapOn: { id: chat-voice-finish }
 - extendedWaitUntil: { notVisible: { id: chat-voice-finish }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: 37-ready
-- tapOn: { id: chat-voice-send }
-- extendedWaitUntil: { visible: { id: chat-voice-play }, timeout: 40000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 37-sent
-- tapOn: { id: chat-voice-play }
-- takeScreenshot: 37-playing
-- longPressOn: { id: chat-mic }
-- waitForAnimationToEnd: { timeout: 8000 }
-- takeScreenshot: 37-held
+# A machine whose microphone hears nothing ends here: Hevalo says so instead of keeping an empty voice.
+- runFlow:
+    when: { visible: We couldn.t hear anything.* }
+    commands:
+      - takeScreenshot: 37-nothing-heard
+- runFlow:
+    when: { visible: { id: chat-voice-send } }
+    commands:
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 37-ready
+      - tapOn: { id: chat-voice-send }
+      - extendedWaitUntil: { visible: { id: chat-voice-play }, timeout: 40000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 37-sent
+      - tapOn: { id: chat-voice-play }
+      - takeScreenshot: 37-playing
+      - longPressOn: { id: chat-mic }
+      - waitForAnimationToEnd: { timeout: 8000 }
+      - takeScreenshot: 37-held
 - tapOn: Back

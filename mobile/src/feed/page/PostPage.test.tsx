@@ -11,7 +11,7 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, PAPER_H, PAPER_W, mentionInk, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_PAPER, PAPER_H, PAPER_W, mentionInk, type LetterDecor, type LetterPaper } from '@kurda/shared';
 import { AccessibilityInfo } from 'react-native';
 import { StackActions, navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -108,6 +108,16 @@ describe('a post with a voice', () => {
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Voice — rojda. Voice, 1:14');
     expect(screen.getAllByTestId('voice')).toHaveLength(1);
     expect(screen.getByTestId('voice-play').style.width).toBe('88px');
+  });
+
+  it('stands under a pattern woven across its paper’s head', () => {
+    const top = (style: LetterPaper['style']): number => {
+      open(page({ excerpt: null, voice, decor: { paper: { ...DEFAULT_PAPER, style }, strokes: [], notes: [] } }));
+      const at = Number.parseFloat(getComputedStyle(screen.getByTestId('voice').parentElement!).top);
+      cleanup();
+      return at;
+    };
+    expect(top('kilim')).toBeGreaterThan(top('lined'));
   });
 
   it('says to its writer that a person has yet to listen to it', () => {

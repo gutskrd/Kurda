@@ -57,7 +57,7 @@ appId: app.hevalo.mobile
 - scrollUntilVisible: { element: ".*3 pages.*", direction: DOWN, timeout: 60000, speed: 40 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 25-card
-- tapOn: ".*3 pages.*"
+- tapOn: { text: ".*3 pages.*", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: { id: community-back }, timeout: 45000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 25-read-1

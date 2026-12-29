@@ -12,7 +12,11 @@ still() {
   limit 60 xcrun simctl spawn "$phone" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$1"
   close_app
 }
-allow_microphone() { limit 60 xcrun simctl privacy "$phone" grant microphone "$hevalo"; }
+# allow_microphone: and for the next minutes something to hear, played into the Mac's pretended microphone (iphone.yml).
+allow_microphone() {
+  limit 60 xcrun simctl privacy "$phone" grant microphone "$hevalo"
+  limit 600 sh -c 'while afplay /System/Library/Sounds/Submarine.aiff; do :; done' >/dev/null 2>&1 &
+}
 # restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through.
 restless() { false; }
 # The program that taps is running already (hand.sh).

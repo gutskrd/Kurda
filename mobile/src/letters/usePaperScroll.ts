@@ -97,6 +97,8 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   host: PaperHost;
   /** How far the page is scrolled, in points. */
   scrolled: SharedValue<number>;
+  /** Brings the page back to its head, and keeps nothing in sight until asked again. */
+  toTop: () => void;
   /** Whether the tools stay at the top as the page scrolls, and whether the page goes by under them now. */
   pinned: boolean;
   stuck: boolean;
@@ -131,7 +133,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const under = useSharedValue(Number.MAX_SAFE_INTEGER);
   const past = useDerivedValue(() => Math.max(0, offset.get() - under.get()));
 
-  const { host, look, moved, place, back } = useMemo(() => {
+  const { host, look, moved, place, back, toTop } = useMemo(() => {
     const content = (): View | null => (ref.current as Scroller | null)?.getInnerViewRef?.() ?? null;
     const moved = (): void => setStuck(toolsTop.current !== null && at.current.y > toolsTop.current + 1);
     const rows = new Map<PaperRow, View>();
@@ -246,6 +248,12 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       look: () => {
         if (wanted.current) show(wanted.current);
       },
+      toTop: () => {
+        wanted.current = null;
+        rolling.current = null;
+        held.current = null;
+        scrollTo(0);
+      },
       /** Undoes a move that was neither the page's own nor a finger's; false when there is none to undo. */
       back: (y: number): boolean => {
         const keep = held.current;
@@ -289,6 +297,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       },
     },
     host,
+    toTop,
     scrolled: offset,
     pinned,
     stuck: pinned && stuck,

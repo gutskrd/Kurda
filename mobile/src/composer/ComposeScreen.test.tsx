@@ -200,11 +200,12 @@ describe('writing a post', () => {
     const chip = screen.getByTestId('composer-title-chip');
     expect(chip.getAttribute('aria-label')).toBe('Add a title');
     fireEvent.click(chip);
+    // Its field says what it is, so the chip goes.
+    expect(screen.queryByTestId('composer-title-chip')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Story' })).toBeNull();
     // A title opened and left empty holds nothing up.
     expect(disabled(postButton())).toBe(false);
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Rovî û Gur' } });
-    expect(chip.getAttribute('aria-label')).toBe('Rovî û Gur');
     fireEvent.click(postButton());
     await waitFor(() =>
       expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: { paper: TYPED, strokes: [], notes: [] } }),
@@ -381,11 +382,12 @@ describe('the ways in from the “+”', () => {
     expect(client.calls.find((c) => c.method === 'POST' && c.path === PICTURE_CHECKS_PATH)?.body).toEqual({ count: 1 });
     expect(p.pick).not.toHaveBeenCalled();
 
-    // The print slides into the post, and the cursor waits under it for words, which are not needed.
+    // The print slides into the post, seen whole: words are not needed, so the keyboard stays down.
     await waitFor(() => expect(screen.queryByTestId('post-camera')).toBeNull(), { timeout: 2000 });
     const box = screen.getByLabelText('Your post');
     expect(box.getAttribute('placeholder')).toBe('Add a caption, if you like');
-    await waitFor(() => expect(document.activeElement).toBe(box));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+    expect(document.activeElement).not.toBe(box);
     await act(async () => p.done(0));
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
@@ -1139,6 +1141,24 @@ describe('writing on paper', () => {
 });
 
 describe('pictures as prints', () => {
+  it('shows a picture from its top as it takes the place of the sheet', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    const scroll = vi.fn();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'scroll');
+    Object.defineProperty(Element.prototype, 'scroll', { configurable: true, value: scroll });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+      await screen.findByTestId('composer-print-0');
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    } finally {
+      if (before) Object.defineProperty(Element.prototype, 'scroll', before);
+      else delete (Element.prototype as { scroll?: unknown }).scroll;
+    }
+  });
+
   it('writes the caption on a strip of the chosen paper under the prints, in the face chosen', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
     testAuth.client = client;

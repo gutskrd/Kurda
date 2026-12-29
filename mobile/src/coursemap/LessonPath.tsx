@@ -448,7 +448,8 @@ export const LessonPath = memo(function LessonPath({
       places.push({
         unitId: unit.unitId,
         top: s + top,
-        bannerBottom: s + top + (pathTop.current[unit.unitId] ?? height),
+        // The first road begins a little under its heading, which ends that much lower.
+        bannerBottom: s + top + (pathTop.current[unit.unitId] ?? height) + (places.length === 0 ? UNDER_HEAD : 0),
         bottom: s + top + height,
         banner: places.length === 0 ? bannerHeight.current : null,
         number: unit.number,
@@ -1276,6 +1277,9 @@ export function LessonPathSkeleton({ stops = 4 }: { stops?: number }): React.JSX
   );
 }
 
+/** How far the first road goes in under the heading above it. */
+const UNDER_HEAD = spacing.md;
+
 const styles = StyleSheet.create({
   stopSkeleton: { position: 'absolute' },
   units: { gap: spacing.sm },
@@ -1289,7 +1293,7 @@ const styles = StyleSheet.create({
   // The land runs under the page's gutters to the screen's edges.
   path: { position: 'relative', marginHorizontal: -layout.gutter },
   // And a little under the heading above.
-  pathUnderHead: { marginTop: -spacing.md },
+  pathUnderHead: { marginTop: -UNDER_HEAD },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   pinLip: { borderRadius: radii.lg, paddingBottom: 4, zIndex: 2 },
   // The banner stands on its lip: room under the face for it, and the lip the face's shape, set that far down.

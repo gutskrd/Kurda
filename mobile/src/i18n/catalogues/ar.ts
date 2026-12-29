@@ -3630,7 +3630,7 @@ export const ar: Catalog = {
   'learn.tools.alphabetHint': 'كل حرف وكيف يُنطق',
   'words.title': 'الحروف والكلمات',
   'words.fromAlphabet': 'تعلّم الألوان والأرقام والأيام والأشهر',
-  'words.lead': 'ابدأ بالحروف ثم بأولى الكلمات. اضغط على حرف أو كلمة لتسمعها.',
+  'words.lead': 'اضغط على حرف أو كلمة لتسمعها.',
   'words.setLead': 'اضغط على كلمة لتسمعها.',
   'words.set.colours': 'الألوان',
   'words.set.numbers': 'الأرقام',

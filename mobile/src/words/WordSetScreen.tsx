@@ -150,7 +150,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
           />
           <View style={styles.intro}>
             <Text style={[styles.summary, dir.text, { color: colors.textPrimary }]}>{summary}</Text>
-            {/* What a tap does here; the list's own lead ("Start with the letters…") belongs to the sets page. */}
+            {/* What a tap does here; the sets page says its own. */}
             <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>{t('words.setLead')}</Text>
             <Progress explored={explored} total={order.length} />
           </View>
