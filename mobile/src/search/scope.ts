@@ -1,21 +1,22 @@
 /**
- * What the app-wide search field looks through. Two scopes ask the server (`/users/search`, `/dictionary/search`)
- * and two are local lists. This module holds the React-free parts: the scopes, the local lists and the matching.
+ * What the app-wide search field looks through. Three scopes ask the server (`/users/search`, `/home/search`,
+ * `/dictionary/search`) and two are local lists. This module holds the React-free parts: the scopes, the local lists and the matching.
  * Games come from the games' register (games/gameCards.ts), so every game with a card is searchable.
  */
-import { foldDiacritics } from '@kurda/shared';
+import { ADULT_TAGS, POST_TAGS, foldDiacritics, type PostTag } from '@kurda/shared';
 import { GAME_CARDS, GAME_MEANING, type GameCard, type GameRoute } from '../games/gameCards';
 import type { TranslationKey } from '../i18n/translations';
 import type { IconName } from '../theme/Icon';
 
-export type Scope = 'all' | 'people' | 'words' | 'lessons' | 'games';
+export type Scope = 'all' | 'people' | 'posts' | 'words' | 'lessons' | 'games';
 
 /** In the order the filter shows them, and `all` is first because it is the default. */
-export const SCOPES: readonly Scope[] = ['all', 'people', 'words', 'lessons', 'games'] as const;
+export const SCOPES: readonly Scope[] = ['all', 'people', 'posts', 'words', 'lessons', 'games'] as const;
 
 export const SCOPE_LABEL: Record<Scope, TranslationKey> = {
   all: 'search.scope.all',
   people: 'search.scope.people',
+  posts: 'search.scope.posts',
   words: 'search.scope.words',
   lessons: 'search.scope.lessons',
   games: 'search.scope.games',
@@ -108,12 +109,19 @@ export function filterByLabel<T>(rows: readonly T[], label: (row: T) => string, 
 
 /** The scopes a search must run; `all` expands to every other scope so the screen need not special-case it. */
 export function scopesToRun(scope: Scope): readonly Exclude<Scope, 'all'>[] {
-  return scope === 'all' ? ['people', 'words', 'lessons', 'games'] : [scope];
+  return scope === 'all' ? ['people', 'posts', 'words', 'lessons', 'games'] : [scope];
 }
 
 /** Whether a query is worth sending: the server scopes are rate-limited and wait for two characters; local lists answer from one. */
 export function readyForServer(query: string): boolean {
   return query.trim().length >= 2;
+}
+
+/** The tag a search names, by its word in the reader's language, once enough of it is typed to mean it; one for adults only to them. */
+export function tagNamed(query: string, nameOf: (tag: PostTag) => string, adult: boolean): PostTag | null {
+  const fold = (text: string): string => foldDiacritics(text).toLowerCase().trim();
+  const typed = fold(query.replace(/^\s*#/, ''));
+  return (typed.length >= 3 && POST_TAGS.find((tag) => (adult || !ADULT_TAGS.includes(tag)) && fold(nameOf(tag)).startsWith(typed))) || null;
 }
 
 /** The people query without the "@" the app writes before handles, so "@dilan" copied from a profile finds dilan. */

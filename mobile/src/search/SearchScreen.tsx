@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchedParts, type FriendStatus } from '@kurda/shared';
+import { HELPLINE_URL, findsPosts, matchedParts, needsCare, type FriendStatus } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
 import { useLargeText } from '../a11y/useFontScale';
 import { sectionLabel } from '../theme/fonts';
-import { ErrorRetry, GradientBackground } from '../theme/glass';
+import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
 import { Chips } from '../theme/Chips';
 import { SearchField } from '../theme/SearchField';
 import { Icon, type IconName } from '../theme/Icon';
@@ -33,13 +33,18 @@ import { useFollow } from '../social/useFollow';
 import type { SearchHit, SearchResult } from '../dictionary/types';
 import type { CourseMap, CourseSummary } from '../coursemap/types';
 import { flattenMap } from '../coursemap/node';
-import { SCOPES, SCOPE_LABEL, filterByLabel, gameDestinations, matches, peopleQuery, readyForServer, scopesToRun, wayWord, type Scope } from './scope';
+import { SCOPES, SCOPE_LABEL, filterByLabel, gameDestinations, matches, peopleQuery, readyForServer, scopesToRun, tagNamed, wayWord, type Scope } from './scope';
 import { GAME_CARDS, learnGameCard, type GameCard } from '../games/gameCards';
 import { PHONE_LEARN_GAMES, useListedLearnGames } from '../games/learnGames';
 import { EmptyState } from '../theme/EmptyState';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { DiscoverGrid } from './DiscoverGrid';
+import { FoundCards, FoundGrid } from './FoundPosts';
+import { useHomePages, type HomePageItem, type HomeQuery } from '../feed/page/useHomePages';
+import { tagIcon, tagLabel, useOpenTag } from '../feed/postTags';
+import { useNewPost } from '../composer/newPost';
+import { isKnownAdult } from '../gifts/nudges';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
@@ -77,10 +82,12 @@ interface LessonRow {
 }
 
 /**
- * One search field for the whole app over four scopes: people (`/users/search`) and words (`/dictionary/search`)
- * from the server, rate-limited, so they wait for two characters and a 250 ms typing pause; lessons (the first
- * course's skills, fetched once) and games (games/gameCards.ts) matched locally. Pending server results are held
- * in grey. With nothing typed it offers recent searches (this device only) and people you may know.
+ * One search field for the whole app over five scopes: people (`/users/search`), posts (`/home/search`, FoundPosts.tsx)
+ * and words (`/dictionary/search`) from the server, rate-limited, so they wait for two characters and a 250 ms typing
+ * pause; lessons (the first course's skills, fetched once) and games (games/gameCards.ts) matched locally. Pending server
+ * results are held in grey. With nothing typed it offers recent searches (this device only) and people you may know.
+ *
+ * Somebody who types that they want to hurt themselves is shown where help is. Those words are sent nowhere and not kept.
  */
 export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
@@ -90,11 +97,13 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
    * Guests search words, lessons and games but not people: finding someone leads to befriending or messaging,
    * which needs an account, and the route refuses guests.
    */
-  const { isGuest } = useAccountGate();
+  const { isGuest, require: mayDo } = useAccountGate();
   // A guest has no people to find, nor does a teen where the country keeps friends from their age (shared/src/country-rules.ts).
   const peopleClosed = useClosedHere('friends') !== null;
   const noPeople = isGuest || peopleClosed;
-  const scopes = useMemo(() => (noPeople ? SCOPES.filter((s) => s !== 'people') : SCOPES), [noPeople]);
+  // Nor are there posts for a teen where the country keeps the wall from their age.
+  const noPosts = useClosedHere('posts') !== null;
+  const scopes = useMemo(() => SCOPES.filter((s) => !(s === 'people' && noPeople) && !(s === 'posts' && noPosts)), [noPeople, noPosts]);
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -150,6 +159,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   /** Remember a search once it led somewhere or was submitted with the return key, for this account only. */
   const remember = useCallback(
     (term: string) => {
+      if (needsCare(term)) return;
       setRecents((list) => {
         const next = pushRecent(list, term);
         if (searcher) void deviceStore.set(SEARCH_RECENTS_KEY, storedRecents(searcher, next));
@@ -189,16 +199,20 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     };
   }, [client]);
 
-  // "all" is every scope a guest has, which is every scope but the people.
-  const wanted = useMemo(() => scopesToRun(scope).filter((s) => s !== 'people' || !noPeople), [scope, noPeople]);
+  // "all" is every scope the reader has.
+  const wanted = useMemo(() => scopesToRun(scope).filter((s) => scopes.includes(s)), [scope, scopes]);
   const term = query.trim();
+  const care = needsCare(term);
   // Who is looked for, without the "@" the app writes before a handle.
   const person = peopleQuery(query);
-  const asksPeople = wanted.includes('people') && readyForServer(person);
-  const asksWords = wanted.includes('words') && readyForServer(term);
+  const asksPeople = wanted.includes('people') && readyForServer(person) && !care;
+  const asksPosts = wanted.includes('posts') && findsPosts(term) && !care;
+  // The dictionary still answers whoever chose it: a word like that can be one to learn.
+  const asksWords = wanted.includes('words') && readyForServer(term) && !(care && scope === 'all');
   // What the server is asked: nothing until enough is typed.
   const who = asksPeople ? person : null;
   const what = asksWords ? term : null;
+  const posted = asksPosts ? term : null;
   /** This search, by name: what is asked of the server, in which scope, and which try at it. */
   const asking = `${scope}|${who ?? ''}|${what ?? ''}|${attempt}`;
 
@@ -223,14 +237,31 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
   /* One timer, reset on every keystroke and on a change of scope. */
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The posts' words, once the typing has paused.
+  const [looked, setLooked] = useState<string | null>(null);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void run(asking, who, what), 250);
+    timer.current = setTimeout(() => {
+      setLooked(posted);
+      void run(asking, who, what);
+    }, 250);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
     // A retry runs the same search again: `asking` names the try as well.
-  }, [asking, who, what, run]);
+  }, [asking, who, what, posted, run]);
+
+  const wall = useHomePages(useMemo<HomeQuery>(() => ({ scope: 'community', section: 'all', words: looked }), [looked]), looked === null, undefined, true);
+  // The last posts found stay until the next are here, so nothing under them jumps at every letter.
+  const lastFound = useRef<HomePageItem[] | null>(null);
+  if (wall.pages && looked !== null) lastFound.current = wall.pages;
+  if (!asksPosts) lastFound.current = null;
+  const findingPosts = asksPosts && (looked !== posted || (wall.pages === null && !wall.error));
+  const found = { ...wall, pages: asksPosts ? (looked === null ? null : wall.pages) ?? lastFound.current : EMPTY };
+  const anyPost = found.pages?.some((page) => page.type === 'post') === true;
+  const namedTag = asksPosts ? tagNamed(term, (tag) => t(tagLabel(tag)), isKnownAdult(user)) : null;
+  const openTag = useOpenTag();
+  const compose = useNewPost();
 
   // The lessons are a list held here: matched on the letter just typed, with no wait.
   const lessons = useMemo(
@@ -256,14 +287,18 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   }, [wanted, cards, term, t]);
 
   const typed = term.length > 0;
+  // The posts have the page to themselves, on a list of their own.
+  const postsAlone = scope === 'posts' && asksPosts;
   // Sent to the server and not answered yet, from the letter just typed, through the pause, to the answer.
-  const looking = (asksPeople || asksWords) && answered !== asking;
+  const looking = ((asksPeople || asksWords) && answered !== asking) || findingPosts;
   // What the server last said is shown only where it is still what is asked for.
   const peopleShown = asksPeople ? people : NOBODY;
   const wordsShown = asksWords ? words : NO_WORDS;
-  const nothing = typed && !looking && !failure && peopleShown.length === 0 && wordsShown.length === 0 && lessons.length === 0 && games.length === 0;
-  // People or words were wanted but not yet asked for, so nothing found means nothing searched yet.
-  const tooShort = (wanted.includes('people') && !asksPeople) || (wanted.includes('words') && !asksWords);
+  const failed = failure ?? (asksPosts && !findingPosts ? wall.error : null);
+  const nothing =
+    typed && !care && !looking && !failed && peopleShown.length === 0 && !anyPost && !namedTag && wordsShown.length === 0 && lessons.length === 0 && games.length === 0;
+  // People, posts or words were wanted but not yet asked for, so nothing found means nothing searched yet.
+  const tooShort = (wanted.includes('people') && !asksPeople) || (wanted.includes('posts') && !asksPosts) || (wanted.includes('words') && !asksWords);
 
   const following = useFollow(
     useCallback((userId, status) => {
@@ -355,6 +390,24 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     </View>
   );
 
+  /** The tag a search names, which opens Community narrowed to it. */
+  const tagRow = namedTag ? row(`t-${namedTag}`, glyph(tagIcon(namedTag)), t(tagLabel(namedTag)), null, () => openTag(namedTag), t(tagLabel(namedTag))) : null;
+
+  const help = care ? (
+    <GlassCard style={styles.helpCard}>
+      <View style={styles.help}>
+        <View style={[styles.helpHead, { flexDirection: dir.row }]}>
+          <Icon name="lifebuoy" size={28} color={colors.accentText} />
+          <Text style={[styles.helpTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+            {t('report.help.title')}
+          </Text>
+        </View>
+        <Text style={[styles.helpWords, dir.text, { color: colors.textPrimary }]}>{t('report.help.body')}</Text>
+        <ClayButton label={t('report.help.find')} tone="primary" size="large" icon="globe" onPress={() => void Linking.openURL(HELPLINE_URL)} />
+      </View>
+    </GlassCard>
+  ) : null;
+
   return (
     <GradientBackground>
       <View style={[styles.controls, { paddingTop: insets.top + spacing.xs }]}>
@@ -376,13 +429,37 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         <Chips options={scopes} value={scope} onChange={setScope} labelOf={(s) => t(SCOPE_LABEL[s])} />
       </View>
 
+      {postsAlone ? (
+        <FoundGrid
+          read={found}
+          foot={bottomInset}
+          head={tagRow ? <View style={styles.gridHead}>{tagRow}</View> : null}
+          empty={
+            <EmptyState
+              scene="duck"
+              title={t('search.empty', { query: term })}
+              action={{
+                label: t('post.open'),
+                onPress: () => {
+                  if (mayDo('post')) compose();
+                },
+              }}
+            />
+          }
+          onOpened={() => remember(query)}
+        />
+      ) : null}
+
       <ScrollView
         ref={scrollRef}
+        style={postsAlone ? styles.hidden : null}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
+        {help}
+
         {!typed && recents.length > 0 ? (
           <View style={styles.section}>
             <View style={[styles.sectionHead, { flexDirection: dir.row }]}>
@@ -450,6 +527,31 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           peopleShown.map((u) => personRow('p-' + u.userId, u, under(u), person)),
         )}
 
+        {scope === 'all' && asksPosts && (tagRow || anyPost) ? (
+          <View style={styles.section}>
+            <View style={[styles.sectionHead, { flexDirection: dir.row }]}>
+              <Text style={[styles.sectionTitle, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+                {t('search.scope.posts')}
+              </Text>
+              {anyPost ? (
+                <Pressable
+                  onPress={() => setScope('posts')}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('feed.seeAllSaved')}, ${t('search.scope.posts')}`}
+                  hitSlop={reachSlop(null, 18, { edge: REACH_OPEN, limit: { bottom: spacing.xs / 2 } })}
+                  style={({ pressed }) => pressed && heldDim}
+                >
+                  <Text style={[styles.sectionAction, { color: colors.textPrimary }]}>{t('feed.seeAllSaved')}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {tagRow}
+            <View style={styles.discover}>
+              <FoundCards read={found} width={screenWidth} onOpened={() => remember(query)} />
+            </View>
+          </View>
+        ) : null}
+
         {section(
           'search.scope.words',
           wordsShown.map((w) =>
@@ -496,11 +598,19 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         )}
 
         {/* Still waiting on the server: its rows in grey, where they will be. */}
-        {looking && peopleShown.length === 0 && wordsShown.length === 0 ? <ResultsSkeleton /> : null}
+        {looking && peopleShown.length === 0 && !anyPost && wordsShown.length === 0 ? <ResultsSkeleton /> : null}
 
-        {nothing ? <EmptyState scene={tooShort ? 'hoopoe' : 'duck'} title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
+        {nothing && !postsAlone ? <EmptyState scene={tooShort ? 'hoopoe' : 'duck'} title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
 
-        {typed && !looking && failure ? <ErrorRetry message={describeError(failure, t)} onRetry={() => setAttempt((n) => n + 1)} /> : null}
+        {typed && !looking && failed && !postsAlone ? (
+          <ErrorRetry
+            message={describeError(failed, t)}
+            onRetry={() => {
+              if (wall.error) void wall.refresh();
+              if (failure) setAttempt((n) => n + 1);
+            }}
+          />
+        ) : null}
       </ScrollView>
     </GradientBackground>
   );
@@ -509,6 +619,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 /** No answer from the server, or none wanted: a stable empty list, so nothing re-renders for it. */
 const NOBODY: UserRow[] = [];
 const NO_WORDS: SearchHit[] = [];
+const EMPTY: HomePageItem[] = [];
 
 /** People you may know, in grey: the heading and five rows at the rows' own size. */
 function SuggestionsSkeleton(): React.JSX.Element {
@@ -557,6 +668,12 @@ const styles = StyleSheet.create({
   // Edge to edge, out past the list's own inset.
   discover: { marginHorizontal: -spacing.sm },
   hidden: { display: 'none' },
+  gridHead: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  helpCard: { marginHorizontal: spacing.sm },
+  help: { gap: spacing.md },
+  helpHead: { alignItems: 'center', gap: spacing.ms },
+  helpTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  helpWords: { fontSize: typography.sizes.text },
   // Its button ends where the other rows' chevrons do.
   person: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
   personLarge: { alignItems: 'stretch', paddingBottom: spacing.sm },

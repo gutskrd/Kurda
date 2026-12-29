@@ -6,7 +6,7 @@ import { fitted, spacing, typography } from '../../theme/tokens';
 /**
  * Where the cards of the Community grid stand, reckoned before anything is drawn: two columns, read left and right in
  * turn, in blocks of six whose columns end level. Knowing every height, the list can go straight to a card, and nothing
- * moves as pictures arrive. A card turned down leaves its block, and only the cards of that block close up.
+ * moves as pictures arrive. A few on their own are one block of so many `cards`. A card turned down leaves its block, and only the cards of that block close up.
  */
 
 /** The cards one row of the list holds. */
@@ -103,14 +103,14 @@ function spread(amount: number, rooms: readonly number[]): number[] {
 
 export function layOut<Item extends { key: string; post: FeedItem }>(
   items: readonly Item[],
-  { width, columns, letters, rtl, out = () => false }: { width: number; columns: 1 | 2; letters: number; rtl: boolean; out?: (item: Item) => boolean },
+  { width, columns, letters, rtl, cards: size = BLOCK, out = () => false }: { width: number; columns: 1 | 2; letters: number; rtl: boolean; cards?: number; out?: (item: Item) => boolean },
 ): Block<Item>[] {
   const wide = Math.floor((width - 2 * EDGE - (columns - 1) * BETWEEN) / columns);
   const blocks: Block<Item>[] = [];
   let top = 0;
-  for (let at = 0; at < items.length; at += BLOCK) {
-    const all = items.slice(at, at + BLOCK);
-    const full = all.length === BLOCK;
+  for (let at = 0; at < items.length; at += size) {
+    const all = items.slice(at, at + size);
+    const full = all.length === size;
     const { column, lone } = columnsOf(all, out, columns);
     const across = lone && full ? columns * wide + (columns - 1) * BETWEEN : wide;
     const cards = [...column].map(([item, stands]) => {

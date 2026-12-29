@@ -27,10 +27,13 @@ export const LOG_REDACT = {
   censor: '[redacted]',
 };
 
-/** A query parameter named like a secret, up to its value's end, in an address or in a query string on its own. */
-const SECRET_PARAM = new RegExp(`(^|[?&])((?:${SECRET_KEYS.join('|')})=)[^&#]*`, 'gi');
+/** What somebody looked for, in the searches' addresses: nobody else's business. */
+const SEARCHED = ['q', 'words'];
 
-/** An address or query string as a log may keep it: the value of every secret-named parameter replaced, the rest as it was. */
+/** A query parameter named like a secret, or holding a search, up to its value's end, in an address or in a query string on its own. */
+const SECRET_PARAM = new RegExp(`(^|[?&])((?:${[...SECRET_KEYS, ...SEARCHED].join('|')})=)[^&#]*`, 'gi');
+
+/** An address or query string as a log may keep it: the value of every secret-named parameter and of a search replaced, the rest as it was. */
 export function redactUrl(url: string): string {
   return url.replace(SECRET_PARAM, '$1$2[redacted]');
 }

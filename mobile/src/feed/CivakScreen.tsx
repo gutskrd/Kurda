@@ -29,7 +29,8 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
-import { CommunityGrid, type CommunityGridRef } from './community/CommunityGrid';
+import { CommunityGrid } from './community/CommunityGrid';
+import type { PostGridRef } from './community/PostGrid';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
 import { PAGE_INK, inkOver } from './PaperPage';
@@ -107,7 +108,7 @@ export function CivakScreen({
   const [community, setCommunity] = useState(false);
   const inGrid = community && !wallClosed;
   const [met, setMet] = useState(false);
-  const grid = useRef<CommunityGridRef>(null);
+  const grid = useRef<PostGridRef>(null);
   // Unless the reader chose an order, none is asked for: the server's own is the plain one.
   const query = useMemo<HomeQuery>(
     () => ({ scope, section: filter.section, kind: filter.kind, ...(filter.sort === plainSort ? {} : { sort: filter.sort, period: filter.period }) }),

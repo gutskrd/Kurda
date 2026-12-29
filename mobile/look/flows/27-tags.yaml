@@ -24,7 +24,7 @@ appId: app.hevalo.mobile
 - tapOn: { text: Delete draft, optional: true }
 - runFlow: close-new.yaml
 # Home may stand at a riddle or a story, which take no comments.
-- scrollUntilVisible: { element: { id: page-comment }, direction: DOWN, timeout: 180000, speed: 60 }
+- runFlow: { file: turn-to.yaml, env: { ID: page-comment } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: page-comment }
 - extendedWaitUntil: { visible: { id: comment-gift }, timeout: 15000 }

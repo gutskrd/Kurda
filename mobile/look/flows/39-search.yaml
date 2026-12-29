@@ -1,0 +1,22 @@
+# Posts by their words, typed without the Kurdish letters: a few among everything else, then all of them, then one opened.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/search
+- extendedWaitUntil: { visible: "People, posts, words.*", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- inputText: cay
+- extendedWaitUntil: { visible: { id: "community-card-.*" }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 39-search
+- tapOn: "See all, Posts"
+- extendedWaitUntil: { visible: { id: found-posts }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 39-search-posts
+- tapOn: { id: "community-card-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: community-back }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 39-search-opened
+- tapOn: { id: community-back }
+- extendedWaitUntil: { visible: { id: found-posts }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 39-search-back

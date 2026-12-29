@@ -8,6 +8,8 @@ export interface FeedQuery {
   kind?: string | null;
   /** Only the posts that carry it. */
   tag?: PostTag | null;
+  /** Only the posts with all of these words, the newest first; nothing else narrows them then. */
+  words?: string | null;
   /** Always sent when given: a server asked without one reads newest first, not the app's For you. */
   sort?: FeedSort;
   /** How far back a ranked order looks. */
@@ -41,8 +43,9 @@ export interface FeedPage {
 /** Posts from the same `/feed` the web app reads, so written posts and pictures share one wall. */
 export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult<FeedPage>> => client.get(`/feed${query(q)}`);
 
-/** Home's pages after `cursor`, or from the top: everybody's or only friends', in the order the server chose. */
-export const homePath = ({ scope, ...q }: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): string => {
+/** Home's pages after `cursor`, or from the top: everybody's or only friends' in the order the server chose, or those a search finds. */
+export const homePath = ({ scope, words, ...q }: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): string => {
+  if (words) return `/home/search?${new URLSearchParams({ words, ...(q.cursor ? { cursor: q.cursor } : {}) }).toString()}`;
   const rest = query(q);
   return `/home?scope=${scope}${rest ? `&${rest.slice(1)}` : ''}`;
 };

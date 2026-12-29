@@ -25,7 +25,7 @@ import { feedImages, type FeedItem } from '../types';
 export type HomePageItem = HomePage<FeedItem>;
 
 /** What Home is asked for: whose posts, and what the reader narrowed them to. */
-export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind' | 'tag' | 'sort' | 'period'>;
+export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind' | 'tag' | 'words' | 'sort' | 'period'>;
 
 /** Home is read again on coming back to it after this long. */
 const STALE_MS = 10 * 60_000;
@@ -84,7 +84,7 @@ const NO_TAGS: readonly PostTag[] = [];
  */
 export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void, quietStays = false): HomePagesState {
   const { client, isGuest, user } = useAuth();
-  const { scope, section, kind, tag, sort, period } = query;
+  const { scope, section, kind, tag, words, sort, period } = query;
   const [pages, setPages] = useState<HomePageItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [kinds, setKinds] = useState(NO_KINDS);
@@ -99,7 +99,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   // Which pages an answer belongs to: one for pages the reader has left is let go.
   const turn = useRef(0);
 
-  const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, tag, sort, period, cursor }), [client, scope, section, kind, tag, sort, period]);
+  const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, tag, words, sort, period, cursor }), [client, scope, section, kind, tag, words, sort, period]);
 
   const first = useCallback(async () => {
     const mine = ++turn.current;
@@ -145,7 +145,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     useCallback(() => {
       let here = true;
       if (now.current.error && !now.current.pages) void first();
-      else if (now.current.pages && !closed && Date.now() - readAt.current > STALE_MS) {
+      else if (now.current.pages && !closed && !words && Date.now() - readAt.current > STALE_MS) {
         const mine = turn.current;
         void read(null).then((res) => {
           if (!here || !res.ok || turn.current !== mine) return;
@@ -157,7 +157,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
       return () => {
         here = false;
       };
-    }, [first, read, closed]),
+    }, [first, read, closed, words]),
   );
 
   const showWaiting = useCallback(() => {
@@ -239,7 +239,8 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   );
 
   const share = useEffectEvent((post: ComposerPost) => {
-    if (closed || !user) return;
+    // What was just shared need not hold the words that were looked for.
+    if (closed || words || !user) return;
     const item: FeedItem = {
       ...asFeedItem(post),
       author: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) },

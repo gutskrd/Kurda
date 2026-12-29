@@ -1,0 +1,11 @@
+# Turns Home's pages until the thing called ID is in sight. Each swipe crosses more than half a page: a shorter one turns it
+# only when it is quick, and a slow test phone lets the page fall back.
+appId: app.hevalo.mobile
+---
+- repeat:
+    times: 40
+    while: { notVisible: { id: "${ID}" } }
+    commands:
+      - swipe: { start: "50%,78%", end: "50%,18%", duration: 300 }
+      - waitForAnimationToEnd: { timeout: 2000 }
+- extendedWaitUntil: { visible: { id: "${ID}" }, timeout: 15000 }

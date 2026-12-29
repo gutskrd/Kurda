@@ -5,6 +5,7 @@ import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, Pos
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
+import type { GridName } from '../feed/community/open';
 import type { Made, MadeCard } from '../roj/sending';
 import type { ReportAsk } from '../reports/ask';
 
@@ -39,7 +40,7 @@ export type RootStackParamList = {
    * `navigate('Tabs', …)` would push a second tab shell, and naming the tab alone only works from inside the tabs.
    */
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
-  /** Search, over wherever it was opened from: people, words, lessons and games. */
+  /** Search, over wherever it was opened from: people, posts, words, lessons and games. */
   Search: undefined;
   /** The games (games/GamesScreen), over the garden whose button opens them: `game` is the one to start on, `code` an invite link's, for Join with a code. */
   Games: { game?: string; code?: string } | undefined;
@@ -146,7 +147,7 @@ export type RootStackParamList = {
   BlockedUsers: undefined;
   QuietedUsers: undefined;
   /** A post opened from Home's Community grid, with the grid's next ones a swipe further (feed/community). */
-  CommunityPost: { postKey: string };
+  CommunityPost: { postKey: string; grid: GridName };
   /** Reporting somebody or something: why, then a note and thanks (opened by `useReport`, reports/ask.ts). */
   Report: { id: string; ask: ReportAsk };
   ReportReason: { id: string; ask: ReportAsk; why: ReportCategory };

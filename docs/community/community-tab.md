@@ -30,3 +30,19 @@ foot of the screen says what was done, with Undo. The people one sees less of ar
 
 A tap opens the post on a page of its own that goes on through the grid in its order. Going back finds the post last
 looked at.
+
+## Finding posts
+
+Search looks through posts beside people, words, lessons and games: the first four found stand among everything else as
+the same cards, and "See all" gives them the page. A tap opens one, and a swipe goes on through what was found. The name
+of a tag leads to the grid narrowed to it.
+
+`GET /home/search?words=` answers pages like the grid's, the newest first, under the same rules about who may see what.
+Every word has to be in the post's title or the first thousand letters of what it says; a word of one or two letters has
+to stand by itself. The database compares a text without its accents and marks, so "newroz piroz" finds "Newroz pîroz"
+and ي finds ی. Each post keeps its compared words (`words_key`), with an index over them, so a search costs one short read
+however many posts there are.
+
+What somebody looked for is not kept: the request log leaves the words out, and there is no list of popular searches.
+Recent searches stay on the phone. Somebody who types that they may want to hurt themselves is shown where help is, and
+those words are neither sent nor remembered (`shared/src/post-search.ts`).
