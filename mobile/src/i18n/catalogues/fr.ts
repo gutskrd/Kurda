@@ -6205,4 +6205,6 @@ export const fr: Catalog = {
   'chat.voice.closed': 'Seuls les amis de la personne qui l’a envoyé peuvent l’écouter.',
   'error.code.voiceClosed': 'Tu pourras envoyer des messages vocaux ici quand tout le groupe sera dans tes amis.',
   'garden.raise.then': 'Avec la prochaine allure : {what}',
+  'follow.follower.one': 'Abonné',
+  'profile.posts.one': 'Publication',
 };

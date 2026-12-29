@@ -235,18 +235,18 @@ describe('a posted poll', () => {
   });
 });
 
-describe('the stickers tool', () => {
-  it('opens the paper’s stickers without pictures, and the front picture’s with them', async () => {
+describe('stickers', () => {
+  it('has one way to them on the paper, its own tab, and one on a picture', async () => {
     const p = onePicture();
     await openComposer({ pick: p.pick, upload: p.upload });
     expect(screen.getByRole('tab', { name: 'Stickers' }).getAttribute('aria-selected')).toBe('false');
-    fireEvent.click(screen.getByRole('button', { name: 'Add stickers' }));
-    expect(felt).toContain('tap');
+    expect(screen.queryByRole('button', { name: 'Add stickers' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
     expect(screen.getByRole('tab', { name: 'Stickers' }).getAttribute('aria-selected')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('button', { name: 'Add stickers' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Add stickers to picture/ }));
     expect(await screen.findByTestId('picture-stickers')).toBeTruthy();
   });
 });

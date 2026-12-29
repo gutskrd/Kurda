@@ -47,7 +47,7 @@ const AIR = 10;
 const PINS_FROM = 220;
 /** How much of the room shows over a sheet's head kept in sight, in points. */
 const ABOVE = 8;
-/** How long after the keyboard took room Android may still move the page by itself, in ms, on a slow phone too. */
+/** How long after its height changed Android may still move the page by itself, in ms, on a slow phone too. */
 const HOLD_MS = 1500;
 
 /** What the scroller also answers to, which its types leave out: the view that holds the page's content. */
@@ -111,8 +111,9 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   /** The page stands where it was rolled to. */
   const fed = useRef(false);
   /**
-   * Where the page stays for a moment as the keyboard takes room. Android's scroller then brings the whole field being
-   * typed in to the top, whatever `scrollsChildToFocus` says, which puts the line being written under the tools.
+   * Where the page stays for a moment as its height changes, for the keyboard or for a row under it that opens or
+   * closes. Android's scroller then brings the whole field being typed in to the top, whatever `scrollsChildToFocus`
+   * says, which puts the line being written under the tools.
    */
   const held = useRef<{ y: number; until: number } | null>(null);
   const [tall, setTall] = useState(true);
@@ -274,8 +275,9 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       },
       onLayout: (e) => {
         const seen = e.nativeEvent.layout.height;
-        const shrank = seen < at.current.seen;
-        if (shrank && Platform.OS === 'android') held.current = { y: at.current.y, until: Date.now() + HOLD_MS };
+        const before = at.current.seen;
+        const shrank = seen < before;
+        if (before > 0 && seen !== before && Platform.OS === 'android') held.current = { y: at.current.y, until: Date.now() + HOLD_MS };
         at.current.seen = seen;
         setTall(seen >= PINS_FROM);
         // The keyboard came up and shrank the page, so look again.

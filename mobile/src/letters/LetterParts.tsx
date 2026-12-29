@@ -8,8 +8,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import { Icon } from '../theme/Icon';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { HIDDEN, LetterOnPaper } from './PaperSheet';
 
 /**
@@ -71,6 +72,7 @@ export function LetterSheet({
   const { colors } = useTheme();
   const dir = useDirection();
   const plain = useRemovedPaper();
+  const large = useLargeText();
   // The hour as a chat shows it, without a leading zero where the language uses none.
   const when = dateText(letter.sentAt, locale, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   if (letter.removed) {
@@ -90,6 +92,12 @@ export function LetterSheet({
   return (
     <View style={styles.letter}>
       <LetterOnPaper body={letter.body} decor={letter.decor ?? null} from={from} when={when} pinned={widget?.pinned ?? false} testID={`letter-${letter.id}`} />
+      {/* The sheet keeps its measure, so its words stay small: whoever reads in large letters has them again below. */}
+      {large && letter.body.trim() !== '' ? (
+        <Text {...HIDDEN} selectable style={[styles.words, dir.own, { color: colors.textPrimary }]} testID={`letter-words-${letter.id}`}>
+          {letter.body}
+        </Text>
+      ) : null}
       {actions ? (
         <View style={[styles.actions, { flexDirection: dir.row }]}>
           {widget ? (
@@ -101,7 +109,7 @@ export function LetterSheet({
               style={[styles.action, { flexDirection: dir.row }]}
             >
               <Icon name="pin" size={14} color={colors.textSecondary} grows />
-              <Text style={[styles.actionText, { color: colors.textSecondary }]}>{widget.pinned ? t('letters.pin.remove') : t('letters.pin.show')}</Text>
+              <Text style={[styles.actionText, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{widget.pinned ? t('letters.pin.remove') : t('letters.pin.show')}</Text>
             </PressableScale>
           ) : null}
           {onReport ? (
@@ -113,7 +121,7 @@ export function LetterSheet({
               style={[styles.action, { flexDirection: dir.row }]}
             >
               <Icon name="flag" size={14} color={colors.textSecondary} grows />
-              <Text style={[styles.actionText, { color: colors.textSecondary }]}>{t('letters.reportLetter')}</Text>
+              <Text style={[styles.actionText, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('letters.reportLetter')}</Text>
             </PressableScale>
           ) : null}
         </View>
@@ -126,6 +134,7 @@ const styles = StyleSheet.create({
   badge: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: '#e3f1fb' },
 
   letter: { gap: 2 },
+  words: { fontSize: typography.sizes.text, paddingVertical: spacing.sm },
   // The quiet actions under a letter, toward the end of the line.
   actions: { justifyContent: 'flex-end', flexWrap: 'wrap', columnGap: spacing.md },
   action: { flexShrink: 1, alignItems: 'center', gap: 5, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },

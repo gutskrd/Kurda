@@ -52,6 +52,7 @@ export function RoundButton({
   name = label,
   cover,
   owner,
+  ticked = false,
   size,
   onPress,
   onHold,
@@ -62,6 +63,8 @@ export function RoundButton({
   name?: string;
   cover: RojMemory['cover'] | 'new';
   owner?: string;
+  /** What is being kept is in it already. */
+  ticked?: boolean;
   size: number;
   onPress: () => void;
   onHold?: (circle: HeldRect) => void;
@@ -82,6 +85,7 @@ export function RoundButton({
       onLongPress={onHold ? hold : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={ticked ? { selected: true } : undefined}
       {...(onHold
         ? {
             accessibilityActions: [{ name: 'activate' }, { name: 'change', label: t('memories.change') }],
@@ -93,6 +97,11 @@ export function RoundButton({
     >
       <View ref={circle} collapsable={false}>
         <MemoryRound cover={cover} size={size} owner={owner} />
+        {ticked ? (
+          <View style={[styles.tick, { backgroundColor: colors.accent, borderColor: colors.background }]} {...decorative()}>
+            <Icon name="check" size={14} color={colors.textOnAccent} weight="bold" />
+          </View>
+        ) : null}
       </View>
       <Text style={[styles.name, { color: colors.textPrimary, maxWidth: size + spacing.sm }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2}>
         {name}
@@ -106,5 +115,6 @@ const styles = StyleSheet.create({
   bare: { borderColor: 'transparent' },
   empty: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   button: { alignItems: 'center', gap: spacing.xs },
+  tick: { position: 'absolute', right: 0, bottom: 0, width: 24, height: 24, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

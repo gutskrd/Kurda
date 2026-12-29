@@ -6220,7 +6220,9 @@ export type TranslationKey =
   | 'chat.voice.askWords'
   | 'chat.voice.closed'
   | 'error.code.voiceClosed'
-  | 'garden.raise.then';
+  | 'garden.raise.then'
+  | 'follow.follower.one'
+  | 'profile.posts.one';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

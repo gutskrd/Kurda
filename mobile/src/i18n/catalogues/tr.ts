@@ -6198,4 +6198,6 @@ export const tr: Catalog = {
   'chat.voice.closed': 'Bunu yalnızca gönderen kişinin arkadaşları dinleyebilir.',
   'error.code.voiceClosed': 'Gruptaki herkes arkadaşın olduğunda burada sesli mesaj gönderebilirsin.',
   'garden.raise.then': 'Sonraki görünümüyle: {what}',
+  'follow.follower.one': 'Takipçi',
+  'profile.posts.one': 'Gönderi',
 };

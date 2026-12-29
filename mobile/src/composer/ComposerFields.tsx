@@ -164,7 +164,8 @@ export function ComposerFoot({
         style={[styles.foot, day && styles.footFull, styles.column, { flexDirection: dir.row }]}
         onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * spacing.md)}
       >
-        {day ? <WordRuler words={[counted, t('roj.mine'), postLabel]} style={styles.measured} maxFontSizeMultiplier={fontScaleCap.fixedBox} onWidths={setWidths} /> : null}
+        {/* As large as the buttons' own words grow, which is a little more than the count's. */}
+        {day ? <WordRuler words={[counted, t('roj.mine'), postLabel]} style={styles.measured} maxFontSizeMultiplier={fontScaleCap.page} onWidths={setWidths} /> : null}
         {rule}
         <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>
           <BodyCount counter={count.counter} max={count.max} brief={fits === 'brief'} />

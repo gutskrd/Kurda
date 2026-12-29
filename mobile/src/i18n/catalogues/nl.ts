@@ -6205,4 +6205,6 @@ export const nl: Catalog = {
   'chat.voice.closed': 'Alleen vrienden van de afzender kunnen dit beluisteren.',
   'error.code.voiceClosed': 'Je kunt hier spraakberichten sturen zodra iedereen in de groep een vriend van je is.',
   'garden.raise.then': 'Met het volgende uiterlijk: {what}',
+  'follow.follower.one': 'Volger',
+  'profile.posts.one': 'Bericht',
 };

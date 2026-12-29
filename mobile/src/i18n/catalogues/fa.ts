@@ -6193,4 +6193,6 @@ export const fa: Catalog = {
   'chat.voice.closed': 'فقط دوستان فرستنده می‌توانند به آن گوش دهند.',
   'error.code.voiceClosed': 'وقتی همهٔ اعضای گروه دوست شما باشند، می‌توانید اینجا پیام صوتی بفرستید.',
   'garden.raise.then': 'با ظاهر بعدی: {what}',
+  'follow.follower.one': 'دنبال‌کننده',
+  'profile.posts.one': 'پست',
 };

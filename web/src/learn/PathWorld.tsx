@@ -86,10 +86,10 @@ export function useUnitsOnScreen(root: React.RefObject<HTMLElement | null>, unit
 }
 
 /** A unit's landmark beside its stops, the path itself standing on the page; decorative. */
-export function UnitLandmark({ land, width, dark, near }: { land: PathLand; width: number; dark: boolean; near: boolean }): React.JSX.Element {
+export function UnitLandmark({ land, width, first, dark, near }: { land: PathLand; width: number; first: number | undefined; dark: boolean; near: boolean }): React.JSX.Element {
   return (
     <li className="lp-land" aria-hidden="true">
-      {near && width > 0 && <Landmark land={land} box={landmarkBox(width)} dark={dark} />}
+      {near && width > 0 && <Landmark land={land} box={landmarkBox(width, first)} dark={dark} />}
     </li>
   );
 }

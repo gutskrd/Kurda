@@ -6210,4 +6210,6 @@ export const de: Catalog = {
   'chat.voice.closed': 'Nur Freunde der Person, die sie gesendet hat, können sie anhören.',
   'error.code.voiceClosed': 'Du kannst hier Sprachnachrichten senden, sobald alle in der Gruppe mit dir befreundet sind.',
   'garden.raise.then': 'Mit dem nächsten Aussehen: {what}',
+  'follow.follower.one': 'Follower',
+  'profile.posts.one': 'Beitrag',
 };

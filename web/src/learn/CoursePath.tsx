@@ -438,7 +438,7 @@ export function CoursePath({
 
                       {unit.stops.length > 0 && (
                         <ol className={`lp-path${index === 0 ? ' is-first' : ''}`} style={{ height: unit.height }}>
-                          <UnitLandmark land={land} width={width} dark={dark} near={near} />
+                          <UnitLandmark land={land} width={width} first={unit.stops[0]?.y} dark={dark} near={near} />
                           {/* In his apple's unit he eats it there instead (UnitScenery). */}
                           {spot && here && !hevaloEats(pathScene(unit.number - 1), here) && (
                             <PathMascot x={spot.x} y={spot.y} flip={sign * spot.x > sign * here.x} cheer={cheer} onPress={() => current && setOpenKey(current)} />

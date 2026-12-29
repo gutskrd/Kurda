@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { MIN_SIGNUP_AGE, signupRefusalOf } from '@kurda/shared';
+import { MIN_SIGNUP_AGE, isBelowMinimumAge, signupRefusalOf } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
@@ -30,8 +30,8 @@ import { useChallenge } from '../../auth/challenge/useChallenge';
  *
  * The name is lowercased as typed, with Kurdish letter keys and invalid characters named under it
  * (username/UsernameStepField.tsx); it is sent normalised (shared/src/username.ts). The request also carries the
- * intro's language and the birth month and year (guide/age.ts). Under 13 no account is made and AgeStopScreen takes
- * over; an address that may have an account gets a neutral notice (`notice`) with ways to sign in. On success the
+ * intro's language and the birth month and year (guide/age.ts). Under 13 AgeStopScreen takes over right after the month,
+ * and where a country asks for more years the server says so at the end; an address that may have an account gets a neutral notice (`notice`) with ways to sign in. On success the
  * verify-email gate takes over; `creating` is told just before the account is asked for, and whether it was made. The
  * human check (auth/challenge) runs out of sight on the review step, for an age of 13 or over, and rides along with Create.
  */
@@ -104,6 +104,12 @@ export function useSignUpSteps({
       question: t('guide.register.month.question'),
       says: t('guide.register.month.says'),
       check: () => (month === null ? t('guide.register.month.required') : null),
+      // Too young anywhere: told now, before an email or a password is asked of a child.
+      commit: async () => {
+        if (age === null || month === null || !isBelowMinimumAge({ year: birthYearFrom(age, month), month })) return { ok: true };
+        void stopForAge('refused');
+        return { ok: false, error: null };
+      },
       render: (tools) => (
         <MonthChips
           value={month}

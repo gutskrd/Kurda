@@ -239,6 +239,8 @@ export interface RojMemory {
   title: string;
   cover: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'card' | 'layers'> | null;
   count: number;
+  /** Whether the day asked about is in it already; left out where none was. */
+  holds?: boolean;
 }
 
 /** `GET /roj/memories/:id`: a memory opened, played like a day. */

@@ -2,7 +2,7 @@
  * Badges: a glossy piece in its family's shape (shapes.ts) and its own colour, a paler plate, and one symbol
  * (badge-glyphs.ts); a tiered badge's tag shows its milestone in the tier's metal, so nothing relies on colour alone.
  * Below `SMALL_BADGE` the piece fills the square and pips replace the tag; below `TINY_BADGE` the gloss goes too.
- * `locked` is the same piece in greys, and `secret` a violet gem with a "?", the same for every secret.
+ * `locked` is the same piece in greys, and `secret` a night-blue gem with a "?", the same for every secret.
  */
 import { BADGE_GLYPHS, GLYPH_VIEWBOX } from './badge-glyphs.js';
 import type { BadgeFamily, BadgeKey, BadgeTier, RankTier } from './keys.js';
@@ -66,8 +66,8 @@ const toneOfMetal = (m: Metal): Tone => ({ plate: mix(m.hi, '#ffffff', 0.3), lig
 /** Not earned yet: the piece in greys. */
 const PEWTER: Tone = { plate: '#dfe2e8', light: '#c3c8d2', mid: '#a9b0bc', dark: '#8f96a4', deep: '#737a89' };
 
-/** A secret not yet found: night violet. */
-const NIGHT: Tone = { plate: '#8f7be0', light: '#6a52cc', mid: '#4b36a8', dark: '#2f1f7c', deep: '#1a0e52' };
+/** A secret not yet found: the blue of a clear night. */
+const NIGHT: Tone = { plate: '#6f93bd', light: '#3f6a98', mid: '#284d77', dark: '#173454', deep: '#0c2038' };
 
 /**
  * Each badge's colour. Neighbours in a family differ, so a family's row is a row of colours; where a colour carries
@@ -170,7 +170,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * A badge's colour as one value, for what an app draws round it (the wash on its sheet, the light under its tile).
- * Locked badges give their grey and unfound secrets the night violet, so the wash never gives the badge away.
+ * Locked badges give their grey and unfound secrets the night blue, so the wash never gives the badge away.
  */
 export function badgeColour(key: BadgeKey, state: BadgeState = 'earned'): string {
   if (!isBadgeKey(key)) throw new RangeError(`art: no badge art for key ${String(key)}`);

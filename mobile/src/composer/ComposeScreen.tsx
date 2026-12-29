@@ -78,7 +78,7 @@ import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
 import { PostLook } from './PostLook';
 import { LeavesWhole } from '../letters/LeavesWhole';
-import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
+import { PaperDesk, type DeskWords } from '../letters/PaperDesk';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { usePageWidth } from '../theme/pageWidth';
 import { TypeRoom, useTypeRoom } from '../writing/TypeRoom';
@@ -223,8 +223,6 @@ function Composer({
   const [tagsOpen, setTagsOpen] = useState(false);
   // Another page was turned to, and is not on the desk yet.
   const [waiting, setWaiting] = useState(false);
-  // The paper's own tool the Stickers button last asked for.
-  const [asked, setAsked] = useState<PaperDeskProps['asked']>(null);
   // The camera over the composer; never for an account that may not post, which is told why instead.
   const [shooting, setShooting] = useState(false);
   const cameraUp = shooting && !held && !postsOff;
@@ -466,17 +464,6 @@ function Composer({
     if (held === 'poll') removePoll();
     else if (held?.picture) removePicture(held.picture);
     desk.removePage(page);
-  };
-
-  // Stickers go on the front picture when there are pictures, otherwise on the paper.
-  const openStickers = () => {
-    const picture = inHand[front];
-    if (picture) {
-      Keyboard.dismiss();
-      setStickersFor(picture.id);
-    } else {
-      setAsked((a) => ({ tool: 'stickers', n: (a?.n ?? 0) + 1 }));
-    }
   };
 
   // Everything written goes, after asking: the words, the pictures, the paper and the poll.
@@ -869,7 +856,6 @@ function Composer({
                     words={POST_WORDS}
                     inputRef={bodyRef}
                     sheetRef={flight.sheetRef}
-                    asked={asked}
                     short={asks || posted !== null}
                     below={asks ? POLL_SHOWS : 0}
                     bleed={bleed}
@@ -963,7 +949,6 @@ function Composer({
                         pollOn={!!poll}
                         onPictures={() => void addPictures()}
                         onCamera={openCamera}
-                        onStickers={openStickers}
                         onPoll={openPoll}
                         onVoice={mic.start}
                         voiced={!!mic.voice}

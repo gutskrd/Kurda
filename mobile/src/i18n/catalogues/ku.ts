@@ -6202,4 +6202,6 @@ export const ku: Catalog = {
   'chat.voice.closed': 'Tenê hevalên kesê ku ew şandiye dikarin guhdariya wê bikin.',
   'error.code.voiceClosed': 'Dema ku her kesê di vê komê de hevalê te be, tu dikarî li vir peyamên dengî bişînî.',
   'garden.raise.then': 'Bi xuyabûna din re: {what}',
+  'follow.follower.one': 'Şopîner',
+  'profile.posts.one': 'Şandî',
 };

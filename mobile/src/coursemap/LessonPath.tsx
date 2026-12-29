@@ -732,7 +732,7 @@ export const LessonPath = memo(function LessonPath({
                     >
                       {width > 0 ? (
                         <>
-                          <UnitLandmark land={land} width={width} sign={sign} near={full} live={moving(unit.unitId)} />
+                          <UnitLandmark land={land} width={width} first={unit.stops[0]?.y} sign={sign} near={full} live={moving(unit.unitId)} />
                           {unit.stops.map((placed, k) => {
                             const jumpHere = unit.jumpKey === placed.stop.key;
                             const from = (k * PATH_MOTION.riseEach) / riseTotal;

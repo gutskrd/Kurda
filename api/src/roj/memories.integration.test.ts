@@ -104,6 +104,18 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
       expect((await opened(friend, memory.id)).statusCode).toBe(404);
     });
 
+    it('tells the owner, and nobody else, which memories hold a day already', async () => {
+      const [a, b] = [await shared(me), await shared(me)];
+      const [one, two] = [await made(me, 'Yek', [a, b]), await made(me, 'Du', [b])];
+      const holding = async (who: RojPersonRef, day: string) =>
+        ((await call(who, 'GET', `/users/${me.id}/memories?holding=${day}`)).json().memories as RojMemory[]).filter((m) => m.id === one.id || m.id === two.id).map((m) => m.holds);
+      expect(await holding(me, a)).toEqual([true, false]);
+      expect(await holding(me, b)).toEqual([true, true]);
+      expect(await holding(me, randomUUID())).toEqual([false, false]);
+      expect(await holding(friend, a)).toEqual([undefined, undefined]);
+      expect((await call(me, 'GET', `/users/${me.id}/memories?holding=x`)).statusCode).toBe(400);
+    });
+
     it('opens to a friend after the day is over what the tray no longer shows, and shuts again when it leaves the memory', async () => {
       const [a, b] = [await shared(me, { ageHours: 72 }), await shared(me, { ageHours: 71 })];
       const memory = await made(me, 'Du roj', [a, b]);

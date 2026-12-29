@@ -24,8 +24,8 @@ export function usePeopleFacts(person: { userId: string; name: string }, counts:
   };
   const people = (list: FollowList) => () => navigation.navigate('People', { ...person, list });
   return [
-    { key: 'posts', label: t('profile.tab.posts'), ...figure(counts?.posts), onPress: !closed && counts && counts.posts > 0 ? onPosts : undefined },
-    { key: 'followers', label: t('follow.followers'), ...figure(counts?.followers), onPress: counts && !closed ? people('followers') : undefined },
+    { key: 'posts', label: t(counts?.posts === 1 ? 'profile.posts.one' : 'profile.tab.posts'), ...figure(counts?.posts), onPress: !closed && counts && counts.posts > 0 ? onPosts : undefined },
+    { key: 'followers', label: t(counts?.followers === 1 ? 'follow.follower.one' : 'follow.followers'), ...figure(counts?.followers), onPress: counts && !closed ? people('followers') : undefined },
     { key: 'following', label: t(own ? 'follow.mine' : 'follow.following'), ...figure(counts?.following), onPress: counts && !closed ? people('following') : undefined },
   ];
 }

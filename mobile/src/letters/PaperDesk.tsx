@@ -176,8 +176,6 @@ export interface PaperDeskProps {
   inputRef?: React.MutableRefObject<TextInput | null>;
   /** Handed the sheet itself, for a host that sends it off folded (composer/PaperPlane.tsx). */
   sheetRef?: React.RefObject<View | null>;
-  /** A tool the host asks to be picked, from a button of its own; `n` goes up with each ask, so the same tool can be asked again. */
-  asked?: { tool: PaperTool; n: number } | null;
   /** No longer a sheet than what is on it needs, for a question with its answers under it. */
   short?: boolean;
   /** How much of what stands under the sheet is to show while the sheet is written on. */
@@ -216,7 +214,6 @@ export function PaperDesk({
   words = LETTER_WORDS,
   inputRef,
   sheetRef,
-  asked,
   short = false,
   below = 0,
   bleed = 0,
@@ -343,9 +340,6 @@ export function PaperDesk({
 
   const chooseNow = useRef(choose);
   chooseNow.current = choose;
-  useEffect(() => {
-    if (asked) chooseNow.current(asked.tool);
-  }, [asked]);
 
   const toolsLabel = t(words.tools);
   const bar = useMemo(

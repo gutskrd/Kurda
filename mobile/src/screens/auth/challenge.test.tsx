@@ -60,7 +60,7 @@ function SignUp() {
 }
 
 /** Answers every sign-up question up to the review, giving `age` on the ruler. */
-async function toReview(age = 34): Promise<void> {
+async function pastMonth(age = 34): Promise<void> {
   renderWithProviders(<SignUp />);
   fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
   await press(en['common.continue']);
@@ -71,6 +71,10 @@ async function toReview(age = 34): Promise<void> {
   await press(en['common.continue']);
   fireEvent.click(await screen.findByRole('radio', { name: 'March' }));
   await press(en['common.continue']);
+}
+
+async function toReview(): Promise<void> {
+  await pastMonth();
   fireEvent.change(await screen.findByTestId('email'), { target: { value: 'rojda@example.com' } });
   await press(en['common.continue']);
   fireEvent.change(await screen.findByTestId('password'), { target: { value: 'berbang2026' } });
@@ -88,13 +92,11 @@ describe('the check when signing up', () => {
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: 'pass-1' })));
   });
 
-  it('never runs for an age under 13, whose answer the server refuses without it', async () => {
-    auth.register.mockResolvedValue({ message: 'too young', code: 'UNDER_MINIMUM_AGE' });
-    await toReview(12);
+  it('never runs for an age under 13, who is told right after the month', async () => {
+    await pastMonth(12);
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
     expect(pageShown()).toBeNull();
-    await press(en['auth.register.submit']);
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
-    expect(auth.register.mock.calls[0]![0]).not.toHaveProperty('captchaToken');
+    expect(auth.register).not.toHaveBeenCalled();
   });
 
   it('says the check did not go through when it could not run and the server refused', async () => {

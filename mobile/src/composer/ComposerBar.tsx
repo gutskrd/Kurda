@@ -46,7 +46,6 @@ export interface ComposerBarProps {
   pollOn: boolean;
   onPictures: () => void;
   onCamera: () => void;
-  onStickers: () => void;
   onPoll: () => void;
   /** Starts a recording; `voiced` once the post has one, which another then takes the place of. */
   onVoice: () => void;
@@ -58,7 +57,7 @@ export interface ComposerBarProps {
 }
 
 export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
-  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, onRemovePage, uriOf, onPictures, onCamera, onStickers, onPoll, onVoice, voiced, onTurned, tags } = props;
+  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, onRemovePage, uriOf, onPictures, onCamera, onPoll, onVoice, voiced, onTurned, tags } = props;
   const { t, locale } = useI18n();
   const dir = useDirection();
   /** A tool's press: felt and done, or refused with the reason. */
@@ -93,7 +92,6 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
     <View style={[styles.bar, { flexDirection: dir.row }]} testID="composer-tools">
       <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom} onPress={press(null, onPictures)} />
       {camera ? <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom} onPress={press(null, onCamera)} /> : null}
-      <Tool icon="sticker" label={t('composer.stickers.add')} onPress={press(null, onStickers)} />
       {voice}
       {pollOffered ? <Tool icon="poll" label={t('composer.addPoll')} on={pollOn} onPress={press(desk.album && !pollOn ? noPage : null, onPoll)} /> : null}
       {maxPages > 1 ? newPage : null}
