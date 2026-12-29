@@ -3448,7 +3448,6 @@ export const ar: Catalogue = {
   'games.party.timeLeft': 'الثواني المتبقية: {count}',
   'games.party.points': 'النقاط: {count}',
   'games.party.winner': 'فاز {name}!',
-  'games.party.sharedWin': 'فوز مشترك في القمة!',
   'games.party.slip.script': 'اكتبها بحروف {dialect}',
   'games.party.slip.tooLong': 'اجعلها أقصر',
   'games.party.slip.repeat': 'قيل هذا من قبل',
@@ -6333,4 +6332,5 @@ export const ar: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'ملصقك جاهز للاستخدام.',
   'limits.ownStickers': 'لديك {max} ملصق من صنعك، وهو الحد الأقصى. احذف واحدًا لتصنع آخر.',
   'limits.ownStickersToday': 'لقد صنعت {max} ملصقًا اليوم، وهو الحد الأقصى ليوم واحد. يمكنك صنع المزيد غدًا.',
+  'games.draw': 'تعادل!',
 };

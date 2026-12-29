@@ -3460,7 +3460,6 @@ export const sv: Catalogue = {
   'games.party.timeLeft': '{count} sekunder kvar',
   'games.party.points': 'Poäng: {count}',
   'games.party.winner': '{name} vinner!',
-  'games.party.sharedWin': 'Delad seger i toppen!',
   'games.party.slip.script': 'Skriv med {dialect}-bokstäver',
   'games.party.slip.tooLong': 'Gör det kortare',
   'games.party.slip.repeat': 'Det har redan sagts',
@@ -6365,4 +6364,5 @@ export const sv: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Ditt klistermärke är klart att använda.',
   'limits.ownStickers': 'Du har {max} egna klistermärken, och fler får inte plats. Ta bort ett för att göra ett nytt.',
   'limits.ownStickersToday': 'Du har gjort {max} klistermärken i dag, och fler går inte på en dag. I morgon kan du göra fler.',
+  'games.draw': 'Oavgjort!',
 };

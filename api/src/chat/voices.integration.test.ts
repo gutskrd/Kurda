@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)('voice messages (integration)', () => {
     });
 
     it('refuses one that is too long, of another kind of file, or too large to be a voice', async () => {
-      const long = await recorded(rojda, m4a({ seconds: 200, seed: seed++ }));
+      const long = await recorded(rojda, m4a({ seconds: 400, seed: seed++ }));
       expect((await call(rojda, 'POST', `/chat/${azad.id}/messages`, { voice: long })).json().code).toBe('AUDIO_TOO_LONG');
       for (const body of [{ type: 'image/png', bytes: 10, bars: '' }, { type: 'audio/mp4', bytes: 50_000_000, bars: '' }, { type: 'audio/mp4', bytes: 0, bars: '' }]) {
         expect((await call(rojda, 'POST', '/chat/voices', body)).statusCode).toBe(400);

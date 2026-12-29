@@ -125,7 +125,8 @@ export async function payQuizPodiumSafely(
  * QUIZ_PODIUM_MIN_ACCOUNTS accounts or more, to members only, at most PAID_PODIUMS_PER_DAY podiums a person a
  * day. A podium place is skipped when that player looks like another podium player on a second account, which is how a
  * room filled with someone's own accounts would farm it. `accounts` counts the room's signed-in players; nicknames
- * without an account earn nothing and do not count. A shared place pays each who shares it.
+ * without an account earn nothing and do not count. A shared place pays each who shares it, but a shared first is a draw
+ * and pays as second.
  */
 export async function payQuizPodium(
   client: pg.PoolClient,
@@ -135,6 +136,7 @@ export async function payQuizPodium(
 ): Promise<Array<{ userId: string; place: number; result: GrantResult }>> {
   // the places that pay, whoever holds them; who is a member decides the amount below
   const podium = night.placings.filter((p) => quizPodiumZer(p.place, night.accounts, true) > 0);
+  const drawn = podium.filter((p) => p.place === 1).length > 1;
   const paid: Array<{ userId: string; place: number; result: GrantResult }> = [];
   for (const p of podium) {
     let alone = true;
@@ -144,7 +146,7 @@ export async function payQuizPodium(
     if (!alone) continue;
     const result = await earnWithin(client, wallet, {
       userId: p.userId,
-      amount: quizPodiumZer(p.place, night.accounts, await isMember(client, p.userId, now)),
+      amount: quizPodiumZer(drawn && p.place === 1 ? 2 : p.place, night.accounts, await isMember(client, p.userId, now)),
       reason: QUIZ_PODIUM_REASON,
       refId: night.ref,
       idempotencyKey: `quiz-podium:${night.ref}:${p.userId}`,

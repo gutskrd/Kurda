@@ -323,7 +323,7 @@ describe('WordleBattleScreen', () => {
       expect(screen.queryByText('You won!')).toBeNull();
     });
 
-    it('says only that the battle is over when first place without the word is shared', async () => {
+    it('calls a first place somebody else has too a draw, not a win and not the closest', async () => {
       testAuth.client = fakeClient({
         'GET /wordle/battles/b1': ok(lobby({ status: 'finished', code: null, target: 'kar' })),
         'GET /wordle/battles/b1/results': ok({
@@ -339,8 +339,9 @@ describe('WordleBattleScreen', () => {
         'GET /play/wordle-battle/b1/rematch': ok({ state: 'none' }),
       });
       renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
-      expect(await screen.findByText('Battle over.')).toBeTruthy();
+      expect(await screen.findByText('It’s a draw!')).toBeTruthy();
       expect(screen.queryByText(/came closest/)).toBeNull();
+      expect(screen.queryByTestId('verdict-trophy')).toBeNull();
     });
   });
 

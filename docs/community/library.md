@@ -27,11 +27,14 @@ post at most.
 - Title: required for a story or a poem (the database holds to this too); a
   gotin may have none.
 - Body: may be empty (`''`) only when the post has a picture or a voice.
-- **Voice** (`shared/src/post-voice.ts`): one recording a post, made in the app, at most two minutes. The phone sends it
-  to `POST /media/voice?bars=…` with how loud it was along the way as forty digits, which is how it is drawn; the server
+- **Voice** (`shared/src/post-voice.ts`): one recording a post, made in the app, at most five minutes. The phone sends it
+  to `POST /media/voice?bars=…` with how loud it was along the way as forty digits, which is what its look moves by; the server
   measures its length itself. Answers carry `voice: { url, ms, bars }`, with `url: null` while a person has yet to listen
-  to it, which only its writer is told. The phone fetches a recording when it is played, never before. It plays on while the post's
-  pages are turned, and from the same second when the post is opened from Home or left again (`carriedVoice.ts`).
+  to it, which only its writer is told. On the phone it starts by itself, quietly where the phone is on silent, once its post
+  stands on the screen, and falls silent as that is turned away or left; the posts beside it have theirs fetched already. It
+  plays on while the post's own pages are turned, and from the same second when the post is opened from Home or left again.
+  Turned off on one post it stays off on the next ones until one is turned on. Under the friends' days, in lists and with a
+  screen reader it waits to be pressed (`mobile/src/feed/voice/usePostVoice.ts`).
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.
 - `source_credit`: an optional "Source / credit" line shown under the post.

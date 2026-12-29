@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import { hostSitsOut, playedView, playersAt, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
+import type { TranslationKey } from '../i18n/translations';
+import { gameEnd, hostSitsOut, playedView, playersAt, watchesAsHost, type GameEnd, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { haptic } from '../feedback/haptics';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
@@ -81,8 +82,13 @@ interface GameRoomProps<Board> {
   child?: boolean;
 }
 
-/** First, with something to show for it: where nobody scored, everyone shares the first place and nobody won. */
-const cameFirst = (r: MultiResult | undefined): boolean => r?.place === 1 && r.score > 0;
+/** How the game ended for whoever holds this phone. */
+const endFor = (view: MultiView<unknown>): GameEnd => {
+  const places = view.results ?? [];
+  const mine = places.find((r) => r.seat === view.me?.seat);
+  return gameEnd(mine?.place, places.map((r) => r.place), (mine?.score ?? 0) > 0);
+};
+const END_WORDS: Record<GameEnd, TranslationKey> = { won: 'games.youWon', draw: 'games.draw', over: 'play.room.over' };
 
 /**
  * The room around any multiplayer learning game, matching web/src/play/MultiRoom.tsx: the code ticket with Invite
@@ -149,11 +155,11 @@ export function GameRoom<Board>({
     if (view?.status === 'active' && view.me) played.current = true;
     if (view?.status === 'finished' && played.current) {
       played.current = false;
-      const mine = view.results?.find((r) => r.seat === view.me?.seat);
       const own = verdict?.(playedView(view)) ?? null;
-      const won = own ? own.won : cameFirst(mine);
+      const end = endFor(view);
+      const won = own ? own.won : end === 'won';
       if (view.hostPlays || !view.isHost) reportGameFinished({ moment: won ? 'won' : 'other' });
-      AccessibilityInfo.announceForAccessibility?.(own?.label ?? (won ? t('games.youWon') : t('play.room.over')));
+      AccessibilityInfo.announceForAccessibility?.(own?.label ?? t(END_WORDS[end]));
     }
   }, [view, verdict, t]);
   useEffect(() => () => leftResults(), [id]);
@@ -278,10 +284,9 @@ export function GameRoom<Board>({
   }
 
   // Finished.
-  const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const other = view.players.find((p) => !p.isMe && !p.bot);
   const own = verdict?.(shown) ?? null;
-  const won = own ? own.won : cameFirst(mine);
+  const end = endFor(view);
   const reportable = (seat: number): boolean => {
     const x = view.players.find((y) => y.seat === seat);
     return !child && !!x && !x.isMe && !x.bot;
@@ -316,7 +321,9 @@ export function GameRoom<Board>({
       }
     >
       <View style={styles.card}>
-        <Verdict won={won} live={endedHere} best={best?.(shown) ?? false}>{own?.label ?? (won ? t('games.youWon') : t('play.room.over'))}</Verdict>
+        <Verdict won={own ? own.won : end === 'won'} live={endedHere} best={best?.(shown) ?? false}>
+          {own?.label ?? t(END_WORDS[end])}
+        </Verdict>
         {ending?.(shown)}
         {results ? (
           <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>

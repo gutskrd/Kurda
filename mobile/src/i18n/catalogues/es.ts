@@ -292,7 +292,6 @@ export const es: Catalog = {
   'games.party.timeLeft': 'Quedan {count} segundos',
   'games.party.points': 'Puntos: {count}',
   'games.party.winner': '¡Gana {name}!',
-  'games.party.sharedWin': '¡Empate en el primer puesto!',
   'games.party.slip.script': 'Escríbelo con las letras del {dialect}',
   'games.party.slip.tooLong': 'Hazlo más corto',
   'games.party.slip.repeat': 'Eso ya se ha dicho',
@@ -6221,4 +6220,5 @@ export const es: Catalog = {
   'error.code.madeStickerAdults': 'Las pegatinas que haces solo se pueden enviar en chats entre adultos.',
   'error.code.madeStickerGone': 'Esa pegatina ya no existe. Elige otra.',
   'search.scope.posts': 'Publicaciones',
+  'games.draw': '¡Empate!',
 };

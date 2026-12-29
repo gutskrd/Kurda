@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { IMPOSTOR_CATEGORY_MIN, type ImpostorBoard, type ImpostorState, type MultiView } from '@kurda/shared';
+import { IMPOSTOR_CATEGORY_MIN, PLACEMENT_LAST_XP, PLACEMENT_WIN_XP, type ImpostorBoard, type ImpostorState, type MultiView } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { PLAY_CHANGED_COALESCE_MS } from '../play/events.js';
 import { loadConfig } from '../config/env.js';
@@ -299,8 +299,11 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       expect(done.board!.reveal).toMatchObject({ impostor: s.impostor, word: s.card.word, meanings: s.card.meanings, caught: true, guessedRight: false });
       expect(done.board!.clues).toHaveLength(8);
       expect(done.results!.find((r) => r.seat === s.impostor)!.place).toBe(4);
-      const xp = await pool.query(`SELECT count(*)::int AS n FROM xp_ledger WHERE source = 'game_impostor_place' AND ref_id LIKE $1`, [`mp:${id}:%`]);
-      expect(xp.rows[0].n).toBe(4);
+      // the three who caught them won it together, which is a win and no draw
+      const xp = await pool.query<{ amount: number }>(`SELECT amount FROM xp_ledger WHERE source = 'game_impostor_place' AND ref_id LIKE $1 ORDER BY amount DESC`, [
+        `mp:${id}:%`,
+      ]);
+      expect(xp.rows.map((r) => r.amount)).toEqual([PLACEMENT_WIN_XP, PLACEMENT_WIN_XP, PLACEMENT_WIN_XP, PLACEMENT_LAST_XP]);
     });
 
     it('reports a player by seat with the clues they typed', async () => {

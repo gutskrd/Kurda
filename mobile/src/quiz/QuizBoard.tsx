@@ -303,9 +303,12 @@ export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | nu
   // Nobody wins a night nobody scored in.
   if (!top.some((r) => r.score > 0)) return null;
   const firsts = top.filter((r) => r.place === 1);
-  // The room's headline already says "You won!" to the winner, so the podium names the winner to everyone else.
-  const headline =
-    firsts.length !== 1 ? t('games.party.sharedWin') : firsts[0]!.seat === view.me?.seat ? null : t('games.party.winner', { name: name(firsts[0]!.seat) });
+  // The room's headline already tells whoever came first, so the podium says it to everyone else.
+  const headline = firsts.some((r) => r.seat === view.me?.seat)
+    ? null
+    : firsts.length > 1
+      ? t('games.draw')
+      : t('games.party.winner', { name: name(firsts[0]!.seat) });
   // second, first, third across, as a podium stands
   const order = [top[1], top[0], top[2]].filter((r): r is NonNullable<typeof r> => r !== undefined);
   return (

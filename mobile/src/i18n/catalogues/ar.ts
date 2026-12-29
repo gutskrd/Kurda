@@ -292,7 +292,6 @@ export const ar: Catalog = {
   'games.party.timeLeft': 'الثواني المتبقية: {count}',
   'games.party.points': 'النقاط: {count}',
   'games.party.winner': 'فاز {name}!',
-  'games.party.sharedWin': 'فوز مشترك في القمة!',
   'games.party.slip.script': 'اكتبها بحروف {dialect}',
   'games.party.slip.tooLong': 'اجعلها أقصر',
   'games.party.slip.repeat': 'قيل هذا من قبل',
@@ -6213,4 +6212,5 @@ export const ar: Catalog = {
   'error.code.madeStickerAdults': 'لا يمكن إرسال الملصقات التي صنعتها إلا في المحادثات بين البالغين.',
   'error.code.madeStickerGone': 'لم يعد هذا الملصق موجودًا. اختر غيره.',
   'search.scope.posts': 'منشورات',
+  'games.draw': 'تعادل!',
 };

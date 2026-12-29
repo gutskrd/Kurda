@@ -3468,7 +3468,6 @@ export const ku: Catalogue = {
   'games.party.timeLeft': '{count} çirke man',
   'games.party.points': 'Xal: {count}',
   'games.party.winner': '{name} bi ser ket!',
-  'games.party.sharedWin': 'Cihê yekem hat parvekirin!',
   'games.party.slip.script': 'Bi tîpên {dialect} binivîse',
   'games.party.slip.tooLong': 'Kurttir bike',
   'games.party.slip.repeat': 'Ev berê hatiye gotin',
@@ -6381,4 +6380,5 @@ export const ku: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Zeliqoka te amade ye.',
   'limits.ownStickers': '{max} zeliqokên te yên destçêkirî hene, ya herî zêde. Yekê jê bibe da ku yeke din çêbikî.',
   'limits.ownStickersToday': 'Te îro {max} zeliqok çêkirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa çêbikî.',
+  'games.draw': 'Lîstik bi wekheviyê qediya!',
 };

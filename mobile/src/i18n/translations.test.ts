@@ -46,6 +46,11 @@ describe('translation catalogs', () => {
     }
   });
 
+  it('keeps a range before XP lowest first in Soranî, whose digits would turn round beside Latin letters', () => {
+    const loose = Object.entries(TRANSLATIONS.ckb).filter(([, value]) => /\{\w+\}–\{\w+\} XP/.test(value));
+    expect(loose.map(([key]) => key)).toEqual([]);
+  });
+
   it('isolates a Kurdish line in Arabic and Persian, so its closing mark stays at its end', () => {
     for (const locale of ['ar', 'fa'] as const) {
       const loose = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /^[^\u0600-\u06ff\u2068]*[a-zêîûçş}][?!.]$/i.test(value));

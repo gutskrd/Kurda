@@ -13,6 +13,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { radii, spacing } from '../../theme/tokens';
+import { listMoves } from '../../theme/wheelFinger';
 import type { Bloomed } from '../Bloom';
 import { usePageLetters } from '../page/letters';
 import type { PageRoom } from '../page/PostPage';
@@ -209,6 +210,7 @@ export function PostGrid({
         onEndReachedThreshold={1.5}
         onScroll={(e) => {
           y.current = e.nativeEvent.contentOffset.y;
+          listMoves();
           onScroll?.(e);
         }}
         scrollEventThrottle={16}

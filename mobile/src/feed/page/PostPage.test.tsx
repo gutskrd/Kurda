@@ -17,6 +17,7 @@ import { StackActions, navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../types';
 import { renderWithProviders } from '../../reports/testing/harness';
+import { mic } from '../../recording/testing/fakeMic';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { doubleTap } from '../../testing/finger';
 import { laidOut } from '../../testing/layout';
@@ -41,6 +42,7 @@ afterEach(() => {
   testAuth.user = signedIn;
   localStorage.clear();
   resetWheel();
+  mic.reset();
   vi.restoreAllMocks();
 });
 
@@ -103,11 +105,12 @@ describe('a post with a voice', () => {
     expect(talk).not.toHaveBeenCalled();
   });
 
-  it('and nothing else stands large on its paper, named as a voice', () => {
+  it('and nothing else is its writer’s picture large on the paper, named as a voice', () => {
     open(page({ excerpt: null, voice }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Voice — rojda. Voice, 1:14');
     expect(screen.getAllByTestId('voice')).toHaveLength(1);
-    expect(screen.getByTestId('voice-play').style.width).toBe('88px');
+    expect(within(screen.getByTestId('voice-play')).getByTestId('voice-speaking')).toBeTruthy();
+    expect(Number.parseFloat(screen.getByTestId('voice-play').style.width)).toBeGreaterThan(140);
   });
 
   it('stands under a pattern woven across its paper’s head', () => {
@@ -299,6 +302,17 @@ describe('a text written over several pages', () => {
     cleanup();
     open(page());
     expect(screen.queryByTestId('page-leaves')).toBeNull();
+  });
+
+  it('is read out by its writer’s voice while its pages are turned', async () => {
+    open(page({ ...of('Yek', 'Du', 'Sê'), voice: { url: 'https://cdn.test/story.m4a', ms: 74_000, bars: '' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen to the voice, 1:14' }));
+    for (const [to, words] of [[1, 'Du'], [2, 'Sê'], [0, 'Yek']] as const) {
+      slideTo(to);
+      expect(await screen.findByText(words)).toBeTruthy();
+      expect(mic.players[0]!.status.playing).toBe(true);
+      expect(mic.players[0]!.asked.filter((asked) => asked !== 'play' && !asked.startsWith('load'))).toEqual([]);
+    }
   });
 
   it('is written in one size on every page, but for a page of only a few words', async () => {

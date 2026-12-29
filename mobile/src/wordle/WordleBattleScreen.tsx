@@ -1,4 +1,4 @@
-import type { GameEmblem } from '@kurda/shared';
+import { battleEnd, type BattleEnd, type GameEmblem } from '@kurda/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -187,7 +187,7 @@ export function BattleRoom({
     if (!results || !played.current) return;
     played.current = false;
     const mine = results.ranking.find((r) => r.isMe ?? r.userId === user?.id);
-    if (mine) reportGameFinished({ moment: mine.rank === 1 ? 'won' : 'other' });
+    if (mine) reportGameFinished({ moment: battleEnd(mine, results.ranking.map((r) => r.rank)) === 'won' ? 'won' : 'other' });
   }, [results, user?.id]);
 
   // The battle's clock, set afresh from each view the server sends and counted on this phone's wall clock between them.
@@ -291,10 +291,7 @@ export function BattleRoom({
 
   if (battle.status === 'finished') {
     const mine = results?.ranking.find((r) => r.userId === user?.id);
-    // "You won" only for finding the word first; first place without it is the closest guess, unless shared.
-    const closest = mine?.rank === 1 && !mine.solved && !results?.ranking.some((r) => r.rank === 1 && r.userId !== user?.id);
-    const headline =
-      mine?.rank === 1 && mine.solved ? t('games.youWon') : closest ? t('games.battle.closest') : mine?.solved ? t('games.battle.solvedIt') : t('games.battle.over');
+    const end = battleEnd(mine, (results?.ranking ?? []).map((r) => r.rank));
     return (
       <RoomOver
         game="wordle-battle"
@@ -302,8 +299,8 @@ export function BattleRoom({
         isHost={isHost}
         child={child}
         headline={
-          <Verdict won={mine?.rank === 1 && !!mine.solved} live={endedHere && results !== null}>
-            {headline}
+          <Verdict won={end === 'won'} live={endedHere && results !== null}>
+            {t(END_WORDS[end])}
           </Verdict>
         }
         places={
@@ -395,6 +392,15 @@ const FACE = 40;
  * Why a guess was refused: the two deliberate server rejections get the catalogue's wording; anything else is
  * infrastructure, which `describeError` covers.
  */
+/** How the battle ended for whoever holds this phone. */
+const END_WORDS: Record<BattleEnd, TranslationKey> = {
+  won: 'games.youWon',
+  draw: 'games.draw',
+  closest: 'games.battle.closest',
+  solved: 'games.battle.solvedIt',
+  over: 'games.battle.over',
+};
+
 function guessMessage(error: ApiError, t: (key: TranslationKey) => string): string {
   if (error.code === 'WRONG_LENGTH') return t('games.wordle.wrongLength');
   if (error.code === 'NOT_A_WORD') return t('games.wordle.notAWord');

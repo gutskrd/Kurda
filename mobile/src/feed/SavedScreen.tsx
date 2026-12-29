@@ -27,6 +27,7 @@ import { shutFaces } from './usePostEngagement';
 import type { FeedItem } from './types';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { PageFoot } from '../theme/PageFoot';
+import { listMoves } from '../theme/wheelFinger';
 
 const PAGE = 20;
 
@@ -158,7 +159,10 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
             keyExtractor={(i) => i.key}
             renderItem={renderItem}
             contentContainerStyle={{ paddingBottom: bottom }}
-            onScroll={onScroll}
+            onScroll={(e) => {
+              listMoves();
+              onScroll(e);
+            }}
             onScrollBeginDrag={shutFaces}
             scrollEventThrottle={64}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}

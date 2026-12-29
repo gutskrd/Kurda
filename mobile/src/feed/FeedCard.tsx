@@ -29,8 +29,8 @@ import { usePostDeeds, type PostDeed, type PostDeeds } from './usePostDeeds';
 import { usePostWheel } from './PostWheel';
 import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
-import { VoicePlayer } from '../library/VoicePlayer';
 import { VoiceOnPaper } from './VoiceOnPaper';
+import { VoiceButton } from './voice/VoiceFace';
 import { feedImages, spokenKind, voiceAlone, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { menuPostOf, usePostMenu } from '../composer/PostExtras';
@@ -61,8 +61,6 @@ const AUTHOR = 32;
  * it is as short as a comfortable double tap; the press shows feedback at once, so the wait is never silent.
  */
 export const DOUBLE_TAP_MS = 220;
-/** How long a finger rests on a post before its round menu opens under it. */
-const HOLD_MS = 500;
 
 /**
  * The row of pills under a post, a few of everybody's reactions at the far end, with the post's gifts in a small row above
@@ -166,19 +164,16 @@ export const FeedCard = memo(function FeedCard({
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
   const does = usePostDeeds(item, engage, standalone && onComment ? onComment : open);
-  const { hold, wheel } = usePostWheel(
-    {
-      item,
-      menu,
-      engage,
-      deeds: does.deeds,
-      onReact: (given) => {
-        bloom(given);
-        answering.give(null, given.mark);
-      },
+  const { hold, wheel } = usePostWheel({
+    item,
+    menu,
+    engage,
+    deeds: does.deeds,
+    onReact: (given) => {
+      bloom(given);
+      answering.give(null, given.mark);
     },
-    HOLD_MS,
-  );
+  });
   const people = usePeopleActions();
   const look = { color: colors.accentText };
   const blocked = useHiddenByBlock();
@@ -331,7 +326,15 @@ export const FeedCard = memo(function FeedCard({
       </PaperMentions.Provider>
 
       {/* A voice, a poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
-      {item.voice ? <View style={styles.answer}>{voiceAlone(item) ? <VoiceOnPaper voice={item.voice} paper={paperOfPost(item)} /> : <VoicePlayer voice={item.voice} />}</View> : null}
+      {item.voice ? (
+        <View style={styles.answer}>
+          {voiceAlone(item) ? (
+            <VoiceOnPaper voice={item.voice} paper={paperOfPost(item)} name={who} photoUrl={gone ? null : item.author.avatarUrl} byItself={standalone} />
+          ) : (
+            <VoiceButton voice={item.voice} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself={standalone} />
+          )}
+        </View>
+      ) : null}
       {poll ? (
         <View style={styles.answer}>
           <PollBlock postId={item.id} poll={poll} />

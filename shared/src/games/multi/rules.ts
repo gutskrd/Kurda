@@ -85,6 +85,8 @@ export interface GameRules<State, Move, Settings, View, Outcome = unknown> {
    * gone). One that did not count pays no placement and is not rated. Left out, every finished game counts.
    */
   counted?(state: State): boolean;
+  /** Several in first place won it together, as one side of the table, rather than drawing with each other. */
+  readonly sidesWin?: true;
   /**
    * What one seat may see, or with null someone not playing. `hidden` are seats whose free text this viewer may not be
    * shown (a block between them, or a minor and a non-friend); a game that takes free text leaves it out.

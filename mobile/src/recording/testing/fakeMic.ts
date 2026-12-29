@@ -175,6 +175,7 @@ export class FakePlayer {
     this.asked.push(`rate ${rate}`);
   }
   shouldCorrectPitch = false;
+  volume = 1;
   get isLoaded(): boolean {
     return this.status.isLoaded;
   }

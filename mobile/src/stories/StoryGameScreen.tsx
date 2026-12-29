@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { glossFor, storyCoverFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
+import { gameEnd, glossFor, storyCoverFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useQuietInvites } from '../play/quietInvites';
@@ -160,7 +160,8 @@ function useStoryFinish(id: string, view: StoryGameView | null): void {
     if (!s.playing || s.reported) return;
     s.reported = true;
     const mine = view.results?.me;
-    const won = view.mode === 'group' && mine?.place === 1 && (view.results?.standings.length ?? 0) > 2;
+    const places = (view.results?.standings ?? []).map((s) => s.place);
+    const won = view.mode === 'group' && places.length > 2 && gameEnd(mine?.place, places, (mine?.score ?? 0) > 0) === 'won';
     reportGameFinished({ moment: won ? 'won' : 'other', gaveUp: view.players.find((p) => p.isMe)?.gone ?? false });
   }, [view]);
   const onResults = view?.status === 'finished';

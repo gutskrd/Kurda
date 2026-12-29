@@ -402,6 +402,9 @@ export function impostorClueSlip(
 }
 
 export const impostorRules: GameRules<ImpostorState, ImpostorMove, ImpostorSettings, ImpostorBoard, ImpostorOutcome> = {
+  // the table catches the impostor together
+  sidesWin: true,
+
   init(settings: ImpostorSettings, seats: readonly RulesSeat[], start: RulesStart): ImpostorState {
     const deal = settings.deal;
     const people = seats.filter((x) => x.bot === null);

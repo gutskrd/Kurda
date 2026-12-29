@@ -164,7 +164,6 @@ export function FaceButton<Mark extends MessageMark>({
     <PressableScale
       onPress={() => (!changing ? onPick(mark) : own ? onDelete(mark) : onRow('open'))}
       onLongPress={own && !changing ? change : undefined}
-      delayLongPress={HOLD_MS}
       accessibilityRole="radio"
       accessibilityState={{ checked: chosen }}
       accessibilityLabel={mark === ROJ_NOW ? t('roj.face.now') : t(face ? 'roj.face.mine' : 'chat.reactions.with', { emoji: mark })}
@@ -269,8 +268,6 @@ const AIR = 11;
 export const FACE_ROW = 60;
 /** How far the row is on its way when it has cleared the buttons, which it never crosses. */
 const CLEAR = 0.12;
-/** How long a finger rests on a face before the row can be changed. */
-const HOLD_MS = 350;
 /** From upright to the far side, and how far that is, in degrees. */
 const SWAY_MS = 150;
 const LEAN = 10;

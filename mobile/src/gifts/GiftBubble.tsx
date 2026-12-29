@@ -118,7 +118,6 @@ export function GiftBubble({
       onPress={() => onOpen(giftId)}
       // The bubble takes the touch, so the row's long press would never see it.
       onLongPress={onReport}
-      delayLongPress={350}
       accessibilityRole="button"
       accessibilityLabel={label}
       {...report}

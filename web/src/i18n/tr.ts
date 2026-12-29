@@ -3455,7 +3455,6 @@ export const tr: Catalogue = {
   'games.party.timeLeft': '{count} saniye kaldı',
   'games.party.points': 'Puan: {count}',
   'games.party.winner': '{name} kazandı!',
-  'games.party.sharedWin': 'Birincilik paylaşıldı!',
   'games.party.slip.script': '{dialect} harfleriyle yaz',
   'games.party.slip.tooLong': 'Biraz daha kısa tut',
   'games.party.slip.repeat': 'Bu zaten söylendi',
@@ -6357,4 +6356,5 @@ export const tr: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Çıkartman hazır.',
   'limits.ownStickers': 'Kendi yaptığın {max} çıkartma var; daha fazlası sığmıyor. Yenisini yapmak için birini sil.',
   'limits.ownStickersToday': 'Bugün {max} çıkartma yaptın; bir gün için en fazlası bu. Yarın yeniden yapabilirsin.',
+  'games.draw': 'Berabere!',
 };

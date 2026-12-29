@@ -292,7 +292,6 @@ export const ku: Catalog = {
   'games.party.timeLeft': '{count} çirke man',
   'games.party.points': 'Xal: {count}',
   'games.party.winner': '{name} bi ser ket!',
-  'games.party.sharedWin': 'Cihê yekem hat parvekirin!',
   'games.party.slip.script': 'Bi tîpên {dialect} binivîse',
   'games.party.slip.tooLong': 'Kurttir bike',
   'games.party.slip.repeat': 'Ev berê hatiye gotin',
@@ -6222,4 +6221,5 @@ export const ku: Catalog = {
   'error.code.madeStickerAdults': 'Zeliqokên ku te çêkirine tenê di axaftinên mezinan de têne şandin.',
   'error.code.madeStickerGone': 'Ew zeliqok êdî tune ye. Yeke din hilbijêre.',
   'search.scope.posts': 'Şandî',
+  'games.draw': 'Lîstik bi wekheviyê qediya!',
 };

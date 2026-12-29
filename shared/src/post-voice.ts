@@ -1,11 +1,11 @@
 /**
  * A voice on a post: its writer reading it out, or saying what they would rather say than write. It is recorded in the
- * app, up to two minutes, and drawn as a row of bars as loud as it was, which the phone measures while it records, so
- * nobody has to load a recording to see it.
+ * app, up to five minutes, with a row of bars as loud as it was, which the phone measures while it records, so nobody has
+ * to load a recording to see it.
  */
 
-/** The longest recording on a post or a comment, in seconds. */
-export const VOICE_MAX_SECONDS = 120;
+/** The longest recording on a post, a comment or in a chat, in seconds: a story or a song, told whole. */
+export const VOICE_MAX_SECONDS = 300;
 
 /** How many bars a recording is drawn with. */
 export const VOICE_BARS = 40;

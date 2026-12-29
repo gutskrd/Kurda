@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { hostSitsOut, playedView, playerRoom, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
+import { gameEnd, hostSitsOut, playedView, playerRoom, watchesAsHost, type MultiGame, type MultiResult, type MultiSeat, type MultiView } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { TrophyIcon } from '../components/icons';
@@ -203,9 +203,10 @@ export function GameRoom<Board>({
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const others = view.players.filter((p) => !p.isMe && !p.bot);
   const own = verdict?.(played) ?? null;
+  const end = gameEnd(mine?.place, (view.results ?? []).map((r) => r.place), (mine?.score ?? 0) > 0);
   return (
     <div className="match-results mp-room">
-      <Verdict won={own ? own.won : mine?.place === 1} label={own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))} />
+      <Verdict won={own ? own.won : end === 'won'} label={own?.label ?? t(end === 'won' ? 'games.youWon' : end === 'draw' ? 'games.draw' : 'play.room.over')} />
       {ending?.(played)}
       <span ref={readPast} className="mp-read-past" aria-hidden="true" />
       <RankList label={t('play.room.results')}>

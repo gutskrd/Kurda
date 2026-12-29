@@ -206,7 +206,6 @@ export function ChatGameCard({
         <PressableScale
           onPress={open}
           onLongPress={onReport}
-          delayLongPress={350}
           accessibilityRole="button"
           accessibilityLabel={`${action}: ${name}`}
           {...report}
@@ -235,7 +234,6 @@ export function ChatGameCard({
   return onReport ? (
     <PressableScale
       onLongPress={onReport}
-      delayLongPress={350}
       style={styles.card}
       accessible={!action}
       accessibilityLabel={label}

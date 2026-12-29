@@ -14,14 +14,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { drag, screenSize, type At } from '../testing/finger';
 import { BehindWheel, Wheel, WheelHost, wheelUp, type WheelItem } from './Wheel';
-import { useWheelHold } from './wheelFinger';
+import { HELD_MS, listMoves, useWheelHold } from './wheelFinger';
 import { petalAngle, wheelRadius, type Spot } from './wheelShape';
 
 patchReactNativeWeb({ reduceMotion: true });
 
 /** Where the finger lands: far enough from every edge for the wheel to open right there. */
 const HERE: At = [195, 420];
-const HOLD = 40;
 const RADIUS = wheelRadius({ width: 390, height: 844 }, 52);
 /** From the middle to the middle of a petal's outer part. */
 const to = (i: number, count: number): At => {
@@ -39,7 +38,7 @@ const ITEMS = [plain('react', { ring: FACES, onNear: near }), plain('comment'), 
 
 function Held({ items }: { items: readonly WheelItem[] }): React.JSX.Element {
   const [at, setAt] = useState<Spot | null>(null);
-  const hold = useWheelHold(HOLD, setAt);
+  const hold = useWheelHold(setAt);
   return (
     <>
       <BehindWheel covered={false} testID="behind">
@@ -58,7 +57,7 @@ function Held({ items }: { items: readonly WheelItem[] }): React.JSX.Element {
 /** Holds the post, slides by `by` and lifts, or stays when `lift` is false. */
 async function hold(by: At, lift = true): Promise<() => void> {
   const post = screen.getByTestId('post');
-  const up = await drag(post, by, { from: HERE, hold: HOLD + 30, lift: false });
+  const up = await drag(post, by, { from: HERE, hold: HELD_MS + 30, lift: false });
   // A browser sends a click after it, which the gesture keeps from the post.
   const lifted = (): void => (up(), void fireEvent.click(post));
   if (lift) act(lifted);
@@ -96,9 +95,30 @@ describe('the round menu', () => {
     expect(screen.getByTestId('behind').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('stays away from a finger that rests a while and then scrolls, that creeps, or that catches a moving list', async () => {
+    const post = screen.getByTestId('post');
+    // Reading with a thumb on the page, then on to the next one.
+    await drag(post, [0, -140], { from: HERE, hold: HELD_MS - 120 });
+    expect(wheelUp()).toBe(false);
+    // The slowest of scrolls, which has hardly begun when a hold would be over.
+    await drag(post, [0, -9], { from: HERE, hold: HELD_MS / 2, steps: 10, pace: HELD_MS / 20 });
+    expect(wheelUp()).toBe(false);
+    // Down on a list that was still moving, and left there.
+    listMoves();
+    const up = await drag(post, [0, 0], { from: HERE, hold: HELD_MS + 60, steps: 1, lift: false });
+    expect(wheelUp()).toBe(false);
+    up();
+  });
+
+  it('opens for a finger that is not quite still, as nobody’s is', async () => {
+    const up = await drag(screen.getByTestId('post'), [2, 3], { from: HERE, steps: 12, pace: HELD_MS / 10, lift: false });
+    await waitFor(() => expect(wheelUp()).toBe(true));
+    up();
+  });
+
   it('does not open for a finger that moves first', async () => {
     await drag(screen.getByTestId('post'), [0, 60], { from: HERE });
-    await sleep(HOLD + 30);
+    await sleep(HELD_MS + 30);
     expect(screen.queryByTestId('wheel')).toBeNull();
   });
 

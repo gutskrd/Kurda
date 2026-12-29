@@ -28,3 +28,11 @@ export function onVoiceLeft(take: () => void): () => void {
   waiting.add(take);
   return () => void waiting.delete(take);
 }
+
+let ended: string | null = null;
+
+/** The voice last heard to its end: coming back to its post does not start it again, turning back to its page does. */
+export const heardOut = (): string | null => ended;
+export function setHeardOut(url: string | null): void {
+  ended = url;
+}

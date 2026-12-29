@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { VOICE_BARS, type PostVoice } from '@kurda/shared';
@@ -18,21 +18,14 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { leaveVoice, onVoiceLeft, takeVoice } from './carriedVoice';
 import { clock } from './types';
 
 /**
- * Somebody's voice on a post or a comment: a round button, the voice as bars as loud as it was, and how long it runs.
- * Nothing is fetched until it is pressed, and one plays at a time. A press on the bars goes to that place. It plays on
- * while a post's pages are turned, stops when its screen or its post is left, and goes on where the same post is met
- * next (carriedVoice.ts). Time runs from left to right in every language, as on any player.
+ * A voice as a note: on a comment, and a take before it is sent. A round button, the voice as bars as loud as it was, and
+ * how long it runs. Nothing is fetched until it is pressed, one plays at a time, and it stops when its screen is left. A
+ * press on the bars goes to that place. Time runs from left to right in every language, as on any player. The voice of a
+ * post is heard and seen otherwise (feed/voice/VoiceFace.tsx).
  */
-
-/** Its colours: the theme's own when left out, or a page's ink with the paper's colour in the button. */
-export interface VoiceLook {
-  ink: string;
-  glyph: string;
-}
 
 /** One that has not begun to play this long after it was pressed cannot be reached. */
 const REACHED_MS = 10_000;
@@ -43,25 +36,10 @@ const LEVEL = '2'.repeat(VOICE_BARS);
 /** The bars still to come, against those already heard. */
 const TO_COME = 0.38;
 
-export function VoicePlayer({
-  voice,
-  look,
-  large = false,
-  room = Infinity,
-  front = true,
-}: {
-  voice: PostVoice;
-  look?: VoiceLook;
-  /** All there is on its page: set large, one part under the other. */
-  large?: boolean;
-  /** The height there is for it set large; in a low one it is drawn smaller. */
-  room?: number;
-  /** Its page is the one on screen. */
-  front?: boolean;
-}): React.JSX.Element {
+export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, digits } = useI18n();
-  const awake = useScreenAwake() && front;
+  const awake = useScreenAwake();
   const player = useAudioPlayer(null, { updateInterval: TICK_MS });
   const status = useAudioPlayerStatus(player);
   // Pressed and not stopped since, whether or not the first of it has come.
@@ -103,30 +81,10 @@ export function VoicePlayer({
     else play();
   };
 
-  // Left with its screen while it played, not with its post or with the app.
-  const leave = useEffectEvent(() => {
-    if (url && asked && front && AppState.currentState !== 'background') leaveVoice(url, now);
-  });
-  const takeUp = useEffectEvent(() => {
-    const second = url && !asked ? takeVoice(url) : null;
-    if (second !== null) play(second);
-  });
   useEffect(() => {
-    if (!awake) {
-      leave();
-      stop();
-      return undefined;
-    }
-    takeUp();
-    return onVoiceLeft(() => takeUp());
+    if (!awake) stop();
   }, [awake, stop]);
-  useEffect(
-    () => () => {
-      leave();
-      leaveTurn(stop);
-    },
-    [stop],
-  );
+  useEffect(() => () => leaveTurn(stop), [stop]);
   const { didJustFinish, isLoaded } = status;
   // Some phones forget a place asked for before the sound was there.
   const settle = useEffectEvent(() => {
@@ -150,9 +108,6 @@ export function VoicePlayer({
     return () => clearTimeout(timer);
   }, [asked, isLoaded, stop, t]);
 
-  const ink = look?.ink ?? colors.textPrimary;
-  const low = room < LARGE_TALL;
-  const size = !large ? SMALL : low ? LOW : LARGE;
   const time = digits(clock(asked || at > 0 ? now : seconds));
   const button = (
     <Pressable
@@ -160,14 +115,14 @@ export function VoicePlayer({
       disabled={!url}
       accessibilityRole="button"
       accessibilityLabel={!url ? t('picture.held.chip') : asked ? t('voice.pause') : t('voice.play', { time: digits(clock(seconds)) })}
-      reachSize={{ width: size.button, height: size.button }}
+      reachSize={{ width: BUTTON, height: BUTTON }}
       testID="voice-play"
-      style={({ pressed }) => [styles.button, { width: size.button, height: size.button, backgroundColor: look?.ink ?? colors.primary }, pressed && heldDim]}
+      style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, pressed && heldDim]}
     >
       {url ? (
-        <IconSwap swapped={asked} from="audio-play" to="audio-pause" size={size.glyph} color={look?.glyph ?? colors.textOnPrimary} />
+        <IconSwap swapped={asked} from="audio-play" to="audio-pause" size={GLYPH} color={colors.textOnPrimary} />
       ) : (
-        <Icon name="clock" size={size.glyph} color={look?.glyph ?? colors.textOnPrimary} />
+        <Icon name="clock" size={GLYPH} color={colors.textOnPrimary} />
       )}
     </Pressable>
   );
@@ -183,7 +138,7 @@ export function VoicePlayer({
       {...decorative()}
       testID="voice-bars"
     >
-      <VoiceBars bars={voice.bars} at={at} moving={asked} height={size.bars} ink={ink} onWide={(w) => (wide.current = w)} />
+      <VoiceBars bars={voice.bars} at={at} moving={asked} height={BARS} ink={colors.textPrimary} onWide={(w) => (wide.current = w)} />
     </Pressable>
   );
   const wide = useRef(0);
@@ -191,21 +146,12 @@ export function VoicePlayer({
     <Text
       {...decorative()}
       maxFontSizeMultiplier={fontScaleCap.page}
-      style={[styles.time, { color: look?.ink ?? colors.textSecondary }]}
+      style={[styles.time, { color: colors.textSecondary }]}
       testID="voice-time"
     >
       {time}
     </Text>
   );
-  if (large) {
-    return (
-      <View style={[styles.large, low && styles.low]} testID="voice">
-        {button}
-        <View style={styles.wide}>{bars}</View>
-        {clockLine}
-      </View>
-    );
-  }
   return (
     <View style={styles.row} testID="voice">
       {button}
@@ -273,20 +219,13 @@ export function barsPath(bars: string, width: number, height: number): { d: stri
   return { d, thick };
 }
 
-const SMALL = { button: 40, glyph: 18, bars: 30 };
-const LARGE = { button: 88, glyph: 38, bars: 72 };
-const LOW = { button: 60, glyph: 26, bars: 48 };
-/** What the three parts set large take, with the room between them. */
-const LARGE_TALL = LARGE.button + LARGE.bars + 2 * spacing.lg + 24;
-/** The height of the strip, for a page that leaves it room. */
-export const VOICE_TALL = SMALL.button;
+const BUTTON = 40;
+const GLYPH = 18;
+const BARS = 30;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
-  large: { alignItems: 'center', gap: spacing.lg },
-  low: { gap: spacing.ms },
-  wide: { alignSelf: 'stretch', flexDirection: 'row' },
-  button: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  button: { width: BUTTON, height: BUTTON, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   bars: { flex: 1 },
   heard: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
   time: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },

@@ -316,7 +316,7 @@ describe('WordleBattle, while it runs and once it is over', () => {
     expect(screen.getByText('Rojda').closest('.rank-row')).toHaveClass('is-stacked');
   });
 
-  it('says only that the battle is over when first place without the word is shared', async () => {
+  it('calls a first place somebody else has too a draw, not a win and not the closest', async () => {
     const results = {
       id: 'b1',
       target: 'kar',
@@ -332,7 +332,7 @@ describe('WordleBattle, while it runs and once it is over', () => {
       return undefined;
     });
     renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
-    expect(await screen.findByRole('heading', { name: 'Battle over.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'It’s a draw!' })).toBeInTheDocument();
     expect(screen.queryByText(/came closest/)).toBeNull();
   });
 });

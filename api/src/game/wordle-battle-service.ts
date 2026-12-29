@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
+import { payingPlace, type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
 import { XpService } from '../xp/service.js';
 import { StreakService } from '../streaks/service.js';
 import { DailyGoalService } from '../goals/service.js';
@@ -806,7 +806,8 @@ export class WordleBattleService {
     // the winner's XP, as often as a battle could be made.
     const guessed = new Set(players.rows.filter((r) => r.guess_count > 0).map((r) => r.user_id));
     const raced = guessed.size >= 2;
-    const placed = ranked.map((r) => ({ userId: r.userId, xp: raced && guessed.has(r.userId) ? placementXp(r.rank, count) : 0 }));
+    const firsts = ranked.filter((r) => r.rank === 1).length;
+    const placed = ranked.map((r) => ({ userId: r.userId, xp: raced && guessed.has(r.userId) ? placementXp(payingPlace(r.rank, firsts), count) : 0 }));
     // each award on its own (it locks and caps the player's day), the record of what each was paid in one statement
     for (const { userId, xp } of placed) {
       await this.xp.award({ userId, source: 'wordle_battle', amount: xp, refId: `battle:${battleId}:${userId}` }, client);

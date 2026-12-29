@@ -292,7 +292,6 @@ export const fr: Catalog = {
   'games.party.timeLeft': 'Plus que {count} secondes',
   'games.party.points': 'Points : {count}',
   'games.party.winner': '{name} gagne !',
-  'games.party.sharedWin': 'Une victoire partagée en tête !',
   'games.party.slip.script': 'Écris-le avec les lettres du {dialect}',
   'games.party.slip.tooLong': 'Fais plus court',
   'games.party.slip.repeat': 'Ça a déjà été dit',
@@ -6224,4 +6223,5 @@ export const fr: Catalog = {
   'error.code.madeStickerAdults': 'Tes propres autocollants ne s’envoient que dans les discussions entre adultes.',
   'error.code.madeStickerGone': 'Cet autocollant n’existe plus. Choisis-en un autre.',
   'search.scope.posts': 'Publications',
+  'games.draw': 'Égalité !',
 };

@@ -3458,7 +3458,6 @@ export const es: Catalogue = {
   'games.party.timeLeft': 'Quedan {count} segundos',
   'games.party.points': 'Puntos: {count}',
   'games.party.winner': '¡Gana {name}!',
-  'games.party.sharedWin': '¡Empate en el primer puesto!',
   'games.party.slip.script': 'Escríbelo con las letras del {dialect}',
   'games.party.slip.tooLong': 'Hazlo más corto',
   'games.party.slip.repeat': 'Eso ya se ha dicho',
@@ -6366,4 +6365,5 @@ export const es: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Tu pegatina está lista.',
   'limits.ownStickers': 'Tienes {max} pegatinas propias, el máximo. Elimina una para hacer otra.',
   'limits.ownStickersToday': 'Hoy has hecho {max} pegatinas, el máximo en un día. Mañana podrás hacer más.',
+  'games.draw': '¡Empate!',
 };

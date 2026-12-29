@@ -142,7 +142,7 @@ export function PostArt({
           least={LEAST}
         />
       )}
-      {voiceAlone(item) ? <VoiceMark voice={item.voice!} ink={small.ink} paper={small.paper} size={size} foot={bed} /> : null}
+      {voiceAlone(item) ? <VoiceMark ink={small.ink} paper={small.paper} size={size} foot={bed} /> : null}
       {listed > 0 ? (
         <View style={[styles.answers, { bottom: foot, gap: between }]} pointerEvents="none" testID="small-answers">
           {answers.slice(0, listed).map((text, i) => (

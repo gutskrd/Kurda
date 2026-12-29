@@ -87,7 +87,6 @@ export function MessageQuote({ quote, ink, line, apart = false, onPress, onHold 
     <Pressable
       onPress={quote.open ? onPress : undefined}
       onLongPress={onHold}
-      delayLongPress={350}
       reach="none"
       accessible={false}
       testID="message-quote"

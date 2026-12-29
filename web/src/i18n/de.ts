@@ -3472,7 +3472,6 @@ export const de: Catalogue = {
   'games.party.timeLeft': 'Noch {count} Sekunden',
   'games.party.points': 'Punkte: {count}',
   'games.party.winner': '{name} gewinnt!',
-  'games.party.sharedWin': 'Ein geteilter Sieg an der Spitze!',
   'games.party.slip.script': 'Schreib es in {dialect}-Schrift',
   'games.party.slip.tooLong': 'Etwas kürzer, bitte',
   'games.party.slip.repeat': 'Das wurde schon gesagt',
@@ -6377,4 +6376,5 @@ export const de: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Dein Sticker ist bereit.',
   'limits.ownStickers': 'Du hast {max} eigene Sticker, mehr passen nicht hinein. Lösche einen, um einen neuen zu machen.',
   'limits.ownStickersToday': 'Du hast heute {max} Sticker gemacht, mehr geht an einem Tag nicht. Morgen kannst du wieder welche machen.',
+  'games.draw': 'Unentschieden!',
 };

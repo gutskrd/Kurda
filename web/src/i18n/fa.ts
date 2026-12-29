@@ -3443,7 +3443,6 @@ export const fa: Catalogue = {
   'games.party.timeLeft': '{count} ثانیه مانده',
   'games.party.points': 'امتیاز: {count}',
   'games.party.winner': '{name} برنده شد!',
-  'games.party.sharedWin': 'برد مشترک در صدر جدول!',
   'games.party.slip.script': 'با حرف‌های {dialect} بنویسید',
   'games.party.slip.tooLong': 'کوتاه‌تر بنویسید',
   'games.party.slip.repeat': 'این پیش‌تر گفته شده',
@@ -6328,4 +6327,5 @@ export const fa: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'استیکر شما آماده است.',
   'limits.ownStickers': '{max} استیکر دست‌ساز دارید و جای بیشتری نیست. برای ساختن یکی دیگر، یکی را حذف کنید.',
   'limits.ownStickersToday': 'امروز {max} استیکر ساخته‌اید و سقف روزانه همین است. فردا می‌توانید دوباره بسازید.',
+  'games.draw': 'مساوی شد!',
 };

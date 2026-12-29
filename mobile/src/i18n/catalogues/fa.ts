@@ -292,7 +292,6 @@ export const fa: Catalog = {
   'games.party.timeLeft': '{count} ثانیه مانده',
   'games.party.points': 'امتیاز: {count}',
   'games.party.winner': '{name} برنده شد!',
-  'games.party.sharedWin': 'برد مشترک در صدر جدول!',
   'games.party.slip.script': 'با حرف‌های {dialect} بنویسید',
   'games.party.slip.tooLong': 'کوتاه‌تر بنویسید',
   'games.party.slip.repeat': 'این پیش‌تر گفته شده',
@@ -6213,4 +6212,5 @@ export const fa: Catalog = {
   'error.code.madeStickerAdults': 'استیکرهایی که خودتان ساخته‌اید فقط در گفت‌وگوی بزرگسالان فرستاده می‌شوند.',
   'error.code.madeStickerGone': 'آن استیکر دیگر وجود ندارد. یکی دیگر انتخاب کنید.',
   'search.scope.posts': 'پست‌ها',
+  'games.draw': 'مساوی شد!',
 };

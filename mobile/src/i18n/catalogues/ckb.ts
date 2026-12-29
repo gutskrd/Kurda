@@ -292,7 +292,6 @@ export const ckb: Catalog = {
   'games.party.timeLeft': '{count} چرکە ماوە',
   'games.party.points': 'خاڵ: {count}',
   'games.party.winner': '{name} بردییەوە!',
-  'games.party.sharedWin': 'شوێنی یەکەم بەشکرا!',
   'games.party.slip.script': 'بە ئەلفوبێی {dialect} بینووسە',
   'games.party.slip.tooLong': 'کورتتری بکەرەوە',
   'games.party.slip.repeat': 'ئەمە پێشتر وتراوە',
@@ -3851,11 +3850,11 @@ export const ckb: Catalog = {
   'coursemap.path.roundsWhy':
     'وانەکانی دووبارە بکەرەوە بۆ ئەوەی شریتەکە جارێکی تر پڕ بێتەوە. هەر شریتێکی پڕ سێوێک لەسەر مۆرەکەی دادەنێت، و بە سێ سێو مۆرەکە زێڕین دەبێت.',
   'coursemap.path.roundsAll': 'سێ سێو لەسەر مۆرەکە: هەموو وانەیەکی ئێرەت سێ جار کردووە.',
-  'practice.hub.xp': '+{min}–{max} XP',
+  'practice.hub.xp': '\u2066+{min}\u200E–{max} XP\u2069',
   'quests.monthly.title': 'ئەم مانگە',
   'quests.monthly.soFar': '{done} لە {possible} تا ئێستا لەم مانگە',
-  'coursemap.xp.first': '+{min}–{max} XP',
-  'coursemap.xp.again': '+{min}–{max} XP، دووبارە',
+  'coursemap.xp.first': '\u2066+{min}\u200E–{max} XP\u2069',
+  'coursemap.xp.again': '\u2066+{min}\u200E–{max} XP\u2069، دووبارە',
   // --- Learn’s Stories group and the library (learn-mobile) ---
   'learn.view.stories': 'چیرۆکەکان',
   'learn.sorani.title': 'وانەکانی سۆرانی لە ڕێگادان',
@@ -6228,4 +6227,5 @@ export const ckb: Catalog = {
   'error.code.madeStickerAdults': 'ئەو ستیکەرانەی خۆت دروستت کردوون تەنها لە گفتوگۆی نێوان گەورەکاندا دەنێردرێن.',
   'error.code.madeStickerGone': 'ئەو ستیکەرە نەماوە. یەکێکی تر هەڵبژێرە.',
   'search.scope.posts': 'پۆستەکان',
+  'games.draw': 'یارییەکە بە یەکسانی کۆتایی هات!',
 };

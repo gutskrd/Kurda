@@ -3564,7 +3564,6 @@ export const en = {
   'games.party.timeLeft': '{count} seconds left',
   'games.party.points': 'Points: {count}',
   'games.party.winner': '{name} wins!',
-  'games.party.sharedWin': 'A shared win at the top!',
   'games.party.slip.script': 'Write it in {dialect} letters',
   'games.party.slip.tooLong': 'Keep it shorter',
   'games.party.slip.repeat': 'That’s been said already',
@@ -6454,6 +6453,7 @@ export const en = {
   'pictureCheck.notify.approvedSticker': 'Your sticker is ready to use.',
   'limits.ownStickers': 'You have {max} stickers of your own, as many as fit. Delete one to make another.',
   'limits.ownStickersToday': 'You’ve made {max} stickers today, the most for one day. You can make more tomorrow.',
+  'games.draw': 'It’s a draw!',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -218,16 +218,25 @@ const BATTLE_RANK = `rank() OVER (PARTITION BY p.battle_id ORDER BY p.solved DES
   CASE WHEN p.solved THEN p.guess_count ELSE 0 END ASC,
   CASE WHEN p.solved THEN 0 ELSE p.progress END DESC,
   COALESCE(p.time_ms, 9007199254740991) ASC)`;
-/** …and of a Rhyme Match, as `rankRhyme`: higher score, then fewer accepted submissions. */
-const RHYME_RANK = `rank() OVER (PARTITION BY p.match_id ORDER BY p.score DESC, p.accepted ASC)`;
+/** …and of a Rhyme Match, as `rankRhyme`: higher score, then more perfect rhymes, then the earlier last rhyme. */
+const RHYME_RANK = `rank() OVER (PARTITION BY p.match_id ORDER BY p.score DESC, p.perfect DESC, p.last_scored_at ASC NULLS LAST)`;
 
-const battleWins = (extra: string) => `
+/** Games won: first of two or more, with nobody beside them there, since a shared first is a draw. */
+const wins = (game: string, ranked: string, extra = '') => `
   SELECT count(*) AS n FROM (
-    SELECT p.user_id, p.solved, p.guess_count, ${BATTLE_RANK} AS r, count(*) OVER (PARTITION BY p.battle_id) AS players
-      FROM wordle_battle_players p JOIN wordle_battles b ON b.id = p.battle_id
-     WHERE b.status = 'finished' AND NOT p.removed
-       AND p.battle_id IN (SELECT battle_id FROM wordle_battle_players WHERE user_id = $1)
-  ) x WHERE x.user_id = $1 AND x.r = 1 AND x.players >= 2 ${extra}`;
+    SELECT r.*, count(*) FILTER (WHERE r.place = 1) OVER (PARTITION BY r.${game}) AS firsts, count(*) OVER (PARTITION BY r.${game}) AS players
+      FROM (${ranked}) r
+  ) x WHERE x.user_id = $1 AND x.place = 1 AND x.firsts = 1 AND x.players >= 2 ${extra}`;
+
+const battleWins = (extra = '') =>
+  wins(
+    'battle_id',
+    `SELECT p.user_id, p.battle_id, p.solved, p.guess_count, ${BATTLE_RANK} AS place
+       FROM wordle_battle_players p JOIN wordle_battles b ON b.id = p.battle_id
+      WHERE b.status = 'finished' AND NOT p.removed
+        AND p.battle_id IN (SELECT battle_id FROM wordle_battle_players WHERE user_id = $1)`,
+    extra,
+  );
 
 /** A Peyvok's guesses, the last of which is the sixth (wordle-service.ts's MAX_ATTEMPTS). */
 export const PEYVOK_GUESSES = 6;
@@ -335,14 +344,15 @@ export const MEASURES: Readonly<Record<string, Measure>> = {
   full_months: async (ctx) => ({ progress: fullMonths(await ctx.learningDays()) }),
 
   // ---- games
-  wordle_battle_wins: count(battleWins('')),
+  wordle_battle_wins: count(battleWins()),
   rhyme_match_wins: count(
-    `SELECT count(*) AS n FROM (
-       SELECT p.user_id, ${RHYME_RANK} AS r, count(*) OVER (PARTITION BY p.match_id) AS players
+    wins(
+      'match_id',
+      `SELECT p.user_id, p.match_id, ${RHYME_RANK} AS place
          FROM rhyme_match_players p JOIN rhyme_matches m ON m.id = p.match_id
         WHERE m.status = 'finished' AND NOT p.removed
-          AND p.match_id IN (SELECT match_id FROM rhyme_match_players WHERE user_id = $1)
-     ) x WHERE x.user_id = $1 AND x.r = 1 AND x.players >= 2`,
+          AND p.match_id IN (SELECT match_id FROM rhyme_match_players WHERE user_id = $1)`,
+    ),
   ),
   race_best_wpm: count(
     `SELECT COALESCE(floor(max(wpm)), 0) AS n FROM race_games

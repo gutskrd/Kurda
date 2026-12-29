@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-syntax -- the only module allowed to read process.env */
+import { VOICE_MAX_SECONDS } from '@kurda/shared';
 import { z } from 'zod';
 
 /** The built-in development JWT secret — rejected in production (see loadConfig). */
@@ -137,10 +138,13 @@ const envSchema = z.object({
   IMAGE_SCAN_PER_MEMBER_DAILY: z.coerce.number().int().min(0).default(300),
   /** Distinct reporters (accounts over a day old) within a day that hide a picture from others until a person decides. */
   PICTURE_REPORT_HIDE_THRESHOLD: z.coerce.number().int().min(1).default(3),
-  /** Voice notes are stored as uploaded, so their cost is capped by upload size and a rate limit. */
-  MEDIA_AUDIO_MAX_UPLOAD_MB: z.coerce.number().positive().default(3),
+  /**
+   * Voice notes are stored as uploaded, so their cost is capped by upload size and a rate limit. The longest one is under
+   * 2 MB at the rate the app asks for; phones do not keep to it exactly.
+   */
+  MEDIA_AUDIO_MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
   /** Longest recording, seconds, read from the file's own container (media/audioCheck.ts). */
-  MEDIA_AUDIO_MAX_SECONDS: z.coerce.number().int().positive().default(120),
+  MEDIA_AUDIO_MAX_SECONDS: z.coerce.number().int().positive().default(VOICE_MAX_SECONDS),
   MEDIA_AUDIO_ALLOWED_TYPES: z.string().default('audio/mpeg,audio/mp4,audio/webm'),
   MEDIA_AUDIO_UPLOAD_RATE_MAX: z.coerce.number().int().positive().default(20),
   MEDIA_AUDIO_UPLOAD_RATE_WINDOW_MIN: z.coerce.number().positive().default(60),
