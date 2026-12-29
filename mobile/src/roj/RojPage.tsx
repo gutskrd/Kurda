@@ -6,7 +6,7 @@ import { decorative } from '../a11y/a11y';
 import { isUnder } from '../sides/frame';
 import { settle } from '../theme/settle';
 import { ArabicScript, Text } from '../theme/Text';
-import { faceStyle, useWritingFaces } from '../writing/faces';
+import { faceStyle, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { INK, RojGroundArt, WIDER, WideGroundArt, inkFor } from './RojGround';
 import { SMALL_PAGE, SMALL_ROOM, beyond, isCentred, setPage, setSmall, type Setting } from './page';
 import { SMALL } from './stage';
@@ -35,6 +35,7 @@ export function pageLetters({ text, ground, font }: Pick<RojPage, 'text' | 'grou
 function Words({ page, set, scale, onTall }: { page: Pick<RojPage, 'text' | 'ground' | 'font'>; set: Setting; scale: number; /** told the height they take, in the frame's units */ onTall?: (tall: number) => void }): React.JSX.Element {
   // The writing faces load once on the web preview; on a phone they are always there.
   useWritingFaces();
+  const size = set.size * scale;
   return (
     // Already set for its script, and the same whatever language the one who looks reads the app in.
     <ArabicScript.Provider value={false}>
@@ -44,8 +45,8 @@ function Words({ page, set, scale, onTall }: { page: Pick<RojPage, 'text' | 'gro
         // No word is left alone on the last line.
         textBreakStrategy="balanced"
         lineBreakStrategyIOS="push-out"
-        onLayout={onTall ? ({ nativeEvent: { layout } }) => onTall(Math.round(layout.height / scale)) : undefined}
-        style={pageLetters(page, set.size * scale, set.leading * scale)}
+        onLayout={onTall ? ({ nativeEvent: { layout } }) => onTall(Math.round((layout.height - overFirstLine(size) - underLastLine(size)) / scale)) : undefined}
+        style={[pageLetters(page, size, set.leading * scale), pastLines(size)]}
       >
         {page.text}
       </Text>

@@ -9,7 +9,7 @@ import { pressedDim } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WorkWhole } from './WorkArt';
 
 /** A chooser's face under what they chose. */
@@ -58,8 +58,14 @@ export function ChooseWork({
               testID={`together-choose-${kind}`}
             >
               <WorkWhole kind={kind} beside={work.offers} width={picture} />
-              <Text style={[styles.name, { color: on ? colors.chosenInk : colors.textPrimary }]}>{name}</Text>
-              {meaning ? <Text style={[styles.meaning, { color: on ? colors.chosenInk : colors.textSecondary }]}>{meaning}</Text> : null}
+              <Text style={[styles.name, { color: on ? colors.chosenInk : colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                {name}
+              </Text>
+              {meaning ? (
+                <Text style={[styles.meaning, { color: on ? colors.chosenInk : colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                  {meaning}
+                </Text>
+              ) : null}
               <View style={[styles.faces, { flexDirection: dir.row }]}>
                 {by.map((p) => (
                   <Avatar key={p.id} name={p.name} size={FACE} photoUrl={p.avatarUrl} />

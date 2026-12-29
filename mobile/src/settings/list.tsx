@@ -330,7 +330,7 @@ export function SettingsCategory({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, dir.text, { color: attention ? colors.primary : colors.textSecondary }]} numberOfLines={large ? 4 : 2}>
+          <Text style={[styles.subtitle, dir.text, { color: attention ? colors.primary : colors.textSecondary }]} numberOfLines={large ? undefined : 2}>
             {subtitle}
           </Text>
         ) : null}

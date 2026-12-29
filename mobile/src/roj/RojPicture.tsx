@@ -7,7 +7,7 @@ import { useCourseDialect } from '../learn/courseDialect';
 import { StickerLayer } from '../letters/StickerArt';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
-import { faceStyle, useWritingFaces } from '../writing/faces';
+import { faceStyle, pastLines, useWritingFaces } from '../writing/faces';
 import { isPainted, textWidth } from './make';
 import { RojCardArt } from './RojCard';
 import { INK, RojGroundArt } from './RojGround';
@@ -29,7 +29,7 @@ export function RojWords({ text, scale, children }: { text: Omit<RojText, 'x' | 
   return (
     <View style={plate}>
       {children ?? (
-        <Text allowFontScaling={false} style={[styles.words, faceStyle(text.font, text.text, size), { color: text.plate ? on : ink }, edge]}>
+        <Text allowFontScaling={false} style={[styles.words, faceStyle(text.font, text.text, size), pastLines(size), { color: text.plate ? on : ink }, edge]}>
           {text.text}
         </Text>
       )}

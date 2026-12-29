@@ -28,7 +28,7 @@ import { PressableScale, Rise } from '../theme/MotionParts';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { display } from '../theme/fonts';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { exercisesOf, type PhoneExercise } from './exercises';
 import { ROW_COVERS, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
 
@@ -212,7 +212,7 @@ function HeroCard({
       <View style={[styles.heroTop, { flexDirection: dir.row }]}>
         <View style={styles.heroWords}>
           {eyebrow ? (
-            <Text style={[styles.eyebrow, dir.text, { color: violet.deep }]} numberOfLines={1}>
+            <Text style={[styles.eyebrow, dir.text, { color: violet.deep }]} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.page}>
               {eyebrow}
             </Text>
           ) : null}

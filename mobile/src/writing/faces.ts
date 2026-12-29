@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { TextStyle } from 'react-native';
+import { PixelRatio, type TextStyle } from 'react-native';
 import { DEFAULT_WRITING_FONT, writingFace, type LetterPaper, type WritingFont } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import { ARABIC } from '../theme/Text';
@@ -43,6 +43,19 @@ export function faceStyle(font: WritingFont | null | undefined, text: string, si
   const face = writingFace(font, text);
   const fontSize = face ? size * face.scale : hasArabic(text) ? size * ARABIC.size : size;
   return { ...(face ? carried(face.family) : { fontFamily: typography.fontFamily }), fontSize, lineHeight, includeFontPadding: false };
+}
+
+/** A share of the letters' size in whole pixels and a hair more: Android rounds the room down but the words' height to the nearest, and cuts them after all wherever the two then differ by one. */
+const pixels = (size: number, share: number): number => (Math.ceil(size * share * PixelRatio.get()) + 0.02) / PixelRatio.get();
+
+/** How far a face's letters may reach over their first line, as the hat of a handwritten Ê does, and under their last, as a j's tail does. */
+export const overFirstLine = (size: number): number => pixels(size, 0.34);
+export const underLastLine = (size: number): number => pixels(size, 0.2);
+
+/** Room for both round words of this size, which a phone would otherwise cut at the words' own box. It takes no place. */
+export function pastLines(size: number): Pick<TextStyle, 'paddingTop' | 'marginTop' | 'paddingBottom' | 'marginBottom'> {
+  const [over, under] = [overFirstLine(size), underLastLine(size)];
+  return { paddingTop: over, marginTop: -over, paddingBottom: under, marginBottom: -under };
 }
 
 /** Only the family, for a surface with its own sizes (the home-screen widget); none for the app's face. */

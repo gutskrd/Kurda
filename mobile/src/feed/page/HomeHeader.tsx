@@ -78,8 +78,9 @@ export function HomeHeader({
   const share = tight ? TIGHT_WORD : close ? SMALL_WORD : WORD;
   const nameOf = (scope: HomeScope): string => (scope === 'all' ? (scopes?.first ?? '') : t(scope === 'community' ? 'page.community' : 'page.following'));
   const [needs, setNeeds] = useState(0);
-  // The names shrink together, never one beside another's full size.
-  const forWords = room ? room.maxWidth - 2 * HOME_SCOPES.length * (tight ? spacing.xs : close ? spacing.sm : AROUND_WORD) : 0;
+  // The names shrink together, never one beside another's full size, with a point to spare each for a phone's rounding.
+  const around = 2 * (tight ? spacing.xs : close ? spacing.sm : AROUND_WORD) + 1;
+  const forWords = room ? room.maxWidth - HOME_SCOPES.length * around : 0;
   const fit = needs > 0 && forWords > 0 ? Math.max(LEAST_WORD, Math.min(1, forWords / needs)) : 1;
   const drawn = share * fit;
   const at = useRef(new Animated.Value(shown ? 1 : 0)).current;

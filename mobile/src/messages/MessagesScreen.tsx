@@ -14,6 +14,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import type { TabNavigation } from '../navigation/rootStack';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -531,7 +532,11 @@ function ConversationRow({
               </Text>
             </SealedName>
           </View>
-          {when ? <Text style={[styles.when, { color: unread ? colors.textPrimary : colors.textSecondary }]}>{when}</Text> : null}
+          {when ? (
+            <Text style={[styles.when, { color: unread ? colors.textPrimary : colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
+              {when}
+            </Text>
+          ) : null}
         </View>
         <View style={[styles.rowTop, { flexDirection: dir.row }]}>
           {mark ? <Icon name={mark} size={14} color={unread ? colors.textPrimary : colors.textSecondary} grows /> : null}
@@ -597,6 +602,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
   const { colors } = useTheme();
   const { t, digits } = useI18n();
   const dir = useDirection();
+  const large = useLargeText();
   const unread = home.penPals.reduce((n, p) => n + p.unread, 0);
   const waiting = home.penPals.find((p) => p.yourTurn);
   // A bird at your window waits for you first, then a pen pal's letter, then your own bird out.
@@ -622,10 +628,10 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
         <BirdBadge bird={home.bird} size={40} />
       </View>
       <View style={styles.rowMain}>
-        <Text style={[styles.rowName, lit && styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.rowName, lit && styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.title}>
           {t('letters.title')}
         </Text>
-        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
+        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={large ? undefined : 2}>
           {line}
         </Text>
       </View>

@@ -8,7 +8,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { ArabicScript, Text } from '../theme/Text';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
-import { faceStyle } from './faces';
+import { faceStyle, pastLines } from './faces';
 import { FIRST_LINES, typingPace } from './firstLines';
 
 /**
@@ -73,7 +73,7 @@ export function FirstLine({ open, onOpen, onPick, font, colors, size, style, tes
               >
                 {/* The line as it will stand on the paper, in the face and at the size it will be written in. */}
                 <ArabicScript.Provider value={false}>
-                  <Text allowFontScaling={false} style={[faceStyle(font, line, size), { color: colors.ink, writingDirection: dialect === 'ckb' ? 'rtl' : 'ltr' }]}>
+                  <Text allowFontScaling={false} style={[faceStyle(font, line, size), pastLines(size), { color: colors.ink, writingDirection: dialect === 'ckb' ? 'rtl' : 'ltr' }]}>
                     {line}
                   </Text>
                 </ArabicScript.Provider>

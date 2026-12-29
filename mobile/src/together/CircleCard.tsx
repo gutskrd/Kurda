@@ -18,7 +18,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { ChooseWork } from './ChooseWork';
 import { WorkSite, WorkWhole } from './WorkArt';
 
@@ -44,11 +44,11 @@ function Face({ person }: { person: TogetherPerson }): React.JSX.Element {
           </View>
         ) : null}
       </View>
-      <Text style={[styles.name, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.name, { color: colors.textSecondary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
         {name}
       </Text>
       {!person.joined ? (
-        <Text style={[styles.state, { color: colors.textSecondary }]} numberOfLines={2}>
+        <Text style={[styles.state, { color: colors.textSecondary }]} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
           {t('together.waiting')}
         </Text>
       ) : null}
@@ -80,7 +80,7 @@ function Faces({ people, onAsk, askID }: { people: readonly TogetherPerson[]; on
           <View style={[styles.empty, { borderColor: colors.textSecondary }]}>
             <Icon name="user-plus" size={22} color={colors.textPrimary} />
           </View>
-          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
             {t('together.pick.ask')}
           </Text>
         </Pressable>
