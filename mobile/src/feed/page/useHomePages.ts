@@ -125,11 +125,15 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     setError(null);
   }, [read, closed]);
 
-  useEffect(() => {
+  // The pages left behind go before the next are drawn: for one frame longer they would pass for an answer to what is asked now.
+  const [asked, setAsked] = useState(() => first);
+  if (asked !== first) {
+    setAsked(() => first);
     setPages(null);
-    // A place in the pages left behind says nothing about these.
     setNext(null);
     setError(null);
+  }
+  useEffect(() => {
     void first();
   }, [first]);
 

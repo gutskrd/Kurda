@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { forgetReach, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { SearchScreen } from './SearchScreen';
@@ -80,10 +80,20 @@ describe('Search when the server cannot answer', () => {
           ? { ok: false, error: { kind: 'server', message: 'unavailable', status: 503 } }
           : ok({ results: [{ userId: 'u2', username: 'azad', displayName: null }] }),
       'GET /dictionary/search?q=azad': ok({ results: [] }),
+      // The posts take longer than the people and the words.
+      'GET /home/search?words=azad': (() => new Promise((go) => setTimeout(() => go(fail({ kind: 'server', status: 503 })), 20))) as never,
     });
-    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    const { container } = renderWithProviders(<SearchScreen onExit={() => {}} />);
+    // How often the way to try again came and went: once it is there it stays, or a tap on it can miss.
+    const shown: boolean[] = [];
+    const watch = new MutationObserver(() => shown.push(screen.queryByRole('button', { name: 'Try again' }) !== null));
+    watch.observe(container, { childList: true, subtree: true });
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    await act(async () => void (await new Promise((later) => setTimeout(later, 50))));
+    watch.disconnect();
+    expect(shown.slice(shown.indexOf(true))).not.toContain(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.queryByText('Nothing found for “azad”')).toBeNull();
     expect(await screen.findByText('azad')).toBeTruthy();
   });
