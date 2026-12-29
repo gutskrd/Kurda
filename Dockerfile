@@ -8,7 +8,7 @@
 # a compiled/bundled build is a later optimization.
 
 # The workflows pass the same official image from a public mirror, because Docker Hub can refuse shared runners.
-ARG NODE_IMAGE=node:22-alpine
+ARG NODE_IMAGE=node:24-alpine
 FROM ${NODE_IMAGE}
 
 WORKDIR /app

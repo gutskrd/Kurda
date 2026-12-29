@@ -21,7 +21,7 @@ security: [docs/architecture.md](docs/architecture.md).
 
 ## Local setup
 
-1. Install [Node.js 20+](https://nodejs.org) (includes npm).
+1. Install [Node.js 22 or later](https://nodejs.org) (includes npm).
 2. `git clone https://github.com/gutskrd/Kurda.git`
 3. `cd Kurda`
 4. `npm install`
