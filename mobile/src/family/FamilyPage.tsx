@@ -82,7 +82,7 @@ function NotForYou({ reason }: { reason: NotAdultReason | null }): React.JSX.Ele
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   return (
-    <Hero icon="people" title={t('family.title')} body={t(reason ? NOT_ADULT_KEY[reason] : 'family.none.standing')}>
+    <Hero sticker="penguins" body={t(reason ? NOT_ADULT_KEY[reason] : 'family.none.standing')}>
       {reason === 'guest' ? <ClayButton label={t('guest.createAccount')} tone="primary" size="large" onPress={() => navigation.navigate('ClaimAccount')} /> : null}
     </Hero>
   );
@@ -106,7 +106,7 @@ function NoFamilyYet({ overview, onChanged }: { overview: FamilyOverview; onChan
   };
   return (
     <>
-      <Hero icon="people" title={t('family.title')} body={t('family.intro')}>
+      <Hero sticker="penguins" body={t('family.intro')}>
         <ClayButton
           label={t('family.addChild')}
           icon="user-plus"

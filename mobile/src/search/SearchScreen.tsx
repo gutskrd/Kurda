@@ -42,6 +42,7 @@ import type { ApiError } from '../api/types';
 import { DiscoverGrid } from './DiscoverGrid';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
+import { atHandle } from '../profile/handle';
 import { useClosedHere } from '../parental/supervision';
 
 interface UserRow {
@@ -53,6 +54,9 @@ interface UserRow {
   /** On search results: where whoever searched stands with them. The server suggests only strangers. */
   status?: FriendStatus;
 }
+
+/** The username under a name somebody chose; nobody without one is written twice. */
+const under = (u: UserRow): string | null => (shownName(u) === u.username ? null : atHandle(u.username));
 
 /** Someone you may know (`/friends/suggestions`), and how. */
 interface Suggestion extends UserRow {
@@ -330,11 +334,11 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     <View key={key} style={[styles.person, large ? styles.personLarge : { flexDirection: dir.row }]}>
       {row(
         key,
-        <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
-        u.username,
+        <Avatar name={shownName(u)} size={40} photoUrl={u.avatarUrl ?? undefined} />,
+        shownName(u),
         sub,
         () => navigation.navigate('UserProfile', { userId: u.userId }),
-        u.username,
+        shownName(u),
         found,
         false,
       )}
@@ -425,7 +429,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           ? section(
               'friends.suggestions',
               suggestions.slice(0, 5).map((u) =>
-                personRow('s-' + u.userId, u, u.mutualCount > 0 ? mutualText(t, u.mutualCount, locale) : (u.displayName ?? null)),
+                personRow('s-' + u.userId, u, u.mutualCount > 0 ? mutualText(t, u.mutualCount, locale) : under(u)),
               ),
             )
           : null}
@@ -443,7 +447,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
         {section(
           'search.scope.people',
-          peopleShown.map((u) => personRow('p-' + u.userId, u, u.displayName ?? null, person)),
+          peopleShown.map((u) => personRow('p-' + u.userId, u, under(u), person)),
         )}
 
         {section(

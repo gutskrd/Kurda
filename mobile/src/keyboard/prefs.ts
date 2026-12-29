@@ -12,8 +12,6 @@ export type WordleLayout = 'qwerty' | 'alphabet';
 export interface KeyboardPrefs {
   /** How the race treats e for ê; the server stores the mode with each race. */
   accentMode: AccentMode;
-  /** E then ` is ê — for a hardware keyboard with no Kurdish layout. */
-  backtick: boolean;
   /** Peyvok's on-screen keyboard: QWERTY, or the 31 letters in alphabet order. */
   wordleLayout: WordleLayout;
   /** The variety of the last race; null until one was chosen. */
@@ -24,7 +22,6 @@ export interface KeyboardPrefs {
 
 export const DEFAULT_KEYBOARD_PREFS: KeyboardPrefs = {
   accentMode: DEFAULT_ACCENT_MODE,
-  backtick: true,
   wordleLayout: 'qwerty',
   raceDialect: null,
   guideShown: false,
@@ -49,7 +46,6 @@ export function parseKeyboardPrefs(raw: string | null | undefined): KeyboardPref
   const bool = (x: unknown, fallback: boolean): boolean => (typeof x === 'boolean' ? x : fallback);
   return {
     accentMode: isAccentMode(v.accentMode) ? v.accentMode : DEFAULT_KEYBOARD_PREFS.accentMode,
-    backtick: bool(v.backtick, DEFAULT_KEYBOARD_PREFS.backtick),
     wordleLayout: v.wordleLayout === 'alphabet' ? 'alphabet' : 'qwerty',
     raceDialect: isTypingDialect(v.raceDialect) ? v.raceDialect : null,
     guideShown: bool(v.guideShown, false),

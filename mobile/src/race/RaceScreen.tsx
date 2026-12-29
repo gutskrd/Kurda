@@ -122,10 +122,9 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       game
         ? compareTyping(game.text.body, typed, game.accentMode, {
             dialect: game.dialect,
-            backtickShortcut: prefs.backtick,
           })
         : null,
-    [game, typed, prefs.backtick],
+    [game, typed],
   );
   const progress = length_ === 0 || !comparison ? 0 : Math.min(comparison.caret / length_, 1);
   // The invite banner would sit over the clock and the text while racing.
@@ -238,7 +237,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
   const onChangeText = (next: string) => {
     if (!game || result) return;
-    const change = applyTypingChange(typed, next, { backtick: prefs.backtick, maxLength: maxTyped });
+    const change = applyTypingChange(typed, next, { backtick: true, maxLength: maxTyped });
     setNotice(change.pasted ? t('games.race.noPaste') : null);
     setTyped(change.typed);
   };

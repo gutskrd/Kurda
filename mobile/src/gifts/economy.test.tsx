@@ -284,7 +284,9 @@ describe('the gift spending limit page', () => {
     renderWithProviders(<GiftLimitPage />);
     expect(await screen.findByText('No limit')).toBeTruthy();
     expect(screen.getByTestId('gift-limit-save').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.change(screen.getByLabelText('How much Zêr'), { target: { value: '2000' } });
+    fireEvent.click(screen.getByTestId('gift-limit-500'));
+    expect(screen.getByText('≈ €5')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('gift-limit-2000'));
     fireEvent.click(screen.getByRole('radio', { name: 'Per week (7 days)' }));
     expect(screen.getByText('≈ €20')).toBeTruthy();
     fireEvent.click(screen.getByTestId('gift-limit-save'));

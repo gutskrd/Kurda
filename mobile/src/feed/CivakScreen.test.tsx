@@ -88,6 +88,20 @@ describe('Home', () => {
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ y: 800 }));
   });
 
+  it('says that new posts wait at the head of the post under today, clear of the friends’ days', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let reads = 0;
+    openHome([post('a')], { [`GET ${FIRST}`]: () => ok({ pages: reads++ === 0 ? [post('a')] : [post('n'), post('a')], next: null }) }, { top: 220 });
+    expect(await within(screen.getByTestId('today-page')).findByText('Words a')).toBeTruthy();
+    const at = (): number => Number.parseFloat(getComputedStyle(screen.getByTestId('home-new-posts')).top);
+    const over = at();
+    act(() => void vi.setSystemTime(Date.now() + 11 * 60_000));
+    act(() => refocus());
+    expect(await screen.findByTestId('new-posts')).toBeTruthy();
+    act(() => turnTo(1));
+    expect(over - at()).toBe(220);
+  });
+
   it('sets the first post under today where there is room, and the next one a swipe further', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const client = openHome([post('a'), post('b')], {}, { top: 220 });

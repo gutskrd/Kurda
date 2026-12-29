@@ -35,7 +35,7 @@ describe('Search with nothing typed', () => {
     expect(screen.queryByText('Find people, words, lessons and games')).toBeNull();
 
     answer(ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }));
-    expect(await screen.findByText('jiyan')).toBeTruthy();
+    expect(await screen.findByText('Jiyan')).toBeTruthy();
     expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
@@ -182,7 +182,7 @@ describe('Search for a person or a game', () => {
   it('looks for a handle without the "@" the app writes before it', async () => {
     const client = fakeClient({
       'GET /friends/suggestions': ok({ suggestions: [] }),
-      'GET /users/search?q=dilan': ok({ results: [{ userId: 'u3', username: 'dilan', displayName: null }] }),
+      'GET /users/search?q=dilan': ok({ results: [{ userId: 'u3', username: 'dilan', displayName: null }, { userId: 'u4', username: 'dilan.k', displayName: 'Dilan Kaya' }] }),
       'GET /dictionary/search?q=%40dilan': ok({ results: [] }),
     });
     testAuth.client = client;
@@ -190,6 +190,8 @@ describe('Search for a person or a game', () => {
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: '@dilan' } });
     expect(await screen.findByRole('button', { name: 'dilan' })).toBeTruthy();
     expect(client.calls.some((c) => c.path.startsWith('/users/search?q=%40'))).toBe(false);
+    // By the name they chose, with the username under it.
+    expect(screen.getByRole('button', { name: 'Dilan Kaya' }).textContent).toContain('@dilan.k');
   });
 
   /* Games are searched from the games' own register, so a game added to the Games screen is found by name. */

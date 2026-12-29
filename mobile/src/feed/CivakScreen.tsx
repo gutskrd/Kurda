@@ -177,6 +177,8 @@ export function CivakScreen({
     if (index === 0) setLeft(size && settled ? Math.max(0, size.height - room.top - top) : 0);
   }, [index, size, top, settled, room.top]);
   const free = left - room.bottom;
+  // Word of new posts keeps clear of the friends' days on today's page.
+  const underDays = index === 0 && left > 0 ? (top ?? 0) : 0;
   const lead = leadOf(below, free);
   const first = lead >= 0 ? below[lead]! : null;
   const pages = useMemo<Page[]>(() => [TODAY, ...below.filter((page) => page !== first)], [below, first]);
@@ -415,7 +417,7 @@ export function CivakScreen({
         onNew={compose}
         onSearch={isChild ? null : () => navigation.navigate('Search')}
       />
-      <View style={[styles.pill, { top: room.top }]} pointerEvents="box-none">
+      <View style={[styles.pill, { top: room.top + underDays }]} pointerEvents="box-none" testID="home-new-posts">
         <NewPostsPill
           count={home.waiting && !inGrid ? 1 : 0}
           onPress={() => {

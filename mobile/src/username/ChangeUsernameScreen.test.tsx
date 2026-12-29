@@ -181,10 +181,10 @@ describe('changing the username', () => {
     expect(screen.queryByText('Couldn’t update your username. Please try again.')).toBeNull();
   });
 
-  it('says how many Zêr are missing and leads to where they come from', async () => {
+  it('says once what a change costs and what is there, and leads to where Zêr come from', async () => {
     testAuth.client = fakeClient({ 'GET /me/username': ok({ ...PAID, zer: 60 }) });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
-    expect(await screen.findByText('You need 40 more Zêr.')).toBeTruthy();
+    expect((await screen.findByTestId('username-cost')).textContent).toBe('A change costs 100 Zêr. You have 60 Zêr.');
     expect(screen.queryByRole('button', { name: 'Change for 100 Zêr' })).toBeNull();
     fireEvent.click(screen.getByTestId('username-get-zer'));
     // Buying is shut here, so the way to earn them.

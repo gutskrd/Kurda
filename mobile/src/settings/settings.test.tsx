@@ -57,7 +57,7 @@ describe('Settings', () => {
     expect(listed.at(-1)).toBe('Sign out');
     // What is inside, said under each, as the website says it.
     expect(screen.getByText('Username, password, devices')).toBeTruthy();
-    expect(screen.getByText('Clear cache, download your data')).toBeTruthy();
+    expect(screen.getByText('Free up space, download your data')).toBeTruthy();
     expect(screen.getByText('Daily limit, bedtime, safety')).toBeTruthy();
   });
 
@@ -175,7 +175,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByTestId('found-vibration'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'sounds' });
 
-    fireEvent.change(search, { target: { value: 'clear cache' } });
+    fireEvent.change(search, { target: { value: 'free up' } });
     expect(screen.getByTestId('found-cache').textContent).toContain('Storage and data');
 
     fireEvent.change(search, { target: { value: 'zzzz' } });

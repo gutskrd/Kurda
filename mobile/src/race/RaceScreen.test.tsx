@@ -77,7 +77,7 @@ async function startRaceWith(routes: Parameters<typeof fakeClient>[0]) {
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'forgiving', backtick: true, guideShown: true, raceDialect: 'kurmanci' });
+  keyboardPrefs.update({ accentMode: 'forgiving', guideShown: true, raceDialect: 'kurmanci' });
   vi.mocked(reportGameFinished).mockClear();
 });
 afterEach(cleanup);

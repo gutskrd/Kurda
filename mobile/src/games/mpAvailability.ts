@@ -21,7 +21,7 @@ const cached = new Map<MultiGame, Promise<MpDialectOffer[] | null>>();
 /** A guest's answer: playing online is for accounts, so the server is not asked and it is offered nowhere. */
 const NOWHERE: MpDialectOffer[] = [];
 
-/** Forget what was read, so the next screen asks again (tests, and Settings → Clear cache). */
+/** Forget what was read, so the next screen asks again (tests, and Settings → Free up space). */
 export function forgetMpAvailability(): void {
   cached.clear();
 }

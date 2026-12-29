@@ -1,15 +1,18 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
+import type { StickerKind } from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { StickerArt } from '../letters/StickerArt';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
 import { display } from '../theme/fonts';
-import { Icon, type IconName } from '../theme/Icon';
+import { Icon } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import { DrawnCheck } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
+import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { nameOf, type PersonRef } from './api';
@@ -67,18 +70,15 @@ export function PersonRow({
   );
 }
 
-/** A page's opening when there is nothing yet to list: the glyph in a soft circle, a title, a paragraph and the way on. */
-export function Hero({ icon = 'parental', title, body, children }: { icon?: IconName; title: string; body: string; children?: ReactNode }): React.JSX.Element {
+/** A page's opening when there is nothing yet to list, under a header that names it: a sticker, a paragraph and the way on. */
+export function Hero({ sticker, body, children }: { sticker: StickerKind; body: string; children?: ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   return (
     <View style={styles.hero}>
-      <View style={[styles.glyph, { backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Icon name={icon} size={40} color={colors.textPrimary} />
+      <View {...decorative()}>
+        <StickerArt kind={sticker} size={148} />
       </View>
-      <Text style={[styles.heroTitle, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
-        {title}
-      </Text>
       <Text style={[styles.heroBody, dir.text, styles.center, { color: colors.textSecondary }]}>{body}</Text>
       {children ? <View style={styles.heroActions}>{children}</View> : null}
     </View>
@@ -161,8 +161,6 @@ const styles = StyleSheet.create({
   detail: { fontSize: typography.sizes.text, lineHeight: 21 },
   action: { marginTop: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.md, paddingHorizontal: layout.gutter + spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.sm },
-  glyph: { width: 88, height: 88, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { ...display(typography.sizes.title) },
   heroBody: { fontSize: typography.sizes.text, lineHeight: 24 },
   heroActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
   center: { textAlign: 'center' },

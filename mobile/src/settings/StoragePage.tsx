@@ -25,7 +25,7 @@ import { madeAt, useDataExport } from './dataExport';
 import { clearCache, formatBytes, measureCache } from './deviceCache';
 import { SettingsRow, SettingsSection } from './list';
 
-/** How long "Cache cleared" stays before it fades. */
+/** How long "Space freed" stays before it fades. */
 const CLEARED_MS = 2600;
 
 /**
@@ -43,7 +43,7 @@ export function StoragePage(): React.JSX.Element {
   );
 }
 
-/** The cache's size, measured whenever the page comes into view, and Clear cache behind a confirming sheet. */
+/** The cache's size, measured whenever the page comes into view, and Free up space behind a confirming sheet. */
 function CacheSection(): React.JSX.Element {
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
@@ -73,7 +73,7 @@ function CacheSection(): React.JSX.Element {
     }, [measure]),
   );
 
-  // "Cache cleared" fades in under the row and out again by itself.
+  // "Space freed" fades in under the row and out again by itself.
   const note = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!cleared) return;

@@ -282,10 +282,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
             ) : null}
 
             {status.way === 'wait' ? null : short > 0 ? (
-              <>
-                <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('letters.bird.short', { count: formatNumber(short, locale) })}</Text>
-                <ClayButton label={t('gift.getZer')} icon="coin" tone="primary" onPress={() => setTopUp(true)} style={styles.save} testID="username-get-zer" />
-              </>
+              <ClayButton label={t('gift.getZer')} icon="coin" tone="primary" onPress={() => setTopUp(true)} style={styles.save} testID="username-get-zer" />
             ) : (
               <ClayButton
                 label={done ? t('username.saved') : price > 0 ? t('username.saveFor', { zer: formatNumber(price, locale) }) : t('username.save')}

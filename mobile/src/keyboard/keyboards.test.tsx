@@ -21,7 +21,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'strict', backtick: true, wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
+  keyboardPrefs.update({ accentMode: 'strict', wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
 });
 afterEach(cleanup);
 
@@ -131,13 +131,11 @@ describe('KeyboardGuide', () => {
 });
 
 describe('KeyboardSettingsList', () => {
-  it('changes the accent mode and the backtick shortcut on the device', () => {
+  it('changes the accent mode on the device', () => {
     renderWithProviders(<KeyboardSettingsList />);
     fireEvent.click(screen.getByRole('radio', { name: /^Forgiving/ }));
     expect(keyboardPrefs.current.accentMode).toBe('forgiving');
     expect(screen.getByRole('radio', { name: /^Forgiving/ }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByLabelText('Backtick shortcut'));
-    expect(keyboardPrefs.current.backtick).toBe(false);
   });
 
   it('opens the keyboard guide from Keyboard help', () => {

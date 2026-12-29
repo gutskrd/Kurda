@@ -123,8 +123,9 @@ describe.skipIf(!DATABASE_URL)('group bans and requests to come back (integratio
       await ban('o2', gid, 'm4', { duration: 'perm' });
       // one that has run out is not listed
       await pool.query(`UPDATE group_bans SET until = now() - interval '1 minute' WHERE group_id = $1 AND user_id = $2`, [gid, id.m3]);
+      await pool.query(`UPDATE users SET display_name = 'Şêrîn' WHERE id = $1`, [id.m4]);
       const listed = await call('a3', 'GET', `/groups/${gid}/bans`);
-      expect(listed.json().bans.map((x: { userId: string; until: string | null }) => [x.userId, x.until])).toEqual([[id.m4, null]]);
+      expect(listed.json().bans.map((x: { userId: string; displayName: string; until: string | null }) => [x.userId, x.displayName, x.until])).toEqual([[id.m4, 'Şêrîn', null]]);
       expect((await call('m4', 'GET', `/groups/${gid}/bans`)).json().code).toBe('NOT_GROUP_ADMIN');
     });
 

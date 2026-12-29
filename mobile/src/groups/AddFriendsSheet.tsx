@@ -6,6 +6,8 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
+import { atHandle } from '../profile/handle';
+import { shownName } from '../social/format';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
@@ -75,10 +77,10 @@ export function AddFriendsSheet({
     if (!res.ok) {
       setAdded((prev) => new Set([...prev].filter((id) => id !== friend.userId)));
       haptic('error');
-      setError(res.error.code === 'MEMBER_BANNED' ? t('groups.addFriends.banned', { name: friend.username }) : groupError(res.error, t));
+      setError(res.error.code === 'MEMBER_BANNED' ? t('groups.addFriends.banned', { name: shownName(friend) }) : groupError(res.error, t));
       return;
     }
-    AccessibilityInfo.announceForAccessibility?.(t('groups.addFriends.addedName', { name: friend.username }));
+    AccessibilityInfo.announceForAccessibility?.(t('groups.addFriends.addedName', { name: shownName(friend) }));
   };
 
   const shown = (friends ?? []).filter((f) => !memberIds.includes(f.userId) || added.has(f.userId));
@@ -96,14 +98,14 @@ export function AddFriendsSheet({
           const done = added.has(f.userId);
           return (
             <View style={[styles.row, { flexDirection: dir.row }]}>
-              <Avatar name={f.username} size={40} photoUrl={f.avatarUrl ?? null} />
+              <Avatar name={shownName(f)} size={40} photoUrl={f.avatarUrl ?? null} />
               <View style={styles.words}>
                 <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {f.displayName || f.username}
+                  {shownName(f)}
                 </Text>
-                {f.displayName ? (
+                {shownName(f) !== f.username ? (
                   <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {f.username}
+                    {atHandle(f.username)}
                   </Text>
                 ) : null}
               </View>
@@ -112,7 +114,7 @@ export function AddFriendsSheet({
                 filled={!done}
                 disabled={done}
                 onPress={() => void add(f)}
-                accessibilityLabel={done ? t('groups.addFriends.addedName', { name: f.username }) : t('groups.addFriends.addName', { name: f.username })}
+                accessibilityLabel={done ? t('groups.addFriends.addedName', { name: shownName(f) }) : t('groups.addFriends.addName', { name: shownName(f) })}
               />
             </View>
           );

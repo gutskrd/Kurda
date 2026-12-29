@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthContext';
  */
 const cached = new Map<GameDialect, Promise<CouchOffer | null>>();
 
-/** Forget the answers read earlier, so the next screen asks again (tests, and Settings → Clear cache). */
+/** Forget the answers read earlier, so the next screen asks again (tests, and Settings → Free up space). */
 export function forgetImpostorCategories(): void {
   cached.clear();
 }

@@ -12,7 +12,7 @@ let cached: Promise<LastLetterAvailability[]> | null = null;
 /** A guest's answer: the game is for accounts, so the server is not asked and it is offered nowhere. */
 const NOWHERE: LastLetterAvailability[] = [];
 
-/** Forget the answer read earlier, so the next screen asks again (tests, and Settings → Clear cache). */
+/** Forget the answer read earlier, so the next screen asks again (tests, and Settings → Free up space). */
 export function forgetLastLetterAvailability(): void {
   cached = null;
 }

@@ -114,7 +114,7 @@ export function AccountPage(): React.JSX.Element {
       <SettingsSection>
         <SettingsRow icon="sign-out" title={t('settings.sessions.signOutEverywhere')} opens={false} onPress={signOutEverywhere} />
       </SettingsSection>
-      <SettingsSection danger title={t('settings.danger.title')} footer={isGuest ? t('settings.delete.guestWarning') : t('settings.delete.warning')}>
+      <SettingsSection footer={isGuest ? t('settings.delete.guestWarning') : t('settings.delete.warning')}>
         <SettingsRow icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={deleting.ask} />
       </SettingsSection>
       {deleting.sheet}

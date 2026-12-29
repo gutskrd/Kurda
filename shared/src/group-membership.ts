@@ -66,6 +66,8 @@ export type GroupStanding =
 export interface GroupBan {
   userId: string;
   username: string;
+  /** The name they chose to be shown by; an older server leaves it out. */
+  displayName?: string | null;
   avatarUrl: string | null;
   /** null for good */
   until: string | null;
@@ -81,6 +83,8 @@ export interface GroupBan {
 export interface GroupRejoinRequest {
   userId: string;
   username: string;
+  /** The name they chose to be shown by; an older server leaves it out. */
+  displayName?: string | null;
   avatarUrl: string | null;
   note: string | null;
   sentAt: string;

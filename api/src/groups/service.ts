@@ -585,7 +585,7 @@ export class GroupService {
       // Expired bans were deleted above, so this replaces only a ban in force, keeping its declines and stop.
       const row = await client.query<{
         until: Date | null; reason: string | null; created_at: Date; requests_closed: boolean;
-        username: string; profile_photo_key: string | null; selected_avatar_key: string | null; banned_by: string | null;
+        username: string; display_name: string | null; profile_photo_key: string | null; selected_avatar_key: string | null; banned_by: string | null;
       }>(
         `WITH b AS (
            INSERT INTO group_bans (group_id, user_id, banned_by, reason, until) VALUES ($1, $2, $3, $4, $5)
@@ -593,7 +593,7 @@ export class GroupService {
               SET banned_by = EXCLUDED.banned_by, reason = EXCLUDED.reason, until = EXCLUDED.until, created_at = now()
            RETURNING user_id, banned_by, reason, until, created_at, requests_closed
          )
-         SELECT b.until, b.reason, b.created_at, b.requests_closed, u.username, u.profile_photo_key, u.selected_avatar_key,
+         SELECT b.until, b.reason, b.created_at, b.requests_closed, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
                 a.username AS banned_by
            FROM b JOIN users u ON u.id = b.user_id LEFT JOIN users a ON a.id = b.banned_by`,
         [groupId, targetId, actorId, reason, until],
@@ -610,6 +610,7 @@ export class GroupService {
       const ban: GroupBan = {
         userId: targetId,
         username: r.username,
+        displayName: r.display_name,
         avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
         until: r.until ? r.until.toISOString() : null,
         reason: r.reason,
@@ -641,10 +642,10 @@ export class GroupService {
   async bans(actorId: string, groupId: string, publicUrl: PublicUrl = () => null): Promise<GroupBan[]> {
     await this.requireModerator(this.pool, groupId, actorId);
     const r = await this.pool.query<{
-      user_id: string; username: string; profile_photo_key: string | null; selected_avatar_key: string | null;
+      user_id: string; username: string; display_name: string | null; profile_photo_key: string | null; selected_avatar_key: string | null;
       until: Date | null; reason: string | null; banned_by: string | null; created_at: Date; requests_closed: boolean;
     }>(
-      `SELECT b.user_id, u.username, u.profile_photo_key, u.selected_avatar_key, b.until, b.reason, a.username AS banned_by,
+      `SELECT b.user_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, b.until, b.reason, a.username AS banned_by,
               b.created_at, b.requests_closed
          FROM group_bans b
          JOIN users u ON u.id = b.user_id
@@ -656,6 +657,7 @@ export class GroupService {
     return r.rows.map((b) => ({
       userId: b.user_id,
       username: b.username,
+      displayName: b.display_name,
       avatarUrl: resolveAvatarUrl(b.profile_photo_key, b.selected_avatar_key, publicUrl),
       until: b.until ? b.until.toISOString() : null,
       reason: b.reason,
@@ -735,10 +737,10 @@ export class GroupService {
   async requests(actorId: string, groupId: string, publicUrl: PublicUrl = () => null): Promise<GroupRejoinRequest[]> {
     await this.requireModerator(this.pool, groupId, actorId);
     const r = await this.pool.query<{
-      user_id: string; username: string; profile_photo_key: string | null; selected_avatar_key: string | null;
+      user_id: string; username: string; display_name: string | null; profile_photo_key: string | null; selected_avatar_key: string | null;
       note: string | null; created_at: Date; declines: number;
     }>(
-      `SELECT r.user_id, u.username, u.profile_photo_key, u.selected_avatar_key, r.note, r.created_at, b.declines
+      `SELECT r.user_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, r.note, r.created_at, b.declines
          FROM group_rejoin_requests r
          JOIN group_bans b ON b.group_id = r.group_id AND b.user_id = r.user_id AND ${inForce('b')}
          JOIN users u ON u.id = r.user_id
@@ -749,6 +751,7 @@ export class GroupService {
     return r.rows.map((q) => ({
       userId: q.user_id,
       username: q.username,
+      displayName: q.display_name,
       avatarUrl: resolveAvatarUrl(q.profile_photo_key, q.selected_avatar_key, publicUrl),
       note: q.note,
       sentAt: q.created_at.toISOString(),

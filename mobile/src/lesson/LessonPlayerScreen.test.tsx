@@ -169,7 +169,7 @@ describe('a session closed somewhere else', () => {
     renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={onExit} onRestart={onRestart} />);
     await answerFirst();
     expect(await screen.findByText('This session has closed')).toBeTruthy();
-    expect(screen.getByText('It was finished somewhere else, or left open for more than a day. Try again to start a new one. What you finished stays finished.')).toBeTruthy();
+    expect(screen.getByText('It was finished somewhere else, or left open for more than a day. What you finished stays finished.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRestart).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { PressableScale, heldRow } from '../theme/MotionParts';
+import { PressableScale } from '../theme/MotionParts';
 import { haptic } from '../feedback/haptics';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
-import { ToggleRow } from '../theme/Toggle';
 import { ACCENT_MODES, type AccentMode, type TypingDialect } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { GlassRow } from '../theme/glass';
-import { SettingsChoice, SettingsRow, SettingsSection, SettingsSwitch } from '../settings/list';
+import { SettingsChoice, SettingsRow, SettingsSection } from '../settings/list';
 import { Icon } from '../theme/Icon';
 import { layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -36,10 +35,7 @@ const LAYOUT_LABEL: Record<WordleLayout, TranslationKey> = {
   alphabet: 'keyboard.wordle.alphabet',
 };
 
-/**
- * The race's accents, key bar and backtick shortcut: a three-way choice and two switches, shared by the race
- * settings sheet and Settings so they always match.
- */
+/** How the race treats letters with accents, for the sheet over it: the same three-way choice as in Settings. */
 function TypingOptions({ midRace = false }: { midRace?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -80,16 +76,6 @@ function TypingOptions({ midRace = false }: { midRace?: boolean }): React.JSX.El
       </View>
       {/* A race keeps the mode it started in: what counts cannot change half way. */}
       {midRace ? <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('keyboard.accent.nextRace')}</Text> : null}
-      {/* Each switch is its whole row, words and all, held as a list row is. */}
-      <ToggleRow
-        label={t('keyboard.backtick.title')}
-        hint={t('keyboard.backtick.hint')}
-        value={prefs.backtick}
-        onValueChange={(on) => setPrefs({ backtick: on })}
-        style={({ pressed }) => pressed && heldRow(colors.controlTrack)}
-      >
-        {(toggle) => <GlassRow icon="text" title={t('keyboard.backtick.title')} subtitle={t('keyboard.backtick.hint')} trailing={toggle} />}
-      </ToggleRow>
     </>
   );
 }
@@ -137,15 +123,6 @@ export function KeyboardSettingsList(): React.JSX.Element {
           labelOf={(mode) => t(ACCENT_LABEL[mode])}
           hintOf={(mode) => t(ACCENT_HINT[mode])}
           onChange={(mode) => setPrefs({ accentMode: mode })}
-        />
-      </SettingsSection>
-      <SettingsSection title={t('keyboard.settings.typing')}>
-        <SettingsSwitch
-          icon="text"
-          title={t('keyboard.backtick.title')}
-          subtitle={t('keyboard.backtick.hint')}
-          value={prefs.backtick}
-          onValueChange={(on) => setPrefs({ backtick: on })}
         />
       </SettingsSection>
       <SettingsSection title={t('keyboard.wordle.title')}>
