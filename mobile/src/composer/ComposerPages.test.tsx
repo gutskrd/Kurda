@@ -297,6 +297,16 @@ describe('pages of several kinds', () => {
     expect(sent()?.decor?.pages).toMatchObject([{ picture: 0 }, { poll: true }]);
   });
 
+  it('takes a page after a poll that nothing is written in yet', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    newPage();
+    expect(inBar()).toHaveLength(2);
+    expect(kind('photo')).toBeTruthy();
+    fireEvent.click(page(1));
+    expect(choice(1)).toBeTruthy();
+  });
+
   it('takes the picture or the poll away with its page, and is one caption again once only pictures are left', async () => {
     const dialogs = watchDialogs();
     const { onExit, sent } = await open(taken('one', 'two'));

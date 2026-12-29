@@ -7,6 +7,7 @@ import { passkeyAutofill, passkeysSupported, PasskeyProblem, signWithPasskey } f
 import { SessionProvider, sessionFrom, type AdminSession } from '../session';
 import { Button, Icon, clockTime, describeError, errorLine, reducedMotion, useCountdown } from '../ui';
 import { Companion, HAPPY_MS } from '../brand/Companion';
+import { HevaloName } from '../brand/HevaloName';
 import { useChallenge } from '../challenge';
 import { CodeStep, EnrollStep, FocusedTitle, PasskeyStep, RecoveryCodesStep, RecoveryStep, SignOutFoot } from './SignInFactors';
 
@@ -257,7 +258,9 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
       <div className="login-column">
         <header className="wheel-head">
           <div className="login-top is-centred">
-            <span className="login-brand">Hevalo</span>
+            <span className="login-brand">
+              <HevaloName size={15} />
+            </span>
             <span className="login-dot" aria-hidden="true" />
             <span>Admin console</span>
           </div>

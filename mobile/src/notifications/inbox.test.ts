@@ -142,7 +142,8 @@ describe('progress notifications', () => {
       expect(resolveDeepLink({ kind, postId: 'i1', postType: 'image', ...by })).toEqual({ screen: 'MemeDetail', params: { postId: 'i1' } });
       expect(resolveDeepLink({ kind, ...by })).toBeNull();
     }
-    for (const kind of ['joint_ask', 'joint_posted']) expect(noticeKind({ category: 'friends', data: { kind } })).toEqual({ icon: 'people', reward: false });
+    for (const kind of ['joint_ask', 'joint_joined', 'joint_declined']) expect(resolveDeepLink({ kind, boardId: 'b1' })).toEqual({ screen: 'Joint', params: { boardId: 'b1' } });
+    for (const kind of ['joint_ask', 'joint_joined', 'joint_declined', 'joint_posted']) expect(noticeKind({ category: 'friends', data: { kind } })).toEqual({ icon: 'people', reward: false });
     expect(noticeActor({ data: { kind: 'commented', ...by } })).toEqual({ name: 'Berîvan', photoUrl: null });
     expect(noticeKind({ category: 'posts', data: { kind: 'reacted' } })).toEqual({ icon: 'heart', reward: false });
   });

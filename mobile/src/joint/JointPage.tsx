@@ -417,7 +417,7 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
   const taken = useRef(-SWIPES);
   /** The phone's own way back: out of what the hand is at, then out of the page, but not for a line begun at the screen's edge. */
   const goBack = (): void => {
-    const swiped = Date.now() - taken.current <= SWIPES;
+    const swiped = drawing && Date.now() - taken.current <= SWIPES;
     taken.current = -SWIPES;
     if (swiped) return;
     if (writing) finishNote();

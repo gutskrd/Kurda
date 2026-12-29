@@ -1,0 +1,23 @@
+# A chat with Hamo: a line and a sticker for him, and what he answers (../answer.mjs). The line has only plain letters, which
+# are all that can be typed on Android from here.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/2500/list')}
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-sticker }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/2500/chat')}
+- tapOn: { point: "58%,94%" }
+- inputText: Ez li mal im. Were!
+- evalScript: ${http.get('http://localhost:4571/800/typed')}
+- tapOn: { text: Send, waitToSettleTimeoutMs: 300 }
+- evalScript: ${http.get('http://localhost:4571/5500/answered')}
+- tapOn: { id: chat-sticker }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-tab-kurdish }, timeout: 10000 }
+- tapOn: { id: chat-sticker-tray-tab-kurdish }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-tea }, timeout: 10000 }
+- evalScript: ${http.get('http://localhost:4571/2000/stickers')}
+- tapOn: { id: chat-sticker-tray-tea }
+- evalScript: ${http.get('http://localhost:4571/4000/sent')}

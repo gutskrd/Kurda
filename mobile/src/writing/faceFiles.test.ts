@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('expo-font', () => ({ loadAsync: vi.fn(() => Promise.resolve()) }));
 import { loadAsync } from 'expo-font';
 import { writingFaceFiles } from '@kurda/shared';
+import { NAME_FACE } from '../theme/nameFace';
 import { SERIF } from '../welcome/serif';
 import { FACE_FILES, facesLoaded, loadWritingFaces } from './faceFiles.web';
 
@@ -19,8 +20,8 @@ describe('the writing faces the app carries', () => {
   it('builds every face into the app, each beside its licence', () => {
     const app = JSON.parse(readFileSync(at('app.json'), 'utf8')) as { expo: { plugins: unknown[] } };
     const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-font') as [string, { fonts: string[] }] | undefined;
-    // The writing's faces, and the welcome's serif for the word a heading leans on.
-    const faces = [...writingFaceFiles().map((f) => f.file), SERIF];
+    // The writing's faces, the welcome's serif for the word a heading leans on, and the letters of Hevalo's own name.
+    const faces = [...writingFaceFiles().map((f) => f.file), SERIF, NAME_FACE];
     const files = faces.map((face) => `./assets/fonts/${face}.ttf`);
     expect([...(plugin?.[1].fonts ?? [])].sort()).toEqual([...files].sort());
     for (const face of faces) {

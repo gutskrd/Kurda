@@ -126,7 +126,8 @@ export function SpeechBubble({
 const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.sm },
   bubble: { flex: 1 },
-  bubbleWrap: { position: 'relative' },
+  // A tail at its side has no top of its own, and so stands at the middle of its height.
+  bubbleWrap: { position: 'relative', justifyContent: 'center' },
   bubbleFace: {
     borderRadius: radii.lg,
     paddingVertical: spacing.sm + spacing.xs,
@@ -139,8 +140,8 @@ const styles = StyleSheet.create({
   words: { fontSize: typography.sizes.text, lineHeight: 24 },
   // A point drawn with borders: the two beside it clear, the one toward the face in its colour.
   tail: { position: 'absolute', width: 0, height: 0, borderStyle: 'solid', borderColor: 'transparent' },
-  tailStart: { left: -TAIL + 1, top: '50%', marginTop: -TAIL * 0.7, borderTopWidth: TAIL * 0.7, borderBottomWidth: TAIL * 0.7, borderRightWidth: TAIL },
-  tailEnd: { right: -TAIL + 1, top: '50%', marginTop: -TAIL * 0.7, borderTopWidth: TAIL * 0.7, borderBottomWidth: TAIL * 0.7, borderLeftWidth: TAIL },
+  tailStart: { left: -TAIL + 1, borderTopWidth: TAIL * 0.7, borderBottomWidth: TAIL * 0.7, borderRightWidth: TAIL },
+  tailEnd: { right: -TAIL + 1, borderTopWidth: TAIL * 0.7, borderBottomWidth: TAIL * 0.7, borderLeftWidth: TAIL },
   tailTop: { top: -TAIL + 1, left: '50%', marginLeft: -TAIL * 0.7, borderLeftWidth: TAIL * 0.7, borderRightWidth: TAIL * 0.7, borderBottomWidth: TAIL },
   tailBottom: { bottom: -TAIL + 1, left: '50%', marginLeft: -TAIL * 0.7, borderLeftWidth: TAIL * 0.7, borderRightWidth: TAIL * 0.7, borderTopWidth: TAIL },
 });

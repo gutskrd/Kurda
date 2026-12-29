@@ -16,6 +16,8 @@
  * - A style a `TextInput` wears declares a minHeight, since a 39 pt field is under the 44 a fingertip needs and a
  *   missed
  *   field dismisses the keyboard or focuses the one above.
+ * - A basis of 'auto' stands with its own flexGrow: beside a `flex: 1` in another style the phones take no notice of it.
+ * - A view at its parent's corner has a size: an iPhone leaves one of no size where the view it was reused from stood.
  *
  * Runs inside `npm run lint --workspace @kurda/mobile`.
  */
@@ -39,6 +41,8 @@ const ALLOWED_RAW_RADII = new Set([
   // A day is drawn in its frame's own units and scaled with it, corners too.
   'roj/RojPicture.tsx',
 ]);
+/** A stack of the system's own screens is never reused, and takes no room while nothing is on it. */
+const SCREEN_STACKS = new Set(['theme/BottomSheet.ios.tsx']);
 
 function sources(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -89,6 +93,22 @@ for (const file of sources(SRC)) {
       const m = /borderRadius:\s*(\d+)/.exec(line);
       if (m) problems.push(`${where}:${i + 1}  borderRadius: ${m[1]} — use a radii token (radii.pill for a circle or capsule)`);
     });
+  }
+
+  for (const s of styleObjects(src)) {
+    if (/position: 'absolute'/.test(s.body) && /\bleft: 0,/.test(s.body) && /[^{] width: 0, height: 0\b/.test(s.body) && !SCREEN_STACKS.has(where)) {
+      problems.push(`${where}:${s.line}  ${s.key} — a view of no size at the corner; use POINT (theme/tokens.ts)`);
+    }
+  }
+
+  for (const s of styleObjects(src)) {
+    if (/flexBasis: 'auto'/.test(s.body) && !/flexGrow:/.test(s.body)) problems.push(`${where}:${s.line}  ${s.key} — flexBasis: 'auto' without its own flexGrow and flexShrink`);
+  }
+
+  // In a row the phones and the browser take a share of a height that its words make differently, so what stands over or
+  // under something is placed by its near edge.
+  for (const s of styleObjects(src)) {
+    if (/\b(top|bottom): '100%'/.test(s.body)) problems.push(`${where}:${s.line}  ${s.key} — hung by '100%'; stand it on a line of no height at the edge (theme/WhyBubble.tsx)`);
   }
 
   // The frost, which is the one thing here that is a single import away.

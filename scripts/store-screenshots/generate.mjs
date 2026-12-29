@@ -32,6 +32,7 @@ const { letterBirdSvg } = await load('shared/src/art/letters.ts');
 const scenes = await load('shared/src/art/path-scenes.ts');
 const rigs = await load('shared/src/characters/index.ts');
 const { stampOutline, stampShapeFor } = await load('shared/src/art/stamp.ts');
+const { HEVALO_LETTERING } = await load('shared/src/brand/hevalo.ts');
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const args = process.argv.slice(2);
@@ -529,7 +530,9 @@ function stripHtml({ name, W, H, drop, headTop, headSize }) {
 function featureHtml() {
   const [W, H] = [1024, 500];
   let html = sceneHtml({ ...PICTURES[0].scene, scale: 2.35, x: -24, y: 92 }, { W, H, u: 1, drop: 0 });
-  html += `<div class="headline" style="left:330px;top:150px;width:340px;text-align:left;font-size:76px">${esc(copy.feature.title)}</div>`;
+  // The name in its own lettering, a capital 58 tall.
+  const { path: letters, width, height } = HEVALO_LETTERING;
+  html += `<svg class="headline" style="left:330px;top:156px" width="${width * 0.58}" height="${height * 0.58}" viewBox="0 0 ${width} ${height}" fill="currentColor"><path d="${letters}"/></svg>`;
   html += `<div class="headline" style="left:332px;top:240px;width:340px;text-align:left;font-size:29px;font-weight:600;letter-spacing:-0.01em;
     color:#E6F6EA">${esc(copy.feature.line)}</div>`;
   const phones = [{ src: 'lesson', x: 660, y: 74, w: 205, turn: -7 }, { src: 'chat', x: 830, y: 40, w: 205, turn: 6, z: 4 }];

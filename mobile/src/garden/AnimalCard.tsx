@@ -1,5 +1,5 @@
 /**
- * The animal still to come, on a card that needs no reading: its pale shape, what it likes in pictures with a tick on
+ * The animal still to come, on a card that needs no reading: its picture, what it likes in pictures with a tick on
  * what the garden has, and one button that does the next thing for it.
  */
 import { Image, StyleSheet, View } from 'react-native';
@@ -14,7 +14,7 @@ import { AsButton, PictureRow, type Go } from './AskCard';
 import { likeNamed, visitorNamed } from './names';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
-const SHAPE = 148;
+const PICTURE = 148;
 
 export function AnimalCard({
   waiting,
@@ -43,8 +43,7 @@ export function AnimalCard({
       <View style={styles.middle}>
         <Image
           source={GARDEN_PICTURE_FILES[visitorAlbumPictureOf(waiting.kind)]}
-          style={styles.shape}
-          tintColor={colors.textSecondary}
+          style={styles.picture}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
           {...decorative()}
@@ -70,7 +69,7 @@ export function AnimalCard({
 const styles = StyleSheet.create({
   card: { gap: spacing.ms, paddingBottom: spacing.sm },
   middle: { alignItems: 'center', gap: spacing.xs },
-  shape: { width: SHAPE, height: SHAPE, opacity: 0.55 },
+  picture: { width: PICTURE, height: PICTURE },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text },
 });

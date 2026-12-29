@@ -94,6 +94,7 @@ import { ReactionVoices } from './src/characters/ReactionCaption';
 import { ActionSheetHost } from './src/theme/ActionSheetHost';
 import { ClearHost } from './src/feed/page/ClearView';
 import { BehindWheel, WheelHost } from './src/theme/Wheel';
+import { pagesOpen } from './src/navigation/frontPage';
 import { RefreshedNotice } from './src/shop/RefreshedItems';
 import { LeagueScreen } from './src/leagues/LeagueScreen';
 import { RankingsScreen } from './src/leagues/RankingsScreen';
@@ -1287,7 +1288,10 @@ function ThemedNavigation() {
       // The screens mirror themselves in Arabic and Soranî (reports/direction.ts); the stack's slide and swipe back follow.
       direction={rtl ? 'rtl' : 'ltr'}
       onReady={onScreen}
-      onStateChange={onScreen}
+      onStateChange={(state) => {
+        onScreen();
+        pagesOpen(state?.routes.length ?? 0);
+      }}
     >
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {/* On an unfolded phone or a tablet the app stands in a centred column (theme/pageWidth.ts), the page's colour round it. */}

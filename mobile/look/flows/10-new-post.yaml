@@ -36,7 +36,10 @@ appId: app.hevalo.mobile
 - swipe: { start: "20%,55%", end: "80%,57%", duration: 700 }
 - tapOn: { id: composer-paper-draw-paint-leaf }
 - tapOn: { id: composer-paper-draw-tool-marker }
-- swipe: { start: "1%,62%", end: "99%,62%", duration: 900 }
+# One from the screen's edge, which a phone may take for its own way back: the page stays.
+- swipe: { start: "1%,60%", end: "60%,60%", duration: 900 }
+- swipe: { start: "50%,62%", end: "1%,62%", duration: 700 }
+- swipe: { start: "50%,62%", end: "99%,62%", duration: 700 }
 - tapOn: { id: composer-paper-draw-tool-bucket }
 - tapOn: { point: "50%,69%" }
 - waitForAnimationToEnd: { timeout: 3000 }

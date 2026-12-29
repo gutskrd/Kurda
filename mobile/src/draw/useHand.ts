@@ -40,6 +40,8 @@ export interface InHand {
   /** How many more points and strokes the drawing can take. */
   room: number;
   strokes: number;
+  /** How far the touch reaches over the stage at each side, in points. */
+  beside: number;
 }
 
 /** A line as it is handed to the app: what it was drawn with, and how close the sheet was. */
@@ -255,6 +257,13 @@ export function useHand(
       scheduleOnRN(taken);
     };
 
+    /** Fingers by their places on the stage, which the touch reaches over at its sides. */
+    const on = (touches: readonly TouchData[]): TouchData[] => {
+      'worklet';
+      const beside = inHand.get()?.beside ?? 0;
+      return touches.map((touch) => ({ ...touch, x: touch.x - beside }));
+    };
+
     return Gesture.Manual()
       .onTouchesDown((e, state) => {
         // Fingers that are all new are a new touch, whatever became of the last.
@@ -262,17 +271,17 @@ export function useHand(
         const at = Date.now();
         if (!t) {
           state.activate();
-          const touch = e.changedTouches[0];
+          const touch = on(e.changedTouches)[0];
           if (!touch) return;
           if (e.numberOfTouches === 1) {
-            begin(touch, e.allTouches, at, 1);
+            begin(touch, on(e.allTouches), at, 1);
             watch(next.get());
             return;
           }
           // Fingers that land in the same moment have the sheet at once.
           const { id, x, y } = touch;
-          const grip = { was: gripOf(e.allTouches), from: view.get(), fingers: e.numberOfTouches };
-          touching.set({ id, at: { id, x, y }, since: at, seen: seenOf(e.allTouches), most: e.numberOfTouches, grip, moved: 0, over: false, rests: { x, y, since: at } });
+          const grip = { was: gripOf(on(e.allTouches)), from: view.get(), fingers: e.numberOfTouches };
+          touching.set({ id, at: { id, x, y }, since: at, seen: seenOf(on(e.allTouches)), most: e.numberOfTouches, grip, moved: 0, over: false, rests: { x, y, since: at } });
           return;
         }
         const has = inHand.get();
@@ -282,9 +291,9 @@ export function useHand(
         const takes = !t.over && !t.grip && !sure && at - t.since < TOGETHER;
         touching.set({
           ...t,
-          seen: seenOf(e.allTouches),
+          seen: seenOf(on(e.allTouches)),
           most: Math.max(t.most, e.numberOfTouches),
-          grip: takes || t.grip ? { was: gripOf(e.allTouches), from: view.get(), fingers: e.numberOfTouches } : null,
+          grip: takes || t.grip ? { was: gripOf(on(e.allTouches)), from: view.get(), fingers: e.numberOfTouches } : null,
         });
         if (takes) letGoOfLine();
       })
@@ -292,7 +301,7 @@ export function useHand(
         const t = touching.get();
         const has = inHand.get();
         if (!t || !has || t.over) return;
-        const touches = e.allTouches;
+        const touches = on(e.allTouches);
         const seen = seenOf(touches);
         if (t.grip) {
           if (touches.length < 2 && !has.moves) return;
@@ -338,7 +347,7 @@ export function useHand(
         const t = touching.get();
         if (e.numberOfTouches > 0) {
           // The finger that drew is gone while a resting hand stays: its line is done, and nothing more comes of the hand.
-          if (t && !t.grip && !t.over && !e.allTouches.some((touch) => touch.id === t.id)) {
+          if (t && !t.grip && !t.over && !on(e.allTouches).some((touch) => touch.id === t.id)) {
             lift();
             touching.set({ ...t, over: true, most: 0 });
           }

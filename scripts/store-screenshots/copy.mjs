@@ -13,6 +13,6 @@ export const COPY = {
       alphabet: 'Kurmancî and Soranî alphabets',
     },
     badge: 'Free to learn',
-    feature: { title: 'Hevalo', line: 'Learn Kurdish, together' },
+    feature: { line: 'Learn Kurdish, together' },
   },
 };

@@ -478,7 +478,7 @@ export function birdhouse(ctx) {
   stroke(ctx, [iso(ex0, 0, ridge + 0.6), iso(ex1, 0, ridge + 0.6)], '#cfe6fa', 0.5, 0.8);
 }
 
-/** The visitors are drawn larger than life, the small ones most, so a hedgehog still reads beside a bench on a phone. */
+/** The visitors are painted larger than they stand (shared `VISITOR_SIZE`), so they stay sharp close by. */
 const VISITOR_SCALE = { butterflies: 2.4, hedgehog: 2.0, hoopoe: 2.2, tortoise: 2.2, cat: 2.0, partridge: 2.3, stork: 1.8, nightingale: 2.5 };
 /** The album's close-up of each visitor, about 256 pixels on its longer side so it stays sharp on an album card. */
 const ALBUM_SCALE = { butterflies: 8.9, hedgehog: 8.4, hoopoe: 6.2, tortoise: 6.0, cat: 7.3, partridge: 8.6, stork: 5.8, nightingale: 8.6 };

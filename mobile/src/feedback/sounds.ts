@@ -38,16 +38,16 @@ import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
 
 /**
- * The app's sounds by meaning, the audio half of haptics.ts. All are recordings of real things: mallets on
- * wood and metal, a long-necked lute, a frame drum and a hand bell for the chimes, and for the rest what the eye sees.
+ * The app's sounds by meaning, the audio half of haptics.ts. A lesson's chimes are the website's soft bells, note for note
+ * (web/src/lib/sounds.ts); the rest are recordings of real things: a long-necked lute, wood, and what the eye sees.
  *
- *   correct           a right answer: two notes, climbing a step with each answer in a run (`step` 0–3)
- *   wrong             a miss: two soft low knocks on wood, quieter than a right answer; never a buzzer
- *   run               five, ten, fifteen… right in a row: a short roll of the drum, and four notes up
- *   complete          a lesson finished: a run up to the keynote, and the answer over the whole chord
+ *   correct           a right answer: two bright notes, climbing a step with each answer in a run (`step` 0–3)
+ *   wrong             a miss: two low, muffled notes, quieter than a right answer; never a buzzer
+ *   run               five, ten, fifteen… right in a row: three bright notes rising
+ *   complete          a lesson finished: four notes rising to the octave, the last left to ring
  *   round             a game or a practice round over, won or not: three notes coming home
- *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): three notes and the bell
- *   potion            a potion drunk, the lesson's hearts filled again: water into a glass, and three notes rising
+ *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): three quick high notes
+ *   potion            a potion drunk, the lesson's hearts filled again: three notes rising
  *   paint             paint poured into a colouring picture: a short, soft pour, since it comes with every part
  *   tree-water        the tree watered
  *   tree-grow         the tree grown a stage: five notes climbing over a breath of leaves

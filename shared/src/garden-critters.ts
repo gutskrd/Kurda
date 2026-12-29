@@ -20,6 +20,8 @@ export const CRITTER_PICTURE = {
   sparrowUp: 'critter-sparrow-up',
   sparrowDown: 'critter-sparrow-down',
 } as const satisfies Record<string, GardenPictureName>;
+/** How large they come, of the size they are painted at. */
+export const CRITTER_SIZE = 0.62;
 
 /** How a visit is timed, in milliseconds: soon after the garden opens, then every half minute or so. */
 export const CRITTER_TIMES = {

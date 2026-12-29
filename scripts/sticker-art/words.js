@@ -561,8 +561,25 @@ const labelMorning = () => shout(['ROJ', 'BAŞ'], {
   seed: 621, paper: '#eba63a', white: '#fbf1d6', colour: '#fdf6e6', dark: '#3a2416', lean: 4, gap: 5, x: 17, y: 11, w: 65, h: 77,
 });
 
+/** A poppy painted beside brushed words on torn watercolour paper: life is nicer in Kurdish. */
+function wordKurdi() {
+  const { pic, face } = torned([[7, 13], [30, 9], [56, 12], [80, 8], [94, 14], [92, 36], [95, 58], [91, 82], [70, 87], [46, 84], [24, 89], [8, 84], [10, 60], [6, 36]], 701, hex('#f5ead3'), {
+    tooth: 1.1, hills: 0.5, rough: 1, rim: [0.4, 2.4],
+  });
+  const brushed = (words, box) => fit(write(words, { font: 'CaveatBrush' }), { ...box, turn: -4 });
+  ink(pic, mask((g) => {
+    brushed('Jiyan', { x: 15, y: 18, w: 34, h: 23 })(g);
+    brushed('xweştire', { x: 17, y: 58, w: 50, h: 20 })(g);
+  }), hex('#26211c'), 702, { face });
+  ink(pic, brushed('bi kurdî', { x: 14, y: 36, w: 54, h: 25 }), hex('#c42f2b'), 703, { face });
+  stem(pic, [[79, 82], [77.6, 62], [79, 36]], 1.1, { seed: 704 });
+  leaf(pic, [78, 72], [87, 60], 3.8, { seed: 705 });
+  bloom(pic, 79, 29, 10.8, { count: 5, seed: 707, turn: 2, squash: 0.92, root: '#7a1518', body: '#cf3a2c', tip: '#e8684a', core: '#2d2320', coreSize: 0.2, notch: 0.12, wide: 1.25 });
+  return pic.shade();
+}
+
 export const WORDS = {
   board, wordPast, wordSmile, wordJin, wordJinSorani, wordSun, wordDear, ticketMemories, ticketRemember, dictFriend, dictLove, wordWorld, wordStars, wordHands, wordBloom,
   wordMe, wordHuman, wordDream, wordMiss, wordFriends, labelLove, postcard, wordFine, wordCheers, wordThanksSorani, wordLoveSorani, wordLove, cardboard,
-  labelMorning, labelThanks,
+  labelMorning, labelThanks, wordKurdi,
 };

@@ -322,9 +322,11 @@ export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = gardenPlacesLaid()
 
 /** Where the pigeon waits with a postcard: at the head of the stepping stones, clear of the stall and the oven and seen in a young garden's closest view. */
 const MAIL_AT: readonly [number, number] = [176, 346];
-export const GARDEN_MAIL_LAID: GardenPlaceLaid<'mail'> = laidAt('mail', 'mail-pigeon', MAIL_AT);
+/** How large the pigeon stands, of the size it is painted at. */
+const MAIL_SIZE = 0.62;
+export const GARDEN_MAIL_LAID: GardenPlaceLaid<'mail'> = laidAt('mail', 'mail-pigeon', MAIL_AT, MAIL_SIZE);
 /** The same pigeon in the air over that spot, its wings up and its wings down. */
-export const GARDEN_MAIL_FLYING = [laidAt('mail', 'critter-pigeon-up', MAIL_AT), laidAt('mail', 'critter-pigeon-down', MAIL_AT)] as const;
+export const GARDEN_MAIL_FLYING = [laidAt('mail', 'critter-pigeon-up', MAIL_AT, MAIL_SIZE), laidAt('mail', 'critter-pigeon-down', MAIL_AT, MAIL_SIZE)] as const;
 
 /**
  * Where the stones laid for Hevalo build, both inside a young garden's closest view: the clay oven on the meadow between the
@@ -410,12 +412,33 @@ export function likePictureOf(like: VisitorLike): GardenPictureName {
 }
 
 /** The top of Hevalo's head where he stands under his tree, in the scene: what his bubble points at. */
-export const HEVALO_HEAD: readonly [number, number] = [PLACE_AT.orchard[0] - 9 * depthScale(PLACE_AT.orchard[1]), PLACE_AT.orchard[1] - 11 * depthScale(PLACE_AT.orchard[1])];
+export const HEVALO_HEAD: readonly [number, number] = [PLACE_AT.orchard[0] - 9 * depthScale(PLACE_AT.orchard[1]), PLACE_AT.orchard[1] - 19 * depthScale(PLACE_AT.orchard[1])];
 
-/** Where an animal is painted, its feet on the grass of its square, and the top of it, which its bubble points at. */
-export function visitorBox({ kind, u, v }: { kind: GardenVisitorKey; u: number; v: number }): GardenBox {
+/**
+ * How large each animal stands, of the size it is painted at: the small ones a little larger than life so they can be told
+ * apart on a phone, but none but the stork higher than half of Hamo.
+ */
+const VISITOR_SIZE: Readonly<Record<GardenVisitorKey, number>> = {
+  butterflies: 0.58,
+  hedgehog: 0.58,
+  hoopoe: 0.55,
+  tortoise: 0.6,
+  cat: 0.56,
+  partridge: 0.62,
+  stork: 0.72,
+  nightingale: 0.56,
+  hen: 0.6,
+  frog: 0.56,
+  duck: 0.6,
+  ladybird: 0.56,
+  woodpecker: 0.6,
+  hare: 0.54,
+};
+
+/** Where an animal is painted, its feet on the grass of its square, where its shadow falls, and the top of it, which its bubble points at. */
+export function visitorBox({ kind, u, v }: { kind: GardenVisitorKey; u: number; v: number }, picture: GardenPictureName = visitorPictureOf(kind)): GardenBox {
   const [x, y] = squareMiddle(u, v);
-  return pictureBox(visitorPictureOf(kind), x, y + 1.5, depthScale(y));
+  return pictureBox(picture, x, y + 1.5, depthScale(y) * VISITOR_SIZE[kind]);
 }
 export function visitorHead(visitor: { kind: GardenVisitorKey; u: number; v: number }): readonly [number, number] {
   const box = visitorBox(visitor);

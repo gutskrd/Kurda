@@ -2,6 +2,7 @@
  * The rules for every screen, on the website and the phone alike:
  *
  * - One face: a font family is the one token (`var(--font-sans)` on the website, `typography.fontFamily` on the phone).
+ *   Hevalo's name standing by itself has its own lettering, a drawing like the logo.
  * - Two sizes: a text size is `var(--text)` or `var(--text-title)` on the website, `typography.sizes.text` or
  *   `typography.sizes.title` on the phone. A size handed down as a name (a component's `size`) is allowed; a number or
  *   sum written at the call is not. Either size may shrink, never grow, to fit a box that cannot grow with it. The
@@ -169,6 +170,8 @@ if (app === 'web') {
       if (m[1].trim() === 'typography.fontFamily' || name === 'theme/tokens.ts') continue;
       // The face a person chose for their own letter or post is theirs, set in one place for all the writing.
       if (name === 'writing/faces.ts') continue;
+      // The app's name in its own lettering, a drawing like the logo.
+      if (name === 'theme/HevaloName.tsx') continue;
       if (SKY(name) && m[1].trim() === 'SERIF') continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a second face: fontFamily: ${m[1].trim()}`);
     }

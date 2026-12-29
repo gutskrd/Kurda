@@ -230,7 +230,7 @@ export function hut(ctx) {
   sack(ctx, ...iso(-0.62, y1 + 0.22, 0), r);
   pot(ctx, ...iso(-0.55, y1 + 0.45, 0));
   // Xezo, beside her open door
-  figure(ctx, 'xezo', ...iso(0.2, y1 + 0.32, 0), 17);
+  figure(ctx, 'xezo', ...iso(0.3, y1 + 0.34, 0), 24);
 }
 
 /** The door, open inward on the hut's dim inside: shelves of pots and seed jars, a hoe against the wall. */
@@ -416,7 +416,7 @@ export function market(ctx) {
   // sacks of seed set out on the grass, and Hamo at the stall's corner, where he can be seen
   sack(ctx, ...iso(x1 + 0.2, y1 + 0.05, 0), r);
   sack(ctx, ...iso(x1 + 0.05, y1 + 0.28, 0), r);
-  figure(ctx, 'hamo', ...iso(x0 + 0.06, y1 + 0.3, 0), 20);
+  figure(ctx, 'hamo', ...iso(x0 - 0.02, y1 + 0.34, 0), 26);
 }
 
 /** Round fruit for the crates: a flat colour, one shade on the side away from the sun and one soft highlight. */
@@ -615,7 +615,7 @@ export function orchardTree(ctx) {
     soft(ctx, x - 0.4, y - 1.3, 0.4, 0.3, '#ffb29a', 0.9, 0.05);
   }
   basket(ctx, 8, 3, r);
-  figure(ctx, 'hevalo', -9, 5, 16);
+  figure(ctx, 'hevalo', -9, 5, 24);
 }
 
 /** A woven basket heaped with apples. */

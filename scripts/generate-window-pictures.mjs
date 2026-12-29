@@ -175,6 +175,21 @@ if (!only || only.test('preview')) {
   console.log(`widget preview ${Math.round(size / 1024)} kB`);
 }
 
+/** Hevalo's name in its own lettering, for the day and the night, on nothing, at three times the shown size. */
+if (!only || only.test('hevalo')) {
+  const { HEVALO_LETTERING } = await from('shared/src/brand/hevalo.ts');
+  const { HEVALO_EMAIL_LETTERING } = await from('api/src/email/layout.ts');
+  const { width, height, colors } = HEVALO_EMAIL_LETTERING;
+  for (const when of ['day', 'night']) {
+    const file = HEVALO_EMAIL_LETTERING[when];
+    const letters =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 3}" height="${height * 3}" viewBox="0 0 ${HEVALO_LETTERING.width} ${HEVALO_LETTERING.height}">` +
+      `<path fill="${colors[when]}" d="${HEVALO_LETTERING.path}"/></svg>`;
+    const { size } = await sharp(Buffer.from(letters)).png({ compressionLevel: 9, palette: true, quality: 92 }).toFile(join(OUT, file));
+    console.log(`${file} ${(size / 1024).toFixed(1)} kB`);
+  }
+}
+
 /*
  * The wordmark in white on the company's black tile, as its icons are: a mail program that darkens the page leaves a
  * picture alone, so letters in one colour on nothing would vanish on one of the two grounds. Capitals 16 high with the

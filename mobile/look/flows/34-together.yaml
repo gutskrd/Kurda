@@ -51,6 +51,6 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 34-ready
 # The friend posts it a few seconds later, and the phone goes there by itself.
-- extendedWaitUntil: { visible: { id: post-makers }, timeout: 40000 }
+- extendedWaitUntil: { visible: "Zelal and Rojda.*", timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 34-posted

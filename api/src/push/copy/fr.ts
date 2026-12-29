@@ -103,6 +103,8 @@ export const fr: PushLanguage = {
     togetherBuilt: { title: 'Vous l’avez construit ! 🔨', body: 'Et tous les pouces vont bien.' },
     togetherCheered: { title: '{name} t’applaudit 👏', body: 'Je l’ai entendu d’ici.' },
     jointAsked: { title: '{name} veut dessiner avec toi ✏️', body: 'Une feuille, plein de mains. Gare aux coudes !' },
+    jointJoined: { title: '{name} a dit oui ! ✏️', body: 'La feuille est prête. Viens dessiner !' },
+    jointDeclined: { title: '{name} ne peut pas cette fois', body: 'Plus de place sur la feuille pour toi !' },
     jointPosted: { title: 'Votre publication est en ligne 🎉', body: 'Celle-là mérite le frigo.' },
     mentionedPost: { title: '{name} parle de toi', body: 'Dans une publication. Tu viens voir ?' },
     mentionedComment: { title: '{name} parle de toi', body: 'Dans un commentaire. Tu viens voir ?' },

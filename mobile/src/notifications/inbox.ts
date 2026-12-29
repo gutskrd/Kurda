@@ -181,8 +181,8 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
     if (!postId) return null;
     return data.postType === 'image' ? { screen: 'MemeDetail', params: { postId } } : { screen: 'LibraryPost', params: { postId } };
   }
-  // Being asked to make a post together opens it, where one says yes or no.
-  if (data.kind === 'joint_ask') {
+  // Being asked to make a post together opens it, where one says yes or no; so does a friend's answer to being asked.
+  if (data.kind === 'joint_ask' || data.kind === 'joint_joined' || data.kind === 'joint_declined') {
     const boardId = str(data.boardId);
     return boardId ? { screen: 'Joint', params: { boardId } } : null;
   }
@@ -315,6 +315,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'together_reached':
     case 'together_cheer':
     case 'joint_ask':
+    case 'joint_joined':
+    case 'joint_declined':
     case 'joint_posted':
       return { icon: 'people', reward: false };
     case 'mention':

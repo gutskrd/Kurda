@@ -11,7 +11,7 @@ postgres="$PWD/node_modules/@embedded-postgres/$(node -p '`${process.platform}-$
 # The database program comes ready-made with the packages. The small helper beside it is built here in a minute, because
 # not every kind of Mac is offered a finished one.
 redis=7.4.7
-curl -fsSL "https://github.com/redis/redis/archive/refs/tags/$redis.tar.gz" -o "$work-redis.tar.gz"
+curl -fsSL --connect-timeout 20 --retry 6 --retry-delay 10 --retry-all-errors "https://github.com/redis/redis/archive/refs/tags/$redis.tar.gz" -o "$work-redis.tar.gz"
 echo "3242fbfc54753f594990f89db5c9660c2732582422ff1e8d8237c93bb6b0fd6d  $work-redis.tar.gz" | shasum -a 256 -c -
 tar -xzf "$work-redis.tar.gz" -C "$(dirname "$work")"
 make -C "$(dirname "$work")/redis-$redis" -j2 MALLOC=libc redis-server >"$work-redis-build.log" 2>&1 &

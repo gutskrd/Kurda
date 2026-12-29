@@ -84,5 +84,11 @@ export const layout = {
   page: 600,
 } as const;
 
+/**
+ * A view that only marks a point, for what is laid round it to turn and move with. It is never of no size: an iPhone skips
+ * laying such a view out, which leaves it standing where the view it was reused from stood.
+ */
+export const POINT = { position: 'absolute', left: 0, top: 0, width: 1, height: 1 } as const;
+
 /** The tint behind a chosen or current item, as the tab bar draws it: the colour at 12% (hex alpha 1F). */
 export const wash = (colour: string): string => `${colour}1F`;

@@ -6364,4 +6364,8 @@ export const de: Catalogue = {
   'letters.paint.honey': 'Honig',
   'letters.paint.brown': 'Braun',
   'privacy.visibility.together': 'Wenn du in der Handy-App mit Freunden zusammen einen Beitrag machst, sehen alle, die dabei sind, sofort, was du zeichnest, schreibst und hinzufügst, und auf welcher Seite und wo du gerade bist. Was du hinzufügst, speichern wir; wo dein Finger ist, geben wir nur weiter. Ist ein Beitrag nicht fertig und hat 30 Tage lang niemand etwas daran gemacht, wird er gelöscht. Nach dem Posten steht dein Name mit denen der anderen darauf, und du kannst deinen Teil jederzeit wieder entfernen.',
+  'notify.jointJoined.title': '{name} hat Ja gesagt! ✏️',
+  'notify.jointJoined.body': 'Das Blatt liegt bereit. Komm zeichnen!',
+  'notify.jointDeclined.title': '{name} kann diesmal nicht',
+  'notify.jointDeclined.body': 'Mehr Platz auf dem Blatt für dich!',
 };

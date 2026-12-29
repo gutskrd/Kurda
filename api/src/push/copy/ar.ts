@@ -90,6 +90,8 @@ export const ar: PushLanguage = {
     togetherBuilt: { title: 'بنيتموه! 🔨', body: 'وكل الأصابع بخير.' },
     togetherCheered: { title: 'تصفيق لك 👏', body: 'من {name}. سمعته من هنا.' },
     jointAsked: { title: 'نرسم معًا؟ ✏️', body: 'دعوة من {name}. ورقة واحدة وأيدٍ كثيرة.' },
+    jointJoined: { title: 'ردّ {name}: نعم! ✏️', body: 'الورقة جاهزة. هيا نرسم!' },
+    jointDeclined: { title: 'الرسم بدون {name} هذه المرة', body: 'مساحة أكبر لك على الورقة!' },
     jointPosted: { title: 'منشوركم المشترك نُشر 🎉', body: 'مكانه على باب الثلاجة.' },
     mentionedPost: { title: 'إشارة إليك من {name}', body: 'في منشور. هل لديك فضول؟' },
     mentionedComment: { title: 'إشارة إليك من {name}', body: 'في تعليق. هل لديك فضول؟' },

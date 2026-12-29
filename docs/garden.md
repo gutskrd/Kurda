@@ -296,8 +296,9 @@ Animals come to a garden, each for a reason that can be seen (`shared/src/garden
 | stork | the poplar |
 | nightingale | roses and the pomegranate tree |
 
-- **One waits at a time.** In the phone app its pale shape stands at the edge of the hill. A tap shows what it likes in
-  pictures, with a tick on what is there, and one button that does the next thing for it: water, the shed, the shop, or a lesson.
+- **One waits at a time.** In the phone app it stands at the edge of the hill under a small bubble with what is still
+  missing, or with a book once only a lesson is. A tap on either shows what it likes in pictures, with a tick on what is
+  there, and one button that does the next thing for it: water, the shed, the shop, or a lesson.
 - **When it comes.** Once all it likes stands grown on the hill, with the next finished lesson, one animal a lesson at
   most, and never by luck. Whichever of those left finds everything comes first; else they wait in the order above.
   Animals come from the fourth learning day.

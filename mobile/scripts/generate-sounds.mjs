@@ -1,7 +1,7 @@
 /**
- * Makes the phone's sound effects out of recordings of real things; nothing is synthesised. The chimes are short tunes
- * struck with mallets on wood and metal, with a long-necked lute, a frame drum and a small hand bell; the garden, the letters and the
- * shop are heard as what they are: water, leaves, soil, stone, fire, wings, paper, a coin; and writing in the
+ * Makes the phone's sound effects. The lessons' chimes are the website's own soft bells, note for note (web/src/lib/sounds.ts).
+ * Everything else is made of recordings of real things: a knock on wood for a message, a long-necked lute, and in the garden, the
+ * letters and the shop what the eye sees: water, leaves, soil, stone, fire, wings, paper, a coin; and writing in the
  * typewriter's face as the keys of a real machine. Where each recording comes from is in the README beside it
  * (scripts/recordings, scripts/typewriter).
  *
@@ -141,7 +141,7 @@ const TYPEWRITER = {
   'typewriter-return': carriageReturn(),
 };
 
-// ── The band: mallets, a lute, a frame drum and a bell
+// ── The tunes: the lessons' bells, a marimba and a lute
 
 const heard = new Map();
 /** A recording of the band or of the village, read once. */
@@ -196,108 +196,82 @@ function make(seconds, level, draw) {
   return wav(buffer.map((v, i) => 0.8 * Math.tanh((v * gain) / 0.8) * Math.min(1, (buffer.length - i) / fade)));
 }
 
-/**
- * The mallets: a marimba for the knock of wood, a vibraphone for the warmth that stays, and a glockenspiel for a little
- * light on top. Each was recorded at a few pitches (in hertz); a note between them is the nearest one played faster or slower.
- */
-const MALLETS = {
-  marimba: { c5: 524.6, g5: 783, b5: 987.9, f6: 1395.2, c7: 2093.8 },
-  vibraphone: { d5: 587.4, a5: 880, e6: 1318.5 },
-  glockenspiel: { g6: 1578.9, c7: 2112 },
-};
+/** A marimba struck softly, recorded at a few pitches (in hertz); a note between them is the nearest one played faster or slower. */
+const MARIMBA = { g5: 783, b5: 987.9, f6: 1395.2 };
 
-const STEPS = { c: 0, cs: 1, d: 2, ds: 3, e: 4, f: 5, fs: 6, g: 7, gs: 8, a: 9, as: 10, b: 11 };
-/** The pitch of a note written as `fs5`. */
-const pitch = (note) => 440 * 2 ** ((STEPS[note.slice(0, -1)] - 9) / 12 + Number(note.slice(-1)) - 4);
-
-/** A mallet struck at `at`, its sound stopped after `ring` seconds and muffled above `low`. */
-function strike(buffer, mallet, note, at, gain, ring, low = 0) {
-  const wanted = pitch(note);
-  const [taken, from] = Object.entries(MALLETS[mallet]).reduce((best, next) => (Math.abs(Math.log(next[1] / wanted)) < Math.abs(Math.log(best[1] / wanted)) ? next : best));
-  play(buffer, `${mallet}-${taken}`, at, gain, { seconds: ring, rise: 0.001, fall: ring * 0.7, low, speed: wanted / from });
+/** The marimba struck at a note `n` semitones from A5, stopped after `ring` seconds and muffled above `low`. */
+function strike(buffer, n, at, gain, ring, low) {
+  const wanted = 880 * 2 ** (n / 12);
+  const [taken, from] = Object.entries(MARIMBA).reduce((best, next) => (Math.abs(Math.log(next[1] / wanted)) < Math.abs(Math.log(best[1] / wanted)) ? next : best));
+  play(buffer, `marimba-${taken}`, at, gain, { seconds: ring, rise: 0.001, fall: ring * 0.7, low, speed: wanted / from });
 }
 
-/** A note of the lessons: wood and warmth struck as one. */
-function sing(buffer, note, at, gain, ring) {
-  strike(buffer, 'marimba', note, at, gain, Math.min(ring, 0.5));
-  strike(buffer, 'vibraphone', note, at, gain * 0.6, ring);
+/** Semitones from A4 to hertz. */
+const hz = (n) => 440 * 2 ** (n / 12);
+
+/** The lessons' bell, the website's own (web/src/lib/sounds.ts): a tone with a quieter octave over it, struck at once and dying away softly over `tail` seconds. */
+function bell(buffer, at, freq, level, tail, octave = 0.3) {
+  const rise = 0.006;
+  const note = new Float64Array(Math.round((tail + 0.05) * RATE)).map((_, i) => {
+    const t = i / RATE;
+    const tone = (gain, of) => (gain === 0 ? 0 : Math.sin(2 * Math.PI * of * t) * (t < rise ? (gain * t) / rise : gain * (0.0001 / gain) ** Math.min(1, (t - rise) / (tail - rise))));
+    return tone(level, freq) + tone(level * octave, freq * 2);
+  });
+  add(buffer, note, at, 1);
 }
 
-/** A right answer: two notes climbing a fourth or a fifth, a step higher with each answer in a run, up to the fourth. */
-const CORRECT = [
-  ['a5', 'd6', 'd5'],
-  ['b5', 'e6', 'e5'],
-  ['cs6', 'fs6', 'fs5'],
-  ['d6', 'a6', 'a5'],
-];
+/** A right answer: two bright notes a fifth apart, a step higher with each answer in a run, up to the fourth. */
+const CORRECT = [[7, 14], [9, 16], [11, 18], [14, 21]];
 
+// The lessons' chimes are note for note the website's.
 const TUNES = {
   ...Object.fromEntries(
-    CORRECT.map(([first, second, under], i) => [
+    CORRECT.map(([first, second], i) => [
       `correct-${i + 1}`,
-      make(0.7, 0.15, (to) => {
-        sing(to, first, 0, 0.7, 0.24);
-        sing(to, second, 0.09, 1, 0.6);
-        // An octave under the second note, for its warmth, and a glint over it.
-        strike(to, 'vibraphone', under, 0.09, 0.5, 0.6);
-        strike(to, 'glockenspiel', second, 0.09, 0.14, 0.5);
+      make(0.95, 0.13, (to) => {
+        bell(to, 0, hz(first), 0.1, 0.45);
+        bell(to, 0.085, hz(second), 0.12, 0.8);
       }),
     ]),
   ),
-  // A miss: two soft low knocks on wood, the second a little lower, and nothing left ringing. Quiet and short.
-  wrong: make(0.42, 0.055, (to) => {
-    strike(to, 'marimba', 'f5', 0, 0.8, 0.16, 1400);
-    strike(to, 'marimba', 'd5', 0.13, 1, 0.28, 1200);
-    play(to, 'drum-low-soft', 0.13, 0.35);
+  // A miss: two low, muffled notes, the second a little lower. Quiet and short.
+  wrong: make(0.62, 0.05, (to) => {
+    bell(to, 0, hz(-12), 0.09, 0.35, 0.05);
+    bell(to, 0.11, hz(-16), 0.09, 0.45, 0.05);
   }),
-  // A lesson finished: a run up to the keynote, a breath, and the answer above it over the whole chord, drum and all.
-  complete: make(2.4, 0.18, (to) => {
-    ['d5', 'fs5', 'a5'].forEach((note, i) => sing(to, note, i * 0.1, 0.6 + 0.08 * i, 0.4));
-    sing(to, 'd6', 0.3, 0.9, 0.6);
-    sing(to, 'e6', 0.52, 0.6, 0.2);
-    sing(to, 'fs6', 0.64, 1, 1.7);
-    ['d5', 'a5', 'd6'].forEach((note, i) => strike(to, 'vibraphone', note, 0.64 + 0.012 * i, 0.55, 1.7));
-    ['d5', 'a5'].forEach((note) => strike(to, 'marimba', note, 0.64, 0.6, 0.6));
-    // The lute answers under it, and the glockenspiel climbs away.
-    pluck(to, 'd4', 0.64, 0.5, 1.6);
-    pluck(to, 'a4', 0.655, 0.35, 1.5);
-    ['a6', 'd7'].forEach((note, i) => strike(to, 'glockenspiel', note, 0.82 + 0.1 * i, 0.16, 1.2));
-    for (const [at, gain] of [[0, 0.35], [0.3, 0.5], [0.64, 0.75]]) play(to, 'drum-low', at, gain);
-    for (const [at, gain] of [[0.46, 0.14], [0.52, 0.2], [0.58, 0.16]]) play(to, 'drum-high', at, gain);
+  // A lesson finished: four notes rising to the octave, the last left to ring.
+  complete: make(1.75, 0.16, (to) => {
+    [3, 7, 10].forEach((n, i) => bell(to, i * 0.09, hz(n), 0.09, 0.55));
+    bell(to, 0.27, hz(15), 0.12, 1.4);
   }),
-  // Something earned (a goal met, a streak kept, a badge, a gift opened): three quick notes and the bell over them.
-  reward: make(1.5, 0.14, (to) => {
-    ['d6', 'fs6', 'a6'].forEach((note, i) => sing(to, note, i * 0.075, 0.7 + 0.1 * i, i === 2 ? 1.2 : 0.4));
-    strike(to, 'vibraphone', 'd5', 0.15, 0.6, 1.2);
-    strike(to, 'glockenspiel', 'd7', 0.27, 0.2, 1.1);
-    play(to, 'bell', 0.27, 0.25, { fall: 0.7, speed: 1.0688 });
+  // Something earned (a goal met, a streak kept, a badge, a gift opened): three quick high notes over a low shimmer.
+  reward: make(0.75, 0.12, (to) => {
+    [22, 26, 29].forEach((n, i) => bell(to, i * 0.06, hz(n), 0.07, 0.25));
+    bell(to, 0.18, hz(10), 0.06, 0.5);
   }),
-  // Five, ten, fifteen in a row: the drum rolls and the notes run up after it.
-  run: make(1, 0.16, (to) => {
-    [0, 0.06, 0.12].forEach((at, i) => play(to, 'drum-high', at, 0.16 + 0.07 * i));
-    ['d6', 'e6', 'fs6', 'a6'].forEach((note, i) => sing(to, note, 0.06 + i * 0.065, 0.7 + 0.1 * i, i === 3 ? 0.7 : 0.2));
-    strike(to, 'vibraphone', 'a5', 0.255, 0.5, 0.7);
-    play(to, 'drum-low', 0.255, 0.55);
+  // Five, ten, fifteen in a row: three bright notes rising.
+  run: make(1, 0.14, (to) => {
+    [17, 21].forEach((n, i) => bell(to, i * 0.07, hz(n), 0.08, 0.3));
+    bell(to, 0.14, hz(24), 0.1, 0.8, 0.4);
+    bell(to, 0.14, hz(17), 0.03, 0.6);
   }),
-  // A game or a practice round over, won or not: three notes coming home to the keynote, warm and unhurried.
-  round: make(1.4, 0.11, (to) => {
-    sing(to, 'fs5', 0, 0.7, 0.35);
-    sing(to, 'e5', 0.15, 0.7, 0.35);
-    sing(to, 'd5', 0.3, 0.9, 1.1);
-    strike(to, 'vibraphone', 'a5', 0.315, 0.4, 1);
-    play(to, 'drum-low', 0.3, 0.45);
+  // A game or a practice round over, won or not: three notes coming home, warm and unhurried.
+  round: make(1.3, 0.1, (to) => {
+    bell(to, 0, hz(10), 0.07, 0.4);
+    bell(to, 0.13, hz(7), 0.07, 0.45);
+    bell(to, 0.26, hz(3), 0.09, 1);
   }),
-  // A potion drunk and the hearts filled: poured into a glass, and three notes rising.
-  potion: make(1.4, 0.14, (to) => {
-    play(to, 'water-glass', 0, 0.9, { from: 0.25, seconds: 0.62, fall: 0.2 });
-    ['a5', 'cs6', 'e6'].forEach((note, i) => sing(to, note, 0.36 + i * 0.1, 0.8, i === 2 ? 0.8 : 0.3));
+  // A potion drunk and the hearts filled: three notes rising, then a faint high shimmer.
+  potion: make(0.72, 0.12, (to) => {
+    [7, 11, 14].forEach((n, i) => bell(to, i * 0.11, hz(n), 0.07, 0.35, 0.25));
+    bell(to, 0.33, hz(26), 0.007, 0.25, 0);
   }),
   // A message sent, and one arriving in the open conversation: one short knock, and two. The quietest tunes of all,
   // since a conversation can bring many.
-  'message-sent': make(0.2, 0.06, (to) => strike(to, 'marimba', 'd6', 0, 1, 0.18, 2600)),
+  'message-sent': make(0.2, 0.06, (to) => strike(to, 5, 0, 1, 0.18, 2600)),
   'message-received': make(0.42, 0.065, (to) => {
-    strike(to, 'marimba', 'fs5', 0, 0.8, 0.16, 2600);
-    strike(to, 'marimba', 'a5', 0.1, 0.9, 0.3, 2600);
+    strike(to, -3, 0, 0.8, 0.16, 2600);
+    strike(to, 0, 0.1, 0.9, 0.3, 2600);
   }),
 };
 

@@ -6352,4 +6352,8 @@ export const nl: Catalogue = {
   'letters.paint.honey': 'Honing',
   'letters.paint.brown': 'Bruin',
   'privacy.visibility.together': 'Als je in de telefoonapp samen met vrienden een bericht maakt, ziet iedereen die meedoet meteen wat je tekent, schrijft en toevoegt, en op welke pagina en waar je bezig bent. Wat je toevoegt bewaren we; waar je vinger is geven we alleen door. Is het bericht niet af en heeft 30 dagen niemand eraan gewerkt, dan wordt het verwijderd. Als het geplaatst is, staat jouw naam erbij met die van de anderen, en je kunt je eigen deel er altijd weer uithalen.',
+  'notify.jointJoined.title': '{name} zei ja! ✏️',
+  'notify.jointJoined.body': 'Het papier ligt klaar. Kom tekenen!',
+  'notify.jointDeclined.title': '{name} kan deze keer niet',
+  'notify.jointDeclined.body': 'Meer ruimte op het papier voor jou!',
 };

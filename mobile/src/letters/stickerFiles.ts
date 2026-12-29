@@ -9,6 +9,14 @@ import threeCut from '../../assets/stickers/threeCut.webp';
 import peek from '../../assets/stickers/peek.webp';
 import peekHamo from '../../assets/stickers/peekHamo.webp';
 import peekXezo from '../../assets/stickers/peekXezo.webp';
+import logoNewroz from '../../assets/stickers/logoNewroz.webp';
+import logoYelda from '../../assets/stickers/logoYelda.webp';
+import logoZiman from '../../assets/stickers/logoZiman.webp';
+import logoAla from '../../assets/stickers/logoAla.webp';
+import logoBehar from '../../assets/stickers/logoBehar.webp';
+import logoBerf from '../../assets/stickers/logoBerf.webp';
+import logoXew from '../../assets/stickers/logoXew.webp';
+import logoSev from '../../assets/stickers/logoSev.webp';
 import board from '../../assets/stickers/board.webp';
 import wordPast from '../../assets/stickers/wordPast.webp';
 import wordSmile from '../../assets/stickers/wordSmile.webp';
@@ -39,6 +47,7 @@ import wordLove from '../../assets/stickers/wordLove.webp';
 import cardboard from '../../assets/stickers/cardboard.webp';
 import labelMorning from '../../assets/stickers/labelMorning.webp';
 import labelThanks from '../../assets/stickers/labelThanks.webp';
+import wordKurdi from '../../assets/stickers/wordKurdi.webp';
 import hevalo from '../../assets/stickers/hevalo.webp';
 import streak from '../../assets/stickers/streak.webp';
 import zer from '../../assets/stickers/zer.webp';
@@ -119,6 +128,14 @@ export const STICKER_FILES = {
   peek,
   peekHamo,
   peekXezo,
+  logoNewroz,
+  logoYelda,
+  logoZiman,
+  logoAla,
+  logoBehar,
+  logoBerf,
+  logoXew,
+  logoSev,
   board,
   wordPast,
   wordSmile,
@@ -149,6 +166,7 @@ export const STICKER_FILES = {
   cardboard,
   labelMorning,
   labelThanks,
+  wordKurdi,
   hevalo,
   streak,
   zer,

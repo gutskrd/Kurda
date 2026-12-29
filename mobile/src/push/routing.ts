@@ -84,6 +84,8 @@ export function isConversationOnScreen(data: Record<string, unknown> | null | un
   const link = resolveDeepLink(data ?? {});
   if (link?.screen === 'Chat') return route.name === 'Chat' && params.userId === link.params.userId;
   if (link?.screen === 'GroupThread') return route.name === 'GroupThread' && params.groupId === link.params.groupId;
+  // A post being made together shows who has come and who has gone by itself.
+  if (link?.screen === 'Joint') return route.name === 'Joint' && params.boardId === link.params.boardId;
   return false;
 }
 

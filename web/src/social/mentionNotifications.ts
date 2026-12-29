@@ -15,13 +15,15 @@ const ABOUT_POST: Record<string, readonly [MessageKey, MessageKey]> = {
   post: ['notify.reactedPost.title', 'notify.reactedPost.body'],
   day: ['notify.reactedDay.title', 'notify.reactedDay.body'],
   joint_ask: ['notify.jointAsked.title', 'notify.jointAsked.body'],
+  joint_joined: ['notify.jointJoined.title', 'notify.jointJoined.body'],
+  joint_declined: ['notify.jointDeclined.title', 'notify.jointDeclined.body'],
   joint_posted: ['notify.jointPosted.title', 'notify.jointPosted.body'],
 };
 
 /** Those told by their kind alone. */
-const AS_NAMED: ReadonlySet<unknown> = new Set(['commented', 'answered', 'let_in', 'joint_ask', 'joint_posted']);
+const AS_NAMED: ReadonlySet<unknown> = new Set(['commented', 'answered', 'let_in', 'joint_ask', 'joint_joined', 'joint_declined', 'joint_posted']);
 
-/** Being let in, a comment, an answer, a reaction or a post made together, in the reader's language, opening the person or the post; a reaction on a day opens nothing here. */
+/** Being let in, a comment, an answer, a reaction or news of a post made together, in the reader's language, opening the person or the post; a reaction on a day opens nothing here. */
 export function postNotification(note: InboxNote, t: Translate): NoteView | null {
   const data = note.data;
   if (!data || typeof data !== 'object') return null;

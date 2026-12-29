@@ -112,8 +112,9 @@ export function WhyBubble({ text, shown, place = 'above' }: { text: string; show
 const styles = StyleSheet.create({
   // A lane far wider than the button, centred on it, so a bubble wider than a small button is still centred on it.
   lane: { position: 'absolute', left: -160, right: -160, alignItems: 'center', zIndex: 20, elevation: 20 },
-  above: { bottom: '100%', marginBottom: GAP },
-  below: { top: '100%', marginTop: GAP },
+  // A line at the button's edge that the bubble stands on, or hangs from.
+  above: { top: -GAP, height: 0, justifyContent: 'flex-end' },
+  below: { bottom: -GAP, height: 0, justifyContent: 'flex-start' },
   bubble: {
     maxWidth: 280,
     paddingHorizontal: spacing.md,

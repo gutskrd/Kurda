@@ -107,10 +107,12 @@ export function DrawSheet({
   const scale = stage.width > 0 ? wholeScale(stage, length) : 0;
   const pen = typeof does === 'string' ? null : does;
   const moves = does === 'move';
+  // A line may begin beside the sheet, at the very edge of the screen, and come in from there.
+  const beside = moves ? 0 : BESIDE;
 
   const inHand = useMemo<InHand | null>(
-    () => (scale > 0 ? { pen, coats: pen ? coatsOf(pen, tone) : [], mask: pen?.tool === 'eraser' ? maskOf(pen) : [], moves, scale, length, stage, room, strokes: linesLeft } : null),
-    [pen, moves, tone, scale, length, stage, room, linesLeft],
+    () => (scale > 0 ? { pen, coats: pen ? coatsOf(pen, tone) : [], mask: pen?.tool === 'eraser' ? maskOf(pen) : [], moves, scale, length, stage, room, strokes: linesLeft, beside } : null),
+    [pen, moves, tone, scale, length, stage, room, linesLeft, beside],
   );
 
   const pouring = useRef<{ x: number; y: number; far: number } | null>(null);
@@ -245,27 +247,30 @@ export function DrawSheet({
     </GestureDetector>
   );
   return (
-    <View style={styles.stage} testID={id('stage')} onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-      {scale > 0 ? (
-        <>
-          <Moving.View {...decorative()} pointerEvents="none" style={[styles.sheet, cardLift, { width: wide, height: length * scale * SHARP, backgroundColor: sheet.sheet }, lies]}>
-            <PaperPicture paper={paper} length={length} width={wide} />
-          </Moving.View>
-          {/* A finger that only moves the sheet reaches what lies on it first. */}
-          {moves ? touched : null}
-          {under?.(at)}
-          <DrawCanvas stage={stage} scale={scale} length={length} view={view} moving={moving} settled={settled} lines={hand.lines} spread={spread} />
-          {onLines?.(hand.lines)}
-          {over?.(at)}
-          {words ? (
-            <Moving.View {...decorative()} pointerEvents="none" style={[styles.sheet, { width: wide, height: length * scale * SHARP }, lies]}>
-              {words(scale * SHARP)}
+    <View style={styles.room}>
+      <View style={styles.stage} testID={id('stage')} onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+        {scale > 0 ? (
+          <>
+            <Moving.View {...decorative()} pointerEvents="none" style={[styles.sheet, cardLift, { width: wide, height: length * scale * SHARP, backgroundColor: sheet.sheet }, lies]}>
+              <PaperPicture paper={paper} length={length} width={wide} />
             </Moving.View>
-          ) : null}
-          {things?.(at)}
-          {moves ? null : touched}
-        </>
-      ) : null}
+            {/* A finger that only moves the sheet reaches what lies on it first. */}
+            {moves ? touched : null}
+            {under?.(at)}
+            <DrawCanvas stage={stage} scale={scale} length={length} view={view} moving={moving} settled={settled} lines={hand.lines} spread={spread} />
+            {onLines?.(hand.lines)}
+            {over?.(at)}
+            {words ? (
+              <Moving.View {...decorative()} pointerEvents="none" style={[styles.sheet, { width: wide, height: length * scale * SHARP }, lies]}>
+                {words(scale * SHARP)}
+              </Moving.View>
+            ) : null}
+            {things?.(at)}
+          </>
+        ) : null}
+        {children}
+      </View>
+      {moves || scale === 0 ? null : touched}
       {close ? (
         <PressableScale
           onPress={() => {
@@ -280,15 +285,17 @@ export function DrawSheet({
           <Icon name="frame-corners" size={24} color={colors.textPrimary} />
         </PressableScale>
       ) : null}
-      {children}
     </View>
   );
 }
+/** The room beside the stage, in points. */
+const BESIDE = spacing.sm;
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, marginHorizontal: spacing.sm, marginBottom: spacing.sm, overflow: 'hidden', borderRadius: radii.xs },
+  room: { flex: 1, marginBottom: spacing.sm },
+  stage: { flex: 1, marginHorizontal: BESIDE, overflow: 'hidden', borderRadius: radii.xs },
   sheet: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top left', overflow: 'hidden' },
   whole: { position: 'absolute', bottom: spacing.sm, width: MIN_TOUCH_TARGET + 4, height: MIN_TOUCH_TARGET + 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  atLeft: { left: spacing.sm },
-  atRight: { right: spacing.sm },
+  atLeft: { left: BESIDE + spacing.sm },
+  atRight: { right: BESIDE + spacing.sm },
 });

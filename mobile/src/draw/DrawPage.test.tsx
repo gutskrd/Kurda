@@ -135,7 +135,8 @@ describe('the page to draw on', () => {
 
   it('brings the sheet closer with two fingers, draws where the finger is then, and shows it whole again at a touch', async () => {
     open();
-    await pinch(canvas(), 60, 240, [200, 200]);
+    // The touch reaches over the stage at its sides.
+    await pinch(canvas(), 60, 240, [208, 200]);
     expect(drawing.strokes).toHaveLength(0);
     const whole = await screen.findByRole('button', { name: 'Show the whole page' });
     await drawLine('c', [[500, 500], [600, 500]]);
@@ -147,6 +148,13 @@ describe('the page to draw on', () => {
     fireEvent.click(whole);
     await drawLine('c', [[100, 100], [600, 100]]);
     expect(drawing.strokes[1]!.points.slice(-2)).toEqual([600, 100]);
+  });
+
+  it('lets a line come in from the very edge of the screen, beside the sheet', async () => {
+    open();
+    await drawLine('c', [[-18, 400], [40, 400], [200, 400]]);
+    expect(drawing.strokes[0]!.points.slice(0, 2)).toEqual([0, 400]);
+    expect(drawing.strokes[0]!.points.slice(-2)).toEqual([200, 400]);
   });
 
   it('undoes with a tap of two fingers, and does again with three', async () => {

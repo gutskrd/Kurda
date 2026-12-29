@@ -6193,7 +6193,19 @@ export type TranslationKey =
   | 'joint.refused'
   | 'joint.gone'
   | 'joint.posted'
-  | 'joint.photo.remove';
+  | 'joint.photo.remove'
+  | 'notifications.jointJoined.title'
+  | 'notifications.jointJoined.body'
+  | 'notifications.jointDeclined.title'
+  | 'notifications.jointDeclined.body'
+  | 'letters.sticker.name.logoNewroz'
+  | 'letters.sticker.name.logoYelda'
+  | 'letters.sticker.name.logoZiman'
+  | 'letters.sticker.name.logoAla'
+  | 'letters.sticker.name.logoBehar'
+  | 'letters.sticker.name.logoBerf'
+  | 'letters.sticker.name.logoXew'
+  | 'letters.sticker.name.logoSev';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

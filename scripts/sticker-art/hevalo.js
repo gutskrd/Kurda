@@ -1,6 +1,7 @@
 // The three putting their heads in, as Hevalo does in the logo: on a torn piece of card, and by themselves for a page's edge.
 import { Picture, N, U, drawn, hex, mask, paperLight, scrap, shape, torn } from './kit.js';
 import { cutOut, edging } from './flora.js';
+import { DAYS } from './days.js';
 
 /** How far he leans, and his picture's own middle of the head and its radius, as scripts/generate-brand-marks.mjs has them. */
 const LEAN = (-32 * Math.PI) / 180;
@@ -16,7 +17,8 @@ export async function loadCast() {
     await image.decode();
     return image;
   };
-  [portrait, cast.hamo, cast.xezo] = await Promise.all(['/brand/hevalo.png', '/cast/hamo.svg', '/cast/xezo.svg'].map(load));
+  portrait = await load('/brand/hevalo.png');
+  await Promise.all(['hamo', 'xezo', ...Object.keys(DAYS)].map(async (who) => (cast[who] = await load(`/cast/${who}.svg`))));
 }
 
 /** The upper half of Hamo and of Xezo in their own drawings: how wide it is, and the middle of the face. */
@@ -74,6 +76,12 @@ function cutAt(draw, out) {
 
 /** The logo on a torn piece of green card. */
 const logo = () => onCard(SQUARE, 101, '#7cc46b', (g) => leaning(g, 52, 52.5, 39.5));
+/** The logo of one of its days, on card of that day's colour: his picture is one and a half times the logo's square. */
+const day = (mood, seed, [x, y, side] = [8.8, 10, 82.1]) => () =>
+  onCard(SQUARE, seed, DAYS[mood], (g) => {
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(cast[mood], x - side / 4, y - side / 4, side * 1.5, side * 1.5);
+  });
 /** Hamo from the left. */
 const hamo = () => onCard(SQUARE, 121, '#8fb6bf', (g) => putting(g, 'hamo', 43, 47, 0.45, 40));
 /** Xezo from below. */
@@ -139,4 +147,8 @@ const peek = () => cutAt((g) => leaning(g, 46.5, 50, 44), (x, y) => x >= 97 || y
 const peekHamo = () => cutAt((g) => putting(g, 'hamo', 49, 46, 0.5, 36), (x, y) => x < 3 || y >= 97);
 const peekXezo = () => cutAt((g) => putting(g, 'xezo', 50, 60, 0.6, 6), (x, y) => x < 3 || x >= 97 || y >= 92);
 
-export const HEVALO = { logo, hamo, xezo, three, threeCut, peek, peekHamo, peekXezo };
+export const HEVALO = {
+  logo, hamo, xezo, three, threeCut, peek, peekHamo, peekXezo,
+  logoNewroz: day('newroz', 211, [10, 7, 80]), logoYelda: day('yelda', 221), logoZiman: day('ziman', 231), logoAla: day('ala', 241),
+  logoBehar: day('behar', 251), logoBerf: day('berf', 261), logoXew: day('xew', 271), logoSev: day('sev', 281),
+};

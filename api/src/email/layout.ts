@@ -72,10 +72,16 @@ export interface EmailDesign {
 /** Zagrosian's wordmark on its tile, as scripts/generate-window-pictures.mjs draws it: shown size, and capital height. */
 export const ZAGROSIAN_EMAIL_WORDMARK = { file: 'zagrosian.png', width: 190, height: 48, cap: 16 } as const;
 
+/**
+ * Hevalo's name in its lettering, set beside its mark: green, and light for a mail program that asks for its night colours.
+ * One that darkens the page by itself keeps the green, which is read on both.
+ */
+export const HEVALO_EMAIL_LETTERING = { day: 'hevalo.png', night: 'hevalo-night.png', width: 90, height: 22, colors: { day: ACCENT.light.fill, night: PAGE.dark.ink } } as const;
+
 interface Brand {
   name: string;
   home: string;
-  /** the mark on its own tile, set beside the name; or a wordmark, the mark and the name in one picture, set alone */
+  /** the mark on its own tile, with the name in its lettering beside it; or a wordmark, the mark and the name in one picture, set alone */
   mark: { tile: string } | { wordmark: string; width: number; height: number };
 }
 
@@ -193,6 +199,13 @@ function block(b: EmailBlock, align: 'center' | Side, start: Side): string {
   }
 }
 
+/** Hevalo's name for the day or the night; with pictures off its `alt` stands there as a name in plain type. */
+function lettering(when: 'day' | 'night', alt: string): string {
+  const { width, height, [when]: file } = HEVALO_EMAIL_LETTERING;
+  const hidden = when === 'night' ? 'display:none;mso-hide:all;' : 'display:inline-block;';
+  return `<img src="${EMAIL_ASSET_ORIGIN}/email/${file}" width="${width}" height="${height}" alt="${alt}" class="${when} ink" style="${hidden}vertical-align:middle;border:0;padding-left:10px;font:700 20px/1 ${SANS};color:${INK};">`;
+}
+
 /** The whole email as HTML. */
 export function renderEmailHtml(design: EmailDesign): string {
   const brand = BRANDS[design.brand];
@@ -206,7 +219,8 @@ export function renderEmailHtml(design: EmailDesign): string {
     'wordmark' in brand.mark
       ? `<img src="${brand.mark.wordmark}" width="${brand.mark.width}" height="${brand.mark.height}" alt="${brand.name}" style="display:inline-block;vertical-align:middle;border:0;">`
       : `<img src="${brand.mark.tile}" width="34" height="34" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:10px;">` +
-        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:9px;font:700 20px/1 ${SANS};letter-spacing:-0.01em;color:${INK};">${brand.name}</span>`;
+        lettering('day', brand.name) +
+        lettering('night', '');
   rows.push(row(`<a href="${brand.home}" dir="ltr" style="text-decoration:none;">${mark}</a>`, 'center', '0 0 22px'));
   if (design.picture) {
     const side = `width="${PICTURE_SIDE}" height="${PICTURE_SIDE}" alt=""`;
@@ -256,7 +270,7 @@ export function renderEmailHtml(design: EmailDesign): string {
     `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">` +
     `<title>${escapeHtml(design.title)}</title><style>` +
-    `@media (prefers-color-scheme:dark){.bg{background:${NIGHT.page}!important}.ink{color:${NIGHT.ink}!important}.ink3{color:${NIGHT.inkSoft}!important}` +
+    `@media (prefers-color-scheme:dark){.day{display:none!important}.night{display:inline-block!important}.bg{background:${NIGHT.page}!important}.ink{color:${NIGHT.ink}!important}.ink3{color:${NIGHT.inkSoft}!important}` +
     `.btn{background:${ACCENT.dark.fill}!important;border-color:${ACCENT.dark.lip}!important;color:${ACCENT.dark.ink}!important}.panel{background:${NIGHT.surface}!important}.rule{border-color:${NIGHT.high}!important}}` +
     `@media (prefers-reduced-motion:reduce){.loop{display:none!important}.still{display:block!important}}` +
     `@media (max-width:480px){.h1{font-size:25px!important}.wrap{padding:28px 20px 32px!important}}` +

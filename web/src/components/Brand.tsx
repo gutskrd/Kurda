@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
+import { HevaloName } from './HevaloName';
 
 /** Whether the deer has risen in this tab already; the bar redraws after every lesson, and should not animate each time. */
 let arrived = false;
@@ -18,7 +19,9 @@ export function Brand({ to = '/' }: { to?: string | null }): React.JSX.Element {
     <>
       {/* Its drawn size, so the bar keeps its room while the picture loads; styles/layout.css sizes it. */}
       <img className="brand-mark" src="/logo-mark.png" width={30} height={30} alt="" aria-hidden="true" />
-      <span>Hevalo</span>
+      <span>
+        <HevaloName size={16} />
+      </span>
     </>
   );
   const className = `brand${arriving ? ' is-arriving' : ''}`;

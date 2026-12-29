@@ -1463,7 +1463,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     rain={rain}
                     shower={shower}
                     visitors={animals}
-                    awaited={toCome?.kind ?? null}
+                    awaited={toCome}
                     onVisitor={paths || placing ? undefined : meet}
                     visitorLabel={(kind) => (kind === toCome?.kind ? t('garden.goals.visitor', { name: visitorLabel(t, kind) }) : visitorLabel(t, kind))}
                     onThing={

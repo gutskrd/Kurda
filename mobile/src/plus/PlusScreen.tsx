@@ -32,6 +32,7 @@ import type { Locale, TranslationKey } from '../i18n/translations';
 import { useAuth } from '../auth/AuthContext';
 import { useDirection } from '../reports/direction';
 import { Pressable } from '../theme/Pressable';
+import { HevaloName } from '../theme/HevaloName';
 import { Icon, type IconName } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { PlusButton } from '../theme/PlusButton';
@@ -304,7 +305,6 @@ export function PlusScreen({
     grounds: { label: t('plus.compare.grounds'), free: null, plus: count(CHAT_BACKGROUNDS_MAX) },
   };
   const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, text: perk[key], use: use[key] }));
-  const name = t('profile.premium');
   const [before, after] = t('plus.title').split('{plus}');
   const reads = { writingDirection: dir.rtl ? ('rtl' as const) : ('ltr' as const) };
   const rows: CompareRow[] = perks.flatMap(({ key, text }) => {
@@ -405,7 +405,7 @@ export function PlusScreen({
               <>
                 <Title>
                   {before}
-                  <Brand>{name}</Brand>
+                  <GoldName />
                   {after}
                 </Title>
                 <RoadLead member={member} />
@@ -457,10 +457,10 @@ function Title({ children }: { children: ReactNode }): React.JSX.Element {
   );
 }
 
-/** Hevalo+'s own name in a title. */
-function Brand({ children }: { children: string }): React.JSX.Element {
+/** Hevalo+'s name in a title, in the gold of the sky it stands in. */
+function GoldName(): React.JSX.Element {
   const { colors } = useTheme();
-  return <Text style={{ color: colors.goldText }}>{children}</Text>;
+  return <HevaloName plus style={{ color: colors.goldText }} />;
 }
 
 /**

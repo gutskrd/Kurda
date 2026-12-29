@@ -95,6 +95,8 @@ export const es: PushLanguage = {
     togetherBuilt: { title: '¡Lo habéis construido! 🔨', body: 'Y todos los pulgares están bien.' },
     togetherCheered: { title: '{name} te aplaude 👏', body: 'Lo he oído desde aquí.' },
     jointAsked: { title: '{name} quiere dibujar contigo ✏️', body: 'Una hoja, muchas manos. ¡Ojo con los codos!' },
+    jointJoined: { title: '¡{name} ha dicho que sí! ✏️', body: 'La hoja está lista. ¡Ven a dibujar!' },
+    jointDeclined: { title: '{name} no puede esta vez', body: '¡Más sitio en la hoja para ti!' },
     jointPosted: { title: 'Vuestra publicación ya está 🎉', body: 'Esta merece estar en la nevera.' },
     mentionedPost: { title: '{name} te ha mencionado', body: 'En una publicación. ¿Curiosidad?' },
     mentionedComment: { title: '{name} te ha mencionado', body: 'En un comentario. ¿Curiosidad?' },

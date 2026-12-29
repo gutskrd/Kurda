@@ -17,7 +17,8 @@ export function openDrawing(sheet: string): void {
 /** One finger along a path, in page units, on the page with these test ids. */
 export async function drawLine(sheet: string, path: readonly (readonly [number, number])[], page = `${sheet}-draw`): Promise<void> {
   const canvas = screen.getByTestId(`${page}-canvas`);
-  const at = ([x, y]: readonly [number, number]) => ({ clientX: x * SCALE, clientY: y * SCALE });
+  // The touch reaches over the stage at its sides.
+  const at = ([x, y]: readonly [number, number]) => ({ clientX: x * SCALE + 8, clientY: y * SCALE });
   fireEvent.mouseDown(canvas, at(path[0]!));
   for (const place of path.slice(1)) {
     await wait(3);

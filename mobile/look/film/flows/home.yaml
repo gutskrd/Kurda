@@ -1,0 +1,23 @@
+# Home: today's page, then a friend's posts pulled up one after another, one with a face given to it and one drawn again.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: today-page }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/3000/today')}
+- swipe: { start: "50%,80%", end: "50%,12%", duration: 500 }
+- waitForAnimationToEnd: { timeout: 4000 }
+# A slow phone may let the page fall back.
+- scrollUntilVisible: { element: { id: page-react }, direction: DOWN, timeout: 30000, speed: 60 }
+- evalScript: ${http.get('http://localhost:4571/2500/first')}
+- tapOn: { id: page-react }
+- extendedWaitUntil: { visible: { id: roj-react-2 }, timeout: 8000 }
+- evalScript: ${http.get('http://localhost:4571/1500/faces')}
+- tapOn: { id: roj-react-2, waitToSettleTimeoutMs: 300 }
+- evalScript: ${http.get('http://localhost:4571/2000/given')}
+- swipe: { start: "50%,80%", end: "50%,12%", duration: 500 }
+- evalScript: ${http.get('http://localhost:4571/3000/second')}
+- swipe: { start: "50%,80%", end: "50%,12%", duration: 500 }
+- evalScript: ${http.get('http://localhost:4571/3000/third')}
+- swipe: { start: "50%,80%", end: "50%,12%", duration: 500 }
+- evalScript: ${http.get('http://localhost:4571/3000/fourth')}

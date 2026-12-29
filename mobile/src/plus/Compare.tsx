@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { HevaloName } from '../theme/HevaloName';
 import { Icon, type IconName } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -65,9 +66,7 @@ export function Compare({ rows }: { rows: readonly CompareRow[] }): React.JSX.El
         </Text>
         <View style={[styles.cell, { width: PLUS }]}>
           <View style={[styles.name, { backgroundColor: colors.gold }]}>
-            <Text style={[styles.head, styles.strong, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-              {t('profile.premium')}
-            </Text>
+            <HevaloName plus style={[styles.head, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} />
           </View>
         </View>
       </View>
@@ -90,7 +89,6 @@ const styles = StyleSheet.create({
   head: { fontSize: typography.sizes.text, textAlign: 'center' },
   // A longer word for it grows towards the rows' names, never into the gold column.
   free: { minWidth: FREE, paddingHorizontal: spacing.xs },
-  strong: { fontWeight: typography.weights.bold },
   number: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'], textAlign: 'center' },
   name: { borderRadius: radii.sm, paddingHorizontal: 7, paddingVertical: 4 },
   tick: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

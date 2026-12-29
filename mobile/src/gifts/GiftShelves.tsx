@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { ItemArt } from '../shop/ItemFilters';
 import { ZerValue } from '../shop/value';
+import { HevaloName } from '../theme/HevaloName';
 import { Icon } from '../theme/Icon';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
@@ -62,9 +63,7 @@ export function GiftShelves({
     <>
       {plusShown.length > 0 ? (
         <View style={styles.plusRow} testID="gift-plus">
-          <Text style={[styles.heading, styles.gutter, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t('profile.premium')}
-          </Text>
+          <HevaloName plus style={[styles.heading, styles.gutter, dir.text, { color: colors.textPrimary }]} accessibilityRole="header" />
           <View style={[styles.grid, { flexDirection: dir.row }]}>
             {plusShown.map((gift) => {
               const item = plusItemOf(gift, plusOffer);

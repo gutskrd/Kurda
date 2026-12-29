@@ -6441,6 +6441,10 @@ export const en = {
   'letters.paint.honey': 'Honey',
   'letters.paint.brown': 'Brown',
   'privacy.visibility.together': 'When you make a post together with friends in the phone app, everyone on it sees what you draw, write and add as you do it, and which page you are on and where. We keep what you add; where your finger is, we only pass on. One that isn’t finished and that nobody has touched for 30 days is deleted. Once it is posted, your name stands on it with the others, and you can take your own part out at any time.',
+  'notify.jointJoined.title': '{name} said yes! ✏️',
+  'notify.jointJoined.body': 'The paper’s ready. Come and draw!',
+  'notify.jointDeclined.title': '{name} can’t join this time',
+  'notify.jointDeclined.body': 'More room on the paper for you!',
 } as const;
 
 export type MessageKey = keyof typeof en;
