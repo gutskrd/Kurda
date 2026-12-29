@@ -60,7 +60,7 @@ function NotForYou({ reason }: { reason?: ParentalNoneReason }): React.JSX.Eleme
           ? t('parental.none.email')
           : t('parental.none.standing');
   return (
-    <Hero title={t('parental.title')} body={body}>
+    <Hero sticker="sleepingFawn" body={body}>
       {reason === 'guest' ? (
         <ClayButton label={t('guest.createAccount')} tone="primary" size="large" onPress={() => navigation.navigate('ClaimAccount')} />
       ) : null}
@@ -85,7 +85,7 @@ function TeenAlone(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   return (
-    <Hero title={t('parental.title')} body={t('parental.teen.intro')}>
+    <Hero sticker="sleepingFawn" body={t('parental.teen.intro')}>
       <ClayButton
         label={t('parental.teen.connect')}
         tone="primary"
@@ -262,7 +262,7 @@ function ParentHome({ overview }: { overview: ParentalOverview }): React.JSX.Ele
   const addTeen = (): void => navigation.navigate('SettingsPage', { page: 'parentalCode' });
   if (teens.length === 0) {
     return (
-      <Hero title={t('parental.title')} body={t('parental.parent.intro')}>
+      <Hero sticker="sleepingFawn" body={t('parental.parent.intro')}>
         <ClayButton label={t('parental.addTeen')} icon="user-plus" tone="primary" size="large" onPress={addTeen} testID="parental-add-teen" />
       </Hero>
     );

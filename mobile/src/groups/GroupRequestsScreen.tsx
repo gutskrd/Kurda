@@ -14,6 +14,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
+import { shownName } from '../social/format';
 import { useDirection } from '../reports/direction';
 import { SettingsSwitch } from '../settings/list';
 import { BottomSheet } from '../theme/BottomSheet';
@@ -73,7 +74,7 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
     }
     haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(
-      t(res.data.rejoined ? 'groups.requests.approved' : 'groups.requests.approvedNotAdded', { name: request.username }),
+      t(res.data.rejoined ? 'groups.requests.approved' : 'groups.requests.approvedNotAdded', { name: shownName(request) }),
     );
   };
 
@@ -107,14 +108,14 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
             <Pressable
               onPress={() => navigation.navigate('UserProfile', { userId: r.userId })}
               accessibilityRole="button"
-              accessibilityLabel={`${r.username}, ${noticeTime(r.sentAt, t, locale)}`}
+              accessibilityLabel={`${shownName(r)}, ${noticeTime(r.sentAt, t, locale)}`}
               // Held, the row fills as a list row does; it opens their profile.
               style={({ pressed }) => [styles.who, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
             >
-              <Avatar name={r.username} size={44} photoUrl={r.avatarUrl} />
+              <Avatar name={shownName(r)} size={44} photoUrl={r.avatarUrl} />
               <View style={styles.names}>
                 <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {r.username}
+                  {shownName(r)}
                 </Text>
                 <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{noticeTime(r.sentAt, t, locale)}</Text>
               </View>
@@ -130,14 +131,14 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
             <View style={[styles.actions, { flexDirection: dir.row }]}>
               <ClayButton
                 label={t('groups.requests.approve')}
-                accessibilityLabel={t('groups.requests.approveFrom', { name: r.username })}
+                accessibilityLabel={t('groups.requests.approveFrom', { name: shownName(r) })}
                 tone="primary"
                 onPress={() => void approve(r)}
                 style={styles.action}
               />
               <ClayButton
                 label={t('groups.requests.decline')}
-                accessibilityLabel={t('groups.requests.declineFrom', { name: r.username })}
+                accessibilityLabel={t('groups.requests.declineFrom', { name: shownName(r) })}
                 onPress={() => setDeclining(r)}
                 style={styles.action}
               />
@@ -180,7 +181,7 @@ function DeclineSheet({
   const [stop, setStop] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const name = request?.username ?? '';
+  const name = request ? shownName(request) : '';
   const days = requestCooldownDays((request?.declines ?? 0) + 1);
 
   useEffect(() => {

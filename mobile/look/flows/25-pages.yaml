@@ -54,7 +54,8 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: home-scope-community }
 - extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 20000 }
-- scrollUntilVisible: { element: ".*3 pages.*", direction: DOWN, timeout: 60000, speed: 40 }
+# In the middle of the page: a card half under the bar is "visible" too, and a tap on it presses the bar.
+- scrollUntilVisible: { element: ".*3 pages.*", direction: DOWN, timeout: 60000, speed: 40, centerElement: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 25-card
 - tapOn: { text: ".*3 pages.*", retryTapIfNoChange: true }

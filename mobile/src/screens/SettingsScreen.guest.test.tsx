@@ -63,7 +63,7 @@ describe('Settings for a guest', () => {
   it('offers a guest the cache, and no copy of data to make', async () => {
     testAuth.client = fakeClient();
     renderWithProviders(<SettingsPageScreen page="storage" onExit={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'Clear cache' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Free up space' })).toBeTruthy();
     expect(screen.queryByText('Your data')).toBeNull();
   });
 

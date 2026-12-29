@@ -15,6 +15,7 @@ import {
   type SpendLimitPeriod,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -22,8 +23,11 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { SettingsChoice, SettingsNote, SettingsSection } from '../settings/list';
 import { ZerValue } from '../shop/value';
+import { haptic } from '../feedback/haptics';
 import { ClayButton } from '../theme/glass';
 import { Loading } from '../theme/Loading';
+import { heldDim } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { giftLimit, setGiftLimit } from './api';
@@ -39,6 +43,9 @@ const PER_PERIOD: Record<SpendLimitPeriod, TranslationKey> = {
   week: 'settings.giftLimit.perWeek',
   month: 'settings.giftLimit.perMonth',
 };
+
+/** The amounts one tap chooses; any other is typed. */
+const AMOUNTS = [100, 500, 1_000, 2_000] as const;
 
 /**
  * Settings → Social → Gift spending limit: an adult's own limit on Zêr spent on gifts, for a day, a week or a month,
@@ -137,6 +144,26 @@ export function GiftLimitPage(): React.JSX.Element {
       </SettingsSection>
       <SettingsSection title={t('settings.giftLimit.amount')}>
         <View style={styles.now}>
+          <View style={[styles.amounts, { flexDirection: dir.row }]}>
+            {AMOUNTS.map((one) => {
+              const on = zer === one;
+              return (
+                <Pressable
+                  key={one}
+                  onPress={() => {
+                    if (!on) haptic('select');
+                    setAmount(String(one));
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  style={({ pressed }) => [styles.amount, { backgroundColor: on ? colors.pickedFill : colors.controlTrack }, pressed && heldDim]}
+                  testID={`gift-limit-${one}`}
+                >
+                  <Text style={[styles.strong, { color: on ? colors.pickedInk : colors.textPrimary }]}>{n(one)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <TextInput
             value={amount}
             onChangeText={(v) => setAmount(westernDigits(v).replace(/\D/g, ''))}
@@ -175,6 +202,8 @@ const styles = StyleSheet.create({
   now: { padding: spacing.md, gap: spacing.xs },
   strong: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   text: { fontSize: typography.sizes.text, lineHeight: 22 },
+  amounts: { flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  amount: { flexGrow: 1, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.ms, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 48, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   actions: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm },
 });

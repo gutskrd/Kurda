@@ -24,6 +24,7 @@ import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import { kept, useKept } from '../api/kept';
 import type { ApiError, ApiResult } from '../api/types';
+import { shownName } from '../social/format';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
@@ -424,7 +425,7 @@ export function GroupThreadScreen({
           // place.
           if (message.senderId === me && (message.body || message.sticker || message.voice) && !held.current.some((m) => m.id === message.id)) echoed(message, message.id);
           setMessages((prev) => (prev.some((m) => m.id === shown.id) ? prev : [...prev, shown]));
-          clearTyping(message.username);
+          clearTyping(shownName(message));
           // Someone else's words, heard while this room is in front; our own echo is not.
           if (message.senderId !== me && inFront.current) playSound('message-received');
           // It is on screen, so it counts as read.
@@ -473,7 +474,7 @@ export function GroupThreadScreen({
         }
         // The room includes us, so our own typing pings come back; ignore those.
         if (ev.type === 'group_typing' && typeof ev.username === 'string' && ev.userId !== me) {
-          note(ev.username);
+          note(shownName({ username: ev.username, displayName: typeof ev.displayName === 'string' ? ev.displayName : null }));
         }
       },
       [groupId, me, echoed, setMessages, clearTyping, inFront, client, actions, setExhausted, note],

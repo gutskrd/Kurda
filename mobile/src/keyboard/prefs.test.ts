@@ -4,18 +4,17 @@ import { memoryStore } from './deviceStore';
 import { DEFAULT_KEYBOARD_PREFS, KEYBOARD_PREFS_KEY, KeyboardPrefsStore, parseKeyboardPrefs } from './prefs';
 
 describe('parseKeyboardPrefs', () => {
-  it('starts forgiving, with the key bar and the backtick shortcut on', () => {
+  it('starts forgiving, with Peyvok’s keys in the usual order', () => {
     expect(parseKeyboardPrefs(null)).toEqual(DEFAULT_KEYBOARD_PREFS);
-    expect(DEFAULT_KEYBOARD_PREFS).toMatchObject({ accentMode: 'forgiving', backtick: true, wordleLayout: 'qwerty' });
+    expect(DEFAULT_KEYBOARD_PREFS).toMatchObject({ accentMode: 'forgiving', wordleLayout: 'qwerty' });
   });
 
   it('keeps what it recognises and defaults the rest, one field at a time', () => {
     const prefs = parseKeyboardPrefs(
-      JSON.stringify({ accentMode: 'strict', backtick: false, wordleLayout: 'dvorak', raceDialect: 'sorani' }),
+      JSON.stringify({ accentMode: 'strict', wordleLayout: 'dvorak', raceDialect: 'sorani' }),
     );
     expect(prefs).toEqual({
       accentMode: 'strict',
-      backtick: false,
       wordleLayout: 'qwerty',
       raceDialect: 'sorani',
       guideShown: false,

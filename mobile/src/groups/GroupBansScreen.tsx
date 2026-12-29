@@ -13,6 +13,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { Avatar } from '../profile/Avatar';
+import { shownName } from '../social/format';
 import { useDirection } from '../reports/direction';
 import { formatUntil } from '../reports/sendErrors';
 import { EmptyState } from '../theme/EmptyState';
@@ -66,11 +67,11 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
       setFailed(groupError(res.error, t));
       return;
     }
-    AccessibilityInfo.announceForAccessibility?.(t('groups.bans.unbanned', { name: ban.username }));
+    AccessibilityInfo.announceForAccessibility?.(t('groups.bans.unbanned', { name: shownName(ban) }));
   };
 
   const confirmUnban = (ban: GroupBan): void => {
-    Alert.alert(t('groups.bans.unbanFrom', { name: ban.username }), t('groups.bans.unbanBody', { name: ban.username }), [
+    Alert.alert(t('groups.bans.unbanFrom', { name: shownName(ban) }), t('groups.bans.unbanBody', { name: shownName(ban) }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('groups.bans.unban'), onPress: () => void unban(ban) },
     ]);
@@ -108,14 +109,14 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
               <Pressable
                 onPress={() => navigation.navigate('UserProfile', { userId: b.userId })}
                 accessibilityRole="button"
-                accessibilityLabel={`${b.username}, ${until}`}
+                accessibilityLabel={`${shownName(b)}, ${until}`}
                 // Held, the row fills as a list row does; it opens their profile.
                 style={({ pressed }) => [styles.who, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
               >
-                <Avatar name={b.username} size={44} photoUrl={b.avatarUrl} />
+                <Avatar name={shownName(b)} size={44} photoUrl={b.avatarUrl} />
                 <View style={styles.names}>
                   <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {b.username}
+                    {shownName(b)}
                   </Text>
                   <Text style={[styles.sub, dir.text, { color: colors.textPrimary }]}>{until}</Text>
                 </View>
@@ -127,7 +128,7 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
               </Text>
               <ClayButton
                 label={t('groups.bans.unban')}
-                accessibilityLabel={t('groups.bans.unbanFrom', { name: b.username })}
+                accessibilityLabel={t('groups.bans.unbanFrom', { name: shownName(b) })}
                 variant="outline"
                 onPress={() => confirmUnban(b)}
               />

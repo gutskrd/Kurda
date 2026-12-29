@@ -165,6 +165,7 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
   });
 
   it('publishes a typing ping to the room, named, and only for members', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Zîn' WHERE id = $1`, [id.a]);
     const before = hub.published.length;
     await chat.typing(id.a!, gid);
 
@@ -172,7 +173,7 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
     expect(ping).toBeDefined();
     expect(ping!.room).toBe(`group:${gid}`);
     // Receivers need a name to show, without a lookup per ping.
-    expect(ping!.ev).toMatchObject({ groupId: gid, userId: id.a });
+    expect(ping!.ev).toMatchObject({ groupId: gid, userId: id.a, displayName: 'Zîn' });
     expect(String((ping!.ev as { username?: string }).username)).toContain('gc_a');
 
     // Removed in an earlier test; membership is re-checked, so they cannot keep pinging.

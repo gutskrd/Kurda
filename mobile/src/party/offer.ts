@@ -17,7 +17,7 @@ export interface PartyOffer {
 
 let cached: Promise<GamesAvailability[]> | null = null;
 
-/** Forget the answer read earlier, so the next screen asks again (tests, and Settings → Clear cache). */
+/** Forget the answer read earlier, so the next screen asks again (tests, and Settings → Free up space). */
 export function forgetPartyOffers(): void {
   cached = null;
 }

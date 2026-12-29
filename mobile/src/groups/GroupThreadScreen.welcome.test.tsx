@@ -201,12 +201,12 @@ describe('bringing friends into a group', () => {
         (body as { userId: string }).userId === 'u3' ? fail({ code: 'MEMBER_BANNED', status: 409 }) : ok({ ok: true }),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Add friends' }));
-    const add = await screen.findByRole('button', { name: 'Add azad' });
+    const add = await screen.findByRole('button', { name: 'Add Azad' });
     await act(async () => {
       fireEvent.click(add);
     });
     expect(client.calls.find((c) => c.path === '/groups/g1/invite')?.body).toEqual({ userId: 'u2' });
-    expect(await screen.findByRole('button', { name: 'azad added' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Azad added' })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add berfin' }));
     });
@@ -226,7 +226,7 @@ describe('bringing friends into a group', () => {
       { addFriends: true },
     );
     // Nothing was tapped: the sheet is up, with the friends in it.
-    const add = await screen.findByRole('button', { name: 'Add azad' });
+    const add = await screen.findByRole('button', { name: 'Add Azad' });
     expect(screen.getByRole('button', { name: 'Add berfin' })).toBeTruthy();
     await act(async () => {
       fireEvent.click(add);

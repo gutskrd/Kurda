@@ -609,13 +609,13 @@ export class GroupChatService {
 
   /**
    * Announces that someone is typing. Nothing is stored; it is published to the room and forgotten. Membership is
-   * re-checked so a removed member cannot keep pinging. The username rides along so receivers need no lookup. A member's
+   * re-checked so a removed member cannot keep pinging. The names ride along so receivers need no lookup. A member's
    * ping is one read, membership and `hiddenFrom` together, since it comes every few seconds while someone types; anyone
    * else is told why as `member` tells it.
    */
   async typing(userId: string, groupId: string): Promise<void> {
-    const r = await this.pool.query<{ role: string; username: string; hidden: string[] }>(
-      `SELECT me.role, u.username,
+    const r = await this.pool.query<{ role: string; username: string; display_name: string | null; hidden: string[] }>(
+      `SELECT me.role, u.username, u.display_name,
               ARRAY(SELECT m.user_id FROM group_members m WHERE m.group_id = $1 AND ${HIDDEN_FROM_AUTHOR}) AS hidden
          FROM group_members me JOIN users u ON u.id = me.user_id
         WHERE me.group_id = $1 AND me.user_id = $2`,
@@ -627,7 +627,7 @@ export class GroupChatService {
       return;
     }
     if (!row.username) return;
-    const event = { type: 'group_typing', groupId, userId, username: row.username };
+    const event = { type: 'group_typing', groupId, userId, username: row.username, displayName: row.display_name };
     await this.hub.publish(room(groupId), row.hidden.length > 0 ? { ...event, hiddenFrom: row.hidden } : event).catch(() => undefined);
   }
 

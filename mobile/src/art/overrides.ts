@@ -158,7 +158,7 @@ export function useArtOverride(family: ArtSlotFamily, key: string | null | undef
 }
 
 /**
- * Settings → Clear cache: the stored copy goes and the list is read again from the server. The pictures shown meanwhile
+ * Settings → Free up space: the stored copy goes and the list is read again from the server. The pictures shown meanwhile
  * stay, so nothing on screen changes until the fresh list says so.
  */
 export async function forgetStoredArtOverrides(client: ApiClient, store: DeviceStore): Promise<void> {

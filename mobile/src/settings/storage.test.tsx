@@ -71,10 +71,10 @@ describe('the cache', () => {
     localStorage.setItem(ART_OVERRIDES_KEY, '{"version":"v0","overrides":{}}');
     localStorage.setItem('kurda_tokens_v1', '{"accessToken":"a","refreshToken":"r"}');
     renderWithProviders(<SettingsPageScreen page="storage" onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Clear cache' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Free up space' })).toBeTruthy();
     expect((await screen.findByText('23.4 MB')).textContent).toBe('23.4 MB');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Free up space' }));
     const sheet = await screen.findByTestId('storage-clear-ask');
     expect(within(sheet).getByText('Clears pictures and sounds saved on this phone. Your progress, drafts and settings stay.')).toBeTruthy();
     expect(deleted).toEqual([]);
@@ -117,7 +117,7 @@ describe('downloads', () => {
         <SettingsPageScreen page="storage" onExit={() => undefined} />
       </OfflineContext.Provider>,
     );
-    expect(await screen.findByRole('button', { name: 'Clear cache' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Free up space' })).toBeTruthy();
     expect(screen.queryByTestId('storage-downloads')).toBeNull();
   });
 });

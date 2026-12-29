@@ -192,7 +192,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
         key: 'keyboard',
         icon: 'keyboard',
         title: t('keyboard.settings.title'),
-        terms: [t('keyboard.accent.title'), t('keyboard.backtick.title'), t('keyboard.wordle.title'), t('keyboard.help')],
+        terms: [t('keyboard.accent.title'), t('keyboard.wordle.title'), t('keyboard.help')],
         open: page('keyboard'),
       },
       // The day's row is an account's: a guest has no streak or quests on Home.
@@ -231,7 +231,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       { key: 'standing', icon: 'shield', title: t('standing.title'), terms: [], open: () => navigation.navigate('AccountStanding') },
     ]),
     ...on('storage', [
-      { key: 'cache', icon: 'trash', title: t('storage.clear'), terms: [t('storage.cache'), t('storage.device')], open: at('storage') },
+      { key: 'cache', icon: 'trash', title: t('storage.clear'), terms: [t('storage.cache'), t('storage.device'), 'cache'], open: at('storage') },
       ...(isGuest
         ? []
         : [
@@ -247,7 +247,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
     ...on('help', [
       // Feedback opens its form from the page it sits on.
       { key: 'feedback', icon: 'chat', title: t('appFeedback.sendRow'), terms: [t('appFeedback.rateRow')], open: at('help') },
-      { key: 'faq', icon: 'question', title: t('settings.faq'), terms: [], open: () => openLegal('faq') },
+      { key: 'faq', icon: 'question', title: t('settings.faq'), terms: ['faq'], open: () => openLegal('faq') },
       { key: 'support', icon: 'mail', title: t('settings.support'), terms: [SUPPORT_EMAIL], open: () => void contactSupport(t) },
     ]),
     ...on('about', [

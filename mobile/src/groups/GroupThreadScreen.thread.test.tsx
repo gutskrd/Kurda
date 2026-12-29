@@ -123,9 +123,9 @@ describe('a group’s thread as it is read', () => {
     open([said('m1', 'u2', 'azad', 'Silav', 1)]);
     await screen.findByText('Silav');
     expect(screen.queryByTestId('typing-bubble')).toBeNull();
-    act(() => room.emit({ type: 'group_typing', groupId: 'g1', userId: 'u3', username: 'şêrîn' }));
+    act(() => room.emit({ type: 'group_typing', groupId: 'g1', userId: 'u3', username: 'serin.k', displayName: 'Şêrîn' }));
     expect(screen.getByTestId('typing-bubble')).toBeTruthy();
-    expect(screen.getByText('şêrîn is typing…')).toBeTruthy();
+    expect(screen.getByText('Şêrîn is typing…')).toBeTruthy();
     // Your own typing pings come back from the room and are not shown to you.
     act(() => room.emit({ type: 'group_typing', groupId: 'g1', userId: 'me', username: 'rojda' }));
     expect(screen.queryByText(/rojda/)).toBeNull();
