@@ -44,6 +44,7 @@ import {
   byFollowedSql,
   imageHalf,
   libraryHalf,
+  foundSql,
   taggedSql,
   type FeedRow,
   type PagedRow,
@@ -199,19 +200,24 @@ const half = (select: string, order: string | undefined): string =>
  * sides to find the boundary. The order is one of four fixed strings, `$6` is how far back a ranked wall looks (null for
  * all time, and always for the time orders, whose halves are cut at the page's end), and a time order goes on past a
  * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send. `followed` leaves only what the
- * reader and the people they follow wrote, `tag` only what has it, and `read` is how much of each body to read.
+ * reader and the people they follow wrote, `tag` only what has it, `words` only what holds them all (after the time orders'
+ * own parameters), and `read` is how much of each body to read.
  */
-const feedSql = (sort: Exclude<FeedSort, 'foryou'>, { followed = false, bodyChars: read = BODY_READ_CHARS, tag }: Pick<WallAsked, 'followed' | 'bodyChars' | 'tag'>): string => `
+const WORDS_FROM = 9;
+const feedSql = (sort: Exclude<FeedSort, 'foryou'>, { followed = false, bodyChars: read = BODY_READ_CHARS, tag, words = [] }: Pick<WallAsked, 'followed' | 'bodyChars' | 'tag' | 'words'>): string => {
+  const [tagged, found] = [taggedSql(tag), foundSql(words, WORDS_FROM)];
+  return `
   SELECT ${COLUMNS}, ${atKey('at')} AS at_key FROM (
     SELECT wall.*, ${sort === 'popular' ? POPULARITY : '0'} AS score FROM (
-    ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : '') + taggedSql(tag).library, read), HALF_ORDER[sort]?.library)}
-${followed ? `    UNION ALL\n    ${half(libraryHalf(past(PAST[sort]?.library) + byFollowedMakersSql + taggedSql(tag).library, read), HALF_ORDER[sort]?.library)}\n` : ''}    UNION ALL
-    ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : '') + taggedSql(tag).image, read), HALF_ORDER[sort]?.image)}
+    ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : '') + tagged.library + found.library, read), HALF_ORDER[sort]?.library)}
+${followed ? `    UNION ALL\n    ${half(libraryHalf(past(PAST[sort]?.library) + byFollowedMakersSql + tagged.library + found.library, read), HALF_ORDER[sort]?.library)}\n` : ''}    UNION ALL
+    ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : '') + tagged.image + found.image, read), HALF_ORDER[sort]?.image)}
     ) AS wall
      WHERE ($6::timestamptz IS NULL OR wall.at >= $6::timestamptz)
   ) AS ranked
   ORDER BY ${Object.hasOwn(ORDER, sort) ? ORDER[sort] : ORDER.newest}
   LIMIT $3 OFFSET $4`;
+};
 
 /** The wall's shape for a known set of posts; the caller restores the order they were saved in. */
 const BY_IDS_SQL = `
@@ -275,6 +281,8 @@ export interface FeedPageOptions {
   followed?: boolean;
   /** only posts with this tag, in every order but For you: the Community grid narrowed to one (home.ts) */
   tag?: PostTag | null;
+  /** only posts with all of these words, newest first whatever order is asked for (shared post-search.ts) */
+  words?: readonly string[];
   /** how much of each body to read, when a card's excerpt is not enough */
   bodyChars?: number;
 }
@@ -299,6 +307,7 @@ interface WallAsked {
   viewerId: string | null;
   followed?: boolean;
   tag?: PostTag | null;
+  words?: readonly string[];
   bodyChars?: number;
 }
 
@@ -338,9 +347,9 @@ export class FeedService {
 
     const limit = Math.min(50, Math.max(1, opts.limit ?? 20));
     const offset = Math.max(0, opts.offset ?? 0);
-    const sort = opts.sort ?? 'newest';
+    const sort = opts.words?.length ? 'newest' : (opts.sort ?? 'newest');
     const cursor = opts.cursor ?? null;
-    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, followed: opts.followed, tag: opts.tag, bodyChars: opts.bodyChars };
+    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, followed: opts.followed, tag: opts.tag, words: opts.words, bodyChars: opts.bodyChars };
 
     let rows: PagedRow[];
     let next: FeedCursor | null;
@@ -431,7 +440,7 @@ export class FeedService {
     after: { at: string; id: string } | null,
     offset: number,
   ): Promise<PagedRow[]> {
-    const params = [wall.section, wall.dbType, limit, offset, wall.viewerId, null, after?.at ?? null, after?.id ?? null];
+    const params = [wall.section, wall.dbType, limit, offset, wall.viewerId, null, after?.at ?? null, after?.id ?? null, ...(wall.words ?? [])];
     return (await this.pool.query<PagedRow>(feedSql(sort, wall), params)).rows;
   }
 

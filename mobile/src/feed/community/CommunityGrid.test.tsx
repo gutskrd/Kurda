@@ -211,9 +211,9 @@ describe('Community', () => {
   it('opens a post on a page that goes on through the grid, and leaves again with the last of them gone', async () => {
     await openCommunity();
     fireEvent.click(await card('c2'));
-    expect(navigation.navigate).toHaveBeenCalledWith('CommunityPost', { postKey: 'library:c2' });
+    expect(navigation.navigate).toHaveBeenCalledWith('CommunityPost', { postKey: 'library:c2', grid: 'community' });
     const onExit = vi.fn();
-    renderWithProviders(<CommunityPostScreen postKey="library:c2" onExit={onExit} />);
+    renderWithProviders(<CommunityPostScreen postKey="library:c2" from="community" onExit={onExit} />);
     await screen.findByTestId('community-post');
     layOut('community-post');
     const pages = screen.getByTestId('community-pages');

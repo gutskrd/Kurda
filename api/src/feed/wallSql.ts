@@ -1,4 +1,4 @@
-import type { PostTag } from '@kurda/shared';
+import { isShortWord, type PostTag } from '@kurda/shared';
 import { postOpenSql } from '../library/readable.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -117,6 +117,22 @@ export const FOUND_UNDER = `CASE WHEN l.type = 'poem' AND NOT l.tags @> ARRAY['p
  */
 export const taggedSql = (tag: PostTag | null | undefined): { library: string; image: string } =>
   tag ? { library: `\n       AND ${tag === 'poem' ? `(${carries(tag)} OR l.type = 'poem')` : carries(tag)}`, image: '\n       AND false' } : { library: '', image: '' };
+
+/**
+ * For each half's `extra`: only posts with every one of these words, which the query takes as its parameters from `$first`
+ * on. A post keeps its title and opening words as they are compared (`words_key`, migration `search-in-posts`). A word of one
+ * or two letters has to stand by itself. `search_key` leaves no sign LIKE would read as its own.
+ */
+export const foundSql = (words: readonly string[], first: number): { library: string; image: string } => {
+  const all = (held: string): string =>
+    words
+      .map((word, i) => {
+        const key = `search_key($${first + i}::text)`;
+        return `\n       AND ${held} LIKE ${isShortWord(word) ? `'% ' || ${key} || ' %'` : `'%' || ${key} || '%'`}`;
+      })
+      .join('');
+  return { library: all('l.words_key'), image: all('i.words_key') };
+};
 
 /** The ids of `reader`'s friends, from their own few friendships rather than a look at each author's. */
 export const friendIdsSql = (reader: string): string => `SELECT CASE WHEN fr.user_lo = ${reader} THEN fr.user_hi ELSE fr.user_lo END FROM friendships fr

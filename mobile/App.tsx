@@ -1065,7 +1065,7 @@ function SignedInRoot() {
         {({ route, navigation }) => <ForgotPasswordForm email={route.params?.email} onBack={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="CommunityPost" options={card}>
-        {({ route, navigation }) => <CommunityPostScreen postKey={route.params.postKey} onExit={backFrom(navigation)} />}
+        {({ route, navigation }) => <CommunityPostScreen postKey={route.params.postKey} from={route.params.grid} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="LibraryPost" options={card} getId={libraryPostRouteId}>
         {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} page={Math.max(0, Math.floor(Number(route.params.page) || 0))} onExit={backFrom(navigation)} />}

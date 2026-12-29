@@ -9,7 +9,7 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 18-today
 # With large letters today may be taller than the screen, so the first swipe may read on in it.
-- scrollUntilVisible: { element: { id: page-react }, direction: DOWN, timeout: 60000, speed: 60 }
+- runFlow: { file: turn-to.yaml, env: { ID: page-react } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 18-post
 - tapOn: { id: page-comment }
@@ -18,7 +18,7 @@ appId: app.hevalo.mobile
 - takeScreenshot: 18-comments
 - tapOn: Close
 - extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }
-- scrollUntilVisible: { element: { id: post-swap }, direction: DOWN, timeout: 360000, speed: 60 }
+- runFlow: { file: turn-to.yaml, env: { ID: post-swap } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 18-sides
 - tapOn: { id: post-swap }

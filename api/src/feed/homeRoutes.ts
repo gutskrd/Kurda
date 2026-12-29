@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { FEED_PERIODS, FEED_SORTS, HOME_SCOPES, POST_TAGS, SEEN_AT_ONCE } from '@kurda/shared';
+import { FEED_PERIODS, FEED_SORTS, HOME_SCOPES, POST_SEARCH_MAX, POST_TAGS, SEEN_AT_ONCE, findsPosts, postSearchWords } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
@@ -46,6 +46,24 @@ export function registerHomeRoutes(server: FastifyInstance): void {
       const pages = await home.pages(reader, { scope, section, kind, tag, sort, period, dialect, cursor, publicUrl });
       if (!pages) throw new AppError('BAD_KIND', 400, `${kind} is not part of ${section}`);
       return pages;
+    },
+  );
+
+  /**
+   * Posts by their words, as cards of the Community grid with the newest first, for whoever may read them on the wall. What
+   * was looked for is not kept.
+   */
+  app.get(
+    '/home/search',
+    {
+      schema: { querystring: z.object({ words: z.string().max(POST_SEARCH_MAX), cursor: z.string().max(HOME_CURSOR_MAX).optional() }) },
+      config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
+    },
+    async (req) => {
+      const { words, cursor } = req.query;
+      if (!findsPosts(words)) return { pages: [], next: null };
+      const reader = req.user ? { id: req.user.id, guest: req.user.guest === true, feedEnds: req.user.here?.feedEnds === true } : null;
+      return home.pages(reader, { scope: 'community', section: 'all', kind: 'all', words: postSearchWords(words), cursor, publicUrl });
     },
   );
 

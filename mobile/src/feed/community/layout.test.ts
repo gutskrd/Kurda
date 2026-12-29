@@ -51,6 +51,13 @@ describe('the Community grid’s layout', () => {
     }
   });
 
+  it('ends a few on their own level too', () => {
+    const [few, ...others] = layOut(items(MIXED.slice(0, 4)), { ...PAGE, cards: 4 });
+    const ends = [0, 1].map((side) => few!.cards.filter((_, i) => i % 2 === side).reduce((end, card) => Math.max(end, card.y + card.picture + footOf(card.lines, 1)), 0));
+    expect(ends[0]).toBeCloseTo(ends[1]!);
+    expect(others).toEqual([]);
+  });
+
   describe('when cards are turned down', () => {
     const laid = (gone: string[], from = MIXED) => layOut(items(from), { ...PAGE, out: (item) => gone.includes(item.post.id) });
     const at = (blocks: ReturnType<typeof laid>, id: string) => blocks.flatMap((b) => b.cards).find((c) => c.item.post.id === id)!;

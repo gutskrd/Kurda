@@ -61,6 +61,11 @@ describe('the request log line', () => {
     expect(line).toContain('/home?scope=all&cursor=[redacted]&sort=foryou');
   });
 
+  it('keeps what somebody looked for out of the log', () => {
+    expect(logged('/home/search?words=dil%C5%9Fikest%C3%AE&cursor=next')).toContain('/home/search?words=[redacted]&cursor=[redacted]');
+    expect(logged('/users/search?q=dilan')).toContain('/users/search?q=[redacted]');
+  });
+
   it('keeps the store notification address’s token out of the log, and the rest of the address in it', () => {
     const line = logged('/iap/notifications/apple?token=store-secret-0123456789abcdef&x=1');
     expect(line).not.toContain('store-secret-0123456789abcdef');

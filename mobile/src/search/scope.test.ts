@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CARDS, learnGameCard } from '../games/gameCards';
-import { GAMES, SCOPES, SCOPE_LABEL, filterByLabel, gameDestinations, matches, peopleQuery, readyForServer, scopesToRun, wayWord } from './scope';
+import { GAMES, SCOPES, SCOPE_LABEL, filterByLabel, gameDestinations, matches, peopleQuery, readyForServer, scopesToRun, tagNamed, wayWord } from './scope';
 
 describe('matches', () => {
   /* Matching folds diacritics on both sides: nobody types ê î û ç ş on a phone keyboard when searching. */
@@ -47,7 +47,7 @@ describe('filterByLabel', () => {
 
 describe('scopesToRun', () => {
   it('expands all into every other scope', () => {
-    expect(scopesToRun('all')).toEqual(['people', 'words', 'lessons', 'games']);
+    expect(scopesToRun('all')).toEqual(['people', 'posts', 'words', 'lessons', 'games']);
   });
 
   it('runs one scope on its own', () => {
@@ -57,7 +57,7 @@ describe('scopesToRun', () => {
   /* `all` is the only one that expands, so every other scope must be reachable. */
   it('covers every scope in SCOPES', () => {
     const reached = new Set(SCOPES.flatMap((s) => scopesToRun(s)));
-    expect([...reached].sort()).toEqual(['games', 'lessons', 'people', 'words']);
+    expect([...reached].sort()).toEqual(['games', 'lessons', 'people', 'posts', 'words']);
   });
 });
 
@@ -138,5 +138,17 @@ describe('peopleQuery', () => {
 
   it('leaves an "@" inside what was typed alone', () => {
     expect(peopleQuery('a@b')).toBe('a@b');
+  });
+});
+
+describe('tagNamed', () => {
+  const nameOf = (tag: string): string => ({ newroz: 'Newroz', poem: 'Helbest', meetup: 'Hevdîtin' })[tag] ?? tag;
+  it('hears the tag somebody types by its word in their language, once three letters mean it', () => {
+    expect(tagNamed('helb', nameOf, false)).toBe('poem');
+    expect(tagNamed('#NEWROZ', nameOf, false)).toBe('newroz');
+    expect(tagNamed('ne', nameOf, false)).toBeNull();
+    expect(tagNamed('newroz pîroz be', nameOf, false)).toBeNull();
+    expect(tagNamed('hevditin', nameOf, true)).toBe('meetup');
+    expect(tagNamed('hevditin', nameOf, false)).toBeNull();
   });
 });

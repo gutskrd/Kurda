@@ -32,7 +32,7 @@ describe('Search with nothing typed', () => {
     testAuth.client = fakeClient({ 'GET /friends/suggestions': () => new Promise((go) => (answer = go)) as never });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     expect(screen.getAllByTestId('skeleton').length).toBeGreaterThanOrEqual(10);
-    expect(screen.queryByText('Find people, words, lessons and games')).toBeNull();
+    expect(screen.queryByText('Find people, posts, words, lessons and games')).toBeNull();
 
     answer(ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }));
     expect(await screen.findByText('Jiyan')).toBeTruthy();
@@ -42,7 +42,7 @@ describe('Search with nothing typed', () => {
   it('says where to start once it knows there is nobody to suggest', async () => {
     testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
+    expect(await screen.findByText('Find people, posts, words, lessons and games')).toBeTruthy();
     expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
@@ -63,7 +63,7 @@ describe('Recent searches on a shared phone', () => {
     localStorage.setItem('hevalo_search_recents_v1', JSON.stringify({ who: 'someone-else', terms: ['secret'] }));
     testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
+    expect(await screen.findByText('Find people, posts, words, lessons and games')).toBeTruthy();
     expect(screen.queryByText('secret')).toBeNull();
     localStorage.removeItem('hevalo_search_recents_v1');
   });
@@ -107,7 +107,7 @@ describe('Search while it is looking', () => {
       'GET /dictionary/search?q=azad': ok({ results: [] }),
     });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
+    expect(await screen.findByText('Find people, posts, words, lessons and games')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad' } });
     // At once: before the pause is over, before anything is asked.
     expect(screen.getByTestId('search-looking')).toBeTruthy();
@@ -168,13 +168,13 @@ describe('Search on one letter', () => {
     testAuth.client = client;
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'q' } });
-    expect(await screen.findByText('Type two letters or more to search people and words.')).toBeTruthy();
+    expect(await screen.findByText('Type two letters or more.')).toBeTruthy();
     expect(screen.queryByText('Nothing found for “q”')).toBeNull();
     expect(client.calls.some((c) => c.path.startsWith('/users/search') || c.path.startsWith('/dictionary/search'))).toBe(false);
     // Lessons are matched here from the first letter.
     fireEvent.click(screen.getByRole('button', { name: 'Lessons' }));
     expect(await screen.findByText('Nothing found for “q”')).toBeTruthy();
-    expect(screen.queryByText('Type two letters or more to search people and words.')).toBeNull();
+    expect(screen.queryByText('Type two letters or more.')).toBeNull();
   });
 });
 
@@ -244,7 +244,7 @@ describe('Search where finding people is closed at this age', () => {
     const client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }) });
     testAuth.client = client;
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
+    expect(await screen.findByText('Find people, posts, words, lessons and games')).toBeTruthy();
     expect(screen.queryByText('People')).toBeNull();
     expect(screen.getByText('Words')).toBeTruthy();
     expect(client.calls.some((c) => c.path.startsWith('/friends/suggestions'))).toBe(false);

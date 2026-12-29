@@ -4,9 +4,11 @@ import type { PagePost } from '../page/PostPage';
 import type { FeedItem } from '../types';
 
 /**
- * The Community grid's posts as their full pages turn through them: the grid keeps them here while it stands, so the
- * page opened from a card goes on in the grid's order, and going back finds the card last looked at.
+ * A grid's posts as their full pages turn through them: Community's, and what a search found. The grid keeps them here
+ * while it stands, so the page opened from a card goes on in the grid's order, and going back finds the card last looked at.
  */
+export type GridName = 'community' | 'found';
+
 export interface OpenGrid {
   posts: readonly PagePost[];
   more: 'more' | 'loading' | 'failed' | 'end';
@@ -16,12 +18,12 @@ export interface OpenGrid {
   standing: (key: string) => void;
 }
 
-let grid: OpenGrid | null = null;
-let last: string | null = null;
+let grids: Partial<Record<GridName, OpenGrid | null>> = {};
+let last: { grid: GridName; key: string } | null = null;
 const listeners = new Set<() => void>();
 
-export function keepGrid(next: OpenGrid | null): void {
-  grid = next;
+export function keepGrid(name: GridName, next: OpenGrid | null): void {
+  grids = { ...grids, [name]: next };
   for (const l of listeners) l();
 }
 
@@ -30,21 +32,23 @@ function subscribe(l: () => void): () => void {
   return () => listeners.delete(l);
 }
 
-export const useOpenGrid = (): OpenGrid | null => useSyncExternalStore(subscribe, () => grid);
+export const useOpenGrid = (name: GridName): OpenGrid | null => useSyncExternalStore(subscribe, () => grids[name] ?? null);
 
-/** The post whose page was looked at last. */
-export function lookedAt(key: string): void {
-  last = key;
+/** The post whose page was looked at last, and the grid it was opened from. */
+export function lookedAt(grid: GridName, key: string): void {
+  last = { grid, key };
 }
 
-/** That post, once. */
-export function takeLookedAt(): string | null {
-  const key = last;
+/** That post, once, for the grid it was opened from. */
+export function takeLookedAt(grid: GridName): string | null {
+  if (last?.grid !== grid) return null;
+  const { key } = last;
   last = null;
   return key;
 }
 
 onAccountChange(() => {
   last = null;
-  keepGrid(null);
+  keepGrid('community', null);
+  keepGrid('found', null);
 });

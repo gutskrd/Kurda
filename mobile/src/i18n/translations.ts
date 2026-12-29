@@ -6240,7 +6240,8 @@ export type TranslationKey =
   | 'stickers.made.deleteTitle'
   | 'stickers.made.deleteBody'
   | 'error.code.madeStickerAdults'
-  | 'error.code.madeStickerGone';
+  | 'error.code.madeStickerGone'
+  | 'search.scope.posts';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

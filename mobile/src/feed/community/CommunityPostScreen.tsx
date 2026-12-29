@@ -25,10 +25,10 @@ import { groundOf } from '../page/useHomePages';
 import { useTurned } from '../page/useTurned';
 import { feedImages, type FeedItem } from '../types';
 import { shutFaces } from '../usePostEngagement';
-import { lookedAt, useOpenGrid } from './open';
+import { lookedAt, useOpenGrid, type GridName } from './open';
 
 /**
- * A post opened from the Community grid, one screen high as on Home, with the grid's next posts a swipe further. Going
+ * A post opened from the Community grid, or from what a search found, one screen high as on Home, with the grid's next posts a swipe further. Going
  * back finds the grid at the post looked at last.
  */
 
@@ -36,13 +36,13 @@ const PICTURES_AHEAD = 2;
 const REST = { type: 'rest', key: 'rest' } as const;
 type Page = { type: 'post'; key: string; post: PagePost } | typeof REST;
 
-export function CommunityPostScreen({ postKey, onExit }: { postKey: string; onExit: () => void }): React.JSX.Element {
+export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string; from: GridName; onExit: () => void }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const grid = useOpenGrid();
+  const grid = useOpenGrid(from);
   const { turned, onTurned } = useTurned();
   const [holding, setHolding] = useState(false);
   const [talk, setTalk] = useState<FeedItem | null>(null);
@@ -86,9 +86,9 @@ export function CommunityPostScreen({ postKey, onExit }: { postKey: string; onEx
   const standing = grid?.standing;
   useEffect(() => {
     if (!key || key === REST.key || !focused) return;
-    lookedAt(key);
+    lookedAt(from, key);
     standing?.(key);
-  }, [key, standing, focused]);
+  }, [from, key, standing, focused]);
   useEffect(() => {
     fetchAhead(pages.slice(index + 1, index + 1 + PICTURES_AHEAD).flatMap((page) => (page.type === 'post' ? feedImages(page.post).slice(0, 1).map((picture) => picture.url) : [])));
   }, [index, pages]);

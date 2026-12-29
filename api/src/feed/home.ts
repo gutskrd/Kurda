@@ -57,6 +57,8 @@ export interface HomeAsk {
   kind: FeedKind;
   /** the Community grid narrowed to one tag */
   tag?: PostTag | null;
+  /** the Community grid narrowed to posts with all of these words, the newest first: what a search found */
+  words?: readonly string[];
   sort?: FeedSort;
   period?: FeedPeriod;
   cursor?: string;
@@ -101,7 +103,7 @@ export class HomeService {
     const now = ask.now ?? new Date();
     const known = await this.reader(reader?.id ?? null, now);
     const ranked = known.adult && !reader?.feedEnds && (ask.sort ?? 'foryou') === 'foryou';
-    if (ask.scope === 'community') return this.grid(reader, { ...ask, section: half.section }, half.dbType, known.adult, ranked, now);
+    if (ask.scope === 'community') return this.grid(reader, { ...ask, section: half.section }, half.dbType, known.adult, ranked && !ask.words, now);
     const listed = reader !== null && !reader.guest && (ranked || reader.feedEnds || (!known.adult && ['foryou', 'newest'].includes(ask.sort ?? 'foryou')));
     // The wall has no order of its own for a visitor but the newest first.
     const sort = reader?.feedEnds || (ask.sort ?? 'foryou') === 'foryou' ? 'newest' : ask.sort!;
@@ -178,14 +180,14 @@ export class HomeService {
       next = left.length > 0 ? { kind: 'list', run, shown: [], ids: left } : null;
     } else {
       const read = await this.wall.read(reader?.id ?? null, {
-        section: ask.section, kind: ask.kind, tag: ask.tag, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
+        section: ask.section, kind: ask.kind, tag: ask.tag, words: ask.words, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
         endsRecent: reader?.feedEnds, bodyChars: WORDS_READ_CHARS,
       });
       rows = read?.rows ?? [];
       next = read?.next && run.posts < COMMUNITY_CARDS ? { kind: 'wall', run, after: read.next } : null;
     }
 
-    const [cards, narrows] = await Promise.all([this.wall.turned(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.narrows(now)]);
+    const [cards, narrows] = await Promise.all([this.wall.turned(rows, reader?.id ?? null, ask.publicUrl), cursor || ask.words ? undefined : this.community.narrows(now)]);
     const pages: HomePage<FeedItem>[] = cards.map(postPage);
     if (!next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
     const offered = postTagsFor(adult);

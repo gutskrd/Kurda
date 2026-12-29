@@ -460,7 +460,3 @@ The cursor carries the rest of the reader's order, so reactions and new posts do
 not move the pages still to come, and no session is kept on the server. Every
 post is checked against the wall's rules again when its page is read. The
 request log leaves cursors out (`observability/redact.ts`).
-
-## Follow-ups
-
-- Full-text search over titles/bodies (out of scope here).
