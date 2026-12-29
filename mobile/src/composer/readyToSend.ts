@@ -8,19 +8,21 @@ import type { PickedPicture } from './picked';
 
 /** Longest edge sent, in pixels: as the camera takes them, a little more than the server keeps. */
 export const LONGEST_SENT = 2048;
+/** The same for a face or a group's picture, which the server keeps at 512. */
+export const LONGEST_FACE = 1024;
 /** A file heavier than this goes as a JPEG whatever it was; the server takes 5 MB. */
 const HEAVY_BYTES = 4_000_000;
 const READ_BY_SERVER: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export async function readyToSend(picture: PickedPicture): Promise<PickedPicture> {
+export async function readyToSend(picture: PickedPicture, longest: number = LONGEST_SENT): Promise<PickedPicture> {
   const { uri, contentType, width = 0, height = 0, bytes = 0 } = picture;
-  const large = Math.max(width, height) > LONGEST_SENT;
+  const large = Math.max(width, height) > longest;
   const heavy = bytes > HEAVY_BYTES;
   if (READ_BY_SERVER.has(contentType) && !large && !heavy) return picture;
   try {
     const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
     const work = ImageManipulator.manipulate(uri);
-    if (large) work.resize(width >= height ? { width: LONGEST_SENT } : { height: LONGEST_SENT });
+    if (large) work.resize(width >= height ? { width: longest } : { height: longest });
     const made = await work.renderAsync();
     // A PNG may be a cut-out, so it stays one.
     const png = contentType === 'image/png' && !heavy;

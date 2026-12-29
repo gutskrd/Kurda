@@ -27,8 +27,13 @@ env:
   JAVA_OPTS: -Xmx512m
 
 jobs:
+  # On both kinds of Mac, for there are hours when no one of the quicker kind is free.
   iphone:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 240
     env:
       LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
@@ -42,7 +47,8 @@ jobs:
       - name: Sound that can be listened to
         run: |
           mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
-          . "$GITHUB_WORKSPACE/mobile/look/film/on-iphone.sh"
+          film="$GITHUB_WORKSPACE/mobile/look/film"
+          . "$film/on-iphone.sh"
           listens
         timeout-minutes: 15
       - run: npm ci
@@ -105,7 +111,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: film-iphone
+          name: film-iphone-${{ matrix.mac }}
           path: .look/out
           retention-days: 7
 
@@ -116,7 +122,6 @@ jobs:
       LOOK_APP: ${{ github.workspace }}/.look/hevalo.apk
       LOOK_PHONE: android
       LOOK_LESSON: 1
-      LOOK_SOUND: pa alsa wav
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -131,12 +136,6 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             mobile/app.json
-      - name: Sound that can be listened to
-        run: |
-          mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
-          . "$GITHUB_WORKSPACE/mobile/look/film/on-android.sh"
-          listens
-        timeout-minutes: 10
       - run: npm ci
       - run: sudo chmod 666 /dev/kvm && df -h / && free -g
       - run: mobile/look/android-build.sh
@@ -166,6 +165,13 @@ jobs:
           $adb shell wm size 720x1600
           $adb shell wm density 280
           $adb shell date
+      - name: Whether the phone is heard
+        run: |
+          film="$GITHUB_WORKSPACE/mobile/look/film"
+          . "$film/../limit.sh" && . "$film/../on-android.sh" && . "$film/on-android.sh"
+          phone=$(find_phone) && cd "$LOOK_OUT" && { phone_heard && echo 'It is heard.' || echo 'It is silent.'; }
+        continue-on-error: true
+        timeout-minutes: 10
       - name: The opening
         run: mobile/look/film/film.sh opening
         continue-on-error: true

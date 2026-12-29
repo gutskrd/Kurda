@@ -1,6 +1,10 @@
 # How a simulated iPhone is filmed. It plays into the Mac's own sound, which is a pretended device that can be listened to.
 device='BlackHole 2ch'
-sound_on() { exec sox -q -t coreaudio "$device" -c 2 -r 48000 -b 16 "$1"; }
+sound_on() { exec "$RUNNER_TEMP/listen" "$1" "$device"; }
+sound_off() {
+  kill -INT -- "-$2" 2>/dev/null
+  wait "$2" 2>/dev/null
+}
 picture_on() { exec xcrun simctl io "$phone" recordVideo --codec=h264 --force "$1.mp4"; }
 # It says so once the first picture is in.
 picture_runs() { for _ in $(seq 100); do grep -q 'Recording started' "$1-picture.log" 2>/dev/null && return; sleep 0.1; done; }
@@ -9,18 +13,26 @@ picture_off() {
   wait "$2" 2>/dev/null
 }
 
+# heard <name> <command that plays…>: how loud it arrives.
+heard() {
+  local name="$1" ear
+  shift
+  "$RUNNER_TEMP/listen" "$name.wav" "$device" >"$name.log" 2>&1 & ear=$!
+  sleep 1
+  "$@" >&2
+  sleep 2
+  kill -INT "$ear"
+  wait "$ear" 2>/dev/null
+  awk '/^loudest/ { loud = $2 } !/^loudest/ { print >"/dev/stderr" } END { print loud + 0 }' "$name.log"
+}
+
 # listens: gives the Mac the pretended device, and plays a sound to hear whether it arrives.
 listens() {
-  command -v sox >/dev/null || brew install sox
-  command -v SwitchAudioSource >/dev/null || brew install switchaudio-osx
-  SwitchAudioSource -a | grep -q "$device" || { brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; }
-  SwitchAudioSource -t output -s "$device" && SwitchAudioSource -t system -s "$device" && SwitchAudioSource -t input -s "$device"
+  swiftc "$film/listen.swift" -o "$RUNNER_TEMP/listen" || return 1
+  [ -d /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver ] || { brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; }
+  "$RUNNER_TEMP/listen" use "$device" || return 1
   osascript -e 'set volume output volume 100' || true
-  sox -q -t coreaudio "$device" -c 2 -r 48000 -b 16 heard.wav trim 0 5 &
-  sleep 1
-  afplay /System/Library/Sounds/Ping.aiff
-  wait $!
-  sox heard.wav -n stat 2>&1 | grep -i 'maximum amplitude'
+  echo "The Mac is heard at $(heard heard afplay /System/Library/Sounds/Ping.aiff)"
 }
 
 # phone_says <scene>: what the phone wrote down about the sounds it played.
@@ -40,13 +52,9 @@ phone_heard() {
       'started again') limit 120 xcrun simctl shutdown "$phone"; limit 300 xcrun simctl bootstatus "$phone" -b; sleep 20
         limit 60 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 ;;
     esac
-    SwitchAudioSource -c -t output
+    "$RUNNER_TEMP/listen" use "$device"
     for way in ambient playback; do
-      sox -q -t coreaudio "$device" -c 2 -r 48000 -b 16 "phone-$way.wav" trim 0 6 2>/dev/null &
-      sleep 1
-      limit 30 xcrun simctl spawn "$phone" "$PWD/heard" /System/Library/Sounds/Ping.aiff "$way"
-      wait $!
-      loud=$(sox "phone-$way.wav" -n stat 2>&1 | awk '/Maximum amplitude/ { print $3 }')
+      loud=$(heard "phone-$way" limit 30 xcrun simctl spawn "$phone" "$PWD/heard" /System/Library/Sounds/Ping.aiff "$way")
       echo "$(date +%T) $try, $way: $loud"
       awk "BEGIN { exit !($loud > 0.01) }" && return 0
     done

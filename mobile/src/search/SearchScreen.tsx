@@ -305,7 +305,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.row, !onward && styles.beside, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
+      style={({ pressed }) => [styles.row, !onward && !large && styles.beside, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
     >
       {left}
       <View style={styles.rowMain}>
@@ -322,9 +322,12 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     </Pressable>
   );
 
-  /** Somebody, with the button that follows them beside the row: a screen reader reaches only the outer of two nested buttons. */
+  /**
+   * Somebody, with the button that follows them beside the row, or under it in large letters: a screen reader reaches
+   * only the outer of two nested buttons.
+   */
   const personRow = (key: string, u: UserRow, sub: string | null, found?: string) => (
-    <View key={key} style={[styles.person, { flexDirection: dir.row }]}>
+    <View key={key} style={[styles.person, large ? styles.personLarge : { flexDirection: dir.row }]}>
       {row(
         key,
         <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
@@ -335,7 +338,9 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         found,
         false,
       )}
-      <FollowButton person={{ userId: u.userId, name: shownName(u), status: u.status ?? 'none' }} following={following} />
+      <View style={{ flexDirection: dir.row, justifyContent: 'flex-end' }}>
+        <FollowButton person={{ userId: u.userId, name: shownName(u), status: u.status ?? 'none' }} following={following} />
+      </View>
     </View>
   );
 
@@ -550,6 +555,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   // Its button ends where the other rows' chevrons do.
   person: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
+  personLarge: { alignItems: 'stretch', paddingBottom: spacing.sm },
   row: {
     alignItems: 'center',
     gap: spacing.ms,

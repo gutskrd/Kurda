@@ -112,7 +112,7 @@ export function RoadSheet({
   const shownName = name.trim() || road.name;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('road.edit')} dismissible={!busy} detents={['large']} contentStyle={styles.scroller} testID="road-sheet">
+    <BottomSheet visible={visible} onClose={onClose} title={t('road.edit')} dismissible={!busy} detents={['large']} toEdge contentStyle={styles.scroller} testID="road-sheet">
       <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <RoadCard road={{ name: shownName, title: title.trim() || null, for: whom }} goal={daily} testID="road-sheet-card" />
         <View style={styles.field}>

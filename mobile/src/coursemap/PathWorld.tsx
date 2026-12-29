@@ -297,7 +297,7 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
   const { t, locale } = useI18n();
   const dir = useDirection();
   return (
-    <BottomSheet visible={open} onClose={onClose} title={t('learn.map.title')} icon="flag" detents={['medium', 'large']} testID="lp-rail">
+    <BottomSheet visible={open} onClose={onClose} title={t('learn.map.title')} icon="flag" detents={['medium', 'large']} toEdge testID="lp-rail">
       <SheetScrollView contentContainerStyle={styles.rail}>
         {sections.map((section, s) => (
           <View key={section.number ?? s} style={styles.railSection}>

@@ -108,7 +108,8 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
     setUploading(true);
     setError(null);
     setRefusal(null);
-    const res = await uploadGroupPhoto(client, groupId, { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg' }, t, locale);
+    const photo = { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg', width: asset.width, height: asset.height, bytes: asset.fileSize };
+    const res = await uploadGroupPhoto(client, groupId, photo, t, locale);
     setSending(null);
     setUploading(false);
     if (res.ok && res.review === 'held') {

@@ -305,20 +305,6 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
               <PostSkeleton />
             ) : (
               <PostScroll scroll={scroll} style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
-                {/* Nobody is told that nobody has read them yet. */}
-                {post.viewCount > 0 ? (
-                  <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
-                    <Icon name="eye" size={14} color={colors.textSecondary} />
-                    {/* Short ("3.4K reads"), and whole for a screen reader. */}
-                    <Text
-                      style={[styles.readsText, { color: colors.textSecondary }]}
-                      numberOfLines={1}
-                      accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
-                    >
-                      {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
-                    </Text>
-                  </View>
-                ) : null}
                 {/* A gotin has no title; its pictures come first on its own page, words under them. */}
                 {post.title && !sided && titled ? (
                   <MentionText
@@ -394,6 +380,20 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
                 {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
                 {post.tags?.length || watch ? <PostTags tags={post.tags ?? []} drawn={watch} /> : null}
+                {/* Nobody is told that nobody has read them yet. */}
+                {post.viewCount > 0 ? (
+                  <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
+                    <Icon name="eye" size={16} color={colors.textSecondary} grows />
+                    {/* Short ("3.4K reads"), and whole for a screen reader. */}
+                    <Text
+                      style={[styles.readsText, { color: colors.textSecondary }]}
+                      numberOfLines={1}
+                      accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
+                    >
+                      {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
+                    </Text>
+                  </View>
+                ) : null}
                 {item ? (
                   <View style={[styles.actions, overTheRest]}>
                     <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />

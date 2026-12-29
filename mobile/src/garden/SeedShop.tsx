@@ -71,6 +71,7 @@ export function SeedShopSheet({
         </View>
       }
       detents={['large']}
+      toEdge
       contentStyle={styles.sheet}
     >
       <SheetScrollView ref={scroller} stickyHeaderIndices={[0]} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="garden-seed-shop">
