@@ -7,7 +7,7 @@ import BODY_2 from '../../assets/welcome/bee-body-2.png';
 import FORE from '../../assets/welcome/bee-fore.png';
 import HIND from '../../assets/welcome/bee-hind.png';
 import { useMotionAlive } from '../a11y/useMotionAlive';
-import { radii } from '../theme/tokens';
+import { POINT, radii } from '../theme/tokens';
 import type { Bee, Hive } from './hive';
 
 /**
@@ -231,6 +231,6 @@ function WingBlur({ L }: { L: number }): React.JSX.Element {
 
 const styles = StyleSheet.create({
   // A point with no size: what it holds is placed and turned about it.
-  pivot: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  pivot: POINT,
   dot: { position: 'absolute', left: -1.15, top: -1.15, width: 2.3, height: 2.3, borderRadius: radii.pill, backgroundColor: '#ffecd6' },
 });

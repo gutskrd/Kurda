@@ -26,7 +26,7 @@ import { duration } from '../../theme/motion';
 import { AnimatedText } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
-import { fontScaleCap, typography } from '../../theme/tokens';
+import { POINT, fontScaleCap, typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
 import { SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 import type { Track } from './track';
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   at: { position: 'absolute' },
   stage: { position: 'absolute', left: 0, right: 0, height: 0 },
   tile: { position: 'absolute', overflow: 'hidden', backgroundColor: LOGO_GREEN },
-  point: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  point: POINT,
   // A leaf turns round its stem.
   leaf: { position: 'absolute', transformOrigin: shareOrigin(0, 0.5) },
   name: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontWeight: typography.weights.bold },

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from './Text';
+import { POINT } from './tokens';
 
 /** Room enough for any few words on one line. */
 const ROOM = 1000;
@@ -46,6 +47,6 @@ export function WordRuler({
 }
 
 const styles = StyleSheet.create({
-  clip: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
+  clip: { ...POINT, opacity: 0, overflow: 'hidden' },
   room: { width: ROOM, alignItems: 'flex-start' },
 });

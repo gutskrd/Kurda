@@ -21,6 +21,7 @@ listens() {
   sleep 1
   sox -q -n -r 48000 -c 2 bell.wav synth 1 sine 880 vol 0.5
   paplay bell.wav
-  wait $!
+  # The listening ends by being stopped.
+  wait $! || true
   sox heard.wav -n stat 2>&1 | grep -i 'maximum amplitude'
 }

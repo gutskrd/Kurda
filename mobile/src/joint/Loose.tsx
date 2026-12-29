@@ -16,6 +16,7 @@ import { StickerArt, stickerName } from '../letters/StickerArt';
 import { useSteady } from '../theme/useSteady';
 import { useHeld, useHolding, type Held, type Holding } from '../theme/useHolding';
 import type { Limits, Pose } from '../theme/holding';
+import { POINT } from '../theme/tokens';
 import { useCarried, type Carried, type Together } from './together';
 
 /**
@@ -340,6 +341,6 @@ function Placed({ thing, from, at, stands, picked = false, children }: { thing: 
 
 const styles = StyleSheet.create({
   placed: { position: 'absolute' },
-  corner: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  corner: POINT,
   lifted: { zIndex: 1 },
 });

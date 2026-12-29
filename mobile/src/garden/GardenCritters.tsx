@@ -17,6 +17,7 @@ import {
   type GardenPictureName,
 } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
+import { POINT } from '../theme/tokens';
 import { lightOn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
@@ -212,5 +213,5 @@ export function GardenCritters({
 }
 
 const styles = StyleSheet.create({
-  critter: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  critter: POINT,
 });

@@ -352,8 +352,8 @@ const styles = StyleSheet.create({
   gone: { opacity: 0 },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   ways: { gap: WAY_GAP },
-  way: { flex: 1, minHeight: 64, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: WAY_PAD },
-  wayOwn: { flexBasis: 'auto' },
+  way: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 64, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: WAY_PAD },
+  wayOwn: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   wayOn: { backgroundColor: ON_MEDIA.ink },
   // As wide as its button, as in `Segmented`: measured to its own words it can lose the second one on Android.
   wayText: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
