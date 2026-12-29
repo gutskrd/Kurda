@@ -174,14 +174,27 @@ describe('finding the current skill on the screen', () => {
   });
 
   it('rests with the bubble clear of the pinned unit, and never on half a banner', () => {
-    const unit = { top: 1000, bannerBottom: 1132 };
+    const unit = { top: 1000, bannerBottom: 1132, banner: true };
     // A tall phone, far down the unit: centred.
     expect(restingOffset(1800, 844, 100, 126, unit)).toBe(1800 - 372);
     // A short one: a little lower, 126 of the pinned unit and 120 of the bubble with a gap between.
     expect(restingOffset(1800, 440, 100, 126, unit)).toBe(1800 - 120 - 126 - 16);
     // The unit's first stop: its own banner stays where there is no room to go past it, else goes under the pinned one.
-    expect(restingOffset(1265, 440, 100, 126, unit)).toBe(1000);
+    expect(restingOffset(1250, 240, 100, 126, unit)).toBe(992);
     expect(restingOffset(1274, 640, 100, 126, unit)).toBe(1007);
+    // Close above the banner stand the road's tools: the page goes on past them, or stays where they are whole.
+    expect(restingOffset(1350, 844, 100, 126, unit)).toBe(992);
+    expect(restingOffset(1290, 844, 100, 126, unit)).toBe(1290 - 372);
+  });
+
+  it('never leaves a later unit’s divider half under the pinned unit', () => {
+    const unit = { top: 1000, bannerBottom: 1084, banner: false };
+    // Its first stop: the divider is under the pinned unit, which has taken its name.
+    expect(restingOffset(1217, 640, 100, 126, unit)).toBe(959);
+    // On a tall phone there is room to see it whole.
+    expect(restingOffset(1217, 844, 100, 126, unit)).toBe(1217 - 372);
+    // A taller pinned unit, as large letters make it, asks for more.
+    expect(restingOffset(1240, 844, 100, 160, unit)).toBe(925);
   });
 
   it('says which way the current skill went once it is well off the screen', () => {

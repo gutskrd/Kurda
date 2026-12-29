@@ -84,7 +84,7 @@ export function PlayerNames({
                 returnKeyType={below ? 'next' : 'done'}
                 submitBehavior={below ? 'submit' : 'blurAndSubmit'}
                 onSubmitEditing={() => (below ? boxes.current.get(below)?.focus() : undefined)}
-                style={[styles.nameInput, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+                style={[styles.nameInput, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
               />
               {canRemove ? (
                 <Pressable

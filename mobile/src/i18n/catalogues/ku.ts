@@ -6187,4 +6187,5 @@ export const ku: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo di berfê de',
   'letters.sticker.name.logoXew': 'Hevalo razaye',
   'letters.sticker.name.logoSev': 'Sêvek di devê Hevalo de',
+  'settings.icon.title': 'Îkona sepanê',
 };

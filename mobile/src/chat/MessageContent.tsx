@@ -9,6 +9,7 @@ import { GiftBubble } from '../gifts/GiftBubble';
 import { ChatGameCard, gameCardOf, retiredGameOf } from '../play/ChatGameCard';
 import { useReportAction } from '../reports/reportAction';
 import { MentionText } from '../social/MentionText';
+import { OWN_WAY } from '../theme/ownWay';
 import type { ChatMessage } from '../gifts/api';
 import { PassedOn } from './SharedCards';
 
@@ -75,7 +76,7 @@ function sharedPostOf(message: ChatMessage): ReturnType<typeof postLinkOf> {
 function TextBody({ body, mentions, mine, onHold }: { body: string; mentions?: ChatMessage['mentions']; mine: boolean; onHold?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const ink = mine ? colors.bubbleMineInk : colors.bubbleTheirsInk;
-  return <MentionText text={body} mentions={mentions} look={mine ? { color: ink, underlined: true } : { color: colors.accentText }} onHold={onHold} style={[styles.body, { color: ink }]} />;
+  return <MentionText text={body} mentions={mentions} look={mine ? { color: ink, underlined: true } : { color: colors.accentText }} onHold={onHold} style={[styles.body, OWN_WAY, { color: ink }]} />;
 }
 
 /** Is this message drawn as its own card (no bubble)? A gift, a game card, or an old invite link. */

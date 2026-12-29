@@ -6178,4 +6178,5 @@ export const fa: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo در برف',
   'letters.sticker.name.logoXew': 'Hevalo خواب است',
   'letters.sticker.name.logoSev': 'Hevalo با سیبی در دهان',
+  'settings.icon.title': 'نماد برنامه',
 };

@@ -87,7 +87,7 @@ export function DrawnLeaf({
       <UnderSheet paper={paper} />
       <View style={[styles.sheet, room]}>
         {title ? (
-          <MentionText text={title} mentions={mentions} look={mentionInk(paper)} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.title, dir.free, { color: inkOver(paper) }]} />
+          <MentionText text={title} mentions={mentions} look={mentionInk(paper)} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.title, dir.own, { color: inkOver(paper) }]} />
         ) : null}
         <View style={wide}>
           <PostOnPaper body={text ?? ''} decor={drawn} card whole={whole} pictures={prints} onCut={onCut} testID="page-paper" />

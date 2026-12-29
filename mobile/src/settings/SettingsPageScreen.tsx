@@ -32,6 +32,7 @@ import { AddChildPage } from '../family/AddChildPage';
 import { ChildPage, PairingPage } from '../family/ChildPage';
 import { FamilyPage } from '../family/FamilyPage';
 import { useMyAccount } from './account';
+import { AppIconPage } from './AppIconPage';
 import { AboutPage, AccountPage, DisplayPage, HelpPage, PrivacyPage, SafetyPage } from './CategoryPages';
 import { SettingsChoice, SettingsNote, SettingsPage, SettingsRow, SettingsSection, SettingsSwitch } from './list';
 import { StoragePage } from './StoragePage';
@@ -66,6 +67,7 @@ export const SETTINGS_PAGES = [
   'language',
   'lessonLanguage',
   'theme',
+  'appIcon',
   'sounds',
   'keyboard',
   'leagues',
@@ -115,6 +117,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   language: { title: 'settings.language', Body: LanguageList },
   lessonLanguage: { title: 'lessonLang.title', Body: LessonLanguageList },
   theme: { title: 'appearance.theme', Body: ThemeList },
+  appIcon: { title: 'settings.icon.title', Body: AppIconPage },
   sounds: { title: 'settings.soundsVibration', Body: SoundsList },
   keyboard: { title: 'keyboard.settings.title', Body: KeyboardSettingsList },
   leagues: { title: 'settings.leagues.title', Body: LeaguesList },

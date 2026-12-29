@@ -38,6 +38,9 @@ uses the same canvas, tools and tray as drawing alone (`mobile/src/draw/`).
   strip say on which page, and one beside a pen, a note or a sticker says whose hand it is in. Lines grow and things move as
   the friend's finger does, a little behind it, and stand still where they were put. A face on the page fades once its hand
   rests and is gone a few seconds later, so that it covers nothing.
+- **A face for everybody** (`Thrown.tsx`): while a friend is here, the smiley beside the pages opens the six faces; one tapped
+  rises over every phone's sheet from the hand of whoever threw it, wearing their picture, and is gone again. It travels with
+  the word of where a hand is and is kept nowhere.
 - **Something new** goes to the free place nearest to the middle of what is in sight (`places.ts`), so that two people who
   start writing at once don't write over each other.
 - **One's own words** are opened by a tap and moved by a drag; a friend's things do not answer to a finger.

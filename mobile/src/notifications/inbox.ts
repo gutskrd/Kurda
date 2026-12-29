@@ -391,13 +391,10 @@ export interface NoticeFriend {
   avatarUrl?: string | null;
 }
 
-/** Kinds that name somebody by id. */
-const NAMED: ReadonlySet<unknown> = new Set(['gift', 'post_gift', 'letter', 'mention', 'commented', 'answered', 'reacted', 'let_in']);
-
 /**
  * Who a notification is from, where the app can know it. An invite names its host while it can still be answered (from
- * `GET /play/invites`), and a message its sender; a gift, a letter or a mention names its sender only by id, almost
- * always a friend, so it is looked up among them. Everything else wears Hevalo's mark rather than a guessed face.
+ * `GET /play/invites`). Whatever somebody else did names them by id, almost always a friend, so their picture is looked
+ * up among those. Everything else is Hevalo's own news and wears his mark.
  */
 export function noticeActor(item: Pick<InboxItem, 'data'>, invites: readonly IncomingInvite[] = [], friends: readonly NoticeFriend[] = []): NoticeActor | null {
   const { data } = item;
@@ -405,7 +402,7 @@ export function noticeActor(item: Pick<InboxItem, 'data'>, invites: readonly Inc
     const invite = invites.find((i) => i.id === data.inviteId);
     return invite ? { name: invite.from.name, photoUrl: invite.from.avatarUrl } : null;
   }
-  if (NAMED.has(data.kind) && typeof data.fromUserId === 'string') {
+  if (typeof data.fromUserId === 'string') {
     const who = friends.find((f) => f.userId === data.fromUserId);
     if (who) return { name: who.displayName || who.username, photoUrl: who.avatarUrl ?? null };
     // All but a letter name their sender in their data, as the server lets the recipient see them.

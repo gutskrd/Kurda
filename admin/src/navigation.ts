@@ -109,6 +109,7 @@ export const NAV: readonly NavEntry[] = [
   { id: 'stories', label: 'Stories', group: 'content', icon: 'story', page: 'stories', access: need('stories.edit'), keywords: 'reading quiz' },
   { id: 'tags', label: 'Profile tags', group: 'content', icon: 'tag', page: 'tags', access: need('tags.manage'), keywords: 'identity titles labels' },
   { id: 'events', label: 'Live events', group: 'content', icon: 'calendar', page: 'events', access: need('events.manage'), keywords: 'quests seasonal newroz' },
+  { id: 'logo-days', label: 'Logo days', group: 'content', icon: 'face', page: 'logo-days', access: need('logo.manage'), keywords: 'hevalo icon festive newroz yelda flag language day mood face' },
 
   { id: 'words', label: 'Words & dictionary', group: 'games', icon: 'words', page: 'words', access: need('words.edit'), keywords: 'word pool import wiktionary' },
   { id: 'wordle', label: 'Peyvok', group: 'games', icon: 'grid', page: 'wordle', access: need('words.edit'), keywords: 'coverage word game' },

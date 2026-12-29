@@ -2,9 +2,11 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('react-native', () => import('../../play/testing/native'));
 const first = vi.hoisted(() => ({ today: true }));
 vi.mock('./firstToday', () => ({ firstOpenToday: async () => first.today }));
 
+import { forgetLogoTimes, noteLogoTimes } from '../../theme/dayLogo';
 import { isLeaving } from '../../theme/sheetLeaving';
 import { ORCHARD } from './orchard';
 import { LAUNCH } from './splash';
@@ -41,6 +43,16 @@ describe('useLaunch', () => {
     expect(result.current.phase).toBe('leaving');
     act(() => result.current.gone());
     expect(result.current.phase).toBe('gone');
+  });
+
+  it('stays longer on one of the logo’s own days, for its face to be seen first', async () => {
+    noteLogoTimes([{ mood: 'newroz', from: '2000-01-01', until: '2999-12-31' }]);
+    const { result } = await open(true);
+    pass(ORCHARD.told + LAUNCH.faceMs - 1);
+    expect(result.current.phase).toBe('showing');
+    pass(1);
+    expect(result.current.phase).toBe('leaving');
+    forgetLogoTimes();
   });
 
   it('keeps the scene without motion only as long as it takes to read', async () => {

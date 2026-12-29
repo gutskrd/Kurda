@@ -917,9 +917,12 @@ export interface WidgetTokenResult {
   token: string;
 }
 
-/** Whether text is written right to left: its first letter is in Arabic or Hebrew script. */
+/** People a text calls and addresses in it: Latin letters in every language, so they don't say which way it is written. */
+const CALLED = /(?<![\p{L}\d])@[\p{L}\d._]+|https?:\/\/\S+/gu;
+
+/** Whether text is written right to left: its first letter of its own is in Arabic or Hebrew script. */
 export function isRtlText(text: string): boolean {
-  const first = /\p{L}/u.exec(text);
+  const first = /\p{L}/u.exec(text.replace(CALLED, ' '));
   return first !== null && /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u.test(first[0]);
 }
 

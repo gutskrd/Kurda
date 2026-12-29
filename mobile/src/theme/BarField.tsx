@@ -66,7 +66,7 @@ export function BarField({
         accessibilityLabel={hint}
         {...field}
         ref={ref}
-        style={[styles.words, sides, { maxHeight: tallest }, dir.free, { color: colors.textPrimary }]}
+        style={[styles.words, sides, { maxHeight: tallest }, dir.own, { color: colors.textPrimary }]}
         placeholder={over ? undefined : hint}
         placeholderTextColor={colors.textSecondary}
         multiline

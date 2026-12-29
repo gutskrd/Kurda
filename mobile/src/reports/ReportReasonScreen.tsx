@@ -133,7 +133,7 @@ function NoteStep({ ask, why, onSent }: { ask: ReportAsk; why: ReportCategory; o
         multiline
         maxLength={MAX_REPORT_NOTE_LEN}
         accessibilityLabel={label}
-        style={[styles.input, dir.text, { color: colors.textPrimary, backgroundColor: colors.glassFill }]}
+        style={[styles.input, dir.own, { color: colors.textPrimary, backgroundColor: colors.glassFill }]}
       />
       {error ? (
         <Text style={[styles.words, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite" accessibilityRole="alert">

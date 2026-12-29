@@ -229,7 +229,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         {claiming ? (
           <>
             <TextInput
-              style={[styles.input, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+              style={[styles.input, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
               accessibilityLabel={t('tags.addTitle', { tag: tagName(claiming, t) })}
               placeholder={t('tags.valuePlaceholder', { tag: tagName(claiming, t).toLocaleLowerCase() })}
               placeholderTextColor={colors.textSecondary}

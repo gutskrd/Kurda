@@ -135,6 +135,8 @@ export interface UnitPlace {
   top: number;
   bannerBottom: number;
   bottom: number;
+  /** How tall the unit's own banner is, larger letters and all; null for a unit that begins with a divider. */
+  banner: number | null;
   number: number;
   title: string;
   tone: ToneColors;
@@ -360,6 +362,7 @@ export const LessonPath = memo(function LessonPath({
     };
   }, [placeFor, placeTarget, reduce]);
   // Where each unit, and the path under its heading, sit, to find the focus stop.
+  const bannerHeight = useRef(0);
   const unitTop = useRef<Record<string, number>>({});
   const unitHeight = useRef<Record<string, number>>({});
   const pathTop = useRef<Record<string, number>>({});
@@ -447,6 +450,7 @@ export const LessonPath = memo(function LessonPath({
         top: s + top,
         bannerBottom: s + top + (pathTop.current[unit.unitId] ?? height),
         bottom: s + top + height,
+        banner: places.length === 0 ? bannerHeight.current : null,
         number: unit.number,
         title: unit.title,
         tone: TONES[scheme][unit.tone],
@@ -693,6 +697,10 @@ export const LessonPath = memo(function LessonPath({
                       goLabel={goLabel}
                       testID="lp-unit-head"
                       live={moving(unit.unitId)}
+                      onHeight={(height) => {
+                        bannerHeight.current = height;
+                        placeUnits();
+                      }}
                     />
                   ) : (
                     <UnitDivider number={unit.number} title={unit.title} />
@@ -977,6 +985,7 @@ export function UnitFace({
   goLabel,
   testID,
   live = true,
+  onHeight,
 }: {
   number: number;
   title: string;
@@ -991,6 +1000,7 @@ export function UnitFace({
   testID?: string;
   /** On screen, so its vignette may move; the pinned one always is. */
   live?: boolean;
+  onHeight?: (height: number) => void;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -1003,7 +1013,7 @@ export function UnitFace({
   // The app mirrors its own rows for a right-to-left language; the far end is then on the left.
   const mirrored = dir.row === 'row-reverse';
   return (
-    <View style={styles.bannerStand} testID={testID}>
+    <View style={styles.bannerStand} testID={testID} onLayout={onHeight ? (e: LayoutChangeEvent) => onHeight(e.nativeEvent.layout.height) : undefined}>
       <View style={[styles.bannerLip, { backgroundColor: tone.lip }]} />
       <Animated.View style={[styles.banner, { flexDirection: dir.row, backgroundColor: tone.fill, transform: [{ translateY: press.sink }] }]}>
         <View style={styles.pin}>

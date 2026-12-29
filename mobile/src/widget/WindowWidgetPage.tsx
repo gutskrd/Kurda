@@ -161,7 +161,7 @@ export function WindowWidgetPage(): React.JSX.Element {
           accessibilityLabel={t('windowWidget.own.words')}
           returnKeyType="done"
           testID="window-own-words"
-          style={[styles.field, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+          style={[styles.field, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
         />
       </SettingsSection>
       <SettingsSection title={t('letterWidget.add')}>

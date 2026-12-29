@@ -120,7 +120,7 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
               </View>
             </Pressable>
             {r.note ? (
-              <Text style={[styles.note, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}>{r.note}</Text>
+              <Text style={[styles.note, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}>{r.note}</Text>
             ) : null}
             {r.declines > 0 ? (
               <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>

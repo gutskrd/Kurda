@@ -23,11 +23,18 @@ describe('what a hand is doing on a board', () => {
     expect(publish.mock.calls).toEqual([[`joint:${board}`, { type: 'joint_live', by: hamo.userId, page, at: [10, 20], doing: 'look', hiddenFrom: [hamo.userId] }]]);
   });
 
+  it('may bring one of the six faces along', async () => {
+    const { say, publish } = live();
+    await say({ ...moving, face: '😂' });
+    expect(publish.mock.calls).toEqual([[`joint:${board}`, expect.objectContaining({ by: hamo.userId, face: '😂' })]]);
+  });
+
   it('is dropped when it is not from somebody on the board, or not of its shape', async () => {
     const { say, publish } = live();
     await say(moving, false);
     await say({ ...moving, at: [10, 99_999] });
     await say({ ...moving, doing: 'shouting' });
+    await say({ ...moving, face: 'any word at all' });
     await say({ ...moving, line: { id: randomUUID(), from: 0, points: Array.from({ length: 500 }, () => 1) } });
     expect(publish).not.toHaveBeenCalled();
   });

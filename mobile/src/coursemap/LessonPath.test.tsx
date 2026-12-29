@@ -400,7 +400,7 @@ describe('the lesson path', () => {
 
   // Animations finish at once in tests, so this checks the fade requested and its end state.
   it('cross-fades the pinned header into the next unit, and changes it at once under Reduce Motion', async () => {
-    const first: UnitPlace = { unitId: 'u1', top: 0, bannerBottom: 120, bottom: 600, number: 1, title: 'Basics', tone: TONES.dark.meadow, section: null, done: 2, total: 2, here: false };
+    const first: UnitPlace = { unitId: 'u1', top: 0, bannerBottom: 120, bottom: 600, banner: null, number: 1, title: 'Basics', tone: TONES.dark.meadow, section: null, done: 2, total: 2, here: false };
     const second: UnitPlace = { ...first, unitId: 'u2', number: 2, title: 'Family & Food', tone: TONES.dark.river };
     const fades = vi.spyOn(Animated, 'timing');
     const turn = async () => {
@@ -426,7 +426,7 @@ describe('the lesson path', () => {
 
   it('names the section in the pinned header, the guide in its book on the far side', () => {
     const openGuide = vi.fn();
-    const place: UnitPlace = { unitId: 'r2', top: 0, bannerBottom: 80, bottom: 600, number: 2, title: 'Family', tone: TONES.light.clay, section: 1, done: 1, total: 4, here: true, openGuide };
+    const place: UnitPlace = { unitId: 'r2', top: 0, bannerBottom: 80, bottom: 600, banner: null, number: 2, title: 'Family', tone: TONES.light.clay, section: 1, done: 1, total: 4, here: true, openGuide };
     renderWithProviders(<PinnedUnit unit={place} />);
     expect(screen.getByText('Section 1 · Chapter 2')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Section 1, Chapter 2, Family' })).toBeTruthy();
@@ -436,7 +436,7 @@ describe('the lesson path', () => {
 
   it('takes a press on the pinned banner to the lesson to do now, and leaves the heading a heading', () => {
     const onGo = vi.fn();
-    const place: UnitPlace = { unitId: 'u1', top: 0, bannerBottom: 120, bottom: 600, number: 1, title: 'Basics', tone: TONES.light.meadow, section: null, done: 2, total: 2, here: false, onGo, goLabel: 'Back to your lesson' };
+    const place: UnitPlace = { unitId: 'u1', top: 0, bannerBottom: 120, bottom: 600, banner: null, number: 1, title: 'Basics', tone: TONES.light.meadow, section: null, done: 2, total: 2, here: false, onGo, goLabel: 'Back to your lesson' };
     renderWithProviders(<PinnedUnit unit={place} />);
     expect(screen.getByRole('heading', { name: 'Chapter 1, Basics' })).toBeTruthy();
     fireEvent.click(button('Back to your lesson'));

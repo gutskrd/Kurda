@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import {
-  DRAW_TOOLS, JOINT_DOING, JOINT_LIVE_POINTS, PAINTS, PAPER_H, PAPER_W, PHOTO_SIZES, STICKER_SIZES, jointRoom,
+  DRAW_TOOLS, JOINT_DOING, JOINT_LIVE_POINTS, PAINTS, PAPER_H, PAPER_W, PHOTO_SIZES, ROJ_REACTIONS, STICKER_SIZES, jointRoom,
   type JointEvent, type JointLive,
 } from '@kurda/shared';
 import { mayType } from '../chat/typing.js';
@@ -35,6 +35,7 @@ const liveMessage = z.object({
     })
     .optional(),
   held: z.object({ id: lowerUuid(), x, y, size: z.number().min(STICKER_SIZES[0]).max(PHOTO_SIZES[1]).optional(), turn: z.number().min(-180).max(180) }).optional(),
+  face: z.enum(ROJ_REACTIONS).optional(),
   hello: z.literal(true).optional(),
   bye: z.literal(true).optional(),
 });

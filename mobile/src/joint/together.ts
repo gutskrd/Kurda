@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { JOINT_LIVE_MS, JOINT_LIVE_POINTS, type JointDoing, type JointEvent, type JointLive, type PaperStroke } from '@kurda/shared';
+import { JOINT_LIVE_MS, JOINT_LIVE_POINTS, type JointDoing, type JointEvent, type JointLive, type PaperStroke, type RojReaction } from '@kurda/shared';
 
 /**
  * Who is on a board this moment and what their hands do there (shared joint.ts `JointLive`), heard over the live
@@ -36,6 +36,15 @@ export interface FriendLine {
   at: number;
 }
 
+/** A face somebody just threw to everyone. */
+export interface ThrownFace {
+  key: number;
+  by: string;
+  face: RojReaction;
+}
+/** More than this many at once and the oldest goes. */
+const FACES_MAX = 8;
+
 export type Carried = NonNullable<JointLive['held']>;
 
 export interface Together {
@@ -48,6 +57,10 @@ export interface Together {
   lines: () => readonly FriendLine[];
   /** Where somebody has one of their things in their fingers, or null. */
   carried: (thing: string) => Carried | null;
+  /** The faces rising now; one is let go once it has (`landed`). This phone's own are thrown here too. */
+  faces: () => readonly ThrownFace[];
+  throwFace: (by: string, face: RojReaction) => void;
+  landed: (key: number) => void;
   /** These were laid down, so they are no longer under a pen or in somebody's fingers. */
   laid: (has: (id: string) => boolean) => void;
   /** These were put down where they are now kept, whatever was heard of them on the way. */
@@ -63,6 +76,8 @@ export function together(now: () => number = Date.now): Together {
   let pages: ReadonlyMap<string, string> = new Map();
   let lines: readonly FriendLine[] = [];
   const carried = new Map<string, Carried & { by: string }>();
+  let faces: readonly ThrownFace[] = [];
+  let count = 0;
 
   const tell = (): void => {
     if (pages.size !== hands.size || [...hands].some(([person, { page }]) => pages.get(person) !== page)) pages = new Map([...hands].map(([person, { page }]) => [person, page]));
@@ -74,12 +89,17 @@ export function together(now: () => number = Date.now): Together {
     for (const [thing, { by }] of [...carried]) if (by === person) carried.delete(thing);
   };
 
+  const throwFace = (by: string, face: RojReaction): void => {
+    faces = [...faces, { key: (count += 1), by, face }].slice(-FACES_MAX);
+    tell();
+  };
+
   return {
     subscribe: (listen) => {
       told.add(listen);
       return () => void told.delete(listen);
     },
-    hear: ({ by, page, at, doing, line, held, bye }) => {
+    hear: ({ by, page, at, doing, line, held, face, bye }) => {
       if (bye) {
         leaves(by);
         return tell();
@@ -97,12 +117,19 @@ export function together(now: () => number = Date.now): Together {
       }
       for (const [thing, one] of [...carried]) if (one.by === by && thing !== held?.id) carried.delete(thing);
       if (held) carried.set(held.id, { ...held, by });
+      if (face) return throwFace(by, face);
       tell();
     },
     pages: () => pages,
     hand: (person) => hands.get(person) ?? null,
     lines: () => lines,
     carried: (thing) => carried.get(thing) ?? null,
+    faces: () => faces,
+    throwFace,
+    landed: (key) => {
+      faces = faces.filter((face) => face.key !== key);
+      tell();
+    },
     laid: (has) => {
       const left = lines.filter((line) => !has(line.id));
       if (left.length === lines.length) return;
@@ -129,6 +156,7 @@ export function together(now: () => number = Date.now): Together {
 }
 
 export const usePages = (here: Together): ReadonlyMap<string, string> => useSyncExternalStore(here.subscribe, here.pages, here.pages);
+export const useThrown = (here: Together): readonly ThrownFace[] => useSyncExternalStore(here.subscribe, here.faces, here.faces);
 export function useHandOf(here: Together, person: string): Hand | null {
   const get = (): Hand | null => here.hand(person);
   return useSyncExternalStore(here.subscribe, get, get);

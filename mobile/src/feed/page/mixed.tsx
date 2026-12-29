@@ -180,7 +180,7 @@ function Caption({ text, mentions, setting: { height, head, bed, room } }: { tex
       <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, bed + 200) }]} />
       {text ? (
         <View style={[styles.caption, { left: room.left, right: room.right, bottom: bed + spacing.sm }]} pointerEvents="none" testID="page-caption">
-          <MentionText text={text} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={CAPTION_LINES} style={[styles.said, dir.free]} />
+          <MentionText text={text} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={CAPTION_LINES} style={[styles.said, dir.own]} />
         </View>
       ) : null}
     </>

@@ -74,7 +74,7 @@ export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onCh
                 accessibilityLabel={label}
                 maxLength={POLL_CHOICE_MAX}
                 returnKeyType="next"
-                style={[styles.input, dir.free, { color: colors.textPrimary }]}
+                style={[styles.input, dir.own, { color: colors.textPrimary }]}
                 testID={`composer-poll-choice-${i}`}
               />
               {left <= COUNT_FROM ? (

@@ -194,7 +194,7 @@ function ChoiceWords({ text, ink, onPage, size }: Said): React.JSX.Element {
     <Text
       maxFontSizeMultiplier={onPage ? fontScaleCap.page : undefined}
       numberOfLines={lines}
-      style={[styles.text, dir.free, { color: ink, fontSize: fitted(typography.sizes.text, shrink), lineHeight: line, marginVertical: above - EDGE_WIDE }]}
+      style={[styles.text, dir.own, { color: ink, fontSize: fitted(typography.sizes.text, shrink), lineHeight: line, marginVertical: above - EDGE_WIDE }]}
     >
       {text}
     </Text>

@@ -305,10 +305,10 @@ export const FeedCard = memo(function FeedCard({
                 ) : (
                   <>
                     {item.title ? (
-                      <MentionText text={item.title} {...called} look={look} style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3} />
+                      <MentionText text={item.title} {...called} look={look} style={[styles.title, dir.own, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3} />
                     ) : null}
                     {item.excerpt ? (
-                      <MentionText text={item.excerpt} {...called} look={look} style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4} />
+                      <MentionText text={item.excerpt} {...called} look={look} style={[styles.excerpt, dir.own, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4} />
                     ) : null}
                   </>
                 )}
@@ -376,7 +376,7 @@ function WordsSheet({ item }: { item: FeedItem }): React.JSX.Element {
           text={over}
           {...called}
           look={{ color: colors.accentText }}
-          style={[styles.title, fontOf(sheet.paper) !== DEFAULT_WRITING_FONT && styles.written, dir.free, { ...titleType, color: colors.textPrimary }]}
+          style={[styles.title, fontOf(sheet.paper) !== DEFAULT_WRITING_FONT && styles.written, dir.own, { ...titleType, color: colors.textPrimary }]}
           numberOfLines={3}
         />
       ) : null}
@@ -410,10 +410,10 @@ function WrittenWords({
   return (
     <PostStrip decor={decor} testID="post-strip">
       {title ? (
-        <MentionText text={title} {...called} look={look} style={[styles.title, written, dir.free, titleType]} numberOfLines={standalone ? undefined : 3} />
+        <MentionText text={title} {...called} look={look} style={[styles.title, written, dir.own, titleType]} numberOfLines={standalone ? undefined : 3} />
       ) : null}
       {excerpt ? (
-        <MentionText text={excerpt} {...called} look={look} style={[styles.excerpt, dir.free, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words" />
+        <MentionText text={excerpt} {...called} look={look} style={[styles.excerpt, dir.own, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words" />
       ) : null}
     </PostStrip>
   );

@@ -191,7 +191,7 @@ export function AltSheet({
           multiline
           autoFocus
           textAlignVertical="top"
-          style={[styles.altInput, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+          style={[styles.altInput, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
         />
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('composer.alt.hint')}</Text>
         {counter.show ? <Counter counter={counter} /> : null}

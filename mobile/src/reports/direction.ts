@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { I18nManager, type TextStyle, type ViewStyle } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
+import { OWN_WAY } from '../theme/ownWay';
 
 export interface Direction {
   rtl: boolean;
@@ -13,6 +14,8 @@ export interface Direction {
    * direction, so an English sentence on a Soranî screen does not put its full stop first.
    */
   free: TextStyle;
+  /** What a person wrote or is writing, a sentence or more: its own direction and its own side (theme/ownWay.ts). */
+  own: TextStyle;
   /** A chevron or an arrow that should point the way the reader reads. */
   flip: ViewStyle | null;
 }
@@ -36,6 +39,7 @@ export function directionFor(rtl: boolean, platformRtl: boolean): Direction {
     row: mirror ? 'row-reverse' : 'row',
     text: rtl ? { writingDirection: 'rtl', textAlign: mirror ? 'right' : 'left' } : { writingDirection: 'ltr' },
     free: rtl ? { writingDirection: 'auto', textAlign: mirror ? 'right' : 'left' } : { writingDirection: 'auto' },
+    own: OWN_WAY,
     flip: rtl ? { transform: [{ scaleX: -1 }] } : null,
   };
 }

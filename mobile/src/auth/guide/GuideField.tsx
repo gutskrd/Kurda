@@ -78,7 +78,8 @@ export function GuideField({
       <TextInput
         style={[
           styles.input,
-          mirrored && styles.inputMirrored,
+          // A name is read its own way; an address or a password stands where the page begins.
+          capitalize === 'words' ? dir.own : mirrored && styles.inputMirrored,
           secure ? (mirrored ? styles.inputRoomStart : styles.inputRoomEnd) : null,
           { backgroundColor: colors.controlTrack, borderColor: refused ? colors.danger : 'transparent', color: colors.textPrimary },
         ]}

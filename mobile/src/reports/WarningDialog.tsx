@@ -82,7 +82,7 @@ export function WarningDialog(): React.JSX.Element | null {
         <Text style={[styles.body, dir.text, { color: colors.textPrimary }]}>{t('warning.body', { rule: t(CATEGORY_LABEL[first.policy]) })}</Text>
         {shown.map((w) =>
           w.statement ? (
-            <Text key={w.id} style={[styles.statement, dir.free, { color: colors.textSecondary }]}>
+            <Text key={w.id} style={[styles.statement, dir.own, { color: colors.textSecondary }]}>
               {w.statement}
             </Text>
           ) : null,

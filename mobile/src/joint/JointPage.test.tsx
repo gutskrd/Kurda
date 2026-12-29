@@ -120,6 +120,19 @@ describe('a page several people draw on', () => {
     }
   });
 
+  it('throws a face to whoever is here, from a row in the place of the pages', async () => {
+    const at = await open();
+    // Alone there is nobody to throw it to.
+    expect(screen.queryByTestId('joint-faces')).toBeNull();
+    at.friend.live({ at: [500, 700], doing: 'look' });
+    tap('joint-faces');
+    expect(screen.queryByTestId('joint-page-0')).toBeNull();
+    tap('joint-face-5');
+    await vi.waitFor(() => expect(wire.said).toContainEqual(expect.objectContaining({ face: '😂' })));
+    tap('joint-faces-close');
+    expect(screen.getByTestId('joint-page-0')).toBeTruthy();
+  });
+
   it('goes to the page a friend is on from their name', async () => {
     const at = await open({ pages: [{ id: P1, by: me }, { id: P2, by: 'u-rojda' }] });
     at.friend.live({ page: P2, doing: 'line', at: [300, 300] });

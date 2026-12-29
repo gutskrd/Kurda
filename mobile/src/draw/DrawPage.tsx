@@ -168,7 +168,7 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
                 <Icon name="trash" size={23} color={colors.textPrimary} />
               </PressableScale>
             </View>
-            <ClayButton label={t('common.done')} onPress={done} tone="primary" size="regular" testID={id('done')} />
+            <ClayButton label={t('common.done')} onPress={done} tone="primary" size="compact" testID={id('done')} />
           </View>
 
           <DrawSheet

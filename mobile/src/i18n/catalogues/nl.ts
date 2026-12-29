@@ -6190,4 +6190,5 @@ export const nl: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo in de sneeuw',
   'letters.sticker.name.logoXew': 'Hevalo slaapt',
   'letters.sticker.name.logoSev': 'Hevalo met een appel in zijn mond',
+  'settings.icon.title': 'App-icoon',
 };

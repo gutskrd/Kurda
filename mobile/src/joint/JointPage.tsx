@@ -33,7 +33,6 @@ import { useBarRoom, useKeyboardShown } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
 import { BottomSheet } from '../theme/BottomSheet';
-import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { PressableScale } from '../theme/MotionParts';
@@ -44,6 +43,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { changePaper, postBoard, sayReady } from './api';
 import { mayTake, nextRedone, nextUndone, noRoomFor } from './desk';
+import { HeadButton } from './HeadButton';
 import { HereFaces } from './HereFaces';
 import { JointSheet, type PhotoComing } from './JointSheet';
 import { isLoose, tallOf, type LooseThing } from './Loose';
@@ -51,6 +51,7 @@ import { PageStrip } from './PageStrip';
 import { PeopleSheet } from './PeopleSheet';
 import { PostPanel, ReadyPanel } from './Panels';
 import { besideOf, boxOfThing, clearPlace } from './places';
+import { FaceThrower } from './Thrown';
 import { usePages } from './together';
 import { useBoard } from './useBoard';
 
@@ -168,6 +169,8 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
   const tools = useTools(board?.paper.ink ?? 'charcoal');
   const [drawing, setDrawing] = useState(false);
   const [posting, setPosting] = useState(false);
+  /** The six faces stand where the pages are, to throw one to everybody. */
+  const [throwing, setThrowing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [writing, setWriting] = useState<{ id: string; note: PaperNote } | null>(null);
   const [sheetUp, setSheetUp] = useState<'stickers' | 'paper' | 'people' | null>(null);
@@ -449,21 +452,20 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
   );
 
   const main = drawing ? (
-    <ClayButton label={t('common.done')} onPress={() => setDrawing(false)} tone="primary" size="regular" testID="joint-draw-done" />
+    <HeadButton label={t('common.done')} icon="check" onPress={() => setDrawing(false)} testID="joint-draw-done" />
   ) : writing || still ? null : mine ? (
-    <ClayButton
+    <HeadButton
       label={t('composer.publish')}
+      icon="send"
       onPress={() => {
         setPicked(null);
         setPosting(true);
       }}
-      tone="primary"
-      size="regular"
       disabled={!board}
       testID="joint-post"
     />
   ) : (
-    <ClayButton label={t('joint.ready')} onPress={() => void becomeReady(true)} tone="primary" size="regular" disabled={!board || busy} testID="joint-ready" />
+    <HeadButton label={t('joint.ready')} icon="check" onPress={() => void becomeReady(true)} disabled={!board || busy} testID="joint-ready" />
   );
 
   return (
@@ -480,7 +482,6 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
               <Icon name="clock" size={22} color={colors.textSecondary} />
             </PressableScale>
           ) : null}
-          <View style={styles.fill} />
           {main}
         </View>
 
@@ -541,13 +542,36 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
         <View style={!drawing && { paddingBottom: foot.bottom }}>
           {writing && keyboard ? null : (
             <View style={[styles.row, { flexDirection: dir.row }]}>
-              {still ? null : (
+              {throwing ? (
+                <FaceThrower
+                  onFace={(face) => {
+                    here.throwFace(me, face);
+                    say({ face });
+                  }}
+                  onClose={() => setThrowing(false)}
+                />
+              ) : (
                 <>
-                  {action('undo', state.back)}
-                  {action('redo', state.forth)}
+                  {still ? null : action('undo', state.back)}
+                  {still ? null : action('redo', state.forth)}
+                  {board && page ? <PageStrip pages={pages} page={page} paper={board.paper} others={others} here={here} onPage={turnTo} onAdd={still ? null : addPage} onTake={takes ? takePage : null} /> : null}
+                  {/* Nobody to see it, no face to throw. */}
+                  {where.size > 0 ? (
+                    <PressableScale
+                      onPress={() => {
+                        haptic('tap');
+                        setThrowing(true);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('chat.reactions.pick')}
+                      style={styles.action}
+                      testID="joint-faces"
+                    >
+                      <Icon name="smiley" size={24} color={colors.textPrimary} />
+                    </PressableScale>
+                  ) : null}
                 </>
               )}
-              {board && page ? <PageStrip pages={pages} page={page} paper={board.paper} others={others} here={here} onPage={turnTo} onAdd={still ? null : addPage} onTake={takes ? takePage : null} /> : null}
             </View>
           )}
           {!board || !page ? null : drawing ? (

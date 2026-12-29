@@ -73,7 +73,6 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const mirrored = dir.row === 'row-reverse';
   const topInset = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.xl);
 
@@ -235,7 +234,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     if (notice?.at === 'details') setNotice(null);
   };
   const naming = useMentioning(bio, typed(setBio));
-  const input = [styles.input, mirrored && styles.inputMirrored, { backgroundColor: colors.controlTrack, color: colors.textPrimary }];
+  const input = [styles.input, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }];
   // Under each field: whether it is optional and who sees it.
   const hint = [styles.hint, dir.text, { color: colors.textSecondary }];
   const shownAvatars = avatars.filter((a) => !a.requiresPremium || me?.premium);
@@ -476,7 +475,6 @@ const styles = StyleSheet.create({
   hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   input: { minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text },
   // Right to left, what is typed starts at the right.
-  inputMirrored: { textAlign: 'right' },
   bio: { minHeight: 96, textAlignVertical: 'top' },
   countries: { flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   chip: { minHeight: 36, alignItems: 'center', justifyContent: 'center', gap: spacing.sm - 2, borderRadius: radii.pill, paddingHorizontal: spacing.md - 2 },

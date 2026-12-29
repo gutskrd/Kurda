@@ -125,7 +125,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
             accessibilityLabel={t('family.add.name')}
             accessibilityHint={t('family.add.nameHint')}
             testID="child-name"
-            style={[styles.input, dir.text, { color: colors.textPrimary, backgroundColor: colors.glassFill }]}
+            style={[styles.input, dir.own, { color: colors.textPrimary, backgroundColor: colors.glassFill }]}
           />
           <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('family.add.nameHint')}</Text>
         </View>

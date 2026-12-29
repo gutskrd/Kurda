@@ -67,7 +67,7 @@ export function AppealForm({
         multiline
         maxLength={MAX_APPEAL_LEN}
         accessibilityLabel={label}
-        style={[styles.input, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+        style={[styles.input, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
       />
       <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('appeal.once')}</Text>
       {error ? (

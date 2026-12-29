@@ -60,6 +60,8 @@ import { ACCENT } from '@kurda/shared';
 import { Text } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { LOGO_GROUND } from '@kurda/shared';
+import { forgetLogoTimes, noteLogoTimes } from '../theme/dayLogo';
 import { duration } from '../theme/motion';
 import { DARK, LIGHT } from '../theme/palette';
 import config from '../../app.json';
@@ -132,6 +134,24 @@ describe('LaunchScreen', () => {
     expect(shown(screen.getByTestId('launch-ground'))).toBe(0);
     // Only the gradient comes in while the picture waits for the app.
     expect(asked.timings).toEqual([{ to: 1, ms: duration.slow + 180, delay: LAUNCH.groundMs }]);
+  });
+
+  it('opens on the usual splash on one of the logo’s own days too, takes on that day’s face as the scene plays, and keeps it although another is heard of', async () => {
+    await device({ reduceMotion: false });
+    noteLogoTimes([{ mood: 'yelda', from: '2000-01-01', until: '2999-12-31' }]);
+    const view = renderWithProviders(launch({ plays: false }));
+    await settle();
+    expect(shown(screen.getByTestId('launch-picture'))).toBe(1);
+    const tile = (): string => getComputedStyle(screen.getByTestId('launch-icon')).backgroundColor;
+    expect(tile()).toBe(rgb(LOGO_GROUND.yelda));
+    asked.timings = [];
+    view.rerender(launch());
+    await settle();
+    expect(asked.timings).toContainEqual(expect.objectContaining({ to: 1, ms: LAUNCH.faceInMs }));
+    expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: LAUNCH.loaderMs + LAUNCH.faceMs });
+    act(() => noteLogoTimes([]));
+    expect(tile()).toBe(rgb(LOGO_GROUND.yelda));
+    forgetLogoTimes();
   });
 
   it('shows the loader for a launch that takes a while, where the line under the name was', async () => {

@@ -48,7 +48,7 @@ export function CaringMessageDialog({
           {shown.title}
         </Text>
         <SheetScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
-          <Text style={[styles.body, dir.free, { color: colors.textPrimary }]}>{shown.body}</Text>
+          <Text style={[styles.body, dir.own, { color: colors.textPrimary }]}>{shown.body}</Text>
         </SheetScrollView>
         <ClayButton
           label={t('report.help.find')}

@@ -489,8 +489,8 @@ export function PaperDesk({
   const lineBefore = below > 0 ? 0 : 1;
   const caretTop =
     caretLine === null ? Math.max(0, written - (lay.foot + lay.rule * 2) * scale) : caretLine < lineBefore ? 0 : lay.top * scale + (caretLine - lineBefore) * step;
-  const machine = typewriter ? machineReach({ step, size: lay.text * scale }, width) : CARRIAGE_FOOT * step;
-  const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + caretLine * step + machine;
+  const under = typewriter ? machineReach({ step, size: lay.text * scale }, width) : CARRIAGE_FOOT * step;
+  const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + caretLine * step + under;
   const underCaret = below > 0 ? length * scale - caretFoot + below : UNDER_CARRIAGE;
   const keepCaretInSight = (): void => {
     if (typing.current) host?.reveal(caret.current, { room: underCaret });
@@ -573,10 +573,11 @@ export function PaperDesk({
   // What is printed at the head, or cut into its edge, reaches the sheet's corners, which then stay square.
   const printed = Boolean(PAPER_PRINT[paper.style]?.head);
   const curved = !printed && !paper.edge;
-  const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
+  // The question stands under the machine, where it is in nobody's way. Its lines open in the machine's own place.
+  const firstLineTop = !offering ? lineFrame.top + under + spacing.sm : printed ? lineFrame.top : spacing.md;
   const empty = body.length === 0;
   const twin = body.endsWith('\n') || empty ? `${body} ` : body;
-  const offerFirst = tool === 'write' && page === 0 && !short && empty && !typeOut.typing;
+  const offerFirst = tool === 'write' && page === 0 && !short && empty && !typeOut.typing && drawing.strokes.length === 0;
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
   // while the lights are out, so the room does not light up whenever the keyboard goes. The typewriter stands under what
   // it wrote, but for a caret further up, where it would hide the lines under it.
@@ -800,8 +801,6 @@ const CARRIAGE_FOOT = 1.6;
 const UNDER_CARRIAGE = 8;
 /** A field without its caret; the phones take the colour from `selectionColor`. */
 const NO_CARET = Platform.OS === 'web' ? ({ caretColor: 'transparent' } as TextStyle) : null;
-/** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
-const FIRST_LINE_ABOVE = 34;
 /** How far the sheet of a page turned to slides in from, in points. */
 const SLIDE = 56;
 /** How far under the tools a typewriter's sheet starts, in points: the room its paper rises into as it is fed. */

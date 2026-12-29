@@ -219,8 +219,7 @@ export function RatingBox({
           placeholder={t('appFeedback.improvePlaceholder')}
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel={t(followUp === 'love' && !settings ? 'appFeedback.loveLabel' : 'appFeedback.improveLabel')}
-          // Right to left, what is typed starts at the right.
-          style={[styles.input, dir.row === 'row-reverse' && styles.inputMirrored, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+          style={[styles.input, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
         />
       ) : null}
 
@@ -276,7 +275,6 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.text,
     textAlignVertical: 'top',
   },
-  inputMirrored: { textAlign: 'right' },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
   close: { marginTop: spacing.md },

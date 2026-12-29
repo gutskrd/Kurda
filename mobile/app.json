@@ -349,7 +349,9 @@
           ]
         }
       ],
-      "./plugins/withLetterWidgetStrings.cjs"
+      "./plugins/withLetterWidgetStrings.cjs",
+      "./plugins/withLogoIcons.cjs",
+      "./plugins/withPictureGuard.cjs"
     ],
     "locales": {
       "ku": "./locales/ku.json",

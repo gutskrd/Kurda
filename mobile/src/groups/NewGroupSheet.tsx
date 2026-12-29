@@ -77,7 +77,7 @@ export function NewGroupSheet({
       <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('groups.name')}</Text>
       <TextInput
         ref={nameField}
-        style={[styles.input, dir.free, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+        style={[styles.input, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
         value={name}
         onChangeText={setName}
         placeholder={t('groups.namePlaceholder')}
@@ -90,7 +90,7 @@ export function NewGroupSheet({
 
       <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('groups.descriptionOptional')}</Text>
       <TextInput
-        style={[styles.input, styles.multiline, dir.free, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+        style={[styles.input, styles.multiline, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
         value={description}
         onChangeText={setDescription}
         multiline

@@ -19,6 +19,7 @@ import { FriendService } from '../friends/service.js';
 import { toPublicProfileDto } from '../social/profile-dto.js';
 import { mentionRuleNow, saveMentions, tellMentioned } from '../social/mentions.js';
 import type { AppConfig } from '../config/env.js';
+import { logoDaysOf } from '../logodays/service.js';
 import { mediaLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { setProfilePhoto } from '../media/profilePhoto.js';
@@ -245,6 +246,7 @@ async function scheduleOrphan(app: FastifyInstance, oldKey: string | null, newKe
 export function createMeReader(app: FastifyInstance): (userId: string) => Promise<Record<string, unknown>> {
   const streaks = new StreakService(app.db);
   const social = new SocialService(app.db, new FriendService(app.db));
+  const logoDays = logoDaysOf(app.db);
   /** Resolve a stored photo key to a public CDN URL (null when unset/no storage). */
   const photoUrl = (key: string | null): string | null =>
     key && app.storage ? app.storage.publicUrl(key) : null;
@@ -252,12 +254,13 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
   return async (userId) => {
     // Reuse the enriched profile query and resolver for cosmetics, level and favourites (self view: details always
     // visible); ranks and badges are not part of the account.
-    const [row, profile, supervision] = await Promise.all([
+    const [row, profile, supervision, logo] = await Promise.all([
       // the membership the apps show is the account's own or its family's plan, whichever lasts longer
       app.db.query<MeRow>(`SELECT *, ${premiumUntilSql('users')} AS plus_until FROM users WHERE id = $1`, [userId]).then((r) => r.rows[0] as MeRow),
       social.profile(userId, userId, { badges: false }),
       // null for everyone but a supervised teen; read only when the session found a live parent link (parental/supervision.ts)
       knownUnsupervised(userId) ? null : supervisionOf(app.db, userId),
+      logoDays.times(userId),
     ]);
     // Settle the streak on read so a lapsed day shows as broken.
     const streak = await streaks.get(row.id, row.timezone);
@@ -291,6 +294,8 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
       tag: publicDto.tag ?? null,
       premiumUntil: row.plus_until ?? null,
       supervision,
+      // when Hevalo's logo wears one of its other faces, for the phone to follow by its own calendar
+      logo,
       // what the country the account is used from asks of it: the age an account of one's own starts at there, the age
       // a parent may keep a child's profile until, and the parts it keeps from this person (null when none)
       here: {

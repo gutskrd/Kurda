@@ -6205,7 +6205,8 @@ export type TranslationKey =
   | 'letters.sticker.name.logoBehar'
   | 'letters.sticker.name.logoBerf'
   | 'letters.sticker.name.logoXew'
-  | 'letters.sticker.name.logoSev';
+  | 'letters.sticker.name.logoSev'
+  | 'settings.icon.title';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

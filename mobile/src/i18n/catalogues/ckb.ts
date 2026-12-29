@@ -6194,4 +6194,5 @@ export const ckb: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo لە بەفردا',
   'letters.sticker.name.logoXew': 'Hevalo نووستووە',
   'letters.sticker.name.logoSev': 'سێوێک لە دەمی Hevalo دایە',
+  'settings.icon.title': 'ئایکۆنی ئەپ',
 };

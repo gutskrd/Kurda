@@ -424,7 +424,7 @@ export const PostPage = memo(function PostPage({
         </View>
         {pictured && !pair && said ? (
           <Pressable onPress={open} {...withActions({}, people(said, mentions))} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
-            <MentionText text={said} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]} />
+            <MentionText text={said} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.caption, dir.own, { color: ink }]} />
           </Pressable>
         ) : null}
         {goesOn ? (

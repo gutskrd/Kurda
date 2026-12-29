@@ -24,6 +24,9 @@ export const SPLASH_LEAN = 32;
 
 /** The launch's own beats beside the scene's (orchard.ts), in milliseconds. */
 export const LAUNCH = {
+  /** On one of the logo's own days the picture takes on that day's face, which stays to be seen before the scene starts. */
+  faceInMs: 260,
+  faceMs: 1150,
   /** The gradient starts to come in over the flat colour. */
   groundMs: 60,
   /** How long an opening that is not the day's first waits for the app before its scene starts. */

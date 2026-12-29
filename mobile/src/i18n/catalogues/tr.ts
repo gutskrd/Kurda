@@ -6183,4 +6183,5 @@ export const tr: Catalog = {
   'letters.sticker.name.logoBerf': 'Karda Hevalo',
   'letters.sticker.name.logoXew': 'Hevalo uyuyor',
   'letters.sticker.name.logoSev': 'Ağzında elma olan Hevalo',
+  'settings.icon.title': 'Uygulama simgesi',
 };
