@@ -3638,7 +3638,7 @@ export const sv: Catalog = {
   'learn.tools.alphabetHint': 'Alla bokstäver och hur de låter',
   'words.title': 'Bokstäver och ord',
   'words.fromAlphabet': 'Lär dig färger, tal, dagar och månader',
-  'words.lead': 'Börja med bokstäverna, sedan de första orden. Tryck på en bokstav eller ett ord för att höra den.',
+  'words.lead': 'Tryck på en bokstav eller ett ord för att höra den.',
   'words.setLead': 'Tryck på ett ord för att höra det.',
   'words.set.colours': 'Färger',
   'words.set.numbers': 'Tal',

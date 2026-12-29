@@ -63,11 +63,9 @@ export function ComposerTopBar({
   );
 }
 
-/**
- * Who is writing, as the post will show it: their name, then a quiet chip for the title and the kind of post, which
- * names them once they are set.
- */
-export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip: string; chipOn: boolean; onChip: () => void }): React.JSX.Element {
+/** Who is writing, as the post will show it: their name, then a quiet chip that opens the title, until its field stands below. */
+export function AuthorLine({ name, onTitle }: { name: string; onTitle?: () => void }): React.JSX.Element {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   return (
@@ -75,21 +73,24 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
       <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.authorName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
         {name}
       </Text>
-      <View style={dir.flip} {...decorative()}>
-        <Icon name="chevron-right" size={14} color={colors.textSecondary} grows />
-      </View>
-      <Pressable
-        onPress={onChip}
-        accessibilityRole="button"
-        accessibilityLabel={chip}
-        accessibilityState={{ selected: chipOn }}
-        testID="composer-title-chip"
-        style={({ pressed }) => [styles.chip, { borderColor: colors.separator }, chipOn && { backgroundColor: colors.controlTrack }, pressed && heldDim]}
-      >
-        <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.chipText, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-          {chip}
-        </Text>
-      </Pressable>
+      {onTitle ? (
+        <>
+          <View style={dir.flip} {...decorative()}>
+            <Icon name="chevron-right" size={14} color={colors.textSecondary} grows />
+          </View>
+          <Pressable
+            onPress={onTitle}
+            accessibilityRole="button"
+            accessibilityLabel={t('composer.addTitle')}
+            testID="composer-title-chip"
+            style={({ pressed }) => [styles.chip, { borderColor: colors.separator }, pressed && heldDim]}
+          >
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.chipText, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+              {t('composer.addTitle')}
+            </Text>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }

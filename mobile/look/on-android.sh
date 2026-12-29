@@ -14,7 +14,29 @@ still() {
   on_phone settings put global transition_animation_scale "$([ "$1" = true ] && echo 0 || echo 1)"
   close_app
 }
-allow_microphone() { on_phone pm grant "$hevalo" android.permission.RECORD_AUDIO; }
+# give_program <file.java>: builds a program and puts it on the phone, for the shell there to start; it may do more than an app.
+kept_in=/data/local/tmp
+give_program() {
+  local name jar d8 made
+  name=$(basename "$1" .java)
+  jar=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -n 1)
+  d8=$(ls -d "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -n 1)
+  made=$(mktemp -d "$RUNNER_TEMP/program.XXXXXX")
+  javac -nowarn --release 11 -cp "$jar" -d "$made" "$1" &&
+    "$d8" --min-api 31 --lib "$jar" --output "$made" "$made"/*.class &&
+    jar cf "$made/$name.jar" -C "$made" classes.dex &&
+    limit 60 adb -s "$phone" push "$made/$name.jar" "$kept_in/$name.jar"
+}
+# allow_microphone: and for the next minutes somebody speaks into it, since this phone's machine has none (Speak.java).
+allow_microphone() {
+  local app
+  on_phone pm grant "$hevalo" android.permission.RECORD_AUDIO
+  app=$(on_phone pm list packages -U "$hevalo" | sed -nE 's/.*uid:([0-9]+).*/\1/p' | head -1)
+  on_phone "pkill -f '[S]peak '"
+  { on_phone ls "$kept_in/Speak.jar" || give_program "$look/Speak.java"; } >>speak.log 2>&1
+  limit 660 adb -s "$phone" shell "CLASSPATH=$kept_in/Speak.jar exec app_process / Speak $app 600" >>speak.log 2>&1 &
+  sleep 8
+}
 # restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through: the garden,
 # the clouds of Hevalo+, the letters' window, the road and its lessons.
 restless() { case "$1" in 03-* | 07-* | 11-* | 12-* | 16-* | 19-* | 26-* | 33-*) true ;; *) false ;; esac; }

@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { albumPaper, paperColors, paperOfPost, type PageWords } from '@kurda/shared';
+import { albumPaper, paperColors, paperOfPost, paperPrintRoom, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useScreenReader } from '../../a11y/useScreenReader';
 import { useAccountGate } from '../../auth/AccountGate';
@@ -365,11 +365,14 @@ export const PostPage = memo(function PostPage({
     </GestureDetector>
   );
   const look = { ink, glyph: onPicture ? PAGE_INK.dark : paperColors(paper).sheet };
+  // A voice alone on its page, between what is printed at the paper's head and foot.
+  const print = paperPrintRoom(paper, width);
+  const heard = { top: Math.max(from, head + print.head + spacing.md), bottom: Math.max(to, bed + print.foot) };
   const over = (
     <>
       {voice && alone ? (
-        <View style={[styles.alone, { left: Math.max(left, right), right: Math.max(left, right), top: from, bottom: to }]} pointerEvents="box-none">
-          <VoicePlayer voice={voice} look={look} front={front} large />
+        <View style={[styles.alone, { left: Math.max(left, right), right: Math.max(left, right), ...heard }]} pointerEvents="box-none">
+          <VoicePlayer voice={voice} look={look} front={front} large room={height - heard.top - heard.bottom} />
         </View>
       ) : null}
       {under ? (

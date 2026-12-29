@@ -44,6 +44,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The Macs have no microphone: a pretended one hands on what is played into it (allow_microphone).
+      - name: Something to hear
+        run: |
+          mkdir -p "$LOOK_OUT/0" && cd "$LOOK_OUT/0"
+          film="$GITHUB_WORKSPACE/mobile/look/film"
+          . "$film/on-iphone.sh"
+          listens
+        continue-on-error: true
+        timeout-minutes: 10
       - run: npm ci
       - uses: actions/cache/restore@v6
         id: app

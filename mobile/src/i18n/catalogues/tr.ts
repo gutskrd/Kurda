@@ -3635,7 +3635,7 @@ export const tr: Catalog = {
   'learn.tools.alphabetHint': 'Her harf ve nasıl okunduğu',
   'words.title': 'Harfler ve kelimeler',
   'words.fromAlphabet': 'Renkleri, sayıları, günleri ve ayları öğren',
-  'words.lead': 'Harflerle başla, ardından ilk kelimelere geç. Duymak için bir harfe ya da kelimeye dokun.',
+  'words.lead': 'Duymak için bir harfe ya da kelimeye dokun.',
   'words.setLead': 'Duymak için bir kelimeye dokun.',
   'words.set.colours': 'Renkler',
   'words.set.numbers': 'Sayılar',

@@ -166,6 +166,21 @@ describe('usePaperScroll', () => {
     expect(roll.begin(28)).toEqual({ by: 10, end: 600 });
   });
 
+  it('goes back to its head when told to, whatever was kept in sight or being rolled, and stays there', () => {
+    const { host, scrollTo, tall, scrolled, result } = pageOf(300, 900);
+    scrolled(200);
+    host.reveal(at(420, 20));
+    host.roll!.begin(28);
+    scrollTo.mockClear();
+    result.current.toTop();
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]]);
+    // The keyboard's coming moves it no more for what was being typed before.
+    tall(200);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    host.reveal(at(420, 20));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves a row over the sheet as the typewriter fed it by, while the caret is in sight', () => {
     const { host, scrollTo, scrolled } = pageOf(300, 900);
     host.row?.('choices')(at(100, 72));

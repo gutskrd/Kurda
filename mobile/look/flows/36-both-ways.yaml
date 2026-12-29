@@ -12,7 +12,9 @@ appId: app.hevalo.mobile
 - runFlow:
     when: { platform: iOS }
     commands:
-      - tapOn: { text: Message }
+      # An empty text box has no name the tapping tool can see.
+      - tapOn: { point: "52%,94%" }
+      - waitForAnimationToEnd: { timeout: 6000 }
       - inputText: "باشە، دێم!"
       - waitForAnimationToEnd: { timeout: 6000 }
       - takeScreenshot: 36-written

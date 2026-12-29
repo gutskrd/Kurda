@@ -31,7 +31,8 @@ appId: com.apple.springboard
       - swipe: { direction: RIGHT }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-widgets-page
-      - scrollUntilVisible: { element: Edit, direction: DOWN, timeout: 20000 }
+      # Its widgets are white until each has been drawn for the first time.
+      - scrollUntilVisible: { element: Edit, direction: DOWN, timeout: 90000 }
       - tapOn: Edit
       - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-editing

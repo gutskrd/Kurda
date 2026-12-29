@@ -346,17 +346,19 @@ function Composer({
 
   /*
    * The cursor goes into the words once the composer is in, so the keyboard is up at once, as the library waits above.
-   * Under the camera the words wait for the photo (photoIn); opened on the library, for the pictures.
+   * A post begun with a picture shows the whole of it instead, its caption a tap away.
    */
+  const pictured = startWithPictures || !!brought?.length;
   const focused = useRef(false);
+  const begin = useEffectEvent(() => {
+    focused.current = true;
+    if (state.pictures.length === 0) bodyRef.current?.focus();
+  });
   useEffect(() => {
-    if (!ready || shooting || startWithPictures || held || postsOff || focused.current) return;
-    const timer = setTimeout(() => {
-      focused.current = true;
-      bodyRef.current?.focus();
-    }, 350);
+    if (!ready || shooting || pictured || held || postsOff || focused.current) return;
+    const timer = setTimeout(begin, 350);
     return () => clearTimeout(timer);
-  }, [ready, shooting, startWithPictures, held, postsOff]);
+  }, [ready, shooting, pictured, held, postsOff]);
 
   // What can be posted.
 
@@ -394,17 +396,6 @@ function Composer({
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
   const naming = useMentioning(desk.words, desk.setWords);
 
-  const toggleTitle = () => {
-    if (!showTitle) {
-      setShowTitle(true);
-      setTimeout(() => titleRef.current?.focus(), 50);
-    } else if (!state.draft.title.trim()) {
-      setShowTitle(false);
-    } else {
-      titleRef.current?.focus();
-    }
-  };
-
   const addTitle = () => {
     setShowTitle(true);
     setTimeout(() => titleRef.current?.focus(), 50);
@@ -440,10 +431,11 @@ function Composer({
   }, [waiting, desk.words, waits, prints]);
 
   // A page is looked at from its photo down, wherever the page before it stood.
-  const looked = waits || (several && prints) ? `${desk.page} ${single?.picture ?? ''}` : null;
+  const looked = waits || prints ? `${desk.page} ${single?.picture ?? ''}` : null;
+  const { toTop } = page;
   useEffect(() => {
-    if (looked) page.scroll.ref.current?.scrollTo({ y: 0, animated: false });
-  }, [looked, page.scroll.ref]);
+    if (looked) toTop();
+  }, [looked, toTop]);
 
   // A poll asks the words of its page, so the cursor goes there while they are still empty.
   const openPoll = () => {
@@ -622,11 +614,7 @@ function Composer({
     },
     [addPicked, setNotice],
   );
-  // The print is in the post: the words come next, so the cursor waits under it for a caption.
-  const photoIn = useCallback(() => {
-    setShooting(false);
-    setTimeout(() => bodyRef.current?.focus(), 50);
-  }, []);
+  const photoIn = useCallback(() => setShooting(false), []);
   const cameraToLibrary = useCallback(() => {
     setShooting(false);
     void addPictures();
@@ -668,7 +656,6 @@ function Composer({
 
   const name = user?.displayName || user?.username || '';
   const titled = showTitle || !!state.draft.title.trim();
-  const chip = state.draft.title.trim() || t('composer.addTitle');
   // What Post waits for, said over it when pressed: what the poll still needs, a picture on its way, or words for an empty post.
   const blocked = !check.ok ? blockerText(check.problem, t) : null;
   const pictureWait =
@@ -748,7 +735,7 @@ function Composer({
                       <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
                     </View>
                     <View style={styles.name}>
-                      <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
+                      <AuthorLine name={name} onTitle={titled ? undefined : addTitle} />
                     </View>
                   </LeavesWhole>
                 </View>
@@ -851,7 +838,7 @@ function Composer({
                     onStuck={desk.setStuck}
                     canDraw
                     maxLength={maxBody + 200}
-                    autoFocus={mode === 'new'}
+                    autoFocus={mode === 'new' && !pictured}
                     host={page.host}
                     words={POST_WORDS}
                     inputRef={bodyRef}

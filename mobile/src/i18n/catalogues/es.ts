@@ -3635,7 +3635,7 @@ export const es: Catalog = {
   'learn.tools.alphabetHint': 'Cada letra y cómo suena',
   'words.title': 'Letras y palabras',
   'words.fromAlphabet': 'Aprende colores, números, días y meses',
-  'words.lead': 'Empieza por las letras y sigue con las primeras palabras. Toca una letra o una palabra para oírla.',
+  'words.lead': 'Toca una letra o una palabra para oírla.',
   'words.setLead': 'Toca una palabra para oírla.',
   'words.set.colours': 'Colores',
   'words.set.numbers': 'Números',

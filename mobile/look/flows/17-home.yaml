@@ -46,7 +46,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: wheel-face-0 }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 17-held-faces
-- tapOn: { id: wheel-middle }
+- tapOn: { id: wheel-middle, retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: { id: wheel-more }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 # Clear view leaves the post alone on the whole screen, the phone's own tab bar gone too, until it is tapped.
