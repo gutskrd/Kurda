@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useFontScale } from '../a11y/useFontScale';
 import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -13,8 +14,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WordRuler } from '../theme/WordRuler';
 
-/** The smallest the labels beside a face are drawn, as a share of their size. */
-const LEAST_LABEL = 0.7;
+/** The smallest the labels beside a face are drawn, as a share of their size on a phone with ordinary letters. */
+const LEAST_LABEL = 0.6;
 
 /**
  * The figures of a profile, laid out as on the website (web/src/profile/FullProfile.tsx): a row of them beside the
@@ -45,9 +46,11 @@ export function ProfileFacts({ facts, head = false, testID }: { facts: readonly 
   const dir = useDirection();
   const [room, setRoom] = useState(0);
   const [needs, setNeeds] = useState(0);
-  // The labels shrink together, never one beside another's full size.
-  const between = spacing.sm * (facts.length - 1);
-  const fit = head && room > 0 && needs > 0 ? Math.max(LEAST_LABEL, Math.min(1, (room - between) / needs)) : 1;
+  const scale = Math.max(1, useFontScale({ max: fontScaleCap.fixedBox }));
+  // The labels shrink together, never one beside another's full size; large letters give back what they grew by before a word
+  // is cut. A phone rounds each word up to its next dot, so each has a point to spare: a hair too wide is cut as well.
+  const between = spacing.sm * (facts.length - 1) + facts.length;
+  const fit = head && room > 0 && needs > 0 ? Math.max(LEAST_LABEL / scale, Math.min(1, (room - between) / needs)) : 1;
   return (
     <View
       style={[styles.facts, head ? styles.factsHead : null, { flexDirection: dir.row }]}

@@ -6,10 +6,18 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { ARABIC } from '../theme/Text';
 import { typography } from '../theme/tokens';
 import { caretPlace, caretSpan, caretX, carriageMove, linesIn, mirrorText } from './caret';
-import { faceFamily, faceStyle, fontOf, hasArabic, withFont } from './faces';
+import { faceFamily, faceStyle, fontOf, hasArabic, pastLines, withFont } from './faces';
 import { FIRST_LINES, typingPace } from './firstLines';
 
 describe('the faces writing is set in', () => {
+  it('leaves room for a handwritten Ê over its first line and a tail under its last, which takes no place', () => {
+    const { paddingTop, marginTop, paddingBottom, marginBottom } = pastLines(45) as Record<string, number>;
+    // At a title's line height the hat stands 0.3 of the size over the line, and a tail 0.2 of it under.
+    expect(paddingTop).toBeGreaterThanOrEqual(45 * 0.3);
+    expect(paddingBottom).toBeGreaterThanOrEqual(45 * 0.2);
+    expect([paddingTop! + marginTop!, paddingBottom! + marginBottom!]).toEqual([0, 0]);
+  });
+
   it('sets each face at its own measure on the same line height, in the half for the words’ script', () => {
     expect(faceStyle('typewriter', 'Silav', 20, 26)).toEqual({ fontFamily: 'HevaloType-Regular', fontWeight: 'normal', fontSize: 20 * 0.936, lineHeight: 26, includeFontPadding: false });
     // A hand is drawn small, so it is set larger, and the lines stay on the rules.

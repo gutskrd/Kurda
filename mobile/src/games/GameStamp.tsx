@@ -65,12 +65,24 @@ export function GameStamp({
       <View style={[styles.face, { paddingTop: pad, paddingHorizontal: pad }]}>
         <GameArt game={game} size={art} moving={moving} after={after} />
         <View style={styles.words}>
-          <Text style={[large ? styles.nameLarge : [styles.name, nameOn(width)], { color: look.ink }]} numberOfLines={2} maxFontSizeMultiplier={TEXT_MAX}>
+          <Text
+            style={[large ? styles.nameLarge : [styles.name, nameOn(width)], { color: look.ink }]}
+            numberOfLines={2}
+            adjustsFontSizeToFit={large}
+            minimumFontScale={0.75}
+            maxFontSizeMultiplier={TEXT_MAX}
+          >
             {name}
           </Text>
           {meaning ? (
-            // What tells a newcomer what the game is: on the shelf it may take a second line before it is cut short.
-            <Text style={[large ? styles.meaningLarge : styles.meaning, { color: look.inkSoft }]} numberOfLines={large ? 1 : 2} maxFontSizeMultiplier={TEXT_MAX}>
+            // What tells a newcomer what the game is: on the shelf it may take a second line, the large one shrinks to its line.
+            <Text
+              style={[large ? styles.meaningLarge : styles.meaning, { color: look.inkSoft }]}
+              numberOfLines={large ? 1 : 2}
+              adjustsFontSizeToFit={large}
+              minimumFontScale={0.75}
+              maxFontSizeMultiplier={TEXT_MAX}
+            >
               {meaning}
             </Text>
           ) : null}

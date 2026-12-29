@@ -1,5 +1,5 @@
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_WRITING_FONT,
@@ -26,7 +26,7 @@ import { ArabicScript, type Text } from '../theme/Text';
 import { MentionText, PaperMentions, useNamesTouch, type NameLook } from '../social/MentionText';
 import { typography } from '../theme/tokens';
 import { PaperLayers } from '../letters/PaperLayers';
-import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { faceStyle, fontOf, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { mostOnPage, wideOnPage } from '../writing/setting';
 import { SheetShade } from '../writing/SheetShade';
 
@@ -152,13 +152,6 @@ export const linesUnder = (from: number, { size, line }: Pick<WordsLaid, 'size' 
 });
 const BASELINE = 0.4;
 
-/**
- * Room under the last line for the tails of letters, which reach past their line and would be cut there. It takes no
- * place. In whole pixels and a hair more: Android rounds this room down but the height to the nearest, and cuts the tails
- * after all wherever the two then differ by one.
- */
-const tailOf = (size: number): number => (Math.ceil(size * 0.2 * PixelRatio.get()) + 0.02) / PixelRatio.get();
-
 /** The words' place once set, and the callback that `SetWords` tells it with. */
 export function useLaid(fit: WordsFit, title: boolean): [WordsLaid, (next: WordsLaid) => void] {
   const [laid, setLaid] = useState<{ fit: WordsFit; at: WordsLaid } | null>(null);
@@ -206,7 +199,7 @@ export function SetWords({
   useLayoutEffect(() => {
     const tall = tallOf(box.current);
     if (tall > room + 1 && steps < STEPS_MOST) setTight({ fit, steps: steps + 1 });
-    else if (tall > 0) onLaid?.({ height: tall, text: said.current ? tall - tallOf(said.current) + tailOf(textSize) : 0, size: textSize, line: Math.round(textSize * TEXT_LEADING) });
+    else if (tall > 0) onLaid?.({ height: tall, text: said.current ? tall - tallOf(said.current) + overFirstLine(textSize) + underLastLine(textSize) : 0, size: textSize, line: Math.round(textSize * TEXT_LEADING) });
   }, [fit, room, steps, textSize, onLaid]);
   // The writing faces load once on the web preview; on a phone they are always there.
   useWritingFaces();
@@ -228,7 +221,7 @@ export function SetWords({
           heading && !typewriter ? styles.title : styles.text,
           { color: ink, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
           font === DEFAULT_WRITING_FONT ? { fontSize: size, lineHeight: line } : faceStyle(font, words, size, line),
-          { paddingBottom: tailOf(size), marginBottom: -tailOf(size) },
+          pastLines(size),
         ]}
       />
     );

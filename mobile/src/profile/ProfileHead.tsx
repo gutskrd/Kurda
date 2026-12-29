@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useLargeText } from '../a11y/useFontScale';
 import { Text } from '../theme/Text';
 import { SEASON_FRAME_INNER, type ProfileWordTag } from '@kurda/shared';
 import { useDirection } from '../reports/direction';
@@ -21,7 +22,8 @@ const BANNER = 128;
 /**
  * The top of a full profile, laid out as a social app's and the website's (web/src/profile/ProfileHead.tsx): the
  * banner, the face over its lower edge with the figures beside it, the name, the handle with the badge row, then
- * what the screen adds under it (the bio, who they know, what only the owner sees) and the actions. It sits on the page, not in a card; nothing is written over the banner.
+ * what the screen adds under it (the bio, who they know, what only the owner sees) and the actions. It sits on the page, not in
+ * a card; nothing is written over the banner. In large letters the figures take a row of their own under the face.
  */
 export function ProfileHead({
   width,
@@ -64,6 +66,7 @@ export function ProfileHead({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const large = useLargeText();
   return (
     <View style={styles.head}>
       {/* With nothing worn the banner is the page itself, only tall enough to hold the face; a worn background's tint shows only while its picture loads. */}
@@ -74,8 +77,9 @@ export function ProfileHead({
       {/* Half the face over the banner's lower edge. The figures start a clear step under a worn banner, never on its edge; on the bare page they stand level with the face. */}
       <View style={[styles.top, background ? null : styles.beside, { flexDirection: dir.row, marginTop: -overlap(framed) }]}>
         <View style={framed ? styles.framed : [styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>{face}</View>
-        {stats ? <View style={[styles.stats, background ? { marginTop: overlap(framed) + spacing.md } : null]}>{stats}</View> : null}
+        {stats && !large ? <View style={[styles.stats, background ? { marginTop: overlap(framed) + spacing.md } : null]}>{stats}</View> : null}
       </View>
+      {stats && large ? stats : null}
 
       <View style={styles.names}>
         <View style={[styles.nameLine, { flexDirection: dir.row }]}>
@@ -122,6 +126,7 @@ export function ProfileHeadSkeleton({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const large = useLargeText();
   return (
     <View style={styles.head}>
       {/* Most profiles wear no background, so the head holds the bare banner's place. */}
@@ -130,8 +135,9 @@ export function ProfileHeadSkeleton({
         <View style={[styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>
           <Skeleton width={FACE} height={FACE} radius={radii.pill} />
         </View>
-        {stats ? <View style={styles.stats}>{stats}</View> : null}
+        {stats && !large ? <View style={styles.stats}>{stats}</View> : null}
       </View>
+      {stats && large ? stats : null}
       <View style={styles.names}>
         <View style={[styles.nameRow, { flexDirection: dir.row }]}>
           <SkeletonText size={typography.sizes.title} width={160} />

@@ -12,7 +12,7 @@ import { PaperPrint } from '../letters/PaperPrint';
 import { NoteMark, PaperPicture, StrokeLines, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
 import { StickerLayer } from '../letters/StickerArt';
 import { paperStickers } from '../letters/stickerKit';
-import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { faceStyle, fontOf, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { wideOf } from '../writing/setting';
 
 /**
@@ -129,6 +129,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   const deepest = useMemo(() => deepestOf(decor), [decor]);
   const stickers = useMemo(() => paperStickers(decor.stickers), [decor.stickers]);
   const lay = useMemo(() => paperLay(paper), [paper]);
+  const titleSize = lay.text * TITLE_SHARE * scale;
   const words = scale > 0 && written > 0 ? lay.top + written / scale + lay.foot * (card || snug ? CARD_FOOT : 1) : 0;
   const reach = Math.max(words, card && deepest > 0 ? deepest + UNDER_DRAWING : deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
@@ -179,12 +180,13 @@ export const PostOnPaper = memo(function PostOnPaper({
                 typed={typed}
                 allowFontScaling={false}
                 style={[
-                  faceStyle(fontOf(paper), title, lay.text * TITLE_SHARE * scale, lay.rule * scale),
+                  faceStyle(fontOf(paper), title, titleSize, lay.rule * scale),
+                  pastLines(titleSize),
                   fontOf(paper) === DEFAULT_WRITING_FONT && styles.title,
                   writingDirection(title, rtl),
                   { color: colors.ink },
                   // Typed in one size and weight, a title is told by the room under it; where something is drawn, the words keep their lines.
-                  typed && body && !drawnOn(decor) ? { marginBottom: lay.rule * TITLE_ROOM * scale } : null,
+                  typed && body && !drawnOn(decor) ? { marginBottom: lay.rule * TITLE_ROOM * scale - underLastLine(titleSize) } : null,
                 ]}
               />
             ) : null}
