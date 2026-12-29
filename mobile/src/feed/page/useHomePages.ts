@@ -219,8 +219,8 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   useEffect(
     () =>
       onPostSaved((saved) => {
-        const { key, title, excerpt, pages: many, images, imageUrl, decor, makers } = asFeedItem(saved);
-        const now = { title, excerpt, pages: many, images, imageUrl, decor, makers, words: pageWords(saved.body, many) };
+        const { key, title, excerpt, pages: many, images, imageUrl, decor, makers, tags } = asFeedItem(saved);
+        const now = { title, excerpt, pages: many, images, imageUrl, decor, makers, tags, words: pageWords(saved.body, many) };
         const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.post.key === key ? { ...p, post: { ...p.post, ...now } } : p);
         setPages((was) => was && was.map(changed));
         setMine((was) => was.map(changed));

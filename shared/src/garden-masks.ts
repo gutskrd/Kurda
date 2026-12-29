@@ -147,7 +147,7 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'sunflowers-look4': 'AA8A+ADAB/A+gG8AfAPg+wDED+B/AP8D+B/w74B/B/gP4P+B/w////n/3////v/3/x/+f8D/APgBAAMA',
   'sunflowers-look5': 'AB4A4AMAPgDvA/ANAN8A8H0AxA/A/wD8D8D/AP8O8O8A/gPw//D/b////////////////8//H/B/APwDAA8AYAA=',
   'tevn': '4ADABwA/APwD4P+A/wP+D/g/4P+A/wP+D/g/4P+A/wP/D/w/+P/w/+P/z/9////v/4//P8A/AH8A0AA=',
-  'tomatoes': 'CAv4/OD3Bx8ePz48fODnAx4ef3/8/PHjx8cfHx94fIC5AfwHAAAAAAAAAA==',
+  'tomatoes': 'Hxf8/efnj98f/v/4+/fnzz8f/vj8+fP3j59/f/98f+D/z/9////g/wAAAA==',
   'tu-0': 'gOf//////////Md/8AAO4AA/8AEA',
   'tu-1': 'APAB8PkP/P8P/v8P/v8P/P8//v9//v////////////9//v8fvv8AAH4AABwAABwAABwAABwAAP8BgP8BAH8AAAAA',
   'tu-2': 'AAD4AYAA/wPAH/8H8P//B/j//w/4//8P+P//D/z//z/8//9//v///////////////////////3////8//v//Hrj/PwAA+A8AAOADAADAAwAAwAMAAMADAADAAwAAwAMAAMADAADwfwAA/H8AAPh/AADgDwAAAAAA',

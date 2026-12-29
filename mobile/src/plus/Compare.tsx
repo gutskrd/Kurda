@@ -73,7 +73,7 @@ export function Compare({ rows }: { rows: readonly CompareRow[] }): React.JSX.El
       {rows.map((row, i) => (
         <View key={row.key} accessible accessibilityLabel={row.said} style={[styles.row, { flexDirection: dir.row }]}>
           <Icon name={row.icon} size={22} color={colors.textPrimary} />
-          <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{row.label}</Text>
+          <Text style={[styles.label, dir.text, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{row.label}</Text>
           <View style={[styles.cell, { width: FREE }]}>{mark(row.free, false)}</View>
           <Animated.View style={[styles.cell, { width: PLUS, opacity: shown[i], transform: [{ scale: shown[i] ?? 1 }] }]}>{mark(row.plus, true)}</Animated.View>
         </View>
@@ -84,7 +84,7 @@ export function Compare({ rows }: { rows: readonly CompareRow[] }): React.JSX.El
 
 const styles = StyleSheet.create({
   row: { minHeight: ROW, alignItems: 'center' },
-  label: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, marginHorizontal: spacing.ms, marginVertical: spacing.xs },
+  label: { flex: 1, minWidth: 0, fontSize: typography.sizes.text, lineHeight: 21, marginHorizontal: spacing.ms, marginVertical: spacing.xs },
   cell: { alignItems: 'center', justifyContent: 'center' },
   head: { fontSize: typography.sizes.text, textAlign: 'center' },
   // A longer word for it grows towards the rows' names, never into the gold column.

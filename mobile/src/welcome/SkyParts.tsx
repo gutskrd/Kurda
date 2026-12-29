@@ -17,7 +17,7 @@ import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { letGo } from '../theme/settle';
 import { Text, TextInput } from '../theme/Text';
-import { radii } from '../theme/tokens';
+import { fontScaleCap, radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import type { Picture } from './art';
 import { Bubble } from './Bubble';
@@ -331,8 +331,8 @@ function GoalCard({
         <View style={styles.cardPic}>
           <Bubble picture={card.picture} size={150} />
         </View>
-        <Text style={styles.cardLabel}>{t(GOAL_WORDS[goal].label)}</Text>
-        <Text style={[styles.cardNote, serif && { fontFamily: SERIF, fontStyle: 'normal' }]}>{t(GOAL_WORDS[goal].note)}</Text>
+        <Text style={styles.cardLabel} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{t(GOAL_WORDS[goal].label)}</Text>
+        <Text style={[styles.cardNote, serif && { fontFamily: SERIF, fontStyle: 'normal' }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{t(GOAL_WORDS[goal].note)}</Text>
         {/* The cards away from the front are in shade. */}
         <Moving.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shade, shaded]} />
       </Pressable>

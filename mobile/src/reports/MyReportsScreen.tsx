@@ -15,7 +15,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { GlassCard, GradientBackground } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { KEYBOARD_INSETS, KeyboardRoom } from '../theme/KeyboardScrollView';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { myReports } from './api';
 import { AppealForm } from './AppealForm';
@@ -55,7 +55,7 @@ export function MyReportsScreen({ onExit }: { onExit: () => void }): React.JSX.E
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t('reports.title')} onBack={onExit} hairline />
+      <ScreenHeader title={t('reports.title')} onBack={onExit} />
       <AsyncBoundary
         loading={loading && reports.length === 0}
         error={reports.length === 0 ? error : null}
@@ -128,7 +128,7 @@ function ReportRow({ report }: { report: MyReport }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.lg, gap: spacing.md },
+  list: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   card: {},
   head: { alignItems: 'baseline', gap: spacing.sm },
   what: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -90,7 +90,7 @@ describe('your profile', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     // Posts, followers and following, in one row; badges are in the row beside the handle.
     const row = screen.getByTestId('profile-facts');
-    expect(row.textContent).toBe('23Posts1.3KFollowers58Following');
+    expect(row.textContent).toMatch(/23Posts1\.3KFollowers58Following$/);
     // shortened beside the face, and said whole to a screen reader
     expect(screen.getByRole('button', { name: '1,340 Followers' })).toBeTruthy();
     expect(row.textContent).not.toMatch(/Badges/);

@@ -42,7 +42,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { TileButton } from '../theme/Tile';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, WayArt } from './art';
 import { leftFits, readKept, type CardsLeft } from './couchEvening';
 import { couchStyles } from './couchStyles';
@@ -307,7 +307,7 @@ export function CouchSetup({
             <RoundNote round={daily} />
           </>
         )}
-        <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
+        <Text style={[styles.goNote, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
   );

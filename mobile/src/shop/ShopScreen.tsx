@@ -564,7 +564,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <View style={styles.column}>
               {settled ? (
                 <View style={styles.head}>
-                  <SectionHead title={t(SECTION_LABEL[section])} about={t(SECTION_ABOUT[section])} testID="shop-section-head" />
+                  {/* What a section offers is said only while it offers it. */}
+                  <SectionHead title={t(SECTION_LABEL[section])} about={kind !== null && !onSale ? undefined : t(SECTION_ABOUT[section])} testID="shop-section-head" />
                   {kind !== null && onSale ? (
                     // On the Gifts tab, Yours counts the gifts waiting to be opened, which opening that side does.
                     <View style={styles.views}>

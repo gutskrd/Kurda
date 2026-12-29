@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { PressableScale } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { MONTH_KEYS } from '../birthMonth';
 
 /**
@@ -61,7 +61,7 @@ export function MonthChips({
               disabled && styles.dim,
             ]}
           >
-            <Text style={[styles.label, { color: chosen ? colors.pickedInk : colors.textPrimary }, chosen && styles.labelChosen]} numberOfLines={2}>
+            <Text style={[styles.label, { color: chosen ? colors.pickedInk : colors.textPrimary }, chosen && styles.labelChosen]} maxFontSizeMultiplier={fontScaleCap.heading} numberOfLines={2}>
               {label}
             </Text>
           </PressableScale>

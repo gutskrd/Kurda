@@ -411,12 +411,12 @@ describe('the composer', () => {
         <LetterComposer label="Your letter" busy={false} onSend={() => undefined} canDraw testID="c" />
       </DarkScheme>,
     );
-    expect(screen.getByTestId('c-count').textContent).toBe('\u20660 \u200E/\u200E 1\u202f500\u2069');
+    expect(screen.getByTestId('c-count').textContent).toBe('\u20660 \u200E/\u200E 1,500\u2069');
     expect(screen.getByTestId('writing-carriage')).toBeTruthy();
     // The lights stay on until they are put out, on a dark screen too.
     expect(screen.queryByTestId('writing-lamp')).toBeNull();
     fireEvent.change(screen.getByTestId('c-input'), { target: { value: ' Silav! ' } });
-    expect(screen.getByTestId('c-count').textContent).toBe('\u20666 \u200E/\u200E 1\u202f500\u2069');
+    expect(screen.getByTestId('c-count').textContent).toBe('\u20666 \u200E/\u200E 1,500\u2069');
     // The carriage stays with the writing tool.
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
     expect(screen.queryByTestId('writing-carriage')).toBeNull();

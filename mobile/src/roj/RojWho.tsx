@@ -17,7 +17,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /**
  * Who a day is for: the two questions, who sees it and who may react, each answered with a picture and a word. The
@@ -136,7 +136,7 @@ function Question<T extends Someone>({ ask, of, value, onChange, testID }: { ask
                 ]}
               >
                 <Icon name={glyphOf(one, closed)} size={32} color={ink} />
-                <Text style={[styles.word, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                <Text style={[styles.word, { color: ink }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {t(wordOf(one, closed))}
                 </Text>
               </Pressable>

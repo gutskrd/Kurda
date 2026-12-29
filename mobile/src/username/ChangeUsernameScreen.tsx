@@ -360,10 +360,10 @@ const styles = StyleSheet.create({
   screen: { width: '100%', maxWidth: layout.column, alignSelf: 'center', paddingHorizontal: layout.gutter },
 
   card: { gap: spacing.xs },
-  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  label: { fontSize: typography.sizes.text },
   current: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   wait: { fontSize: typography.sizes.text, lineHeight: 24, marginTop: spacing.md },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.xs },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.md, paddingHorizontal: spacing.md },
   at: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   input: { minHeight: MIN_TOUCH_TARGET, flex: 1, minWidth: 0, fontSize: typography.sizes.text },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.sm },

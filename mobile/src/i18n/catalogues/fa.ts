@@ -1570,7 +1570,6 @@ export const fa: Catalog = {
   'rail.groups': 'گروه‌ها',
   'rail.nobodyRightNow': 'الان کسی نیست.',
   'rail.findPeople': 'پیدا کردن دوست',
-  'rail.members': '{count} عضو',
   'rail.messageWho': 'پیام به {name}',
   'time.justNow': 'همین الان',
   'time.aWhileAgo': 'مدتی پیش',
@@ -2723,7 +2722,6 @@ export const fa: Catalog = {
   'badges.secretUnfound': 'یک نشان مخفی، هنوز پیدا نشده',
   'badges.secretBody': 'بعضی نشان‌ها دنبال‌کردنی نیستند، پیداکردنی‌اند. به یادگیری و بازی ادامه بدهید؛ شاید یکی سر راهتان سبز شود.',
   'badges.hint': 'راهنمایی: {hint}',
-  'badges.secretsFound': '{found} از {total} راز پیدا شده',
   'badges.rarity': '{share}٪ زبان‌آموزان این را دارند',
   'badges.rarityUnder': 'کمتر از ۱٪ زبان‌آموزان این را دارند',
   'badges.complete': 'همهٔ سطح‌ها را گرفته‌اید',
@@ -6194,4 +6192,5 @@ export const fa: Catalog = {
   'chat.voice.askWords': 'می‌توانید دوباره بفرستید؟',
   'chat.voice.closed': 'فقط دوستان فرستنده می‌توانند به آن گوش دهند.',
   'error.code.voiceClosed': 'وقتی همهٔ اعضای گروه دوست شما باشند، می‌توانید اینجا پیام صوتی بفرستید.',
+  'garden.raise.then': 'با ظاهر بعدی: {what}',
 };

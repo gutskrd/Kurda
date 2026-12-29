@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
@@ -12,7 +12,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import type { Standing } from './standing';
+import { standingXp, type Standing } from './standing';
 
 /** What a screen reader says for someone's place: "#2, azad, 1,500 XP", and below a board's cut "You, 35 XP, Not in the top 1,000 yet.". */
 export function useStandingLabel(depth = 0): (person: Standing) => string {
@@ -61,7 +61,7 @@ export function StandingRow({ person, depth }: { person: Standing; depth?: numbe
       </Text>
       {moves ? <Icon name={moves} size={14} color={moves === 'move-up' ? colors.success : colors.textSecondary} /> : null}
       <View style={[styles.xp, { flexDirection: dir.row }]}>
-        <Text style={[styles.xpText, { color: colors.textPrimary }]}>{formatCompact(person.xp, locale)}</Text>
+        <Text style={[styles.xpText, { color: colors.textPrimary }]}>{standingXp(person.xp, locale)}</Text>
         <Icon name="bolt-fill" size={16} color={colors.gold} />
       </View>
     </>

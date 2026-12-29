@@ -1,4 +1,7 @@
 import type { LeagueStandingRow, LeagueZone } from '@kurda/shared';
+import type { Locale } from '../i18n/translations';
+import { shownName } from '../social/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import type { BoardEntry } from './useBoard';
 
 /** Someone's place on whatever table the rankings show: a board's row or a member of the week's league group. */
@@ -15,15 +18,18 @@ export interface Standing {
   zone: LeagueZone;
 }
 
+/** The XP somebody has on a table: to the point, so it shows what sets two apart, and short only from a hundred thousand. */
+export const standingXp = (xp: number, locale: Locale): string => (xp < 100_000 ? formatNumber(xp, locale) : formatCompact(xp, locale));
+
 /** How many stand on the podium; everybody after them has a row. */
 export const PODIUM = 3;
 
 export function fromBoard(entry: BoardEntry, myId: string | null): Standing {
-  return { key: entry.userId, userId: entry.userId, name: entry.username, avatarUrl: entry.avatarUrl ?? null, xp: entry.score, rank: entry.rank, self: entry.userId === myId, zone: 'stay' };
+  return { key: entry.userId, userId: entry.userId, name: shownName(entry), avatarUrl: entry.avatarUrl ?? null, xp: entry.score, rank: entry.rank, self: entry.userId === myId, zone: 'stay' };
 }
 
 export function fromLeague(row: LeagueStandingRow, place: number): Standing {
-  return { key: row.userId ?? `place-${place}`, userId: row.userId, name: row.username, avatarUrl: row.avatarUrl ?? null, xp: row.weeklyXp, rank: row.rank, self: row.isSelf, zone: row.zone };
+  return { key: row.userId ?? `place-${place}`, userId: row.userId, name: row.username === null ? null : shownName({ username: row.username, displayName: row.displayName }), avatarUrl: row.avatarUrl ?? null, xp: row.weeklyXp, rank: row.rank, self: row.isSelf, zone: row.zone };
 }
 
 /** What the list under the podium holds: people, and in a league the lines they cross to move up or down. */

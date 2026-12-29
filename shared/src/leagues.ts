@@ -273,6 +273,8 @@ export interface LeagueStandingRow {
    */
   userId: string | null;
   username: string | null;
+  /** The name they chose; an older server sends none. */
+  displayName?: string | null;
   /** Their picture as resolved for display, null with the name; an older server sends none. */
   avatarUrl?: string | null;
   weeklyXp: number;

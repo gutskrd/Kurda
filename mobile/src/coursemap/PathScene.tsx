@@ -48,6 +48,9 @@ import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
  * native-driver transforms and opacity, and not at all under Reduce Motion.
  */
 
+/** Room over a scene's box for what reaches out of it, such as the bough's highest leaf. */
+const OVER = 16;
+
 /** A native-driver loop of `value` from 0 to 1 over `ms`, while `on`; at rest otherwise. */
 function useLoop(on: boolean, ms: number, easing: (t: number) => number = Easing.linear): Animated.Value {
   const value = useRef(new Animated.Value(0)).current;
@@ -441,56 +444,58 @@ export function PathScene({
   const sway = [styles.stage, root ? { transformOrigin: pointOrigin(root.x, root.y) } : null, giving ? { transform: [{ rotate: giving }] } : null];
   return (
     <View
-      style={[styles.scene, { left, top, height: PATH_SCENE_BOX.h + layout.below }, flip ? styles.flipped : null]}
+      style={[styles.scene, { left, top: top - OVER, height: OVER + PATH_SCENE_BOX.h + layout.below }, flip ? styles.flipped : null]}
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID={`lp-scene-${scene}`}
     >
-      {Object.keys(layout.back).filter((p) => !gives(p)).map(prop)}
-      <Animated.View style={sway} pointerEvents="none">
-        {Object.keys(layout.back).filter(gives).map(prop)}
-      </Animated.View>
-      {actorArt ? (
-        <Animated.View style={[styles.abs, { left: ax - width / 2, top: ay - h, width, height: h, transformOrigin: '50% 100%', transform: leaning }]}>
-          <SpeakingCharacter speaker={layout.who as 'hevalo' | 'hamo' | 'xezo'} player={null} playing={false} crop={layout.actor.crop} height={h} cue={cue} />
+      <View style={styles.under}>
+        {Object.keys(layout.back).filter((p) => !gives(p)).map(prop)}
+        <Animated.View style={sway} pointerEvents="none">
+          {Object.keys(layout.back).filter(gives).map(prop)}
         </Animated.View>
-      ) : null}
-      <Animated.View style={sway} pointerEvents="none">
-        {Object.keys(layout.front).filter(gives).map(prop)}
-        {scene === 'apple' ? (
-          now.growing && moving ? (
-            <Regrow key={`grow${beat}`} x={apple.x} y={apple.y} dark={dark} />
-          ) : tapped === 'offer' && moving ? (
-            <Moment key={`offer${tap.count}`} kind="offer" sprite={bitten >= 5 ? 'core' : (`apple-${bitten}` as PathSceneSprite)} x={apple.x} y={apple.y} dark={dark} />
-          ) : (
-            <Sprite key={`apple${bitten}`} sprite={bitten >= 5 ? 'core' : (`apple-${bitten}` as PathSceneSprite)} x={apple.x} y={apple.y} dark={dark} />
-          )
+        {actorArt ? (
+          <Animated.View style={[styles.abs, { left: ax - width / 2, top: ay - h, width, height: h, transformOrigin: '50% 100%', transform: leaning }]}>
+            <SpeakingCharacter speaker={layout.who as 'hevalo' | 'hamo' | 'xezo'} player={null} playing={false} crop={layout.actor.crop} height={h} cue={cue} />
+          </Animated.View>
         ) : null}
-      </Animated.View>
-      {/* The pigeon lands on its twig, so it is drawn over it. */}
-      {layout.who === 'pigeon' ? <Pigeon moving={moving} hop={tap.count} t={flight} /> : null}
-      {Object.keys(layout.front).filter((p) => !gives(p)).map(prop)}
-      {scene === 'apple' ? (
-        <>
-          {now.crumbs && moving ? <Crumbs key={`crumbs${beat}`} x={PATH_APPLE_AT.x - 10} y={PATH_APPLE_AT.y + 30} dark={dark} /> : null}
-          {tapped === 'hiccup' && moving ? <Moment key={`hic${tap.count}`} kind="hic" sprite="hic" x={30} y={40} dark={dark} /> : null}
-        </>
-      ) : null}
-      {scene === 'tea' ? (
-        <>
-          <Steam moving={moving} dark={dark} />
-          {now.cube && moving ? <Cube key={`cube${beat}`} dark={dark} /> : null}
-        </>
-      ) : null}
-      {scene === 'slate'
-        ? PATH_SLATE_LETTERS.map((l, i) => {
-            // Mirrored, the slate's places run the other way, so the letters still read ê, ç, ş.
-            const place = flip ? PATH_SLATE_LETTERS[PATH_SLATE_LETTERS.length - 1 - i]! : l;
-            return <Chalk key={l.sprite} sprite={l.sprite} x={place.x} y={place.y} shown={!moving || (i < now.letters && !now.wiping)} moving={moving} flip={flip} />;
-          })
-        : null}
-      <Pressable style={[styles.abs, hit]} onPress={() => setTap((t) => ({ count: t.count + 1, beat }))} aria-hidden testID={`lp-scene-${scene}-tap`} />
+        <Animated.View style={sway} pointerEvents="none">
+          {Object.keys(layout.front).filter(gives).map(prop)}
+          {scene === 'apple' ? (
+            now.growing && moving ? (
+              <Regrow key={`grow${beat}`} x={apple.x} y={apple.y} dark={dark} />
+            ) : tapped === 'offer' && moving ? (
+              <Moment key={`offer${tap.count}`} kind="offer" sprite={bitten >= 5 ? 'core' : (`apple-${bitten}` as PathSceneSprite)} x={apple.x} y={apple.y} dark={dark} />
+            ) : (
+              <Sprite key={`apple${bitten}`} sprite={bitten >= 5 ? 'core' : (`apple-${bitten}` as PathSceneSprite)} x={apple.x} y={apple.y} dark={dark} />
+            )
+          ) : null}
+        </Animated.View>
+        {/* The pigeon lands on its twig, so it is drawn over it. */}
+        {layout.who === 'pigeon' ? <Pigeon moving={moving} hop={tap.count} t={flight} /> : null}
+        {Object.keys(layout.front).filter((p) => !gives(p)).map(prop)}
+        {scene === 'apple' ? (
+          <>
+            {now.crumbs && moving ? <Crumbs key={`crumbs${beat}`} x={PATH_APPLE_AT.x - 10} y={PATH_APPLE_AT.y + 30} dark={dark} /> : null}
+            {tapped === 'hiccup' && moving ? <Moment key={`hic${tap.count}`} kind="hic" sprite="hic" x={30} y={40} dark={dark} /> : null}
+          </>
+        ) : null}
+        {scene === 'tea' ? (
+          <>
+            <Steam moving={moving} dark={dark} />
+            {now.cube && moving ? <Cube key={`cube${beat}`} dark={dark} /> : null}
+          </>
+        ) : null}
+        {scene === 'slate'
+          ? PATH_SLATE_LETTERS.map((l, i) => {
+              // Mirrored, the slate's places run the other way, so the letters still read ê, ç, ş.
+              const place = flip ? PATH_SLATE_LETTERS[PATH_SLATE_LETTERS.length - 1 - i]! : l;
+              return <Chalk key={l.sprite} sprite={l.sprite} x={place.x} y={place.y} shown={!moving || (i < now.letters && !now.wiping)} moving={moving} flip={flip} />;
+            })
+          : null}
+        <Pressable style={[styles.abs, hit]} onPress={() => setTap((t) => ({ count: t.count + 1, beat }))} aria-hidden testID={`lp-scene-${scene}-tap`} />
+      </View>
     </View>
   );
 }
@@ -603,8 +608,9 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
 
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
-  // Cut off at the screen's edge and its foot.
+  // Cut off at the screen's edge and its foot; over its head there is room for the leaves that reach out of the box.
   scene: { position: 'absolute', width: PATH_SCENE_BOX.w, height: PATH_SCENE_BOX.h, overflow: 'hidden' },
+  under: { position: 'absolute', left: 0, right: 0, top: OVER, bottom: 0 },
   stage: { position: 'absolute', left: 0, top: 0, width: PATH_SCENE_BOX.w, height: PATH_SCENE_BOX.h },
   flipped: { transform: [{ scaleX: -1 }] },
 });

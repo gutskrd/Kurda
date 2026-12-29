@@ -298,7 +298,7 @@ function BirdSheet({
       <Text style={[styles.lead, { color: colors.textSecondary }]}>
         {first ? t('letters.bird.chooseLead', { price: number(LETTER_BIRD_PRICE) }) : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
       </Text>
-      <ZerValue zer={LETTER_BIRD_PRICE} style={styles.lead} />
+      {first ? null : <ZerValue zer={LETTER_BIRD_PRICE} style={styles.lead} />}
       {!first && gems !== null ? (
         <Text style={[styles.lead, { color: colors.textSecondary }]} testID="shop-bird-gems-lead">
           {t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), count: number(gems) })}

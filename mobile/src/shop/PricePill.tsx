@@ -6,7 +6,7 @@ import { Icon, type IconName } from '../theme/Icon';
 import { WhyBubble } from '../theme/WhyBubble';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useDirection } from '../reports/direction';
 
 /**
@@ -58,7 +58,7 @@ export function PricePill({
         {/* The coin and the gem are pictures in their own colours; any other glyph takes the words' ink. */}
         {icon ? <Icon name={icon} size={GLYPH} color={ink} /> : null}
         {amount ? (
-          <Text style={[styles.amount, { color: ink }]} numberOfLines={1}>
+          <Text style={[styles.amount, { color: ink }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
             {amount}
           </Text>
         ) : null}

@@ -9,7 +9,7 @@ import { useDirection } from '../../reports/direction';
 import type { Locale } from '../../i18n/translations';
 import { display } from '../../theme/fonts';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { RULER, ageRange, chosenAtOffset, offsetForAge, stepAge } from './age';
 
 /** A tick is felt no more often than this, however fast the ruler flies. */
@@ -205,7 +205,7 @@ const Ticks = memo(function Ticks({
         return (
           <Animated.View key={age} style={[styles.slot, { opacity: fadeAt(side + (i + 0.5) * RULER.tick, width, scrolled) }]}>
             <View style={[styles.tick, { height: tall ? RULER.tall : RULER.short, backgroundColor: tall ? numberColour : colour }]} />
-            {tall ? <Text style={[styles.tickLabel, { color: numberColour }, flip]}>{formatNumber(age, locale)}</Text> : null}
+            {tall ? <Text style={[styles.tickLabel, { color: numberColour }, flip]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{formatNumber(age, locale)}</Text> : null}
           </Animated.View>
         );
       })}

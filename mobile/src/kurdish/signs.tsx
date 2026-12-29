@@ -108,7 +108,9 @@ export function OwnSignRow({ shown, onPress }: { shown: KurdishSign | null; onPr
       style={({ pressed }) => [styles.friend, { flexDirection: dir.row }, pressed && heldDim]}
       testID="profile-sign"
     >
-      <SignPicture sign={shown ?? 'speak'} size={ROW_ART} />
+      <View style={styles.rowArt}>
+        <SignPicture sign={shown ?? 'speak'} size={ROW_ART} />
+      </View>
       <Text style={[styles.friendText, styles.ownText, dir.text, { color: colors.textPrimary }]}>{t(shown ? SIGN_WORDS[shown].label : 'kurdishYou.title')}</Text>
       <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} tone="secondary" grows />
     </Pressable>
@@ -135,14 +137,18 @@ export function FriendSign({ sign, centred = false }: { sign: KurdishSign; centr
   const dir = useDirection();
   return (
     <View style={[styles.friend, centred ? styles.friendCentred : { flexDirection: dir.row }]} testID="friend-sign">
-      <SignPicture sign={sign} size={centred ? 56 : ROW_ART} />
+      <View style={centred ? null : styles.rowArt}>
+        <SignPicture sign={sign} size={centred ? 56 : ROW_ART} />
+      </View>
       <Text style={[styles.friendText, centred ? styles.centred : dir.text, { color: colors.textPrimary }]}>{t(SIGN_WORDS[sign].says)}</Text>
     </View>
   );
 }
 
 /** The picture in a row, on a friend's page and on yours. */
-const ROW_ART = 44;
+const ROW_ART = 32;
+/** The column it stands in, the same as the other facts' pictures in the sheet about an account. */
+const ROW_ROOM = 44;
 
 const styles = StyleSheet.create({
   tiles: { flexWrap: 'wrap', gap: spacing.sm },
@@ -151,7 +157,8 @@ const styles = StyleSheet.create({
   tileText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   ownText: { flex: 1 },
-  friend: { alignItems: 'center', gap: spacing.ms },
+  friend: { alignItems: 'center', gap: spacing.ms, minHeight: ROW_ROOM },
+  rowArt: { width: ROW_ROOM, alignItems: 'center' },
   friendCentred: { alignSelf: 'stretch' },
   friendText: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 22 },
   centred: { textAlign: 'center' },

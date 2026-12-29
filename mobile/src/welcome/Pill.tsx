@@ -5,6 +5,7 @@ import { haptic } from '../feedback/haptics';
 import { springTo } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
+import { fontScaleCap } from '../theme/tokens';
 
 /** The welcome's main words on white, in a deep green that reads at a glance against it. */
 export const PILL_INK = '#17763c';
@@ -73,7 +74,7 @@ export function Pill({
         ) : (
           <View style={styles.row}>
             {mark}
-            <Text style={[styles.label, { color: ink }]} numberOfLines={1}>
+            <Text style={[styles.label, { color: ink }]} maxFontSizeMultiplier={fontScaleCap.heading} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {label}
             </Text>
           </View>
@@ -99,5 +100,5 @@ const TONES: Record<'white' | 'glass' | 'dark', ViewStyle> = {
 const styles = StyleSheet.create({
   pill: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  label: { fontSize: 16, fontWeight: '600', letterSpacing: -0.1 },
+  label: { flexShrink: 1, fontSize: 16, fontWeight: '600', letterSpacing: -0.1 },
 });

@@ -22,6 +22,11 @@ describe('a written post as the lists draw it', () => {
     expect(item.decor).toMatchObject({ picture: 0, pages: [{ poll: true }] });
   });
 
+  it('keeps the tags it was given', () => {
+    expect(asFeedItem(post({ tags: ['nature', 'travel'] })).tags).toEqual(['nature', 'travel']);
+    expect(asFeedItem(post({ tags: [] })).tags).toBeUndefined();
+  });
+
   it('is words alone once its only picture is gone', () => {
     const decor: LetterDecor = { paper: DEFAULT_PAPER, ...sheet, pages: [{ ...sheet, picture: 0 }] };
     const item = asFeedItem(post({ body: `Yek${PAGE_BREAK}`, decor, media: [media('a', { state: 'removed' })] } as Partial<Known>));

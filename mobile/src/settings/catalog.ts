@@ -49,7 +49,7 @@ const CATEGORIES: ReadonlyArray<{ key: CategoryKey; icon: IconName; title: Trans
   { key: 'parental', icon: 'parental', title: 'parental.title', items: 'settings.cat.parental.items' },
   { key: 'display', icon: 'palette', title: 'settings.cat.display', items: 'settings.cat.display.items' },
   { key: 'privacy', icon: 'eye', title: 'settings.cat.privacy', items: 'settings.cat.privacy.items' },
-  { key: 'sounds', icon: 'speaker-high', title: 'settings.soundsVibration', items: 'settings.cat.sounds.items' },
+  { key: 'sounds', icon: 'sound', title: 'settings.soundsVibration', items: 'settings.cat.sounds.items' },
   { key: 'notifications', icon: 'bell', title: 'notifications.title', items: 'settings.cat.notifications.items' },
   { key: 'safety', icon: 'shield', title: 'settings.cat.safety', items: 'settings.cat.safety.items' },
   { key: 'storage', icon: 'download', title: 'settings.cat.storage', items: 'settings.cat.storage.items' },
@@ -214,7 +214,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       { key: 'sounds', icon: 'speaker', title: t('settings.sounds'), terms: [t('settings.sounds.hint')], open: at('sounds') },
       { key: 'messageSounds', icon: 'send', title: t('settings.sounds.messages'), terms: [t('settings.sounds.messagesHint')], open: at('sounds') },
       { key: 'vibration', icon: 'vibrate', title: t('settings.vibration'), terms: [t('settings.vibration.hint')], open: at('sounds') },
-      { key: 'autoplay', icon: 'speaker-high', title: t('settings.sounds.autoplay'), terms: [t('settings.sounds.autoplayHint')], open: at('sounds') },
+      { key: 'autoplay', icon: 'sound', title: t('settings.sounds.autoplay'), terms: [t('settings.sounds.autoplayHint')], open: at('sounds') },
       { key: 'voices', icon: 'chat', title: t('settings.sounds.characterVoices'), terms: [t('settings.sounds.characterVoicesHint')], open: at('sounds') },
     ]),
     ...on('notifications', [

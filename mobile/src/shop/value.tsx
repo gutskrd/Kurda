@@ -9,7 +9,7 @@ import { Text } from '../theme/Text';
 import { ZER_BASE_RATE, formatZerValue, type ZerRate } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
-import { typography } from '../theme/tokens';
+import { fontScaleCap, typography } from '../theme/tokens';
 
 let storeRate: ZerRate | null = null;
 const listeners = new Set<() => void>();
@@ -39,5 +39,5 @@ export function ZerValue({ zer, style }: { zer: number; style?: StyleProp<TextSt
   const value = useZerValue()(zer);
   const { colors } = useTheme();
   if (!value) return null;
-  return <Text style={[{ fontSize: typography.sizes.text, color: colors.textSecondary, fontVariant: ['tabular-nums'] }, style]}>{value}</Text>;
+  return <Text style={[{ fontSize: typography.sizes.text, color: colors.textSecondary, fontVariant: ['tabular-nums'] }, style]} maxFontSizeMultiplier={fontScaleCap.heading}>{value}</Text>;
 }

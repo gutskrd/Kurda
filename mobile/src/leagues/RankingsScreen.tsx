@@ -145,6 +145,7 @@ function LeagueTitle({ league, onOpen }: { league: LeagueView | null; onOpen: ()
           icon="book"
           tone="primary"
           onPress={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
+          style={styles.start}
         />
       ) : null}
     </View>
@@ -179,6 +180,7 @@ const styles = StyleSheet.create({
   head: { gap: spacing.md, paddingBottom: spacing.lg },
   switch: { paddingHorizontal: layout.gutter },
   league: { alignItems: 'center', gap: spacing.ms },
+  start: { marginHorizontal: layout.gutter },
   leagueWay: { alignSelf: 'stretch', alignItems: 'stretch' },
   nameRow: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: layout.gutter },
   arrow: { width: 18 },

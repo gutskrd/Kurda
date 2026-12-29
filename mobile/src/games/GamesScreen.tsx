@@ -8,6 +8,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { gameEmblemHue, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
@@ -97,6 +98,7 @@ export function GamesScreen({
   const dir = useDirection();
   const bottom = useScreenBottomInset(spacing.lg);
   const windowWidth = usePageWidth();
+  const large = useLargeText();
   // The ring is seen across the whole screen, so its neighbours are cut by the screen and not the gutter.
   const { column, stamp: ringWidth } = ringRoom(windowWidth);
   // The game the ring was turned to; until then the one asked for, else today's.
@@ -313,7 +315,7 @@ export function GamesScreen({
               >
                 {/* The front game's ways in, right under its stamp: side by side in one row, so the row is as tall for a game
                     with one way as for one with two and nothing under the ring moves as it turns. */}
-                <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH), flexDirection: dir.row }]}>
+                <View style={[styles.heroWays, { width: Math.min(column, WAYS_WIDTH) }, large ? styles.heroWaysLarge : { flexDirection: dir.row }]}>
                   {front.ways.map((way, i) => (
                     // Labelled with the game's name, like the other way beside it: "Play" alone tells a screen reader nothing.
                     <ClayButton
@@ -325,7 +327,7 @@ export function GamesScreen({
                       icon={i === 0 ? undefined : 'people'}
                       onPress={() => open(way)}
                       testID={`game-${way.key}`}
-                      style={styles.way}
+                      style={large ? null : styles.way}
                     />
                   ))}
                 </View>
@@ -403,6 +405,8 @@ export function GamesScreen({
 const JOIN_HEIGHT = 36;
 /** The widest the row of ways in gets: two buttons a thumb's reach apart, not a bar across a wide screen. */
 const WAYS_WIDTH = 380;
+/** How tall one way in is when its words are large. */
+const WAY_LARGE = 64;
 /** A large button's height (theme/glass.tsx), which the ways' placeholder takes while the games load. */
 const WAY_HEIGHT = 50;
 /** How long the ring takes to fade in over where its skeleton stood. */
@@ -434,6 +438,8 @@ const styles = StyleSheet.create({
   // The ring at the head of the page, today's word over it and the front game's ways in under it.
   hero: { alignItems: 'center', gap: spacing.xs },
   heroWays: { gap: spacing.sm },
+  // In large letters one under the other, with the second one's place kept where a game has none.
+  heroWaysLarge: { minHeight: 2 * WAY_LARGE + spacing.sm },
   way: { flex: 1 },
   postmark: { position: 'absolute', transform: [{ rotate: '-12deg' }] },
   daily: { alignItems: 'center', paddingTop: spacing.sm },

@@ -253,6 +253,10 @@ describe('InviteSheet', () => {
     const onClose = vi.fn();
     renderWithProviders(<InviteSheet target={{ kind: 'group', groupId: 'grp-1' }} onClose={onClose} />);
     fireEvent.click(await screen.findByRole('radio', { name: 'Xapînok' }));
+    // Its many choices wait behind one row, so who comes along is in sight.
+    const more = await screen.findByRole('button', { name: 'Settings', expanded: false });
+    expect(screen.queryByRole('radiogroup', { name: 'Category' })).toBeNull();
+    fireEvent.click(more);
     const any = await screen.findByRole('radio', { name: 'Any' });
     expect(screen.getByRole('radiogroup', { name: 'Category' }).contains(any)).toBe(true);
     // A category reads as its Kurdish name with the meaning in the reader's language.

@@ -138,6 +138,8 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       if (!game) return;
       const res = await client.post<{ game: RhymeGameView }>(`/rhyme/training/${game.id}/end`);
       if (res.ok) {
+        // What was said of the last word has nothing to do with the result.
+        setNote(null);
         sync(res.data.game);
         // The round ended on the server with this call: a finished game, though one cut short is never a moment
         // for the rating box.
@@ -283,7 +285,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       <ScreenHeader
         onBack={onExit}
         leading="close"
-        right={<HeaderButton icon="check" label={t('games.rhyme.endRound')} onPress={() => void end(true)} />}
+        right={<HeaderButton icon="flag" label={t('games.rhyme.endRound')} onPress={() => void end(true)} />}
       />
       <RhymePlay
         head={

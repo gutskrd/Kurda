@@ -165,6 +165,7 @@ interface MemberRow {
   user_id: string;
   tier: string;
   username: string;
+  display_name: string | null;
   shown: boolean;
   profile_photo_key: string | null;
   selected_avatar_key: string | null;
@@ -408,7 +409,7 @@ export class LeagueService {
     // Anyone who left mid-week, whose default changed (an adult account found to be a minor's) or whose account is gone
     // is not shown.
     const rows = await executor.query<MemberRow>(
-      `SELECT m.user_id, m.tier, u.username, u.profile_photo_key, u.selected_avatar_key, ${shownToSql('u', '$3::uuid')} AS shown,
+      `SELECT m.user_id, m.tier, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, ${shownToSql('u', '$3::uuid')} AS shown,
               COALESCE((SELECT SUM(${countedXpSql('l')}) FROM xp_ledger l
                          WHERE l.user_id = m.user_id AND ${inWeekSql('l', '$2')}), 0)::int AS xp
          FROM league_members m JOIN users u ON u.id = m.user_id
@@ -515,6 +516,7 @@ export class LeagueService {
       return {
         userId: row.shown ? s.userId : null,
         username: row.shown ? row.username : null,
+        displayName: row.shown ? row.display_name : null,
         avatarUrl: row.shown ? resolveAvatarUrl(row.profile_photo_key, row.selected_avatar_key, this.publicUrl) : null,
         weeklyXp: s.weeklyXp,
         rank: s.rank,

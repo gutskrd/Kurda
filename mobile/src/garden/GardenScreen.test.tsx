@@ -1056,7 +1056,7 @@ describe('the well', () => {
     const facts = within(detail).getByTestId('garden-facts');
     expect(within(facts).getByText('Each fetch brings 4 buckets, then the well rests for 4 h.')).toBeTruthy();
     // Its next look rests an hour less, and waters the squares at its corners too.
-    expect(within(facts).getByText('After each fetch it rests only 3 h.')).toBeTruthy();
+    expect(within(facts).getByText('With its next look: After each fetch it rests only 3 h.')).toBeTruthy();
   });
 });
 
@@ -2064,6 +2064,8 @@ describe('the gift flower', () => {
     expect(await screen.findByText('Your Gulala sor is planted. Water it and watch it grow.')).toBeTruthy();
     expect(client.calls.find((c) => c.path === '/me/garden/gift')?.body).toEqual({ kind: 'poppies' });
     expect(screen.queryByTestId('garden-gift')).toBeNull();
+    // The next bucket goes to the flower the line speaks of, not to the first thirsty plant.
+    await waitFor(() => expect(screen.getByTestId('garden-go').getAttribute('aria-label')).toContain('Gulala sor'));
   });
 
   it('says calmly when the gift was already planted, and reads the garden again', async () => {

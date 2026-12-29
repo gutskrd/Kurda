@@ -390,7 +390,8 @@ const styles = StyleSheet.create({
   dailyKicker: { alignItems: 'center', gap: spacing.xs },
   dailyQuestion: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.35) },
   dailyTranslation: { fontSize: typography.sizes.text, lineHeight: 26 },
-  dailyFoot: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minHeight: MIN_TOUCH_TARGET - spacing.sm },
+  // In large letters the way in goes under the pills.
+  dailyFoot: { flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minHeight: MIN_TOUCH_TARGET - spacing.sm },
   dailyGo: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   flex: { flex: 1 },
   listHead: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: -spacing.sm },

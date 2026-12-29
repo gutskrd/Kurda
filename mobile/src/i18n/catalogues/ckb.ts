@@ -1571,7 +1571,6 @@ export const ckb: Catalog = {
   'rail.groups': 'گرووپەکان',
   'rail.nobodyRightNow': 'ئێستا کەس نییە.',
   'rail.findPeople': 'خەڵک بدۆزەرەوە',
-  'rail.members': '{count} ئەندام',
   'rail.messageWho': 'پەیام بۆ {name} بنێرە',
   'time.justNow': 'هەر ئێستا',
   'time.aWhileAgo': 'ماوەیەک لەمەوپێش',
@@ -2727,7 +2726,6 @@ export const ckb: Catalog = {
   'badges.secretUnfound': 'نیشانەیەکی نهێنی، هێشتا نەدۆزراوەتەوە',
   'badges.secretBody': 'هەندێک نیشانە دەدۆزرێنەوە، نەک ڕاو بکرێن. بەردەوام فێر ببە و یاری بکە. لەوانەیە یەکێک دەربکەوێت.',
   'badges.hint': 'ئاماژەیەک: {hint}',
-  'badges.secretsFound': '{found} لە {total} نهێنی دۆزرایەوە',
   'badges.rarity': '{share}%ی فێرخوازان ئەمەیان هەیە',
   'badges.rarityUnder': 'کەمتر لە ١٪ی فێرخوازان ئەمەیان هەیە',
   'badges.complete': 'هەموو ئاستەکان بەدەست هاتوون',
@@ -6210,4 +6208,5 @@ export const ckb: Catalog = {
   'chat.voice.askWords': 'دەتوانیت دووبارە بینێریت؟',
   'chat.voice.closed': 'تەنها هاوڕێکانی ئەو کەسەی ناردوویەتی دەتوانن گوێی لێبگرن.',
   'error.code.voiceClosed': 'کاتێک هەموو کەسێک لەم گرووپەدا هاوڕێت بێت، دەتوانیت لێرە پەیامی دەنگی بنێریت.',
+  'garden.raise.then': 'لەگەڵ ڕووخساری داهاتوودا: {what}',
 };

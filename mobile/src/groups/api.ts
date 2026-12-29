@@ -164,6 +164,8 @@ export interface GroupDetail extends Omit<Group, 'myRole'> {
 export interface GroupMember {
   userId: string;
   username: string;
+  /** The name they chose; an older server sends none. */
+  displayName?: string | null;
   /** Resolved server-side to a photo or the chosen avatar. */
   avatarUrl: string | null;
   role: Role;

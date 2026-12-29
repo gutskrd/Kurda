@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { PODIUM_CROWN_BOX, PODIUM_LAUREL_BOX, podiumCrownSvg, podiumLaurelSvg } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
@@ -19,7 +19,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { OnStage } from './Stage';
 import { useStandingLabel } from './StandingRow';
-import { PODIUM, type Standing } from './standing';
+import { PODIUM, standingXp, type Standing } from './standing';
 
 /**
  * The first three on their steps, the first in the middle and highest under a crown, at the foot of the stage. A step is
@@ -76,7 +76,7 @@ function Person({ person, first }: { person: Standing; first: boolean }): React.
       </Text>
       <View style={[styles.xp, { flexDirection: dir.row }]}>
         <Text style={[styles.xpText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
-          {formatCompact(person.xp, locale)}
+          {standingXp(person.xp, locale)}
         </Text>
         <Icon name="bolt-fill" size={16} color={colors.gold} />
       </View>

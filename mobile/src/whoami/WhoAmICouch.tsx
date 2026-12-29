@@ -54,7 +54,7 @@ import { GamePage } from '../games/GamePage';
 import { PassTo } from '../impostor/CouchSteps';
 import { Counter } from '../party/Counter';
 import { askEndCouch } from '../play/backOut';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useAnswerReports } from './AnswerReport';
 import {
   AnswerButtons,
@@ -352,7 +352,7 @@ function Setup({
             <RoundNote round={daily} />
           </>
         )}
-        <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
+        <Text style={[styles.goNote, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
   );
@@ -887,7 +887,7 @@ function End({
           </View>
         ))}
       </Card>
-      <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
+      <Text style={[styles.goNote, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>{t('games.couch.noPay')}</Text>
     </GamePage>
   );
 }

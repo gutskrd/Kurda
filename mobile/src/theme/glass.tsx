@@ -95,7 +95,7 @@ export function GlassRow({
         <View style={styles.rowMain}>
           {/* A long name wraps to a second line rather than being cut. */}
           <Text style={[styles.rowTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>{title}</Text>
-          {subtitle ? <Text style={[styles.rowSubtitle, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>{subtitle}</Text> : null}
+          {subtitle ? <Text style={[styles.rowSubtitle, dir.text, { color: colors.textSecondary }]}>{subtitle}</Text> : null}
         </View>
         {value ? <Text style={[styles.rowValue, { color: colors.textSecondary }]} numberOfLines={1}>{value}</Text> : null}
         {trailing ?? (onPress ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip} grows /> : null)}

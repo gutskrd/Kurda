@@ -433,9 +433,10 @@ const styles = StyleSheet.create({
   picture: { position: 'absolute', left: 0, right: 0, top: 0 },
   under: { position: 'absolute', left: 0, right: 0, top: 0 },
   head: { position: 'absolute', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  headEnd: { alignItems: 'center', gap: 4, flexShrink: 0 },
-  from: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  when: { fontSize: typography.sizes.text },
+  // Who wrote it matters more than the minute, so the time gives way first.
+  headEnd: { alignItems: 'center', gap: 4, flexShrink: 1 },
+  from: { flexShrink: 0, maxWidth: '60%', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  when: { flexShrink: 1, fontSize: typography.sizes.text },
   noteBox: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   note: { borderRadius: radii.xs, maxWidth: '100%' },
   noteQuiet: { borderWidth: 1.5, borderColor: 'transparent' },

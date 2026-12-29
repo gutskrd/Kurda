@@ -32,7 +32,8 @@ import { letGo } from '../theme/settle';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useLargeText } from '../a11y/useFontScale';
 import { useSteady } from '../theme/useSteady';
 import { StoryCover } from './covers';
 import { levelName } from './labels';
@@ -87,6 +88,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
   const way = dir.rtl ? -1 : 1;
   const { width: windowWidth } = useWindowDimensions();
   const { column } = ringRoom(windowWidth);
+  const large = useLargeText();
   const size = useMemo(() => displaySize(column), [column]);
   // The row runs on to the screen's own edges, as the games' ring does, so no book is cut off in the open page.
   const stage = Math.max(column, windowWidth);
@@ -273,7 +275,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
           tone="primary"
           size="large"
           onPress={() => onOpen(current)}
-          style={{ width: Math.min(240, column - 2 * (ARROW + spacing.ms)) }}
+          style={{ width: large ? column - (count > 1 ? 2 * (ARROW + spacing.ms) : 0) : Math.min(240, column - 2 * (ARROW + spacing.ms)) }}
           testID="story-display-read"
         />
         {count > 1 ? <Arrow way="on" label={t('stories.stack.next')} disabled={at === count - 1} onPress={() => turn(1)} /> : null}
@@ -416,7 +418,7 @@ const ShelfBook = memo(function ShelfBook({
         {/* The hinge along the spine: one shade step, the cover's only one. */}
         <View style={[styles.hinge, mirror ? { right: size.width * 0.06 } : { left: size.width * 0.06 }]} />
         <StoryCover slug={story.slug} cover={story.cover} radius={Math.round(radius * 0.7)} style={{ width: window, height: Math.round((window * 7) / 8) }} />
-        <Text style={[styles.title, storyTextStyle(story.dialect), { color: ink, marginTop: pad * 0.8 }]} numberOfLines={2} {...storyTextProps(story.dialect)}>
+        <Text style={[styles.title, storyTextStyle(story.dialect), { color: ink, marginTop: pad * 0.8 }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2} {...storyTextProps(story.dialect)}>
           {story.title}
         </Text>
       </View>

@@ -127,6 +127,19 @@ describe.skipIf(!DATABASE_URL)('the season’s XP board (integration)', () => {
     expect(board.me).toEqual({ rank: 5, score: BASE + 50 });
   });
 
+  it('names people as they chose, to a reader without an account only where their profile is open to everyone', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Zelal', profile_visibility = CASE WHEN id = $1 THEN 'everyone' ELSE 'members' END WHERE id = ANY($2)`, [
+      people.top!.id,
+      [people.top!.id, people.next!.id],
+    ]);
+    const names = async (reader: string | null) => new Map(ours(await boards().board('season_xp', reader, { limit: 100 })).map((e) => [e.userId, e.displayName]));
+    const signedIn = await names(people.me!.id);
+    expect([signedIn.get(people.top!.id), signedIn.get(people.next!.id), signedIn.get(people.me!.id)]).toEqual(['Zelal', 'Zelal', null]);
+    const out = await names(null);
+    expect([out.get(people.top!.id), out.get(people.next!.id)]).toEqual(['Zelal', null]);
+    await pool.query(`UPDATE users SET display_name = NULL, profile_visibility = 'members' WHERE id = ANY($1)`, [[people.top!.id, people.next!.id]]);
+  });
+
   it('pages the board, and a page that opens in the middle of a tie gives it the tie’s place', async () => {
     const first = await boards().board('season_xp', people.me!.id, { limit: 2, offset: 0 });
     const second = await boards().board('season_xp', people.me!.id, { limit: 2, offset: 2 });

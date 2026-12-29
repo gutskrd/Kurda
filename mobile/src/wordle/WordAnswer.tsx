@@ -84,7 +84,7 @@ export function WordAnswer({
   const dir = useDirection();
   const meaning = shownMeaning(meanings, reader, word);
   return (
-    <View style={[styles.answer, { backgroundColor: colors.controlTrack }]} testID="peyvok-answer">
+    <View style={[styles.answer, { backgroundColor: colors.surface }]} testID="peyvok-answer">
       <Text style={[styles.word, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
         {word}
       </Text>
