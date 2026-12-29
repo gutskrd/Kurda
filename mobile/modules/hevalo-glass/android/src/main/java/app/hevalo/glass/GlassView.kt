@@ -26,6 +26,7 @@ class GlassView(context: Context) : View(context) {
   private val density = resources.displayMetrics.density
   private var radius = 0f
   private var dark = false
+  private var veil = GLASS_VEIL
   private val lens: Lens? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Lens() else null
   private val beforeFrame = ViewTreeObserver.OnPreDrawListener {
     lens?.record()
@@ -50,6 +51,12 @@ class GlassView(context: Context) : View(context) {
 
   fun setDark(value: Boolean) {
     dark = value
+    lens?.reshape()
+  }
+
+  /** How much of the page the tint hides past the rim, 0 to 1. */
+  fun setVeil(value: Float) {
+    veil = value
     lens?.reshape()
   }
 
@@ -96,6 +103,7 @@ class GlassView(context: Context) : View(context) {
       shader.setFloatUniform("bezel", min(22f * density, min(w, h) / 2f))
       shader.setFloatUniform("thickness", 24f * density)
       shader.setFloatUniform("density", density)
+      shader.setFloatUniform("veiled", veil)
       // A neutral grey, cool rather than warm, as on the website (web/src/styles/tokens.css `--glass-fill`).
       if (dark) {
         shader.setFloatUniform("tint", 42f / 255f, 45f / 255f, 49f / 255f)

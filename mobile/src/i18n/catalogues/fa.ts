@@ -3110,7 +3110,6 @@ export const fa: Catalog = {
   'composer.edit': 'ویرایش پست',
   'post.menu': 'گزینه‌های پست',
   'post.wheel.comment': 'نظر',
-  'post.wheel.replies': 'چه کسی پاسخ دهد',
   'post.wheel.notForMe': 'برای من نیست',
   'post.wheel.less': 'پست‌های کمتر',
   'post.wheel.mute': 'بی‌صدا',

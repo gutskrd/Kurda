@@ -50,7 +50,10 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: wheel-more }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 # Clear view leaves the post alone on the whole screen, the phone's own tab bar gone too, until it is tapped.
-- tapOn: { id: wheel-clear }
+- tapOn: { id: wheel-more }
+- extendedWaitUntil: { visible: { id: post-way-clear }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: post-way-clear }
 - extendedWaitUntil: { visible: { id: clear-view }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 17-clear

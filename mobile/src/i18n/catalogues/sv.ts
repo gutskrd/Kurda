@@ -3112,7 +3112,6 @@ export const sv: Catalog = {
   'composer.edit': 'Redigera inlägget',
   'post.menu': 'Inläggsval',
   'post.wheel.comment': 'Kommentera',
-  'post.wheel.replies': 'Vem får svara',
   'post.wheel.notForMe': 'Inget för mig',
   'post.wheel.less': 'Se mindre',
   'post.wheel.mute': 'Tysta',

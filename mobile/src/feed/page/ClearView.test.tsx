@@ -17,7 +17,8 @@ import { fakeClient, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { drag, pinch, screenSize, touch } from '../../testing/finger';
-import { choosePetal, openMore, petals, withWheel } from '../../testing/wheel';
+import { chooseWay, waysOpen } from '../../testing/postSheet';
+import { choosePetal, openMore, withWheel } from '../../testing/wheel';
 import { resetWheel } from '../../theme/Wheel';
 import { written } from '../testing/home';
 import { ClearHost } from './ClearView';
@@ -107,11 +108,11 @@ describe('a post with nothing over it', () => {
     expect(clear()).toBeTruthy();
   });
 
-  it('is in the round menu too, and shows a written post alone on its paper', async () => {
+  it('is behind the round menu’s More too, and shows a written post alone on its paper', async () => {
     open(page());
     await openMore();
-    expect(petals()).toContain('clear');
-    choosePetal('clear');
+    choosePetal('more');
+    chooseWay('Clear view');
     await waitFor(() => expect(clear()).toBeTruthy());
     expect(within(clear()!).getByText('Words p1')).toBeTruthy();
     expect(within(clear()!).queryByRole('button')).toBeNull();
@@ -121,12 +122,14 @@ describe('a post with nothing over it', () => {
     const voice = { url: 'https://cdn.test/a.m4a', ms: 9000, bars: '0123456789'.repeat(4) };
     open(page({ excerpt: null, voice }));
     await openMore();
-    expect(petals()).not.toContain('clear');
+    choosePetal('more');
+    expect(waysOpen()).not.toContain('Clear view');
     cleanup();
     resetWheel();
     vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     open(pictured);
     await openMore();
-    expect(petals()).not.toContain('clear');
+    choosePetal('more');
+    expect(waysOpen()).not.toContain('Clear view');
   });
 });

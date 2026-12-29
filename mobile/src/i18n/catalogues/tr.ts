@@ -3114,7 +3114,6 @@ export const tr: Catalog = {
   'composer.edit': 'Gönderiyi düzenle',
   'post.menu': 'Gönderi seçenekleri',
   'post.wheel.comment': 'Yorum',
-  'post.wheel.replies': 'Kim yanıtlar',
   'post.wheel.notForMe': 'Bana göre değil',
   'post.wheel.less': 'Daha az gör',
   'post.wheel.mute': 'Sessize al',

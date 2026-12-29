@@ -7,6 +7,9 @@ appId: app.hevalo.mobile
 - tapOn: { id: "conversation-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
+# What was sent last may be voices and stickers: the friend's words are a little further up.
+- swipe: { start: "50%,35%", end: "50%,62%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 6000 }
 - longPressOn: { text: "(Di baxçeyê min de|Îro ez li ber çem).*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-menu }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }

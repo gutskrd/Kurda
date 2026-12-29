@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, type TouchData } from 'react-native-gesture-handler';
-import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CUT_BOX, CUT_SHAPES, cutPath, rubberBand, type CutShape, type StickerCut } from '@kurda/shared';
@@ -307,13 +307,9 @@ function UnderCut({
   }, [hand, least, side, size, line, closed, hold, place, across, down, begun, ended, stand, letGo]);
 
   const lies = useAnimatedStyle(() => ({ transform: [{ translateX: across.get() }, { translateY: down.get() }, { scale: place.get() }] }));
-  const shown = (whole: boolean): string => {
-    'worklet';
-    const d = lineOver(line.get(), closed.get(), { zoom: place.get(), x: across.get(), y: down.get() }, size, side);
-    return whole ? `M0 0H${side}V${side}H0Z${d}` : d;
-  };
-  const round = useAnimatedProps(() => ({ d: shown(true) }));
-  const edge = useAnimatedProps(() => ({ d: shown(false) }));
+  const cut = useDerivedValue(() => lineOver(line.get(), closed.get(), { zoom: place.get(), x: across.get(), y: down.get() }, size, side));
+  const round = useAnimatedProps(() => ({ d: `M0 0H${side}V${side}H0Z${cut.get()}` }));
+  const edge = useAnimatedProps(() => ({ d: cut.get() }));
   const box = { width: size.width * k, height: size.height * k };
   const ring = side * EDGE;
   return (

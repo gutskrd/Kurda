@@ -14,8 +14,8 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { drag, screenSize, type At } from '../testing/finger';
 import { BehindWheel, Wheel, WheelHost, wheelUp, type WheelItem } from './Wheel';
-import { HELD_MS, listMoves, useWheelHold } from './wheelFinger';
-import { petalAngle, wheelRadius, type Spot } from './wheelShape';
+import { HELD_MS, finger, listMoves, useWheelHold } from './wheelFinger';
+import { PAST, RING, petalAngle, wheelRadius, type Spot } from './wheelShape';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -25,7 +25,8 @@ const RADIUS = wheelRadius({ width: 390, height: 844 }, 52);
 /** From the middle to the middle of a petal's outer part. */
 const to = (i: number, count: number): At => {
   const angle = petalAngle(i, count);
-  return [Math.round(0.75 * RADIUS * Math.sin(angle)), Math.round(-0.75 * RADIUS * Math.cos(angle))];
+  const out = ((RING.foot + RING.outer) / 2) * RADIUS;
+  return [Math.round(out * Math.sin(angle)), Math.round(-out * Math.cos(angle))];
 };
 const sleep = (ms: number): Promise<void> => act(() => new Promise<void>((go) => setTimeout(go, ms)));
 
@@ -135,6 +136,65 @@ describe('the round menu', () => {
     // A tap the lifting finger is still told of is not one on the post.
     expect(wheelUp()).toBe(true);
     await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+  });
+
+  it('does what waits past the rim at once, as a finger goes straight on over the first petal', async () => {
+    cleanup();
+    const past = vi.fn();
+    const items = [plain('react', { ring: FACES, past: { picture: () => <Text>hearts</Text>, onPress: past } }), ...ITEMS.slice(1)];
+    renderWithProviders(<Held items={items} />);
+    await screen.findByText('A post');
+    // As far as the petal itself it waits, and is no button of its own: a screen reader's way is the petal.
+    let lift = await hold(to(0, 5), false);
+    expect(screen.getByText('hearts').closest('[role]')).toBe(screen.getByRole('menu'));
+    expect(past).not.toHaveBeenCalled();
+    act(lift);
+    expect(past).not.toHaveBeenCalled();
+    await sleep(420);
+    press('middle');
+    press('middle');
+    await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+    // Past any other petal there is nothing.
+    lift = await hold([RADIUS + 12, 60], false);
+    expect(past).not.toHaveBeenCalled();
+    act(lift);
+    await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+    did.mockClear();
+    lift = await hold([4, -RADIUS - 12], false);
+    await waitFor(() => expect(past).toHaveBeenCalledTimes(1));
+    expect(past.mock.calls[0]![0]).toEqual({ x: HERE[0], y: HERE[1] - RADIUS - PAST.out });
+    await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+    // The finger, still down, chooses nothing as it lifts, and its tap is not one on the post.
+    act(lift);
+    expect(did).not.toHaveBeenCalled();
+    expect(wheelUp()).toBe(true);
+  });
+
+  it('does it just the same for a finger that stopped on the petal until its ring opened', async () => {
+    cleanup();
+    const past = { picture: () => null, onPress: vi.fn() };
+    renderWithProviders(<Held items={[plain('react', { ring: FACES.map((face, i) => (i === 0 ? { ...face, past: { onPress: past.onPress } } : face)), past }), ...ITEMS.slice(1)]} />);
+    await screen.findByText('A post');
+    const lift = await hold(to(0, 5), false);
+    await screen.findByTestId('wheel-joy', undefined, { timeout: 1500 });
+    // There the name of the first one stands in the picture's place.
+    expect(screen.queryByTestId('wheel-past')).toBeNull();
+    expect(screen.getByTestId('wheel-name')).toBeTruthy();
+    act(() => finger.y.set(HERE[1] - RADIUS - 12));
+    await waitFor(() => expect(past.onPress).toHaveBeenCalledTimes(1));
+    act(lift);
+    expect(did).not.toHaveBeenCalled();
+  });
+
+  it('takes a tap on what waits past the rim too, but not one beside it', async () => {
+    cleanup();
+    const past = vi.fn();
+    renderWithProviders(<Held items={[plain('react', { past: { picture: () => null, onPress: past } }), ...ITEMS.slice(1)]} />);
+    await screen.findByText('A post');
+    await hold([0, 0]);
+    await tapAt(HERE[0] + 6, HERE[1] - RADIUS - 20);
+    await waitFor(() => expect(past).toHaveBeenCalledTimes(1));
+    expect(did).not.toHaveBeenCalled();
   });
 
   it('gives one light tap as the finger comes to a petal, and one as it chooses', async () => {

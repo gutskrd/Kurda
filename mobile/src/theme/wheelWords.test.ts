@@ -14,11 +14,12 @@ const RADII = [138, 155, 169];
 
 type Key = TranslationKey;
 const OPENS: readonly Key[] = ['chat.reactions.pick', 'profile.share.short', 'post.wheel.notForMe'];
-const FIRST: readonly Key[] = ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short', 'feed.save'];
+const FIRST: readonly Key[] = ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short'];
+const OTHERS: readonly Key[] = [...FIRST, 'repost.do', 'chat.preview.gift', 'stories.library.more', 'post.wheel.notForMe'];
 const RINGS: Readonly<Record<string, readonly Key[]>> = {
-  others: [...FIRST, 'chat.preview.gift', 'repost.do', 'post.wheel.clear', 'post.wheel.notForMe', 'stories.library.more'],
-  own: [...FIRST, 'post.wheel.clear', 'profile.edit.short', 'post.wheel.replies', 'common.delete', 'stories.library.more'],
-  saved: ['chat.reactions.pick', 'post.wheel.comment', 'profile.share.short', 'feed.savedSnack', 'chat.preview.gift', 'repost.do', 'post.wheel.clear', 'post.wheel.notForMe', 'stories.library.more'],
+  others: [...OTHERS, 'feed.save'],
+  own: [...FIRST, 'profile.edit.short', 'common.delete', 'stories.library.more', 'feed.save'],
+  saved: [...OTHERS, 'feed.savedSnack'],
   'turned down': ['post.wheel.mute', 'moderation.report', 'post.wheel.less', 'feed.notInterested'],
 };
 /** The letters at the usual text size, and at the largest a box of fixed size takes. */
@@ -33,7 +34,7 @@ function faults(set: SetWords, petal: PetalWords, i: number, count: number, radi
   const bottom = set.y + set.height / 2;
   for (const y of [bottom - set.lines.length * set.line * petal.grown, bottom]) {
     for (const x of [set.x - widest / 2, set.x + widest / 2]) {
-      if (petalUnder(x, y, count, radius, rtl) !== i || Math.hypot(x, y) > radius || Math.hypot(x, y) < radius * RING.nub) out.push('outside');
+      if (petalUnder(x, y, count, radius, rtl) !== i || Math.hypot(x, y) > radius || Math.hypot(x, y) < radius * RING.foot) out.push('outside');
     }
   }
   return out;
@@ -81,6 +82,6 @@ describe('the words in the round menu’s petals', () => {
   it('gives a picture without words the whole petal', () => {
     const [alone] = ringWords(Array.from({ length: 7 }, () => ({ label: '', face: true, grown: 1 })), 169, false, SIZE);
     expect(alone).toMatchObject({ lines: [], space: 0 });
-    expect(alone!.picture).toBe(54);
+    expect(alone!.picture).toBe(57);
   });
 });

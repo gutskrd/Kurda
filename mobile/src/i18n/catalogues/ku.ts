@@ -3117,7 +3117,6 @@ export const ku: Catalog = {
   'composer.edit': 'Şandiyê biguherîne',
   'post.menu': 'Vebijarkên şandiyê',
   'post.wheel.comment': 'Şîrove',
-  'post.wheel.replies': 'Kî bersivê dide',
   'post.wheel.notForMe': 'Ne ji bo min',
   'post.wheel.less': 'Kêmtir bibîne',
   'post.wheel.mute': 'Bêdeng bike',

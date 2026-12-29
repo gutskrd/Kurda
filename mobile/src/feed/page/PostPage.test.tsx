@@ -168,7 +168,7 @@ describe('a post as a page', () => {
   it('has the rest in the round menu its ⋯ opens, for whoever does not hold a finger down', async () => {
     const { client } = open(page(), { 'POST /posts/library/p1/bookmark': ok({ on: true, engagement: { ...NO_ENGAGEMENT, bookmarked: true } }) });
     await openMore();
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'clear', 'turned-down', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'repost', 'gift', 'more', 'turned-down', 'save']);
     choosePetal('save');
     await waitFor(() => expect(client.calls.map((call) => call.path)).toContain('/posts/library/p1/bookmark'));
     expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-menu']);

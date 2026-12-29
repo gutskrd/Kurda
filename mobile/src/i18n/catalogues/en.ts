@@ -3111,7 +3111,6 @@ export const en: Catalog = {
   'composer.edit': 'Edit post',
   'post.menu': 'Post options',
   'post.wheel.comment': 'Comment',
-  'post.wheel.replies': 'Who can reply',
   'post.wheel.notForMe': 'Not for me',
   'post.wheel.less': 'See less',
   'post.wheel.mute': 'Mute',

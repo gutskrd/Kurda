@@ -3112,7 +3112,6 @@ export const nl: Catalog = {
   'composer.edit': 'Bericht bewerken',
   'post.menu': 'Opties voor bericht',
   'post.wheel.comment': 'Reactie',
-  'post.wheel.replies': 'Wie mag reageren',
   'post.wheel.notForMe': 'Niet voor mij',
   'post.wheel.less': 'Minder zien',
   'post.wheel.mute': 'Dempen',

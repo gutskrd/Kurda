@@ -28,15 +28,15 @@ export function twoLines(words: string): [string, string] | null {
 }
 
 /** The words' usual size, as a part of the reading size, and the smallest a whole ring comes down to for its longest, once grown. */
-const USUAL = 0.76;
-const EVEN = 0.65;
+const USUAL = 0.84;
+const EVEN = 0.7;
 /** One petal's words may be smaller still, down to this; a name is cut off sooner. */
-const SMALLEST = 0.44;
+const SMALLEST = 0.42;
 const NAME = 0.6;
 const STEP = 0.02;
 const LEADING = 1.22;
 /** Kept free between the words and their petal's edge. */
-const CLEAR = 5;
+const CLEAR = 4;
 /** What follows the words of a petal that opens a ring of its own. */
 const ON = '\u00a0›';
 
@@ -66,8 +66,8 @@ export interface PetalWords {
 }
 
 function setWords({ label, face = false, opens = false, grown }: PetalWords, { angle, half, radius }: { angle: number; half: number; radius: number }, size: number, most: number): SetWords {
-  const petal: Pick<Petal, 'angle' | 'half' | 'from' | 'to' | 'gap'> = { angle, half, from: radius * RING.nub, to: radius, gap: radius * RING.gap };
-  const picture = Math.round(radius * (!face ? 0.145 : label ? 0.225 : 0.32));
+  const petal: Pick<Petal, 'angle' | 'half' | 'from' | 'to' | 'gap'> = { angle, half, from: radius * RING.foot, to: radius * RING.outer, gap: radius * RING.gap };
+  const picture = Math.round(radius * (!face ? 0.185 : label ? 0.25 : 0.34));
   const space = label ? Math.round(radius * 0.02) : 0;
   const least = face ? NAME : SMALLEST;
   /** The largest these lines can be set: smaller words are lower as well, which gives them more room again. */

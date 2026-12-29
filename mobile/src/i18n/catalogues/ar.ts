@@ -3110,7 +3110,6 @@ export const ar: Catalog = {
   'composer.edit': 'تعديل المنشور',
   'post.menu': 'خيارات المنشور',
   'post.wheel.comment': 'تعليق',
-  'post.wheel.replies': 'من يمكنه الرد',
   'post.wheel.notForMe': 'لا يناسبني',
   'post.wheel.less': 'منشورات أقل',
   'post.wheel.mute': 'كتم',

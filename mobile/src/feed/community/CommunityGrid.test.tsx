@@ -283,11 +283,11 @@ describe('Community', () => {
   it('opens a held card’s round menu and not the card, with one’s own to edit and to take away', async () => {
     await openCommunity({}, [post('mine', { author: { id: 'me', username: 'me', displayName: null, avatarUrl: null } }), ...POSTS]);
     await holdDown(await card('mine'));
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'edit', 'replies', 'delete', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'edit', 'delete', 'more', 'save']);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
     await holdDown(await card('c1'));
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'repost', 'gift', 'more', 'turned-down', 'save']);
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 

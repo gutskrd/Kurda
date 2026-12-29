@@ -3120,7 +3120,6 @@ export const de: Catalog = {
   'composer.edit': 'Beitrag bearbeiten',
   'post.menu': 'Beitragsoptionen',
   'post.wheel.comment': 'Kommentar',
-  'post.wheel.replies': 'Wer antwortet',
   'post.wheel.notForMe': 'Nichts für mich',
   'post.wheel.less': 'Weniger sehen',
   'post.wheel.mute': 'Stummschalten',

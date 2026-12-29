@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MIDDLE, NOWHERE, RING, halfOf, petalAngle, petalBox, petalPath, petalUnder, wheelMiddle, wheelRadius, wordSpot, type Petal } from './wheelShape';
+import { MIDDLE, NOWHERE, RING, halfOf, litBy, litPetal, nearestTurn, petalAngle, petalPath, petalUnder, tapsPast, towardsPast, wheelMiddle, wheelRadius, wordSpot, type Petal } from './wheelShape';
 
 const R = 160;
-const petal = (i: number, n: number, to = R): Petal => ({
-  angle: petalAngle(i, n),
-  half: halfOf(n),
-  from: R * RING.inner,
-  to,
-  gap: R * RING.gap,
-  inner: R * RING.corner.inner,
-  outer: R * RING.corner.outer,
-});
+const petal = (i: number, n: number): Petal => ({ angle: petalAngle(i, n), half: halfOf(n), from: R * RING.inner, to: R * RING.outer, gap: R * RING.gap, inner: 6, outer: 12 });
 const at = (angle: number, out: number): [number, number] => [out * Math.sin(angle), -out * Math.cos(angle)];
 /** Every end point of an outline. */
 const points = (path: string): { x: number; y: number }[] => {
@@ -65,21 +57,49 @@ describe('the round menu’s shape', () => {
     expect(ends(left).every((d) => d > 0)).toBe(true);
   });
 
-  it('draws a petal between its two arcs, inside the box it is given', () => {
-    for (const n of [3, 4, 7, 8]) {
-      for (let i = 0; i < n; i += 1) {
-        const one = petal(i, n);
-        const box = petalBox(one.angle, one.half, one.from, one.to);
+  it('draws a petal between its two arcs, and its light with one round foot, no wider than a petal', () => {
+    for (const n of [2, 3, 4, 7, 8, 9]) {
+      const light = litPetal(n, R);
+      for (const one of [light, ...Array.from({ length: n }, (_, i) => petal(i, n))]) {
         for (const { x, y } of points(petalPath(one))) {
           expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(one.from - 0.02);
           expect(Math.hypot(x, y)).toBeLessThanOrEqual(one.to + 0.02);
-          expect(x).toBeGreaterThanOrEqual(box.x);
-          expect(x).toBeLessThanOrEqual(box.x + box.width);
-          expect(y).toBeGreaterThanOrEqual(box.y);
-          expect(y).toBeLessThanOrEqual(box.y + box.height);
         }
       }
+      // The two corners at its foot meet on its middle line.
+      const foot = points(petalPath(light)).filter(({ x, y }) => Math.abs(Math.hypot(x, y) - light.from) < 0.02);
+      expect(foot).toHaveLength(2);
+      for (const { x } of foot) expect(Math.abs(x)).toBeLessThan(0.02);
     }
+  });
+
+  it('turns the light to its neighbour by the short way', () => {
+    const [last, first] = [petalAngle(7, 8), petalAngle(0, 8)];
+    expect(nearestTurn(last, first) - last).toBeCloseTo(Math.PI / 4);
+    expect(nearestTurn(first, last) - first).toBeCloseTo(-Math.PI / 4);
+    // However often it has been round.
+    expect(nearestTurn(last + 4 * Math.PI, first) - last).toBeCloseTo(4 * Math.PI + Math.PI / 4);
+  });
+
+  it('lights a petal’s words as the light comes over them, and no other’s', () => {
+    for (const n of [2, 4, 8]) {
+      const [here, next] = [petalAngle(0, n), petalAngle(1, n)];
+      expect(litBy(here, here, n)).toBe(1);
+      expect(litBy(here + 6 * Math.PI, here, n)).toBeCloseTo(1);
+      expect(litBy(next, here, n)).toBe(0);
+    }
+    const half = Math.PI / 8;
+    expect(litBy(half, 0, 8)).toBeCloseTo(litBy(half, Math.PI / 4, 8));
+  });
+
+  it('knows how far a finger has come towards what waits past the rim, and a tap on it', () => {
+    expect(towardsPast(R * 0.5, R)).toBe(0);
+    expect(towardsPast(R * 0.9, R)).toBeGreaterThan(0.5);
+    expect(towardsPast(R, R)).toBeLessThan(1);
+    expect(towardsPast(R + 5, R)).toBe(1);
+    expect(tapsPast(8, -R - 25, R)).toBe(true);
+    expect(tapsPast(0, -R * 0.8, R)).toBe(false);
+    expect(tapsPast(50, -R - 18, R)).toBe(false);
   });
 
   it('finds words a place that lies wholly in their petal', () => {
@@ -87,7 +107,7 @@ describe('the round menu’s shape', () => {
     for (const n of [4, 6, 7, 8]) {
       for (let i = 0; i < n; i += 1) {
         const one = petal(i, n);
-        const from = R * RING.nub;
+        const from = R * RING.foot;
         const spot = wordSpot({ ...one, from }, words, 4, 200);
         expect(spot.width).toBeGreaterThan(58);
         const top = spot.y - 20 + 25;
@@ -113,8 +133,8 @@ describe('the round menu’s shape', () => {
   it('stands under the finger, moved in only as far as it must', () => {
     const room = { width: 393, height: 852, top: 59, bottom: 34 };
     expect(wheelMiddle({ x: 200, y: 400 }, 160, room, 8, 40)).toEqual({ x: 200, y: 400 });
-    expect(wheelMiddle({ x: 10, y: 70 }, 160, room, 8, 40)).toEqual({ x: 168, y: 227 });
-    expect(wheelMiddle({ x: 390, y: 840 }, 160, room, 8, 40)).toEqual({ x: 225, y: 610 });
+    expect(wheelMiddle({ x: 10, y: 70 }, 160, room, 8, 40)).toEqual({ x: 168, y: 267 });
+    expect(wheelMiddle({ x: 390, y: 840 }, 160, room, 8, 40)).toEqual({ x: 225, y: 650 });
     // Too small a screen for all of it: in the middle.
     expect(wheelMiddle({ x: 0, y: 0 }, 160, { ...room, width: 300 }, 8, 40).x).toBe(150);
   });

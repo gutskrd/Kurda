@@ -26,8 +26,8 @@ export async function holdDown(target: Element, [clientX, clientY]: readonly [nu
 const open = (): HTMLElement[] => within(screen.getByTestId('wheel')).queryAllByTestId(/^wheel-/).filter((one) => !one.closest('[aria-hidden="true"]'));
 const keyOf = (petal: HTMLElement): string => petal.getAttribute('data-testid')!.slice('wheel-'.length);
 
-/** The petals of the ring now open, by what they are for and in order; its middle is not one. */
-export const petals = (): string[] => open().map(keyOf).filter((key) => key !== 'middle' && key !== 'name');
+/** The petals of the ring now open, by what they are for and in order; its middle is not one, nor is the light on it. */
+export const petals = (): string[] => open().map(keyOf).filter((key) => !['middle', 'name', 'light', 'past'].includes(key));
 
 /** Opens the round menu from the "⋯" beside a post on its page, which first asks where it stands. */
 export async function openMore(): Promise<void> {
