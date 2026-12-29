@@ -47,7 +47,8 @@ jobs:
       - name: Sound that can be listened to
         run: |
           mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
-          . "$GITHUB_WORKSPACE/mobile/look/film/on-iphone.sh"
+          film="$GITHUB_WORKSPACE/mobile/look/film"
+          . "$film/on-iphone.sh"
           listens
         timeout-minutes: 15
       - run: npm ci

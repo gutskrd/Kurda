@@ -58,7 +58,6 @@ export const PRINCIPLES: ReadonlyArray<Principle> = [
       'teach.feedback.does2',
       'teach.feedback.does3',
       'teach.feedback.does4',
-      'teach.feedback.does5',
     ],
     sources: ['li2010', 'metcalfe2017'],
   },

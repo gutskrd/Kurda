@@ -219,12 +219,14 @@ export function registerPlayRoutes(server: FastifyInstance, deps: PlayRouteDeps)
   });
 
   // Idle lobbies, finished games and expired invites are also closed on a timer, not only when someone looks.
-  const sweep = setInterval(
-    () => void play.sweep().catch((err) => app.log.warn({ err }, 'play sweep failed')),
-    PLAY_SWEEP_MS,
-  );
+  let sweeping: Promise<void> = Promise.resolve();
+  const sweep = setInterval(() => {
+    sweeping = play.sweep().catch((err) => app.log.warn({ err }, 'play sweep failed'));
+  }, PLAY_SWEEP_MS);
   app.addHook('onClose', async () => {
     clearInterval(sweep);
+    // The database is closed after this, so a sweep that has begun is waited for.
+    await sweeping;
     deps.events.close();
   });
 

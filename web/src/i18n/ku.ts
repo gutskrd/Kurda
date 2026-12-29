@@ -4057,7 +4057,6 @@ export const ku: Catalogue = {
   'teach.feedback.does2': 'Şaşiyeke biçûk, wek e li şûna ê, “hema hema” tê gotin û dîsa tê hejmartin. Rahênaneke rastnivîsê dikare her tîpekê bihejmêre, ji ber ku e û ê peyvên cuda çêdikin.',
   'teach.feedback.does3': 'Li ku axêverekî zikmakî kurdiya rahênanekê tomar kiribe, tu dikarî yekser piştî bersiva xwe lê guhdarî bikî.',
   'teach.feedback.does4': 'Di dawiya waneyê de tu dibînî çi divê tu dîsa lê binêrî, bi bersivên rast.',
-  'teach.feedback.does5': 'Tu şaşî waneyê naqedîne.',
   'teach.voices.title': 'Dengên kurdî yên rastîn bibihîze',
   'teach.voices.found1':
     'Lêkolîneke li ser 79 xebatan dît ku perwerdeya guhdarîkirinê bi dengên cuda têgihîştina fêrxwazan a dengên zimanê duyem baştir kir, û ku ev pêşketin domiya.',
@@ -4066,7 +4065,7 @@ export const ku: Catalogue = {
   'teach.voices.does1': 'Hevalo amûreke xwe heye ji bo tomarkirina axêverên zikmakî dema ku tîp û hevokên waneyan dibêjin. Wane van tomarkirinan di rahênanên guhdarîkirinê de, li ser kartên lihevanînê û piştî bersiva te lê didin.',
   'teach.voices.does2': 'Di waneyên ku rahênanên guhdarîkirinê tê de hene, bişkokeke hêdîtir heye ku tomarkirinê bi leza 0.75× lê dide.',
   'teach.voices.does3':
-    'Di waneyên ku rahênanên axaftinê tê de hene, tu xwe tomar dikî, tomara xwe li kêleka ya zikmakî dibihîzî, û biryar didî ka tu çiqas nêzîk bûyî. Di kursa yekem de hîn rahênanên guhdarîkirinê û axaftinê tune ne.',
+    'Di waneyên ku rahênanên axaftinê tê de hene, tu xwe tomar dikî, tomara xwe li kêleka ya zikmakî dibihîzî, û biryar didî ka tu çiqas nêzîk bûyî.',
   'teach.voices.does4': 'Alfabe peyvên wek kur û kûr, an ker û kêr, li kêleka hev datîne, da ku tu fêr bibî dengdêra ku peyvê diguherîne bibihîzî.',
   'teach.voices.does5': 'Li ku derê hîn tiştek nehatibe tomarkirin, wane tiştekî lê nade. Alfabe ji bo tîpekê dengê komputerê bi kar tîne heta ku axêverekî zikmakî wê tomar bike, û vê yekê dibêje.',
   'teach.voices.does6': 'Niha ji bo her tîpekê, peyvekê an hevokekê tenê tomarkirinek heye, loma wane hîn wan gelek dengên cuda yên ku perwerdeya guhdarîkirinê bi kar anîn nadin te. Hîn rahênan jî tune ye ji bo gotina dengên taybet, wek ê û e: cotên alfabeyê ji bo bihîstina wan in.',

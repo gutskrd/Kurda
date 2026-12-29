@@ -124,7 +124,6 @@ describe('How Hevalo teaches', () => {
   it('says where Hevalo falls short of the research it cites', () => {
     show();
     const voices = section('voices');
-    expect(within(voices).getByText(/the first course has no listening or speaking exercises yet/i)).toBeInTheDocument();
     expect(within(voices).getByText(/one recording for now/i)).toBeInTheDocument();
     for (const k of ['teach.voices.does2', 'teach.voices.does3'] as const) {
       expect(en[k], k).toMatch(/^In lessons that have them, /);

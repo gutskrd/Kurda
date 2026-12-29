@@ -17,7 +17,7 @@
  * translation providers around the component.
  */
 import type { ReactElement, ReactNode } from 'react';
-import { act, configure, getConfig, render, type RenderResult } from '@testing-library/react';
+import { act, configure, fireEvent, getConfig, render, type RenderResult } from '@testing-library/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { I18nProvider } from '../../i18n/I18nContext';
@@ -64,3 +64,15 @@ configure({
     return found;
   },
 });
+
+/*
+ * A change writes the field's new words before the wrapper above is asked, and a drawing still waiting then would put
+ * the old ones back, with nothing changed for React to hear of. So here it is finished before the words are written.
+ */
+for (const typed of ['change', 'input'] as const) {
+  const write = fireEvent[typed];
+  fireEvent[typed] = (field, init) => {
+    settle();
+    return write(field, init);
+  };
+}

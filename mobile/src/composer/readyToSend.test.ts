@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LONGEST_SENT, readyToSend } from './readyToSend';
+import { LONGEST_FACE, LONGEST_SENT, readyToSend } from './readyToSend';
 
 const made = vi.hoisted(() => ({ sizes: [] as unknown[], saved: [] as unknown[], broken: false }));
 
@@ -42,6 +42,11 @@ describe('a picture on its way to the server', () => {
     expect(sent).toEqual({ uri: 'file:///made.jpeg', contentType: 'image/jpeg', width: 1536, height: 2048, altText: 'Çem' });
     await readyToSend({ ...photo, width: 8064, height: 6048 });
     expect(made.sizes).toEqual([{ height: LONGEST_SENT }, { width: LONGEST_SENT }]);
+  });
+
+  it('is brought down further where the server keeps less of it', async () => {
+    await readyToSend(photo, LONGEST_FACE);
+    expect(made.sizes).toEqual([{ height: LONGEST_FACE }]);
   });
 
   it('becomes a JPEG when the server cannot read it, at its own size', async () => {

@@ -283,7 +283,8 @@ function AccountProfile() {
     if (!asset) return;
     setSending(asset.uri);
     setRefusal(null);
-    const res = await uploadProfilePhoto(client, { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg' }, t, locale);
+    const photo = { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg', width: asset.width, height: asset.height, bytes: asset.fileSize };
+    const res = await uploadProfilePhoto(client, photo, t, locale);
     setSending(null);
     if (res.ok && res.review === 'held') {
       // Everyone else keeps seeing the photo before; the new one shows small, waiting.

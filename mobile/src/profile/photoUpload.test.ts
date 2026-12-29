@@ -7,6 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const uploadAsync = vi.fn();
 vi.mock('expo-file-system/legacy', () => ({ uploadAsync: (...args: unknown[]) => uploadAsync(...args), FileSystemUploadType: { BINARY_CONTENT: 0 } }));
 
+vi.mock('../composer/readyToSend', () => ({
+  LONGEST_FACE: 1024,
+  readyToSend: async (photo: { width?: number }, longest: number) => ((photo.width ?? 0) > longest ? { ...photo, uri: 'file:///small.jpg', contentType: 'image/jpeg' } : photo),
+}));
+
 import type { ApiClient } from '../api/client';
 import { uploadVoiceNote } from '../library/voiceUpload';
 import { uploadGroupPhoto, uploadProfilePhoto } from './photoUpload';
@@ -39,6 +44,12 @@ describe('uploads past the client', () => {
     });
     expect(c.get).toHaveBeenCalledWith('/me');
     expect(sentWith()).toEqual(['Bearer old', 'Bearer new']);
+  });
+
+  it('sends a small copy of a large photo', async () => {
+    uploadAsync.mockResolvedValue({ status: 200, body: JSON.stringify({ profilePhotoUrl: 'https://cdn.test/me.jpg' }) });
+    await uploadProfilePhoto(client().client, { uri: 'file:///me.png', contentType: 'image/png', width: 4032, height: 4032 }, t);
+    expect(uploadAsync.mock.calls[0]).toMatchObject([expect.any(String), 'file:///small.jpg', { headers: { 'content-type': 'image/jpeg' } }]);
   });
 
   it('renews a session that ran out and sends the voice note again', async () => {
