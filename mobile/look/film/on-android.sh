@@ -14,7 +14,14 @@ picture_off() {
 # listens: makes the pretended loudspeaker, and plays a sound to hear whether it arrives.
 listens() {
   command -v parec >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils sox; }
-  pulseaudio --check || pulseaudio --start --exit-idle-time=-1
+  # The phone's program looks for the loudspeaker at this place alone, and plays to nobody without a word when it is empty.
+  export XDG_RUNTIME_DIR="$HOME/film-sound"
+  export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+  export QEMU_PA_SERVER="$PULSE_SERVER"
+  install -d -m 700 "$XDG_RUNTIME_DIR"
+  printf '%s\n' "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" "PULSE_SERVER=$PULSE_SERVER" "QEMU_PA_SERVER=$QEMU_PA_SERVER" >>"${GITHUB_ENV:-/dev/null}"
+  env -u PULSE_SERVER pulseaudio --start --exit-idle-time=-1
+  ls -l "$XDG_RUNTIME_DIR/pulse"
   pactl load-module module-null-sink sink_name=film rate=48000
   pactl set-default-sink film
   timeout 4 parec -d film.monitor --rate=48000 --channels=2 --file-format=wav heard.wav &
@@ -25,3 +32,6 @@ listens() {
   wait $! || true
   sox heard.wav -n stat 2>&1 | grep -i 'maximum amplitude'
 }
+
+# phone_says <scene>: what the phone wrote down about the sounds it played.
+phone_says() { on_phone dumpsys audio 2>/dev/null | grep -aE 'player|volume|stream' | tail -200 >"$1-phone.log"; }

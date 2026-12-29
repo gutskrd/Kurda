@@ -1,0 +1,15 @@
+# The app put into its light look from its settings, before the rest is filmed.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: settings-display }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/1500/settings')}
+- tapOn: { id: settings-display }
+- extendedWaitUntil: { visible: Appearance.*, timeout: 20000 }
+- evalScript: ${http.get('http://localhost:4571/1000/display')}
+- tapOn: Appearance.*
+- extendedWaitUntil: { visible: Light, timeout: 20000 }
+- evalScript: ${http.get('http://localhost:4571/1000/theme')}
+- tapOn: { text: Light, retryTapIfNoChange: false }
+- evalScript: ${http.get('http://localhost:4571/2500/light')}

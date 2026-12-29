@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   amount: { ...display(44), flexShrink: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   amountPair: { ...display(typography.sizes.title), flexShrink: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   members: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', maxWidth: 320 },
-  hung: { position: 'absolute', top: '100%', left: 0, right: 0, alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  hung: { position: 'absolute', bottom: -spacing.xs, height: 0, left: 0, right: 0, alignItems: 'center', gap: spacing.xs },
   potion: { alignItems: 'center', gap: spacing.sm },
   potionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 22, textAlign: 'center', maxWidth: 320 },

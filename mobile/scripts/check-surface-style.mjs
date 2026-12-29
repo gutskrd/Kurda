@@ -105,6 +105,12 @@ for (const file of sources(SRC)) {
     if (/flexBasis: 'auto'/.test(s.body) && !/flexGrow:/.test(s.body)) problems.push(`${where}:${s.line}  ${s.key} — flexBasis: 'auto' without its own flexGrow and flexShrink`);
   }
 
+  // In a row the phones and the browser take a share of a height that its words make differently, so what stands over or
+  // under something is placed by its near edge.
+  for (const s of styleObjects(src)) {
+    if (/\b(top|bottom): '100%'/.test(s.body)) problems.push(`${where}:${s.line}  ${s.key} — hung by '100%'; stand it on a line of no height at the edge (theme/WhyBubble.tsx)`);
+  }
+
   // The frost, which is the one thing here that is a single import away.
   if (/from '(expo-blur|@react-native-community\/blur)'/.test(src)) {
     problems.push(`${where}  a backdrop blur — floating chrome wears GlassFill (theme/LiquidGlass.tsx), and nothing else is frosted`);

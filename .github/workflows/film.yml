@@ -80,6 +80,13 @@ jobs:
       - name: The phone
         run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/phone.sh
         timeout-minutes: 45
+      - name: Whether the phone is heard
+        run: |
+          film="$GITHUB_WORKSPACE/mobile/look/film"
+          . "$film/../limit.sh" && . "$film/../on-iphone.sh" && . "$film/on-iphone.sh"
+          phone=$(find_phone) && cd "$LOOK_OUT" && { phone_heard && echo 'It is heard.' || echo 'It is silent.'; }
+        continue-on-error: true
+        timeout-minutes: 15
       - name: The hand that taps
         run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/hand.sh
         timeout-minutes: 30
@@ -91,7 +98,7 @@ jobs:
         run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01
         timeout-minutes: 25
       - name: The scenes
-        run: mobile/look/film/film.sh home lesson garden colouring chat
+        run: mobile/look/film/film.sh light home lesson garden colouring chat
         timeout-minutes: 60
       - if: always()
         run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true

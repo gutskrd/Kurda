@@ -27,6 +27,10 @@ done
 phone=$(find_phone)
 [ -n "$phone" ] || { tail -40 emulator.log; exit 1; }
 echo "$(date +%T) started"
+if [ -n "${LOOK_SOUND:-}" ]; then
+  if grep -a 'Could not init' emulator.log; then exit 1; fi
+  on_phone cmd media_session volume --stream 3 --set 15 || true
+fi
 
 on_phone settings put global window_animation_scale 1
 on_phone cmd overlay enable com.android.internal.systemui.navbar.gestural || true

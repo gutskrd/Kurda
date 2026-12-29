@@ -99,7 +99,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: lp-unit-go }, timeout: 60000 }
 - tapOn: { id: road-invite-hide, optional: true }
 - evalScript: \${http.get('http://localhost:4571/3000/road')}
-- tapOn: { id: lp-unit-go }
+- tapOn: { id: lp-node-current, retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: lp-card-start }, timeout: 30000 }
 - evalScript: \${http.get('http://localhost:4571/1500/card')}
 - tapOn: { id: lp-card-start }

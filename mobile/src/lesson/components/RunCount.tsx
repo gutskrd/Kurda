@@ -14,7 +14,10 @@ import { GradientBackground } from '../../theme/glass';
 import { display } from '../../theme/fonts';
 import { duration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
-import { spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, spacing, typography } from '../../theme/tokens';
+
+/** How tall the line over the bar is: it fits between the bar and the phone's clock. */
+const LABEL = 22;
 
 /**
  * "4 in a row" in gold with the streak's fire sized to the run (`runFireLevel`), just above the progress bar while a
@@ -39,7 +42,7 @@ export function RunLabel({ count, end }: { count: number; end: boolean }): React
   return (
     <Animated.View style={[styles.label, end ? styles.labelEnd : styles.labelStart, { transform: [{ scale }] }]} testID="lesson-in-a-row">
       <Fire size={16} level={runFireLevel(count)} />
-      <Text style={[styles.labelText, { color: colors.goldText }]}>{t('lesson.inARow', { count: formatNumber(count, locale) })}</Text>
+      <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.labelText, { color: colors.goldText }]}>{t('lesson.inARow', { count: formatNumber(count, locale) })}</Text>
     </Animated.View>
   );
 }
@@ -93,7 +96,7 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
 }
 
 const styles = StyleSheet.create({
-  label: { position: 'absolute', bottom: '100%', marginBottom: spacing.xs, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  label: { position: 'absolute', top: -(LABEL + spacing.xs), height: LABEL, flexDirection: 'row', alignItems: 'center', gap: 4 },
   labelStart: { left: spacing.xs },
   labelEnd: { right: spacing.xs, flexDirection: 'row-reverse' },
   labelText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3, fontVariant: ['tabular-nums'] },

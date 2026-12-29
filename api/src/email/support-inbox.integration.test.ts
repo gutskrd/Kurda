@@ -230,7 +230,7 @@ describe.skipIf(!DATABASE_URL)('support inbox (integration)', () => {
 
     expect(sent.sent[0]).toMatchObject({ to: 'rojda.z@example.com', subject: 'Re: Hello', from: 'Hevalo Support <support@hevalo.app>', replyTo: 'Hevalo Support <support@hevalo.app>' });
     expect(sent.sent[0]!.text.startsWith('Thank you.\n\n<b>Hevalo</b>')).toBe(true);
-    expect(sent.sent[0]!.html).toMatch(/>Hevalo<\/span>/);
+    expect(sent.sent[0]!.html).toMatch(/<img[^>]*alt="Hevalo"/);
     // what the desk typed is words in the designed email, never markup
     expect(sent.sent[0]!.html).toContain('&lt;b&gt;Hevalo&lt;/b&gt;');
     expect(sent.sent[1]).toMatchObject({ from: 'Zagrosian <contact@zagrosian.com>', replyTo: 'Zagrosian <contact@zagrosian.com>' });
@@ -241,7 +241,7 @@ describe.skipIf(!DATABASE_URL)('support inbox (integration)', () => {
     const before = new SupportInbox(pool, { reader: null, provider: plain, from: 'Hevalo Support <support@hevalo.app>' });
     await before.reply(toZagrosian, support.id, 'Once more.');
     expect(plain.sent[0]).toMatchObject({ from: 'Hevalo Support <support@hevalo.app>' });
-    expect(plain.sent[0]!.html).toMatch(/>Hevalo<\/span>/);
+    expect(plain.sent[0]!.html).toMatch(/<img[^>]*alt="Hevalo"/);
   });
 
   it('suppresses an address that bounced or complained', async () => {

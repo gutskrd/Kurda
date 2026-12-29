@@ -39,6 +39,7 @@ for scene in "$@"; do
   picture_off "$scene" "$picture"
   kill -INT -- "-$sound" 2>/dev/null
   wait "$sound" 2>/dev/null
+  phone_says "$scene"
   [ -n "$friend" ] && kill "$friend" 2>/dev/null
   restless "$scene" && still false >/dev/null 2>&1
 done

@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 20, borderRadius: radii.pill, overflow: 'hidden', justifyContent: 'center' },
   fill: { ...StyleSheet.absoluteFill, borderRadius: radii.pill, overflow: 'hidden' },
   onFill: { position: 'absolute', top: 0, bottom: 0, left: 0, justifyContent: 'center' },
-  count: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  count: { textAlign: 'center', includeFontPadding: false, fontSize: typography.sizes.text, lineHeight: 20, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   // The chest sits over the end of its bar, as a prize at the finish.
   chest: { marginStart: -spacing.sm - 2, alignItems: 'center', justifyContent: 'center' },
   chestRtl: { marginStart: 0, marginEnd: -spacing.sm - 2 },
