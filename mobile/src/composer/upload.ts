@@ -20,7 +20,7 @@ export type PictureUpload =
   | { ok: true; mediaKey: string; url: string | null; width: number | null; height: number | null; review: PictureReviewState }
   | { ok: false; error: string; rejection?: PictureRejection; /** the server was never reached */ offline?: true };
 
-interface Raw {
+export interface Raw {
   status: number;
   body: string;
 }
@@ -56,6 +56,31 @@ const webSend: UploadDeps['send'] = async (url, uri, headers, onProgress) => {
 
 const defaultUploadDeps: UploadDeps = { send: Platform.OS === 'web' ? webSend : nativeSend };
 
+/** Sends a picture's bytes to `path`, with a fresh sign-in once if the one held has run out; null when nobody is signed in. */
+export async function sendPicture(
+  client: ApiClient,
+  path: string,
+  picture: { uri: string; contentType: string },
+  onProgress: (fraction: number) => void = () => undefined,
+  deps: UploadDeps = defaultUploadDeps,
+): Promise<Raw | null> {
+  const attempt = async (): Promise<Raw | null> => {
+    const token = await client.getAccessToken();
+    if (!token) return null;
+    return deps.send(
+      `${client.baseUrl}${path}`,
+      picture.uri,
+      { authorization: `Bearer ${token}`, 'content-type': normalizeContentType(picture.contentType) },
+      (sent, total) => onProgress(total > 0 ? Math.min(1, sent / total) : 0),
+    );
+  };
+  const res = await attempt();
+  if (res?.status !== 401) return res;
+  // Any call through the client refreshes an expired token; then once more.
+  await client.get('/me');
+  return attempt();
+}
+
 export async function uploadPicture(
   client: ApiClient,
   picture: { uri: string; contentType: string; use?: PictureUse },
@@ -65,23 +90,8 @@ export async function uploadPicture(
   /** The app's language, for the date a limit on the account ends. */
   locale?: string,
 ): Promise<PictureUpload> {
-  const attempt = async (): Promise<Raw | null> => {
-    const token = await client.getAccessToken();
-    if (!token) return null;
-    return deps.send(
-      `${client.baseUrl}${pictureUploadPath(picture.use)}`,
-      picture.uri,
-      { authorization: `Bearer ${token}`, 'content-type': normalizeContentType(picture.contentType) },
-      (sent, total) => onProgress(total > 0 ? Math.min(1, sent / total) : 0),
-    );
-  };
   try {
-    let res = await attempt();
-    if (res?.status === 401) {
-      // Any call through the client refreshes an expired token; then once more.
-      await client.get('/me');
-      res = await attempt();
-    }
+    const res = await sendPicture(client, pictureUploadPath(picture.use), picture, onProgress, deps);
     if (!res) return { ok: false, error: t('upload.sessionExpired') };
     if (res.status >= 200 && res.status < 300) {
       try {

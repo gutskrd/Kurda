@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentProps } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { PEEKING, STICKER_TRAYS, sendsAlone, type StickerKind, type StickerTray as Tray } from '@kurda/shared';
+import { PEEKING, STICKER_TRAYS, sendsAlone, type AnySticker, type StickerKind, type StickerTray as Tray } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative, reachRoom } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -19,20 +19,25 @@ import { pressedDim } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { describeError } from '../api/errors';
+import { useParentalOff } from '../parental/supervision';
+import { MadeStickers } from '../stickers/MadeStickers';
 import { StickerArt, stickerName } from './StickerArt';
 import { noteLately, useFavouriteStickers, useLately, type FavouriteStickers } from './favouriteStickers';
 
 /**
  * The stickers to pick from, on every page that takes them: a row of trays, each shown by a sticker of its own, with the
- * favourites first, and under it the tray's stickers. A tap picks one; holding one keeps it as a favourite or lets it go.
- * In a chat or under a post the tap sends it (chat/StickerButton.tsx).
+ * favourites first and then the ones this person made (stickers/MadeStickers.tsx), and under it the tray's stickers. A tap
+ * picks one; holding one keeps it as a favourite or lets it go. In a chat or under a post the tap sends it
+ * (chat/StickerButton.tsx).
  */
 
-type Tab = 'favourites' | Tray;
-const TABS: readonly Tab[] = ['favourites', ...(Object.keys(STICKER_TRAYS) as Tray[])];
+type Tab = 'favourites' | 'made' | Tray;
+const TABS: readonly Tab[] = ['favourites', 'made', ...(Object.keys(STICKER_TRAYS) as Tray[])];
+const WITHOUT_MADE = TABS.filter((tab) => tab !== 'made');
 
 const TAB_NAME: Readonly<Record<Tab, TranslationKey>> = {
   favourites: 'letters.paper.stickerTray.favourites',
+  made: 'letters.paper.stickerTray.made',
   hevalo: 'letters.paper.stickerTray.hevalo',
   words: 'letters.paper.stickerTray.words',
   flowers: 'letters.paper.stickerTray.flowers',
@@ -45,14 +50,16 @@ const TAB_NAME: Readonly<Record<Tab, TranslationKey>> = {
 const EMBLEM: Readonly<Record<Tray, StickerKind>> = { hevalo: 'logo', words: 'wordSmile', flowers: 'tulips', animals: 'goose', kurdish: 'tea', paper: 'stampFlower', mood: 'smile' };
 
 /** Trays of wide things, fewer to a row. */
-const WIDE: ReadonlySet<Tab> = new Set<Tab>(['words', 'paper', 'favourites']);
+const WIDE: ReadonlySet<Tab> = new Set<Tab>(['words', 'paper', 'favourites', 'made']);
 const GAP = spacing.ms;
 
 /** The tray last open, for the next time. */
 let last: Tab = 'hevalo';
 
 export interface StickerPicking {
-  onPick: (kind: StickerKind) => void;
+  onPick: (kind: AnySticker) => void;
+  /** Whether one this person made can be used here; it can on everything but a letter and a chat with somebody not known to be an adult. */
+  made?: boolean;
   /** There is no room for another, which `fullSaid` says; left out where there always is. */
   full?: boolean;
   fullSaid?: string;
@@ -61,7 +68,7 @@ export interface StickerPicking {
   testID?: string;
 }
 
-function TrayTabs({ value, onChange, testID }: { value: Tab; onChange: (tab: Tab) => void; testID?: string }): React.JSX.Element {
+function TrayTabs({ tabs, value, onChange, testID }: { tabs: readonly Tab[]; value: Tab; onChange: (tab: Tab) => void; testID?: string }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -69,7 +76,7 @@ function TrayTabs({ value, onChange, testID }: { value: Tab; onChange: (tab: Tab
   const page = usePageWidth();
   // They share the width where all of them fit; where they scroll, the last one in sight is cut in half to say so.
   const room = page - 2 * spacing.sm;
-  const wide = room >= MIN_TOUCH_TARGET * TABS.length ? Math.floor(room / TABS.length) : room > 0 ? Math.floor(room / (Math.floor(room / MIN_TOUCH_TARGET) - 0.5)) : MIN_TOUCH_TARGET;
+  const wide = room >= MIN_TOUCH_TARGET * tabs.length ? Math.floor(room / tabs.length) : room > 0 ? Math.floor(room / (Math.floor(room / MIN_TOUCH_TARGET) - 0.5)) : MIN_TOUCH_TARGET;
   return (
     <ScrollView
       ref={row}
@@ -85,7 +92,7 @@ function TrayTabs({ value, onChange, testID }: { value: Tab; onChange: (tab: Tab
       accessibilityLabel={t('letters.paper.stickerTrays')}
       testID={testID}
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const on = tab === value;
         return (
           <Pressable
@@ -103,7 +110,13 @@ function TrayTabs({ value, onChange, testID }: { value: Tab; onChange: (tab: Tab
             style={({ pressed }) => [styles.tab, { width: wide, backgroundColor: on ? colors.chosenFill : 'transparent', opacity: pressed && !on ? pressedDim : 1 }]}
             testID={testID ? `${testID}-${tab}` : undefined}
           >
-            {tab === 'favourites' ? <Icon name="heart-fill" size={28} color={colors.like} /> : <StickerArt kind={EMBLEM[tab]} size={36} />}
+            {tab === 'favourites' ? (
+              <Icon name="heart-fill" size={28} color={colors.like} />
+            ) : tab === 'made' ? (
+              <Icon name="scissors" size={28} color={on ? colors.chosenInk : colors.textPrimary} />
+            ) : (
+              <StickerArt kind={EMBLEM[tab]} size={36} />
+            )}
           </Pressable>
         );
       })}
@@ -147,7 +160,7 @@ function Tile({ kind, size, full, kept, marked, onPick, onKeep, testID }: { kind
   );
 }
 
-function Tiles({ kinds, across, width, keeping, marked = true, full = false, onPick, testID }: { kinds: readonly StickerKind[]; across: number; width: number; keeping: FavouriteStickers; marked?: boolean } & Omit<StickerPicking, 'fullSaid'>): React.JSX.Element {
+function Tiles({ kinds, across, width, keeping, marked = true, full = false, onPick, testID }: { kinds: readonly StickerKind[]; across: number; width: number; keeping: FavouriteStickers; marked?: boolean } & Omit<StickerPicking, 'fullSaid' | 'made'>): React.JSX.Element {
   const dir = useDirection();
   const size = Math.floor((width - GAP * (across - 1)) / across);
   return (
@@ -175,7 +188,7 @@ function Tiles({ kinds, across, width, keeping, marked = true, full = false, onP
 }
 
 /** The favourites, and under them the last few stuck on; how one becomes a favourite while there are none. */
-function Favourites({ width, across, keeping, alone, testID, ...picking }: { width: number; across: number; keeping: FavouriteStickers } & Omit<StickerPicking, 'fullSaid'>): React.JSX.Element {
+function Favourites({ width, across, keeping, alone, testID, ...picking }: { width: number; across: number; keeping: FavouriteStickers } & Omit<StickerPicking, 'fullSaid' | 'made'>): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -214,11 +227,15 @@ function Favourites({ width, across, keeping, alone, testID, ...picking }: { wid
 const LATELY_ACROSS = 4;
 
 /** The row of trays and the open one, scrolling in `Scroller`. */
-function Trays({ Scroller, onPick, full, fullSaid, alone, testID }: { Scroller: React.ComponentType<ComponentProps<typeof SheetScrollView>> } & StickerPicking): React.JSX.Element {
+function Trays({ Scroller, onPick, made = true, full, fullSaid, alone, testID }: { Scroller: React.ComponentType<ComponentProps<typeof SheetScrollView>> } & StickerPicking): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   const page = usePageWidth();
-  const [tab, setTab] = useState(last);
+  // Somebody whose family switched posting off shares no pictures, so they make no stickers either.
+  const off = useParentalOff('posts');
+  const tabs = made && !off ? TABS : WITHOUT_MADE;
+  const [chosen, setTab] = useState(last);
+  const tab = tabs.includes(chosen) ? chosen : 'hevalo';
   const [measured, setMeasured] = useState(0);
   const keeping = useFavouriteStickers();
   const width = measured || (page > 0 ? page - layout.gutter * 2 : 340);
@@ -227,6 +244,7 @@ function Trays({ Scroller, onPick, full, fullSaid, alone, testID }: { Scroller: 
   return (
     <>
       <TrayTabs
+        tabs={tabs}
         value={tab}
         onChange={(next) => {
           last = next;
@@ -244,6 +262,8 @@ function Trays({ Scroller, onPick, full, fullSaid, alone, testID }: { Scroller: 
         <View style={styles.tray} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
           {tab === 'favourites' ? (
             <Favourites width={width} across={across} keeping={keeping} onPick={onPick} full={full} alone={alone} testID={testID} />
+          ) : tab === 'made' ? (
+            <MadeStickers width={width} across={across} keeping={keeping} onPick={onPick} full={full} testID={testID} />
           ) : (
             <Tiles kinds={alone ? STICKER_TRAYS[tab].filter(sendsAlone) : STICKER_TRAYS[tab]} width={width} across={across} keeping={keeping} onPick={onPick} full={full} testID={testID} />
           )}

@@ -52,6 +52,9 @@ A member makes a sticker from a photo or by drawing one. It is named `own:<id>` 
   /me/stickers/own/drawing` the strokes. The server cuts it (`api/src/stickers/cut.ts`), gives it a white edge, and keeps
   the cut picture alone: 512 px, under 40 KB. The shapes and the finger's line come from shared code, so the cut seen
   while making it is the one that comes out.
+- **On the phone** they have a tray of their own after the favourites (`mobile/src/stickers/`): Photo, Camera and Draw, and
+  under them the ones made. The photo lies in a square and is moved and pinched under a ready shape, or a finger draws
+  round something in it (`cutFrame.ts`); only the part that is cut goes up. Holding one deletes it.
 - **Checked** like every picture before anybody else sees it. One a person must look at is shown to its maker alone and
   can be used nowhere until it is cleared.
 - **Shown** from `GET /stickers/:id`, which leads to the public picture and stops answering when the sticker is deleted,

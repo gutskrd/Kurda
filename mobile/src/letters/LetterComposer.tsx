@@ -211,6 +211,7 @@ function LetterPaperComposer({
       stuck={stuck}
       onStuck={setStuck}
       canDraw={canDraw}
+      madeStickers={false}
       maxLength={LETTER_MAX + 200}
       autoFocus={autoFocus}
       host={host}

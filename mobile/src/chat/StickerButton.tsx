@@ -13,7 +13,14 @@ import { pressedDim } from '../theme/motion';
  * The stickers inside a field that sends, in a chat and under a post: it opens them over the page, and a tap on one sends
  * it at once, so nothing has to be written or read. It stands there while nothing is typed.
  */
-export function StickerButton({ onPick, color, size = 22, testID }: { onPick: (kind: AnySticker) => void; color?: string; size?: number; testID: string }): React.JSX.Element {
+export function StickerButton({ onPick, made, color, size = 22, testID }: {
+  onPick: (kind: AnySticker) => void;
+  /** Whether one this person made can be sent here. */
+  made?: boolean;
+  color?: string;
+  size?: number;
+  testID: string;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -33,7 +40,7 @@ export function StickerButton({ onPick, color, size = 22, testID }: { onPick: (k
           <Icon name="sticker" size={size} color={color ?? colors.textPrimary} />
         </Pressable>
       </PressAtOnce>
-      <StickerSheet visible={open} onClose={() => setOpen(false)} onPick={onPick} alone testID={`${testID}-tray`} />
+      <StickerSheet visible={open} onClose={() => setOpen(false)} onPick={onPick} made={made} alone testID={`${testID}-tray`} />
     </>
   );
 }

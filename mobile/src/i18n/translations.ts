@@ -6222,7 +6222,25 @@ export type TranslationKey =
   | 'letters.sticker.name.own'
   | 'notifications.picture.approvedSticker'
   | 'limits.ownStickers'
-  | 'limits.ownStickersToday';
+  | 'limits.ownStickersToday'
+  | 'letters.paper.stickerTray.made'
+  | 'stickers.make.title'
+  | 'stickers.make.camera'
+  | 'stickers.make.hint'
+  | 'stickers.cut'
+  | 'stickers.cut.hand'
+  | 'stickers.cut.round'
+  | 'stickers.cut.square'
+  | 'stickers.cut.flower'
+  | 'stickers.cut.stamp'
+  | 'stickers.cut.drawRound'
+  | 'stickers.cut.allRound'
+  | 'stickers.cut.move'
+  | 'stickers.made.holdHint'
+  | 'stickers.made.deleteTitle'
+  | 'stickers.made.deleteBody'
+  | 'error.code.madeStickerAdults'
+  | 'error.code.madeStickerGone';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

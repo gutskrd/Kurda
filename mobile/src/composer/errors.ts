@@ -3,6 +3,7 @@ import { describeError, type Translate } from '../api/errors';
 import { restrictionOf, restrictionText, type Restriction } from '../reports/sendErrors';
 import type { ApiError } from '../api/types';
 import type { TranslationKey } from '../i18n/translations';
+import { limitErrorText } from '../limits/limitCopy';
 import { REFUSAL_KEY, rejectionInBody } from '../pictures/review';
 
 /**
@@ -96,6 +97,8 @@ const PICTURE_COPY: Record<string, TranslationKey> = {
   INVALID_IMAGE: 'composer.picture.notImage',
   HEIC_UNSUPPORTED: 'composer.picture.notImage',
   EMPTY_UPLOAD: 'composer.picture.unreadable',
+  EMPTY_STICKER: 'stickers.cut.allRound',
+  BAD_CUT: 'stickers.cut.allRound',
   MALFORMED_IMAGE: 'composer.picture.unreadable',
   IMAGE_TOO_LARGE: 'composer.picture.tooLarge',
   UPLOAD_TOO_LARGE: 'composer.picture.tooLarge',
@@ -134,6 +137,8 @@ export function describePictureFailure(status: number, body: string, t: Translat
   // A refused picture says why (pictures/review.ts).
   const rejection = rejectionInBody(status, body);
   if (rejection) return t(REFUSAL_KEY[rejection.reason]);
+  const limit = limitErrorText({ kind: 'client', status, code, message: '', details }, t);
+  if (limit) return limit;
   const key = code ? PICTURE_COPY[code] : undefined;
   if (key) return t(key);
   if (status === 429) return t('composer.picture.tooMany');

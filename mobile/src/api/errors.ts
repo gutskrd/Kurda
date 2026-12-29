@@ -58,6 +58,9 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   AUDIO_TOO_LONG: 'error.code.audioTooLong',
   INVALID_AUDIO: 'recorder.couldNotSave',
   VOICE_CLOSED: 'error.code.voiceClosed',
+  // Stickers people make (api stickers/access.ts).
+  NO_STICKER: 'error.code.madeStickerGone',
+  OWN_STICKER_ADULTS: 'error.code.madeStickerAdults',
   NO_PASSWORD: 'error.code.noPassword',
   SESSION_NOT_FOUND: 'error.code.sessionNotFound',
   SIGNUP_REJECTED: 'error.code.signupRejected',

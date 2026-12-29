@@ -14,7 +14,7 @@ vi.mock('../keyboard/deviceStore', async (original) => {
   return { deviceStore: memoryStore() };
 });
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PAPER_FEELS, STICKER_TRAYS, sendsAlone, type StickerKind } from '@kurda/shared';
+import { PAPER_FEELS, STICKER_TRAYS, sendsAlone, type AnySticker } from '@kurda/shared';
 import { forgetKept } from '../api/kept';
 import type { ApiResult } from '../api/types';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -42,7 +42,7 @@ afterEach(() => {
 async function open(favourites: string[] | null, more: Partial<StickerPicking> = {}, routes: Record<string, unknown> = {}) {
   const client = fakeClient({ 'GET /me/stickers': favourites ? ok({ favourites }) : fail({ kind: 'server', status: 500, message: 'down' }), ...routes } as never);
   testAuth.client = client;
-  const onPick = vi.fn<(kind: StickerKind) => void>();
+  const onPick = vi.fn<(kind: AnySticker) => void>();
   const onClose = vi.fn();
   renderWithProviders(<StickerSheet visible onClose={onClose} onPick={onPick} testID="s" {...more} />);
   await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));

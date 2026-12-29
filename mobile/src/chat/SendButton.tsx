@@ -31,6 +31,7 @@ export function MessageField({
   maxLength,
   placeholder,
   onSticker,
+  madeStickers = false,
   voice,
   naming,
   ref,
@@ -43,6 +44,8 @@ export function MessageField({
   placeholder?: string;
   /** Sends a sticker: its button stands in Send's place until something is typed. */
   onSticker?: (kind: AnySticker) => void;
+  /** One this person made may be sent too: everybody here is known to be an adult. */
+  madeStickers?: boolean;
   /** Records a voice message: the microphone stands beside the stickers until something is typed. */
   voice?: { desk: VoiceTakeDesk; pull: SharedValue<number> };
   /** Somebody being mentioned in it (social/MentionPeople.tsx), whose row the screen stands over the field. */
@@ -67,7 +70,7 @@ export function MessageField({
       <BarSlot>
         {onSticker && value.trim() === '' ? (
           <>
-            <StickerButton onPick={onSticker} testID="chat-sticker" />
+            <StickerButton onPick={onSticker} made={madeStickers} testID="chat-sticker" />
             {voice ? <MicButton {...voice} /> : null}
           </>
         ) : (

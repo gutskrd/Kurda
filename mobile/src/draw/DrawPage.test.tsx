@@ -240,3 +240,12 @@ it('draws as thick as the wedge says, for each tool by itself', async () => {
   await drawLine('c', [[100, 300], [300, 300]]);
   expect(drawing.strokes[1]!.width).toBe(widthAt('crayon', START_SIZES.crayon));
 });
+
+it('has a way out beside Done where Done makes something of the drawing', () => {
+  const [left, finished] = [vi.fn(), vi.fn()];
+  renderWithProviders(<DrawPage decor={DECOR} body="" length={PAPER_W} label="Make a sticker" drawing={EMPTY_DRAWING} onDrawing={() => undefined} room={5000} strokes={300} onDone={finished} onLeave={left} said="Try again" testID="c-draw" />);
+  expect(screen.getByTestId('c-draw-note').textContent).toBe('Try again');
+  press('Close');
+  fireEvent.keyUp(document, { key: 'Escape' });
+  expect([left.mock.calls.length, finished.mock.calls.length]).toEqual([2, 0]);
+});

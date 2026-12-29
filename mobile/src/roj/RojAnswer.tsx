@@ -198,7 +198,7 @@ function Writing({
             style={[styles.input, dir.own]}
             testID="roj-write-field"
           />
-          {text.trim() === '' ? <StickerButton onPick={(sticker) => void send({ sticker })} color={ON_MEDIA.ink} testID="roj-write-sticker" /> : null}
+          {text.trim() === '' ? <StickerButton onPick={(sticker) => void send({ sticker })} made={false} color={ON_MEDIA.ink} testID="roj-write-sticker" /> : null}
           <Pressable
             onPress={() => void send({ body: text.trim() })}
             disabled={!ready}

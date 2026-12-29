@@ -128,6 +128,17 @@ describe('a sticker in a chat', () => {
     expect(within(menu).queryByText('Add to favourites')).toBeNull();
   });
 
+  it('offers the ones a person made only where the server says they may be sent', async () => {
+    for (const madeStickers of [true, false]) {
+      open({ 'GET /chat/u2/messages': ok({ messages: [], madeStickers }) });
+      await settle();
+      fireEvent.click(await screen.findByTestId('chat-sticker'));
+      expect((await screen.findByTestId('chat-sticker-tray-tab-favourites'))).toBeTruthy();
+      expect(screen.queryByTestId('chat-sticker-tray-tab-made') !== null).toBe(madeStickers);
+      cleanup();
+    }
+  });
+
   it('reads as words once a moderator took it down, and as “Sticker” when this app does not have it yet', async () => {
     open({
       'GET /chat/u2/messages': ok({ messages: [sticker('m1', 'u2', null, { body: 'Removed by a moderator' }), sticker('m2', 'u2', 'fromNextYear')] }),

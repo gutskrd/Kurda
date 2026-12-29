@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { isStickerKind, type StickerKind } from '@kurda/shared';
+import { isStickerKind, ownStickerId, type MadeSticker, type OwnSticker, type StickerKind } from '@kurda/shared';
 import { keep, kept, useKept } from '../api/kept';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError } from '../api/types';
@@ -13,7 +13,7 @@ import { showSnack } from '../theme/snack';
 
 /**
  * The stickers a person comes back to: the favourites they keep, which the account holds (api letters/favourite-stickers.ts),
- * and the last few they stuck on, which stay on this phone.
+ * the ones they made themselves (api stickers/own.ts), and the last few they stuck on, which stay on this phone.
  */
 
 export interface FavouriteStickers {
@@ -25,13 +25,22 @@ export interface FavouriteStickers {
   isFavourite: (kind: StickerKind) => boolean;
   /** Keeps one or lets it go, at once; whether it is one now, or null where an account is needed first. */
   toggle: (kind: StickerKind) => boolean | null;
+  /** The ones made by this person, the newest first; null until they are known. */
+  own: readonly MadeSticker[] | null;
+  /** One was just made. */
+  made: (sticker: MadeSticker) => void;
+  /** Deletes one, everywhere it was used; it comes back here when that fails. */
+  forget: (sticker: OwnSticker) => void;
 }
 
 const KEPT = 'favourite-stickers';
+const OWN = 'own-stickers';
 
 export function useFavouriteStickers(): FavouriteStickers {
   const { client } = useAuth();
   const { require } = useAccountGate();
+  const sayNotSaved = useSayNotSaved();
+  const [own, setOwn] = useKept<readonly MadeSticker[] | null>(OWN, null);
   const [list, setList] = useKept<readonly StickerKind[] | null>(KEPT, null);
   const [error, setError] = useState<ApiError | null>(null);
   // Those wanted from here that the list does not hold yet, the newest first.
@@ -48,11 +57,20 @@ export function useFavouriteStickers(): FavouriteStickers {
 
   const read = async (): Promise<void> => {
     setError(null);
-    const res = await client.get<{ favourites: string[] }>('/me/stickers');
-    if (res.ok) setList(res.data.favourites.filter(isStickerKind));
-    else setError(res.error);
+    const res = await client.get<{ favourites: string[]; own?: MadeSticker[] }>('/me/stickers');
+    if (!res.ok) return setError(res.error);
+    setList(res.data.favourites.filter(isStickerKind));
+    setOwn(res.data.own ?? []);
   };
   const first = useEffectEvent(() => void read());
+  const forget = async (sticker: OwnSticker): Promise<void> => {
+    const was = own ?? [];
+    setOwn(was.filter((one) => one.sticker !== sticker));
+    const res = await client.delete(`/me/stickers/own/${ownStickerId(sticker)}`);
+    if (res.ok || res.error.status === 404) return;
+    setOwn(was);
+    sayNotSaved(res.error);
+  };
   useEffect(() => first(), []);
 
   const held = list ?? [];
@@ -71,6 +89,9 @@ export function useFavouriteStickers(): FavouriteStickers {
       keeping.want(kind, on, held.includes(kind));
       return on;
     },
+    own,
+    made: (sticker) => setOwn((was) => [sticker, ...(was ?? [])]),
+    forget: (sticker) => void forget(sticker),
   };
 }
 

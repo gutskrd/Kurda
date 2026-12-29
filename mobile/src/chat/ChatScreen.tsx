@@ -80,8 +80,8 @@ import { linkUrl } from '../feed/api';
 import { useOlderPages } from './olderPages';
 
 const MAX_LEN = 2000;
-/** The first page of a chat, which brings its background. */
-type FirstPage = { messages: ChatMessage[]; background?: ChatBackground | null };
+/** The first page of a chat, which brings its background and whether stickers people made may be sent in it. */
+type FirstPage = { messages: ChatMessage[]; background?: ChatBackground | null; madeStickers?: boolean };
 
 /** The messages the server sends a page (api/src/chat/routes.ts); a shorter page reaches the conversation's start. */
 const HISTORY_PAGE = 30;
@@ -165,6 +165,7 @@ export function ChatScreen({
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [madeStickers, setMadeStickers] = useState(false);
   // Older pages, read as the thread is scrolled back (chat/olderPages.ts).
   const { loadOlder, loadingOlder, olderFailed, exhausted, setExhausted } = useOlderPages({
     messages,
@@ -249,6 +250,7 @@ export function ChatScreen({
       if (!active) return;
       if (res.ok) {
         holdGround({ chat: 'person', id: userId }, res.data.background);
+        setMadeStickers(res.data.madeStickers === true);
         setMessages(res.data.messages);
         setUnreadFrom(firstUnreadDm(res.data.messages, me));
         setExhausted(lastHistoryPage(res.data.messages.length));
@@ -290,6 +292,7 @@ export function ChatScreen({
     void client.get<FirstPage>(`/chat/${userId}/messages`).then((res) => {
       if (!res.ok) return;
       holdGround({ chat: 'person', id: userId }, res.data.background);
+      setMadeStickers(res.data.madeStickers === true);
       setMessages((prev) => mergeLatest(prev, res.data.messages));
       markRead();
     });
@@ -700,7 +703,7 @@ export function ChatScreen({
                       ) : null}
                       <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
                     </BarSlot>
-                    <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} voice={voiceField} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+                    <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} madeStickers={madeStickers} voice={voiceField} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
                   </View>
                 </VoiceOver>
               </View>

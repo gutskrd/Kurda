@@ -1,0 +1,71 @@
+# Stickers a person makes, in a chat between adults: one drawn, one cut round with a finger from a photo (the camera's on Android, the library's on an iPhone), and one of them sent.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-sticker }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: chat-sticker }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-tab-made }, timeout: 20000 }
+- tapOn: { id: chat-sticker-tray-tab-made }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-make-drawing }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 38-tray
+- tapOn: { id: chat-sticker-tray-make-drawing }
+# Our own question about pictures, once on a phone.
+- tapOn: { text: "Allow", optional: true }
+- extendedWaitUntil: { visible: { id: sticker-draw-done }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- swipe: { start: "30%,35%", end: "70%,45%", duration: 600 }
+- swipe: { start: "70%,35%", end: "30%,45%", duration: 600 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 38-drawn
+- tapOn: { id: sticker-draw-done }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-own }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 38-first
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { id: chat-sticker-tray-make-camera }
+      - extendedWaitUntil: { visible: While using the app, timeout: 8000, optional: true }
+      - tapOn: { text: While using the app, optional: true }
+      - extendedWaitUntil: { visible: { id: post-camera-shutter }, timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - tapOn: { id: post-camera-shutter }
+      - extendedWaitUntil: { notVisible: { id: post-camera-shutter }, timeout: 30000 }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { id: chat-sticker-tray-make-photo }
+      - waitForAnimationToEnd: { timeout: 8000 }
+      - takeScreenshot: 38-library
+      # The phone's own picker names no photo, so one is tapped by its place.
+      - tapOn: { point: "50%,55%" }
+- extendedWaitUntil: { visible: { id: sticker-cut-photo }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 38-round
+- tapOn: { id: sticker-cut-heart }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 38-heart
+- tapOn: { id: sticker-cut-hand }
+- waitForAnimationToEnd: { timeout: 4000 }
+# A straight stroke goes round nothing, and the page says so.
+- swipe: { start: "30%,40%", end: "70%,40%", duration: 600 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 38-by-hand
+- tapOn: { id: sticker-cut-flower }
+- waitForAnimationToEnd: { timeout: 4000 }
+- swipe: { start: "50%,40%", end: "40%,46%", duration: 500 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 38-flower
+- tapOn: { id: sticker-cut-done }
+- extendedWaitUntil: { visible: { id: chat-sticker-tray-own }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 38-both
+- tapOn: { id: chat-sticker-tray-own, index: 0 }
+- extendedWaitUntil: { notVisible: { id: chat-sticker-tray-own }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 38-sent

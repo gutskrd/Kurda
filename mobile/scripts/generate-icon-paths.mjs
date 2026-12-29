@@ -182,6 +182,7 @@ const MAP = {
   'flash-auto': { glyph: 'LightningA', note: 'the camera’s flash, on when the light is low' },
 
   // --- The composer's tools row ---
+  scissors: { glyph: 'Scissors', note: 'cutting a sticker out of a photo, and the stickers a person made' },
   sticker: { glyph: 'Sticker', note: 'stickers on a post’s paper or on its pictures' },
   poll: { glyph: 'ChartBarHorizontal', note: 'a poll under a post’s words, its choices as bars' },
 
