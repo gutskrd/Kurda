@@ -24,7 +24,7 @@ export const inMemorySql = (r: string): string => `EXISTS (SELECT 1 FROM roj_mem
  */
 export function shownSql(r: string): string {
   return `(${r}.status = 'published'
-       AND NOT EXISTS (SELECT 1 FROM media_uploads rm WHERE rm.key IN (${r}.picture_key, ${r}.face_key) AND ${pictureStateSql('rm')} <> 'clear'))`;
+       AND NOT EXISTS (SELECT 1 FROM media_uploads rm WHERE rm.key IN (${r}.picture_key, ${r}.face_key, ${r}.video_key) AND ${pictureStateSql('rm')} <> 'clear'))`;
 }
 
 /**
@@ -82,7 +82,7 @@ export function namedToSql(alias: string, owner: string): string {
 /** SQL: moderation took Roj `r` or one of its pictures down, so its own author no longer sees it either. */
 export function takenDownSql(r: string): string {
   return `(${r}.status = 'removed'
-       OR EXISTS (SELECT 1 FROM media_uploads rt WHERE rt.key IN (${r}.picture_key, ${r}.face_key) AND ${pictureStateSql('rt')} = 'removed'))`;
+       OR EXISTS (SELECT 1 FROM media_uploads rt WHERE rt.key IN (${r}.picture_key, ${r}.face_key, ${r}.video_key) AND ${pictureStateSql('rt')} = 'removed'))`;
 }
 
 /**
@@ -118,7 +118,7 @@ export function answersClosed(): AppError {
 }
 
 /** 422 INVALID_ROJ: what was sent is no Roj, or no reaction to one; `problem` says what is wrong with it. */
-export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground' | 'card' | 'who'): AppError {
+export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'video' | 'ground' | 'card' | 'who'): AppError {
   return new AppError('INVALID_ROJ', 422, 'this Roj cannot be shared as it is', { problem });
 }
 

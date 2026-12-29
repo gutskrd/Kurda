@@ -25,8 +25,11 @@ const ON_MESSAGES = '1751001450000_message-answers';
 const CHAT_BACKGROUNDS = '1751001620000_chat-backgrounds';
 const JOINT_POSTS = '1751001650000_joint-posts';
 const OWN_STICKERS = '1751001700000_own-stickers';
-/** Adds to a table of the joint posts', so it goes with them. */
+/** These add to a table of the joint posts', so they go with them. */
+const JOINT_ASKED_BY = '1751001670000_joint-asked-by';
 const JOINT_VOICES = '1751001720000_joint-voices';
+/** One more kind of day, and one more thing to know of who opened it. */
+const VIDEOS = '1751001740000_day-videos';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -82,8 +85,10 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasColumn('face_id', 'dm_message_reactions'))) await migrate('up', ON_MESSAGES);
     if (!(await hasColumn('look', 'chat_backgrounds'))) await migrate('up', CHAT_BACKGROUNDS);
     if (!(await hasColumn('laid', 'joint_boards'))) await migrate('up', JOINT_POSTS);
+    if (!(await hasColumn('asked_by', 'joint_people'))) await migrate('up', JOINT_ASKED_BY);
     if (!(await hasColumn('picture_key', 'own_stickers'))) await migrate('up', OWN_STICKERS);
     if (!(await hasColumn('voice_key', 'joint_people'))) await migrate('up', JOINT_VOICES);
+    if (!(await hasColumn('video_key'))) await migrate('up', VIDEOS);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -99,8 +104,10 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', VIDEOS);
     await migrate('down', JOINT_VOICES);
     await migrate('down', OWN_STICKERS);
+    await migrate('down', JOINT_ASKED_BY);
     await migrate('down', JOINT_POSTS);
     await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
@@ -122,8 +129,10 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', ON_MESSAGES);
     await migrate('up', CHAT_BACKGROUNDS);
     await migrate('up', JOINT_POSTS);
+    await migrate('up', JOINT_ASKED_BY);
     await migrate('up', OWN_STICKERS);
     await migrate('up', JOINT_VOICES);
+    await migrate('up', VIDEOS);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -147,8 +156,10 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
       return r.rows.map((x) => x.reaction);
     };
 
+    await migrate('down', VIDEOS);
     await migrate('down', JOINT_VOICES);
     await migrate('down', OWN_STICKERS);
+    await migrate('down', JOINT_ASKED_BY);
     await migrate('down', JOINT_POSTS);
     await migrate('down', CHAT_BACKGROUNDS);
     await migrate('down', ON_MESSAGES);
@@ -166,8 +177,10 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', ON_MESSAGES);
     await migrate('up', CHAT_BACKGROUNDS);
     await migrate('up', JOINT_POSTS);
+    await migrate('up', JOINT_ASKED_BY);
     await migrate('up', OWN_STICKERS);
     await migrate('up', JOINT_VOICES);
+    await migrate('up', VIDEOS);
     expect(await reactions()).toEqual(['😍', null]);
     const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
     expect(at.rows).toEqual([{ same: true }]);
@@ -177,9 +190,12 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
   it('takes the cards down and up alone, with the days that were one and no others', async () => {
     const words = (await share()).rows[0]!.id;
     await pool.query(`INSERT INTO roj_items (author_id, kind, card, expires_at) VALUES ($1, 'card', '{"of":"road"}', now() + interval '1 day')`, [people[0]]);
+    // The kinds of day are one check, which the videos wrote last.
+    await migrate('down', VIDEOS);
     await migrate('down', CARDS);
     expect((await pool.query(`SELECT id FROM roj_items WHERE author_id = $1 AND created_at >= (SELECT created_at FROM roj_items WHERE id = $2)`, [people[0], words])).rows).toEqual([{ id: words }]);
     await migrate('up', CARDS);
+    await migrate('up', VIDEOS);
     expect(await hasColumn('card')).toBe(true);
     await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [people[0]]);
   });

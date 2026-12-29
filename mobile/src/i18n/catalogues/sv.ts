@@ -6216,4 +6216,7 @@ export const sv: Catalog = {
   'voice.playBy': 'Lyssna på {name}, {time}',
   'settings.sounds.postVoices': 'Spela röster i inlägg automatiskt',
   'settings.sounds.postVoicesHint': 'När du stannar vid ett inlägg',
+  'notifications.video.approvedTitle': 'Någon har tittat på din video och den går bra.',
+  'limits.videosToday': 'Du har delat {max} videor i dag, och fler går inte på en dag. I morgon kan du dela fler.',
+  'notifications.video.upheldTitle': 'En person har tittat på din video.',
 };

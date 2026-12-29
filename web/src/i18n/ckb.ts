@@ -6370,4 +6370,8 @@ export const ckb: Catalogue = {
   'limits.ownStickers': '{max} ستیکەری دەستکردی خۆتت هەیە، کە زۆرترینە. یەکێکیان بسڕەوە بۆ ئەوەی یەکێکی تر دروست بکەیت.',
   'limits.ownStickersToday': 'ئەمڕۆ {max} ستیکەرت دروست کردووە، کە زۆرترینە بۆ یەک ڕۆژ. سبەینێ دەتوانیت دیسان دروست بکەیت.',
   'games.draw': 'یارییەکە بە یەکسانی کۆتایی هات!',
+  'pictureCheck.notify.videoApproved': 'کەسێک سەیری ڤیدیۆکەتی کرد و هیچ کێشەیەکی نییە.',
+  'pictureCheck.notify.approvedVideo': 'ئێستا خەڵکی تریش دەتوانن بیبینن.',
+  'limits.videosToday': 'ئەمڕۆ {max} ڤیدیۆت هاوبەش کردووە، کە زۆرترینە بۆ یەک ڕۆژ. سبەینێ دەتوانیت دیسان هاوبەش بکەیت.',
+  'pictureCheck.notify.videoUpheld': 'کەسێک سەیری ڤیدیۆکەتی کرد. ناتوانرێت لە Hevalo هاوبەش بکرێت.',
 };

@@ -23,6 +23,7 @@ import { inTransaction, type Executor } from '../moderation/tx.js';
 import { chatBackgroundSql, type ChatBackgroundRow } from './backgrounds.js';
 import { drawnVoice, gameRef, KEEP_VOICE_SQL, previewText, stickerRef, voiceRef, type KindColumns } from './kinds.js';
 import type { SentVoice } from './voices.js';
+import { countPassedOn } from './shared.js';
 import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from './quotes.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
@@ -223,6 +224,7 @@ export class ChatService {
     }
     if (this.badges && kind === 'text') void this.badges.onLetterSent(from, to).catch(() => undefined);
     if (kind === 'text') await saveMentions(this.pool, 'message', row.rows[0].id, from, body);
+    if (kind === 'text') await countPassedOn(this.pool, from, body);
     const message: DmMessage = {
       id: row.rows[0]!.id,
       senderId: from,

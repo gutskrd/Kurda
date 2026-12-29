@@ -1542,7 +1542,7 @@ export const fr: Catalog = {
   'notifications.picture.approvedLetter': 'Ta lettre est en route.',
   'notifications.picture.approvedAsked': 'Tu peux maintenant la partager.',
   'notifications.picture.upheldTitle': 'Une personne a vérifié ton image.',
-  'notifications.picture.upheldBody': 'Elle ne peut pas être partagée sur Hevalo.',
+  'notifications.picture.upheldBody': 'Partage impossible sur Hevalo.',
   'standing.picture': 'L’image concernée',
   'standing.pictureUnavailable': 'L’image ne peut pas s’afficher pour le moment.',
   'post.open': 'Publier quelque chose',
@@ -6216,4 +6216,7 @@ export const fr: Catalog = {
   'voice.playBy': 'Écouter {name}, {time}',
   'settings.sounds.postVoices': 'Lire les voix des publications automatiquement',
   'settings.sounds.postVoicesHint': 'Quand tu t’arrêtes sur une publication',
+  'notifications.video.approvedTitle': 'Une personne a regardé ta vidéo : tout va bien.',
+  'limits.videosToday': 'Tu as partagé {max} vidéos aujourd’hui, le maximum pour une journée. Tu pourras en partager d’autres demain.',
+  'notifications.video.upheldTitle': 'Une personne a regardé ta vidéo.',
 };

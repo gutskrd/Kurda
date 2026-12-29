@@ -98,6 +98,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   // marks that reach nobody, or reach others with nothing of the teen's own
   'POST /chat/:userId/read': 'a read receipt',
   'POST /roj/seen': 'a mark that a friend’s Roj was opened, refused with the reading of them',
+  'POST /roj/:id/watched': 'how far somebody’s video was watched, refused with the reading of them',
   'POST /chat/:userId/typing': 'a typing indicator',
   'POST /groups/:id/chat/read': 'a read receipt',
   'PUT /groups/:id/notifications': 'quieting or waking one’s own phone for a group, which reaches nobody',

@@ -76,6 +76,13 @@ well enough to be trusted with it:
 A voice message in a chat (`docs/community/chats.md`) is private, as its words would be: nobody listens to it first, and one
 report lets the team hear it.
 
+## Videos
+
+A video on somebody's day (`docs/community/day-videos.md`) is checked twice over: ten of its pictures go through the AI check
+like any picture, and somebody's first three videos wait until a moderator has watched and heard them. The case is the video's;
+its first picture follows whatever is decided. Its row in `image_scans` has the surface `video`, and the worst of the ten
+pictures counts. Where nothing could be checked, it waits for a person.
+
 ## Where it is recorded
 
 Each check is a row in `image_scans` with the findings, the model, what it cost and how the picture came to be held;

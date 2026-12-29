@@ -49,7 +49,15 @@ export const SURFACE_NAME: Readonly<Record<PictureSurface, string>> = {
   group_photo: 'Group photo',
   letter: 'Letter drawing',
   voice: 'Recording',
+  video: 'Video',
 };
+
+/** What kind of thing it is, which decides how it is shown before a decision. */
+export type PictureThing = 'picture' | 'recording' | 'video';
+
+export function thingOf(surface: PictureSurface | undefined): PictureThing {
+  return surface === 'voice' ? 'recording' : surface === 'video' ? 'video' : 'picture';
+}
 
 export const ORIGIN_NAME: Readonly<Record<PictureCaseOrigin, string>> = {
   held: 'Held at upload',

@@ -6362,4 +6362,8 @@ export const sv: Catalogue = {
   'limits.ownStickers': 'Du har {max} egna klistermärken, och fler får inte plats. Ta bort ett för att göra ett nytt.',
   'limits.ownStickersToday': 'Du har gjort {max} klistermärken i dag, och fler går inte på en dag. I morgon kan du göra fler.',
   'games.draw': 'Oavgjort!',
+  'pictureCheck.notify.videoApproved': 'Någon har tittat på din video och den går bra.',
+  'pictureCheck.notify.approvedVideo': 'Nu kan andra se den.',
+  'limits.videosToday': 'Du har delat {max} videor i dag, och fler går inte på en dag. I morgon kan du dela fler.',
+  'pictureCheck.notify.videoUpheld': 'En person har tittat på din video. Den kan inte delas på Hevalo.',
 };

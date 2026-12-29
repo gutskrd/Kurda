@@ -6330,4 +6330,8 @@ export const ar: Catalogue = {
   'limits.ownStickers': 'لديك {max} ملصق من صنعك، وهو الحد الأقصى. احذف واحدًا لتصنع آخر.',
   'limits.ownStickersToday': 'لقد صنعت {max} ملصقًا اليوم، وهو الحد الأقصى ليوم واحد. يمكنك صنع المزيد غدًا.',
   'games.draw': 'تعادل!',
+  'pictureCheck.notify.videoApproved': 'شاهد شخصٌ مقطع الفيديو الخاص بك ولا مشكلة فيه.',
+  'pictureCheck.notify.approvedVideo': 'يمكن للآخرين مشاهدته الآن.',
+  'limits.videosToday': 'لقد شاركت {max} مقاطع فيديو اليوم، وهو الحد الأقصى ليوم واحد. يمكنك مشاركة المزيد غدًا.',
+  'pictureCheck.notify.videoUpheld': 'شاهد شخصٌ مقطع الفيديو الخاص بك. لا يمكن نشر ذلك على Hevalo.',
 };

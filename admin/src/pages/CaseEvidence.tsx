@@ -287,10 +287,11 @@ export function MediaItem({
   const [shown, setShown] = useState(false);
   const dialogs = useDialogs();
   const kind = mediaKind(item);
+  const thing = kind === 'video' ? 'video' : 'picture';
   const quarantined = item.quarantine !== null;
   const caseId = useContext(EvidenceCaseId);
   // Through the API once it serves case pictures: a local copy, never a storage address the image policy would refuse.
-  const apiPath = (kind === 'image' || kind === 'audio') && caseId ? caseEvidenceImagePath(caseId, item.key) : null;
+  const apiPath = kind !== 'file' && caseId ? caseEvidenceImagePath(caseId, item.key) : null;
   const image = useApiImage(apiPath, 'moderation');
   const src = apiPath ? image.src : shown ? item.url : null;
   const { show: fetchIt, hide: putAway } = image;
@@ -330,7 +331,7 @@ export function MediaItem({
     );
   }
 
-  if (kind !== 'image') {
+  if (kind === 'file') {
     return (
       <div className="media-item is-file">
         <Icon name="code" />
@@ -342,7 +343,7 @@ export function MediaItem({
   async function reveal(): Promise<void> {
     if (sensitive || quarantined) {
       const yes = await dialogs.confirm({
-        title: 'Show this picture?',
+        title: `Show this ${thing}?`,
         body: 'It may be child sexual abuse material. Look only as much as you need to decide. Never download, forward or screenshot it — the CSAM action keeps the evidence for the report.',
         confirmLabel: 'Show it',
         tone: 'danger',
@@ -360,21 +361,21 @@ export function MediaItem({
       <div className="media-frame">
         {src ? (
           // Only now is the file requested: before the reveal it is not on this device at all, not even in the cache.
-          <img src={src} alt={alt ?? 'The reported picture'} draggable={false} referrerPolicy="no-referrer" />
+          kind === 'video' ? <video src={src} aria-label="The reported video" controls autoPlay playsInline /> : <img src={src} alt={alt ?? 'The reported picture'} draggable={false} referrerPolicy="no-referrer" />
         ) : (
           <>
             <span className="media-hidden" aria-hidden="true">
               <Icon name="eyeOff" size={28} />
             </span>
             <button type="button" className="media-reveal" onClick={() => void reveal()} disabled={image.busy}>
-              <Icon name="eye" />
-              Show picture
+              <Icon name={kind === 'video' ? 'play' : 'eye'} />
+              {kind === 'video' ? 'Play video' : 'Show picture'}
             </button>
           </>
         )}
       </div>
       <figcaption>
-        {alt ? <span dir="auto">Alt text: {alt}</span> : <span className="subtle">No alt text</span>}
+        {kind === 'image' && (alt ? <span dir="auto">Alt text: {alt}</span> : <span className="subtle">No alt text</span>)}
         {quarantined && <Badge tone="warn">Preserved as evidence</Badge>}
         {image.error && (
           <span className="field-error" role="alert">

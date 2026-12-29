@@ -27,6 +27,7 @@ import { purgeDue, settleTakedowns, takedownsToSettle } from './takedown.js';
 import { inTransaction } from './tx.js';
 import { isTrustedNetwork, registerTrustedNetworkRoutes, TrustedNetworksService } from '../net/trusted-networks.js';
 import { AuditService } from '../admin/audit-service.js';
+import type { VideoTool } from '../media/video.js';
 import { MessageAccessService } from '../message-access/service.js';
 
 /** Test seams: how many moderators there are, where urgent emails go, and the picture checker (null for none). */
@@ -36,6 +37,8 @@ export interface ModerationOptions {
   /** minutes an urgent alert waits after the last one (alerts.ts); tests set 0 */
   alertGapMinutes?: number;
   imageScanner?: ImageScanner | null;
+  /** what takes a video apart, in place of the program that does (media/video.ts) */
+  videoTool?: VideoTool;
   /** where the picture checks' call and token counters are kept (observability/metrics.ts) */
   registry?: Registry;
   /** where the emailed statements of reasons go (ban-email.ts) */

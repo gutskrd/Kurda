@@ -6325,4 +6325,8 @@ export const fa: Catalogue = {
   'limits.ownStickers': '{max} استیکر دست‌ساز دارید و جای بیشتری نیست. برای ساختن یکی دیگر، یکی را حذف کنید.',
   'limits.ownStickersToday': 'امروز {max} استیکر ساخته‌اید و سقف روزانه همین است. فردا می‌توانید دوباره بسازید.',
   'games.draw': 'مساوی شد!',
+  'pictureCheck.notify.videoApproved': 'یک نفر ویدیوی شما را دید و مشکلی ندارد.',
+  'pictureCheck.notify.approvedVideo': 'حالا دیگران هم می‌توانند آن را ببینند.',
+  'limits.videosToday': 'امروز {max} ویدیو گذاشته‌اید و سقف روزانه همین است. فردا می‌توانید باز هم بگذارید.',
+  'pictureCheck.notify.videoUpheld': 'یک نفر از ما ویدیوی شما را دید. نمی‌شود آن را در Hevalo منتشر کرد.',
 };

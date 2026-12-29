@@ -6208,4 +6208,7 @@ export const tr: Catalog = {
   'voice.playBy': '{name} dinle, {time}',
   'settings.sounds.postVoices': 'Gönderilerdeki sesleri otomatik oynat',
   'settings.sounds.postVoicesHint': 'Bir gönderide durduğunda',
+  'notifications.video.approvedTitle': 'Ekibimizden biri videonu izledi, sorun yok.',
+  'limits.videosToday': 'Bugün {max} video paylaştın; bir gün için en fazlası bu. Yarın yeniden paylaşabilirsin.',
+  'notifications.video.upheldTitle': 'Ekibimizden biri videonu izledi.',
 };

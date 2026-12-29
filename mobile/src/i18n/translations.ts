@@ -6233,7 +6233,10 @@ export type TranslationKey =
   | 'games.draw'
   | 'voice.playBy'
   | 'settings.sounds.postVoices'
-  | 'settings.sounds.postVoicesHint';
+  | 'settings.sounds.postVoicesHint'
+  | 'notifications.video.approvedTitle'
+  | 'limits.videosToday'
+  | 'notifications.video.upheldTitle';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

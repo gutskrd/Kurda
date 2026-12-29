@@ -11,9 +11,15 @@ import { runHoldMoves } from '../moderation/picture-release.js';
 import type { Executor } from '../moderation/tx.js';
 import { AppError } from '../plugins/errors.js';
 
-/** A Roj's pictures by key, the view first. */
-export const pictureKeys = (r: { picture_key: string | null; face_key: string | null }): string[] =>
-  [r.picture_key, r.face_key].filter((k): k is string => k !== null);
+export interface Files {
+  picture_key: string | null;
+  face_key: string | null;
+  video_key: string | null;
+}
+
+/** A Roj's files by key, the view first: its pictures, and a video with its first picture. */
+export const pictureKeys = (r: Files): string[] =>
+  [r.picture_key, r.face_key, r.video_key].filter((k): k is string => k !== null);
 
 const CLAIM_MESSAGES: Readonly<Record<PictureClaimFailure, string>> = {
   INVALID_MEDIA: 'upload the picture first',
@@ -44,7 +50,8 @@ export interface LetGo {
  *
  * A picture kept as evidence, or in a check nobody has decided, is marked withdrawn, which moves it to private storage
  * (moderation/picture-release.ts `runHoldMoves`). One held for a person is private already and stays for their decision;
- * approving it then publishes nothing (`releasePicture`). One taken down is moderation's.
+ * approving it then publishes nothing (`releasePicture`). One taken down is moderation's. A video still being made ready is
+ * nobody's yet, so it goes at once.
  */
 export async function letGoOfPictures(db: Executor, keys: readonly string[]): Promise<LetGo> {
   if (keys.length === 0) return { freed: [], withdrawn: [] };
@@ -58,7 +65,8 @@ export async function letGoOfPictures(db: Executor, keys: readonly string[]): Pr
   );
   const freed = await db.query<{ key: string }>(
     `UPDATE media_uploads m SET confirmed_at = NULL, publish_state = NULL, created_at = LEAST(m.created_at, now() - interval '2 days')
-      WHERE m.key = ANY($1::text[]) AND m.scan_status = 'cleared' AND m.quarantine_state IS NULL AND NOT ${needed}
+      WHERE m.key = ANY($1::text[]) AND (m.scan_status = 'cleared' OR (m.scan_status = 'pending' AND m.kind LIKE 'roj-video%'))
+        AND m.quarantine_state IS NULL AND NOT ${needed}
       RETURNING m.key`,
     [keys],
   );

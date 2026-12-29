@@ -6354,4 +6354,8 @@ export const tr: Catalogue = {
   'limits.ownStickers': 'Kendi yaptığın {max} çıkartma var; daha fazlası sığmıyor. Yenisini yapmak için birini sil.',
   'limits.ownStickersToday': 'Bugün {max} çıkartma yaptın; bir gün için en fazlası bu. Yarın yeniden yapabilirsin.',
   'games.draw': 'Berabere!',
+  'pictureCheck.notify.videoApproved': 'Ekibimizden biri videonu izledi, sorun yok.',
+  'pictureCheck.notify.approvedVideo': 'Artık başkaları da görebilir.',
+  'limits.videosToday': 'Bugün {max} video paylaştın; bir gün için en fazlası bu. Yarın yeniden paylaşabilirsin.',
+  'pictureCheck.notify.videoUpheld': 'Ekibimizden biri videonu izledi. Hevalo’da paylaşılamaz.',
 };

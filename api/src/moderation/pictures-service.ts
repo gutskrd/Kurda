@@ -21,6 +21,7 @@ import {
   type ReportPriority,
   type ReportTargetType,
   type RojLayers,
+  ROJ_VIDEOS_SEEN_FIRST,
   VOICES_HEARD_FIRST,
 } from '@kurda/shared';
 import { POST_PICTURE_KIND, postVoicesSql } from '../media/postMedia.js';
@@ -125,7 +126,11 @@ const PAGE = 30;
 
 /** What the owner is told for a removal from the Pictures page. */
 export const PICTURE_REMOVAL_STATEMENT = "A moderator checked a picture you shared and found that it breaks Hevalo's rules, so it was removed.";
-export const VOICE_REMOVAL_STATEMENT = "A moderator listened to a recording you shared and found that it breaks Hevalo's rules, so it was removed.";
+/** The same for what is no picture. */
+const REMOVAL_STATEMENT: Partial<Record<PictureSurface, string>> = {
+  voice: "A moderator listened to a recording you shared and found that it breaks Hevalo's rules, so it was removed.",
+  video: "A moderator watched a video you shared and found that it breaks Hevalo's rules, so it was removed.",
+};
 
 /**
  * What a refusal at upload carries besides its message (`PictureRejection`): why, what its owner may ask a person
@@ -214,6 +219,17 @@ function decodeCursor(cursor: string | undefined): { at: string; id: string } | 
   } catch {
     return null;
   }
+}
+
+/** The pictures others see on something, whose they are, and what shows them. */
+interface LivePictures {
+  keys: string[];
+  ownerId: string | null;
+  postTable?: 'image_posts' | 'library_posts' | 'roj_items';
+  postId?: string;
+  profileOf?: string;
+  groupOf?: string;
+  context?: IntakeInput['context'];
 }
 
 export class PictureReviewService {
@@ -440,7 +456,7 @@ export class PictureReviewService {
       letterId: input.context?.letterId ?? null,
       ...input.extra,
     };
-    const thing = input.surface === 'voice' ? 'Recording' : 'Picture';
+    const thing = input.surface === 'voice' ? 'Recording' : input.surface === 'video' ? 'Video' : 'Picture';
     const summary =
       input.origin === 'asked'
         ? `${thing} refused at upload; its owner asked a person to look (${input.surface})`
@@ -450,7 +466,9 @@ export class PictureReviewService {
             ? `${thing} refused: possible child-safety hit (${input.surface})`
             : input.surface === 'voice'
               ? 'Recording waiting to be listened to'
-              : `${thing} waiting for a person (${input.surface})`;
+              : input.surface === 'video'
+                ? 'Video waiting to be watched and heard'
+                : `${thing} waiting for a person (${input.surface})`;
     const severity = child ? 100 : input.origin === 'reported' ? 80 : input.origin === 'asked' ? 60 : 70;
     const r = await db.query<{ id: string }>(
       `INSERT INTO moderation_cases (source, source_ref, subject_user_id, severity, summary, evidence, source_created_at, priority,
@@ -531,6 +549,62 @@ export class PictureReviewService {
     const scanId = await this.checks.record(db, { key, surface: 'voice', check, uploaderId: userId, status: 'pending' });
     await this.openCase(db, { origin: 'held', surface: 'voice', key, scanId, check, uploaderId: userId, reason: null, context: { text: words } });
     return true;
+  }
+
+  /** The automatic check of a video, by pictures taken out of it. */
+  checkFrames(frames: readonly Buffer[]): Promise<PictureCheck> {
+    return this.checks.checkFrames(frames);
+  }
+
+  /**
+   * What becomes of a video on somebody's day once its pictures were checked: it goes up, or it waits for a person, as each of
+   * somebody's first few does (`ROJ_VIDEOS_SEEN_FIRST`), since nothing can check its sound. One that may show a child in
+   * danger is taken off at once and kept as evidence. `check` is null where nothing could be checked. Its first picture
+   * shares its state, and a video whose day was deleted meanwhile goes to the orphan sweep.
+   */
+  async judgeVideo(input: { rojId: string; key: string; poster: string | null; uploaderId: string; check: PictureCheck | null }): Promise<void> {
+    const { rojId, key, poster, uploaderId } = input;
+    const keys = poster ? [key, poster] : [key];
+    const check: PictureCheck = input.check ?? { outcome: { state: 'held' }, levels: null, model: 'people', checkedBy: 'people_only' };
+    const out = await inTransaction(this.pool, async (client): Promise<{ published: boolean; urgent: string | null; gone?: true }> => {
+      const waiting = await client.query<{ key: string; scan_status: string }>(
+        `SELECT key, scan_status FROM media_uploads WHERE key = ANY($1::text[]) ORDER BY key FOR UPDATE`,
+        [keys],
+      );
+      if (waiting.rows.length === 0) return { published: false, urgent: null, gone: true };
+      if (waiting.rows.find((m) => m.key === key)?.scan_status !== 'pending') return { published: false, urgent: null };
+      const day = await client.query<{ layers: RojLayers; seen: number }>(
+        `SELECT r.layers, (SELECT count(DISTINCT s.media_key)::int FROM image_scans s WHERE s.uploader_id = $2 AND s.surface = 'video' AND s.status = 'reversed') AS seen
+           FROM roj_items r WHERE r.id = $1 AND r.status = 'held' FOR UPDATE OF r`,
+        [rojId, uploaderId],
+      );
+      if (!day.rows[0]) {
+        await client.query(`UPDATE media_uploads SET confirmed_at = NULL, created_at = LEAST(created_at, now() - interval '2 days') WHERE key = ANY($1::text[])`, [keys]);
+        return { published: false, urgent: null };
+      }
+      const child = check.outcome.state === 'child_safety';
+      const held = !child && (check.outcome.state !== 'clear' || day.rows[0].seen < ROJ_VIDEOS_SEEN_FIRST);
+      await client.query(`UPDATE roj_items SET picture_key = $2, status = $3, updated_at = now() WHERE id = $1`, [rojId, poster, child ? 'removed' : 'held']);
+      await client.query(
+        `UPDATE media_uploads SET confirmed_at = COALESCE(confirmed_at, now()), scan_status = $2, preserve_evidence = preserve_evidence OR $3 WHERE key = ANY($1::text[])`,
+        [keys, child ? 'refused' : 'held', child],
+      );
+      const kept: PictureCheck = held ? { ...check, outcome: { state: 'held' } } : check;
+      const scanId = await this.checks.record(client, { key, surface: 'video', check: kept, uploaderId });
+      if (!child && !held) {
+        await releasePicture(client, key);
+        return { published: true, urgent: null };
+      }
+      const caseId = await this.openCase(client, {
+        origin: child ? 'child_safety' : 'held', surface: 'video', key, scanId, check: kept, uploaderId, reason: child ? 'other' : null,
+        context: { text: rojWords(day.rows[0].layers) || null },
+      });
+      return { published: false, urgent: child ? caseId : null };
+    });
+    // its account was erased in between, and what was stored since would belong to nobody
+    if (out.gone) await this.storage?.deletePrivate(keys.map(evidenceObjectKey));
+    if (out.published) await runPicturePublishing(this.pool, this.storage, { keys, log: this.opts.log });
+    if (out.urgent) await this.alertUrgent(out.urgent);
   }
 
   /** The letter a held drawing belongs to, on its open case once the letter exists, in the letter's transaction. */
@@ -734,7 +808,7 @@ export class PictureReviewService {
           outcome: 'actioned',
           policy: decision.policy,
           actions: c.subject_user_id
-            ? [{ target: 'subject', kind: 'content_removal', statement: c.evidence.surface === 'voice' ? VOICE_REMOVAL_STATEMENT : PICTURE_REMOVAL_STATEMENT }]
+            ? [{ target: 'subject', kind: 'content_removal', statement: REMOVAL_STATEMENT[c.evidence.surface ?? 'post'] ?? PICTURE_REMOVAL_STATEMENT }]
             : [],
           removeContent: true,
           notifyReporters: false,
@@ -901,7 +975,22 @@ export class PictureReviewService {
     const { reporters, reports } = counted.rows[0] ?? { reporters: 0, reports: 0 };
     // the few people in a chat could never be enough
     if (!urgent && input.targetType !== 'chat_background' && reporters < (this.opts.reportThreshold ?? 3)) return;
+    const cases = await this.holdLive(live, stuck, { by: 'reports', urgent, category: input.category, reports, reporters, reportCaseId: input.reportCaseId });
+    if (urgent) for (const caseId of cases) await this.alertUrgent(caseId);
+  }
 
+  /** Somebody of the team hides a day they are watching on the console until it is decided with the waiting pictures. Its case, or null when nothing of it is up. */
+  async staffHold(rojId: string): Promise<string | null> {
+    const live = await this.livePicturesOf('roj', rojId);
+    return (await this.holdLive(live, [], { by: 'staff', urgent: false, category: 'other', reports: 0, reporters: 0, reportCaseId: null }))[0] ?? null;
+  }
+
+  /** Hides pictures others see, and what they are on, each with a case of its own, and says which cases. */
+  private async holdLive(
+    live: LivePictures,
+    stuck: readonly string[],
+    why: { by: 'reports' | 'staff'; urgent: boolean; category: ReportCategory; reports: number; reporters: number; reportCaseId: string | null },
+  ): Promise<string[]> {
     const opened = await inTransaction(this.pool, async (client) => {
       const out: string[] = [];
       const hidden: string[] = [];
@@ -920,6 +1009,13 @@ export class PictureReviewService {
         );
         if (!m.rows[0]) continue;
         hidden.push(key);
+        // a video's first picture goes with it, and has no case of its own
+        const poster = await client.query<{ key: string }>(
+          `UPDATE media_uploads m SET scan_status = 'held', private_key = NULL FROM roj_items r
+            WHERE r.video_key = $1 AND m.key = r.picture_key AND m.scan_status = 'cleared' RETURNING m.key`,
+          [key],
+        );
+        hidden.push(...poster.rows.map((p) => p.key));
         const last = await client.query<{ levels: unknown; checked_by: CheckedBy | null }>(
           `SELECT levels, checked_by FROM image_scans WHERE media_key = $1 AND levels IS NOT NULL ORDER BY created_at DESC LIMIT 1`,
           [key],
@@ -927,7 +1023,7 @@ export class PictureReviewService {
         const check: PictureCheck = {
           outcome: { state: 'held' },
           levels: parseLevels(last.rows[0]?.levels),
-          model: 'reports',
+          model: why.by,
           checkedBy: last.rows[0]?.checked_by ?? 'auto',
         };
         const surface = surfaceOfKind(m.rows[0].kind);
@@ -935,7 +1031,7 @@ export class PictureReviewService {
         const scanId = await this.checks.record(client, { key, surface, check, uploaderId: owner, status: 'pending' });
         out.push(
           await this.openCase(client, {
-            origin: 'reported',
+            origin: why.by === 'reports' ? 'reported' : 'held',
             surface,
             key,
             scanId,
@@ -943,11 +1039,11 @@ export class PictureReviewService {
             uploaderId: owner,
             reason: null,
             context: stuck.includes(key) ? undefined : live.context,
-            priority: urgent ? 0 : 1,
-            category: input.category,
-            reportCount: reports,
-            reporterCount: reporters,
-            extra: { reportCaseId: input.reportCaseId, hiddenProfileOf: live.profileOf ?? null, hiddenGroupOf: live.groupOf ?? null },
+            priority: why.urgent ? 0 : 1,
+            category: why.category,
+            reportCount: why.reports,
+            reporterCount: why.reporters,
+            extra: { reportCaseId: why.reportCaseId, hiddenProfileOf: live.profileOf ?? null, hiddenGroupOf: live.groupOf ?? null },
           }),
         );
       }
@@ -973,22 +1069,14 @@ export class PictureReviewService {
       return { cases: out, hidden };
     });
     await runHoldMoves(this.pool, this.storage, { keys: opened.hidden, log: this.opts.log });
-    if (urgent) for (const caseId of opened.cases) await this.alertUrgent(caseId);
+    return opened.cases;
   }
 
   /** The pictures others see on a reported thing, and whose they are. */
   private async livePicturesOf(
     targetType: ReportTargetType,
     targetId: string,
-  ): Promise<{
-    keys: string[];
-    ownerId: string | null;
-    postTable?: 'image_posts' | 'library_posts' | 'roj_items';
-    postId?: string;
-    profileOf?: string;
-    groupOf?: string;
-    context?: IntakeInput['context'];
-  }> {
+  ): Promise<LivePictures> {
     switch (targetType) {
       case 'image_post': {
         const r = await this.pool.query<{ k: string; author_id: string; caption: string | null }>(
@@ -1022,13 +1110,13 @@ export class PictureReviewService {
         return c ? { keys: [c.k], ownerId: c.author_id, context: { text: c.body } } : { keys: [], ownerId: null };
       }
       case 'roj': {
-        const r = await this.pool.query<{ picture_key: string | null; face_key: string | null; author_id: string; layers: RojLayers }>(
-          `SELECT picture_key, face_key, author_id, layers FROM roj_items WHERE id = $1::uuid AND status = 'published'`,
+        const r = await this.pool.query<{ picture_key: string | null; face_key: string | null; video_key: string | null; author_id: string; layers: RojLayers }>(
+          `SELECT picture_key, face_key, video_key, author_id, layers FROM roj_items WHERE id = $1::uuid AND status = 'published'`,
           [targetId],
         );
         const p = r.rows[0];
         return p
-          ? { keys: pictureKeys(p), ownerId: p.author_id, postTable: 'roj_items', postId: targetId, context: { text: rojWords(p.layers) || null } }
+          ? { keys: p.video_key ? [p.video_key] : pictureKeys(p), ownerId: p.author_id, postTable: 'roj_items', postId: targetId, context: { text: rojWords(p.layers) || null } }
           : { keys: [], ownerId: null };
       }
       case 'roj_face': {
@@ -1133,7 +1221,7 @@ export class PictureReviewService {
          FROM image_scans s
          JOIN media_uploads m ON m.key = s.media_key AND m.scan_status = 'held'
          LEFT JOIN moderation_cases c ON c.source = 'image_flag' AND c.source_ref = s.id::text AND c.status = 'open'
-        WHERE s.checked_by = 'checker_unavailable' AND s.status = 'pending' AND s.rescan_attempts < $1
+        WHERE s.checked_by = 'checker_unavailable' AND s.status = 'pending' AND s.surface <> 'video' AND s.rescan_attempts < $1
           AND (s.rescan_after IS NULL OR s.rescan_after <= now())
           AND (c.claimed_by IS NULL OR c.lease_until < now())
         ORDER BY s.created_at LIMIT $2`,
@@ -1313,7 +1401,7 @@ export async function attachPostContext(db: Executor, keys: readonly string[], t
 }
 
 /** The appeals list's `picture`: the case behind each removal sanction that took a picture down. */
-export async function appealPictures(db: Executor, sanctionIds: string[]): Promise<Map<string, { caseId: string; sensitive: boolean; voice?: true }>> {
+export async function appealPictures(db: Executor, sanctionIds: string[]): Promise<Map<string, { caseId: string; sensitive: boolean; surface?: PictureSurface }>> {
   if (sanctionIds.length === 0) return new Map();
   const r = await db.query<{
     id: string; case_id: string; category: ReportCategory | null; evidence: Partial<PictureEvidence>; removed_content: RemovalRecord | null;
@@ -1325,7 +1413,7 @@ export async function appealPictures(db: Executor, sanctionIds: string[]): Promi
   return new Map(
     r.rows
       .filter((row) => pictureKeyOf(row.evidence, row.removed_content))
-      .map((row) => [row.id, { caseId: row.case_id, sensitive: isSensitive({ category: row.category, evidence: row.evidence ?? {} }), ...(row.evidence?.surface === 'voice' ? { voice: true as const } : {}) }]),
+      .map((row) => [row.id, { caseId: row.case_id, sensitive: isSensitive({ category: row.category, evidence: row.evidence ?? {} }), ...(row.evidence?.surface ? { surface: row.evidence.surface } : {}) }]),
   );
 }
 

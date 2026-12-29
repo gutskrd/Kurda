@@ -6357,4 +6357,8 @@ export const fr: Catalogue = {
   'limits.ownStickers': 'Tu as {max} autocollants à toi, le maximum. Supprimes-en un pour en faire un autre.',
   'limits.ownStickersToday': 'Tu as fait {max} autocollants aujourd’hui, le maximum pour une journée. Tu pourras en refaire demain.',
   'games.draw': 'Égalité !',
+  'pictureCheck.notify.videoApproved': 'Une personne a regardé ta vidéo : tout va bien.',
+  'pictureCheck.notify.approvedVideo': 'Les autres peuvent maintenant la voir.',
+  'limits.videosToday': 'Tu as partagé {max} vidéos aujourd’hui, le maximum pour une journée. Tu pourras en partager d’autres demain.',
+  'pictureCheck.notify.videoUpheld': 'Une personne a regardé ta vidéo. Partage impossible sur Hevalo.',
 };

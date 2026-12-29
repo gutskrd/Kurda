@@ -9,7 +9,7 @@ import { stripControlChars } from './sanitize.js';
 import type { CopyrightCaseInfo } from './copyright.js';
 import type { PlayGame } from './play.js';
 import type { LetterDecor } from './letter-paper.js';
-import type { PendingPicture, PictureReviewNotificationData } from './picture-review.js';
+import type { PendingPicture, PictureReviewNotificationData, PictureSurface } from './picture-review.js';
 
 // ---------------------------------------------------------------------------
 // Categories and priority
@@ -872,7 +872,7 @@ export interface AdminAppealItem extends AppealView {
   /** who made the decision being appealed; another admin should review it */
   originalDeciderId: string | null;
   /** the picture a picture removal took down, shown through `GET /admin/pictures/:caseId/image`; `sensitive` asks before showing */
-  picture: { caseId: string; sensitive: boolean; voice?: true } | null;
+  picture: { caseId: string; sensitive: boolean; surface?: PictureSurface } | null;
 }
 
 /** `POST /admin/users/:id/sanctions`, under the same rules as a case decision: a permanent ban waits for a second admin or needs `confirmUsername`. */

@@ -6208,4 +6208,7 @@ export const en: Catalog = {
   'voice.playBy': 'Listen to {name}, {time}',
   'settings.sounds.postVoices': 'Play voices in posts automatically',
   'settings.sounds.postVoicesHint': 'When you stop at a post',
+  'notifications.video.approvedTitle': 'Somebody watched your video and it’s fine.',
+  'limits.videosToday': 'You’ve shared {max} videos today, the most for one day. You can share more tomorrow.',
+  'notifications.video.upheldTitle': 'A person watched your video.',
 };

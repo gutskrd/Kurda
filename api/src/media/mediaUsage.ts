@@ -61,10 +61,12 @@ export class MediaUsageService {
   }
 
   /** Bytes one account's uploads hold, held and confirmed alike, or null if the query fails, so callers fail closed. */
+  /** Videos are left out: they have limits of their own and go after thirty days, so they never keep somebody from sharing a picture. */
   async storedBytesFor(uploaderId: string): Promise<number | null> {
     try {
       const r = await this.pool.query<{ sum: string | null }>(
-        `SELECT COALESCE(SUM(content_length + COALESCE(small_bytes, 0)), 0)::bigint AS sum FROM media_uploads WHERE uploader_id = $1`,
+        `SELECT COALESCE(SUM(content_length + COALESCE(small_bytes, 0)), 0)::bigint AS sum FROM media_uploads
+          WHERE uploader_id = $1 AND kind IS DISTINCT FROM 'roj-video'`,
         [uploaderId],
       );
       return Number(r.rows[0]?.sum ?? 0);

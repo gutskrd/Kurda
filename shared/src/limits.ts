@@ -9,6 +9,7 @@ import { MAX_GROUP_MEMBERS } from './group-roles.js';
 import { OWN_STICKERS_A_DAY, OWN_STICKERS_MAX } from './own-stickers.js';
 import { REPORTS_PER_DAY } from './reports.js';
 import { ROJ_MEMORIES_MAX, ROJ_PER_DAY_MAX } from './roj.js';
+import { ROJ_VIDEOS_PER_DAY } from './roj-video.js';
 
 /** Groups one person owns at once, archived ones aside: several communities' worth, too few for a spammer's hundred rooms. */
 export const MAX_GROUPS_OWNED = 10;
@@ -86,6 +87,7 @@ export const LIMITS = {
   own_stickers: OWN_STICKERS_MAX,
   own_stickers_per_day: OWN_STICKERS_A_DAY,
   roj_per_day: ROJ_PER_DAY_MAX,
+  videos_per_day: ROJ_VIDEOS_PER_DAY,
   roj_memories: ROJ_MEMORIES_MAX,
 } as const;
 

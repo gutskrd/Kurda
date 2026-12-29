@@ -30,6 +30,7 @@ appId: app.hevalo.mobile
 # By its header: the page under it has moved up for the keyboard, and would only scroll back.
 - runFlow: leave-typed-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
+- extendedWaitUntil: { visible: Delete draft, timeout: 30000 }
 - tapOn: Delete draft
 - runFlow: close-new.yaml
 - openLink: hevalo://app/messages

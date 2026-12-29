@@ -23,8 +23,10 @@ import {
   findings,
   picturesPath,
   ruleSource,
+  thingOf,
   viewFrom,
   viewHref,
+  type PictureThing,
 } from '../pictureChecks';
 import {
   Badge,
@@ -64,6 +66,18 @@ const EMPTY: Readonly<Record<PictureCaseView, { title: string; text: string }>> 
   asked: { title: 'Nobody is asking', text: 'When someone asks a person to look at a refused picture, it appears here.' },
   reported: { title: 'No reported pictures', text: 'Pictures that reports hid or queued appear here.' },
   decided: { title: 'No decisions yet', text: 'Pictures decided here are listed, newest first.' },
+};
+
+/** Said to somebody who approves what they have not looked at. */
+const LOOK_FIRST: Readonly<Record<PictureThing, string>> = {
+  picture: 'Show the picture first, then approve it.',
+  recording: 'Listen to it first, then approve it.',
+  video: 'Watch it first, then approve it.',
+};
+const LOOK_HINT: Readonly<Record<PictureThing, string>> = {
+  picture: 'Look before you approve it.',
+  recording: 'Listen before you approve it.',
+  video: 'Watch and listen before you approve it.',
 };
 
 /** How many tiles the skeleton shows while the first page loads. */
@@ -144,7 +158,7 @@ function Board({ view }: { view: PictureCaseView }): React.JSX.Element {
 
   function approve(item: PictureCaseItem, reveal: Reveal): void {
     if (!reveal.seen) {
-      toast.info(item.surface === 'voice' ? 'Listen to it first, then approve it.' : 'Show the picture first, then approve it.');
+      toast.info(LOOK_FIRST[thingOf(item.surface)]);
       return;
     }
     void decide(item, { decision: 'approve' });
@@ -268,8 +282,8 @@ function PictureTile({
   onApprove: (item: PictureCaseItem, reveal: Reveal) => void;
   onRemove: (item: PictureCaseItem) => void;
 }): React.JSX.Element {
-  const reveal = usePictureReveal(item.caseId, item.sensitive);
-  const sound = item.surface === 'voice';
+  const thing = thingOf(item.surface);
+  const reveal = usePictureReveal(item.caseId, item.sensitive, thing);
   const headingId = useId();
   const canDecide = decidable(item);
   const found = findings(item.levels);
@@ -304,10 +318,10 @@ function PictureTile({
       <PictureFrame
         reveal={reveal}
         sensitive={item.sensitive}
-        sound={sound}
+        thing={thing}
         voice={item.sound}
-        alt={`${sound ? 'Recording' : `${surface} picture`}${item.owner ? ` by @${item.owner.username}` : ''}`}
-        hint={canDecide ? (sound ? 'Listen before you approve it.' : 'Look before you approve it.') : undefined}
+        alt={`${thing === 'picture' ? `${surface} picture` : surface}${item.owner ? ` by @${item.owner.username}` : ''}`}
+        hint={canDecide ? LOOK_HINT[thing] : undefined}
       />
       <div className="pcheck-body">
         <div className="pcheck-head">
@@ -449,7 +463,7 @@ function RemoveDialog({
   onRemove: (policy: ReportCategory, note: string) => void;
 }): React.JSX.Element {
   const [policy, setPolicy] = useState<ReportCategory>(() => defaultRule(item));
-  const thing = item.surface === 'voice' ? 'recording' : 'picture';
+  const thing = thingOf(item.surface);
   const source = ruleSource(item);
   const picked = source === 'reports' ? 'Picked from what reporters chose. ' : source === 'check' ? 'Picked from what the check found. ' : '';
   const [note, setNote] = useState('');

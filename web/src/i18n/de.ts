@@ -6374,4 +6374,8 @@ export const de: Catalogue = {
   'limits.ownStickers': 'Du hast {max} eigene Sticker, mehr passen nicht hinein. Lösche einen, um einen neuen zu machen.',
   'limits.ownStickersToday': 'Du hast heute {max} Sticker gemacht, mehr geht an einem Tag nicht. Morgen kannst du wieder welche machen.',
   'games.draw': 'Unentschieden!',
+  'pictureCheck.notify.videoApproved': 'Jemand hat dein Video angesehen. Es ist in Ordnung.',
+  'pictureCheck.notify.approvedVideo': 'Andere können es jetzt sehen.',
+  'limits.videosToday': 'Du hast heute {max} Videos geteilt, mehr geht an einem Tag nicht. Morgen kannst du wieder welche teilen.',
+  'pictureCheck.notify.videoUpheld': 'Jemand aus unserem Team hat dein Video angesehen. Das kann auf Hevalo nicht geteilt werden.',
 };

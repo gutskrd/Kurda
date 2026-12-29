@@ -47,8 +47,9 @@ import { dropFaces, nowFacesOn } from './faces.js';
 import type { RojGate } from './gate.js';
 import { itemColumnsSql, itemJoinsSql, toItems, toPerson, toReacted, type ItemRow, type PersonRow, type PictureLinks, type ReactedRow } from './items.js';
 import { MEMORIES_LOCK, dropEmptyMemories } from './memories.js';
-import { finishPictures, lockPictures, pictureKeys, pictureRefused } from './pictures.js';
+import { finishPictures, lockPictures, pictureKeys, pictureRefused, type Files } from './pictures.js';
 import { assertOwnStickers } from '../stickers/access.js';
+import type { RojVideos } from './videos.js';
 
 /** How many who opened a Roj its owner is shown: those who reacted first, newest first. */
 export const ROJ_SEEN_SHOWN = 200;
@@ -59,23 +60,25 @@ export interface RojDeps {
   gate: RojGate;
   garden: GardenLook;
   pictures: Pick<PictureReviewService, 'ownerLinks'>;
+  videos: Pick<RojVideos, 'posters' | 'take' | 'claim' | 'prepareSoon'>;
   /** looked up when needed; null where no bucket is configured */
   storage: () => MediaStorage | null;
   log?: { warn(obj: unknown, msg: string): void };
 }
 
 /** A new Roj's pictures, ground and card, held to its kind, and its layers as they are kept. */
-export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; faceKey?: string; ground?: string; card?: NewRojCard; layers?: unknown }): {
+export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; faceKey?: string; ground?: string; card?: NewRojCard; videoId?: string; layers?: unknown }): {
   keys: string[];
   ground: string | null;
   layers: RojLayers;
 } {
   const { kind, pictureKey, faceKey, ground, card } = input;
   const keys = [pictureKey, faceKey].filter((k): k is string => k !== undefined);
-  const asked = { photo: 1, rubiru: 2, words: 0, card: 0 }[kind];
+  const asked = { photo: 1, rubiru: 2, words: 0, card: 0, video: 0 }[kind];
   if (keys.length !== asked || new Set(keys).size !== asked || (asked > 0 && pictureKey === undefined)) throw invalidRoj('pictures');
   if (kind === 'words' ? !(ROJ_GROUNDS as readonly string[]).includes(ground ?? '') : ground !== undefined) throw invalidRoj('ground');
   if ((kind === 'card') !== (card !== undefined)) throw invalidRoj('card');
+  if ((kind === 'video') !== (input.videoId !== undefined)) throw invalidRoj('video');
   const layers = checkRojLayers(input.layers, kind);
   if (!layers.ok) throw invalidRoj(layers.problem);
   return { keys, ground: ground ?? null, layers: layers.value };
@@ -145,7 +148,7 @@ export class RojService {
       day.items.push(items[i]!);
       days.set(row.author_id, day);
     });
-    return { own, friends: orderDays([...days.values()]) };
+    return { own, friends: orderDays([...days.values()]), videos: await this.deps.videos.posters() };
   }
 
   /** One person's day as the reader may see it: a friend's, or what somebody else shared with everyone. */
@@ -192,13 +195,15 @@ export class RojService {
     const who = await whoFor(this.pool, userId, input.who ?? FRIENDS);
     const card = input.card ? await makeRojCard(this.pool, userId, input.card, this.deps.garden) : null;
     // a media restriction also covers a picture uploaded before it
-    if (keys.length > 0) await assertUnrestricted(this.pool, userId, 'media');
+    if (keys.length > 0 || input.videoId) await assertUnrestricted(this.pool, userId, 'media');
     const usable = await checkPostPictures(this.pool, userId, keys);
     if (!usable.ok) throw pictureRefused(usable.code);
     const id = randomUUID();
     const words = rojWords(layers);
     await this.deps.gate.pace(userId);
     await this.deps.gate.words(userId, words, { type: 'roj', ref: id });
+    // last, since it takes the server a moment
+    const video = input.videoId ? await this.deps.videos.take(userId, input.videoId) : null;
 
     const row = await inTransaction(this.pool, async (client) => {
       const counted = await client.query(
@@ -211,12 +216,13 @@ export class RojService {
       const claim = await claimPostPictures(client, userId, keys);
       if (!claim.ok) throw pictureRefused(claim.code);
       const held = claim.pictures.filter((p) => p.held).map((p) => p.key);
+      if (video) await this.deps.videos.claim(client, userId, video);
       await client.query(
-        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, card, layers, status, audience, answers, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, now() + make_interval(hours => $12::int))`,
+        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, card, layers, status, audience, answers, expires_at, video_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, now() + make_interval(hours => $12::int), $13)`,
         [
           id, userId, input.kind, keys[0] ?? null, keys[1] ?? null, ground, card && JSON.stringify(card), JSON.stringify(layers),
-          held.length > 0 ? 'held' : 'published', who.audience, who.answers, ROJ_HOURS,
+          held.length > 0 || video ? 'held' : 'published', who.audience, who.answers, ROJ_HOURS, video?.key ?? null,
         ],
       );
       await attachPostContext(client, held, words || null, id);
@@ -227,7 +233,8 @@ export class RojService {
       return made.rows[0]!;
     });
     await this.deps.gate.shared(userId);
-    await tellDay(id);
+    if (video) this.deps.videos.prepareSoon(id);
+    else await tellDay(id);
     return (await toItems([row], userId, this.links(publicUrl)))[0]!;
   }
 
@@ -239,18 +246,18 @@ export class RojService {
   async remove(userId: string, id: string): Promise<void> {
     const letGo = await inTransaction(this.pool, async (client) => {
       await lockPersonFor(client, MEMORIES_LOCK, userId);
-      const found = await client.query<{ picture_key: string | null; face_key: string | null }>(
-        `SELECT picture_key, face_key FROM roj_items WHERE id = $1 AND author_id = $2`,
+      const found = await client.query<Files>(
+        `SELECT picture_key, face_key, video_key FROM roj_items WHERE id = $1 AND author_id = $2`,
         [id, userId],
       );
       if (!found.rows[0]) throw rojGone();
-      const keys = pictureKeys(found.rows[0]);
       const faces = await nowFacesOn(client, id);
-      await lockPictures(client, [...keys, ...faces.map((f) => f.picture_key)]);
-      const gone = await client.query(`DELETE FROM roj_items r WHERE r.id = $1 AND NOT ${takenDownSql('r')}`, [id]);
-      if (!gone.rowCount) throw rojGone();
+      await lockPictures(client, [...pictureKeys(found.rows[0]), ...faces.map((f) => f.picture_key)]);
+      // read again as it goes: a video may have got its first picture while this waited for the lock
+      const gone = await client.query<Files>(`DELETE FROM roj_items r WHERE r.id = $1 AND NOT ${takenDownSql('r')} RETURNING r.picture_key, r.face_key, r.video_key`, [id]);
+      if (!gone.rows[0]) throw rojGone();
       await dropEmptyMemories(client, userId);
-      return dropFaces(client, faces, keys);
+      return dropFaces(client, faces, pictureKeys(gone.rows[0]));
     });
     await finishPictures(this.pool, this.deps.storage(), letGo, this.deps.log);
   }
@@ -264,6 +271,17 @@ export class RojService {
         ORDER BY r.id
        ON CONFLICT DO NOTHING`,
       [userId, ids],
+    );
+  }
+
+  /** How far the reader got in somebody's video: the most of any time they watched it, and whether they ever saw its end. */
+  async markWatched(userId: string, id: string, ms: number, ended: boolean): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO roj_seen AS s (roj_id, viewer_id, watched_ms, ended)
+       SELECT r.id, $1::uuid, LEAST($3::int, m.sound_ms), $4::boolean FROM roj_items r JOIN media_uploads m ON m.key = r.video_key
+        WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')}
+       ON CONFLICT (roj_id, viewer_id) DO UPDATE SET watched_ms = GREATEST(s.watched_ms, EXCLUDED.watched_ms), ended = s.ended OR EXCLUDED.ended`,
+      [userId, id, ms, ended],
     );
   }
 

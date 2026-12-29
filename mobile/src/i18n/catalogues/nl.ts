@@ -6216,4 +6216,7 @@ export const nl: Catalog = {
   'voice.playBy': 'Luister naar {name}, {time}',
   'settings.sounds.postVoices': 'Stemmen in berichten automatisch afspelen',
   'settings.sounds.postVoicesHint': 'Als je bij een bericht stilstaat',
+  'notifications.video.approvedTitle': 'Iemand heeft je video bekeken en die is in orde.',
+  'limits.videosToday': 'Je hebt vandaag {max} video’s gedeeld, het maximum voor één dag. Morgen kun je er weer meer delen.',
+  'notifications.video.upheldTitle': 'Een mens heeft je video bekeken.',
 };

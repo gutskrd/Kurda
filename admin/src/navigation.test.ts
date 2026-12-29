@@ -36,6 +36,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
       'users',
       'first-posts',
       'moderation',
+      'videos',
       'picture-checks',
       'appeals',
       'ban-approvals',

@@ -297,10 +297,10 @@ const resolveImagePost: Resolver = async (db, targetId, ctx) => {
 const resolveRoj: Resolver = async (db, targetId, ctx) => {
   if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
   const r = await db.query<{
-    id: string; author_id: string; username: string | null; kind: string; picture_key: string | null; face_key: string | null;
+    id: string; author_id: string; username: string | null; kind: string; picture_key: string | null; face_key: string | null; video_key: string | null;
     ground: string | null; card: RojCard | null; layers: RojLayers; status: string; created_at: Date; expires_at: Date; visible: boolean;
   }>(
-    `SELECT r.id, r.author_id, u.username, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.created_at, r.expires_at,
+    `SELECT r.id, r.author_id, u.username, r.kind, r.picture_key, r.face_key, r.video_key, r.ground, r.card, r.layers, r.status, r.created_at, r.expires_at,
             (${openToSql('r', '$2::uuid')}
              OR (r.status = 'published' AND EXISTS (SELECT 1 FROM roj_seen s WHERE s.roj_id = r.id AND s.viewer_id = $2::uuid))) AS visible
        FROM roj_items r LEFT JOIN users u ON u.id = r.author_id WHERE r.id = $1`,
@@ -311,7 +311,9 @@ const resolveRoj: Resolver = async (db, targetId, ctx) => {
   const self = selfRefusal(ctx, p.author_id);
   if (self) return self;
   if (!visibleTo(ctx, p.visible)) return { refused: 'not_found' };
-  const keys = [...pictureKeys(p), ...(await ownStickerKeysOn(db, 'roj', p.id))];
+  const made = await ownStickerKeysOn(db, 'roj', p.id);
+  const keys = [...pictureKeys(p), ...made];
+  const pictures = keys.filter((k) => k !== p.video_key);
   return {
     targetId: p.id,
     subjectUserId: p.author_id,
@@ -322,9 +324,10 @@ const resolveRoj: Resolver = async (db, targetId, ctx) => {
       createdAt: iso(p.created_at),
       status: p.status,
       mediaKeys: keys,
-      ...(keys.length > 0 ? { pictures: asPictures(keys) } : {}),
+      ...(pictures.length > 0 ? { pictures: asPictures(pictures) } : {}),
       extra: {
         kind: p.kind,
+        ...(p.video_key ? { video: p.video_key } : {}),
         ground: p.ground,
         ...(p.card ? { card: p.card.of, title: p.card.title } : {}),
         stickers: p.layers.stickers.map((s) => s.kind),

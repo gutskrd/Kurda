@@ -14,7 +14,13 @@ const APPROVED: Record<PictureSurface, MessageKey> = {
   group_photo: 'pictureCheck.notify.approvedGroup',
   letter: 'pictureCheck.notify.approvedLetter',
   voice: 'pictureCheck.notify.approvedVoice',
+  video: 'pictureCheck.notify.approvedVideo',
 };
+
+/** What was done with it, where it is no picture. */
+const CHECKED: Partial<Record<PictureSurface, MessageKey>> = { voice: 'pictureCheck.notify.voiceApproved', video: 'pictureCheck.notify.videoApproved' };
+/** And as somebody looked at it and it stays away. */
+const UPHELD: Partial<Record<PictureSurface, MessageKey>> = { voice: 'pictureCheck.notify.voiceUpheld', video: 'pictureCheck.notify.videoUpheld' };
 
 /** The target as the server named it, or null when it is missing or not something the app can open. */
 function targetOf(value: unknown): PictureReviewTarget | null {
@@ -56,9 +62,9 @@ export function pictureReviewNotification(data: Record<string, unknown>, t: Tran
   const asked = data.asked === true || data.asked === 'true';
   const to = target ? placeOf(target) : !asked && data.outcome === 'approved' && surface === 'profile_photo' ? '/app/profile' : null;
   const link = to ? { to } : {};
-  if (data.outcome === 'upheld') return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceUpheld' : 'pictureCheck.notify.upheld'), body: null, ...link };
+  if (data.outcome === 'upheld') return { title: t((surface && UPHELD[surface]) || 'pictureCheck.notify.upheld'), body: null, ...link };
   if (data.outcome !== 'approved') return null;
   const cleared = target?.type === 'own_sticker' ? 'pictureCheck.notify.approvedSticker' : surface && APPROVED[surface];
   const body = asked ? t('pictureCheck.notify.approvedAsked') : cleared ? t(cleared) : null;
-  return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceApproved' : 'pictureCheck.notify.approved'), body, ...link };
+  return { title: t((surface && CHECKED[surface]) || 'pictureCheck.notify.approved'), body, ...link };
 }

@@ -199,6 +199,7 @@ const APPROVED_NEXT: Readonly<Record<PictureSurface, string>> = {
   group_photo: 'The new group photo is now showing.',
   letter: 'Your letter is on its way.',
   voice: 'Others can hear it now.',
+  video: 'Your friends can see it for the next 24 hours.',
 };
 
 /**
@@ -213,6 +214,7 @@ export function pictureReviewNotice(
 ): Notice {
   const data = { kind: 'picture_review' as const, outcome, surface, asked, target };
   if (surface === 'voice') return { title: 'Your recording was checked', body: `Somebody listened to your recording and it’s fine. ${APPROVED_NEXT.voice}`, data };
+  if (surface === 'video') return { title: 'Your video was checked', body: `Somebody watched your video and it’s fine. ${APPROVED_NEXT.video}`, data };
   if (outcome === 'upheld') {
     return { title: 'Your picture was checked', body: `A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`, data };
   }

@@ -1540,7 +1540,7 @@ export const de: Catalog = {
   'notifications.picture.approvedLetter': 'Dein Brief ist unterwegs.',
   'notifications.picture.approvedAsked': 'Du kannst es jetzt teilen.',
   'notifications.picture.upheldTitle': 'Jemand aus unserem Team hat dein Bild geprüft.',
-  'notifications.picture.upheldBody': 'Es kann auf Hevalo nicht geteilt werden.',
+  'notifications.picture.upheldBody': 'Das kann auf Hevalo nicht geteilt werden.',
   'standing.picture': 'Das Bild, um das es geht',
   'standing.pictureUnavailable': 'Das Bild kann gerade nicht angezeigt werden.',
   'post.open': 'Etwas posten',
@@ -6221,4 +6221,7 @@ export const de: Catalog = {
   'voice.playBy': '{name} anhören, {time}',
   'settings.sounds.postVoices': 'Stimmen in Beiträgen automatisch abspielen',
   'settings.sounds.postVoicesHint': 'Wenn du bei einem Beitrag stehen bleibst',
+  'notifications.video.approvedTitle': 'Jemand hat dein Video angesehen. Es ist in Ordnung.',
+  'limits.videosToday': 'Du hast heute {max} Videos geteilt, mehr geht an einem Tag nicht. Morgen kannst du wieder welche teilen.',
+  'notifications.video.upheldTitle': 'Jemand aus unserem Team hat dein Video angesehen.',
 };

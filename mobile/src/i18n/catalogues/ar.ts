@@ -1540,7 +1540,7 @@ export const ar: Catalog = {
   'notifications.picture.approvedLetter': 'رسالتك في طريقها.',
   'notifications.picture.approvedAsked': 'يمكنك مشاركتها الآن.',
   'notifications.picture.upheldTitle': 'راجع شخصٌ صورتك.',
-  'notifications.picture.upheldBody': 'لا يمكن مشاركتها على Hevalo.',
+  'notifications.picture.upheldBody': 'لا يمكن نشر ذلك على Hevalo.',
   'standing.picture': 'الصورة المعنية',
   'standing.pictureUnavailable': 'لا يمكن عرض الصورة الآن.',
   'post.open': 'انشر شيئًا',
@@ -6205,4 +6205,7 @@ export const ar: Catalog = {
   'voice.playBy': 'استمع إلى {name}، {time}',
   'settings.sounds.postVoices': 'تشغيل الأصوات في المنشورات تلقائيًا',
   'settings.sounds.postVoicesHint': 'عند التوقف عند منشور',
+  'notifications.video.approvedTitle': 'شاهد شخصٌ مقطع الفيديو الخاص بك ولا مشكلة فيه.',
+  'limits.videosToday': 'لقد شاركت {max} مقاطع فيديو اليوم، وهو الحد الأقصى ليوم واحد. يمكنك مشاركة المزيد غدًا.',
+  'notifications.video.upheldTitle': 'شاهد شخصٌ مقطع الفيديو الخاص بك.',
 };

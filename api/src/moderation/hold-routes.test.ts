@@ -59,6 +59,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'PUT /posts/:type/:id/reaction': 'as on a Roj, asked about in the same service when a face comes with it',
   'PATCH /roj/:id': 'closing one’s own day to others is never refused; opening it up is asked about in roj/service.ts `setWho`',
   'POST /roj/seen': 'a mark that a friend’s Roj was opened',
+  'POST /roj/:id/watched': 'how far somebody’s video was watched',
   'POST /library/posts/:id/poll/vote': 'a vote carries no words or media',
   'DELETE /images/:id/reaction': 'taking a reaction back',
   'POST /chat/:userId/read': 'a read receipt',

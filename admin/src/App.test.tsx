@@ -76,6 +76,7 @@ describe('the admin’s navigation', () => {
       'Users',
       'First posts',
       'Queue',
+      'Videos',
       'Picture checks',
       'Appeals',
       'Ban approvals',

@@ -66,7 +66,7 @@ describe('a memory’s name', () => {
 
 describe('a Roj as its reader gets it', () => {
   const row = (over: Partial<ItemRow> = {}): ItemRow => ({
-    id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', ground: null, card: null, layers: NONE, status: 'published',
+    id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', video_key: null, video_state: null, video_ms: null, ground: null, card: null, layers: NONE, status: 'published',
     audience: 'friends', answers: 'friends', may_react: true, may_write: true,
     created_at: new Date(0), expires_at: new Date(1), picture_state: 'clear', face_state: 'clear', seen: false, reaction: null,
     reaction_face_key: null, reaction_face_state: null, seen_by: null, reacted: null, ...over,
