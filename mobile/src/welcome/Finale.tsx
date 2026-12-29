@@ -51,6 +51,9 @@ const PLANTED: ReadonlySet<string> = new Set([OAK.id!, PATCH.id!]);
 /** How much of the painting the bubble shows across, in its units, and how far down the bubble the oak's square sits. */
 const ACROSS = 140;
 const LAND = 0.6;
+/** The largest of the ring's pictures, and how much lower than wide the ring lies. */
+const RING_PICTURE = 52;
+const RING_FLAT = 0.92;
 /** How far the acorn hangs under the bee, and how it hangs when still, in degrees. */
 const HANG = 40;
 const UPRIGHT = 70;
@@ -125,9 +128,10 @@ export function Finale({
   };
   const span = room ? room.bottom - room.top : H * 0.4;
   const cy = room ? (room.top + room.bottom) / 2 : H * 0.45;
-  const ringR = Math.max(96, Math.min(150, W / 2 - 34, span / 2 + 6));
+  // On a short phone the ring draws in, so its pictures keep off the words over it and the button under it.
+  const ringR = Math.max(76, Math.min(150, W / 2 - 34, (span / 2 - RING_PICTURE / 2 - 8) / RING_FLAT));
   // The bubble fills the ring inside its pictures; the painting in it is placed so the oak's square sits at `LAND`.
-  const D = Math.round(Math.max(120, Math.min(2 * (ringR - 30), span * 0.8, 230)));
+  const D = Math.round(Math.max(92, Math.min(2 * (ringR - 30), span * 0.8, 230)));
   const bubble = { left: W / 2 - D / 2, top: cy - D / 2 };
   const view = gardenCamera(1);
   const k = D / ACROSS;
@@ -234,6 +238,8 @@ export function Finale({
       live,
     );
     v.crumbs.forEach((c) => run(c, 1, 620, Easing.linear).start());
+    // The ways on come now, while the garden grows, so nobody waits for the end of it.
+    arrive(v.actions, { step: 70, ms: 620 }).start();
     await wait(320);
     if (!live.current) return;
 
@@ -262,7 +268,6 @@ export function Finale({
     if (!live.current) return;
     world.grown.current = true;
     haptic('celebrate');
-    arrive(v.actions, { step: 70, ms: 620 }).start();
   });
   const started = useRef(false);
   useEffect(() => {
@@ -285,7 +290,7 @@ export function Finale({
   const swell = { opacity: v.bubble, transform: [{ scale: v.bubble.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] };
   const round = { left: bubble.left, top: bubble.top, width: D, height: D, borderRadius: D / 2 };
   const link = (label: string, onPress: () => void, main: boolean, testID: string): React.JSX.Element => (
-    <Pressable onPress={onPress} accessibilityRole="button" reachSize={{ height: 22 }} testID={testID}>
+    <Pressable onPress={onPress} accessibilityRole="button" reachSize={{ height: 22 }} style={styles.linkPress} testID={testID}>
       <Text style={[styles.link, main && styles.linkMain]}>{label}</Text>
     </Pressable>
   );
@@ -325,9 +330,9 @@ export function Finale({
         <Animated.View style={[styles.ring, { left: W / 2, top: cy, transform: [{ rotate: turn }] }]}>
           {RING_PICTURES.map((picture, i) => {
             const a = (i / RING_PICTURES.length) * Math.PI * 2 - Math.PI / 2;
-            const s = i % 3 === 0 ? 52 : 42;
+            const s = i % 3 === 0 ? RING_PICTURE : 42;
             const x = Math.cos(a) * ringR;
-            const y = Math.sin(a) * ringR * 0.92;
+            const y = Math.sin(a) * ringR * RING_FLAT;
             const k = v.ring[i]!;
             return (
               <Animated.View
@@ -531,7 +536,7 @@ const styles = StyleSheet.create({
   },
   head: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
   title: { fontSize: 30, lineHeight: 33, fontWeight: '600', letterSpacing: -0.6, color: '#FFFFFF', textAlign: 'center' },
-  lead: { marginTop: 10, maxWidth: 300, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
+  lead: { marginTop: 10, maxWidth: 300, fontSize: 14, lineHeight: 20, fontWeight: '500', color: '#FFFFFF', textAlign: 'center', textShadowColor: 'rgba(84,22,4,0.6)', textShadowRadius: 8 },
   glow: { position: 'absolute', width: 300, height: 300 },
   ring: { position: 'absolute', width: 0, height: 0 },
   ringOne: { position: 'absolute' },
@@ -547,6 +552,7 @@ const styles = StyleSheet.create({
   error: { marginTop: 8, fontSize: 13.5, lineHeight: 19, color: '#ffb4a8', textAlign: 'center' },
   links: { gap: 4, marginTop: 2 },
   linkRow: { justifyContent: 'center', flexWrap: 'wrap', columnGap: 18, rowGap: 4 },
+  linkPress: { maxWidth: '100%' },
   link: { fontSize: 13, lineHeight: 22, fontWeight: '500', color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
   linkMain: { fontWeight: '600', color: '#FFFFFF' },
   agree: { fontSize: 11.5, lineHeight: 16, color: 'rgba(255,255,255,0.5)', textAlign: 'center', paddingHorizontal: 12 },

@@ -94,7 +94,7 @@ export function RoundButton({
       <View ref={circle} collapsable={false}>
         <MemoryRound cover={cover} size={size} owner={owner} />
       </View>
-      <Text style={[styles.name, { color: colors.textPrimary, maxWidth: size + spacing.sm }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+      <Text style={[styles.name, { color: colors.textPrimary, maxWidth: size + spacing.sm }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2}>
         {name}
       </Text>
     </PressableScale>

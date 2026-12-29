@@ -121,11 +121,8 @@ export function PictureCards<T extends string>({
             <View style={[styles.cardArt, { backgroundColor: wash(o.tone, 0.2) }]}>{o.art}</View>
             <View style={styles.cardText}>
               <Text style={[styles.cardLabel, { color: colors.textPrimary }]}>{o.label}</Text>
-              {o.hint ? (
-                <Text style={[styles.cardHint, { color: colors.textSecondary }]} numberOfLines={2}>
-                  {o.hint}
-                </Text>
-              ) : null}
+              {/* No line limit: the hint is what tells one choice from the next. */}
+              {o.hint ? <Text style={[styles.cardHint, { color: colors.textSecondary }]}>{o.hint}</Text> : null}
             </View>
             <Tick on={on} />
           </Pressable>

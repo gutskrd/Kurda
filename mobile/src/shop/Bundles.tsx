@@ -26,7 +26,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { SheetScrollView } from '../theme/BottomSheet';
 import { ZER } from './format';
 import { ItemArt } from './ItemFilters';
@@ -53,7 +53,7 @@ export function RarityText({ item, style }: { item: { sku?: string; category: st
   if (!rarity) return null;
   const tone = rarity === 'masterwork' ? colors.gold : rarity === 'rare' ? colors.textPrimary : colors.textSecondary;
   return (
-    <Text style={[styles.rarity, { color: tone }, style]} numberOfLines={1}>
+    <Text style={[styles.rarity, { color: tone }, style]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
       {t(RARITY_LABEL[rarity])}
     </Text>
   );

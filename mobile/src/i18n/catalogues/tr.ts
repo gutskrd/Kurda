@@ -1571,7 +1571,6 @@ export const tr: Catalog = {
   'rail.groups': 'Gruplar',
   'rail.nobodyRightNow': 'Şu anda kimse yok.',
   'rail.findPeople': 'Kişi bul',
-  'rail.members': '{count} üye',
   'rail.messageWho': '{name} kişisine mesaj gönder',
   'time.justNow': 'az önce',
   'time.aWhileAgo': 'bir süre önce',
@@ -2728,7 +2727,6 @@ export const tr: Catalog = {
   'badges.secretUnfound': 'Henüz bulunmamış gizli bir rozet',
   'badges.secretBody': 'Bazı rozetler kovalanmaz, bulunur. Öğrenmeye ve oynamaya devam et. Biri karşına çıkabilir.',
   'badges.hint': 'İpucu: {hint}',
-  'badges.secretsFound': '{total} sırdan {found} bulundu',
   'badges.rarity': 'Öğrenenlerin %{share} kadarı buna sahip',
   'badges.rarityUnder': 'Öğrenenlerin %1’inden azı buna sahip',
   'badges.complete': 'Tüm kademeler kazanıldı',
@@ -6199,4 +6197,5 @@ export const tr: Catalog = {
   'chat.voice.askWords': 'Yeniden gönderebilir misin?',
   'chat.voice.closed': 'Bunu yalnızca gönderen kişinin arkadaşları dinleyebilir.',
   'error.code.voiceClosed': 'Gruptaki herkes arkadaşın olduğunda burada sesli mesaj gönderebilirsin.',
+  'garden.raise.then': 'Sonraki görünümüyle: {what}',
 };

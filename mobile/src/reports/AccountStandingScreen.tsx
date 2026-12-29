@@ -18,7 +18,7 @@ import { GlassCard, GlassRow, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { KeyboardScrollView } from '../theme/KeyboardScrollView';
 import { sectionLabel } from '../theme/fonts';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { accountStanding } from './api';
 import { AppealForm } from './AppealForm';
@@ -72,11 +72,11 @@ export function AccountStandingScreen({ onExit }: { onExit: () => void }): React
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t('standing.title')} onBack={onExit} hairline />
+      <ScreenHeader title={t('standing.title')} onBack={onExit} />
       <AsyncBoundary loading={loading && !standing} error={standing ? null : error} onRetry={load}>
         {standing ? (
           <KeyboardScrollView contentContainerStyle={styles.body}>
-            <StandingSummary standing={standing} />
+            {clean(standing) ? null : <StandingSummary standing={standing} />}
             <StandingDecisions standing={standing} client={client} onChanged={load} />
             <GlassCard padding="tight">
               <GlassRow icon="flag" title={t('reports.title')} onPress={() => navigation.navigate('MyReports')} />
@@ -87,6 +87,11 @@ export function AccountStandingScreen({ onExit }: { onExit: () => void }): React
     </GradientBackground>
   );
 }
+
+const noDecisions = (standing: AccountStanding): boolean => standing.active.length === 0 && standing.past.length === 0;
+
+/** Nothing decided and nothing limited: the picture says so itself, and needs no card saying it over again. */
+const clean = (standing: AccountStanding): boolean => standing.status === 'good' && noDecisions(standing);
 
 /** How the account stands, in one line, and what is limited until when. */
 function StandingSummary({ standing }: { standing: AccountStanding }): React.JSX.Element {
@@ -139,7 +144,7 @@ function StandingDecisions({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const nothing = standing.active.length === 0 && standing.past.length === 0;
+  const nothing = noDecisions(standing);
   return (
     <>
       {standing.active.length > 0 ? (
@@ -159,7 +164,7 @@ function StandingDecisions({
         </>
       ) : null}
       {/* With decisions on record, the redress the law gives besides our own review. */}
-      {nothing ? <EmptyState scene="cat" title={t('standing.none')} /> : <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t('standing.redress')}</Text>}
+      {nothing ? <EmptyState scene="cat" title={t(standing.status === 'good' ? STANDING_STATUS_LABEL.good : 'standing.none')} /> : <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t('standing.redress')}</Text>}
       {standing.reportAppeals.length > 0 ? (
         <>
           <Text style={[styles.section, dir.text, { color: colors.textSecondary }]}>{t('standing.reportAppeals')}</Text>
@@ -306,7 +311,7 @@ export function AppealStatusLine({ appeal }: { appeal: AppealView }): React.JSX.
 }
 
 const styles = StyleSheet.create({
-  body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
+  body: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.md, paddingBottom: spacing.xxl },
   summary: { alignItems: 'center', gap: spacing.md },
   badge: { width: 52, height: 52, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   summaryText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23 },

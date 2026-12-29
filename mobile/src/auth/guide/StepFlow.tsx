@@ -314,7 +314,11 @@ export function StepFlow({
 
   const tools: StepTools = {
     submit: () => void submit(),
-    edited: () => setError(null),
+    // What was said about the refused answer goes with it.
+    edited: () => {
+      if (error) setSaid(null);
+      setError(null);
+    },
     error,
     busy,
     goTo: jump,

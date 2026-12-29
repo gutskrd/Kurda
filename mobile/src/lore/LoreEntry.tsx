@@ -9,7 +9,7 @@ import { display } from '../theme/fonts';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { useLargeText } from '../a11y/useFontScale';
 import { PROVERBS_NAME, RIDDLES_NAME, collectionName } from './labels';
 
@@ -52,7 +52,7 @@ function Shelf({ cover, kurmanci, localized, onPress, testID }: { cover: 'riddle
         {name}
       </Text>
       {beside ? (
-        <Text style={[styles.beside, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.beside, dir.text, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {beside}
         </Text>
       ) : null}

@@ -468,11 +468,12 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       await pool.query(`UPDATE users SET deleted_at = now() WHERE id = $1`, [gone.id]);
       await pool.query(`UPDATE users SET leagues_enabled = false WHERE id = $1`, [quitter.id]);
 
+      await pool.query(`UPDATE users SET display_name = 'Zelal' WHERE id = ANY($1)`, [[me.id, teen.id]]);
       const view = await leagues.standings(me.id);
       expect(view).toMatchObject({ mode: 'league', joined: true, tier: 'gol', weeklyXp: 200, goalXp: 150, goalMet: true, safe: true });
       expect(view.standings).toHaveLength(2);
-      expect(view.standings[0]).toMatchObject({ isSelf: true, userId: me.id, avatarUrl: expect.stringMatching(/\.png$/), weeklyXp: 200, rank: 1, tier: 'gol' });
-      expect(view.standings[1]).toMatchObject({ isSelf: false, userId: null, username: null, avatarUrl: null, weeklyXp: 100 });
+      expect(view.standings[0]).toMatchObject({ isSelf: true, userId: me.id, avatarUrl: expect.stringMatching(/\.png$/), displayName: 'Zelal', weeklyXp: 200, rank: 1, tier: 'gol' });
+      expect(view.standings[1]).toMatchObject({ isSelf: false, userId: null, username: null, displayName: null, avatarUrl: null, weeklyXp: 100 });
       expect(new Date(view.endsAt).getUTCDay()).toBe(1);
       expect(view.recentWeeks).toHaveLength(5);
       expect(view.recentWeeks.at(-1)).toMatchObject({ weekKey: week, xp: 200, goalMet: true });

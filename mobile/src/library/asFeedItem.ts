@@ -37,6 +37,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     },
     ...(post.makers?.length ? { makers: post.makers } : {}),
     title: post.title,
+    ...(post.tags?.length ? { tags: post.tags } : {}),
     // As the wall sends a text of several pages: the first one's words, and how many there are.
     excerpt: splitPages(cleanPostBody(body))[0] || null,
     ...(pages > 1 ? { pages } : {}),

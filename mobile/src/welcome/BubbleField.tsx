@@ -13,6 +13,8 @@ const SIZES = [46, 30, 38, 52, 28, 40, 34, 56, 30, 42] as const;
 const DRAWN = 140;
 /** Where along its life each bubble's place is worked out; the native side runs straight between them. */
 const SAMPLES = 24;
+/** How far one always gets, where the words come down close to the middle. */
+const LEAST_FLIGHT = 24;
 /** A flight shorter than this never really flew. */
 const MIN_FLIGHT_MS = 100;
 
@@ -24,7 +26,7 @@ export function flightOf(n: number, room: { width: number; height: number; cx: n
   const s = Math.sin(angle);
   // How far out it must fly, along its own line, to be wholly off the screen; one heading up pops under the words.
   const edge = Math.min(c > 0 ? (room.width - room.cx) / c : c < 0 ? -room.cx / c : 1e9, s > 0 ? (room.height - room.cy) / s : s < 0 ? -room.cy / s : 1e9);
-  const below = s < 0 ? (room.cy - room.top - size * 1.25) / -s : 1e9;
+  const below = s < 0 ? Math.max(LEAST_FLIGHT, (room.cy - room.top - size * 1.25) / -s) : 1e9;
   const out = edge + size * 1.3 + 12;
   return { c, s, size, far: Math.min(out, below), pops: below < out };
 }

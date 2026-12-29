@@ -1573,7 +1573,6 @@ export const es: Catalog = {
   'rail.groups': 'Grupos',
   'rail.nobodyRightNow': 'Ahora mismo nadie.',
   'rail.findPeople': 'Buscar personas',
-  'rail.members': 'Miembros: {count}',
   'rail.messageWho': 'Enviar un mensaje a {name}',
   'time.justNow': 'ahora mismo',
   'time.aWhileAgo': 'hace un rato',
@@ -2728,7 +2727,6 @@ export const es: Catalog = {
   'badges.secretUnfound': 'Una insignia secreta, aún sin encontrar',
   'badges.secretBody': 'Algunas insignias se encuentran, no se persiguen. Sigue aprendiendo y jugando: puede aparecer una.',
   'badges.hint': 'Una pista: {hint}',
-  'badges.secretsFound': '{found} de {total} secretos encontrados',
   'badges.rarity': 'La tiene el {share} % de quienes aprenden',
   'badges.rarityUnder': 'La tiene menos del 1 % de quienes aprenden',
   'badges.complete': 'Todos los niveles conseguidos',
@@ -4608,7 +4606,7 @@ export const es: Catalog = {
     'Desactivado: las compras se ocultan en la app y no se puede gastar Zêr. De todos modos, Hevalo nunca vende nada a menores de 18 años.',
   'parental.privacy.teen': 'Tus padres ven tu tiempo de aprendizaje y tu progreso. Nunca tus mensajes, cartas, publicaciones ni amigos.',
   'parental.parent.intro':
-    'Añade a tu hijo o hija para ponerle un límite diario y una hora de dormir en su cuenta, y desactivar partes de Hevalo. Verás su tiempo de aprendizaje y su progreso, nunca sus mensajes, cartas ni publicaciones.',
+    'Añade a tu hijo o hija adolescente para ponerle un límite diario y una hora de dormir en su cuenta, y desactivar partes de Hevalo. Verás su tiempo de aprendizaje y su progreso, nunca sus mensajes, cartas ni publicaciones.',
   'parental.addTeen': 'Añadir adolescente',
   'parental.teens': 'Tus adolescentes',
   'parental.todayLine': 'Hoy: {minutes} min · {lessons}',
@@ -6204,4 +6202,5 @@ export const es: Catalog = {
   'chat.voice.askWords': '¿Puedes enviarlo otra vez?',
   'chat.voice.closed': 'Solo pueden escucharlo los amigos de quien lo envió.',
   'error.code.voiceClosed': 'Podrás enviar mensajes de voz aquí cuando todos en el grupo sean amigos tuyos.',
+  'garden.raise.then': 'Con su siguiente aspecto: {what}',
 };

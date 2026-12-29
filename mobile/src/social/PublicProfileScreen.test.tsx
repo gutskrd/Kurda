@@ -103,7 +103,7 @@ describe('who somebody is', () => {
 
   it('shows the same three figures as every profile, the posts below them and the people behind them', async () => {
     show({});
-    expect((await screen.findByTestId('profile-facts')).textContent).toBe('12Posts410Followers36Following');
+    expect((await screen.findByTestId('profile-facts')).textContent).toMatch(/12Posts410Followers36Following$/);
     // The head above the posts, as the phone measures it, is how far the page goes down.
     const page = screen.getByTestId('profile-page');
     act(() => (page.firstElementChild!.firstElementChild as Measured).__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 480 } } }));

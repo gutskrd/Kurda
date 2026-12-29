@@ -36,7 +36,7 @@ import { shareOut } from '../share/shareOut';
 import { wordGameShare } from '../share/winText';
 import { WordleBoard, cellSizeFor, turnMs } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';
-import { WordAnswer, wordLanguage, type WordCard } from './WordAnswer';
+import { WordAnswer, type WordCard } from './WordAnswer';
 import { useQuietInvites } from '../play/quietInvites';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -254,7 +254,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         else feelVerdict(false);
         loadStats();
         // This guess ended it; a daily reopened after it was played is not a finish.
-        reportGameFinished({ moment: res.data.status === 'won' ? 'won' : 'other' });
+        reportGameFinished({ moment: res.data.status === 'won' ? 'won' : 'other', missed: res.data.status === 'lost' });
       }
     } else {
       // A rejected guess consumes no attempt — keep the draft, explain inline.
@@ -468,12 +468,8 @@ function ResultPanel({
       {won ? (
         <Text style={quiet}>{t('games.wordle.solvedIn', { count: game.guesses.length, max: MAX_ATTEMPTS })}</Text>
       ) : (
-        <Text style={quiet}>
-          {t('games.wordle.theWordWas')}{' '}
-          <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage(game.dialect === 'ckb' ? 'sorani' : 'kurmanci')}>
-            {game.target ?? ''}
-          </Text>
-        </Text>
+        // The word itself stands large in the card under this line.
+        <Text style={quiet}>{t('games.wordle.theWordWas')}</Text>
       )}
       {/* Found or not, the word is the lesson: what it means, and a way to keep it. */}
       {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}

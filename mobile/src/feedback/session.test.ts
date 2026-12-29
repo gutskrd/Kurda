@@ -15,6 +15,12 @@ describe('FeedbackSession.decide', () => {
     ).toBe('nothing');
   });
 
+  it('waits for another round when a missed answer has just been shown', () => {
+    const s = new FeedbackSession();
+    expect(s.decide({ state: due, finish: { moment: 'other', missed: true }, platform: 'ios', minor: false })).toBe('nothing');
+    expect(s.decide({ state: due, finish: { moment: 'other', missed: false }, platform: 'ios', minor: false })).toBe('box');
+  });
+
   it('opens it once per session, whatever the server says next', () => {
     const s = new FeedbackSession();
     s.boxShown = true;

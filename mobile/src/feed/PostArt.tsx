@@ -123,7 +123,7 @@ export function PostArt({
   const listed = Math.min(most, answers.length, Math.max(1, Math.floor(free / (answer + between))));
   const more = answers.length - listed + 1;
   // The words stand clear of what is in the corner over them.
-  const over = small.other ? spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) : small.several ? spacing.sm + SEVERAL : spacing.sm;
+  const over = small.other ? spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) : small.several || small.spoken ? spacing.sm + SEVERAL : spacing.sm;
   return (
     <PaperMentions.Provider value={called}>
       {small.drawn ? (
@@ -178,7 +178,7 @@ export function severalSaid(item: FeedItem, t: Translate): string | null {
 /** That there is more than is shown, in the top corner: a mark for several pictures or pages or for a voice, or the other side small. */
 export function SmallMark({ small, width }: { small: SmallPost; width: number }): React.JSX.Element | null {
   const dir = useDirection();
-  const { several, other, picture, paper, ink, spoken } = small;
+  const { several, other, picture, drawn, paper, ink, spoken } = small;
   const mark = several ? 'pictures' : 'speaker';
   const corner = dir.rtl ? styles.left : styles.right;
   if (other) {
@@ -191,8 +191,8 @@ export function SmallMark({ small, width }: { small: SmallPost; width: number })
     );
   }
   if (!several && !spoken) return null;
-  // Over what is printed at a paper's head it has the paper's own colour round it.
-  const printed = !picture && paperPrintRoom(paper, PRINTED_AT).head > 0;
+  // Over a drawing, or what is printed at a paper's head, it has the paper's own colour round it.
+  const printed = !picture && (drawn !== null || paperPrintRoom(paper, PRINTED_AT).head > 0);
   return (
     <View style={[styles.corner, corner, printed && [styles.chip, { backgroundColor: paperColors(paper).sheet }]]} pointerEvents="none" testID={several ? 'small-several' : 'small-voice'}>
       {picture ? <Icon name={mark} size={SEVERAL + 2} color={PAGE_INK.dark} style={styles.rim} /> : null}

@@ -169,6 +169,7 @@ export interface GroupLastMessage {
 export interface GroupMember {
   userId: string;
   username: string;
+  displayName: string | null;
   /** resolved server-side, so the roster shows real faces not initials */
   avatarUrl: string | null;
   role: Role;
@@ -878,10 +879,10 @@ export class GroupService {
       };
     }
     const members = await this.pool.query<{
-      user_id: string; username: string; role: string; joined_at: Date;
+      user_id: string; username: string; display_name: string | null; role: string; joined_at: Date;
       profile_photo_key: string | null; selected_avatar_key: string | null;
     }>(
-      `SELECT m.user_id, u.username, m.role, m.joined_at, u.profile_photo_key, u.selected_avatar_key
+      `SELECT m.user_id, u.username, u.display_name, m.role, m.joined_at, u.profile_photo_key, u.selected_avatar_key
          FROM group_members m JOIN users u ON u.id = m.user_id
         WHERE m.group_id = $1
         ORDER BY m.role = 'owner' DESC, m.role = 'moderator' DESC, u.username`,
@@ -890,6 +891,7 @@ export class GroupService {
     const list: GroupMember[] = members.rows.map((r) => ({
       userId: r.user_id,
       username: r.username,
+      displayName: r.display_name,
       avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
       role: isRole(r.role) ? r.role : 'member',
       joinedAt: r.joined_at.toISOString(),

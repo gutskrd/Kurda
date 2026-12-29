@@ -77,14 +77,14 @@ import { WordSetScreen } from './src/words/WordSetScreen';
 import { WordsScreen } from './src/words/WordsScreen';
 import { QuestsScreen } from './src/quests/QuestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
-import { LessonPlayerScreen } from './src/lesson/LessonPlayerScreen';
+import { LessonPlayerScreen, SessionLoading } from './src/lesson/LessonPlayerScreen';
 import { DownloadsScreen } from './src/offline/DownloadsScreen';
 import { OfflineProvider } from './src/offline/OfflineProvider';
 import { PracticeScreen } from './src/practice/PracticeScreen';
 import { PracticeHubScreen } from './src/practice/PracticeHubScreen';
 import { JumpTestScreen } from './src/coursemap/JumpTestScreen';
 import { NextLessonScreen } from './src/learn/NextLessonScreen';
-import { takeFirstLesson } from './src/learn/firstLesson';
+import { firstLessonComing, takeFirstLesson } from './src/learn/firstLesson';
 import { heldRoadDraft } from './src/road/draft';
 import { RoadBuilder } from './src/road/RoadBuilder';
 import { RoadDraftApplier } from './src/road/RoadDraftApplier';
@@ -287,18 +287,23 @@ const linking: LinkingOptions<RootStackParamList> = {
   },
 };
 
+/** How long a lesson takes to lie over Home once it is opened. */
+const LESSON_LAID_MS = 500;
+
 /**
  * Opens a link that arrived before sign-in (navigation/heldLink.ts) once the signed-in screens exist; an unplaceable
  * path is dropped, landing on Home as it would anyway. Without one, a new account opens its first lesson over Learn
  * (learn/firstLesson.ts), as on the website; one whose road says they already know some Kurdish lands on the road
- * instead, where it offers the test to skip what they know.
+ * instead, where it offers the test to skip what they know. Home stays covered until the lesson lies over it, so nobody
+ * who asked for a lesson is shown a stranger's post first.
  */
-function OpenHeldLink(): null {
+function OpenHeldLink(): React.JSX.Element | null {
   const linkTo = useLinkTo();
   const { user } = useAuth();
   const level = heldRoadDraft()?.level ?? user?.road?.level;
   const knows = level !== undefined && offersJump(level);
   const [skipsAhead] = useState(knows);
+  const [covered, setCovered] = useState(firstLessonComing);
   useEffect(
     () =>
       whenTabsUp(() => {
@@ -313,10 +318,16 @@ function OpenHeldLink(): null {
         } catch {
           // Not a screen this version of the app has.
         }
+        setTimeout(() => setCovered(false), LESSON_LAID_MS);
       }),
     [linkTo, skipsAhead],
   );
-  return null;
+  if (!covered) return null;
+  return (
+    <View style={StyleSheet.absoluteFill} testID="first-lesson-cover">
+      <SessionLoading onExit={() => setCovered(false)} />
+    </View>
+  );
 }
 
 /**
@@ -828,10 +839,10 @@ function SignedInRoot() {
         there, or to the hub when a link opened it (`leaveLinked`). Guests do them too.
       */}
       <RootStack.Screen name="BuildSentence" options={card}>
-        {({ navigation }) => <BuildSentenceScreen onExit={() => leaveLinked(navigation, 'PracticeHub', ['Learn'])} />}
+        {({ navigation }) => <BuildSentenceScreen onExit={() => leaveLinked(navigation, 'PracticeHub')} />}
       </RootStack.Screen>
       <RootStack.Screen name="HearIt" options={card}>
-        {({ navigation }) => <HearItScreen onExit={() => leaveLinked(navigation, 'PracticeHub', ['Learn'])} />}
+        {({ navigation }) => <HearItScreen onExit={() => leaveLinked(navigation, 'PracticeHub')} />}
       </RootStack.Screen>
       {/* A learning game is learning, like a lesson, so guests play it too (api/src/games). */}
       <RootStack.Screen name="Colouring" options={card}>

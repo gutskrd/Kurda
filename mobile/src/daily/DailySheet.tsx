@@ -35,7 +35,7 @@ import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
 import { pressedDim } from '../theme/motion';
-import { layout, radii, spacing, typography, wash } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { DailyZer } from './DailyZer';
 import { Insights } from './Insights';
 import { RepairOffer, Restored, takeWonBack } from './Repair';
@@ -316,7 +316,7 @@ function WeekStatsCard({ view }: { view: TodayView }): React.JSX.Element {
             <Text style={[styles.value, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.3}>
               {formatNumber(cell.value, locale)}
             </Text>
-            <Text style={[styles.label, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.label, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
               {cell.label}
             </Text>
           </View>
@@ -416,7 +416,9 @@ function FireSteps({ days, longest }: { days: number; longest: number }): React.
               <View style={[styles.stepArt, now && { backgroundColor: wash(colors.gold), borderColor: colors.gold }, step.place === 'ahead' && styles.ahead]}>
                 <Fire size={fireSizeToFit(step.stage, STEP_FIRE, STEP_FIRE)} level={step.level} still={step.place === 'ahead'} framed />
               </View>
-              <Text style={[styles.stepDay, { color: now ? colors.textPrimary : colors.textSecondary }, now && styles.stepDayNow]}>{n(step.day)}</Text>
+              <Text style={[styles.stepDay, { color: now ? colors.textPrimary : colors.textSecondary }, now && styles.stepDayNow]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                {n(step.day)}
+              </Text>
             </View>
           );
         })}

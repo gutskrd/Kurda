@@ -7,8 +7,6 @@
  * The text before the caret's paragraph is unchanged while someone types, so the phone does not lay it out again;
  * only the paragraph being written is measured on each key, which is a few lines however long the letter grows.
  */
-import { outOf } from '../i18n/format';
-
 /** The caret's line, counted from the writing's first, and its distance from the sheet's left edge, in points. */
 export interface CaretPlace {
   line: number;
@@ -67,10 +65,4 @@ export function carriageMove(from: CaretPlace | null, to: CaretPlace, typed: boo
   if (to.line === from.line) return 'type';
   // A line taken back by deleting is still the hand on the keys, so it glides there too.
   return typed && to.line === from.line - 1 ? 'type' : 'jump';
-}
-
-/** A count and its most, as a typewriter's counter shows them: thousands set apart by a thin space ("1 500"). */
-export function countLabel(count: number, most: number): string {
-  const grouped = (n: number): string => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-  return outOf(grouped(count), grouped(most));
 }

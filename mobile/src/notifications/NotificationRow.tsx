@@ -21,6 +21,7 @@ import { sectionLabel } from '../theme/fonts';
 import { blend } from '../theme/tileTones';
 import { timing } from '../theme/animate';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useLargeText } from '../a11y/useFontScale';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic, stayStill } from '../feedback/haptics';
 import { splitName, type NoticeActor, type NoticeKind } from './inbox';
@@ -78,6 +79,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const large = useLargeText();
   const reduce = useReducedMotion();
   const mirrored = dir.row === 'row-reverse';
   const swipe = useRowSwipe({
@@ -152,9 +154,10 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
                     {line.name ? <Text style={styles.name}>{line.name}</Text> : null}
                     {line.after}
                     {/* After the words, quieter: kept in one piece so "6 Min." never breaks, and isolated so a time in
-                       Arabic letters never joins a Latin name. */}
-                    <Text style={[styles.time, { color: colors.textSecondary }]}>{` \u2068${time.replace(/ /g, '\u00a0')}\u2069`}</Text>
+                       Arabic letters never joins a Latin name. In large letters, where the words fill their lines, it stands under them. */}
+                    {large ? null : <Text style={[styles.time, { color: colors.textSecondary }]}>{` \u2068${time.replace(/ /g, '\u00a0')}\u2069`}</Text>}
                   </Text>
+                  {large ? <Text style={[styles.under, dir.text, { color: colors.textSecondary }]}>{time}</Text> : null}
                   {body ? (
                     <Text style={[styles.body, dir.free, { color: colors.textSecondary }]} numberOfLines={2}>
                       {body}
@@ -412,6 +415,7 @@ const styles = StyleSheet.create({
   titleUnread: { fontWeight: typography.weights.semibold },
   name: { fontWeight: typography.weights.bold },
   time: { fontWeight: typography.weights.regular },
+  under: { fontSize: typography.sizes.text },
   body: { fontSize: typography.sizes.text, lineHeight: NOTICE.bodyLine },
   actionRow: { marginTop: spacing.xs },
   action: { minHeight: ACTION_HEIGHT, paddingHorizontal: spacing.md, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

@@ -20,6 +20,8 @@ export type BoardScope = 'friends' | 'global' | 'country';
 export interface BoardEntry {
   userId: string;
   username: string;
+  /** The name they chose; an older server sends none. */
+  displayName?: string | null;
   score: number;
   /** Ties share a place, so two rows can carry the same one. */
   rank: number;

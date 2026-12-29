@@ -92,10 +92,14 @@ export function seeds(ctx) {
 
 export function tomatoes(ctx) {
   shadow(ctx, 15, 3.5);
+  // Both plants stand in one low bed of earth, so neither hovers over the shadow.
+  blob(ctx, 0, 1.4, 15.5, 3.6, 60, { base: '#7d5230', light: '#a97a4a', lightAlpha: 0.6, rim: '#4f3219', rimWidth: 0.9, rimAlpha: 0.55, wobble: 0.03 });
+  [-10, -4, 3, 10.5].forEach((x, i) => soft(ctx, x, 2 + (i % 2) * 0.9, 1.5, 0.5, '#5f3c21', 0.5, 0.2));
   [-8, 8].forEach((x, i) => {
-    slab(ctx, [[x - 0.8, 0], [x + 0.8, 0], [x + 0.6, -30], [x - 0.6, -30]], { base: '#b98b55', light: '#dcb47e', rim: '#6d4a26' });
+    soft(ctx, x, 1.3, 2.4, 0.8, '#4f3219', 0.6, 0.3);
+    slab(ctx, [[x - 0.9, 1], [x + 0.9, 1], [x + 0.7, -30], [x - 0.7, -30]], { base: '#b98b55', light: '#dcb47e', rim: '#6d4a26' });
     const r = rng(70 + i);
-    for (let k = 0; k < 7; k++) leaf(ctx, x + (r() - 0.5) * 4, -4 - k * 3.6, 5 + r() * 2, (k % 2 ? -0.3 : Math.PI + 0.3) + (r() - 0.5) * 0.4, '#3f8a34', '#9ccd58');
+    for (let k = 0; k < 9; k++) leaf(ctx, x + (r() - 0.5) * 3, -2.4 - k * 3, 6.4 + r() * 2, (k % 2 ? -0.3 : Math.PI + 0.3) + (r() - 0.5) * 0.4, '#3f8a34', '#9ccd58');
     for (let k = 0; k < 4; k++) {
       const fx = x + (k % 2 ? 2.6 : -2.6) + (r() - 0.5);
       const fy = -8 - k * 5.6;

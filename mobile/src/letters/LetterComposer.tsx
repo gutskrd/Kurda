@@ -26,7 +26,7 @@ import { EMPTY_DRAWING, drawingFrom, type Drawing } from '../draw/drawKit';
 import { unsized } from './paperKit';
 import { PaperDesk, decorOf, placedFrom, type Placed } from './PaperDesk';
 import { stuckFrom, type Stuck } from './stickerKit';
-import { countLabel } from '../writing/caret';
+import { formatNumber, outOf } from '../i18n/format';
 import { faceFamily, fontOf } from '../writing/faces';
 import type { PaperHost } from './usePaperScroll';
 import { DECOR_PROBLEM } from './errors';
@@ -122,7 +122,7 @@ function LetterPaperComposer({
   testID,
   children,
 }: LetterComposerProps): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const id = (part: string): string | undefined => (testID ? `${testID}-${part}` : undefined);
@@ -192,7 +192,7 @@ function LetterPaperComposer({
       testID={id('count')}
       style={[styles.count, faceFamily(fontOf(paper), '0'), { color: typed > LETTER_MAX ? colors.danger : colors.textSecondary }]}
     >
-      {countLabel(typed, LETTER_MAX)}
+      {outOf(formatNumber(typed, locale), formatNumber(LETTER_MAX, locale))}
     </Text>
   );
   const desk = (

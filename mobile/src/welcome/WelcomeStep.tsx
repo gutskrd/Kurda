@@ -27,6 +27,7 @@ import { DRAW_IN, IN, OUT, arrive, partStyle, rise, run } from './motion';
 import { OpeningLens, farFrom, type Box } from './OpeningLens';
 import { Pill } from './Pill';
 import { guideBee, useWorld } from './world';
+import { fontScaleCap } from '../theme/tokens';
 
 /** How large the word's bubble stands at the opening, wide enough to hold the whole screen. */
 const BIG = 13.5;
@@ -64,6 +65,8 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
 
   const [open, setOpen] = useState(world.opened.current);
   const [leaving, setLeaving] = useState(false);
+  /** How far down the words come, so a bubble rising to them pops before it lies behind them. */
+  const [wordsFoot, setWordsFoot] = useState(0);
   // Whether the word's own bubble shows; until it does, the opening's bubble stands in for it.
   const [ball, setBall] = useState(world.opened.current);
   // The name's picture, which the opening's bubble carries and bends; none where it cannot be taken.
@@ -293,7 +296,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
       <View style={StyleSheet.absoluteFill} testID="welcome">
         {open ? (
           <Animated.View style={[StyleSheet.absoluteFill, fieldStyle]} pointerEvents="none">
-            <BubbleField cx={hub.x} cy={hub.y} top={H * 0.28} />
+            <BubbleField cx={hub.x} cy={hub.y} top={Math.max(H * 0.28, wordsFoot)} />
           </Animated.View>
         ) : null}
         {ball || reduce ? null : (
@@ -376,7 +379,11 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
         {/* The welcome itself. */}
         {open ? (
           <>
-            <View style={[styles.head, { top: insets.top + 49 }]} pointerEvents="none">
+            <View
+              style={[styles.head, { top: insets.top + 49 }]}
+              pointerEvents="none"
+              onLayout={(e) => setWordsFoot(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+            >
               <Animated.View style={partStyle(v.head[0]!, 18, -30)}>
                 <Text style={styles.eyebrow}>{t('welcome.eyebrow')}</Text>
               </Animated.View>
@@ -384,7 +391,9 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
                 <Emphasis text={t('welcome.sky.title')} style={styles.title} accessibilityRole="header" />
               </Animated.View>
               <Animated.View style={partStyle(v.head[2]!, 18, -30)}>
-                <Text style={styles.lead}>{t('welcome.hero.lead')}</Text>
+                <Text style={styles.lead} maxFontSizeMultiplier={fontScaleCap.heading}>
+                  {t('welcome.hero.lead')}
+                </Text>
               </Animated.View>
             </View>
             <View style={[styles.actions, { bottom: foot }]} pointerEvents={leaving ? 'none' : 'box-none'}>
@@ -406,7 +415,7 @@ const styles = StyleSheet.create({
   mark: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   carried: { opacity: 0 },
   wordmark: { fontSize: 64, lineHeight: 72, color: '#fff4ea', fontWeight: '700' },
-  tagline: { marginTop: 10, fontSize: 11, fontWeight: '500', letterSpacing: 2.6, color: 'rgba(255,255,255,0.6)' },
+  tagline: { marginTop: 10, paddingHorizontal: 24, textAlign: 'center', fontSize: 11, fontWeight: '500', letterSpacing: 2.6, color: 'rgba(255,255,255,0.6)' },
   splash: { position: 'absolute', left: 0, right: 0 },
   splashIn: { alignItems: 'center', gap: 10 },
   knob: {
@@ -419,7 +428,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 4px 18px rgba(120,40,0,0.35)',
   },
   up: { transform: [{ rotate: '180deg' }] },
-  hint: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.92)', letterSpacing: 0.1 },
+  hint: { paddingHorizontal: 24, textAlign: 'center', fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.92)', letterSpacing: 0.1 },
   head: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
   eyebrow: { fontSize: 10.5, fontWeight: '600', letterSpacing: 2.4, color: 'rgba(255,255,255,0.72)', marginBottom: 14 },
   title: { fontSize: 30, lineHeight: 33, fontWeight: '600', letterSpacing: -0.6, color: '#FFFFFF', textAlign: 'center' },

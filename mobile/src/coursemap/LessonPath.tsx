@@ -479,6 +479,10 @@ export const LessonPath = memo(function LessonPath({
           tone: TONES[scheme][u.tone],
           done: u.done,
           total: u.total,
+          lessons: {
+            done: u.stops.reduce((sum, { stop }) => sum + ('lessonsDone' in stop ? stop.lessonsDone : 0), 0),
+            total: u.stops.reduce((sum, { stop }) => sum + ('lessonsTotal' in stop ? stop.lessonsTotal : 0), 0),
+          },
           here: u.stops.some((p) => p.stop.key === path.current),
         })),
       })),

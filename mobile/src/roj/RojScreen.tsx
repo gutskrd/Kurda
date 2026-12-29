@@ -24,7 +24,7 @@ import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { answer, answerableRoj } from './faces';
 import { changeMemory, removeMemory } from './memories';
 import { RojAnswer, RojSaid } from './RojAnswer';
@@ -565,10 +565,10 @@ function Head({
     <>
       <Avatar name="" size={36} photoUrl={person.avatarUrl} />
       <View style={styles.names}>
-        <Text style={[styles.name, dir.text]} numberOfLines={1}>
+        <Text style={[styles.name, dir.text]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[styles.line, dir.text]} numberOfLines={1}>
+        <Text style={[styles.line, dir.text]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1}>
           {checking ? t('roj.checking') : line}
         </Text>
       </View>

@@ -357,7 +357,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
           right={
             <View style={styles.bar}>
               <HeaderButton icon="keyboard" label={t('keyboard.settings.title')} onPress={() => setSettingsOpen(true)} />
-              {over || comparison?.done ? null : <HeaderButton icon="check" label={t('games.race.giveUp')} onPress={() => void finish(true)} />}
+              {over || comparison?.done ? null : <HeaderButton icon="flag" label={t('games.race.giveUp')} onPress={() => void finish(true)} />}
             </View>
           }
         />

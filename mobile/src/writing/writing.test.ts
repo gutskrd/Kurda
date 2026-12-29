@@ -5,7 +5,7 @@ import { DEFAULT_PAPER } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import { ARABIC } from '../theme/Text';
 import { typography } from '../theme/tokens';
-import { caretPlace, caretSpan, caretX, carriageMove, countLabel, linesIn, mirrorText } from './caret';
+import { caretPlace, caretSpan, caretX, carriageMove, linesIn, mirrorText } from './caret';
 import { faceFamily, faceStyle, fontOf, hasArabic, withFont } from './faces';
 import { FIRST_LINES, typingPace } from './firstLines';
 
@@ -102,12 +102,6 @@ describe('where the caret stands', () => {
     // Deleting back over a line break glides back up.
     expect(carriageMove(on(1), on(0, 200), true)).toBe('type');
     expect(carriageMove(on(4), on(1), true)).toBe('jump');
-  });
-
-  it('shows the count as a typewriter does, thousands set apart', () => {
-    expect(countLabel(0, 1500)).toBe('\u20660 \u200E/\u200E 1\u202f500\u2069');
-    expect(countLabel(12345, 3000)).toBe('\u206612\u202f345 \u200E/\u200E 3\u202f000\u2069');
-    expect(countLabel(-3, 999)).toBe('\u20660 \u200E/\u200E 999\u2069');
   });
 });
 

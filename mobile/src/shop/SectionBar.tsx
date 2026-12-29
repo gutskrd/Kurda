@@ -136,8 +136,8 @@ export function SectionBar<T extends string>({
   );
 }
 
-/** Under the tabs: the chosen section's name at title size and one line on what it holds. */
-export function SectionHead({ title, about, testID }: { title: string; about: string; testID?: string }): React.JSX.Element {
+/** Under the tabs: the chosen section's name at title size and one line on what it holds, where it holds something. */
+export function SectionHead({ title, about, testID }: { title: string; about?: string; testID?: string }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   return (
@@ -145,7 +145,7 @@ export function SectionHead({ title, about, testID }: { title: string; about: st
       <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={[styles.about, dir.text, { color: colors.textSecondary }]}>{about}</Text>
+      {about ? <Text style={[styles.about, dir.text, { color: colors.textSecondary }]}>{about}</Text> : null}
     </View>
   );
 }

@@ -105,7 +105,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }): React.JSX.El
           <>
             <View style={[styles.tiles, { flexDirection: dir.row }]}>
               <QuickTile
-                icon={sounds ? 'speaker-high' : 'speaker'}
+                icon={sounds ? 'sound' : 'mute'}
                 name={t('settings.sounds')}
                 value={onOff(sounds)}
                 role="switch"

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, StyleSheet, View } from 'react-native';
+import { shownName } from '../social/format';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -161,7 +162,7 @@ export function GroupMembersScreen({
       actions.push({
         label: t('groups.makeOwner'),
         onPress: () =>
-          Alert.alert(t('groups.makeOwner'), t('groups.makeOwnerWarning', { name: m.username }), [
+          Alert.alert(t('groups.makeOwner'), t('groups.makeOwnerWarning', { name: shownName(m) }), [
             { text: t('common.cancel'), style: 'cancel' },
             { text: t('groups.makeOwner'), style: 'destructive', onPress: () => void act(m.userId, () => transferOwnership(client, groupId, m.userId)) },
           ]),
@@ -169,7 +170,7 @@ export function GroupMembersScreen({
     }
     const removable = myRole !== null && m.userId !== me && canManage(myRole, m.role);
     showActions({
-      title: m.username,
+      title: shownName(m),
       cancel: t('common.cancel'),
       actions: [
         ...actions,
@@ -180,7 +181,7 @@ export function GroupMembersScreen({
                 destructive: true,
                 onPress: () =>
                   // Removed, they can be added again; banned, they come back only by asking.
-                  Alert.alert(t('groups.removeMember'), t('groups.removeConfirm', { name: m.username, group: groupName }), [
+                  Alert.alert(t('groups.removeMember'), t('groups.removeConfirm', { name: shownName(m), group: groupName }), [
                     { text: t('common.cancel'), style: 'cancel' },
                     { text: t('groups.remove'), style: 'destructive', onPress: () => void act(m.userId, () => removeMember(client, groupId, m.userId), without(m)) },
                   ]),
@@ -217,7 +218,7 @@ export function GroupMembersScreen({
     ]);
   };
 
-  const members = [...(detail?.members ?? [])].sort((a, b) => roleRank(b.role) - roleRank(a.role) || a.username.localeCompare(b.username));
+  const members = [...(detail?.members ?? [])].sort((a, b) => roleRank(b.role) - roleRank(a.role) || shownName(a).localeCompare(shownName(b)));
   const editable = canEditGroup(myRole);
   const moderator = canModerateGroup(myRole);
   const waiting = detail?.pendingRequests ?? 0;
@@ -366,7 +367,7 @@ function MemberRow({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const name = self ? `${member.username} · ${t('games.you')}` : member.username;
+  const name = self ? `${shownName(member)} · ${t('games.you')}` : shownName(member);
   return (
     <Pressable
       onPress={onOpen}
@@ -375,7 +376,7 @@ function MemberRow({
       accessibilityLabel={[name, role].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.member, { flexDirection: dir.row }, pressed && !self && { backgroundColor: colors.controlTrack }]}
     >
-      <Avatar name={member.username} size={MEMBER_AVATAR} photoUrl={member.avatarUrl} />
+      <Avatar name={shownName(member)} size={MEMBER_AVATAR} photoUrl={member.avatarUrl} />
       <View style={styles.memberWords}>
         <Text style={[styles.memberName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
           {name}
@@ -391,7 +392,7 @@ function MemberRow({
           // it.
           reach="open"
           accessibilityRole="button"
-          accessibilityLabel={t('groups.memberMenu', { name: member.username })}
+          accessibilityLabel={t('groups.memberMenu', { name: shownName(member) })}
           style={({ pressed }) => [styles.more, pressed && heldDim]}
         >
           <Icon name="more" size={22} color={colors.textSecondary} />

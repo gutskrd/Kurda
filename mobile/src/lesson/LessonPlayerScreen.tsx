@@ -8,7 +8,7 @@ import { SubmitAnswerContext } from './components/submitAnswer';
 import { AnswerSaid } from './components/AnswerSaid';
 import { LessonTip, useLessonTip } from './components/LessonTip';
 import { TipSpots } from './components/TipSpot';
-import { MeltsUnderBar, PageSlid } from './components/UnderBar';
+import { MeltsUnderBar, PageEdge, PageSlid } from './components/UnderBar';
 import {
   answerMarkedInPlace,
   costsHeart,
@@ -1079,6 +1079,7 @@ function SessionPlayerBody({
           </SubmitAnswerContext.Provider>
           <View style={{ height: covered }} />
         </ScrollView>
+        <PageEdge ground={valley.paper} />
         </View>
       </PageSlid.Provider>
       </AnswerSaid.Provider>
@@ -1108,7 +1109,7 @@ function SessionPlayerBody({
               meaningAnswer={meaningAnswerOf(ex)}
               hint={hint}
               praise={praise}
-              onWhy={view.grammarMd && ex?.type !== 'speaking' ? () => setShowTips(true) : undefined}
+              onWhy={view.grammarMd && ex && aboutGrammar(ex) ? () => setShowTips(true) : undefined}
               putOff={putOffLink}
               putAway={
                 awayAt !== null && state.putAway
@@ -1279,6 +1280,12 @@ async function readStanding(client: ApiClient, leagueless = false): Promise<{ st
     },
   };
 }
+
+/**
+ * Whether the lesson's page of grammar can say why an answer is right: for a gap or a line to translate, never for what a
+ * word means, a picture, what was heard or how to answer somebody.
+ */
+const aboutGrammar = ({ ask, type }: Exercise): boolean => (ask ? ask === 'missing' || ask === 'to-english' || ask === 'to-kurdish' : type !== 'speaking');
 
 /** The page's slide over which the line above the question melts: gone by the time it reaches the bar. */
 const KICKER_MELT = { from: 4, to: 20 };

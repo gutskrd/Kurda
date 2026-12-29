@@ -1570,7 +1570,6 @@ export const de: Catalog = {
   'rail.groups': 'Gruppen',
   'rail.nobodyRightNow': 'Gerade niemand.',
   'rail.findPeople': 'Leute finden',
-  'rail.members': '{count} Mitglieder',
   'rail.messageWho': 'Nachricht an {name}',
   'time.justNow': 'gerade eben',
   'time.aWhileAgo': 'vor einer Weile',
@@ -2733,7 +2732,6 @@ export const de: Catalog = {
   'badges.secretUnfound': 'Ein geheimes Abzeichen, noch nicht gefunden',
   'badges.secretBody': 'Manche Abzeichen findet man, statt sie zu jagen. Lern und spiel weiter – eins taucht vielleicht auf.',
   'badges.hint': 'Ein Hinweis: {hint}',
-  'badges.secretsFound': '{found} von {total} Geheimnissen gefunden',
   'badges.rarity': '{share} % der Lernenden haben es',
   'badges.rarityUnder': 'Weniger als 1 % der Lernenden haben es',
   'badges.complete': 'Alle Stufen erreicht',
@@ -4614,7 +4612,7 @@ export const de: Catalog = {
   'parental.switch.purchases.hint':
     'Aus: Kaufen ist in der App ausgeblendet, und Zêr kann nicht ausgegeben werden. Hevalo verkauft ohnehin nie etwas an Menschen unter 18.',
   'parental.privacy.teen': 'Deine Eltern sehen deine Lernzeit und deinen Fortschritt. Nie deine Nachrichten, Briefe, Beiträge oder Freunde.',
-  'parental.parent.intro': 'Füge dein Kind hinzu, um auf seinem Konto ein Tageslimit und eine Schlafenszeit festzulegen und Teile von Hevalo auszuschalten. Du siehst seine Lernzeit und seinen Fortschritt, aber nie seine Nachrichten, Briefe oder Beiträge.',
+  'parental.parent.intro': 'Füge deinen Teenager hinzu, um auf seinem Konto ein Tageslimit und eine Schlafenszeit festzulegen und Teile von Hevalo auszuschalten. Du siehst seine Lernzeit und seinen Fortschritt, aber nie seine Nachrichten, Briefe oder Beiträge.',
   'parental.addTeen': 'Teenager hinzufügen',
   'parental.teens': 'Deine Teenager',
   'parental.todayLine': 'Heute: {minutes} Min. · {lessons}',
@@ -6211,4 +6209,5 @@ export const de: Catalog = {
   'chat.voice.askWords': 'Kannst du sie noch einmal senden?',
   'chat.voice.closed': 'Nur Freunde der Person, die sie gesendet hat, können sie anhören.',
   'error.code.voiceClosed': 'Du kannst hier Sprachnachrichten senden, sobald alle in der Gruppe mit dir befreundet sind.',
+  'garden.raise.then': 'Mit dem nächsten Aussehen: {what}',
 };

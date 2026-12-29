@@ -23,7 +23,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /** The day's rounds as the server has them; null for a member, and until it answers. `reload` asks again. */
 export function useDailyPlays(ask = true): { plays: DailyPlays | null; asking: boolean; reload: () => void } {
@@ -112,7 +112,11 @@ export function RoundNote({ round, hosting = false }: { round: DailyRound; hosti
   const { t } = useI18n();
   const { colors } = useTheme();
   if (!round.unplayed) return null;
-  return <Text style={[styles.note, { color: colors.textSecondary }]}>{t(hosting ? 'games.daily.hostUsesRound' : 'games.daily.usesRound')}</Text>;
+  return (
+    <Text style={[styles.note, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
+      {t(hosting ? 'games.daily.hostUsesRound' : 'games.daily.usesRound')}
+    </Text>
+  );
 }
 
 /** The way to Hevalo+ from the day's rounds, shown only to a known adult whose checkout is open. */

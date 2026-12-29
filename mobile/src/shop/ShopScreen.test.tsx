@@ -196,13 +196,13 @@ describe('the Shop, in sections', () => {
    * "Free" is a price like any other, on the pill a price the purse covers wears; a card's meaning keeps to one line,
    * and the item's sheet says it in full.
    */
-  it('prints Free on the price pill as any price the purse covers, and keeps the meaning to one line', async () => {
+  it('prints Free on the price pill as any price the purse covers, and gives the meaning two lines', async () => {
     open();
     const free = cardOf(await screen.findByRole('button', { name: 'Hevalo, Hevalo violet, Free' }));
     const pill = within(free).getByRole('button', { name: 'Get Hevalo free' });
     const covered = within(cardOf(screen.getByRole('button', { name: /^Berbang,/ }))).getByRole('button', { name: 'Buy Berbang for 50 Zêr' });
     expect(getComputedStyle(within(pill).getByText('Free')).color).toBe(getComputedStyle(within(covered).getByText('50')).color);
-    expect(getComputedStyle(within(free).getByText('Hevalo violet')).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(within(free).getByText('Hevalo violet')).webkitLineClamp).toBe('2');
   });
 
   it('keeps a one-word name whole on one line, and lets a longer name take two', async () => {

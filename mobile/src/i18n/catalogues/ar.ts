@@ -1570,7 +1570,6 @@ export const ar: Catalog = {
   'rail.groups': 'المجموعات',
   'rail.nobodyRightNow': 'لا أحد الآن.',
   'rail.findPeople': 'ابحث عن أشخاص',
-  'rail.members': 'الأعضاء: {count}',
   'rail.messageWho': 'مراسلة {name}',
   'time.justNow': 'الآن',
   'time.aWhileAgo': 'منذ فترة',
@@ -2723,7 +2722,6 @@ export const ar: Catalog = {
   'badges.secretUnfound': 'شارة سرية لم تُكتشف بعد',
   'badges.secretBody': 'بعض الشارات تُكتشف ولا تُطارد. واصل التعلم واللعب. قد تظهر واحدة.',
   'badges.hint': 'تلميح: {hint}',
-  'badges.secretsFound': 'الأسرار المكتشفة: {found} من {total}',
   'badges.rarity': 'يملكها {share}% من المتعلمين',
   'badges.rarityUnder': 'يملكها أقل من 1% من المتعلمين',
   'badges.complete': 'اكتُسبت كل المستويات',
@@ -6194,4 +6192,5 @@ export const ar: Catalog = {
   'chat.voice.askWords': 'هل يمكنك إرسالها مرة أخرى؟',
   'chat.voice.closed': 'لا يستمع إليها إلا أصدقاء من أرسلها.',
   'error.code.voiceClosed': 'يمكنك إرسال رسائل صوتية هنا عندما يصبح كل من في المجموعة من أصدقائك.',
+  'garden.raise.then': 'مع المظهر التالي: {what}',
 };

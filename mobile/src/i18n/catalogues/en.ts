@@ -1571,7 +1571,6 @@ export const en: Catalog = {
   'rail.groups': 'Groups',
   'rail.nobodyRightNow': 'Nobody right now.',
   'rail.findPeople': 'Find people',
-  'rail.members': '{count} members',
   'rail.messageWho': 'Message {name}',
   'time.justNow': 'just now',
   'time.aWhileAgo': 'a while ago',
@@ -2725,7 +2724,6 @@ export const en: Catalog = {
   'badges.secretUnfound': 'A secret badge, not found yet',
   'badges.secretBody': 'Some badges are found, not chased. Keep learning and playing, and one may turn up.',
   'badges.hint': 'A hint: {hint}',
-  'badges.secretsFound': '{found} of {total} secrets found',
   'badges.rarity': '{share}% of learners have this',
   'badges.rarityUnder': 'Fewer than 1% of learners have this',
   'badges.complete': 'Every tier earned',
@@ -6198,4 +6196,5 @@ export const en: Catalog = {
   'chat.voice.askWords': 'Can you send it again?',
   'chat.voice.closed': 'Only friends of the person who sent it can listen to this.',
   'error.code.voiceClosed': 'You can send voice messages here once everyone in the group is a friend of yours.',
+  'garden.raise.then': 'With its next look: {what}',
 };

@@ -20,6 +20,8 @@ import { availableSql } from '../moderation/availability.js';
 export interface BoardEntry extends RankedEntry {
   /** already resolved: an uploaded photo, else the chosen avatar */
   avatarUrl: string | null;
+  /** the name they chose; null for none, or where a reader without an account may not know it */
+  displayName: string | null;
 }
 
 export interface Board {
@@ -122,8 +124,12 @@ function listedSql(alias: string, scope: 'public' | 'friends'): string {
 }
 
 /** What a face on a board is drawn from. */
+/** What a row shows of a person beside their username. */
+type Face = Pick<BoardEntry, 'avatarUrl' | 'displayName'>;
+
 interface FaceRow {
   id: string;
+  display_name: string | null;
   profile_photo_key: string | null;
   selected_avatar_key: string | null;
   profile_visibility: string;
@@ -356,7 +362,7 @@ export class LeaderboardService {
     // a page that opens in the middle of a tie gives its first row the tie's place
     const ranked = withRanks(page, offset, page.length > 0 ? rankForScore(scores, page[0]!.score) : offset + 1);
     const faces = await this.faces(page.map((r) => r.userId), userId !== null);
-    const top = ranked.map((e) => ({ ...e, avatarUrl: faces.get(e.userId) ?? null }));
+    const top = ranked.map((e) => ({ ...e, avatarUrl: null, displayName: null, ...faces.get(e.userId) }));
     const me = myScore === null ? null : { score: myScore, rank: placed ? rankForScore(scores, myScore) : null };
     return { type, scope, top, total: all.length, me, ...this.depthOf(type) };
   }
@@ -383,7 +389,7 @@ export class LeaderboardService {
     // listable is removed from the set for good, keeping ranks without gaps.
     let ids: string[] = [];
     let scores: number[] = [];
-    let names = new Map<string, { username: string; avatarUrl: string }>();
+    let names = new Map<string, Face & { username: string }>();
     // Where a caller the set leaves out stands on their own view (withSelf), 0-based; rows after it move down one.
     let self: number | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -428,7 +434,7 @@ export class LeaderboardService {
     // a caller added to their own view above the page's first row moves it down one
     const lifted = self !== null && rows.length > 0 && myScore! > rows[0]!.score ? 1 : 0;
     const firstRank = above === null ? offset + 1 : above + 1 + lifted;
-    const top = withRanks(rows, offset, firstRank).map((e) => ({ ...e, avatarUrl: names.get(e.userId)?.avatarUrl ?? null }));
+    const top = withRanks(rows, offset, firstRank).map((e) => ({ ...e, avatarUrl: names.get(e.userId)?.avatarUrl ?? null, displayName: names.get(e.userId)?.displayName ?? null }));
     const total = size + (self === null ? 0 : 1);
     const me = myScore === null ? null : { score: myScore, rank: higher === null ? null : higher + 1 };
     return { type, scope: 'global', top, total, me, ...this.depthOf(type) };
@@ -471,13 +477,13 @@ export class LeaderboardService {
   }
 
   /** The caller's own name and face, for the row of their own view that the shared board leaves out. */
-  private async ownFace(userId: string): Promise<{ username: string; avatarUrl: string } | null> {
+  private async ownFace(userId: string): Promise<(Face & { username: string }) | null> {
     const rows = await this.pool.query<FaceRow & { username: string }>(
-      `SELECT id, username, profile_photo_key, selected_avatar_key, profile_visibility FROM users WHERE id = $1`,
+      `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, profile_visibility FROM users WHERE id = $1`,
       [userId],
     );
     const row = rows.rows[0];
-    return row ? { username: row.username, avatarUrl: this.avatarOf(row, true) } : null;
+    return row ? { username: row.username, ...this.faceOf(row, true) } : null;
   }
 
   /**
@@ -489,28 +495,32 @@ export class LeaderboardService {
     return resolveAvatarUrl(photo, row.selected_avatar_key, this.publicUrl);
   }
 
+  private faceOf(row: FaceRow, signedIn: boolean): Face {
+    return { avatarUrl: this.avatarOf(row, signedIn), displayName: signedIn || row.profile_visibility === 'everyone' ? row.display_name : null };
+  }
+
   /** The faces of one page of a friends or country board (or a global one without Redis). */
-  private async faces(ids: string[], signedIn: boolean): Promise<Map<string, string>> {
+  private async faces(ids: string[], signedIn: boolean): Promise<Map<string, Face>> {
     if (ids.length === 0) return new Map();
     const rows = await this.pool.query<FaceRow>(
-      `SELECT id, profile_photo_key, selected_avatar_key, profile_visibility FROM users WHERE id = ANY($1)`,
+      `SELECT id, display_name, profile_photo_key, selected_avatar_key, profile_visibility FROM users WHERE id = ANY($1)`,
       [ids],
     );
-    return new Map(rows.rows.map((r) => [r.id, this.avatarOf(r, signedIn)]));
+    return new Map(rows.rows.map((r) => [r.id, this.faceOf(r, signedIn)]));
   }
 
   /**
    * Usernames and faces of those among `ids` who may be on a public board now: live, known adults, in the leagues,
    * with a public or members profile (`listedSql`). Anyone missing from the map may not be listed.
    */
-  private async listable(ids: string[], signedIn: boolean): Promise<Map<string, { username: string; avatarUrl: string }>> {
+  private async listable(ids: string[], signedIn: boolean): Promise<Map<string, Face & { username: string }>> {
     if (ids.length === 0) return new Map();
     const rows = await this.pool.query<FaceRow & { username: string }>(
-      `SELECT u.id, u.username, u.profile_photo_key, u.selected_avatar_key, u.profile_visibility FROM users u
+      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.profile_visibility FROM users u
         WHERE u.id = ANY($1) AND u.deleted_at IS NULL AND NOT ${notKnownAdultSql('u')}
           AND ${listedSql('u', 'public')}`,
       [ids],
     );
-    return new Map(rows.rows.map((r) => [r.id, { username: r.username, avatarUrl: this.avatarOf(r, signedIn) }]));
+    return new Map(rows.rows.map((r) => [r.id, { username: r.username, ...this.faceOf(r, signedIn) }]));
   }
 }

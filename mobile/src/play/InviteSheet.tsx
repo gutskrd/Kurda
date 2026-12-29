@@ -34,7 +34,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { ClayButton, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
 import { listStories } from '../stories/api';
@@ -60,6 +60,10 @@ import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { DIFFICULTY_KEY as LEVEL_KEY, TableChoices } from '../games/partyChoices';
 import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { pressedDim } from '../theme/motion';
+import { heldDim } from '../theme/MotionParts';
+import { Reveal } from '../theme/Reveal';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useDirection } from '../reports/direction';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useReader } from '../games/reader';
 import { EmptyNote } from '../theme/EmptyState';
@@ -171,6 +175,7 @@ export function InviteSheet({
   const { client, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const reader = useReader();
   const { prefs } = useStoryPrefs();
@@ -228,6 +233,7 @@ export function InviteSheet({
   const [error, setError] = useState<string | null>(null);
   /** An account limit (a chat mute blocks game cards too), shown as every send path shows it, with Account standing. */
   const [refusal, setRefusal] = useState<ApiError | null>(null);
+  const [tuning, setTuning] = useState(false);
   const refused = (e: ApiError): void => {
     if (round.refused(e)) return;
     if (restrictionOf(e)) setRefusal(e);
@@ -382,6 +388,7 @@ export function InviteSheet({
     });
   };
 
+  const folds = game === 'impostor';
   const needsFriend = target.kind === 'lobby' || target.kind === 'new' || target.kind === 'dm';
   // A quiz night, or any game open to whoever has the code, can be made with nobody picked: the room fills from its code.
   const disabled = needsFriend && picked.length === 0 && !(target.kind === 'new' && (game === 'quiz' || access === 'open'));
@@ -449,7 +456,7 @@ export function InviteSheet({
                       ]}
                     >
                       <Icon name={GAME_ICON[g]} size={22} color={on ? colors.pickedInk : colors.primary} />
-                      <Text style={[styles.gameName, { color: on ? colors.pickedInk : colors.textPrimary }]} numberOfLines={2}>
+                      <Text style={[styles.gameName, { color: on ? colors.pickedInk : colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
                         {t(GAME_NAME_KEY[g])}
                       </Text>
                     </Pressable>
@@ -513,82 +520,100 @@ export function InviteSheet({
                   />
                 </View>
               ) : null}
-              {game === 'impostor' && impostorCategories.length > 0 ? (
-                <View style={styles.field}>
-                  <SectionLabel>{t('games.impostor.category')}</SectionLabel>
-                  <PictureTiles<string>
-                    strip
-                    label={t('games.impostor.category')}
-                    value={categoryNow}
-                    onChange={setCategory}
-                    options={[
-                      { value: '', label: t('games.couch.anyCategory'), art: <CategoryArt category={null} size={48} />, tone: impostorCategoryTone(null) },
-                      ...impostorCategoriesInOrder(impostorCategories).map((c) => ({
-                        value: c.slug,
-                        label: c.ku,
-                        hint: meaningShown(c.meanings, reader) ?? undefined,
-                        art: <CategoryArt category={c.slug} size={48} />,
-                        tone: impostorCategoryTone(c.slug),
-                      })),
-                    ]}
-                  />
-                </View>
+              {/* A table with this many choices opens on who comes along; the rest is chosen already and one tap away. */}
+              {folds ? (
+                <Pressable
+                  onPress={() => setTuning((on) => !on)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: tuning }}
+                  testID="invite-settings"
+                  style={({ pressed }) => [styles.fold, { flexDirection: dir.row }, pressed && heldDim]}
+                >
+                  <Icon name="gear" size={20} color={colors.textPrimary} />
+                  <Text style={[styles.foldText, dir.text, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
+                  <Icon name="chevron-down" size={18} color={colors.textSecondary} style={tuning ? styles.foldOpen : null} grows />
+                </Pressable>
               ) : null}
-              {game === 'impostor' ? (
-                <View style={styles.field}>
-                  <SectionLabel>{t('games.impostor.clueTime')}</SectionLabel>
-                  <Segmented<string>
-                    groupLabel={t('games.impostor.clueTime')}
-                    options={IMPOSTOR_CLUE_SECONDS.map(String)}
-                    value={clueSeconds}
-                    onChange={setClueSeconds}
-                    labelOf={(sec) => t('games.party.seconds', { count: Number(sec) })}
-                    wrap
-                  />
+              <Reveal open={!folds || tuning} gap={spacing.md}>
+                <View style={styles.tuned}>
+                  {game === 'impostor' && impostorCategories.length > 0 ? (
+                    <View style={styles.field}>
+                      <SectionLabel>{t('games.impostor.category')}</SectionLabel>
+                      <PictureTiles<string>
+                        strip
+                        label={t('games.impostor.category')}
+                        value={categoryNow}
+                        onChange={setCategory}
+                        options={[
+                          { value: '', label: t('games.couch.anyCategory'), art: <CategoryArt category={null} size={48} />, tone: impostorCategoryTone(null) },
+                          ...impostorCategoriesInOrder(impostorCategories).map((c) => ({
+                            value: c.slug,
+                            label: c.ku,
+                            hint: meaningShown(c.meanings, reader) ?? undefined,
+                            art: <CategoryArt category={c.slug} size={48} />,
+                            tone: impostorCategoryTone(c.slug),
+                          })),
+                        ]}
+                      />
+                    </View>
+                  ) : null}
+                  {game === 'impostor' ? (
+                    <View style={styles.field}>
+                      <SectionLabel>{t('games.impostor.clueTime')}</SectionLabel>
+                      <Segmented<string>
+                        groupLabel={t('games.impostor.clueTime')}
+                        options={IMPOSTOR_CLUE_SECONDS.map(String)}
+                        value={clueSeconds}
+                        onChange={setClueSeconds}
+                        labelOf={(sec) => t('games.party.seconds', { count: Number(sec) })}
+                        wrap
+                      />
+                    </View>
+                  ) : null}
+                  {game === 'quiz' ? (
+                    <View style={styles.field}>
+                      <SectionLabel>{t('stories.setup.questions')}</SectionLabel>
+                      <Segmented<string>
+                        groupLabel={t('stories.setup.questions')}
+                        options={QUIZ_QUESTION_COUNTS.map(String)}
+                        value={quizQuestions}
+                        onChange={setQuizQuestions}
+                        labelOf={(n) => t('stories.questionsCount', { count: Number(n) })}
+                        wrap
+                      />
+                    </View>
+                  ) : null}
+                  {game === 'who-am-i' ? <TableChoices offers={tableOffers ?? []} dialect={dialect === 'sorani' ? 'ckb' : 'kmr'} onChange={setPartySettings} /> : null}
+                  {offersHostChoice ? (
+                    <View style={styles.field}>
+                      <SectionLabel>{t('play.host.label')}</SectionLabel>
+                      <Segmented<'plays' | 'runs'>
+                        groupLabel={t('play.host.label')}
+                        options={['plays', 'runs']}
+                        value={hostPlays ? 'plays' : 'runs'}
+                        onChange={(v) => setHostPlays(v === 'plays')}
+                        labelOf={(v) => t(v === 'plays' ? 'play.host.plays' : 'play.host.runs')}
+                      />
+                      {!hostPlays ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('play.host.runsHint')}</Text> : null}
+                    </View>
+                  ) : null}
+                  {mayOpen ? (
+                    <View style={styles.field}>
+                      <SectionLabel>{t('stories.setup.access')}</SectionLabel>
+                      <Segmented<GameAccess>
+                        groupLabel={t('stories.setup.access')}
+                        options={['friends', 'open']}
+                        value={partyAccess}
+                        onChange={setPartyAccess}
+                        labelOf={(v) => t(ACCESS_KEY[v])}
+                      />
+                      <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                        {partyAccess === 'open' ? t(openHint(game, user)) : t('stories.access.friendsHint')}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-              ) : null}
-              {game === 'quiz' ? (
-                <View style={styles.field}>
-                  <SectionLabel>{t('stories.setup.questions')}</SectionLabel>
-                  <Segmented<string>
-                    groupLabel={t('stories.setup.questions')}
-                    options={QUIZ_QUESTION_COUNTS.map(String)}
-                    value={quizQuestions}
-                    onChange={setQuizQuestions}
-                    labelOf={(n) => t('stories.questionsCount', { count: Number(n) })}
-                    wrap
-                  />
-                </View>
-              ) : null}
-              {game === 'who-am-i' ? <TableChoices offers={tableOffers ?? []} dialect={dialect === 'sorani' ? 'ckb' : 'kmr'} onChange={setPartySettings} /> : null}
-              {offersHostChoice ? (
-                <View style={styles.field}>
-                  <SectionLabel>{t('play.host.label')}</SectionLabel>
-                  <Segmented<'plays' | 'runs'>
-                    groupLabel={t('play.host.label')}
-                    options={['plays', 'runs']}
-                    value={hostPlays ? 'plays' : 'runs'}
-                    onChange={(v) => setHostPlays(v === 'plays')}
-                    labelOf={(v) => t(v === 'plays' ? 'play.host.plays' : 'play.host.runs')}
-                  />
-                  {!hostPlays ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('play.host.runsHint')}</Text> : null}
-                </View>
-              ) : null}
-              {mayOpen ? (
-                <View style={styles.field}>
-                  <SectionLabel>{t('stories.setup.access')}</SectionLabel>
-                  <Segmented<GameAccess>
-                    groupLabel={t('stories.setup.access')}
-                    options={['friends', 'open']}
-                    value={partyAccess}
-                    onChange={setPartyAccess}
-                    labelOf={(v) => t(ACCESS_KEY[v])}
-                  />
-                  <Text style={[styles.hint, { color: colors.textSecondary }]}>
-                    {partyAccess === 'open' ? t(openHint(game, user)) : t('stories.access.friendsHint')}
-                  </Text>
-                </View>
-              ) : null}
+              </Reveal>
 
               {game === 'stories' ? (
                 <>
@@ -644,17 +669,21 @@ export function InviteSheet({
 const styles = StyleSheet.create({
   notice: { marginHorizontal: 0, marginBottom: 0 },
   field: { gap: spacing.sm },
-  // Four games to a row, so each name has room.
-  games: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tuned: { gap: spacing.md },
+  fold: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
+  foldText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  foldOpen: { transform: [{ rotate: '180deg' }] },
+  // Three games to a row, so no name breaks inside a word.
+  games: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   gameTile: {
-    flexGrow: 1,
-    flexBasis: '22%',
+    width: '31%',
     minHeight: 72,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
   gameName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   hint: { fontSize: typography.sizes.text, lineHeight: 23 },

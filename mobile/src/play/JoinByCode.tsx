@@ -380,7 +380,7 @@ export function JoinCodeCard({
       >
         <TicketMotif size={60} />
         <View style={styles.cardText}>
-          <Text style={[styles.cardTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
+          <Text style={[styles.cardTitle, dir.text, { color: colors.textPrimary }]}>
             {title}
           </Text>
           {/* No line limit: cut at three lines, German lost the end of the sentence. */}

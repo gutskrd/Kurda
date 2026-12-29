@@ -32,6 +32,7 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useLargeText } from '../a11y/useFontScale';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { SvgXml } from 'react-native-svg';
 import { PathChest, PathScene } from './PathScene';
@@ -277,6 +278,8 @@ interface RailUnit {
   tone: ToneColors;
   done: number;
   total: number;
+  /** Its lessons, as the stops on the road count them. */
+  lessons: { done: number; total: number };
   /** The unit the learner is in. */
   here: boolean;
 }
@@ -296,6 +299,13 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
+  // In large letters the count stands under the title, which would be squeezed beside it.
+  const large = useLargeText();
+  const count = ({ lessons }: RailUnit): React.JSX.Element => (
+    <Text style={[styles.railCount, large ? dir.text : null, { color: colors.textSecondary }]}>
+      {t('coursemap.path.unitDone', { done: formatNumber(lessons.done, locale), total: formatNumber(lessons.total, locale) })}
+    </Text>
+  );
   return (
     <BottomSheet visible={open} onClose={onClose} title={t('learn.map.title')} icon="flag" detents={['medium', 'large']} toEdge testID="lp-rail">
       <SheetScrollView contentContainerStyle={styles.rail}>
@@ -337,10 +347,9 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
                     <Text style={[styles.railTitle, dir.free, { color: colors.textPrimary }]} numberOfLines={2}>
                       {u.title}
                     </Text>
+                    {large ? count(u) : null}
                   </View>
-                  <Text style={[styles.railCount, { color: colors.textSecondary }]}>
-                    {t('coursemap.path.unitDone', { done: formatNumber(u.done, locale), total: formatNumber(u.total, locale) })}
-                  </Text>
+                  {large ? null : count(u)}
                 </Pressable>
               );
             })}

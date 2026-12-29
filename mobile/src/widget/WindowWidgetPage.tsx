@@ -164,7 +164,7 @@ export function WindowWidgetPage(): React.JSX.Element {
           style={[styles.field, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
         />
       </SettingsSection>
-      <SettingsSection title={t('letterWidget.add')}>
+      <SettingsSection title={t('letterWidget.add')} footer={android ? undefined : t('windowWidget.lock')}>
         <HowToAdd
           title={t(android ? 'keyboard.guide.onAndroid' : 'keyboard.guide.onIphone')}
           steps={
@@ -173,7 +173,6 @@ export function WindowWidgetPage(): React.JSX.Element {
               : [t('letterWidget.add.iphone1'), t('letterWidget.add.iphone2'), t('letterWidget.add.iphone3')]
           }
         />
-        {android ? null : <SettingsNote>{t('windowWidget.lock')}</SettingsNote>}
       </SettingsSection>
     </>
   );

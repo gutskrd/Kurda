@@ -927,7 +927,6 @@ export type TranslationKey =
   | 'badges.secretUnfound'
   | 'badges.secretBody'
   | 'badges.hint'
-  | 'badges.secretsFound'
   | 'badges.rarity'
   | 'badges.rarityUnder'
   | 'badges.complete'
@@ -2871,7 +2870,6 @@ export type TranslationKey =
   | 'rail.groups'
   | 'rail.nobodyRightNow'
   | 'rail.findPeople'
-  | 'rail.members'
   | 'rail.messageWho'
   | 'time.justNow'
   | 'time.aWhileAgo'
@@ -6221,7 +6219,8 @@ export type TranslationKey =
   | 'chat.voice.ask'
   | 'chat.voice.askWords'
   | 'chat.voice.closed'
-  | 'error.code.voiceClosed';
+  | 'error.code.voiceClosed'
+  | 'garden.raise.then';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

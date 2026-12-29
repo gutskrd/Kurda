@@ -101,7 +101,7 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   };
 
   const columns = width >= 600 ? 5 : width >= 360 ? 3 : 2;
-  const tile = Math.floor((Math.min(width, 720) - spacing.lg * 2 - spacing.sm * (columns - 1)) / columns);
+  const tile = Math.floor((Math.min(width, 720) - layout.gutter * 2 - spacing.sm * (columns - 1)) / columns);
   const nearest = data ? nearestBadges(data.badges) : [];
 
   return (
@@ -141,11 +141,6 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                   </View>
                   {group.family === 'events' ? (
                     <MonthlyChallenge month={data.monthlyChallenge} />
-                  ) : null}
-                  {group.family === 'secret' ? (
-                    <Text style={[styles.secretLine, dir.text, { color: colors.textSecondary }]}>
-                      {t('badges.secretsFound', { found: formatNumber(data.secretsFound, locale), total: formatNumber(data.secretsTotal, locale) })}
-                    </Text>
                   ) : null}
                   <View style={[styles.grid, { flexDirection: dir.row }]}>
                     {group.badges.map((b) => (
@@ -610,7 +605,6 @@ const styles = StyleSheet.create({
   family: { gap: spacing.sm },
   familyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   familyCount: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  secretLine: { fontSize: typography.sizes.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: { alignItems: 'center', gap: 2, paddingVertical: spacing.sm },
   tileName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', marginTop: spacing.xs },

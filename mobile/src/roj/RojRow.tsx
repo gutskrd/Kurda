@@ -266,7 +266,8 @@ const ROOM = reachRoom(spacing.xs);
 
 const styles = StyleSheet.create({
   bleed: { paddingVertical: spacing.xs },
-  row: { gap: spacing.sm, paddingHorizontal: layout.gutter - RING },
+  // Grows to the screen's width, so a short row right to left still starts at the right.
+  row: { flexGrow: 1, gap: spacing.sm, paddingHorizontal: layout.gutter - RING },
   face: { width: WIDE, alignItems: 'center', gap: 2 },
   pressed: { opacity: pressedDim },
   badge: {

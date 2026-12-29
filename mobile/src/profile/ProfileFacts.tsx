@@ -10,7 +10,11 @@ import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { WordRuler } from '../theme/WordRuler';
+
+/** The smallest the labels beside a face are drawn, as a share of their size. */
+const LEAST_LABEL = 0.75;
 
 /**
  * The figures of a profile, laid out as on the website (web/src/profile/FullProfile.tsx): a row of them beside the
@@ -39,19 +43,36 @@ export interface ProfileFact {
 export function ProfileFacts({ facts, head = false, testID }: { facts: readonly ProfileFact[]; head?: boolean; testID?: string }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const [room, setRoom] = useState(0);
+  const [needs, setNeeds] = useState(0);
+  // The labels shrink together, never one beside another's full size.
+  const between = spacing.sm * (facts.length - 1);
+  const fit = head && room > 0 && needs > 0 ? Math.max(LEAST_LABEL, Math.min(1, (room - between) / needs)) : 1;
   return (
-    <View style={[styles.facts, head ? styles.factsHead : null, { flexDirection: dir.row }]} testID={testID}>
+    <View
+      style={[styles.facts, head ? styles.factsHead : null, { flexDirection: dir.row }]}
+      onLayout={head ? (e) => setRoom(e.nativeEvent.layout.width) : undefined}
+      testID={testID}
+    >
+      {head ? (
+        <WordRuler
+          words={facts.map((fact) => fact.label)}
+          style={styles.label}
+          maxFontSizeMultiplier={fontScaleCap.fixedBox}
+          onWidths={(widths) => setNeeds(widths.reduce((sum, width) => sum + Math.ceil(width), 0))}
+        />
+      ) : null}
       {facts.map((fact, i) => (
         <Fragment key={fact.key}>
           {i > 0 && !head ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null}
-          <Fact fact={fact} head={head} />
+          <Fact fact={fact} head={head} fit={fit} />
         </Fragment>
       ))}
     </View>
   );
 }
 
-function Fact({ fact, head }: { fact: ProfileFact; head: boolean }): React.JSX.Element {
+function Fact({ fact, head, fit }: { fact: ProfileFact; head: boolean; fit: number }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   const body = (
@@ -73,11 +94,9 @@ function Fact({ fact, head }: { fact: ProfileFact; head: boolean }): React.JSX.E
         </View>
       )}
       <Text
-        style={[styles.label, { color: colors.textSecondary }, fact.onPress && !head ? styles.labelLink : null]}
+        style={[styles.label, { color: colors.textSecondary, fontSize: fitted(typography.sizes.text, fit) }]}
         numberOfLines={1}
         maxFontSizeMultiplier={head ? fontScaleCap.fixedBox : undefined}
-        adjustsFontSizeToFit={head}
-        minimumFontScale={0.75}
       >
         {fact.label}
       </Text>
@@ -148,7 +167,7 @@ export function OnlyYou({ title, children }: { title: string; children: ReactNod
 
 const styles = StyleSheet.create({
   facts: { alignSelf: 'stretch', alignItems: 'stretch' },
-  factsHead: { justifyContent: 'space-between', gap: spacing.xs },
+  factsHead: { justifyContent: 'space-between', gap: spacing.sm },
   divider: { width: StyleSheet.hairlineWidth, marginVertical: spacing.xs },
   fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: spacing.xs },
   factHead: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
@@ -156,8 +175,6 @@ const styles = StyleSheet.create({
   figure: { ...statValue },
   figureHead: { flexShrink: 1, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   label: { fontSize: typography.sizes.text },
-  // A figure with a page behind it is underlined, as a link on the website.
-  labelLink: { textDecorationLine: 'underline' },
   yoursRow: { alignItems: 'center', gap: spacing.md, minHeight: 52, borderRadius: radii.lg, paddingHorizontal: spacing.md - 2, paddingVertical: spacing.sm },
   yoursText: { flex: 1, minWidth: 0, gap: 2 },
   yoursTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

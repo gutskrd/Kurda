@@ -7,7 +7,7 @@ import { Icon } from '../theme/Icon';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
-import { fitted, radii, spacing, typography } from '../theme/tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber, sideBySide } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
@@ -144,13 +144,14 @@ export function ShopCard({
           <Text
             style={[styles.name, !oneWord && breaksAWord(item.name, well) ? styles.nameLong : null, dir.free, { color: colors.textPrimary }]}
             numberOfLines={oneWord ? 1 : 2}
+            maxFontSizeMultiplier={fontScaleCap.heading}
             adjustsFontSizeToFit={oneWord}
             minimumFontScale={NAME_SHRINK}
           >
             {item.name}
           </Text>
           {item.description ? (
-            <Text style={[styles.line, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.line, dir.free, { color: colors.textSecondary }]} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.heading}>
               {item.description}
             </Text>
           ) : null}
@@ -187,7 +188,7 @@ export function ShopCard({
         >
           {fresh ? (
             // In the ink, as anything new is; gold is for what is earned.
-            <Text style={[styles.markText, { color: colors.primary }]} numberOfLines={1}>
+            <Text style={[styles.markText, { color: colors.primary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
               {t('shop.new')}
             </Text>
           ) : (

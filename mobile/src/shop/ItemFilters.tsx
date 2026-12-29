@@ -15,7 +15,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { SORT_LABEL, itemsText } from './format';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
@@ -127,7 +127,7 @@ export function KindChips<K extends string>({
                 { flexDirection: dir.row, backgroundColor: on ? colors.pickedFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
               ]}
             >
-              <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
                 {o.label}
               </Text>
               {o.count !== undefined ? (
@@ -179,7 +179,7 @@ export function ToggleChip({
       ) : (
         <View style={[styles.box, { borderColor: colors.textSecondary }]} />
       )}
-      <Text style={[styles.chipText, { color: value ? colors.pickedInk : colors.textPrimary }]} numberOfLines={1}>
+      <Text style={[styles.chipText, { color: value ? colors.pickedInk : colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
         {label}
       </Text>
     </Pressable>
@@ -217,7 +217,7 @@ export function SortChip({ value, onChange }: { value: ItemSort; onChange: (sort
           style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
         >
           <Icon name="sort" size={16} color={colors.textPrimary} grows />
-          <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
             {current}
           </Text>
           <Icon name="chevron-down" size={12} color={colors.textSecondary} />

@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
   letter: { gap: 2 },
   // The quiet actions under a letter, toward the end of the line.
   actions: { justifyContent: 'flex-end', flexWrap: 'wrap', columnGap: spacing.md },
-  action: { alignItems: 'center', gap: 5, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
-  actionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  action: { flexShrink: 1, alignItems: 'center', gap: 5, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
+  actionText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 
   removedCard: { gap: spacing.sm, borderRadius: radii.lg, borderWidth: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md - 2, paddingBottom: spacing.sm + 2 },
   removedHead: { justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm },

@@ -34,7 +34,7 @@ import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
 import { WellStatus } from './WellParts';
-import { minutesWords, type WellWait } from './well';
+import { minutesWords, waitWords, type WellWait } from './well';
 
 /** How wide a thing's picture is drawn in its sheet, in points. */
 const DETAIL_SIDE = 150;
@@ -316,7 +316,7 @@ export function ThingDetail({
   builtWith?: readonly string[];
   said: string | null;
   failed: string | null;
-  /** whether the well is full, and the wait it counts down until then; read only for the well */
+  /** whether the well is full, and the wait it counts down until then */
   filled: boolean;
   wait: WellWait;
   onFetch: () => void;
@@ -385,8 +385,10 @@ export function ThingDetail({
     about,
     built,
     well ? t('garden.well.each', { count: number(well.drops), time: minutes(well.rest) }) : null,
-    raise?.rest ? t('garden.raise.rest', { time: minutes(raise.rest) }) : null,
-    raise?.reach === 'corners' ? t('garden.raise.corners') : raise?.reach === 'twice' ? t('garden.raise.twice') : null,
+    // What the look to come would bring is said as that, or it reads as what the well does now.
+    ...[raise?.rest ? t('garden.raise.rest', { time: minutes(raise.rest) }) : null, raise?.reach === 'corners' ? t('garden.raise.corners') : raise?.reach === 'twice' ? t('garden.raise.twice') : null].map(
+      (what) => (what ? t('garden.raise.then', { what }) : null),
+    ),
     thing.watered ? t('garden.byWell') : null,
     daily,
     thing.kind === 'beehive' ? t('garden.hive.flowers', { count: number(HONEY_PER_FLOWER) }) : null,
@@ -395,6 +397,7 @@ export function ThingDetail({
   ].filter((x): x is string => x !== null && x !== fact);
   // A grown tree with gems to pick still drinks toward its next crop, once they are picked.
   const does = well ? (filled ? 'fetch' : null) : thing.ready ? 'pick' : placed && thing.toward !== null ? 'water' : null;
+  const fillsIn = !well && !filled && wait.readyIn !== null ? t('garden.well.in', { time: waitWords(t, Math.max(0, wait.readyIn - (Date.now() - wait.at)), number) }) : null;
   const button =
     does === 'fetch' ? (
       <ClayButton
@@ -428,7 +431,8 @@ export function ThingDetail({
         // What was just picked is still on its way, so a second tap on the same spot does not pour.
         busy={busy === `water:${thing.id}` || busy === `harvest:${thing.id}`}
         disabled={water === 0}
-        whyDisabled={t('garden.pour.none')}
+        // An empty well has nothing to fetch, so it says when it fills instead of sending anybody there.
+        whyDisabled={fillsIn ?? t('garden.pour.none')}
         onPress={onWater}
         testID="garden-water-this"
       />

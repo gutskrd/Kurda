@@ -183,6 +183,11 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
       });
       expect(seen.members.map((m) => m.userId).sort()).toEqual([id.a, id.b, id.teen].sort());
       expect(seen.members.find((m) => m.userId === id.teen)).toMatchObject({ username: `grp_teen_${suffix}`, role: 'member' });
+      // by the name each chose, where one was chosen
+      await pool.query(`UPDATE users SET display_name = 'Zelal' WHERE id = $1`, [id.a]);
+      const named = await groups.get(gid, id.b!);
+      expect(named.members.find((m) => m.userId === id.a)!.displayName).toBe('Zelal');
+      expect(named.members.find((m) => m.userId === id.teen)!.displayName).toBeNull();
       // and the teenager sees the adults the same way
       const theirs = await groups.get(gid, id.teen!);
       expect(theirs.members).toHaveLength(3);

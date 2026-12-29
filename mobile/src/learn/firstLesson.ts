@@ -9,6 +9,9 @@ export function openFirstLessonNext(): void {
   waiting = true;
 }
 
+/** Whether the first lesson is about to open, for what covers Home until it has. */
+export const firstLessonComing = (): boolean => waiting;
+
 /** Whether the first lesson is wanted now; asking clears it, so it opens once. */
 export function takeFirstLesson(): boolean {
   const was = waiting;

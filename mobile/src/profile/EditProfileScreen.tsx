@@ -30,7 +30,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { SearchField } from '../theme/SearchField';
 import { useMyAccount } from '../settings/account';
 import { SettingsRow, SettingsSection } from '../settings/list';
-import { VISIBILITY_LABEL } from '../social/format';
+import { visibilityWord } from '../social/format';
 import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { Avatar } from './Avatar';
 import { CosmeticPicker } from './CosmeticPicker';
@@ -253,7 +253,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
                 <SettingsRow
                   icon="eye"
                   title={t('settings.privacy.title')}
-                  value={account.visibility ? t(VISIBILITY_LABEL[account.visibility]) : undefined}
+                  value={account.visibility ? t(visibilityWord(account.visibility, account.privateAccount === true && !account.minor)) : undefined}
                   onPress={() => navigation.navigate('SettingsPage', { page: 'visibility' })}
                   testID="edit-visibility"
                 />

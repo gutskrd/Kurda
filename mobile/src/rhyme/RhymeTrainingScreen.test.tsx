@@ -91,6 +91,22 @@ describe('RhymeTrainingScreen', () => {
     expect(reportGameFinished).toHaveBeenCalledWith({ moment: 'personal_best', gaveUp: true });
   });
 
+  it('leaves what was said of the last word behind when the round ends', async () => {
+    testAuth.client = fakeClient({
+      'POST /rhyme/training': ok(round({})),
+      'POST /rhyme/training/r1/guesses': ok({ game: round({}), result: { accepted: false, reason: 'not-a-word', quality: null, points: 0, normalized: 'xx' } }),
+      'POST /rhyme/training/r1/end': ok({ game: round({ status: 'ended', remainingMs: 0 }) }),
+    });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'xx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Not a word in the dictionary.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
+    expect(screen.queryByText('Not a word in the dictionary.')).toBeNull();
+  });
+
   it('gives a first round the next thousand to reach, and says the best a lower round left standing', async () => {
     testAuth.client = fakeClient({
       'POST /rhyme/training': ok(round({ best: null })),

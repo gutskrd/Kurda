@@ -325,6 +325,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [awaiting, setAwaiting] = useState(false);
   const [newroz, setNewroz] = useState(false);
   const [gift, setGift] = useState(false);
+  /** The gift flower just planted, which the next bucket goes to, as the line said when it landed. */
+  const [toWater, setToWater] = useState<string | null>(null);
   const [callers, setCallers] = useState(false);
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
@@ -949,7 +951,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const got = res.answer;
     const landed = got.placed ? got.garden.things.find((x) => x.id === got.placed) : undefined;
     setGift(false);
-    if (landed && landed.u !== null) springUp(new Set([landed.id]));
+    if (landed && landed.u !== null) {
+      springUp(new Set([landed.id]));
+      setToWater(landed.id);
+    }
     const line = landed && landed.u === null ? t('garden.shop.toShed', { name }) : t('garden.gift.planted', { name });
     setNote(line);
     announce(line);
@@ -1258,7 +1263,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     then?.();
   };
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
-  const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
+  const target = live ? (step === 'pour' && live.things.some((x) => x.id === toWater && x.u !== null && x.toward !== null && !x.ready) ? toWater : gardenStepThing(live, step, !opened('pourAll'))) : null;
   const sheetOpen = (thing !== null && !placing && !paths) || shop !== null || shed || album !== null || orchard || looks || newroz || gift || callers || showUp || building !== null || carting || awaiting || postcard !== null;
 
   // What happened, or went wrong, is said for a while; then the line is the next step's again. What went wrong stays

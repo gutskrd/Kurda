@@ -340,12 +340,14 @@ describe('the lesson path', () => {
     cleanup();
     const pick = vi.fn();
     const sections = [
-      { number: 1, level: 'level.name.1' as const, units: [{ unitId: 'u1', number: 1, title: 'Basics', tone: TONES.dark.clay, done: 2, total: 2, here: false }] },
-      { number: 2, level: 'level.name.2' as const, units: [{ unitId: 'u2', number: 2, title: 'Family & Food', tone: TONES.dark.saffron, done: 0, total: 2, here: true }] },
+      { number: 1, level: 'level.name.1' as const, units: [{ unitId: 'u1', number: 1, title: 'Basics', tone: TONES.dark.clay, done: 2, total: 2, lessons: { done: 5, total: 5 }, here: false }] },
+      { number: 2, level: 'level.name.2' as const, units: [{ unitId: 'u2', number: 2, title: 'Family & Food', tone: TONES.dark.saffron, done: 0, total: 2, lessons: { done: 3, total: 8 }, here: true }] },
     ];
     renderWithProviders(<UnitRailSheet sections={sections} open onClose={() => undefined} onPick={pick} />);
     expect(screen.getByRole('heading', { name: 'Section 1 · Starter' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Section 2 · Beginner' })).toBeTruthy();
+    // The lessons finished, as the road shows them, not the stops.
+    expect(screen.getByText('3 of 8 done')).toBeTruthy();
     const here = button('Chapter 2, Family & Food');
     expect(here.getAttribute('aria-selected')).toBe('true');
     expect(button('Chapter 1, Basics').getAttribute('aria-selected')).toBe('false');

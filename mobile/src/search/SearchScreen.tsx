@@ -545,10 +545,10 @@ const styles = StyleSheet.create({
   fieldWrap: { flex: 1 },
   content: { paddingHorizontal: spacing.sm, paddingTop: spacing.md, gap: spacing.lg },
   section: { gap: spacing.xs },
-  sectionHead: { alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm },
+  sectionHead: { alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { ...sectionLabel, paddingHorizontal: spacing.sm },
   sectionTitleSkeleton: { paddingHorizontal: spacing.sm },
-  sectionAction: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  sectionAction: { paddingHorizontal: spacing.sm, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rows: { gap: ROWS_GAP },
   // Edge to edge, out past the list's own inset.
   discover: { marginHorizontal: -spacing.sm },

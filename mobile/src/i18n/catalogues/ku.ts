@@ -1571,7 +1571,6 @@ export const ku: Catalog = {
   'rail.groups': 'Kom',
   'rail.nobodyRightNow': 'Niha kes tune.',
   'rail.findPeople': 'Mirovan bibîne',
-  'rail.members': '{count} endam',
   'rail.messageWho': 'Peyamê ji {name} re bişîne',
   'time.justNow': 'niha',
   'time.aWhileAgo': 'demek berê',
@@ -2729,7 +2728,6 @@ export const ku: Catalog = {
   'badges.secretUnfound': 'Nîşaneke veşartî, hîn nehatiye dîtin',
   'badges.secretBody': 'Hin nîşan tên dîtin, ne şopandin. Fêr bibe û bilîze. Dibe ku yek derkeve.',
   'badges.hint': 'Nîşane: {hint}',
-  'badges.secretsFound': '{found} ji {total} veşartiyan hatin dîtin',
   'badges.rarity': '{share}% ji fêrxwazan ev heye',
   'badges.rarityUnder': 'Kêmtir ji 1% ji fêrxwazan ev heye',
   'badges.complete': 'Hemû ast bi dest ketin',
@@ -6203,4 +6201,5 @@ export const ku: Catalog = {
   'chat.voice.askWords': 'Tu dikarî dîsa bişînî?',
   'chat.voice.closed': 'Tenê hevalên kesê ku ew şandiye dikarin guhdariya wê bikin.',
   'error.code.voiceClosed': 'Dema ku her kesê di vê komê de hevalê te be, tu dikarî li vir peyamên dengî bişînî.',
+  'garden.raise.then': 'Bi xuyabûna din re: {what}',
 };
