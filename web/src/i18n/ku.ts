@@ -6371,4 +6371,10 @@ export const ku: Catalogue = {
   'notify.jointJoined.body': 'Kaxez amade ye. Were xêz bike!',
   'notify.jointDeclined.title': '{name} vê carê nikare were',
   'notify.jointDeclined.body': 'Cihê te li ser kaxezê mezintir bû!',
+  'limits.voicesToday': 'Te îro {max} peyamên dengî şandine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa bişînî.',
+  'chat.preview.voice': 'Peyama dengî',
+  'chat.voice.gone': 'Ev peyama dengî êdî venabe. Ji {name} bixwaze ku dîsa bişîne.',
+  'chat.voice.goneMine': 'Ev peyama dengî êdî venabe. Peyamên dengî {days} rojan têne parastin.',
+  'chat.voice.closed': 'Tenê hevalên kesê ku ew şandiye dikarin guhdariya wê bikin.',
+  'privacy.retention.voices': 'Peyama dengî di axaftin an komekê de: 90 roj, û heke tu wê paşve bikişînî, yekser tê jêbirin. Tîma me tenê dema ku kesek ji axaftinê wê ragihîne dikare guhdariya wê bike; ya ku hatiye ragihandin, bi dosyeya xwe re tê parastin.',
 };

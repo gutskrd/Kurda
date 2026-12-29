@@ -190,7 +190,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
        ins AS (INSERT INTO ban_takedown_items (takedown_id, item_type, item_id, previous)
                SELECT $1, '${type}', t.id::text, jsonb_build_object('body', t.body, 'kind', t.kind) FROM t),
        upd AS (UPDATE ${table} x SET moderated_at = now(), moderated_by = $3,
-                      body = CASE WHEN x.kind IN ('text', 'sticker') THEN $4 ELSE x.body END
+                      body = CASE WHEN x.kind IN ('text', 'voice', 'sticker') THEN $4 ELSE x.body END
                  FROM t WHERE x.id = t.id RETURNING 1)
        SELECT count(*)::int AS n FROM upd`,
       [...p, input.adminId, MODERATED_MESSAGE_BODY],
@@ -337,7 +337,7 @@ export async function restoreTakedown(db: Executor, takedownId: string, reason: 
   for (const [table, type] of [['group_messages', 'group_message'], ['dm_messages', 'dm_message']] as const) {
     await db.query(
       `UPDATE ${table} x SET moderated_at = NULL, moderated_by = NULL,
-              body = CASE x.kind WHEN 'text' THEN COALESCE(i.previous->>'body', x.body) WHEN 'sticker' THEN NULL ELSE x.body END
+              body = CASE WHEN x.kind = 'text' THEN COALESCE(i.previous->>'body', x.body) WHEN x.kind IN ('voice', 'sticker') THEN NULL ELSE x.body END
          FROM ban_takedown_items i
         WHERE i.takedown_id = $1 AND i.item_type = '${type}' AND x.id = i.item_id::uuid AND x.moderated_at IS NOT NULL`,
       p,

@@ -53,6 +53,7 @@ function toldOf(preview: MessagePreview): Told {
 
 /** What a message push says: the writer's own words, or for anything without any the English that push/copy/en.ts has. */
 function words(preview: Told, name: string, inGroup: boolean): string {
+  if (preview.kind === 'voice') return inGroup ? `${name} sent a voice message` : 'Sent you a voice message';
   if (preview.kind === 'sticker') return inGroup ? `${name} sent a sticker` : 'Sent you a sticker';
   if (preview.kind === 'post') return inGroup ? `${name} shared a post` : 'Shared a post with you';
   if (preview.kind === 'gift') return inGroup ? `${name} sent a gift 🎁` : 'Sent you a gift 🎁';

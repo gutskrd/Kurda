@@ -1,6 +1,6 @@
-# Reactions, answers and backgrounds in chats
+# Reactions, answers, voices and backgrounds in chats
 
-Direct chats and group chats share both: the marks and their rules are in `shared/src/chat-reactions.ts`, the quote of an
+Direct chats and group chats share all of them: the marks and their rules are in `shared/src/chat-reactions.ts`, the quote of an
 answer in `shared/src/chat-cards.ts`, and the server's half in `api/src/chat/{reactions,quotes}.ts`, with each chat's own
 service deciding who may act.
 
@@ -40,6 +40,36 @@ A message can carry the id of one it answers (`replyTo` when it is sent). Only a
 id is left out and the message goes without it. Readers get a small copy of the original: who wrote it, its first 200
 characters, or its sticker. Once the original is unsent, removed, or from somebody the reader has blocked, the quote only says
 that it is gone.
+
+## Voice messages
+
+Recorded in the phone app, up to two minutes, and listened to there and on the website (`shared/src/chat-voice.ts`,
+`api/src/chat/voices.ts`, `mobile/src/chat/voice/`).
+
+- **Speaking.** A tap on the microphone records with nothing held, to be listened to first or sent. Held, it records for as
+  long as the finger stays; letting go sends, and sliding it aside throws the voice away. A voice that reached two minutes waits
+  to be sent and never goes by itself.
+- **Listening.** The next one of the same person that was not heard yet follows by itself. A dot marks those; only the reader's
+  own phone knows, and nobody is told.
+- **Ninety days.** After them the file is deleted, and the message says that it no longer plays, with one tap to ask for it
+  again. The message keeps its length and its bars, so a thread is drawn without fetching anything.
+- **Where it lies.** In the private bucket, never at a public address. The phone puts the file there itself with a link signed
+  for its type and its size, and by way of the api where that fails. Sending the message reads the file back and refuses one
+  that is no recording or too long. Listening takes a link that works for a quarter of an hour, given only to somebody who may
+  read the message.
+- **In a group** there is a microphone only while everybody in it is a friend of the speaker, or all are known to be adults
+  (the same rule as for a face), and the same is asked again of whoever listens.
+- **Nobody of the team listens** unless somebody in the conversation reports it. The report keeps the recording for as long as
+  its case; anything else about it goes when it is unsent, after its ninety days, and with the account.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/chat/voices` | `{ type, bytes, bars }`: a place for the file, and a link to put it there |
+| PUT | `/chat/voices/:id` | the file itself, for a phone that cannot reach the storage |
+| POST | `/chat/:userId/messages`, `/groups/:id/chat` | `{ voice: id }` sends it |
+| GET | `/chat/:userId/messages/:messageId/voice`, `/groups/:id/chat/:messageId/voice` | the link to listen to it |
+
+At 32 kbit/s a minute is a quarter of a megabyte. A person can send a hundred a day, twenty in the first week of an account.
 
 ## Backgrounds
 

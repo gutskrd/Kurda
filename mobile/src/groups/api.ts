@@ -64,8 +64,8 @@ export interface GroupMessage extends Partial<ChatMessageExtras> {
   deleted: boolean;
 }
 
-/** `background` comes with the first page only. */
-export type GroupPage = { messages: GroupMessage[]; cleared?: GroupChatCleared; background?: ChatBackground | null };
+/** `background`, and whether the reader may send their voice here (`voices`), come with the first page only. */
+export type GroupPage = { messages: GroupMessage[]; cleared?: GroupChatCleared; background?: ChatBackground | null; voices?: boolean };
 
 /**
  * A page of history, newest last. `before` is the oldest message already held; the server sets the window (30).

@@ -31,7 +31,7 @@ export type ReactionTable = 'dm_message_reactions' | 'group_message_reactions';
 
 /** SQL: the message behind `alias` can take a reaction and be answered: words, a sticker or a card, not a one-tap thanks, which is a quiet line rather than a bubble. */
 export function reactableSql(alias: string): string {
-  return `${alias}.kind IN ('text', 'sticker', 'gift', 'game')`;
+  return `${alias}.kind IN ('text', 'voice', 'sticker', 'gift', 'game')`;
 }
 
 /** SQL: in a chat both are in, `viewer` is shown the face the person `u` reacts with: a friend's, and otherwise only between two known adults. */

@@ -232,10 +232,10 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
       const held = await claimFromTakedown(db, target.type, target.id);
       if (held) return { type: target.type, id: target.id, previousBody: typeof held.body === 'string' ? held.body : null, kind: row.kind };
       if (row.moderated_at === null) {
-        // the words stand in a sticker's place; a gift or game card has none to hide, so it is marked, not rewritten
+        // the words stand in the place of a sticker or a voice message; a gift or game card has none to hide, so it is marked, not rewritten
         await db.query(
           `UPDATE ${table} SET moderated_at = now(), moderated_by = $2,
-                  body = CASE WHEN kind IN ('text', 'sticker') THEN $3 ELSE body END
+                  body = CASE WHEN kind IN ('text', 'voice', 'sticker') THEN $3 ELSE body END
             WHERE id = $1::uuid`,
           [target.id, adminId, MODERATED_MESSAGE_BODY],
         );
@@ -548,7 +548,7 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
       const table = rec.type === 'dm_message' ? 'dm_messages' : 'group_messages';
       await db.query(
         `UPDATE ${table} SET moderated_at = NULL, moderated_by = NULL,
-                body = CASE kind WHEN 'text' THEN COALESCE($2, body) WHEN 'sticker' THEN NULL ELSE body END
+                body = CASE WHEN kind = 'text' THEN COALESCE($2, body) WHEN kind IN ('voice', 'sticker') THEN NULL ELSE body END
           WHERE id = $1::uuid AND moderated_at IS NOT NULL`,
         [rec.id, rec.previousBody],
       );

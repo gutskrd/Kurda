@@ -27,6 +27,8 @@ export const LAUNCH = {
   /** On one of the logo's own days the picture takes on that day's face, which stays to be seen before the scene starts. */
   faceInMs: 260,
   faceMs: 1150,
+  /** The longest the scene waits for its picture under the native splash. */
+  drawMs: 3000,
   /** The gradient starts to come in over the flat colour. */
   groundMs: 60,
   /** How long an opening that is not the day's first waits for the app before its scene starts. */

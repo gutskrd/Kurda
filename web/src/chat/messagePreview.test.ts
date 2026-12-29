@@ -14,6 +14,10 @@ describe('messagePreview', () => {
     expect(messagePreview({ body: 'Spas! 💛', kind: 'thanks' }, t)).toBe('Said thanks for a gift');
   });
 
+  it('calls a voice message a voice message', () => {
+    expect(messagePreview({ body: null, kind: 'voice' }, t)).toBe('Voice message');
+  });
+
   it('calls a sticker a sticker', () => {
     expect(messagePreview({ body: null, kind: 'sticker' }, t)).toBe('Sticker');
   });

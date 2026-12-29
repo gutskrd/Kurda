@@ -6,6 +6,7 @@ import type { ApiError, Conversation, DmMessage } from '../lib/types';
 import { useProfileModal } from '../profile/ProfileModal';
 import { useMessages } from './MessagesProvider';
 import { MessageList } from './MessageList';
+import { voiceBody } from './VoiceMessage';
 import { Composer } from './Composer';
 import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
@@ -371,7 +372,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
               renderStatus={(m) => <ReadReceipt message={m} />}
               onOpenProfile={(userId, username) => openProfile({ kind: 'user', userId, username })}
               onReport={setReporting}
-              renderBody={(m) => gifts.renderBody(m) ?? gameCardBody(m)}
+              renderBody={(m) => gifts.renderBody(m) ?? gameCardBody(m) ?? voiceBody(m, `/chat/${otherId}/messages`, user?.id, t('chat.someone'))}
               renderEvent={gifts.renderEvent}
               onRetry={(m) => outbox.retry(m.id)}
               // taken back: its words return to the box, unless something else has been typed there since

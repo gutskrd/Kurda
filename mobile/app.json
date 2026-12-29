@@ -210,6 +210,7 @@
           "backgroundColor": "#152024"
         }
       },
+      "backgroundColor": "#152024",
       "package": "app.hevalo.mobile",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -270,13 +271,13 @@
         {
           "photosPermission": "Hevalo uploads the photos you choose as your profile picture, a group’s picture, a meme, a post or your day.",
           "cameraPermission": "Hevalo uses the camera to take the photos you choose to share and to read the friend codes you point it at, and keeps only the photos you share.",
-          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you."
+          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note, send a voice message or play your speaking exercise back to you."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you.",
+          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note, send a voice message or play your speaking exercise back to you.",
           "enableBackgroundPlayback": false
         }
       ],
@@ -284,7 +285,7 @@
         "expo-camera",
         {
           "cameraPermission": "Hevalo uses the camera to take the photos you choose to share and to read the friend codes you point it at, and keeps only the photos you share.",
-          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you.",
+          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note, send a voice message or play your speaking exercise back to you.",
           "recordAudioAndroid": false
         }
       ],

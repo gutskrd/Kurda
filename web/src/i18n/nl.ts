@@ -6355,4 +6355,10 @@ export const nl: Catalogue = {
   'notify.jointJoined.body': 'Het papier ligt klaar. Kom tekenen!',
   'notify.jointDeclined.title': '{name} kan deze keer niet',
   'notify.jointDeclined.body': 'Meer ruimte op het papier voor jou!',
+  'limits.voicesToday': 'Je hebt vandaag {max} spraakberichten verstuurd, het maximum voor één dag. Morgen kun je er weer meer versturen.',
+  'chat.preview.voice': 'Spraakbericht',
+  'chat.voice.gone': 'Dit spraakbericht speelt niet meer af. Vraag {name} om het opnieuw te sturen.',
+  'chat.voice.goneMine': 'Dit spraakbericht speelt niet meer af. Spraakberichten worden {days} dagen bewaard.',
+  'chat.voice.closed': 'Alleen vrienden van de afzender kunnen dit beluisteren.',
+  'privacy.retention.voices': 'Een spraakbericht in een chat of groep: 90 dagen, en meteen verwijderd als je het intrekt. Ons team kan er alleen naar luisteren als iemand uit het gesprek het meldt; een gemeld bericht blijft bij de zaak bewaard.',
 };

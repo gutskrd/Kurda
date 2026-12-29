@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDayLogo } from '../../theme/dayLogo';
 import { startLeaving } from '../../theme/sheetLeaving';
 import { firstOpenToday } from './firstToday';
+import { letSplashGo } from './holdSplash';
 import { ORCHARD } from './orchard';
 import { LAUNCH } from './splash';
 
@@ -18,17 +19,25 @@ export const resetLaunch = (): void => void (over = false);
  * How long the opening stays and whether its scene plays. The day's first opening plays it to its end, with the app
  * starting behind it meanwhile, and a touch lets it go at once. Any other gives way as soon as the app is `ready`, and
  * plays the scene only when that takes a moment. `still` is the scene without motion, which is read rather than watched.
+ * All of it begins once the opening's picture is `drawn`; until then the native splash stays over it.
  */
-export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase; plays: boolean; skip: () => void; gone: () => void } {
+export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase; begun: boolean; plays: boolean; skip: () => void; gone: () => void; drawn: () => void } {
   // Whether the opening is kept to its end; not known until the phone has said if this is the day's first.
   const [held, setHeld] = useState<boolean | null>(null);
   const [plays, setPlays] = useState(false);
   const [left, setLeft] = useState(over);
+  const [drawn, setDrawn] = useState(over);
   const face = useDayLogo();
   const phase: LaunchPhase = left ? 'gone' : ready && held === false ? 'leaving' : 'showing';
 
   useEffect(() => {
-    if (left) return;
+    if (drawn) return letSplashGo();
+    const timer = setTimeout(() => setDrawn(true), LAUNCH.drawMs);
+    return () => clearTimeout(timer);
+  }, [drawn]);
+
+  useEffect(() => {
+    if (left || !drawn) return;
     let mounted = true;
     void firstOpenToday().then((first) => {
       if (!mounted) return;
@@ -38,7 +47,7 @@ export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase;
     return () => {
       mounted = false;
     };
-  }, [left]);
+  }, [drawn, left]);
 
   useEffect(() => {
     if (held === null || phase !== 'showing') return;
@@ -52,7 +61,9 @@ export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase;
 
   return {
     phase,
+    begun: drawn,
     plays,
+    drawn: useCallback(() => setDrawn(true), []),
     skip: useCallback(() => setHeld(false), []),
     gone: useCallback(() => {
       over = true;

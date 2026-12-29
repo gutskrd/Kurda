@@ -63,6 +63,8 @@ export const PUSH_LINES = [
   'badgeOne',
   'badgeSecret',
   'badgeMany',
+  'messageGroupVoice',
+  'messageDirectVoice',
   'messageGroupSticker',
   'messageDirectSticker',
   'messageGroupPost',
@@ -336,15 +338,17 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('badgeOne', { badge: dating.lang.badges?.[def.key] ?? def.nameKu });
     }
 
-    // A message's own words are never translated, so only a sticker, a gift, a game card or a post passed on, which has none, is worded here. A
+    // A message's own words are never translated, so only a voice message, a sticker, a gift, a game card or a post passed on, which has none, is worded here. A
     // young reader's lock screen shows who wrote, not what: anyone holding the phone could read it.
     case 'group_message':
+      if (data.what === 'voice') return say('messageGroupVoice', { group, name: named(data.fromName) });
       if (data.what === 'sticker') return say('messageGroupSticker', { group, name: named(data.fromName) });
       if (data.what === 'post') return say('messageGroupPost', { group, name: named(data.fromName) });
       if (data.what === 'gift') return say('messageGroupGift', { group, name: named(data.fromName) });
       if (data.what === 'game') return say('messageGroupGame', { group, name: named(data.fromName), game: gameName(data.game, dating) });
       return reader.minor ? say('messageGroupHidden', { group, name: named(data.fromName) }) : null;
     case 'dm':
+      if (data.what === 'voice') return say('messageDirectVoice', { name: named(data.fromName) });
       if (data.what === 'sticker') return say('messageDirectSticker', { name: named(data.fromName) });
       if (data.what === 'post') return say('messageDirectPost', { name: named(data.fromName) });
       if (data.what === 'gift') return say('messageDirectGift', { name: named(data.fromName) });

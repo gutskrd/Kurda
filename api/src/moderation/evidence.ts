@@ -20,7 +20,7 @@ import { commentedForSql, notKnownAdultSql, writtenForSql } from '../users/age.j
 import { pictureStateSql } from '../media/postMedia.js';
 import { boundOf, pagesOf, thingsOf, type BoardRow } from '../joint/boards.js';
 import type { Executor } from './tx.js';
-import { stickerWords } from '../chat/kinds.js';
+import { stickerWords, wordless } from '../chat/kinds.js';
 
 /**
  * Evidence snapshots: what the server freezes when something is reported.
@@ -497,6 +497,8 @@ interface MessageRow {
   kind: string;
   body: string | null;
   sticker?: string | null;
+  voice_ms?: number | null;
+  voice_key?: string | null;
   created_at: Date;
 }
 
@@ -506,7 +508,7 @@ function toEvidenceMessage(m: MessageRow, reportedId: string): EvidenceMessage {
     senderId: m.sender_id,
     username: m.username,
     kind: m.kind,
-    body: m.body ?? stickerWords(m.sticker ?? null),
+    body: m.body ?? wordless(m),
     createdAt: m.created_at.toISOString(),
     reported: m.id === reportedId,
   };
@@ -525,7 +527,7 @@ async function contextAround(
   id: string,
 ): Promise<MessageRow[]> {
   const n = scopeParams.length;
-  const cols = `m.id, m.sender_id, u.username, m.kind, m.body, m.sticker, m.created_at`;
+  const cols = `m.id, m.sender_id, u.username, m.kind, m.body, m.sticker, m.voice_ms, m.voice_key, m.created_at`;
   const res = await db.query<MessageRow>(
     `WITH ref AS (SELECT created_at, id FROM ${table} WHERE id = $${n + 1}::uuid)
      SELECT * FROM (
@@ -567,9 +569,11 @@ const resolveDmMessage: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('dm_message', m.id, ctx.now),
       author: reported?.username ? { id: m.sender_id, username: reported.username } : null,
-      text: reported?.body ?? stickerWords(reported?.sticker ?? null),
+      text: reported?.body ?? wordless(reported ?? {}),
       createdAt: iso(m.created_at),
       context: rows.map((x) => toEvidenceMessage(x, m.id)),
+      // the reported recording is kept to be listened to; the ones around it stay private
+      mediaKeys: reported?.voice_key ? [reported.voice_key] : [],
       extra: { kind: reported?.kind ?? 'text' },
     },
   };
@@ -598,11 +602,13 @@ const resolveGroupMessage: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('group_message', m.id, ctx.now),
       author: reported?.username ? { id: m.sender_id, username: reported.username } : null,
-      text: reported?.body ?? stickerWords(reported?.sticker ?? null),
+      text: reported?.body ?? wordless(reported ?? {}),
       createdAt: iso(m.created_at),
       status: m.deleted_at ? 'deleted' : 'visible',
       group: { id: m.group_id, name: m.name },
       context: rows.map((x) => toEvidenceMessage(x, m.id)),
+      // the reported recording is kept to be listened to; the ones around it stay private
+      mediaKeys: reported?.voice_key ? [reported.voice_key] : [],
       extra: { kind: reported?.kind ?? 'text' },
     },
   };

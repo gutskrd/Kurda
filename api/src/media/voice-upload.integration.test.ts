@@ -162,4 +162,22 @@ describe.skipIf(!ready)('voice-note upload cost-safety (integration)', () => {
     }
     expect(codes).toContain(429);
   });
+
+  it('lets a phone put one voice message into private storage itself, and only that one', async () => {
+    const recording = m4a({ seconds: 2, seed: 7100 });
+    const target = `chat-voice/${suffix}`;
+    const { url, headers } = await storage.createPrivateUploadUrl(target, { contentType: 'audio/mp4', bytes: recording.length, expiresInSeconds: 60 });
+    const put = (body: Buffer, over: Record<string, string> = {}) => fetch(url, { method: 'PUT', headers: { ...headers, ...over }, body: new Uint8Array(body) });
+    // of another length or another type than was signed
+    expect((await put(m4a({ seconds: 4, seed: 7101 }))).ok).toBe(false);
+    expect((await put(recording, { 'content-type': 'text/html' })).ok).toBe(false);
+    const first = await put(recording);
+    expect(first.status, await first.text()).toBe(200);
+    expect((await put(recording)).status).toBe(412);
+    expect(await storage.readEvidence(target)).toEqual(recording);
+    const heard = await fetch(await storage.createVoiceUrl(target, 60));
+    expect(Buffer.from(await heard.arrayBuffer())).toEqual(recording);
+    await storage.deletePrivate([target]);
+    expect(await storage.readEvidence(target)).toBeNull();
+  });
 });

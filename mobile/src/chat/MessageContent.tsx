@@ -12,11 +12,12 @@ import { MentionText } from '../social/MentionText';
 import { OWN_WAY } from '../theme/ownWay';
 import type { ChatMessage } from '../gifts/api';
 import { PassedOn } from './SharedCards';
+import { VoiceBody } from './voice/VoiceBody';
 
 /**
  * What a chat message shows, by kind, shared by DMs and group threads: `text` (a text with a game invite link
  * becomes the game's live card, one with a link to a post or a day its card, SharedCards.tsx), `gift` (gifts/GiftBubble), `game`
- * (play/ChatGameCard); an invitation to a retired game is a quiet line. Returns the content only; the row (chat/MessageRow.tsx) adds a bubble around
+ * (play/ChatGameCard), `voice` (chat/voice/VoiceBody); an invitation to a retired game is a quiet line. Returns the content only; the row (chat/MessageRow.tsx) adds a bubble around
  * text. With `onReport`, a control inside a message also reports on a long press and lists Report among its
  * screen-reader actions, since it takes the row's long press.
  */
@@ -57,6 +58,7 @@ export function MessageContent({
   if (message.kind === 'game') return <GameFallback onReport={onReport} />;
   const post = sharedPostOf(message);
   if (post) return <PassedOn key={post.link.id} {...post} mine={mine} onHold={onHold} a11y={a11y} />;
+  if (message.voice) return <VoiceBody message={message} mine={mine} name={senderName} onHold={onHold} a11y={a11y} />;
   // Its words, or the word for a sticker this app does not have yet.
   return <TextBody body={message.body ?? (message.kind === 'sticker' ? t('chat.preview.sticker') : '')} mentions={message.mentions} mine={mine} onHold={onHold} />;
 }
@@ -85,11 +87,11 @@ export function isCardMessage(message: ChatMessage): boolean {
 }
 
 /**
- * Does this message contain something to press (a gift, a game card, a post)? Screen readers then reach it part by part;
+ * Does this message contain something to press (a gift, a game card, a post, a voice)? Screen readers then reach it part by part;
  * any other message is one element, carrying "Report" among its actions.
  */
 export function hasControls(message: ChatMessage): boolean {
-  return isCardMessage(message);
+  return isCardMessage(message) || Boolean(message.voice);
 }
 
 /** A game in the thread: any words sent with an old invite link in their own bubble, then the live card naming who posted it. */

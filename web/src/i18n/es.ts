@@ -6356,4 +6356,10 @@ export const es: Catalogue = {
   'notify.jointJoined.body': 'La hoja está lista. ¡Ven a dibujar!',
   'notify.jointDeclined.title': '{name} no puede esta vez',
   'notify.jointDeclined.body': '¡Más sitio en la hoja para ti!',
+  'limits.voicesToday': 'Hoy has enviado {max} mensajes de voz, el máximo en un día. Mañana podrás enviar más.',
+  'chat.preview.voice': 'Mensaje de voz',
+  'chat.voice.gone': 'Este mensaje de voz ya no se puede escuchar. Pide a {name} que lo envíe otra vez.',
+  'chat.voice.goneMine': 'Este mensaje de voz ya no se puede escuchar. Los mensajes de voz se guardan {days} días.',
+  'chat.voice.closed': 'Solo pueden escucharlo los amigos de quien lo envió.',
+  'privacy.retention.voices': 'Un mensaje de voz en un chat o un grupo: 90 días, y se elimina al instante si anulas su envío. Nuestro equipo solo puede escucharlo cuando alguien de la conversación lo denuncia; uno denunciado se guarda con su caso.',
 };

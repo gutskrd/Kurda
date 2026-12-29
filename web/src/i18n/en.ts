@@ -6444,6 +6444,12 @@ export const en = {
   'notify.jointJoined.body': 'The paper’s ready. Come and draw!',
   'notify.jointDeclined.title': '{name} can’t join this time',
   'notify.jointDeclined.body': 'More room on the paper for you!',
+  'limits.voicesToday': 'You’ve sent {max} voice messages today, the most for one day. You can send more tomorrow.',
+  'chat.preview.voice': 'Voice message',
+  'chat.voice.gone': 'This voice message no longer plays. Ask {name} to send it again.',
+  'chat.voice.goneMine': 'This voice message no longer plays. Voice messages are kept for {days} days.',
+  'chat.voice.closed': 'Only friends of the person who sent it can listen to this.',
+  'privacy.retention.voices': 'A voice message in a chat or a group: 90 days, and deleted at once if you unsend it. Our team can only listen to one when somebody in the conversation reports it; a reported one is kept with its case.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -6206,7 +6206,22 @@ export type TranslationKey =
   | 'letters.sticker.name.logoBerf'
   | 'letters.sticker.name.logoXew'
   | 'letters.sticker.name.logoSev'
-  | 'settings.icon.title';
+  | 'settings.icon.title'
+  | 'limits.voicesToday'
+  | 'chat.preview.voice'
+  | 'chat.voice.record'
+  | 'chat.voice.hint'
+  | 'chat.voice.slide'
+  | 'chat.voice.letGo'
+  | 'chat.voice.finish'
+  | 'chat.voice.send'
+  | 'chat.voice.goneShort'
+  | 'chat.voice.gone'
+  | 'chat.voice.goneMine'
+  | 'chat.voice.ask'
+  | 'chat.voice.askWords'
+  | 'chat.voice.closed'
+  | 'error.code.voiceClosed';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -843,6 +843,7 @@ export * from './shop-prices.js';
 export * from './shop-tags.js';
 export * from './shop-bundles.js';
 export * from './chat-cards.js';
+export * from './chat-voice.js';
 /** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
 export * from './chat-reactions.js';
 /** Roj, what someone shares of their day with friends: its limits, and what may lie over a picture. */

@@ -1,6 +1,7 @@
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
@@ -67,7 +68,7 @@ export const PRIVATE_CACHE_CONTROL = 'private, no-store, max-age=0';
  * bucket they live there, and these prefixes are moved out of the public bucket when one is first configured
  * (`movePrivateFiles`).
  */
-export const PRIVATE_PREFIXES = ['quarantine/', 'user-export/'] as const;
+export const PRIVATE_PREFIXES = ['quarantine/', 'user-export/', 'chat-voice/'] as const;
 
 const isPrivateKey = (key: string): boolean => PRIVATE_PREFIXES.some((prefix) => key.startsWith(prefix));
 
@@ -109,6 +110,8 @@ export interface MediaStorageOptions {
    */
   evidenceBucket?: string;
   purge?: CdnPurge;
+  /** signs links to upload with: the same account without the checksum of an empty body, which the file sent later would not match */
+  uploadSigner?: S3Client;
 }
 
 export class MediaStorage {
@@ -217,8 +220,8 @@ export class MediaStorage {
   }
 
   /**
-   * Stores an object the server has checked, under the type the server decided. There is no way for a client to write
-   * to the bucket itself: every upload comes through the api and these checks.
+   * Stores an object the server has checked, under the type the server decided. A client cannot write to the public
+   * bucket itself: everything in it comes through the api and these checks.
    */
   async put(key: string, body: Buffer, contentType: string): Promise<void> {
     await this.s3.send(
@@ -313,6 +316,29 @@ export class MediaStorage {
       if (e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404) return null;
       throw err;
     }
+  }
+
+  /**
+   * A link a phone puts one private file at itself, saving its way through the server. Type and length are part of the
+   * signature, and it works only while nothing is there yet, so what the server has checked cannot be swapped after.
+   */
+  async createPrivateUploadUrl(target: string, file: { contentType: string; bytes: number; expiresInSeconds: number }): Promise<{ url: string; headers: Record<string, string> }> {
+    const command = new PutObjectCommand({ Bucket: this.privateBucket, Key: target, ContentType: file.contentType, ContentLength: file.bytes, IfNoneMatch: '*' });
+    const signed = new Set(['content-type', 'content-length', 'if-none-match']);
+    const url = await getSignedUrl(this.options.uploadSigner ?? this.s3, command, { expiresIn: file.expiresInSeconds, signableHeaders: signed, unhoistableHeaders: signed });
+    return { url, headers: { 'content-type': file.contentType, 'if-none-match': '*' } };
+  }
+
+  /** A short-lived link to listen to a voice message: signed here, without asking the bucket anything, since a chat plays many. */
+  async createVoiceUrl(target: string, expiresInSeconds: number): Promise<string> {
+    return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.privateBucket, Key: target }), { expiresIn: expiresInSeconds });
+  }
+
+  /** Deletes many private files in one request, up to a thousand; throws when any stays. */
+  async deletePrivate(targets: readonly string[]): Promise<void> {
+    if (targets.length === 0) return;
+    const gone = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.privateBucket, Delete: { Objects: targets.map((Key) => ({ Key })), Quiet: true } }));
+    if (gone.Errors?.length) throw new Error(`${gone.Errors.length} private files could not be deleted: ${gone.Errors[0]!.Code}`);
   }
 
   async evidenceExists(target: string): Promise<boolean> {
@@ -461,7 +487,7 @@ export function createStorage(config: AppConfig): MediaStorage | null {
   if (!config.S3_BUCKET || !config.S3_ACCESS_KEY_ID || !config.S3_SECRET_ACCESS_KEY) {
     return null;
   }
-  const s3 = new S3Client({
+  const account = {
     region: config.S3_REGION,
     endpoint: config.S3_ENDPOINT,
     // path-style is required by MinIO and harmless elsewhere
@@ -470,7 +496,8 @@ export function createStorage(config: AppConfig): MediaStorage | null {
       accessKeyId: config.S3_ACCESS_KEY_ID,
       secretAccessKey: config.S3_SECRET_ACCESS_KEY,
     },
-  });
+  };
+  const s3 = new S3Client(account);
   const cdn =
     config.CDN_BASE_URL ??
     (config.S3_ENDPOINT
@@ -478,6 +505,7 @@ export function createStorage(config: AppConfig): MediaStorage | null {
       : `https://${config.S3_BUCKET}.s3.${config.S3_REGION}.amazonaws.com`);
   return new MediaStorage(s3, config.S3_BUCKET, cdn.replace(/\/$/, ''), {
     evidenceBucket: config.S3_EVIDENCE_BUCKET,
+    uploadSigner: new S3Client({ ...account, requestChecksumCalculation: 'WHEN_REQUIRED' }),
     purge:
       config.CDN_PURGE_ZONE_ID && config.CDN_PURGE_API_TOKEN
         ? cloudflarePurge(config.CDN_PURGE_ZONE_ID, config.CDN_PURGE_API_TOKEN)

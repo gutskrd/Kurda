@@ -1,5 +1,6 @@
 import { type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import type { TextInput } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -11,6 +12,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { StickerKind } from '@kurda/shared';
 import type { Mentioning } from '../social/MentionPeople';
 import { StickerButton } from './StickerButton';
+import { MicButton } from './voice/VoiceRecording';
+import type { VoiceTakeDesk } from './voice/useVoiceTake';
 import { radii } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 
@@ -28,6 +31,7 @@ export function MessageField({
   maxLength,
   placeholder,
   onSticker,
+  voice,
   naming,
   ref,
 }: {
@@ -39,6 +43,8 @@ export function MessageField({
   placeholder?: string;
   /** Sends a sticker: its button stands in Send's place until something is typed. */
   onSticker?: (kind: StickerKind) => void;
+  /** Records a voice message: the microphone stands beside the stickers until something is typed. */
+  voice?: { desk: VoiceTakeDesk; pull: SharedValue<number> };
   /** Somebody being mentioned in it (social/MentionPeople.tsx), whose row the screen stands over the field. */
   naming?: Mentioning['field'];
   /** The text field itself, to bring the keyboard up for an answer. */
@@ -59,7 +65,14 @@ export function MessageField({
         accessibilityLabel={t('chat.messagePlaceholder')}
       />
       <BarSlot>
-        {onSticker && value.trim() === '' ? <StickerButton onPick={onSticker} testID="chat-sticker" /> : <SendButton ready={value.trim().length > 0} onPress={onSend} />}
+        {onSticker && value.trim() === '' ? (
+          <>
+            <StickerButton onPick={onSticker} testID="chat-sticker" />
+            {voice ? <MicButton {...voice} /> : null}
+          </>
+        ) : (
+          <SendButton ready={value.trim().length > 0} onPress={onSend} />
+        )}
       </BarSlot>
     </View>
   );

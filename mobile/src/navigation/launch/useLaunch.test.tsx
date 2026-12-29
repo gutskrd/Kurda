@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => import('../../play/testing/native'));
 const first = vi.hoisted(() => ({ today: true }));
+const splash = vi.hoisted(() => ({ hide: vi.fn() }));
+vi.mock('expo-splash-screen', () => ({ hide: splash.hide }));
 vi.mock('./firstToday', () => ({ firstOpenToday: async () => first.today }));
 
 import { forgetLogoTimes, noteLogoTimes } from '../../theme/dayLogo';
@@ -26,8 +28,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function open(ready: boolean, still = false) {
+async function open(ready: boolean, still = false, drawn = true) {
   const hook = renderHook((props: { ready: boolean }) => useLaunch(props.ready, still), { initialProps: { ready } });
+  if (drawn) act(() => hook.result.current.drawn());
   await act(async () => undefined);
   return hook;
 }
@@ -43,6 +46,24 @@ describe('useLaunch', () => {
     expect(result.current.phase).toBe('leaving');
     act(() => result.current.gone());
     expect(result.current.phase).toBe('gone');
+  });
+
+  it('keeps the native splash until its picture can be drawn, and begins only then', async () => {
+    splash.hide.mockClear();
+    const { result } = await open(true, false, false);
+    pass(LAUNCH.drawMs - 1);
+    expect(splash.hide).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ phase: 'showing', plays: false });
+    await act(async () => result.current.drawn());
+    expect(splash.hide).toHaveBeenCalled();
+    expect(result.current).toMatchObject({ phase: 'showing', plays: true });
+  });
+
+  it('waits no longer than three seconds for a picture that never comes', async () => {
+    const { result } = await open(true, false, false);
+    pass(LAUNCH.drawMs);
+    await act(async () => undefined);
+    expect(result.current.plays).toBe(true);
   });
 
   it('stays longer on one of the logo’s own days, for its face to be seen first', async () => {

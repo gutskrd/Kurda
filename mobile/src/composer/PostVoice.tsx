@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Linking, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { VOICE_MAX_SECONDS, voiceLoudness, type VoiceDraft } from '@kurda/shared';
+import { VOICE_MAX_SECONDS, type VoiceDraft } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { VoicePlayer } from '../library/VoicePlayer';
 import { clock } from '../library/types';
+import { LiveBars } from '../recording/LiveBars';
 import { discardRecording, useMicRecorder, type MicTake } from '../recording/useMicRecorder';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
@@ -119,27 +119,6 @@ export function RecordingBar({ desk }: { desk: Pick<PostVoiceDesk, 'durationMs' 
   );
 }
 
-/** The last moments of the take as bars, the newest at the right end, whatever the language. */
-function LiveBars({ levels, ink }: { levels: readonly number[]; ink: string }): React.JSX.Element {
-  const [width, setWidth] = useState(0);
-  const last = levels.slice(-Math.floor(width / STEP));
-  const d = last
-    .map((db, i) => {
-      const tall = Math.max(0.1, voiceLoudness(db) * (LIVE - THICK));
-      return `M${(width - (last.length - i - 0.5) * STEP).toFixed(1)} ${((LIVE - tall) / 2).toFixed(1)}v${tall.toFixed(1)}`;
-    })
-    .join('');
-  return (
-    <View style={styles.live} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} {...decorative()}>
-      {width > 0 ? (
-        <Svg width={width} height={LIVE}>
-          <Path d={d || 'M0 0'} stroke={ink} strokeWidth={THICK} strokeLinecap="round" fill="none" />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
-
 /** The voice as its readers will see it, with the way to take it off. */
 export function VoiceRow({ voice, onRemove }: { voice: VoiceDraft; onRemove: () => void }): React.JSX.Element {
   const { colors } = useTheme();
@@ -163,16 +142,11 @@ export function VoiceRow({ voice, onRemove }: { voice: VoiceDraft; onRemove: () 
   );
 }
 
-const LIVE = 28;
-const THICK = 3;
-const STEP = 6;
-
 const styles = StyleSheet.create({
   // As tall as the tools it stands in for.
   bar: { height: MIN_TOUCH_TARGET, flexDirection: 'row', alignItems: 'center', gap: spacing.ms, paddingHorizontal: spacing.md },
   dot: { width: 10, height: 10, borderRadius: radii.pill },
   time: { minWidth: 36, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  live: { flex: 1, height: LIVE },
   stop: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   row: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
   player: { flex: 1 },

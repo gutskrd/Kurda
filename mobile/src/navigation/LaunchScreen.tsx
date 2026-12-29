@@ -29,15 +29,21 @@ import type { LaunchPhase } from './launch/useLaunch';
  */
 export function LaunchScreen({
   phase,
+  begun = true,
   plays,
   reaching = false,
+  onDrawn,
   onSkip,
   onGone,
 }: {
   phase: LaunchPhase;
+  /** The native splash has gone from over it. */
+  begun?: boolean;
   /** Whether the scene plays; until then the splash's picture stands there. */
   plays: boolean;
   reaching?: boolean;
+  /** Its picture can be drawn, so the native splash may go. */
+  onDrawn?: () => void;
   onSkip: () => void;
   onGone: () => void;
 }): React.JSX.Element {
@@ -57,10 +63,11 @@ export function LaunchScreen({
   const leave = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (!begun) return;
     const run = timing(ground, 1, duration.slow + 180, { delay: LAUNCH.groundMs });
     run.start();
     return () => run.stop();
-  }, [ground]);
+  }, [begun, ground]);
 
   const leaving = phase === 'leaving';
   useEffect(() => {
@@ -99,7 +106,7 @@ export function LaunchScreen({
           <GradientBackground />
         </Animated.View>
       </Animated.View>
-      <LaunchOrchard page={page} still={still} plays={plays} leave={leave} waiting={waiting} />
+      <LaunchOrchard page={page} still={still} plays={plays} leave={leave} waiting={waiting} onDrawn={onDrawn} />
       {online ? (
         <Animated.View style={[styles.note, { top: noteTop(page) }, note]} pointerEvents="none" testID="launch-loader">
           <Loading />

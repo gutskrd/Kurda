@@ -92,7 +92,7 @@ for a child of 6 to 12 the parent gives it.
 | Feature or purpose | Basis (GDPR art. 6) | Notes |
 |---|---|---|
 | Account, sign-in, lessons, progress, streaks, the garden, certificates | 6(1)(b) contract | the core learning service |
-| Profile, posts, Roj, comments, pictures, voice notes, friends, messages, groups, letters, games, circles, leagues | 6(1)(b) contract | what the member chose to use; leagues are opt-in for minors |
+| Profile, posts, Roj, comments, pictures, voice notes, friends, messages, voice messages, groups, letters, games, circles, leagues | 6(1)(b) contract | what the member chose to use; leagues are opt-in for minors |
 | Applying the age rules (who sees and reaches a minor) | 6(1)(b) contract and 6(1)(f) legitimate interests in protecting minors | art. 25 design duty |
 | Reminders and notifications | 6(1)(b) contract | each kind has its own switch; minors’ quiet hours are fixed |
 | The For you order of the Home wall | 6(1)(b) contract | uses only what people did openly, on the phone’s Home also how many adults a post was shown to (`api/src/feed/forYou.ts`, `api/src/feed/homeOrder.ts`); minors start on Newest |

@@ -16,7 +16,7 @@ import { eraseRanks, exportRanks } from '../ranks/gdpr.js';
 import { eraseRoj, exportRoj } from '../roj/gdpr.js';
 import { exportMarks, exportPosts } from './posts-export.js';
 import { exportProgress } from './progress-export.js';
-import { exportMessages } from './messages-export.js';
+import { EXPORT_MESSAGES_MAX, exportMessages } from './messages-export.js';
 import { exportSocial } from './social-export.js';
 import { exportAccount } from './account-export.js';
 import { eraseParental, exportParental } from '../parental/gdpr.js';
@@ -713,7 +713,7 @@ export class GdprService {
       // their family, the child profiles they made with each consent, and a child's own consent record (family/gdpr.ts)
       family: await exportFamily(this.pool, userId),
       // direct and group messages both ways, with who sent each, and their reactions to any (gdpr/messages-export.ts)
-      messages: await exportMessages(this.pool, userId),
+      messages: await exportMessages(this.pool, userId, EXPORT_MESSAGES_MAX, async (key) => (await this.deps.storage?.createVoiceUrl(key, EXPORT_KEPT_DAYS * 86_400)) ?? null),
       // comments, tags, friends, blocks, mutes, posts marked not interested and posts Home has shown (gdpr/social-export.ts)
       ...(await exportSocial(this.pool, userId, publicUrl)),
       // phones, notification settings, the security log, reports, decisions, reviews and recordings (gdpr/account-export.ts)

@@ -23,6 +23,7 @@ import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
 import { appVersionTag } from '../feedback/appInfo';
 import { noteAppUpdate, onUpdateLifted } from '../update/appUpdate';
 import { notifyGuestRefused } from './guestRefused';
+import { dropAllVoices } from '../chat/voice/files';
 import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
@@ -510,6 +511,7 @@ export function AuthProvider({
 
   const applyAuth = async (payload: AuthPayload) => {
     setSuspension(null);
+    void dropAllVoices();
     await storage.set({
       accessToken: payload.tokens.accessToken,
       refreshToken: payload.tokens.refreshToken,
@@ -664,6 +666,7 @@ export function AuthProvider({
       // End the session on the server too, not only on this phone.
       await client.endSession();
       await storage.clear();
+      void dropAllVoices();
       forgetCodeSent();
       showUser(null);
       setFromPhone(false);
@@ -697,6 +700,7 @@ export function AuthProvider({
       // And the session ends on the server as signing out ends it, whatever the deletion did with it.
       await client.endSession();
       await storage.clear();
+      void dropAllVoices();
       showUser(null);
       setStatus('signedOut');
       return { ok: true, graceDays: res.data.deletionScheduled ? res.data.graceDays : 0 };

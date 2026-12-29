@@ -6,11 +6,13 @@ import { loadAutoplayPref } from './src/feedback/autoplayPref';
 import { warmSounds } from './src/feedback/sounds';
 import { loadSoundPref } from './src/feedback/soundPref';
 import { loadCharacterVoicesPref } from './src/feedback/voicesPref';
+import { holdSplash } from './src/navigation/launch/holdSplash';
 import { startStoreConsent } from './src/storeConsent/storeConsent';
 import { registerLetterWidget } from './src/widget/register';
 // Loaded as the app starts, so the vibration switch is read before the first buzz; a screen loads it only when it buzzes.
 import './src/feedback/haptics';
 
+holdSplash();
 // before the first render, so an error in the first frame is reported like any other
 installCrashReporting();
 // The sound switches, read before anything plays, so the first chime or spoken line already follows them.

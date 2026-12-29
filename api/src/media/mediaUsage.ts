@@ -36,18 +36,25 @@ export class MediaUsageService {
     private readonly pool: pg.Pool,
     private readonly redis: Redis | null,
     private readonly now: () => Date = () => new Date(),
+    /** how long `totalStoredBytes` may answer from its last count; 0 counts every time */
+    private readonly countedForMs = 0,
   ) {}
+
+  private counted: { at: number; bytes: number } | null = null;
 
   /**
    * Total stored bytes, or null if the query fails, so callers fail closed. Includes picture uploads held unconfirmed
    * for a post, which sit in the bucket for up to a day, so a burst of uploads cannot pass the ceiling.
    */
   async totalStoredBytes(): Promise<number | null> {
+    const now = this.now().getTime();
+    if (this.counted && now - this.counted.at < this.countedForMs) return this.counted.bytes;
     try {
       const r = await this.pool.query<{ sum: string | null }>(
         `SELECT COALESCE(SUM(content_length + COALESCE(small_bytes, 0)), 0)::bigint AS sum FROM media_uploads ${STORED}`,
       );
-      return Number(r.rows[0]?.sum ?? 0);
+      this.counted = { at: now, bytes: Number(r.rows[0]?.sum ?? 0) };
+      return this.counted.bytes;
     } catch {
       return null;
     }

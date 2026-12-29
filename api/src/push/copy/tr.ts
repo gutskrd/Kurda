@@ -82,6 +82,8 @@ export const tr: PushLanguage = {
     badgeOne: { title: 'Yeni rozet: {badge}', body: 'Sana yakıştı.' },
     badgeSecret: { title: 'Gizli bir rozet! 🤫', body: 'Bunu nasıl yaptın?' },
     badgeMany: { title: '{count} yeni rozet', body: 'Sana daha büyük bir raf lazım.' },
+    messageGroupVoice: { title: '{group}', body: '{name} bir sesli mesaj gönderdi' },
+    messageDirectVoice: { title: '{name}', body: 'Sana bir sesli mesaj gönderdi' },
     messageGroupSticker: { title: '{group}', body: '{name} bir çıkartma gönderdi' },
     messageDirectSticker: { title: '{name}', body: 'Sana bir çıkartma gönderdi' },
     messageGroupPost: { title: '{group}', body: '{name} bir gönderi paylaştı' },

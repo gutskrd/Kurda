@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { sweepChatVoices } from './voiceSweep.js';
 import type { MediaStorage } from './storage.js';
 import { AUDIO_KINDS } from './audioMedia.js';
 
@@ -33,10 +34,12 @@ export class MediaService {
 
   /**
    * Deletes unconfirmed uploads older than the orphan window. Recordings are confirmed when stored, so first a
-   * recording past the window that no post or comment uses is released and swept with the rest.
+   * recording past the window that no post or comment uses is released and swept with the rest. Voice messages go by
+   * their own days (chat/voices.ts).
    */
   async cleanupOrphans(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - ORPHAN_AGE_HOURS * 3_600_000);
+    const voices = await sweepChatVoices(this.pool, this.storage);
     await this.pool.query(
       `UPDATE media_uploads m SET confirmed_at = NULL
         WHERE m.confirmed_at IS NOT NULL AND m.kind = ANY($2::text[]) AND m.created_at < $1 AND NOT m.preserve_evidence
@@ -55,7 +58,7 @@ export class MediaService {
     }
     // an upload is public from the start, so a copy may still sit on the CDN for its year
     await this.storage.purgePublic(cleaned);
-    return cleaned.length;
+    return voices + cleaned.length;
   }
 
   /**

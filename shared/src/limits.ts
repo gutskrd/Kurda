@@ -4,6 +4,7 @@
  * screen. The server checks inside the write's transaction under a lock on the person, so two requests cannot both slip
  * under; lowering a number keeps what is already over it and refuses only new ones. Staff tools are exempt.
  */
+import { CHAT_VOICES_PER_DAY } from './chat-voice.js';
 import { MAX_GROUP_MEMBERS } from './group-roles.js';
 import { REPORTS_PER_DAY } from './reports.js';
 import { ROJ_MEMORIES_MAX, ROJ_PER_DAY_MAX } from './roj.js';
@@ -79,6 +80,7 @@ export const LIMITS = {
   follows_per_day: FOLLOWS_PER_DAY,
   comments_per_day: COMMENTS_PER_DAY,
   messages_per_day: MESSAGES_PER_DAY,
+  voices_per_day: CHAT_VOICES_PER_DAY,
   posts_per_day: POSTS_PER_DAY,
   roj_per_day: ROJ_PER_DAY_MAX,
   roj_memories: ROJ_MEMORIES_MAX,

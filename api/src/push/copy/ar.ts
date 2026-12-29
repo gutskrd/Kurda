@@ -74,6 +74,8 @@ export const ar: PushLanguage = {
     badgeOne: { title: 'شارة جديدة: {badge}', body: 'تليق بك.' },
     badgeSecret: { title: 'شارة سرّية! 🤫', body: 'كيف فعلتَ ذلك؟' },
     badgeMany: { title: 'شارات جديدة: {count}', body: 'تحتاج إلى رفّ أكبر.' },
+    messageGroupVoice: { title: '{group}', body: 'رسالة صوتية من {name}' },
+    messageDirectVoice: { title: '{name}', body: 'رسالة صوتية لك' },
     messageGroupSticker: { title: '{group}', body: 'ملصق من {name}' },
     messageDirectSticker: { title: '{name}', body: 'ملصق لك' },
     messageGroupPost: { title: '{group}', body: 'منشور من {name}' },

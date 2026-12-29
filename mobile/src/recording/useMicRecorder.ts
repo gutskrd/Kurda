@@ -6,9 +6,12 @@ import {
   requestRecordingPermissionsAsync,
   useAudioRecorder,
   useAudioRecorderState,
+  type RecordingOptions,
 } from 'expo-audio';
 import { voiceBars } from '@kurda/shared';
 import { recordingSession } from './audioSession';
+import { useAwakeWhile } from './awake';
+import { hushVoices } from './oneVoice';
 import { SPEECH } from './speech';
 
 /**
@@ -72,18 +75,23 @@ export async function discardRecording(uri: string | null | undefined): Promise<
 export function useMicRecorder({
   maxMs,
   onStop,
+  speech = SPEECH,
 }: {
   /** The longest a take may run; it stops there by itself. */
   maxMs: number;
   /** A take has ended, however it ended; null when it could not be saved. */
   onStop: (take: MicTake | null) => void;
+  /** How it is recorded. */
+  speech?: RecordingOptions;
 }): MicRecorder {
-  const recorder = useAudioRecorder(SPEECH);
+  const recorder = useAudioRecorder(speech);
   // Read ten times a second, so a running clock moves smoothly.
   const status = useAudioRecorderState(recorder, 100);
   const [permission, setPermission] = useState<MicPermission>('unknown');
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+
+  useAwakeWhile(recording);
 
   const live = useRef(true);
   // A take under way, from record() until stop() has it.
@@ -152,10 +160,11 @@ export function useMicRecorder({
         denied.current = !answer.granted;
         setPermission(answer.granted ? 'granted' : 'denied');
         if (!answer.granted) return 'denied';
+        hushVoices();
         await recordingSession(true);
         switched.current = true;
         // Pass the options again so each take gets its own file; without it iOS overwrites the previous take.
-        await recorder.prepareToRecordAsync(SPEECH);
+        await recorder.prepareToRecordAsync(speech);
         file.current = recorder.uri;
         // The screen closed while the microphone was being prepared.
         if (!live.current) {
@@ -177,7 +186,7 @@ export function useMicRecorder({
     };
     starting.current = run();
     return starting.current;
-  }, [recorder, abandon]);
+  }, [recorder, abandon, speech]);
 
   // One more moment of the take, as the clock moves on.
   if (recording && status.isRecording && status.metering !== undefined && levels.current.length < status.durationMillis / 50) levels.current.push(status.metering);
