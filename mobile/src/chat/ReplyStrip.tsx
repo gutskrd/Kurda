@@ -47,10 +47,10 @@ function FieldStrip({ label, icon, onClose, children }: { label: string; icon: I
 /** The message being answered. */
 export function ReplyStrip({ quote, onClose }: { quote: ChatQuote; onClose: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const { user } = useAuth();
   return (
-    <FieldStrip label={`${t('chat.reply')}: ${quoteName(quote, user?.id, t)}: ${quoteWords(quote, t)}`} icon="reply" onClose={onClose}>
+    <FieldStrip label={`${t('chat.reply')}: ${quoteName(quote, user?.id, t)}: ${quoteWords(quote, t, digits)}`} icon="reply" onClose={onClose}>
       <QuoteBody quote={quote} ink={colors.textPrimary} line={colors.accentText} lines={1} />
     </FieldStrip>
   );

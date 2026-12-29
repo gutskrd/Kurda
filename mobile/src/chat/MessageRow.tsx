@@ -105,7 +105,7 @@ function MessageRowView<M extends RowMessage>({
   quoteGone?: boolean;
   /** Just gone to from an answer to it: marked for a moment. */
   marked?: boolean;
-  /** Unsend this message, offered on your own words and stickers once they are sent. */
+  /** Unsend this message, offered on your own words, stickers and voices once they are sent. */
   onUnsend?: (message: M) => void;
   /** For one of yours that was not sent: send it again, or take it back out. */
   onRetry?: (id: string) => void;
@@ -152,7 +152,7 @@ function MessageRowView<M extends RowMessage>({
     words: deleted ? null : card ? wordsBeside(message) : message.body,
     keep: sticker ? keepSticker(sticker) : undefined,
     react: answerable && onPick ? { mine: myReaction(message.reactions), mineFace: message.faces?.find((f) => f.userId === user?.id)?.face ?? null, onPick: (mark) => onPick(message, mark), onFaceGone } : undefined,
-    onUnsend: settled && mine && (message.kind === 'text' || message.kind === 'sticker') && onUnsend ? () => onUnsend(message) : undefined,
+    onUnsend: settled && mine && (message.kind === 'text' || message.kind === 'sticker' || message.kind === 'voice') && onUnsend ? () => onUnsend(message) : undefined,
     onReport: report,
   };
   // Where the message was when held, while its menu is up; the message itself waits in the menu meanwhile.

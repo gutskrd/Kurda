@@ -10,6 +10,7 @@ import { useRail } from '../social/RailProvider';
 import { railEdits } from '../social/useSocialRail';
 import { useOptimisticSend } from '../lib/optimistic';
 import { MessageList } from './MessageList';
+import { voiceBody } from './VoiceMessage';
 import { Composer } from './Composer';
 import { ChatGameButton } from '../play/PlayButtons';
 import { gameCardBody } from '../play/ChatGameCard';
@@ -590,7 +591,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
                   named
                   onOpenProfile={(userId, username) => openProfile({ kind: 'user', userId, username })}
                   onReport={setReporting}
-                  renderBody={(m) => gifts.renderBody(m) ?? gameCardBody(m)}
+                  renderBody={(m) => gifts.renderBody(m) ?? gameCardBody(m) ?? voiceBody(m, `/groups/${groupId}/chat`, user?.id, t('chat.someone'))}
                   renderEvent={gifts.renderEvent}
                   onRetry={(m) => outbox.retry(m.id)}
                   // taken back: its words return to the box, unless something else has been typed there since

@@ -6367,4 +6367,10 @@ export const de: Catalogue = {
   'notify.jointJoined.body': 'Das Blatt liegt bereit. Komm zeichnen!',
   'notify.jointDeclined.title': '{name} kann diesmal nicht',
   'notify.jointDeclined.body': 'Mehr Platz auf dem Blatt für dich!',
+  'limits.voicesToday': 'Du hast heute {max} Sprachnachrichten gesendet, mehr geht an einem Tag nicht. Morgen kannst du wieder welche senden.',
+  'chat.preview.voice': 'Sprachnachricht',
+  'chat.voice.gone': 'Diese Sprachnachricht lässt sich nicht mehr abspielen. Bitte {name}, sie noch einmal zu senden.',
+  'chat.voice.goneMine': 'Diese Sprachnachricht lässt sich nicht mehr abspielen. Sprachnachrichten werden {days} Tage aufbewahrt.',
+  'chat.voice.closed': 'Nur Freunde der Person, die sie gesendet hat, können sie anhören.',
+  'privacy.retention.voices': 'Eine Sprachnachricht in einem Chat oder einer Gruppe: 90 Tage, und sofort gelöscht, wenn du sie zurückziehst. Unser Team kann sie nur anhören, wenn jemand aus dem Gespräch sie meldet; eine gemeldete bleibt mit ihrem Fall gespeichert.',
 };

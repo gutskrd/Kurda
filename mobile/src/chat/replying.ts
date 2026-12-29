@@ -14,7 +14,7 @@ const WAIT_MS = 50;
 
 /** A message of the thread as the quote of an answer to it. */
 export function quoteOf(m: RowMessage & { displayName?: string | null }, name: string): ChatQuote {
-  return { id: m.id, open: true, senderId: m.senderId, username: m.username ?? name, displayName: m.displayName?.trim() || name, kind: m.kind, body: m.body?.slice(0, QUOTE_MAX) ?? null, sticker: m.sticker ?? null };
+  return { id: m.id, open: true, senderId: m.senderId, username: m.username ?? name, displayName: m.displayName?.trim() || name, kind: m.kind, body: m.body?.slice(0, QUOTE_MAX) ?? null, sticker: m.sticker ?? null, ...(m.voice ? { voiceMs: m.voice.ms } : null) };
 }
 
 /** Whether a message held here is gone, whatever came with an answer to it. */

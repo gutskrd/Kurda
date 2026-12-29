@@ -82,6 +82,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
       <List
         items={[
           'privacy.retention.account',
+          'privacy.retention.voices',
           'privacy.retention.day',
           'privacy.retention.deletion',
           'privacy.retention.security',

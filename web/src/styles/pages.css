@@ -3620,6 +3620,33 @@ button.mkp-fact {
   color: var(--danger);
   font-size: var(--text);
 }
+/* a voice message takes its bubble's room and ink; one past its days is a quiet line */
+.bubble .voice {
+  max-width: 260px;
+  margin: 0;
+  padding: 0;
+}
+.bubble .voice .story-player-seek {
+  flex-basis: 80px;
+}
+.bubble.mine .voice {
+  --player-ink: var(--bubble-mine-ink);
+  --player-ink-2: var(--bubble-mine-ink);
+  --player-line: color-mix(in srgb, var(--bubble-mine-ink) 35%, transparent);
+  --player-heard: var(--bubble-mine-ink);
+}
+.bubble.mine .voice .story-player-btn.is-main {
+  background: var(--bubble-mine-ink);
+  color: var(--bubble-mine);
+}
+.bubble.mine .voice-failed {
+  color: inherit;
+}
+.voice-gone {
+  max-width: 260px;
+  margin: 0;
+  opacity: 0.8;
+}
 /* a comment still on its way is faint until the server has it; one that did not go says so in the danger colour */
 .comment.is-pending > .comment-body {
   opacity: 0.6;

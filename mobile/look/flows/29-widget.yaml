@@ -13,7 +13,16 @@ appId: com.apple.springboard
 - longPressOn: { point: '50%,62%' }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-held
-# A simulator that takes no hold there offers the same from the page of widgets before the first, with taps alone.
+# A simulator that takes no hold there may take one on an icon, whose menu offers the same.
+- runFlow:
+    when: { notVisible: Edit }
+    commands:
+      - longPressOn: { text: Hevalo, index: 0 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 29-icon-held
+      - tapOn: { text: Edit Home Screen, optional: true }
+      - waitForAnimationToEnd: { timeout: 4000 }
+# Failing that, the page of widgets before the first offers it with taps alone.
 - runFlow:
     when: { notVisible: Edit }
     commands:

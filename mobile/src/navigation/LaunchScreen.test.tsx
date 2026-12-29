@@ -270,6 +270,8 @@ describe('the native splash', () => {
     // The app opens dark unless asked otherwise, so a phone in light mode must not flash a light splash before it.
     for (const each of [splash, ios.splash, android.splash, ios.splash.dark, android.splash.dark]) expect(each.backgroundColor).toBe(SPLASH_BACKGROUND.dark);
     for (const each of [splash, ios.splash, android.splash, ios.splash.dark, android.splash.dark]) expect(each.image).toBe(splash.image);
+    // What Android shows between the splash and the app's first frame.
+    expect(android.backgroundColor).toBe(SPLASH_BACKGROUND.dark);
   });
 
   // The notification's small icon is tinted by the system, outside the app's palette, so app.json names the colour.

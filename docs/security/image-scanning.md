@@ -73,6 +73,9 @@ well enough to be trusted with it:
 - A held or refused recording is moved off the public bucket (`picture-release.ts`), so its old address stops working.
 - Its row in `image_scans` has the surface `voice` and `people` as its model.
 
+A voice message in a chat (`docs/community/chats.md`) is private, as its words would be: nobody listens to it first, and one
+report lets the team hear it.
+
 ## Where it is recorded
 
 Each check is a row in `image_scans` with the findings, the model, what it cost and how the picture came to be held;

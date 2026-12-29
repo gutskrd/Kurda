@@ -41,5 +41,11 @@ createServer(async (req, res) => {
     res.writeHead(404, HEAD).end();
     return;
   }
-  res.writeHead(200, { ...HEAD, 'content-type': file.type, 'content-length': file.body.length }).end(req.method === 'HEAD' ? undefined : file.body);
+  // An iPhone plays a recording only from a server that hands it out in the parts it asks for.
+  const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '') ?? [];
+  const last = Math.min(Number(to || Infinity), file.body.length - 1);
+  const part = from === undefined || Number(from) > last ? file.body : file.body.subarray(Number(from), last + 1);
+  const cut = part === file.body ? {} : { 'content-range': `bytes ${from}-${last}/${file.body.length}` };
+  const status = part === file.body ? 200 : 206;
+  res.writeHead(status, { ...HEAD, ...cut, 'accept-ranges': 'bytes', 'content-type': file.type, 'content-length': part.length }).end(req.method === 'HEAD' ? undefined : part);
 }).listen(Number(process.env.LOOK_STORE_PORT ?? 9455), '127.0.0.1');

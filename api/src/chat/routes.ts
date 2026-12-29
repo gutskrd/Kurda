@@ -19,6 +19,7 @@ import type { ChatBackgrounds } from './backgrounds.js';
 import { newReaction } from '../roj/routes.js';
 import { reactToMessage } from './reactions.js';
 import { sharedCards } from './shared.js';
+import type { ChatVoices } from './voices.js';
 
 const userParam = z.object({ userId: lowerUuid() });
 /** Ids in one query value, apart by commas. */
@@ -42,7 +43,7 @@ export async function takeReaction(app: FastifyInstance, userId: string): Promis
 export function registerChatRoutes(
   server: FastifyInstance,
   chat: ChatService,
-  { faces, backgrounds, trust, aiMod }: { faces: RojFaces; backgrounds: ChatBackgrounds; trust?: TrustService; aiMod?: AiModerationService },
+  { faces, backgrounds, voices, trust, aiMod }: { faces: RojFaces; backgrounds: ChatBackgrounds; voices: ChatVoices; trust?: TrustService; aiMod?: AiModerationService },
 ): void {
   const app = zodRoutes(server);
   /** Conversation list with last message + unread counts; not while a parent has messages switched off. */
@@ -85,11 +86,12 @@ export function registerChatRoutes(
     '/chat/:userId/messages',
     {
       // `thanksFor`: a one-tap thanks for a gift in this chat, stored with a fixed text; `rojId`: the other person's Roj
-      // these words, or this sticker, answer; `replyTo`: the message of this chat they answer (ChatService.send)
+      // these words, this sticker or this voice message answer; `voice`: a recording put in storage first (chat/voices.ts); `replyTo`: the message of this chat they answer (ChatService.send)
       schema: {
         params: userParam,
         body: z.union([
           z.object({ sticker: z.enum(STICKERS), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
+          z.object({ voice: lowerUuid(), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
           z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),
       },
@@ -102,9 +104,10 @@ export function registerChatRoutes(
       const redis = app.hasDecorator('redis') ? app.redis : undefined;
       const { rojId, replyTo } = req.body;
       const sticker = 'sticker' in req.body ? req.body.sticker : null;
+      const voiceId = 'voice' in req.body ? req.body.voice : null;
       const { body, thanksFor } = 'body' in req.body ? req.body : { body: '', thanksFor: undefined };
-      if (thanksFor || sticker) {
-        // no words of the sender's, so only the pace is checked, and for a sticker the day's ceiling
+      if (thanksFor || sticker || voiceId) {
+        // no words of the sender's, so only the pace is checked, and for all but a thanks the day's ceiling
         const pace = trust ? await trust.checkAction(req.user!.id, 'message') : null;
         if (pace && !pace.allowed) {
           return reply
@@ -112,8 +115,9 @@ export function registerChatRoutes(
             .header('retry-after', String(pace.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
-        if (trust && sticker) await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
-        const msg = await chat.send(req.user!.id, userId, body, publicUrl, { thanksFor, sticker, rojId, replyTo });
+        if (trust && !thanksFor) await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
+        const voice = voiceId ? await voices.take(req.user!.id, voiceId) : null;
+        const msg = await chat.send(req.user!.id, userId, body, publicUrl, { thanksFor, sticker, voice, rojId, replyTo });
         if (trust) await trust.recordAction(req.user!.id, 'message');
         return msg;
       }

@@ -82,6 +82,8 @@ export const sv: PushLanguage = {
     badgeOne: { title: 'Nytt märke: {badge}', body: 'Det klär dig.' },
     badgeSecret: { title: 'Ett hemligt märke! 🤫', body: 'Hur gjorde du det?' },
     badgeMany: { title: '{count} nya märken', body: 'Du behöver en större hylla.' },
+    messageGroupVoice: { title: '{group}', body: '{name} skickade ett röstmeddelande' },
+    messageDirectVoice: { title: '{name}', body: 'Skickade ett röstmeddelande till dig' },
     messageGroupSticker: { title: '{group}', body: '{name} skickade ett klistermärke' },
     messageDirectSticker: { title: '{name}', body: 'Skickade ett klistermärke till dig' },
     messageGroupPost: { title: '{group}', body: '{name} delade ett inlägg' },

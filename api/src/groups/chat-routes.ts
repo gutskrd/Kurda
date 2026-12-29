@@ -13,6 +13,7 @@ import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
 import { reactToMessage } from '../chat/reactions.js';
 import { newMessageReaction, takeReaction } from '../chat/routes.js';
 import type { RojFaces } from '../roj/faces.js';
+import type { ChatVoices } from '../chat/voices.js';
 import type { ChatBackgrounds } from '../chat/backgrounds.js';
 import { GROUP_NOTIFY_MUTES, STICKERS } from '@kurda/shared';
 
@@ -24,17 +25,18 @@ const messageParams = z.object({ id: lowerUuid(), messageId: lowerUuid() });
  * hourly cap for the sender's trust level, shared with direct messages, and the duplicate and burst spam check; then
  * the day's MESSAGES_PER_DAY (@kurda/shared), counted apart from direct messages. Without Redis those counts read empty, and only the route's rate limit applies.
  */
-export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, { faces, backgrounds, trust }: { faces: RojFaces; backgrounds: ChatBackgrounds; trust?: TrustService }): void {
+export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, { faces, backgrounds, voices, trust }: { faces: RojFaces; backgrounds: ChatBackgrounds; voices: ChatVoices; trust?: TrustService }): void {
   const app = zodRoutes(server);
   /** Send to the group channel (member-only, blocked if muted). */
   app.post(
     '/groups/:id/chat',
     {
-      // `thanksFor`: a one-tap thanks for a gift in this group, stored with a fixed text; `replyTo`: the message this answers (GroupChatService.send)
+      // `thanksFor`: a one-tap thanks for a gift in this group, stored with a fixed text; `voice`: a recording put in storage first (chat/voices.ts); `replyTo`: the message this answers (GroupChatService.send)
       schema: {
         params: idParam,
         body: z.union([
           z.object({ sticker: z.enum(STICKERS), replyTo: lowerUuid().optional() }),
+          z.object({ voice: lowerUuid(), replyTo: lowerUuid().optional() }),
           z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),
       },
@@ -46,6 +48,7 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
     async (req, reply) => {
       const userId = req.user!.id;
       const sticker = 'sticker' in req.body ? req.body.sticker : null;
+      const voiceId = 'voice' in req.body ? req.body.voice : null;
       const { body, thanksFor } = 'body' in req.body ? req.body : { body: '', thanksFor: undefined };
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
@@ -54,13 +57,14 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
         }
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', userId, 'too many messages today; try again tomorrow', { prefix: 'group-chat', log: app.log });
-        // duplicate/burst spam → auto-mute/suspend before the message lands; a thanks and a sticker have no words of the sender's to judge
-        const spam = thanksFor || sticker ? null : await trust.assessContent(userId, body);
+        // duplicate/burst spam → auto-mute/suspend before the message lands; a thanks, a sticker and a voice message have no words of the sender's to judge
+        const spam = thanksFor || sticker || voiceId ? null : await trust.assessContent(userId, body);
         if (spam?.enforced) {
           return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }
-      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor, sticker, replyTo: req.body.replyTo });
+      const voice = voiceId ? await voices.take(userId, voiceId) : null;
+      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor, sticker, voice, replyTo: req.body.replyTo });
       if (trust) await trust.recordAction(userId, 'message');
       return message;
     },
@@ -74,8 +78,9 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
       const { id } = req.params;
       const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-      const { background, ...page } = await chat.history(req.user!.id, id, before, 30, publicUrl);
-      return { ...page, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'group', publicUrl) }) };
+      const { background, voices: voicesOpen, ...page } = await chat.history(req.user!.id, id, before, 30, publicUrl);
+      // `voices`: whether the caller may speak here, so the apps show the microphone only where it works
+      return { ...page, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'group', publicUrl), voices: voicesOpen }) };
     },
   );
 

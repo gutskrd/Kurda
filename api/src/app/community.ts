@@ -21,6 +21,7 @@ import type { BadgeService } from '../badges/service.js';
 import { ChatBackgrounds, registerChatBackgroundRoutes } from '../chat/backgrounds.js';
 import { MessagePushes } from '../chat/message-push.js';
 import { registerChatRoutes, registerChatUnreadRoute } from '../chat/routes.js';
+import { registerChatVoiceRoutes } from '../chat/voices.js';
 import { ChatService } from '../chat/service.js';
 import { registerTypingSocket } from '../chat/typing.js';
 import type { AppConfig } from '../config/env.js';
@@ -338,7 +339,9 @@ export function registerLiveSocial(
     live: { user: (uid, ev) => realtime.notifyUser(uid, ev as never), group: (id, ev) => realtime.publish(groupRoom(id), ev as never) },
     log: app.log,
   });
-  registerChatRoutes(app, chat, { faces, backgrounds, trust, aiMod });
+  // Voice messages, in direct chats and groups: where a recording goes, and who may listen to it.
+  const voices = registerChatVoiceRoutes(app, config);
+  registerChatRoutes(app, chat, { faces, backgrounds, voices, trust, aiMod });
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
   registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
@@ -388,7 +391,7 @@ export function registerLiveSocial(
     moderation,
     messagePushes,
   );
-  registerGroupChatRoutes(app, groupChat, { faces, backgrounds, trust });
+  registerGroupChatRoutes(app, groupChat, { faces, backgrounds, voices, trust });
   // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
   const { sessions, maintenance } = deps;
   registerTypingSocket(realtime, {

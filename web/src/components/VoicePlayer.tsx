@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDigits, useT } from '../i18n/I18nProvider';
 import { clockText } from '../lib/clock';
 import { onBuffering, onEnded, onError, onPlaying, onTime, play, position, resume, seek, stop } from '../lib/sound';
@@ -11,9 +11,9 @@ import '../styles/stories.css';
  * through the app's one player (lib/sound.ts), so it stops any other sound and another sound stops it; pressing play
  * again goes on from where it was. The length is `ms`, or read from the file's header before the first press where the
  * caller does not know it; a file that gives none (some recordings) plays without a seek line. `label` names the group
- * for screen readers.
+ * for screen readers. `now` starts it as it appears, for a caller that had to fetch its address first.
  */
-export function VoicePlayer({ src, label, ms }: { src: string; label: string; ms?: number }): React.JSX.Element {
+export function VoicePlayer({ src, label, ms, now = false, onFailed }: { src: string; label: string; ms?: number; now?: boolean; onFailed?: () => void }): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   const [playing, setPlaying] = useState(false);
@@ -21,30 +21,37 @@ export function VoicePlayer({ src, label, ms }: { src: string; label: string; ms
   const [failed, setFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [total, setTotal] = useState<number | null>(ms ?? null);
+  const onFailedRef = useRef(onFailed);
+  useEffect(() => {
+    onFailedRef.current = onFailed;
+  });
 
   useEffect(() => {
     const quit = [
-      onPlaying((now) => setPlaying(now === src)),
-      onTime((now, ms) => {
-        if (now === src) setElapsed(ms);
+      onPlaying((heard) => setPlaying(heard === src)),
+      onTime((heard, ms) => {
+        if (heard === src) setElapsed(ms);
       }),
       // Played to its end, it goes back to its start for the next press.
-      onEnded((now) => {
-        if (now === src) setElapsed(0);
+      onEnded((heard) => {
+        if (heard === src) setElapsed(0);
       }),
-      onBuffering((now, held) => {
-        if (now === src) setWaiting(held);
+      onBuffering((heard, held) => {
+        if (heard === src) setWaiting(held);
       }),
-      onError((now) => {
-        if (now === src) setFailed(true);
+      onError((heard) => {
+        if (heard !== src) return;
+        setFailed(true);
+        onFailedRef.current?.();
       }),
     ];
+    if (now) play(src);
     return () => {
       quit.forEach((off) => off());
       // A note does not play on once its comment has left the page.
       if (position().src === src) stop();
     };
-  }, [src]);
+  }, [src, now]);
 
   const toggle = (): void => {
     if (playing) {

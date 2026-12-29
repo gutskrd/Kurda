@@ -78,6 +78,11 @@ export function memoryStorage(base = 'https://cdn.test'): MediaStorage & { objec
     deleteEvidence: async (target: string) => {
       evidence.delete(target);
     },
+    createPrivateUploadUrl: async (target: string, file: { contentType: string }) => ({ url: `https://signed.test/upload/${target}`, headers: { 'content-type': file.contentType } }),
+    createVoiceUrl: async (target: string, ttl: number) => `https://signed.test/voice/${target}?ttl=${ttl}`,
+    deletePrivate: async (targets: readonly string[]) => {
+      for (const target of targets) evidence.delete(target);
+    },
     createDownloadUrl: async (key: string, ttl = 900) => `https://signed.test/public/${key}?ttl=${ttl}`,
     createEvidenceDownloadUrl: async (target: string, ttl = 300) => `https://signed.test/evidence/${target}?ttl=${ttl}`,
     purgePublic: async () => null,

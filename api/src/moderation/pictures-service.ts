@@ -1248,6 +1248,8 @@ export class PictureReviewService {
     const due = await this.pool.query<{ key: string }>(
       `SELECT key FROM media_uploads
         WHERE private_key IS NOT NULL AND NOT preserve_evidence AND scan_status = 'cleared' AND publish_state IS NULL AND quarantine_state IS NULL
+          -- a voice message has no public copy: the private file is the message's own (chat/voices.ts)
+          AND kind IS DISTINCT FROM 'chat-voice'
         LIMIT $1`,
       [limit],
     );

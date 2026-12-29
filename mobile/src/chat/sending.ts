@@ -1,16 +1,27 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ChatQuote, StickerKind } from '@kurda/shared';
+import type { ApiClient } from '../api/client';
+import type { ApiResult } from '../api/types';
+import { sendVoice, type VoiceTake } from './voice/send';
 
-/** What one message says: words, or a sticker instead of them, and the message it answers. */
-export type Said = ({ body: string; sticker?: null } | { body: null; sticker: StickerKind }) & { replyTo?: ChatQuote | null };
+/** What one message says: words, or a sticker or a voice instead of them, and the message it answers. */
+export type Said = ({ body: string; sticker?: null; voice?: null } | { body: null; sticker: StickerKind; voice?: null } | { body: null; sticker?: null; voice: VoiceTake }) & {
+  replyTo?: ChatQuote | null;
+};
 
 /** What a send tells the server. */
-export type Saying = ({ body: string } | { sticker: StickerKind }) & { replyTo?: string };
+export type Saying = ({ body: string } | { sticker: StickerKind } | { voice: string }) & { replyTo?: string };
 
-/** What of `said` the server is told. */
-export const sayingOf = ({ body, sticker, replyTo }: Said): Saying => ({ ...(sticker ? { sticker } : { body: body! }), ...(replyTo ? { replyTo: replyTo.id } : null) });
+/** Sends `said` with `tell`; a recording goes into storage first, and the message names it there. */
+export function deliver<T>(client: ApiClient, { body, sticker, voice, replyTo }: Said, tell: (saying: Saying) => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const answers = replyTo ? { replyTo: replyTo.id } : null;
+  if (voice) return sendVoice(client, voice, (id) => tell({ voice: id, ...answers }));
+  return tell({ ...(sticker ? { sticker } : { body: body! }), ...answers });
+}
 
-const same = (a: Said, b: { body: string | null; sticker?: StickerKind | null }): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null);
+/** What tells one message from another before the server has named it; a voice by its bars. */
+type Told = { body: string | null; sticker?: StickerKind | null; voice?: { bars: string } | null };
+const same = (a: Said, b: Told): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null) && (a.voice?.bars ?? null) === (b.voice?.bars ?? null);
 
 /**
  * Messages sent and not yet answered by the server, as on the website (web chat/useOutbox.ts). A message appears in
@@ -37,7 +48,7 @@ export function useOutgoing(): {
   /** The server answered for it, either way, so it is no longer pending; `as` is its id in the server's copy. */
   settle: (id: string, as?: string) => void;
   /** The server's copy of the same, `as`, arrived another way (a room's echo) before the send was answered. */
-  echoed: (said: Pick<Outgoing, 'body' | 'sticker'>, as: string) => void;
+  echoed: (said: Told, as: string) => void;
   /** The key a message's row is drawn under: one sent from here keeps the key it had on its way, so it is not redrawn. */
   keyOf: (id: string) => string;
   /** The server was not reached for `id`: it stays, marked as not sent. */
@@ -63,7 +74,7 @@ export function useOutgoing(): {
     setOutgoing((list) => list.filter((m) => m.id !== id));
   }, []);
   const echoed = useCallback(
-    (said: Pick<Outgoing, 'body' | 'sticker'>, as: string): void =>
+    (said: Told, as: string): void =>
       setOutgoing((list) => {
         const first = list.find((m) => same(m, said));
         if (first) keys.current.set(as, first.id);
@@ -90,7 +101,7 @@ export function useOutgoing(): {
 }
 
 /** The list without the oldest message saying the same: one echo answers one send, however many did. */
-export function withoutFirst(list: readonly Outgoing[], said: Pick<Outgoing, 'body' | 'sticker'>): Outgoing[] {
+export function withoutFirst(list: readonly Outgoing[], said: Told): Outgoing[] {
   const at = list.findIndex((m) => same(m, said));
   return at < 0 ? [...list] : [...list.slice(0, at), ...list.slice(at + 1)];
 }

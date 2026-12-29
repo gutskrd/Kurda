@@ -59,7 +59,13 @@ import { restrictionOf } from '../reports/sendErrors';
 import { useMessageActions } from './reactions';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
-import { restoredDraft, sayingOf, useOutgoing, type Said } from './sending';
+import { discardRecording } from '../recording/useMicRecorder';
+import { deliver, restoredDraft, useOutgoing, type Said } from './sending';
+import { ChatVoices, type VoiceMessage } from './voice/ChatVoices';
+import { keepSent } from './voice/files';
+import { VOICE_SENT, type VoiceTake } from './voice/send';
+import { useVoiceTake } from './voice/useVoiceTake';
+import { VoiceOver, useVoicePull } from './voice/VoiceRecording';
 import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { BarSlot } from '../theme/BarField';
@@ -204,7 +210,7 @@ export function ChatScreen({
   const thread = useMemo<ShownMessage[]>(
     () => [
       ...messages,
-      ...outgoing.map((m): ShownMessage => ({ ...m, senderId: me, kind: m.sticker ? 'sticker' : 'text', gift: null, game: null, pending: m.failed ? 'failed' : 'sending' })),
+      ...outgoing.map((m): ShownMessage => ({ ...m, senderId: me, kind: m.sticker ? 'sticker' : m.voice ? 'voice' : 'text', gift: null, game: null, pending: m.failed ? 'failed' : 'sending' })),
     ],
     [messages, outgoing, me],
   );
@@ -280,16 +286,15 @@ export function ChatScreen({
   }, [client, userId]);
 
   // What arrived while the connection was away, and the card of a game started from here.
-  useCatchUp(
-    useCallback(() => {
-      void client.get<FirstPage>(`/chat/${userId}/messages`).then((res) => {
-        if (!res.ok) return;
-        holdGround({ chat: 'person', id: userId }, res.data.background);
-        setMessages((prev) => mergeLatest(prev, res.data.messages));
-        markRead();
-      });
-    }, [client, userId, setMessages, markRead]),
-  );
+  const catchUp = useCallback(() => {
+    void client.get<FirstPage>(`/chat/${userId}/messages`).then((res) => {
+      if (!res.ok) return;
+      holdGround({ chat: 'person', id: userId }, res.data.background);
+      setMessages((prev) => mergeLatest(prev, res.data.messages));
+      markRead();
+    });
+  }, [client, userId, setMessages, markRead]);
+  useCatchUp(catchUp);
 
   // Reactions and unsending, shown at once and settled by the server; a refusal is said where a refused send is.
   const actions = useMessageActions<ChatMessage>({
@@ -379,19 +384,25 @@ export function ChatScreen({
       // In the thread at once, as one on its way; the server's copy takes its place, or it is taken out.
       const sending = again ?? begin(said);
       setUnreadFrom(null);
-      const res = await client.post<ChatMessage>(`/chat/${userId}/messages`, sayingOf(said));
+      const res = await deliver(client, said, (saying) => client.post<ChatMessage>(`/chat/${userId}/messages`, saying));
       if (!res.ok && notReached(res.error)) {
         hold(sending);
         haptic('error');
         return null;
       }
       settle(sending, res.ok ? res.data.id : undefined);
+      // An earlier try had sent it, and only its answer was lost.
+      if (!res.ok && res.error.code === VOICE_SENT) {
+        catchUp();
+        return null;
+      }
       if (!res.ok) return res.error;
       playSound('message-sent');
       setMessages((prev) => appendOnce(prev, res.data));
+      if (said.voice) void keepSent(said.voice.uri, res.data.id);
       return null;
     },
-    [begin, client, userId, settle, setMessages, hold],
+    [begin, client, userId, settle, setMessages, hold, catchUp],
   );
 
   /** A one-tap thanks for a gift: its own line in the thread, and the card offers no second one. */
@@ -441,16 +452,22 @@ export function ChatScreen({
     [blockNow, name, navigation, offersGround, onExit, report, t, userId],
   );
 
-  /** What was not sent, back in the field: its words before anything typed since, and the message or the post they were about. */
+  const recorder = useVoiceTake((voice) => sendPiece({ voice }));
+  const pull = useVoicePull();
+  const voiceField = useMemo(() => ({ desk: recorder, pull }), [recorder, pull]);
+  const { putBack: waitAgain } = recorder;
+
+  /** What was not sent, back in the field: its words before anything typed since, or its recording, and the message or the post it was about. */
   const putBack = useCallback(
     (said: Said, unlessTyped = false) => {
+      if (said.voice) waitAgain(said.voice);
       const passed = postLinkOf(said.body);
       const words = passed?.answers ? passed.rest : said.body;
       if (words) setDraft((now) => (unlessTyped && now ? now : restoredDraft(words, now)));
       if (passed?.answers) setAbout((now) => now ?? passed.link);
       setReplyTo((now) => now ?? said.replyTo ?? null);
     },
-    [setDraft, setReplyTo],
+    [setDraft, setReplyTo, waitAgain],
   );
 
   const send = useCallback(async () => {
@@ -493,6 +510,7 @@ export function ChatScreen({
     (id: string) => {
       const said = discard(id);
       if (said?.body) putBack(said, true);
+      void discardRecording(said?.voice?.uri);
     },
     [discard, putBack],
   );
@@ -504,7 +522,7 @@ export function ChatScreen({
     [report, userId, name],
   );
 
-  /** Sent as it is with one tap: a sticker, or a greeting from the welcome. */
+  /** Sent as it is with one tap: a sticker, a recording, or a greeting from the welcome. */
   const sendAtOnce = useCallback(
     async (said: Said) => {
       setSendError(null);
@@ -514,20 +532,33 @@ export function ChatScreen({
       if (!refused) return;
       haptic('error');
       setSendError(refused);
+      if (said.voice) putBack(said);
     },
-    [post, toLatest],
+    [post, toLatest, putBack],
   );
   const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
-  const sendSticker = useCallback(
-    (sticker: StickerKind) => {
+  const sendPiece = useCallback(
+    (piece: { sticker: StickerKind } | { voice: VoiceTake }) => {
       setReplyTo(null);
       setAbout(null);
-      const stick = (): void => void sendAtOnce({ body: null, sticker, replyTo: answering });
-      // A sticker has no words to carry a link, so the post goes before it.
-      if (about) void sendAtOnce({ body: linkUrl(about) }).then(stick);
-      else stick();
+      const go = (): void => void sendAtOnce({ body: null, ...piece, replyTo: answering });
+      // Neither has words to carry a link, so the post goes before it.
+      if (about) void sendAtOnce({ body: linkUrl(about) }).then(go);
+      else go();
     },
     [sendAtOnce, answering, about, setReplyTo],
+  );
+  const sendSticker = useCallback((sticker: StickerKind) => sendPiece({ sticker }), [sendPiece]);
+  const voicePath = useCallback((id: string) => `/chat/${userId}/messages/${id}/voice`, [userId]);
+  /** Asking for a voice again that no longer plays: an answer to it, with words for it unless some are there. */
+  const askAgain = useCallback(
+    ({ id }: VoiceMessage) => {
+      const message = thread.find((m) => m.id === id);
+      if (!message) return;
+      reply(message);
+      setDraft((now) => now || t('chat.voice.askWords'));
+    },
+    [thread, reply, setDraft, t],
   );
   const reactorsPath = useCallback((id: string) => `/chat/${userId}/messages/${id}/reactions`, [userId]);
 
@@ -576,64 +607,66 @@ export function ChatScreen({
                 <TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />
               </ScrollView>
             ) : (
-              <GiftLoopViewportProvider viewport={viewport}>
-                <View style={styles.flex}>
-                  {/* Newest at the bottom and opening there: an inverted list, as a club's thread is, so new replies land in view. */}
-                  <FlatList
-                    ref={list}
-                    data={newestFirst}
-                    inverted
-                    keyboardDismissMode="interactive"
-                    testID="chat-thread"
-                    keyExtractor={(m) => keyOf(m.id)}
-                    viewabilityConfigCallbackPairs={viewport.pairs}
-                    contentContainerStyle={styles.list}
-                    onScroll={onScroll}
-                    onScrollToIndexFailed={onMissed}
-                    scrollEventThrottle={64}
-                    onEndReached={() => void loadOlder()}
-                    onEndReachedThreshold={0.4}
-                    // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
-                    ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} face={{ id: userId, name, photoUrl: face }} />}
-                    // Above the oldest message held: the older ones on their way.
-                    ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
-                    renderItem={({ item }) => {
-                      const mine = item.senderId === me;
-                      return (
-                        <GiftLoopRow id={keyOf(item.id)}>
-                          {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
-                          <View>
-                            {item.id === unreadFrom ? <UnreadLine /> : null}
-                            <MessageRow
-                              message={item}
-                              mine={mine}
-                              place={places.get(item.id) ?? LONE}
-                              senderName={mine ? item.username || name : name}
-                              other={withWhom}
-                              receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
-                              onOpenGift={startUnwrap}
-                              // The controls inside a message (a gift, an invite link) report it too.
-                              onReport={mine ? undefined : reportMessage}
-                              onPick={canReact ? actions.pick : undefined}
-                              onFaceGone={actions.faceGone}
-                              onReactors={actions.ask}
-                              onReply={canReact ? reply : undefined}
-                              onQuote={toQuoted}
-                              quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
-                              marked={item.id === marked}
-                              onUnsend={mine ? actions.unsend : undefined}
-                              onRetry={retryOne}
-                              onDiscard={cancel}
-                              arriving={isArriving(keyOf(item.id))}
-                            />
-                          </View>
-                        </GiftLoopRow>
-                      );
-                    }}
-                  />
-                  {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
-                </View>
-              </GiftLoopViewportProvider>
+              <ChatVoices thread={thread} pathOf={voicePath} onAsk={canReact ? askAgain : undefined}>
+                <GiftLoopViewportProvider viewport={viewport}>
+                  <View style={styles.flex}>
+                    {/* Newest at the bottom and opening there: an inverted list, as a club's thread is, so new replies land in view. */}
+                    <FlatList
+                      ref={list}
+                      data={newestFirst}
+                      inverted
+                      keyboardDismissMode="interactive"
+                      testID="chat-thread"
+                      keyExtractor={(m) => keyOf(m.id)}
+                      viewabilityConfigCallbackPairs={viewport.pairs}
+                      contentContainerStyle={styles.list}
+                      onScroll={onScroll}
+                      onScrollToIndexFailed={onMissed}
+                      scrollEventThrottle={64}
+                      onEndReached={() => void loadOlder()}
+                      onEndReachedThreshold={0.4}
+                      // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
+                      ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} face={{ id: userId, name, photoUrl: face }} />}
+                      // Above the oldest message held: the older ones on their way.
+                      ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
+                      renderItem={({ item }) => {
+                        const mine = item.senderId === me;
+                        return (
+                          <GiftLoopRow id={keyOf(item.id)}>
+                            {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                            <View>
+                              {item.id === unreadFrom ? <UnreadLine /> : null}
+                              <MessageRow
+                                message={item}
+                                mine={mine}
+                                place={places.get(item.id) ?? LONE}
+                                senderName={mine ? item.username || name : name}
+                                other={withWhom}
+                                receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
+                                onOpenGift={startUnwrap}
+                                // The controls inside a message (a gift, an invite link) report it too.
+                                onReport={mine ? undefined : reportMessage}
+                                onPick={canReact ? actions.pick : undefined}
+                                onFaceGone={actions.faceGone}
+                                onReactors={actions.ask}
+                                onReply={canReact ? reply : undefined}
+                                onQuote={toQuoted}
+                                quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
+                                marked={item.id === marked}
+                                onUnsend={mine ? actions.unsend : undefined}
+                                onRetry={retryOne}
+                                onDiscard={cancel}
+                                arriving={isArriving(keyOf(item.id))}
+                              />
+                            </View>
+                          </GiftLoopRow>
+                        );
+                      }}
+                    />
+                    {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
+                  </View>
+                </GiftLoopViewportProvider>
+              </ChatVoices>
             )}
 
             <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
@@ -652,22 +685,24 @@ export function ChatScreen({
                   ) : null}
                 </Reveal>
                 <MentionPeople of={naming} />
-                <View style={[styles.inputRow, { flexDirection: dir.row }]}>
-                  <BarSlot style={styles.beside}>
-                    {canGiveGifts(user) ? (
-                      <Pressable
-                        onPress={() => setPicking(true)}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('gift.button')}
-                        style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                      >
-                        <Icon name="gift" size={22} color={colors.goldText} />
-                      </Pressable>
-                    ) : null}
-                    <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-                  </BarSlot>
-                  <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
-                </View>
+                <VoiceOver desk={recorder} pull={pull}>
+                  <View style={[styles.inputRow, { flexDirection: dir.row }]}>
+                    <BarSlot style={styles.beside}>
+                      {canGiveGifts(user) ? (
+                        <Pressable
+                          onPress={() => setPicking(true)}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('gift.button')}
+                          style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                        >
+                          <Icon name="gift" size={22} color={colors.goldText} />
+                        </Pressable>
+                      ) : null}
+                      <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
+                    </BarSlot>
+                    <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} voice={voiceField} maxLength={MAX_LEN - (about ? linkUrl(about).length + 1 : 0)} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+                  </View>
+                </VoiceOver>
               </View>
             )}
           </KeyboardFollow>

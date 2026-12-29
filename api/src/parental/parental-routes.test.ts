@@ -39,6 +39,8 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   // asked inside the service, which every way of doing it goes through (enforcement.integration.test.ts)
   'POST /chat/:userId/messages': 'chat/service.ts `send` asks, as `sendCard` does for a game card',
   'POST /groups/:id/chat': 'groups/chat-service.ts `assertCanPost` asks, for text, gifts and game cards alike',
+  'POST /chat/voices': 'chat/voices.ts `start` asks, before there is anywhere to put a recording',
+  'PUT /chat/voices/:id': 'only for a recording `POST /chat/voices` made room for minutes before; sending it asks again',
   'PUT /chat/:userId/messages/:messageId/reaction': 'chat/service.ts `react` asks, as `send` does',
   'PUT /groups/:id/chat/:messageId/reaction': 'groups/chat-service.ts `react` asks `assertCanPost`, as sending does',
   'POST /gifts': 'gifts/service.ts asks, or `assertCanPost` for a gift in a group',

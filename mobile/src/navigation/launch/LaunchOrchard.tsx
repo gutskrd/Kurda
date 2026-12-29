@@ -72,12 +72,14 @@ export function LaunchOrchard({
   plays,
   leave,
   waiting,
+  onDrawn,
 }: {
   page: Orchard;
   still: boolean;
   plays: boolean;
   leave: Animated.Value;
   waiting: Animated.Value;
+  onDrawn?: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const clock = useRef(new Animated.Value(0)).current;
@@ -90,6 +92,12 @@ export function LaunchOrchard({
   const mood = useDayLogo();
   const [face, setFace] = useState(mood);
   const letters = useNameLetters();
+  const read = useRef({ splash: false, tile: still }).current;
+  /** A picture has been read, or never will be; both of them, and the splash may go. */
+  const drew = (which: 'splash' | 'tile') => () => {
+    read[which] = true;
+    if (read.splash && read.tile) onDrawn?.();
+  };
   const dressed = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!plays) setFace(mood);
@@ -194,7 +202,7 @@ export function LaunchOrchard({
                 style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile, backgroundColor: face ? LOGO_GROUND[face] : LOGO_GREEN }, scene.tile]}
                 testID="launch-icon"
               >
-                <Animated.Image source={face ? LOGO_FACES[face] : DEER} resizeMode="stretch" style={[styles.at, deer, scene.deer]} />
+                <Animated.Image source={face ? LOGO_FACES[face] : DEER} resizeMode="stretch" style={[styles.at, deer, scene.deer]} onLoadEnd={drew('tile')} />
               </Animated.View>
             )}
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
@@ -202,6 +210,7 @@ export function LaunchOrchard({
               source={SPLASH}
               resizeMode="contain"
               style={[styles.at, { width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH, left: (page.width - SPLASH_IMAGE_WIDTH) / 2, top: (page.height - SPLASH_IMAGE_WIDTH) / 2 }, scene.splash]}
+              onLoadEnd={drew('splash')}
               testID="launch-picture"
             />
           </Animated.View>

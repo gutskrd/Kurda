@@ -6350,4 +6350,10 @@ export const fr: Catalogue = {
   'notify.jointJoined.body': 'La feuille est prête. Viens dessiner !',
   'notify.jointDeclined.title': '{name} ne peut pas cette fois',
   'notify.jointDeclined.body': 'Plus de place sur la feuille pour toi !',
+  'limits.voicesToday': 'Tu as envoyé {max} messages vocaux aujourd’hui, le maximum pour une journée. Tu pourras en envoyer d’autres demain.',
+  'chat.preview.voice': 'Message vocal',
+  'chat.voice.gone': 'Ce message vocal n’est plus disponible. Demande à {name} de l’envoyer à nouveau.',
+  'chat.voice.goneMine': 'Ce message vocal n’est plus disponible. Les messages vocaux sont gardés {days} jours.',
+  'chat.voice.closed': 'Seuls les amis de la personne qui l’a envoyé peuvent l’écouter.',
+  'privacy.retention.voices': 'Un message vocal dans une discussion ou un groupe : 90 jours, et supprimé aussitôt si tu le retires. Notre équipe ne peut l’écouter que si quelqu’un de la conversation le signale ; un message signalé est conservé avec son dossier.',
 };

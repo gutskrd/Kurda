@@ -28,6 +28,7 @@ const LIMIT_COPY: Record<LimitKind, { mine: TranslationKey; theirs?: Translation
   reposts_per_day: { mine: 'limits.repostsToday' },
   comments_per_day: { mine: 'limits.commentsToday' },
   messages_per_day: { mine: 'limits.messagesToday' },
+  voices_per_day: { mine: 'limits.voicesToday' },
   posts_per_day: { mine: 'limits.postsToday' },
   roj_per_day: { mine: 'limits.rojToday' },
   roj_memories: { mine: 'limits.rojMemories' },

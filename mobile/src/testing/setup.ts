@@ -22,7 +22,7 @@ configure({ asyncUtilTimeout: 4000 });
 
 /* Whether the phone is online, and its own files, are native modules; every test gets stand-ins: online, and with nowhere to write. */
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
-vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null, cacheDirectory: null, deleteAsync: async () => undefined }));
 
 /* Pictures for the home-screen window are cut by the phone and kept in its files; every test gets the browser's, which keeps none. */
 vi.mock('../widget/ownPictures', () => import('../widget/ownPictures.web'));
@@ -85,5 +85,7 @@ afterEach(() => {
  */
 // The microphone and the player are native; a test that hears or records drives these stand-ins (recording/testing/fakeMic).
 vi.mock('expo-audio', () => import('../recording/testing/fakeMic'));
+// So is what keeps the screen lit while one of them is at work.
+vi.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => undefined, deactivateKeepAwake: async () => undefined }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
 vi.mock('react-native-android-widget', () => ({ requestWidgetUpdate: async () => undefined, registerWidgetTaskHandler: () => undefined }));

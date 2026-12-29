@@ -171,6 +171,16 @@ export class FakePlayer {
     this.asked.push('pause');
     this.tell({ playing: false });
   }
+  setPlaybackRate(rate: number): void {
+    this.asked.push(`rate ${rate}`);
+  }
+  shouldCorrectPitch = false;
+  get isLoaded(): boolean {
+    return this.status.isLoaded;
+  }
+  get currentTime(): number {
+    return this.status.currentTime;
+  }
   async seekTo(seconds: number): Promise<void> {
     this.asked.push(`seek ${seconds}`);
     this.tell({ currentTime: seconds });

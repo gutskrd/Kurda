@@ -56,6 +56,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   // A recording the server could not read as sound alone, or one past its length limit (api media/audioCheck.ts).
   MALFORMED_AUDIO: 'error.code.malformedAudio',
   AUDIO_TOO_LONG: 'error.code.audioTooLong',
+  INVALID_AUDIO: 'recorder.couldNotSave',
+  VOICE_CLOSED: 'error.code.voiceClosed',
   NO_PASSWORD: 'error.code.noPassword',
   SESSION_NOT_FOUND: 'error.code.sessionNotFound',
   SIGNUP_REJECTED: 'error.code.signupRejected',

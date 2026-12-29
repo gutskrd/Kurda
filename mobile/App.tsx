@@ -1119,7 +1119,7 @@ function Root() {
       <View style={{ flex: 1 }} collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={covered}>
         {started ? <Screens onboarding={onboarding} /> : null}
       </View>
-      {launch.phase === 'gone' ? null : <LaunchScreen phase={launch.phase} plays={launch.plays} reaching={reaching} onSkip={launch.skip} onGone={launch.gone} />}
+      {launch.phase === 'gone' ? null : <LaunchScreen phase={launch.phase} begun={launch.begun} plays={launch.plays} reaching={reaching} onDrawn={launch.drawn} onSkip={launch.skip} onGone={launch.gone} />}
     </View>
   );
 }

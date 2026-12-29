@@ -16,6 +16,7 @@ import { useAnswering, type Answering } from '../roj/useAnswering';
 import { showNotice } from '../theme/notice';
 import { showSnack } from '../theme/snack';
 import { useSteady } from '../theme/useSteady';
+import { dropVoice } from './voice/files';
 
 /** What a thread's messages need for reacting and unsending. */
 interface Actable {
@@ -130,7 +131,7 @@ export function useMessageActions<M extends Actable>({
     (m: M) => {
       update(m.id, asUnsent);
       void client.delete(unsendPath(m.id)).then((res) => {
-        if (res.ok) return;
+        if (res.ok) return void dropVoice(m.id);
         // back as it was, words and all, and the thread says why
         setMessages((list) => list.map((x) => (x.id === m.id ? m : x)));
         onRefused(res.error);
@@ -152,7 +153,13 @@ export function useMessageActions<M extends Actable>({
     },
     [me, update],
   );
-  const unsentLive = useCallback((messageId: string) => update(messageId, asUnsent), [update]);
+  const unsentLive = useCallback(
+    (messageId: string) => {
+      update(messageId, asUnsent);
+      void dropVoice(messageId);
+    },
+    [update],
+  );
 
   return useMemo(
     () => ({ pick, takeOff, answering, faceGone, asking, ask, unsend, live, unsentLive }),

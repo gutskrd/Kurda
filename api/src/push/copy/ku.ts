@@ -89,6 +89,8 @@ export const ku: PushLanguage = {
     badgeOne: { title: 'Nîşana nû: {badge}', body: 'Ew li te tê.' },
     badgeSecret: { title: 'Nîşaneke veşartî! 🤫', body: 'Te ew çawa dît?' },
     badgeMany: { title: '{count} nîşanên nû', body: 'Refikeke mezintir ji te re lazim e.' },
+    messageGroupVoice: { title: '{group}', body: '{name} peyameke dengî şand' },
+    messageDirectVoice: { title: '{name}', body: 'Ji te re peyameke dengî şand' },
     messageGroupSticker: { title: '{group}', body: '{name} zeliqokek şand' },
     messageDirectSticker: { title: '{name}', body: 'Ji te re zeliqokek şand' },
     messageGroupPost: { title: '{group}', body: '{name} şandiyek parve kir' },

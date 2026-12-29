@@ -15,11 +15,12 @@ export interface QuoteColumns {
   quote_kind: ChatMessageKind;
   quote_body: string | null;
   quote_sticker: string | null;
+  quote_voice_ms: number | null;
 }
 
 /** SQL: the columns of the quoted message `q` and its writer `qu`. */
 export const QUOTE_COLUMNS = `q.id AS quote_id, q.sender_id AS quote_sender, qu.username AS quote_username, qu.display_name AS quote_name, q.kind AS quote_kind,
-              left(q.body, ${QUOTE_MAX}) AS quote_body, q.sticker AS quote_sticker`;
+              left(q.body, ${QUOTE_MAX}) AS quote_body, q.sticker AS quote_sticker, q.voice_ms AS quote_voice_ms`;
 
 /** SQL: joins the message that row `m` answers, unless it was taken back or `seen`, SQL about `q`, keeps it from the reader. */
 export const quoteJoinSql = (table: 'dm_messages' | 'group_messages', m: string, seen = 'true'): string =>
@@ -37,5 +38,6 @@ export function toQuote(r: QuoteColumns): ChatQuote | null {
     kind: r.quote_kind,
     body: r.quote_body,
     sticker: stickerRef({ kind: r.quote_kind, body: r.quote_body, sticker: r.quote_sticker }),
+    ...(r.quote_kind === 'voice' && r.quote_body === null && r.quote_voice_ms !== null ? { voiceMs: r.quote_voice_ms } : {}),
   };
 }

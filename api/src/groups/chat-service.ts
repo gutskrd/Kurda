@@ -17,7 +17,8 @@ import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import type { FlaggedMessage } from '../moderation/service.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
-import { gameRef, stickerRef, type KindColumns } from '../chat/kinds.js';
+import { drawnVoice, gameRef, KEEP_VOICE_SQL, stickerRef, voiceRef, type KindColumns } from '../chat/kinds.js';
+import type { SentVoice } from '../chat/voices.js';
 import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
@@ -50,7 +51,7 @@ export interface ChatModeration extends ContactFlags {
   recordOffense(userId: string, flagged?: FlaggedMessage): Promise<unknown>;
 }
 
-/** A message in a group's channel: text, or a sticker, a gift or a game card with no body. A deleted message carries nothing. */
+/** A message in a group's channel: text, or a voice message, a sticker, a gift or a game card with no body. A deleted message carries nothing. */
 export interface GroupMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
@@ -59,7 +60,7 @@ export interface GroupMessage extends ChatMessageExtras, MessageReactionExtras {
   displayName: string | null;
   /** already resolved (uploaded photo -> chosen avatar); null when unknown */
   avatarUrl: string | null;
-  /** null for a sticker, a gift or a game card; '' once deleted */
+  /** null for a voice message, a sticker, a gift or a game card; '' once deleted */
   body: string | null;
   createdAt: string;
   deleted: boolean;
@@ -88,6 +89,9 @@ interface Apart {
   changed: object;
 }
 
+/** SQL: the members of `group` to whom neither the face nor the voice of person `u` is shown (chat/reactions.ts `faceToSql`). */
+const strangersSql = (group: string, u: string): string => `group_members sm WHERE sm.group_id = ${group} AND NOT ${faceToSql(u, 'sm.user_id')}`;
+
 /**
  * Group chat: the direct-message shape over a per-group room fanned out through Redis pub/sub. Membership is
  * checked on every fetch, not just on send, so a removed member loses history at once. Moderators can delete
@@ -115,24 +119,25 @@ export class GroupChatService {
    * `requireMember` in one read: the membership, whether they are muted in the group (asked only when posting), and
    * what they have cleared (used only by history). A non-member is told GROUP_BANNED with its end when that is why, so
    * a thread left open can say so, and NOT_A_MEMBER otherwise, also for a group that does not exist. With `opening`,
-   * the chat's background comes along.
+   * the chat's background and whether they may send voice messages (`voicesOpen`) come along.
    */
   private async member(
     groupId: string,
     userId: string,
     opening = false,
-  ): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared; background: ChatBackgroundRow | null }> {
+  ): Promise<{ role: Role; muted: boolean; username: string; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean }> {
     const r = await this.pool.query<{
       role: string | null; muted: boolean; username: string;
       banned: boolean; until: Date | null; group_cleared_at: Date | null; group_cleared_by: string | null; my_cleared_at: Date | null;
-      background: ChatBackgroundRow | null;
+      background: ChatBackgroundRow | null; voices: boolean;
     }>(
       `SELECT me.role, u.username,
               EXISTS (SELECT 1 FROM group_mutes gm WHERE gm.group_id = g.id AND gm.user_id = u.id
                          AND (gm.muted_until IS NULL OR gm.muted_until > now())) AS muted,
               b.user_id IS NOT NULL AS banned, b.until,
               g.chat_cleared_at AS group_cleared_at, c.username AS group_cleared_by, me.chat_cleared_at AS my_cleared_at,
-              ${opening ? chatBackgroundSql('group', '$2::uuid', '$1::uuid') : 'NULL'} AS background
+              ${opening ? chatBackgroundSql('group', '$2::uuid', '$1::uuid') : 'NULL'} AS background,
+              ${opening ? `NOT EXISTS (SELECT 1 FROM ${strangersSql('g.id', 'u')})` : 'false'} AS voices
          FROM groups g
          JOIN users u ON u.id = $2
          LEFT JOIN group_members me ON me.group_id = g.id AND me.user_id = u.id
@@ -150,7 +155,7 @@ export class GroupChatService {
       forEveryone: row.group_cleared_at ? { at: row.group_cleared_at.toISOString(), by: row.group_cleared_by } : null,
       forMe: row.my_cleared_at ? row.my_cleared_at.toISOString() : null,
     };
-    return { role: row.role, muted: row.muted, username: row.username, cleared, background: row.background };
+    return { role: row.role, muted: row.muted, username: row.username, cleared, background: row.background, voices: row.voices };
   }
 
   /**
@@ -234,7 +239,7 @@ export class GroupChatService {
   /**
    * A text message, or with `thanksFor` (a gift batch the sender was given in this group) a one-tap thanks for it, which
    * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts), or with `sticker` a
-   * sticker, which has no words to check. With `replyTo` it answers a message this member sees in the channel; an id of any
+   * sticker, or with `voice` a voice message, which have no words to check. With `replyTo` it answers a message this member sees in the channel; an id of any
    * other is left out.
    */
   async send(
@@ -242,21 +247,23 @@ export class GroupChatService {
     groupId: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, replyTo, sticker = null }: { thanksFor?: string; replyTo?: string; sticker?: StickerKind | null } = {},
+    { thanksFor, replyTo, sticker = null, voice = null }: { thanksFor?: string; replyTo?: string; sticker?: StickerKind | null; voice?: SentVoice | null } = {},
   ): Promise<GroupMessage> {
     await this.assertCanPost(groupId, userId);
-    const kind = sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
-    const trimmed = sticker ? '' : thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
-    if (!sticker && (!trimmed || trimmed.length > MAX_GROUP_MESSAGE_LEN)) {
+    if (voice && !(await this.voicesOpen(groupId, userId))) throw new AppError('VOICE_CLOSED', 403, 'voice messages are for groups of adults and friends');
+    const wordless = sticker !== null || voice !== null;
+    const kind = voice ? 'voice' : sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
+    const trimmed = wordless ? '' : thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
+    if (!wordless && (!trimmed || trimmed.length > MAX_GROUP_MESSAGE_LEN)) {
       throw new AppError('BAD_MESSAGE', 400, `message must be 1–${MAX_GROUP_MESSAGE_LEN} characters`);
     }
     if (kind === 'text') {
       const readersSql = 'SELECT m.user_id FROM group_members m WHERE m.group_id = $2 AND m.user_id <> $1';
       await refuseContactDetails(this.pool, this.moderation, { writerId: userId, text: trimmed, targetType: 'group_message', readersSql, params: [groupId] });
     }
-    // mask profanity on delivery; flagged messages escalate repeat offenders (a thanks and a sticker have no words of their own)
+    // mask profanity on delivery; flagged messages escalate repeat offenders (a thanks, a sticker and a voice message have no words to read)
     const filtered = this.moderation && kind === 'text' ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
-    const body = sticker ? null : filtered.masked;
+    const body = wordless ? null : filtered.masked;
     const insert = (executor: Pick<pg.Pool, 'query'>) =>
       executor.query<
         QuoteColumns & {
@@ -265,17 +272,17 @@ export class GroupChatService {
         }
       >(
         `WITH ins AS (
-           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id, sticker, reply_to_id)
-           VALUES ($1::uuid, $2::uuid, $3, $4::text, $5::uuid, $6::text,
+           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id, sticker, voice_key, voice_ms, voice_bars, reply_to_id)
+           VALUES ($1::uuid, $2::uuid, $3, $4::text, $5::uuid, $6::text, $8::text, $9::int, $10::text,
                    (SELECT m.id FROM group_messages m JOIN groups g ON g.id = m.group_id
                       LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $2::uuid
                      WHERE m.id = $7::uuid AND m.group_id = $1::uuid AND ${reactableSql('m')}
                        AND m.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('m.sender_id', '$2::uuid')}))
-           RETURNING id, sender_id, created_at, reply_to_id
-         )
+           RETURNING id, sender_id, created_at, reply_to_id, voice_key
+         ), ${KEEP_VOICE_SQL}
          SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, ins.reply_to_id, ${QUOTE_COLUMNS}
            FROM ins JOIN users u ON u.id = ins.sender_id ${quoteJoinSql('group_messages', 'ins')}`,
-        [groupId, userId, body, kind, thanksFor ?? null, sticker, replyTo ?? null],
+        [groupId, userId, body, kind, thanksFor ?? null, sticker, replyTo ?? null, voice?.key ?? null, voice?.ms ?? null, voice?.bars ?? null],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -303,6 +310,7 @@ export class GroupChatService {
       game: null,
       thanks,
       sticker,
+      voice: drawnVoice(voice),
       replyTo: toQuote(row.rows[0]!),
     };
     if (kind === 'text') await saveMentions(this.pool, 'group_message', message.id, userId, body);
@@ -373,8 +381,8 @@ export class GroupChatService {
     before?: string,
     limit = 30,
     publicUrl: PublicUrl = () => null,
-  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared; background: ChatBackgroundRow | null }> {
-    const { cleared, background } = await this.member(groupId, userId, !before);
+  ): Promise<{ messages: GroupMessage[]; cleared: GroupChatCleared; background: ChatBackgroundRow | null; voices: boolean }> {
+    const { cleared, background, voices } = await this.member(groupId, userId, !before);
     // grant this member access to the live room for the WS join
     await this.hub.invite(room(groupId), userId, ROOM_TTL).catch(() => undefined);
     // Every member reads what every other member wrote, whatever their ages, except across a block (friends/blocked.ts).
@@ -385,7 +393,7 @@ export class GroupChatService {
       }
     >(
       `SELECT m.id, m.sender_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.reply_to_id,
+              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.voice_ms, m.voice_bars, m.reply_to_id,
               ${QUOTE_COLUMNS}
          FROM group_messages m JOIN users u ON u.id = m.sender_id JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
@@ -425,6 +433,7 @@ export class GroupChatService {
           gift: live && r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
           game: live ? gameRef(r) : null,
           sticker: live ? stickerRef(r) : null,
+          voice: live ? voiceRef(r) : null,
           thanks: live && r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
           replyTo: live ? toQuote(r) : null,
           ...((live && reactions.get(r.id)) || noReactions()),
@@ -434,7 +443,7 @@ export class GroupChatService {
         };
       })
       .reverse();
-    return { messages, cleared, background };
+    return { messages, cleared, background, voices };
   }
 
   /**
@@ -514,10 +523,18 @@ export class GroupChatService {
     });
   }
 
-  /** The members `userId`'s face is not shown to. */
+  /**
+   * Whether `userId` can send a voice message here: a voice is as personal as a face, so everybody in the group is a friend of
+   * theirs, or they and the others are all known adults.
+   */
+  async voicesOpen(groupId: string, userId: string): Promise<boolean> {
+    return (await this.strangersTo(groupId, userId)).length === 0;
+  }
+
+  /** The members `userId`'s face is not shown to, nor their voice heard by. */
   private async strangersTo(groupId: string, userId: string): Promise<string[]> {
     const rows = await this.pool.query<{ user_id: string }>(
-      `SELECT m.user_id FROM group_members m JOIN users u ON u.id = $2 WHERE m.group_id = $1 AND NOT ${faceToSql('u', 'm.user_id')}`,
+      `SELECT stranger.user_id FROM users u JOIN LATERAL (SELECT * FROM ${strangersSql('$1::uuid', 'u')}) stranger ON true WHERE u.id = $2`,
       [groupId, userId],
     );
     return rows.rows.map((r) => r.user_id);

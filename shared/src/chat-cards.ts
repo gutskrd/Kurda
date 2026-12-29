@@ -1,5 +1,5 @@
 /**
- * Chat messages that are more than text: a sticker, a gift, and a game card with its live state. Stored as a message kind with a
+ * Chat messages that are more than text: a voice message, a sticker, a gift, and a game card with its live state. Stored as a message kind with a
  * reference, never as text to parse, so a card can change state without editing the message. Old text messages holding an
  * invite link still render as cards through `parseInvite`.
  */
@@ -10,8 +10,9 @@ import type { PostLink } from './post-links.js';
 import type { PostQuoteView } from './post-replies.js';
 import type { ChatRoj, RojPerson } from './roj.js';
 import type { StickerKind } from './stickers.js';
+import type { ChatVoice } from './chat-voice.js';
 
-export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker'] as const;
+export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker', 'voice'] as const;
 export type ChatMessageKind = (typeof CHAT_MESSAGE_KINDS)[number];
 
 /**
@@ -45,15 +46,17 @@ export interface ChatQuote {
   username: string | null;
   displayName: string | null;
   kind: ChatMessageKind | null;
-  /** its first QUOTE_MAX characters; null for a sticker, a gift or a game card */
+  /** its first QUOTE_MAX characters; null for a voice message, a sticker, a gift or a game card */
   body: string | null;
   sticker: StickerKind | null;
+  /** how long a voice message runs, in milliseconds; absent for anything else */
+  voiceMs?: number;
 }
 
 /** What is left of an answered message that its reader may not see, or no longer. */
 export const closedQuote = (id: string): ChatQuote => ({ id, open: false, senderId: null, username: null, displayName: null, kind: null, body: null, sticker: null });
 
-/** What a message carries besides its text, by kind. `body` is null for 'sticker', 'gift' and 'game'; clients write the list line ("🎁 Gift") from the kind. */
+/** What a message carries besides its text, by kind. `body` is null for 'voice', 'sticker', 'gift' and 'game'; clients write the list line ("🎁 Gift") from the kind. */
 export interface ChatMessageExtras {
   kind: ChatMessageKind;
   gift: GiftCard | null;
@@ -62,6 +65,8 @@ export interface ChatMessageExtras {
   thanks?: ChatThanksRef | null;
   /** for a sticker, which one; null once a moderator took it down, whose words then stand in `body` */
   sticker?: StickerKind | null;
+  /** for a voice message, how it is drawn; null once a moderator took it down, whose words then stand in `body` */
+  voice?: ChatVoice | null;
   /** the friend's Roj this message answers; absent from an API older than Roj */
   roj?: ChatRoj | null;
   /** the message this one answers; absent from an API older than answers */

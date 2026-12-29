@@ -30,7 +30,7 @@ for number in "$@"; do
     case "$name" in 09-* | 17-* | 18-*) limit 30 node "$look/unseen.mjs" && close_app >/dev/null 2>&1 ;; esac
     # The garden's asking is put there behind the app's back, so it reads the garden anew.
     # The tapping tool turns the phone's question for the microphone down before a walk can answer it.
-    case "$name" in 28-*) allow_microphone ;; esac
+    case "$name" in 28-* | 37-*) allow_microphone ;; esac
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
     case "$name" in 30-* | 33-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac

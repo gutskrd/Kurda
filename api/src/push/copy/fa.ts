@@ -61,6 +61,8 @@ export const fa: PushLanguage = {
     badgeOne: { title: 'نشان تازه: {badge}', body: 'به شما می‌آید.' },
     badgeSecret: { title: 'یک نشان مخفی! 🤫', body: 'چطور این کار را کردید؟' },
     badgeMany: { title: 'نشان‌های تازه: {count}', body: 'قفسهٔ بزرگ‌تری لازم دارید.' },
+    messageGroupVoice: { title: '{group}', body: 'از طرف {name} یک پیام صوتی رسید' },
+    messageDirectVoice: { title: '{name}', body: 'برایتان پیام صوتی فرستاد' },
     messageGroupSticker: { title: '{group}', body: 'از طرف {name} یک استیکر رسید' },
     messageDirectSticker: { title: '{name}', body: 'برایتان استیکر فرستاد' },
     messageGroupPost: { title: '{group}', body: 'از طرف {name} یک پست رسید' },

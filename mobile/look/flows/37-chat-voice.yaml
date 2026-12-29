@@ -1,0 +1,33 @@
+# A voice message in a chat: recorded by a tap, listened to and sent, played; then one said while the button is held, which goes as the finger lifts.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-mic }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 37-chat
+- tapOn: { id: chat-mic }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: While using the app, timeout: 8000, optional: true }
+      - tapOn: { text: While using the app, optional: true }
+- extendedWaitUntil: { visible: { id: chat-voice-finish }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 37-recording
+- tapOn: { id: chat-voice-finish }
+- extendedWaitUntil: { notVisible: { id: chat-voice-finish }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 37-ready
+- tapOn: { id: chat-voice-send }
+- extendedWaitUntil: { visible: { id: chat-voice-play }, timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 37-sent
+- tapOn: { id: chat-voice-play }
+- takeScreenshot: 37-playing
+- longPressOn: { id: chat-mic }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 37-held
+- tapOn: Back

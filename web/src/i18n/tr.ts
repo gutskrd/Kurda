@@ -6347,4 +6347,10 @@ export const tr: Catalogue = {
   'notify.jointJoined.body': 'Kâğıt hazır. Gel, çizelim!',
   'notify.jointDeclined.title': '{name} bu sefer gelemiyor',
   'notify.jointDeclined.body': 'Kâğıtta sana daha çok yer kaldı!',
+  'limits.voicesToday': 'Bugün {max} sesli mesaj gönderdin; bir gün için en fazlası bu. Yarın yeniden gönderebilirsin.',
+  'chat.preview.voice': 'Sesli mesaj',
+  'chat.voice.gone': 'Bu sesli mesaj artık çalmıyor. {name} adlı kişiden yeniden göndermesini iste.',
+  'chat.voice.goneMine': 'Bu sesli mesaj artık çalmıyor. Sesli mesajlar {days} gün saklanır.',
+  'chat.voice.closed': 'Bunu yalnızca gönderen kişinin arkadaşları dinleyebilir.',
+  'privacy.retention.voices': 'Bir sohbette ya da gruptaki sesli mesaj: 90 gün; gönderimini geri alırsan hemen silinir. Ekibimiz onu yalnızca konuşmadaki biri bildirdiğinde dinleyebilir; bildirilen mesaj dosyasıyla birlikte saklanır.',
 };

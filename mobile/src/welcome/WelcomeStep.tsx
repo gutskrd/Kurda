@@ -302,28 +302,31 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
         {open ? <HubWord x={hub.x} y={hub.y} scale={v.hubScale} opacity={v.hubOpacity} ball={ball} words={!leaving && alive} /> : null}
 
         {/* The opening: the name, and under it the hint to swipe up. Once open it is only faded out, so it is not read out. */}
-        <Animated.View
-          ref={markView}
-          collapsable={false}
-          onLayout={(e) => {
-            const { x, y, width, height } = e.nativeEvent.layout;
-            markBox.current = [x, y, width, height];
-          }}
-          pointerEvents="none"
-          aria-hidden={open}
-          style={[
-            styles.mark,
-            {
-              top: H * 0.417,
-              // While the opening's bubble carries the name, the name is its picture there.
-              opacity: open && shot && !ball ? 0 : Animated.multiply(v.mark, v.markOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
-              transform: [{ scale: Animated.add(v.mark.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }), v.markOut.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] })) }],
-            },
-          ]}
-        >
-          <HevaloName style={styles.wordmark} accessibilityRole="header" />
-          <Text style={styles.tagline}>{t('welcome.tagline')}</Text>
-        </Animated.View>
+        {/* While the opening's bubble carries the name, the name is its picture there. A plain view hides it: an Android phone keeps an animated
+            opacity where it was when a number takes its place. */}
+        <View style={[StyleSheet.absoluteFill, open && shot && !ball ? styles.carried : null]} pointerEvents="none">
+          <Animated.View
+            ref={markView}
+            collapsable={false}
+            onLayout={(e) => {
+              const { x, y, width, height } = e.nativeEvent.layout;
+              markBox.current = [x, y, width, height];
+            }}
+            pointerEvents="none"
+            aria-hidden={open}
+            style={[
+              styles.mark,
+              {
+                top: H * 0.417,
+                opacity: Animated.multiply(v.mark, v.markOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
+                transform: [{ scale: Animated.add(v.mark.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }), v.markOut.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] })) }],
+              },
+            ]}
+          >
+            <HevaloName style={styles.wordmark} accessibilityRole="header" />
+            <Text style={styles.tagline}>{t('welcome.tagline')}</Text>
+          </Animated.View>
+        </View>
         {open && reduce ? null : (
           <Moving.View
             pointerEvents={open ? 'none' : 'box-none'}
@@ -401,6 +404,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
 
 const styles = StyleSheet.create({
   mark: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  carried: { opacity: 0 },
   wordmark: { fontSize: 64, lineHeight: 72, color: '#fff4ea', fontWeight: '700' },
   tagline: { marginTop: 10, fontSize: 11, fontWeight: '500', letterSpacing: 2.6, color: 'rgba(255,255,255,0.6)' },
   splash: { position: 'absolute', left: 0, right: 0 },

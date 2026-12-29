@@ -4,6 +4,7 @@ import type { ChatQuote } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { Translate } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
+import { clock } from '../library/types';
 import { StickerArt, stickerName } from '../letters/StickerArt';
 import { useDirection } from '../reports/direction';
 import { heldDim } from '../theme/MotionParts';
@@ -21,10 +22,11 @@ export function quoteName(quote: ChatQuote, me: string | undefined, t: Translate
 }
 
 /** What it said on one line: its words, or what it was. */
-export function quoteWords(quote: ChatQuote, t: Translate): string {
+export function quoteWords(quote: ChatQuote, t: Translate, digits: (figure: string) => string): string {
   if (!quote.open) return t('chat.quote.gone');
   const sticker = stickerOf(quote);
   if (sticker) return stickerName(t, sticker);
+  if (quote.voiceMs) return t('voice.label', { time: digits(clock(quote.voiceMs / 1000)) });
   return messagePreview({ lastMessage: quote.body ?? '', lastKind: quote.kind ?? undefined }, t).replace(/\s+/g, ' ');
 }
 
@@ -65,11 +67,11 @@ export function QuotedLines({
 
 /** The quoted message itself: who wrote it, and its first words or its sticker. */
 export function QuoteBody({ quote, ink, line, lines }: { quote: ChatQuote; ink: string; line?: string; lines: number }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, digits } = useI18n();
   const { user } = useAuth();
   const sticker = quote.open ? stickerOf(quote) : null;
   return (
-    <QuotedLines name={quote.open ? quoteName(quote, user?.id, t) : ''} words={quoteWords(quote, t)} ink={ink} line={line} lines={lines}>
+    <QuotedLines name={quote.open ? quoteName(quote, user?.id, t) : ''} words={quoteWords(quote, t, digits)} ink={ink} line={line} lines={lines}>
       {sticker ? <StickerArt kind={sticker} size={STICKER} /> : null}
     </QuotedLines>
   );

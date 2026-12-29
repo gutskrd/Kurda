@@ -7,6 +7,7 @@ import {
   toggledReaction,
   type ChatMessageKind,
   type ChatQuote,
+  type ChatVoice,
   type MessageReaction,
   type MessageReactionCount,
   type Threaded,
@@ -27,10 +28,11 @@ import { SentSticker } from '../letters/Stickers';
  */
 
 interface ChatMessage extends Threaded {
-  /** null for a sticker, and for a gift or a game card, which `renderBody` draws */
+  /** null for a sticker, and for a gift, a game card or a voice, which `renderBody` draws */
   body: string | null;
   kind?: ChatMessageKind;
   sticker?: string | null;
+  voice?: ChatVoice | null;
   /** who wrote it */
   username?: string;
   /** the name they chose to be shown by, printed over their run in a group */
@@ -156,7 +158,7 @@ export function MessageList<T extends ChatMessage>({
                       <div
                         key={m.id}
                         className={`bubble${mine ? ' mine' : ''}${i === 0 ? ' is-first' : ''}${isLast ? ' is-last bubble-tail' : ''}${
-                          m.deleted || !m.kind || m.kind === 'text' ? '' : m.kind === 'sticker' ? ' is-sticker' : ' is-card'
+                          m.deleted || !m.kind || m.kind === 'text' ? '' : m.kind === 'sticker' ? ' is-sticker' : m.kind === 'voice' ? ' is-voice' : ' is-card'
                         }${!m.deleted && isEmojiOnly(words) ? ' is-emoji' : ''}${m.deleted ? ' is-removed' : ''}${m.pending ? ` is-${m.pending}` : ''}${
                           fresh.has(m.id) ? ' is-arriving' : ''
                         }`}
@@ -199,8 +201,8 @@ export function MessageList<T extends ChatMessage>({
                     if (m.deleted) return bubble;
                     const report = onReport && !mine ? () => onReport(m) : undefined;
                     const react = onReact ? (emoji: MessageReaction | null) => onReact(m, emoji) : undefined;
-                    // words and stickers can be taken back; a gift or a game card stays what it was
-                    const unsend = onUnsend && mine && (!m.kind || m.kind === 'text' || m.kind === 'sticker') ? () => onUnsend(m) : undefined;
+                    // words, stickers and voices can be taken back; a gift or a game card stays what it was
+                    const unsend = onUnsend && mine && (!m.kind || m.kind === 'text' || m.kind === 'sticker' || m.kind === 'voice') ? () => onUnsend(m) : undefined;
                     return (
                       <Fragment key={m.id}>
                         <MessageLine

@@ -8,6 +8,8 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useListening } from '../recording/audioSession';
+import { useAwakeWhile } from '../recording/awake';
+import { leaveTurn, takeTurn } from '../recording/oneVoice';
 import { Icon } from '../theme/Icon';
 import { IconSwap } from '../theme/IconSwap';
 import { heldDim } from '../theme/MotionParts';
@@ -31,9 +33,6 @@ export interface VoiceLook {
   ink: string;
   glyph: string;
 }
-
-/** The voice playing now, told to stop as another starts. */
-let quiet: (() => void) | null = null;
 
 /** One that has not begun to play this long after it was pressed cannot be reached. */
 const REACHED_MS = 10_000;
@@ -65,6 +64,7 @@ export function VoicePlayer({
   // Pressed and not stopped since, whether or not the first of it has come.
   const [asked, setAsked] = useState(false);
   useListening(asked);
+  useAwakeWhile(asked);
   const loaded = useRef<string | null>(null);
   const { url } = voice;
   const seconds = voice.ms > 0 ? voice.ms / 1000 : status.duration || 0;
@@ -83,8 +83,7 @@ export function VoicePlayer({
   }, [player]);
   const play = (second?: number): void => {
     if (!url) return;
-    if (quiet !== stop) quiet?.();
-    quiet = stop;
+    takeTurn(stop);
     if (loaded.current !== url) {
       loaded.current = url;
       player.replace({ uri: url });
@@ -121,7 +120,7 @@ export function VoicePlayer({
   useEffect(
     () => () => {
       leave();
-      if (quiet === stop) quiet = null;
+      leaveTurn(stop);
     },
     [stop],
   );
@@ -180,7 +179,7 @@ export function VoicePlayer({
       {...decorative()}
       testID="voice-bars"
     >
-      <Bars bars={voice.bars || LEVEL} at={at} moving={asked} height={size.bars} ink={ink} onWide={(w) => (wide.current = w)} />
+      <VoiceBars bars={voice.bars} at={at} moving={asked} height={size.bars} ink={ink} onWide={(w) => (wide.current = w)} />
     </Pressable>
   );
   const wide = useRef(0);
@@ -213,9 +212,9 @@ export function VoicePlayer({
 }
 
 /** The bars, those already heard drawn whole over the rest. */
-function Bars({ bars, at, moving, height, ink, onWide }: { bars: string; at: number; moving: boolean; height: number; ink: string; onWide: (width: number) => void }): React.JSX.Element {
+export function VoiceBars({ bars, at, moving, height, ink, onWide }: { bars: string; at: number; moving: boolean; height: number; ink: string; onWide: (width: number) => void }): React.JSX.Element {
   const [width, setWidth] = useState(0);
-  const path = useMemo(() => barsPath(bars, width, height), [bars, width, height]);
+  const path = useMemo(() => barsPath(bars || LEVEL, width, height), [bars, width, height]);
   const [heard] = useState(() => new Animated.Value(at));
   useEffect(() => {
     if (!moving) {
