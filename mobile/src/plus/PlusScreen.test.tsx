@@ -15,6 +15,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { forgetReach } from '../testing/reach';
+import { readRoj, resetRoj } from '../roj/store';
 import { PlusScreen } from './PlusScreen';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
@@ -90,6 +91,23 @@ describe('the Hevalo+ page on the phone', () => {
     cleanup();
     renderWithProviders(<PlusScreen onClose={() => undefined} from="host" />);
     expect(rows()[1]).toBe('Host quiz nights for up to 50 players. Everyone joins free.');
+  });
+
+  it('names videos in one’s day only while they are the members’ alone, first of all for who came from the camera', async () => {
+    const video = 'Share videos of up to 15 seconds in your day.';
+    const named = () => within(screen.getByTestId('plus-compare')).getAllByLabelText(/./).map((row) => row.getAttribute('aria-label'));
+    const says = async (videos: string) => {
+      cleanup();
+      resetRoj();
+      await readRoj(fakeClient({ 'GET /roj': ok({ own: [], friends: [], videos }) }), testAuth.user.id);
+    };
+    await says('plus');
+    renderWithProviders(<PlusScreen onClose={() => undefined} from="video" />);
+    expect(named()[1]).toBe(video);
+    await says('everyone');
+    renderWithProviders(<PlusScreen onClose={() => undefined} from="video" />);
+    expect(named()).not.toContain(video);
+    resetRoj();
   });
 
   it('lays out the year with its saving, the family’s plan and a month, opens the one tapped and buys it from its own button', () => {

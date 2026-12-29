@@ -25,6 +25,20 @@ One person shares up to five a day, within the day's twenty.
 A video is watched through once by a person before it goes up while somebody is new to it (`ROJ_VIDEOS_SEEN_FIRST`, their first
 three) or when the check is unsure of a picture: no service understands what is said in Kurdish well enough.
 
+## On the phone
+
+- **Recording** (`mobile/src/roj/film/FilmLens.tsx`): the camera's choice Video, one tap to begin and one to end, and it ends by
+  itself at 15 seconds; the ring round the button shows how much is left. 720p at about 2 Mbit/s, so it goes up in seconds.
+  Without the microphone it is a video without a sound. What is recorded is chosen each time: the camera does not open on Video.
+- **Who sees the choice**: whoever may share one, and an adult who could with Hevalo+, for whom it opens the Hevalo+ page.
+- **Watching** (`film/RojFilm.tsx`): it plays by itself, with the switch in Settings → Sounds for whoever does not want that. For
+  somebody under 18, or of unknown age, it waits for a tap. The bar at the top runs as long as the video. Its sound follows the
+  one choice the voices of posts have, is over the moment the page is left, and is never on for two at once.
+- **While it is made ready** its writer sees its first picture and "being made ready". The phone asks again after 8, 20 and 60
+  seconds, so it is there without a pull.
+- **Practice walk**: `mobile/look/flows/40-video.yaml` plays a friend's video on both phones and records one on the Android phone,
+  whose camera is a pretended one.
+
 ## The console's page
 
 Each video of the last 30 days with how many people saw it, saw its end, reacted (all of them, and 😍 alone) and passed it on in

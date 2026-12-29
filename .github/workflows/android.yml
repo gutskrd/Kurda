@@ -47,6 +47,8 @@ jobs:
             package-lock.json
             mobile/app.json
       - run: npm ci
+      # The practice server reads the video a walk records with it.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       # The emulator needs the machine's own support for virtual machines, which only root may open.
       - run: sudo chmod 666 /dev/kvm && df -h / && free -g
       - run: mobile/look/android-build.sh
@@ -101,7 +103,7 @@ jobs:
           retention-days: 7
       - name: 'Walk 3: Home, letters, new post, tags, stickers, menus, chat and answers, a profile, large letters, dark and right to left'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 25 21 22 09 06 08 23 36 24 33 18 35 12 11
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 40 25 21 22 09 06 08 23 36 24 33 18 35 12 11
         timeout-minutes: 75
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7

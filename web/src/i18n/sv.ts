@@ -4179,7 +4179,7 @@ export const sv: Catalogue = {
   'privacy.processors.title':
     'Vilka som hanterar uppgifterna åt oss',
   'privacy.permissions.title': 'Behörigheter',
-  'privacy.permissions.body': 'På en telefon ber Hevalo om mikrofonen bara när du spelar in något, om dina foton bara när du väljer ett och om kameran bara när du öppnar den för att ta ett foto eller skanna en vänkod. Appen frågar om den får skicka notiser efter en lektion eller från inställningarna, och allt annat fungerar likadant om du säger nej. Den ber aldrig om din plats eller dina kontakter.',
+  'privacy.permissions.body': 'På en telefon ber Hevalo om mikrofonen bara när du spelar in något, om dina foton bara när du väljer ett och om kameran bara när du öppnar den för att ta ett foto eller en video eller skanna en vänkod. Appen frågar om den får skicka notiser efter en lektion eller från inställningarna, och allt annat fungerar likadant om du säger nej. Den ber aldrig om din plats eller dina kontakter.',
   'privacy.payments.title': 'Betalningar',
   'privacy.payments.body':
     'Zêr och Hevalo+ säljs bara i appen Hevalo på din telefon, till personer som har fyllt 18 år, och du betalar via telefonens appbutik, enligt butikens egna villkor och integritetsregler. Hevalo ser eller sparar aldrig dina kortuppgifter. Appbutiken berättar bara det vi behöver för att ge dig det du har köpt: vad det var, när, och om pengarna har betalats tillbaka.',
@@ -6366,4 +6366,5 @@ export const sv: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Nu kan andra se den.',
   'limits.videosToday': 'Du har delat {max} videor i dag, och fler går inte på en dag. I morgon kan du dela fler.',
   'pictureCheck.notify.videoUpheld': 'En person har tittat på din video. Den kan inte delas på Hevalo.',
+  'privacy.auto.videos': 'En video i Min dag kontrolleras på samma sätt: tio stillbilder ur den går till den kontrollen, aldrig ljudet. Någon i vårt team kan också titta på den, före eller efter att andra kan det. Vi tar bort var och med vilken telefon den spelades in. Hur mycket du har sett av en video sparas lika länge som videon, för att välja vilka som visas; bara vårt team kan se det.',
 };

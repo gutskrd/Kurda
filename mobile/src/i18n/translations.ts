@@ -6236,7 +6236,23 @@ export type TranslationKey =
   | 'settings.sounds.postVoicesHint'
   | 'notifications.video.approvedTitle'
   | 'limits.videosToday'
-  | 'notifications.video.upheldTitle';
+  | 'notifications.video.upheldTitle'
+  | 'roj.make.video'
+  | 'roj.a11y.video'
+  | 'roj.film.lightOn'
+  | 'roj.film.start'
+  | 'roj.film.stop'
+  | 'roj.film.recording'
+  | 'roj.film.play'
+  | 'roj.film.soundOn'
+  | 'roj.film.soundOff'
+  | 'roj.film.making'
+  | 'roj.film.unusable'
+  | 'settings.sounds.films'
+  | 'settings.sounds.filmsHint'
+  | 'plus.compare.video'
+  | 'plus.perk.video'
+  | 'roj.film.closed';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

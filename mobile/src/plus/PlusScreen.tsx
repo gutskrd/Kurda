@@ -15,6 +15,7 @@ import {
   PLUS_TRIAL_REMIND_DAYS,
   QUIZ_SEATS_FREE,
   QUIZ_SEATS_PLUS,
+  ROJ_VIDEO_MAX_SECONDS,
   plusPerkOrder,
   plusPitch,
   type PlusFrom,
@@ -58,6 +59,7 @@ import { CloudTop } from './CloudTop';
 import { MemberFace, MemberName } from './MemberFace';
 import { PlanRows, type PlanRow } from './PlanRows';
 import { RoadLead } from './RoadLead';
+import { useRoj } from '../roj/store';
 import { useZerValue } from '../shop/value';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
@@ -65,8 +67,18 @@ const FAMILY = PLUS_PLANS.find((p) => p.id === 'family')!;
 /** The plans in the page's order: the year, the family's, then a month. */
 const SHOWN_PLANS = (['yearly', 'family', 'monthly'] as const).filter((id) => PLUS_PAGE_PLANS.includes(id)).map((id) => PLUS_PLANS.find((p) => p.id === id)!);
 
+/** The reasons the website tells too, and videos, which are only in the app. */
+type Perk = PlusPerk | 'video';
+
+/** Videos stand fourth, or first for somebody who came for them; not at all while they are everybody's or nobody's. */
+function withVideos(perks: readonly Perk[], from: PlusFrom | null, videos: boolean): readonly Perk[] {
+  if (!videos) return perks;
+  const at = from === 'video' ? 0 : 3;
+  return [...perks.slice(0, at), 'video', ...perks.slice(at)];
+}
+
 /** The mark beside each thing members get. */
-const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
+const PERK_ICON: Readonly<Record<Perk, IconName>> = {
   family: 'people',
   host: 'question',
   games: 'game',
@@ -77,6 +89,7 @@ const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
   grounds: 'image',
   earn: 'coin',
   streak: 'ice',
+  video: 'video',
 };
 
 /** Where a step's title begins, between the buttons in the page's corners. */
@@ -223,6 +236,8 @@ export function PlusScreen({
   const dir = useDirection();
   const checkout = useCheckout();
   const zerValue = useZerValue();
+  // told only while videos are the members' alone
+  const videos = useRoj().videos === 'plus';
   const pitch = plusPitch(user?.road?.for);
   // somebody who asked for a plan to get here finds it open; for everyone else that is the year
   const asked = initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null;
@@ -268,7 +283,7 @@ export function PlusScreen({
   const boughtFreeWeek = boughtPlan ? prices[boughtPlan.id]?.freeWeek === true : false;
   const count = (n: number) => formatNumber(n, locale);
   const each = familyEach(state.products, locale);
-  const perk: Record<PlusPerk, string> = {
+  const perk: Record<Perk, string> = {
     family: each ? t('plus.perk.familyEach', { count: count(FAMILY.people), price: each }) : t('plus.perk.family', { count: FAMILY.people }),
     host: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }),
     games: t('plus.perk.games'),
@@ -279,10 +294,11 @@ export function PlusScreen({
     grounds: t('plus.perk.grounds', { count: count(CHAT_BACKGROUNDS_MAX) }),
     earn: t('plus.perk.earnLessons'),
     streak: t('plus.perk.busyWeek'),
+    video: t('plus.perk.video', { count: count(ROJ_VIDEO_MAX_SECONDS) }),
   };
   // a member is shown the same perks as ways in: each one used somewhere in the app leads there
   const ownsFamily = member && membership?.via === 'store' && membership.subscription?.plan === 'family';
-  const use: Partial<Record<PlusPerk, { text: string; place: PlusPlace }>> =
+  const use: Partial<Record<Perk, { text: string; place: PlusPlace }>> =
     member && onGo
       ? {
           offline: { text: t('plus.use.offline', { count: count(OFFLINE_MAX_UNITS) }), place: 'offline' },
@@ -295,7 +311,7 @@ export function PlusScreen({
         }
       : {};
   if (member && !box) perk.box = t('plus.use.boxNext');
-  const shares: Partial<Record<PlusPerk, Pick<CompareRow, 'label' | 'free' | 'plus'>>> = {
+  const shares: Partial<Record<Perk, Pick<CompareRow, 'label' | 'free' | 'plus'>>> = {
     games: { label: t('plus.compare.games'), free: count(1), plus: 'all' },
     offline: { label: t('plus.compare.offline'), free: null, plus: count(OFFLINE_MAX_UNITS) },
     host: { label: t('plus.compare.host'), free: count(QUIZ_SEATS_FREE), plus: count(QUIZ_SEATS_PLUS) },
@@ -303,8 +319,9 @@ export function PlusScreen({
     box: { label: t('plus.compare.box'), free: null, plus: count(MEMBERS_BOX_ZER) },
     royal: { label: t('plus.compare.badge'), free: null, plus: 'yes' },
     grounds: { label: t('plus.compare.grounds'), free: null, plus: count(CHAT_BACKGROUNDS_MAX) },
+    video: { label: t('plus.compare.video'), free: null, plus: 'yes' },
   };
-  const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, text: perk[key], use: use[key] }));
+  const perks = withVideos(plusPerkOrder(pitch, from ?? null), from ?? null, videos).map((key) => ({ key, text: perk[key], use: use[key] }));
   const [before, after] = t('plus.title').split('{plus}');
   const reads = { writingDirection: dir.rtl ? ('rtl' as const) : ('ltr' as const) };
   const rows: CompareRow[] = perks.flatMap(({ key, text }) => {

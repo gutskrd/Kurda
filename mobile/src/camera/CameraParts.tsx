@@ -46,6 +46,23 @@ export function LightButton({ on, onChange, testID }: { on: boolean; onChange: (
   );
 }
 
+/** The light of a video burns for as long as it is on, so it is off until it is wanted. */
+export function TorchButton({ on, onChange, testID }: { on: boolean; onChange: (on: boolean) => void; testID: string }): React.JSX.Element {
+  const { t } = useI18n();
+  return (
+    <MediaGlassButton
+      icon={on ? 'flash-on' : 'flash-off'}
+      label={t(on ? 'roj.film.lightOn' : 'postCamera.flashOff')}
+      onPress={() => {
+        haptic('select');
+        onChange(!on);
+      }}
+      size={ROUND}
+      testID={testID}
+    />
+  );
+}
+
 /** How near the camera looks. A tap goes on to the phone's next lens, round and round; fingers go anywhere between. */
 export function NearButton({ lens, side, testID }: { lens: Lens; side: LensSide; testID: string }): React.JSX.Element | null {
   const { t, locale } = useI18n();

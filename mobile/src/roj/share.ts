@@ -4,6 +4,8 @@ import { describeError, isOffline, notReached, type Translate } from '../api/err
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { readyToSend } from '../composer/readyToSend';
 import type { uploadPicture } from '../composer/upload';
+import type { Film } from './film/films';
+import type { uploadFilm } from './film/uploadFilm';
 import { isPainted } from './make';
 import type { MadeCard } from './sending';
 
@@ -20,6 +22,8 @@ export interface RojDraft {
   /** the large picture and a Rûbirû's small one, as they stand on the screen */
   picture: PickedPicture | null;
   face: PickedPicture | null;
+  /** a video, in place of the pictures */
+  film?: Film | null;
   ground: RojGround;
   layers: RojLayers;
   who?: RojWho;
@@ -29,7 +33,7 @@ export interface Kept {
   checked: boolean;
   /** The Roj itself was asked for once, and the answer may have been lost on the way. */
   asked: boolean;
-  /** each uploaded picture's key, by the file it came from */
+  /** each uploaded picture's key, or a video's id, by the file it came from */
   keys: Map<string, string>;
 }
 
@@ -46,6 +50,8 @@ async function arrivedBefore(client: ApiClient, draft: RojDraft, since: number):
   const asked = said(draft.layers, draft.card?.card ?? null);
   return res.ok && res.data.own.some((item) => item.kind === draft.kind && Date.parse(item.createdAt) >= since - CLOCKS_APART_MS && said(item.layers, item.card) === asked);
 }
+/** What says that an upload is no longer there to be shared. */
+const AFRESH: ReadonlySet<string> = new Set(['INVALID_MEDIA', 'MEDIA_IN_USE', 'VIDEO_NOT_FOUND', 'VIDEO_NOT_ARRIVED', 'VIDEO_SHARED']);
 /** How far the phone's clock and the server's may differ. */
 const CLOCKS_APART_MS = 5 * 60 * 1000;
 
@@ -59,6 +65,7 @@ export async function shareRoj({
   onProgress,
   wanted,
   upload,
+  sendFilm,
 }: {
   client: ApiClient;
   draft: RojDraft;
@@ -70,8 +77,16 @@ export async function shareRoj({
   onProgress: (fraction: number) => void;
   wanted: () => boolean;
   upload?: typeof uploadPicture;
+  sendFilm?: typeof uploadFilm;
 }): Promise<Shared> {
-  const pictures = isPainted(draft.kind) ? [] : [draft.picture, draft.face].filter((p): p is PickedPicture => p !== null);
+  const { film } = draft;
+  if (film && !kept.keys.has(film.uri)) {
+    const res = await (sendFilm ?? (await import('./film/uploadFilm')).uploadFilm)(client, film.uri, t, onProgress);
+    if (!res.ok) return { ok: false, error: res.error, offline: res.offline === true };
+    kept.keys.set(film.uri, res.id);
+  }
+  const id = film ? kept.keys.get(film.uri) : undefined;
+  const pictures = film || isPainted(draft.kind) ? [] : [draft.picture, draft.face].filter((p): p is PickedPicture => p !== null);
   const missing = pictures.filter((p) => !kept.keys.has(p.uri));
   if (missing.length > 0 && !kept.checked) {
     const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: missing.length });
@@ -113,17 +128,19 @@ export async function shareRoj({
     ? { kind: 'card', card: { of: card.card.of, ...(card.id ? { id: card.id } : {}) }, layers: draft.layers }
     : draft.kind === 'words'
       ? { kind: 'words', ground: draft.ground, layers: draft.layers }
-      : { kind: draft.kind, pictureKey: key(draft.picture), ...(draft.kind === 'rubiru' ? { faceKey: key(draft.face) } : {}), layers: draft.layers };
+      : id
+        ? { kind: 'video', videoId: id, layers: draft.layers }
+        : { kind: draft.kind, pictureKey: key(draft.picture), ...(draft.kind === 'rubiru' ? { faceKey: key(draft.face) } : {}), layers: draft.layers };
   const roj: NewRoj = draft.who ? { ...shape, who: draft.who } : shape;
   const askedBefore = kept.asked;
   kept.asked = true;
   const res = await client.post<RojItem>('/roj', roj);
   if (res.ok) return { ok: true, item: res.data };
-  // The pictures of a try whose answer was lost are in a day: that try arrived.
-  if (askedBefore && res.error.code === 'MEDIA_IN_USE') return { ok: true, item: null };
+  // The pictures or the video of a try whose answer was lost are in a day: that try arrived.
+  if (askedBefore && (res.error.code === 'MEDIA_IN_USE' || res.error.code === 'VIDEO_SHARED')) return { ok: true, item: null };
   if (!notReached(res.error)) kept.asked = false;
-  if (res.error.code === 'INVALID_MEDIA' || res.error.code === 'MEDIA_IN_USE') {
-    // These uploads can no longer be used; the next try sends the pictures afresh.
+  if (AFRESH.has(res.error.code ?? '')) {
+    // These uploads can no longer be used; the next try sends them afresh.
     kept.keys.clear();
     kept.checked = false;
   }

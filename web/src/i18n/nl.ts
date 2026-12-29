@@ -4179,7 +4179,7 @@ export const nl: Catalogue = {
   'privacy.processors.title':
     'Wie het voor ons verwerkt',
   'privacy.permissions.title': 'Toestemmingen',
-  'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, alleen om je foto’s als je er een kiest, en alleen om je camera als je die opent om een foto te maken of een vriendencode te scannen. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie of je contacten.',
+  'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, alleen om je foto’s als je er een kiest, en alleen om je camera als je die opent om een foto of video te maken of een vriendencode te scannen. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie of je contacten.',
   'privacy.payments.title': 'Betalingen',
   'privacy.payments.body':
     'Zêr en Hevalo+ zijn alleen te koop in de Hevalo-app op je telefoon, voor mensen van 18 jaar of ouder, en je betaalt via de appwinkel van je telefoon, volgens diens eigen voorwaarden en privacyregels. Hevalo ziet en bewaart je kaartgegevens nooit. De appwinkel laat ons alleen weten wat we nodig hebben om je te geven wat je kocht: wat het was, wanneer, en of het is terugbetaald.',
@@ -6366,4 +6366,5 @@ export const nl: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Anderen kunnen hem nu zien.',
   'limits.videosToday': 'Je hebt vandaag {max} video’s gedeeld, het maximum voor één dag. Morgen kun je er weer meer delen.',
   'pictureCheck.notify.videoUpheld': 'Een mens heeft je video bekeken. Die kan niet op Hevalo worden gedeeld.',
+  'privacy.auto.videos': 'Een video op Mijn dag wordt op dezelfde manier gecontroleerd: tien losse beelden eruit gaan naar die controle, het geluid nooit. Ook kan iemand van ons team hem bekijken, voordat of nadat anderen dat kunnen. We halen eruit waar en met welke telefoon hij is opgenomen. Hoeveel je van een video hebt bekeken, bewaren we zo lang als de video, om te kiezen welke we laten zien; alleen ons team kan dat zien.',
 };

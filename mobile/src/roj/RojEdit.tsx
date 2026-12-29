@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AnySticker, RojCard, RojCorner, RojGround, RojPage, RojText } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
+import { useScreenAwake } from '../a11y/useMotionAlive';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { isRTL } from '../i18n/format';
@@ -11,6 +12,8 @@ import { MediaGlassButton } from '../theme/MediaGlass';
 import { ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
 import { groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, type NewText, type Thing } from './make';
+import { useFilms, type Film } from './film/films';
+import { FilmView } from './film/FilmView';
 import { RojBoard } from './RojBoard';
 import { RojCardArt } from './RojCard';
 import { GroundDots, RojGroundArt, inkFor } from './RojGround';
@@ -40,6 +43,7 @@ export function RojEdit({
   stage,
   picture,
   face,
+  film = null,
   swapped,
   page,
   onPage,
@@ -63,6 +67,8 @@ export function RojEdit({
   stage: Stage;
   picture: PickedPicture | null;
   face: PickedPicture | null;
+  /** A video, going round and round, in place of the pictures. */
+  film?: Film | null;
   /** The face is the large one of the two. */
   swapped: boolean;
   /** The photo's other side, which stands in for the smaller picture of a Rûbirû. */
@@ -137,6 +143,8 @@ export function RojEdit({
   };
 
   const isWriting = writing !== null || paging !== null;
+  const awake = useScreenAwake();
+  const player = useFilms([{ id: film?.uri ?? '', url: film?.uri }]).get(film?.uri ?? '');
   const tell = useEffectEvent(onWriting);
   useEffect(() => tell(isWriting), [isWriting]);
 
@@ -151,6 +159,8 @@ export function RojEdit({
         <View ref={whole} collapsable={false} style={StyleSheet.absoluteFill}>
           {card ? (
             <RojCardArt card={card} width={stage.width} owner={owner} />
+          ) : film ? (
+            player ? <FilmView player={player} running={awake && !isWriting} loop onGoing={(going) => going && onPicture()} onFailed={onPicture} /> : null
           ) : ground ? (
             <RojGroundArt ground={ground} width={stage.width} />
           ) : (

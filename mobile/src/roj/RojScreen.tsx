@@ -38,7 +38,7 @@ import { ShareDay } from './ShareDay';
 import { RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useAnswering } from './useAnswering';
 import { useClosedAccount, useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
-import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
+import { findDay, noteGone, noteSeen, noteWatched, noteWho, readRoj, useDayOf, useRoj } from './store';
 
 /**
  * A day opened from its face: a friend's, with the friends after them one swipe away, or one person's alone; your own,
@@ -176,6 +176,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         start={from}
         waiting={!inFront || writing || more !== null || about !== null || sharing !== null || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
         onSeen={(shown) => noteSeen(client, shown.item.id)}
+        onWatched={(id, ms, ended) => noteWatched(client, id, ms, ended)}
         onClose={onExit}
         head={(shown) => (
           <Head

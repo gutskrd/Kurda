@@ -9,9 +9,10 @@ import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
 import { useIsOnline } from '../net/useNetworkStatus';
 import { showSnack } from '../theme/snack';
+import type { Film } from './film/films';
 import { layersOf, type Thing } from './make';
 import { nothingKept, shareRoj, type Kept, type RojDraft } from './share';
-import { noteShared, readRoj } from './store';
+import { noteShared, readRoj, stillMaking } from './store';
 
 /**
  * Days on their way up. Share closes the camera at once and the day goes up behind whatever comes next, one after the
@@ -32,6 +33,7 @@ export interface Made {
   card?: MadeCard | null;
   view: PickedPicture | null;
   face: PickedPicture | null;
+  film?: Film;
   /** The face is the large one. */
   swapped: boolean;
   corner: RojCorner;
@@ -48,7 +50,7 @@ export interface Sending {
   made: Made;
   /** When Share was pressed. */
   at: number;
-  /** How much of its pictures is up, 0 to 1. */
+  /** How much of its pictures or its video is up, 0 to 1. */
   sent: number;
   /** Why it stopped; null while it is going or waiting its turn. */
   error: string | null;
@@ -110,10 +112,10 @@ const without = (id: number): void => {
 };
 
 /** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one, unless a page has taken its place. */
-export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things, page, who }: Made): RojDraft {
+export function draftOf({ kind, card = null, view, face, film, swapped, corner, ground, things, page, who }: Made): RojDraft {
   const [large, small] = swapped && face !== null ? [face, view] : [view, face];
   const sides = page ? ({ kind: 'photo', picture: large, face: null } as const) : { kind, picture: large, face: small };
-  return { ...sides, card, ground, layers: layersOf(things, page || kind === 'rubiru' ? corner : undefined, page), ...(who ? { who } : {}) };
+  return { ...sides, card, film: film ?? null, ground, layers: layersOf(things, page || kind === 'rubiru' ? corner : undefined, page), ...(who ? { who } : {}) };
 }
 
 /** Sends what waits, the oldest first, until nothing is left that can go. */
@@ -151,12 +153,18 @@ async function go(sender: Sender): Promise<void> {
   }
 }
 
+/** A video is made ready in some seconds, and its owner's row is read again around then. */
+const READY_AROUND_MS = [8_000, 20_000, 60_000] as const;
+
 function arrived(sender: Sender, item: RojItem | null): void {
   if (item) noteShared(sender.userId, item);
   else void readRoj(sender.client, sender.userId);
+  if (item?.making) {
+    for (const ms of READY_AROUND_MS) setTimeout(() => stillMaking(item.id) && void readRoj(sender.client, sender.userId), ms);
+  }
   // Another one that can still be taken back keeps the place its Undo stands in.
   if (held.jobs.some((job) => job.held)) return;
-  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? (sender.closed ? 'roj.make.sharedFollowers' : 'roj.make.sharedAll') : 'roj.make.shared'), icon: 'check' });
+  showSnack({ text: sender.t(item?.making ? 'roj.film.making' : item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? (sender.closed ? 'roj.make.sharedFollowers' : 'roj.make.sharedAll') : 'roj.make.shared'), icon: 'check' });
 }
 
 /** Shares a day. With `undo` it waits while Undo is offered; pressed, the day is taken back and `undo` opens it again. */

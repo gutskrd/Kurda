@@ -4202,7 +4202,7 @@ export const ku: Catalogue = {
     'Kî ji bo me bi daneyan re dixebite',
   'privacy.permissions.title': 'Destûr',
   'privacy.permissions.body':
-    'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, tenê gava tu wêneyekî hildibijêrî wêneyên te, û tenê gava tu kamerayê vedikî da ku wêneyekî bikişînî an koda hevaltiyê skan bikî kameraya te. Piştî waneyekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te an lîsteya têkiliyên te naxwaze.',
+    'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, tenê gava tu wêneyekî hildibijêrî wêneyên te, û tenê gava tu kamerayê vedikî da ku wêneyekî an vîdyoyekê bikişînî an koda hevaltiyê skan bikî kameraya te. Piştî waneyekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te an lîsteya têkiliyên te naxwaze.',
   'privacy.payments.title': 'Dayîn',
   'privacy.payments.body':
     'Zêr û Hevalo+ tenê di sepana Hevalo ya li ser telefona te de, ji kesên 18 salî û mezintir re tên firotin, û tu bi firoşgeha sepanan a telefona xwe didî, li gorî merc û rêzikên wê yên nihêniyê. Hevalo agahiyên karta te qet nabîne û tomar nake. Firoşgeha sepanan tenê tiştê ku ji bo dayîna tiştê te kirî lazim e ji me re dibêje: ew çi bû, kengê bû û gelo pereyê wê hat vegerandin an na.',
@@ -6382,4 +6382,5 @@ export const ku: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Niha kesên din jî dikarin wê bibînin.',
   'limits.videosToday': 'Te îro {max} vîdyo parve kirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa parve bikî.',
   'pictureCheck.notify.videoUpheld': 'Kesekî li vîdyoya te nêrî. Ew li Hevalo nayê parvekirin.',
+  'privacy.auto.videos': 'Vîdyoya li ser Roja min bi heman awayî tê kontrolkirin: deh wêneyên jê diçin wê kontrolê, dengê wê qet naçe. Dibe ku kesek ji tîma me jî lê binêre, berî ku kesên din bibînin an piştî wê. Em jê dibin ku ew li ku û bi kîjan têlefonê hatiye tomarkirin. Te çiqas li vîdyoyekê nêriye, bi qasî ku vîdyo bimîne tê hilanîn, da ku em hilbijêrin kîjan bên nîşandan; tenê tîma me dikare vê bibîne.',
 };

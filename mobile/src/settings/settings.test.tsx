@@ -480,6 +480,26 @@ describe('Settings pages', () => {
     resetAutoplayPref();
   });
 
+  it('lets the videos of a day wait for a tap, for whoever they play by themselves for', async () => {
+    const known = testAuth.user!.knownAdult;
+    testAuth.user!.knownAdult = false;
+    renderWithProviders(<SettingsPageScreen page="sounds" onExit={() => undefined} />);
+    expect(screen.queryByRole('switch', { name: /^Play videos/ })).toBeNull();
+    cleanup();
+    testAuth.user!.knownAdult = true;
+    renderWithProviders(<SettingsPageScreen page="sounds" onExit={() => undefined} />);
+    const films = screen.getByRole('switch', { name: /^Play videos/ });
+    expect(films.getAttribute('aria-checked')).toBe('true');
+    await act(async () => {
+      fireEvent.click(films);
+    });
+    expect(films.getAttribute('aria-checked')).toBe('false');
+    await act(async () => {
+      fireEvent.click(films);
+    });
+    testAuth.user!.knownAdult = known;
+  });
+
   it('chooses the theme from a list, with the seasonal themes beside it', () => {
     testAuth.client = fakeClient();
     renderWithProviders(<SettingsPageScreen page="theme" onExit={() => undefined} />);

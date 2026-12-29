@@ -4179,7 +4179,7 @@ export const fr: Catalogue = {
     'Qui les traite pour nous',
   'privacy.permissions.title': 'Autorisations',
   'privacy.permissions.body':
-    'Sur téléphone, Hevalo ne demande l’accès à ton micro que lorsque tu enregistres quelque chose, à tes photos que lorsque tu en choisis une, et à ton appareil photo que lorsque tu l’ouvres pour prendre une photo ou scanner un code ami. Il demande s’il peut t’envoyer des notifications après une leçon ou depuis les Réglages, et tout le reste fonctionne de la même façon si tu refuses. Il ne demande jamais ta position ni tes contacts.',
+    'Sur téléphone, Hevalo ne demande l’accès à ton micro que lorsque tu enregistres quelque chose, à tes photos que lorsque tu en choisis une, et à ton appareil photo que lorsque tu l’ouvres pour prendre une photo ou une vidéo, ou pour scanner un code ami. Il demande s’il peut t’envoyer des notifications après une leçon ou depuis les Réglages, et tout le reste fonctionne de la même façon si tu refuses. Il ne demande jamais ta position ni tes contacts.',
   'privacy.payments.title': 'Paiements',
   'privacy.payments.body':
     'Les Zêr et Hevalo+ ne sont vendus que dans l’app Hevalo de ton téléphone, aux personnes de 18 ans ou plus, et tu paies via la boutique d’applications de ton téléphone, selon ses propres conditions et règles de confidentialité. Hevalo ne voit ni ne conserve jamais les données de ta carte. La boutique ne nous transmet que ce qu’il faut pour te donner ce que tu as acheté : quoi, quand, et si l’achat a été remboursé.',
@@ -6361,4 +6361,5 @@ export const fr: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Les autres peuvent maintenant la voir.',
   'limits.videosToday': 'Tu as partagé {max} vidéos aujourd’hui, le maximum pour une journée. Tu pourras en partager d’autres demain.',
   'pictureCheck.notify.videoUpheld': 'Une personne a regardé ta vidéo. Partage impossible sur Hevalo.',
+  'privacy.auto.videos': 'Une vidéo dans Ma journée est vérifiée de la même façon : dix images fixes en sont envoyées à cette vérification, jamais le son. Quelqu’un de notre équipe peut aussi la regarder, avant ou après les autres. Nous retirons le lieu où elle a été filmée et le modèle du téléphone. Ce que tu as regardé d’une vidéo est conservé aussi longtemps que la vidéo, pour choisir lesquelles montrer ; seule notre équipe peut le voir.',
 };

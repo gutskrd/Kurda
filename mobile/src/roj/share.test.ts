@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { PictureUpload } from '../composer/upload';
+import type { uploadFilm } from './film/uploadFilm';
 import { nothingKept, shareRoj, type Kept, type RojDraft } from './share';
 
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
@@ -15,11 +16,11 @@ const good = (data: unknown) => ({ ok: true as const, data });
 const bad = (code: string, status: number) => ({ ok: false as const, error: { kind: 'client', code, message: code, status } });
 const LOST = { ok: false as const, error: { kind: 'network', message: 'lost' } };
 
-function sharing(draft: RojDraft, kept: Kept, post: (path: string, body: unknown) => unknown, upload?: (uri: string) => PictureUpload, own: Partial<RojItem>[] = []) {
+function sharing(draft: RojDraft, kept: Kept, post: (path: string, body: unknown) => unknown, upload?: (uri: string) => PictureUpload, own: Partial<RojItem>[] = [], sendFilm?: typeof uploadFilm) {
   const client = { post: vi.fn(async (path: string, body: unknown) => post(path, body)), get: vi.fn(async () => good({ own, friends: [] })) };
   const sent = vi.fn(async (_client: unknown, { uri }: { uri: string }) => upload?.(uri) ?? ({ ok: true, mediaKey: `key:${uri}`, url: null, width: 1, height: 1, review: 'approved' } as unknown as PictureUpload));
   const run = () =>
-    shareRoj({ client: client as unknown as ApiClient, draft, kept, since: SINCE, t: ((key: string) => key) as never, locale: 'en', onProgress: () => undefined, wanted: () => true, upload: sent as never });
+    shareRoj({ client: client as unknown as ApiClient, draft, kept, since: SINCE, t: ((key: string) => key) as never, locale: 'en', onProgress: () => undefined, wanted: () => true, sendFilm, upload: sent as never });
   return { client, sent, run };
 }
 const allowed = (then: () => unknown) => (path: string) => (path === '/roj' ? then() : good({ allowed: true }));
@@ -83,5 +84,35 @@ describe('sharing a day', () => {
     const kept = nothingKept();
     expect(await sharing(RUBIRU, kept, allowed(() => bad('INVALID_MEDIA', 422))).run()).toMatchObject({ ok: false, offline: false });
     expect(kept.keys.size).toBe(0);
+  });
+
+  describe('a video', () => {
+    const FILM: RojDraft = { kind: 'video', picture: null, face: null, film: { uri: 'file:///clip.mp4', ms: 6000 }, ground: 'tea', card: null, layers: NO_LAYERS };
+    const up = () => vi.fn(async () => ({ ok: true as const, id: 'v1' }));
+
+    it('goes up as itself, with nothing asked of the day’s picture checks', async () => {
+      const film = up();
+      const { client, sent, run } = sharing(FILM, nothingKept(), () => good({ id: 'r1', kind: 'video', making: true }), undefined, [], film);
+      expect(await run()).toMatchObject({ ok: true, item: { making: true } });
+      expect(film).toHaveBeenCalledWith(client, 'file:///clip.mp4', expect.any(Function), expect.any(Function));
+      expect(sent).not.toHaveBeenCalled();
+      expect(client.post.mock.calls).toEqual([['/roj', { kind: 'video', videoId: 'v1', layers: NO_LAYERS }]]);
+    });
+
+    it('is up already when only the answer was lost, and is shared once', async () => {
+      const kept = nothingKept();
+      expect(await sharing(FILM, kept, () => LOST, undefined, [], up()).run()).toMatchObject({ ok: false, offline: true });
+      const film = up();
+      expect(await sharing(FILM, kept, () => bad('VIDEO_SHARED', 409), undefined, [], film).run()).toEqual({ ok: true, item: null });
+      expect(film).not.toHaveBeenCalled();
+    });
+
+    it('goes up afresh once the server no longer has it', async () => {
+      const kept = nothingKept();
+      expect(await sharing(FILM, kept, () => bad('VIDEO_NOT_FOUND', 404), undefined, [], up()).run()).toMatchObject({ ok: false, offline: false });
+      const film = up();
+      expect(await sharing(FILM, kept, () => good(arrived), undefined, [], film).run()).toMatchObject({ ok: true });
+      expect(film).toHaveBeenCalledTimes(1);
+    });
   });
 });

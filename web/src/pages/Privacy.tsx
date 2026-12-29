@@ -47,7 +47,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
   {
     id: 'automated',
     title: 'privacy.auto.title',
-    body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.words', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
+    body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.videos', 'privacy.auto.words', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
   },
   {
     title: 'privacy.visibility.title',

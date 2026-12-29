@@ -25,6 +25,8 @@ import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { groundFor, onGround, pageOf, saidBy, traded, withPage, withText, type Thing } from './make';
+import type { Film } from './film/films';
+import { useFilmDoor } from './store';
 import { RojCamera, type RojStart, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
@@ -179,10 +181,12 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const stage = stageFor({ width, height: height - panel - foot }, insets.top);
 
   const card = made?.card ?? brought ?? null;
-  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' && made.kind !== 'video' ? made.kind : start === 'words' ? 'words' : post ? 'photo' : 'rubiru');
+  const [way, setWay] = useState<RojWay>(made && made.kind !== 'card' ? made.kind : start === 'words' ? 'words' : post ? 'photo' : 'rubiru');
   const [shots, setShots] = useState<Shots | null>(made?.view ? { view: made.view, face: made.face } : null);
+  /** A video, in place of the photos. */
+  const [film, setFilm] = useState<Film | null>(made?.film ?? null);
   /** The picture is on the screen, so the camera whose last sight stood in for it is gone. */
-  const [covered, setCovered] = useState(shots !== null);
+  const [covered, setCovered] = useState(shots !== null || film !== null);
   /** Which try this is: each starts at a camera of its own. */
   const [round, setRound] = useState(0);
   const [swapped, setSwapped] = useState(made?.swapped ?? false);
@@ -226,6 +230,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
       setWay((now) => (now === 'rubiru' ? 'photo' : now));
     });
   }, [asLeft]);
+  const door = useFilmDoor();
   /** The post's own page over this one, with what was made here in it. */
   const compose = (what: RootStackParamList['Compose']): void => navigation.navigate('Compose', { ...what, over: true });
   const goTo = (next: RojStart): void => {
@@ -233,6 +238,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
     if (next === 'together') return navigation.navigate('JointStart');
     if (next === 'words' && post) return compose({ start: 'write' });
     if (next === 'words' && forPage) return onExit();
+    if (next === 'video' && door === 'plus') return navigation.navigate('Plus', { from: 'video' });
     setWay(next);
     if (next === 'words') {
       if (!page) return;
@@ -242,7 +248,8 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
       return;
     }
     camera.current = next;
-    if (!post && !forPage) void deviceStore.set(WAY_KEY, next);
+    // A video is chosen each time: somebody who opens the camera for a photo finds the photo.
+    if (!post && !forPage && next !== 'video') void deviceStore.set(WAY_KEY, next);
   };
   /** From words to their photo: what is written becomes its other side, large as it was. */
   const addPhoto = (): void => {
@@ -274,7 +281,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   }, [start, library]);
 
   // Leaving: anything made is asked about first, whichever way out was taken; the screen's own way out is let through.
-  const begun = made !== undefined || shots !== null || page !== null || things.length > 0;
+  const begun = made !== undefined || shots !== null || film !== null || page !== null || things.length > 0;
   const leaving = useRef(false);
   const [headed, setHeaded] = useState<NavigationAction | null>(null);
   usePreventRemove(begun, ({ data }) => {
@@ -293,6 +300,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const words = way === 'words' && !card;
   const layDown = useEffectEvent(({ text, font = 'clean' }: DayWords) => {
     setShots(null);
+    setFilm(null);
     setPage(null);
     setThings(withText([], { text, font, ink: inkFor(ground), plate: false }));
     setWay('words');
@@ -347,8 +355,8 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
       haptic('error');
       return say(t('roj.make.empty'));
     }
-    const kind = card ? 'card' : words ? 'words' : shots?.face ? 'rubiru' : 'photo';
-    const day: Made = { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, ...(page ? { page } : {}), who };
+    const kind = card ? 'card' : words ? 'words' : film ? 'video' : shots?.face ? 'rubiru' : 'photo';
+    const day: Made = { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, ...(film ? { film } : {}), swapped, corner, ground, things, ...(page ? { page } : {}), who };
     sendRoj(sender, day, () => navigation.navigate('RojMake', { made: day, ...(post ? { post } : {}) }));
     leaving.current = true;
     onExit();
@@ -356,11 +364,14 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
 
   const again = (): void => {
     setShots(null);
+    setFilm(null);
     setCovered(false);
     setRound((n) => n + 1);
   };
 
-  const editing = card !== null || way === 'words' || shots !== null;
+  const editing = card !== null || way === 'words' || shots !== null || film !== null;
+  /** What is made may go on a post: a video only goes on the day. */
+  const maybePost = post && !film;
   if (telling && !told) {
     return (
       <WhoSees
@@ -376,7 +387,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   return (
     <View style={styles.screen} testID="roj-make">
       <StatusBar style="light" />
-      {!card && way !== 'words' && !(shots && covered) ? (
+      {!card && way !== 'words' && !((shots || film) && covered) ? (
         <RojCamera
           key={round}
           stage={stage}
@@ -388,9 +399,10 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
           corner={corner}
           onCorner={setCorner}
           onShots={take}
+          onFilm={forPage || door === 'closed' ? undefined : setFilm}
           onLibrary={() => void library()}
           onClose={close}
-          done={shots !== null}
+          done={shots !== null || film !== null}
           post={post}
           page={forPage}
         />
@@ -401,6 +413,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
           stage={stage}
           picture={shots?.view ?? null}
           face={shots?.face ?? null}
+          film={film}
           swapped={swapped}
           page={page}
           onPage={setPage}
@@ -422,18 +435,18 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
           onWriting={setWriting}
           onSaid={say}
           onClose={close}
-          onBack={post && shots ? again : undefined}
+          onBack={maybePost && shots ? again : undefined}
           whole={whole}
         />
       ) : null}
-      {editing && !writing && post ? (
+      {editing && !writing && maybePost ? (
         <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
           <View style={{ width: Math.min(width - 2 * layout.gutter, layout.column) }}>
             <RojOrPost who={who} onWho={() => setChoosing(true)} onDay={() => share()} onPost={() => void toPost()} />
           </View>
         </View>
       ) : null}
-      {editing && !writing && !post ? (
+      {editing && !writing && !maybePost ? (
         <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
           <View style={[styles.actions, { flexDirection: dir.row, width: Math.min(width - 2 * layout.gutter, layout.column) }]}>
             {card ? null : (

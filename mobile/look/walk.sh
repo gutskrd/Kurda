@@ -30,10 +30,12 @@ for number in "$@"; do
     case "$name" in 09-* | 17-* | 18-* | 27-*) limit 30 node "$look/unseen.mjs" && close_app >/dev/null 2>&1 ;; esac
     # The garden's asking is put there behind the app's back, so it reads the garden anew.
     # The tapping tool turns the phone's question for the microphone down before a walk can answer it.
-    case "$name" in 28-* | 37-*) allow_microphone ;; esac
+    case "$name" in 28-* | 37-* | 40-*) allow_microphone ;; esac
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
     case "$name" in 30-* | 33-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
+    # A friend's video, and the learner's right to record one, are put there behind the app's back too.
+    case "$name" in 40-*) limit 30 node "$look/video.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A friend who draws on the same page as the learner, from before it is opened until it is posted.
     friend=
     case "$name" in 34-*) node "$look/friend.mjs" >"$name-friend.log" 2>&1 & friend=$! && sleep 5 ;; esac
@@ -42,7 +44,7 @@ for number in "$@"; do
     restless "$name" && still true >/dev/null 2>&1
     echo "$(date +%T) $name"
     strip= left=
-    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
