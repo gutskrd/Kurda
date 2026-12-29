@@ -3460,7 +3460,6 @@ export const nl: Catalogue = {
   'games.party.timeLeft': 'Nog {count} seconden',
   'games.party.points': 'Punten: {count}',
   'games.party.winner': '{name} wint!',
-  'games.party.sharedWin': 'Een gedeelde eerste plaats!',
   'games.party.slip.script': 'Schrijf het in de letters van het {dialect}',
   'games.party.slip.tooLong': 'Houd het korter',
   'games.party.slip.repeat': 'Dat is al gezegd',
@@ -6365,4 +6364,5 @@ export const nl: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Je sticker is klaar voor gebruik.',
   'limits.ownStickers': 'Je hebt {max} eigen stickers, meer passen er niet. Verwijder er een om een nieuwe te maken.',
   'limits.ownStickersToday': 'Je hebt vandaag {max} stickers gemaakt, het maximum voor één dag. Morgen kun je er weer maken.',
+  'games.draw': 'Gelijkspel!',
 };

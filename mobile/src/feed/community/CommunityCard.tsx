@@ -23,8 +23,6 @@ import { SealedName } from '../../social/SealedName';
 /** From this many on, how many people reacted is worth showing; one or two would say that nobody did. */
 const REACTED_FROM = 3;
 const FACE = 20;
-/** How long a finger rests on a card before the round menu opens under it. */
-const HOLD_MS = 450;
 
 export interface CardBox {
   width: number;
@@ -100,7 +98,7 @@ export const CommunityCard = memo(function CommunityCard({
   const { t } = useI18n();
   const card = useRef<View>(null);
   const said = [`${t(spokenKind(item))} — ${madeBy(item, t)}${item.author.member && !item.makers ? `, ${t('profile.premiumMember')}` : ''}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
-  const hold = useWheelHold(HOLD_MS, (at) => onHold(item, at));
+  const hold = useWheelHold((at) => onHold(item, at));
   /** From a screen reader there is no finger, so the menu opens over the card's middle. */
   const holdMiddle = (): void => card.current?.measureInWindow((left, top, wide, tall) => onHold(item, { x: left + wide / 2, y: top + tall / 2 }));
   return (

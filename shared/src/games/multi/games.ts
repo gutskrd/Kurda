@@ -39,10 +39,36 @@ export const PLACEMENT_LAST_XP = 15;
  */
 export const REPEAT_OPPONENT_SHARE = [1, 1, 0.5, 0.25, 0] as const;
 
+/**
+ * How a finished game ended for one player, from everybody's places. A first place somebody else has too is a draw, never
+ * a win; one that nothing was done for (`earned`) is neither, since a game nobody played puts everyone first.
+ */
+export type GameEnd = 'won' | 'draw' | 'over';
+export function gameEnd(mine: number | undefined, places: readonly number[], earned: boolean): GameEnd {
+  if (mine !== 1 || !earned) return 'over';
+  return places.filter((place) => place === 1).length > 1 ? 'draw' : 'won';
+}
+
+/** A Peyvok battle can also end by coming closest where nobody found the word, or by finding it after somebody else. */
+export type BattleEnd = GameEnd | 'closest' | 'solved';
+export function battleEnd(mine: { rank: number; solved: boolean; guessCount: number } | undefined, places: readonly number[]): BattleEnd {
+  const end = gameEnd(mine?.rank, places, (mine?.guessCount ?? 0) > 0);
+  if (end === 'won' && !mine?.solved) return 'closest';
+  return end === 'over' && mine?.solved ? 'solved' : end;
+}
+
+/**
+ * The place a game pays by. `firsts` players in first place drew, so each is paid for the middle of the places they fill
+ * between them: more than for losing, never as much as for a win.
+ */
+export function payingPlace(place: number, firsts: number): number {
+  return place === 1 && firsts > 1 ? (1 + firsts) / 2 : place;
+}
+
 /** First earns PLACEMENT_WIN_XP, last PLACEMENT_LAST_XP, the places between in even steps. */
 export function placementXp(place: number, players: number): number {
   if (players <= 1) return 0;
-  const clamped = Math.min(Math.max(Math.floor(place), 1), players);
+  const clamped = Math.min(Math.max(place, 1), players);
   const spread = PLACEMENT_WIN_XP - PLACEMENT_LAST_XP;
   return Math.round(PLACEMENT_LAST_XP + (spread * (players - clamped)) / (players - 1));
 }

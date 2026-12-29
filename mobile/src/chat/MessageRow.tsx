@@ -249,7 +249,6 @@ function MessageRowView<M extends RowMessage>({
             <Pressable
               ref={rowRef}
               onLongPress={hold}
-              delayLongPress={350}
               // Held, never tapped, and two points from the next bubble: reaching past its edges would only take the neighbour's hold.
               reach="none"
               accessible={whole}

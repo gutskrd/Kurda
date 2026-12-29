@@ -79,7 +79,6 @@ export function DayPicture({
     <PressableScale
       onPress={onPress}
       onLongPress={onHold}
-      delayLongPress={350}
       accessibilityRole="button"
       accessibilityLabel={label}
       {...a11y}

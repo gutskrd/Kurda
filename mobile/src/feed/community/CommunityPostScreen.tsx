@@ -15,6 +15,7 @@ import { FlatList } from '../../theme/Scroll';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
+import { listMoves } from '../../theme/wheelFinger';
 import { PAGE_INK, inkOver } from '../PaperPage';
 import { HOME_HEADER } from '../page/HomeHeader';
 import { PageComments } from '../page/PageComments';
@@ -70,6 +71,7 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (height <= 0) return;
+      listMoves();
       const page = Math.max(0, Math.round(e.nativeEvent.contentOffset.y / height));
       setIndex((was) => {
         if (was !== page) shutFaces();
@@ -109,7 +111,7 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
           keyExtractor={(page) => page.key}
           renderItem={({ item: page, index: i }) =>
             page.type === 'post' ? (
-              <PostPage item={page.post} {...size} room={room} near={Math.abs(i - index) <= 1} front={i === index} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />
+              <PostPage item={page.post} {...size} room={room} near={Math.abs(i - index) <= 1} front={i === index} byItself turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />
             ) : (
               <RestPage why="seen" {...size} room={room} onLesson={null} />
             )

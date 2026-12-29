@@ -284,10 +284,11 @@ describe('RhymeMatchScreen', () => {
       expect(screen.getByText('0 pts · 0 rhymes')).toBeTruthy();
     });
 
-    it('names a winner only where somebody found a rhyme', async () => {
+    it('names a winner only where one is alone in front, and calls the rest a draw', async () => {
       const none = { ...me, score: 0, accepted: 0, xpAwarded: 0, usedWords: [] };
       for (const [ranking, headline] of [
         [[me, rojda], 'You won!'],
+        [[me, { ...me, isMe: false, userId: rojda.userId }], 'It’s a draw!'],
         [[none, { ...rojda, rank: 1 }], 'Match over.'],
       ] as const) {
         testAuth.client = fakeClient({

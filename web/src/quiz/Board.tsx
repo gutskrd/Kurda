@@ -210,11 +210,11 @@ export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | nu
   const firsts = top.filter((r) => r.place === 1);
   return (
     <section className="quiz-podium" aria-label={t('games.quiz.podium')}>
-      {/* The room's headline already says "You won!" to the winner, so the podium names the winner to everyone else. */}
-      {(firsts.length !== 1 || firsts[0]!.seat !== view.me?.seat) && (
+      {/* The room's headline already tells whoever came first, so the podium says it to everyone else. */}
+      {!firsts.some((r) => r.seat === view.me?.seat) && (
         <p className="quiz-winner">
-          <TrophyIcon size={22} />
-          {firsts.length !== 1 ? t('games.party.sharedWin') : t('games.party.winner', { name: name(firsts[0]!.seat) })}
+          {firsts.length === 1 && <TrophyIcon size={22} />}
+          {firsts.length !== 1 ? t('games.draw') : t('games.party.winner', { name: name(firsts[0]!.seat) })}
         </p>
       )}
       <ol>

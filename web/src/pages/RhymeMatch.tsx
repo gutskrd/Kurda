@@ -24,7 +24,7 @@ import { playError } from '../play/playApi';
 import { useQuietInvites } from '../play/quietInvites';
 import { PlayerReport } from '../reports/PlayerReport';
 import type { GameAccess } from '@kurda/shared';
-import { dialectDirection, insertAtSelection, specialKeys } from '@kurda/shared';
+import { dialectDirection, gameEnd, insertAtSelection, specialKeys } from '@kurda/shared';
 import { haptic } from '../lib/haptics';
 import { MissedRhymes, type RhymeHint, type WordMeanings } from '../components/WordAnswer';
 import { KeyBar } from '../keyboard/KeyBar';
@@ -325,11 +325,12 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   if (match.status === 'finished') {
     const mine = results?.ranking.find((r) => r.isMe);
     const others = results?.ranking.filter((r) => !r.isMe) ?? [];
+    const end = gameEnd(mine?.rank, (results?.ranking ?? []).map((r) => r.rank), (mine?.accepted ?? 0) > 0);
     return (
       <div className="match-results">
         <h2 className="match-verdict">
-          {mine?.rank === 1 && <TrophyIcon size={26} className="verdict-icon" />}
-          {mine?.rank === 1 ? t('games.youWon') : t('games.rhymeMatch.over')}
+          {end === 'won' && <TrophyIcon size={26} className="verdict-icon" />}
+          {t(end === 'won' ? 'games.youWon' : end === 'draw' ? 'games.draw' : 'games.rhymeMatch.over')}
         </h2>
         {results && (
           <>

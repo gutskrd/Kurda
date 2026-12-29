@@ -3456,7 +3456,6 @@ export const fr: Catalogue = {
   'games.party.timeLeft': 'Plus que {count} secondes',
   'games.party.points': 'Points : {count}',
   'games.party.winner': '{name} gagne !',
-  'games.party.sharedWin': 'Une victoire partagée en tête !',
   'games.party.slip.script': 'Écris-le avec les lettres du {dialect}',
   'games.party.slip.tooLong': 'Fais plus court',
   'games.party.slip.repeat': 'Ça a déjà été dit',
@@ -6360,4 +6359,5 @@ export const fr: Catalogue = {
   'pictureCheck.notify.approvedSticker': 'Ton autocollant est prêt.',
   'limits.ownStickers': 'Tu as {max} autocollants à toi, le maximum. Supprimes-en un pour en faire un autre.',
   'limits.ownStickersToday': 'Tu as fait {max} autocollants aujourd’hui, le maximum pour une journée. Tu pourras en refaire demain.',
+  'games.draw': 'Égalité !',
 };

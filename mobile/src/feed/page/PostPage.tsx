@@ -12,7 +12,6 @@ import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { withStickers } from '../../letters/stickerKit';
-import { VOICE_TALL, VoicePlayer } from '../../library/VoicePlayer';
 import { clock } from '../../library/types';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { formatCompact, sideBySide } from '../../i18n/format';
@@ -43,6 +42,7 @@ import { feedImages, spokenKind, voiceAlone, type FeedItem } from '../types';
 import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostWheel } from '../PostWheel';
+import { VOICE_TALL, VoiceButton, VoiceFace } from '../voice/VoiceFace';
 import { usePostEngagement, type Mine } from '../usePostEngagement';
 import { PagePictures, pictureBox } from './PagePictures';
 import { useClearView, type ClearRoom } from './ClearView';
@@ -61,8 +61,8 @@ import { SealedName } from '../../social/SealedName';
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
  * wrote it at the foot, over that the friends who passed it on and a few of those who reacted, and what can be done with it at the side. Two taps react,
  * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
- * opens the post's round menu under it (PostWheel.tsx), and two fingers going apart leave the post alone on the screen (ClearView.tsx). Its writer's voice, where it has one, stands over their name, or
- * large on the paper where it is the whole post. A post with two sides shows both, one small in a corner.
+ * opens the post's round menu under it (PostWheel.tsx), and two fingers going apart leave the post alone on the screen (ClearView.tsx). Its writer's voice, where it has one, is heard as the page comes
+ * to stand (voice/VoiceFace.tsx). A post with two sides shows both, one small in a corner.
  */
 
 export type PagePost = FeedItem & { words?: PageWords };
@@ -90,8 +90,6 @@ const WORDS_CAP = 72;
 const NO_LEAVES: never[] = [];
 /** Without its buttons a picture has the whole screen. */
 const BARE = { top: 0, bottom: 0 };
-/** How long a finger rests before the round menu opens under it. */
-const HOLD_MS = 380;
 /** The longest pause between the two taps of a reaction. One tap does nothing here, so nothing waits for it, and slow fingers are given time. */
 const TWICE_MS = 450;
 
@@ -102,6 +100,7 @@ export const PostPage = memo(function PostPage({
   room,
   near = true,
   front = near,
+  byItself = false,
   turned = false,
   onTurned,
   onHold,
@@ -114,6 +113,8 @@ export const PostPage = memo(function PostPage({
   near?: boolean;
   /** The page is the one on screen. */
   front?: boolean;
+  /** Its voice starts as the page comes to stand, unless voices were turned off. */
+  byItself?: boolean;
   /** Of two sides, the one its writer left small is the large one now. */
   turned?: boolean;
   /** Told once that side covers the page, so what stands over it takes its ink. */
@@ -129,7 +130,7 @@ export const PostPage = memo(function PostPage({
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  // Somebody's voice stands over their name, or, where it is the whole post, large on the paper.
+  // Somebody's voice is a loudspeaker over their name, or, where it is the whole post, their picture large on the paper.
   const { voice } = item;
   const alone = voiceAlone(item);
   // Made by hand from its first line, it can be watched being drawn again.
@@ -139,8 +140,7 @@ export const PostPage = memo(function PostPage({
   );
   const { watch, watching } = useDrawnAgain(byHand);
   const tagged = Boolean(item.tags?.length || watch);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (tagged ? tagsRoom(letters) + spacing.sm : 0)
-    + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (tagged ? tagsRoom(letters) + spacing.sm : 0) + (voice && !alone ? VOICE_TALL + spacing.ms : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   const { require: mayDo } = useAccountGate();
@@ -245,17 +245,14 @@ export const PostPage = memo(function PostPage({
     },
     frame: (tell) => root.current?.measureInWindow((_x, y, _w, h) => tell(y, h)),
   });
-  const { hold, wheel, openAt } = usePostWheel(
-    {
-      item,
-      menu,
-      engage,
-      deeds,
-      onClear: alone || reader ? undefined : clear,
-      onReact: (given, from) => root.current?.measureInWindow((x, y) => flight.current?.fly(given, { x: from.x - x, y: from.y - y }, toButton(), () => give(given.mark))),
-    },
-    HOLD_MS,
-  );
+  const { hold, wheel, openAt } = usePostWheel({
+    item,
+    menu,
+    engage,
+    deeds,
+    onClear: alone || reader ? undefined : clear,
+    onReact: (given, from) => root.current?.measureInWindow((x, y) => flight.current?.fly(given, { x: from.x - x, y: from.y - y }, toButton(), () => give(given.mark))),
+  });
   const gesture = useMemo(
     () =>
       Gesture.Race(
@@ -372,7 +369,7 @@ export const PostPage = memo(function PostPage({
     <>
       {voice && alone ? (
         <View style={[styles.alone, { left: Math.max(left, right), right: Math.max(left, right), ...heard }]} pointerEvents="box-none">
-          <VoicePlayer voice={voice} look={look} front={front} large room={height - heard.top - heard.bottom} />
+          <VoiceFace voice={voice} name={who} photoUrl={gone ? null : item.author.avatarUrl} look={look} room={height - heard.top - heard.bottom} front={front} near={near} byItself={byItself} />
         </View>
       ) : null}
       {under ? (
@@ -396,7 +393,7 @@ export const PostPage = memo(function PostPage({
         ) : null}
         {voice && !alone ? (
           <View style={styles.voice} pointerEvents="box-none">
-            <VoicePlayer voice={voice} look={look} front={front} />
+            <VoiceButton voice={voice} look={look} front={front} near={near} byItself={byItself} />
           </View>
         ) : null}
         <View style={[styles.byline, { flexDirection: dir.row }]} pointerEvents="box-none">

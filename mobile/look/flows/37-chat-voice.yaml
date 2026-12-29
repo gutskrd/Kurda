@@ -38,4 +38,3 @@ appId: app.hevalo.mobile
       - longPressOn: { id: chat-mic }
       - waitForAnimationToEnd: { timeout: 8000 }
       - takeScreenshot: 37-held
-- tapOn: Back

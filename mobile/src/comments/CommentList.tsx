@@ -222,7 +222,6 @@ function CommentRow({
         {!audio || c.body ? (
           <Pressable
             onLongPress={options.length > 0 ? () => openOptions(options) : undefined}
-            delayLongPress={HOLD_MS}
             disabled={options.length === 0}
             {...withActions({}, [...options, ...(removed ? [] : people(c.body, mentions))])}
             testID={`comment-words-${c.id}`}
@@ -471,9 +470,6 @@ export function CommentsSkeleton(): React.JSX.Element {
  */
 /** A comment option, named for screen readers, whose hold is not a gesture they make. */
 type CommentOption = SheetAction & { name: string };
-
-/** How long a comment is held before its options open, as for a message. */
-const HOLD_MS = 350;
 
 /** Half the 8 between a picture and the text beside it. */
 const SEAM = spacing.sm / 2;

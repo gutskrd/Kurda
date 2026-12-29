@@ -317,7 +317,6 @@ export type TranslationKey =
   | 'games.party.timeLeft'
   | 'games.party.points'
   | 'games.party.winner'
-  | 'games.party.sharedWin'
   | 'games.party.slip.script'
   | 'games.party.slip.tooLong'
   | 'games.party.slip.repeat'
@@ -6241,7 +6240,8 @@ export type TranslationKey =
   | 'stickers.made.deleteBody'
   | 'error.code.madeStickerAdults'
   | 'error.code.madeStickerGone'
-  | 'search.scope.posts';
+  | 'search.scope.posts'
+  | 'games.draw';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

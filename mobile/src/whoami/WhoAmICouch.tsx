@@ -865,7 +865,7 @@ function End({
           ))}
         </View>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.stageTitle, { color: colors.textPrimary }]}>
-          {firsts.length === 1 ? t('games.party.winner', { name: game.players[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
+          {firsts.length === 1 ? t('games.party.winner', { name: game.players[firsts[0]!.seat]! }) : t('games.draw')}
         </Text>
         <Text style={[styles.stageNote, { color: colors.textPrimary }]}>{t('games.whoAmI.reveal')}</Text>
         <Foreheads dialect={game.table.dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />

@@ -1009,7 +1009,7 @@ function End({
     <div className="wa-end">
       <h2 className="wa-end-title">
         <TrophyIcon size={26} className="verdict-icon" />
-        {firsts.length === 1 ? t('games.party.winner', { name: game.names[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
+        {firsts.length === 1 ? t('games.party.winner', { name: game.names[firsts[0]!.seat]! }) : t('games.draw')}
       </h2>
       {board.endedBy && <p className="wa-ended">{t(WHO_AM_I_END_KEY[board.endedBy])}</p>}
       <section className="wa-reveal" aria-labelledby="wa-reveal-title">

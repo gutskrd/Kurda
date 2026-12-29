@@ -368,6 +368,20 @@ describe('QuizScreen, the end', () => {
     expect(screen.queryByText('You won!')).toBeNull();
   });
 
+  it('calls two in front a draw, once for them and once for whoever watches', async () => {
+    // Dilan and I are right both times, Baran never
+    const state = tick(answer(tick(night({ 2: 1, 3: 1, 4: 0 })), { 2: 0, 3: 0, 4: 2 }));
+    const results = [2, 3, 4].map((seat) => ({ seat, place: seat === 4 ? 3 : 1, score: seat === 4 ? 0 : 900, xpAwarded: null }));
+    for (const seat of [2, 4]) {
+      testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, seat, { results })) });
+      const { unmount } = renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+      expect(await screen.findAllByText('It’s a draw!')).toHaveLength(1);
+      expect(screen.queryByText('You won!')).toBeNull();
+      expect(screen.queryByTestId('verdict-trophy')).toBeNull();
+      unmount();
+    }
+  });
+
   it('names the winner to everyone else at the table', async () => {
     const state = tick(answer(tick(night({ 2: 1, 3: 2, 4: 0 })), { 2: 0, 3: 2, 4: 0 }));
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 4)) });

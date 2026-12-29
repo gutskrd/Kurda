@@ -96,6 +96,13 @@ describe.skipIf(!DATABASE_URL)('Zêr for wins (integration)', () => {
       [3, 0],
     ]);
     expect(await Promise.all(room.map(zer))).toEqual([5, 3, 0, 0]);
+    // two in front drew, so neither is paid as the winner
+    const drawn = placings.map((p, i) => ({ ...p, place: i < 2 ? 1 : i + 1 }));
+    expect((await podium('q2', drawn, QUIZ_PODIUM_MIN_ACCOUNTS)).map((p) => [p.place, p.result.granted])).toEqual([
+      [1, 3],
+      [1, 3],
+      [3, 0],
+    ]);
     // the same night ending again pays nothing more
     expect((await podium('q1', placings, QUIZ_PODIUM_MIN_ACCOUNTS)).every((p) => p.result.granted === 0)).toBe(true);
   });

@@ -292,7 +292,6 @@ export const sv: Catalog = {
   'games.party.timeLeft': '{count} sekunder kvar',
   'games.party.points': 'Poäng: {count}',
   'games.party.winner': '{name} vinner!',
-  'games.party.sharedWin': 'Delad seger i toppen!',
   'games.party.slip.script': 'Skriv med {dialect}-bokstäver',
   'games.party.slip.tooLong': 'Gör det kortare',
   'games.party.slip.repeat': 'Det har redan sagts',
@@ -6224,4 +6223,5 @@ export const sv: Catalog = {
   'error.code.madeStickerAdults': 'Klistermärken du gjort själv kan bara skickas i chattar mellan vuxna.',
   'error.code.madeStickerGone': 'Det klistermärket finns inte längre. Välj ett annat.',
   'search.scope.posts': 'Inlägg',
+  'games.draw': 'Oavgjort!',
 };

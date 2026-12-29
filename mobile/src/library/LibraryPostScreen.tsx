@@ -17,6 +17,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceOnPaper } from '../feed/VoiceOnPaper';
+import { VoiceButton } from '../feed/voice/VoiceFace';
 import { addComment, getPost } from './api';
 import { useReport } from '../reports/ask';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
@@ -365,7 +366,11 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                 ) : holds ? null : (
                   <PostPictures images={postImages(post)} start={page} by={owner} />
                 )}
-                {spoken ? alone ? <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} /> : <VoicePlayer voice={spoken} /> : null}
+                {!spoken ? null : alone ? (
+                  <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} name={post.author ? shownName(post.author) : ''} photoUrl={post.author?.avatarUrl ?? null} byItself />
+                ) : (
+                  <VoiceButton voice={spoken} look={{ ink: colors.textPrimary, glyph: colors.background }} byItself />
+                )}
                 {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
                 {sheets ? (
                   <PostSheets sheets={sheets} start={page} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} by={owner} testID="post-paper" />
@@ -525,7 +530,7 @@ const styles = StyleSheet.create({
   bylineFace: { gap: BYLINE_GAP },
   bylineWords: { flexShrink: 1 },
   author: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  when: { fontSize: typography.sizes.text },
+  when: { flexShrink: 1, fontSize: typography.sizes.text },
   reads: { alignItems: 'center', gap: spacing.xs },
   readsText: { fontSize: typography.sizes.text },
   // The row runs to the page's edges as on the wall, whose pills keep their own gutter.

@@ -16,7 +16,7 @@ import { RankList, RankRow } from '../ui/RankRow';
 import { type Translate, useDigits, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
-import type { GameAccess } from '@kurda/shared';
+import { battleEnd, type BattleEnd, type GameAccess } from '@kurda/shared';
 import { InviteForm } from '../play/InviteSheet';
 import { InviteFriendsButton, InvitedList } from '../play/LobbyInvites';
 import { CodeTicket } from '../play/CodeTicket';
@@ -107,6 +107,15 @@ function guessMsg(err: ApiError, t: (key: MessageKey) => string): string {
 }
 
 /** "1 guess" or "3 guesses", in the reader's language. */
+/** How the battle ended for the reader. */
+const END_WORDS: Record<BattleEnd, MessageKey> = {
+  won: 'games.youWon',
+  draw: 'games.draw',
+  closest: 'games.battle.closest',
+  solved: 'games.battle.solvedIt',
+  over: 'games.battle.over',
+};
+
 function guessCount(count: number, t: Translate): string {
   return count === 1 ? t('games.battle.opponentGuesses.one') : t('games.battle.opponentGuesses', { count });
 }
@@ -332,19 +341,12 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   if (battle.status === 'finished') {
     const mine = results?.ranking.find((r) => r.isMe);
     const others = results?.ranking.filter((r) => !r.isMe) ?? [];
-    // First place without the word is the closest guess, not a win; shared with someone, nobody came closest.
-    const closest = mine?.rank === 1 && !mine.solved && !others.some((r) => r.rank === 1);
+    const end = battleEnd(mine, (results?.ranking ?? []).map((r) => r.rank));
     return (
       <div className="match-results">
         <h2 className="match-verdict">
-          {mine?.rank === 1 && mine.solved && <TrophyIcon size={26} className="verdict-icon" />}
-          {mine?.rank === 1 && mine.solved
-            ? t('games.youWon')
-            : closest
-              ? t('games.battle.closest')
-              : mine?.solved
-                ? t('games.battle.solvedIt')
-                : t('games.battle.over')}
+          {end === 'won' && <TrophyIcon size={26} className="verdict-icon" />}
+          {t(END_WORDS[end])}
         </h2>
         {results && (
           <>

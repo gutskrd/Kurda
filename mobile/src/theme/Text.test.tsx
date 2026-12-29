@@ -39,6 +39,18 @@ describe('the app’s text', () => {
     expect(drawn[0]!.style).toEqual({ fontSize: Math.round(17 * ARABIC.size), lineHeight: Math.round(22 * ARABIC.leading), letterSpacing: 0 });
   });
 
+  it('never grows a word shrunk to fit past the share of its whole size it was given', () => {
+    for (const whole of [17, 28]) {
+      for (const share of [0.97, 0.925, 0.81]) {
+        drawn.length = 0;
+        arabic(<Text style={{ fontSize: whole * share }}>شوێنکەوتووان</Text>);
+        const size = (drawn[0]!.style as { fontSize: number }).fontSize;
+        expect(size).toBeLessThanOrEqual(Math.round(whole * ARABIC.size) * share);
+        expect(size).toBeGreaterThan(whole * share);
+      }
+    }
+  });
+
   it('keeps Latin words in an Arabic-script interface at their written size', () => {
     arabic(<Text style={{ fontSize: 17, lineHeight: 22 }}>{['Ji vir dest pê bike', '!']}</Text>);
     expect(drawn[0]!.style).toEqual({ fontSize: 17, lineHeight: 22 });

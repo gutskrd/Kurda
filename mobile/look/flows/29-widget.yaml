@@ -13,18 +13,26 @@ appId: com.apple.springboard
 - longPressOn: { point: '50%,62%' }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-held
-# A simulator that takes no hold there may take one on an icon, whose menu offers the same.
 - runFlow:
-    when: { notVisible: Edit }
+    when: { visible: Edit }
+    commands:
+      - tapOn: Edit
+      - waitForAnimationToEnd: { timeout: 4000 }
+# A simulator that takes no hold there may take one on an icon. Its moving icons can hide the button's name, so it is tapped by place.
+- runFlow:
+    when: { notVisible: Add Widget }
     commands:
       - longPressOn: { text: Hevalo, index: 0 }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-icon-held
       - tapOn: { text: Edit Home Screen, optional: true }
       - waitForAnimationToEnd: { timeout: 4000 }
+      - tapOn: { point: '18%,4.5%' }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 29-edit
 # Failing that, the page of widgets before the first offers it with taps alone.
 - runFlow:
-    when: { notVisible: Edit }
+    when: { notVisible: Add Widget }
     commands:
       - swipe: { direction: RIGHT }
       - waitForAnimationToEnd: { timeout: 4000 }
@@ -36,7 +44,6 @@ appId: com.apple.springboard
       - tapOn: Edit
       - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-editing
-- tapOn: Edit
 - tapOn: Add Widget
 - extendedWaitUntil: { visible: Search Widgets, timeout: 20000 }
 - tapOn: Search Widgets

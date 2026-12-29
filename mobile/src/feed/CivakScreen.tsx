@@ -29,6 +29,7 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
+import { listMoves } from '../theme/wheelFinger';
 import { CommunityGrid } from './community/CommunityGrid';
 import type { PostGridRef } from './community/PostGrid';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
@@ -239,6 +240,7 @@ export function CivakScreen({
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (height <= 0) return;
+      listMoves();
       const y = e.nativeEvent.contentOffset.y;
       follow(way.current, y);
       setHeaded(way.current.back || y < height / 2);
@@ -287,10 +289,10 @@ export function CivakScreen({
   const toLesson = useCallback(() => navigation.navigate('NextLesson'), [navigation]);
 
   /** One of the pages under today, in the box it is given: a screen of its own, or what today leaves. */
-  const draw = (page: Below, box: { width: number; height: number; room: PageRoom }, near: boolean, front: boolean): React.JSX.Element => {
+  const draw = (page: Below, box: { width: number; height: number; room: PageRoom }, near: boolean, front: boolean, byItself: boolean): React.JSX.Element => {
     switch (page.type) {
       case 'post':
-        return <PostPage item={page.post} {...box} near={near} front={front} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />;
+        return <PostPage item={page.post} {...box} near={near} front={front} byItself={byItself} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />;
       case 'learn':
         return <LearnPageView learn={page.learn} {...box} />;
       case 'rest':
@@ -329,10 +331,11 @@ export function CivakScreen({
   };
   const renderPage = ({ item: page, index: i }: { item: Page; index: number }): React.JSX.Element | null => {
     if (!size) return null;
-    if (page.type !== 'today') return draw(page, { ...size, room }, Math.abs(i - index) <= 1, i === index);
+    if (page.type !== 'today') return draw(page, { ...size, room }, Math.abs(i - index) <= 1, i === index && !inGrid, true);
+    // Nothing sounds as Home opens: a voice under the friends' days waits to be pressed.
     return (
       <TodayPage day={day} {...size} room={room} refreshKey={pulls} onPosts={settled ? () => toPage(1, !reduce) : null} onTop={setTop} left={left}>
-        {first ? draw(first, { width: size.width, height: left, room: underRoom }, index <= 1, index === 0) : null}
+        {first ? draw(first, { width: size.width, height: left, room: underRoom }, index <= 1, index === 0 && !inGrid, false) : null}
       </TodayPage>
     );
   };

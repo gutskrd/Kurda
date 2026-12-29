@@ -292,7 +292,6 @@ export const en: Catalog = {
   'games.party.timeLeft': '{count} seconds left',
   'games.party.points': 'Points: {count}',
   'games.party.winner': '{name} wins!',
-  'games.party.sharedWin': 'A shared win at the top!',
   'games.party.slip.script': 'Write it in {dialect} letters',
   'games.party.slip.tooLong': 'Keep it shorter',
   'games.party.slip.repeat': 'That’s been said already',
@@ -6216,4 +6215,5 @@ export const en: Catalog = {
   'error.code.madeStickerAdults': 'Stickers you made can only be sent in chats between adults.',
   'error.code.madeStickerGone': 'That sticker is gone. Pick another one.',
   'search.scope.posts': 'Posts',
+  'games.draw': 'It’s a draw!',
 };

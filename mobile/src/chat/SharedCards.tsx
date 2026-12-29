@@ -78,7 +78,6 @@ function Plain({ link, onHold, a11y }: { link: PostLink } & Hold): React.JSX.Ele
     <PressableScale
       onPress={day ? undefined : open}
       onLongPress={onHold}
-      delayLongPress={350}
       accessibilityRole={day ? undefined : 'link'}
       accessibilityLabel={label}
       {...a11y}

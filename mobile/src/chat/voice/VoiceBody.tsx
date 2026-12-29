@@ -79,7 +79,6 @@ function Drawn({ message, mine, name, onHold, a11y, desk, on, at }: Props & { de
         <Pressable
           onPress={press}
           onLongPress={onHold}
-          delayLongPress={350}
           accessibilityRole="button"
           accessibilityLabel={gone ? t('chat.voice.goneShort') : on ? t('voice.pause') : isNew ? `${listen}. ${t('letters.new')}` : listen}
           {...a11y}
@@ -92,7 +91,6 @@ function Drawn({ message, mine, name, onHold, a11y, desk, on, at }: Props & { de
           <Pressable
             onPress={(e) => (heard && wide.current > 0 ? desk?.seek(message, e.nativeEvent.locationX / wide.current) : press())}
             onLongPress={onHold}
-            delayLongPress={350}
             reach="none"
             {...decorative()}
             testID="chat-voice-bars"

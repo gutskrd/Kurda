@@ -43,11 +43,11 @@ that it is gone.
 
 ## Voice messages
 
-Recorded in the phone app, up to two minutes, and listened to there and on the website (`shared/src/chat-voice.ts`,
+Recorded in the phone app, up to five minutes, and listened to there and on the website (`shared/src/chat-voice.ts`,
 `api/src/chat/voices.ts`, `mobile/src/chat/voice/`).
 
 - **Speaking.** A tap on the microphone records with nothing held, to be listened to first or sent. Held, it records for as
-  long as the finger stays; letting go sends, and sliding it aside throws the voice away. A voice that reached two minutes waits
+  long as the finger stays; letting go sends, and sliding it aside throws the voice away. A voice that reached five minutes waits
   to be sent and never goes by itself.
 - **Listening.** The next one of the same person that was not heard yet follows by itself. A dot marks those; only the reader's
   own phone knows, and nobody is told.

@@ -292,7 +292,6 @@ export const tr: Catalog = {
   'games.party.timeLeft': '{count} saniye kaldı',
   'games.party.points': 'Puan: {count}',
   'games.party.winner': '{name} kazandı!',
-  'games.party.sharedWin': 'Birincilik paylaşıldı!',
   'games.party.slip.script': '{dialect} harfleriyle yaz',
   'games.party.slip.tooLong': 'Biraz daha kısa tut',
   'games.party.slip.repeat': 'Bu zaten söylendi',
@@ -6216,4 +6215,5 @@ export const tr: Catalog = {
   'error.code.madeStickerAdults': 'Kendi yaptığın çıkartmalar yalnızca yetişkinler arasındaki sohbetlerde gönderilebilir.',
   'error.code.madeStickerGone': 'O çıkartma artık yok. Başka birini seç.',
   'search.scope.posts': 'Gönderiler',
+  'games.draw': 'Berabere!',
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Animated, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
@@ -58,13 +58,6 @@ export function EventQuestsScreen({ onExit }: { onExit: () => void }) {
   const [claiming, setClaiming] = useState<string | null>(null);
   // The quest just claimed, whose row throws its sparks once.
   const [justClaimed, setJustClaimed] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
-
-  // Tick so the ends-in countdown stays live while the screen is open.
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
 
   /*
    * Events whose quests failed to load are kept: the loaded ones show with a note about the rest and a retry, and
@@ -145,33 +138,44 @@ export function EventQuestsScreen({ onExit }: { onExit: () => void }) {
               <Notice text={describeErrorOr(claimError, t, 'events.claimFailed')} onDismiss={() => setClaimError(null)} />
             ) : null}
             {missing ? <Notice title={t('events.someMissing')} text={describeError(missing, t)} onRetry={() => void load()} /> : null}
-            {events.map((event) => {
-              const countdown = formatCountdown(remainingUntil(event.endsAt, now), t);
-              return (
-                <View key={event.eventKey} style={styles.eventBlock}>
-                  <View style={styles.eventHeader}>
-                    <Text style={[styles.eventName, { color: colors.textSecondary }]}>{event.name}</Text>
-                    {countdown ? <Text style={[styles.countdown, { color: colors.textSecondary }]}>{t('events.endsIn', { time: countdown })}</Text> : null}
-                  </View>
-                  {event.zerForMembers ? <Text style={[styles.members, { color: colors.textSecondary }]}>{t('events.membersZer')}</Text> : null}
-                  {sortQuests(event.quests).map((q) => (
-                    <QuestRow
-                      key={q.id}
-                      quest={q}
-                      busy={claiming === q.id}
-                      fresh={justClaimed === q.id}
-                      onClaim={() => claim(event.eventKey, q)}
-                    />
-                  ))}
+            {events.map((event) => (
+              <View key={event.eventKey} style={styles.eventBlock}>
+                <View style={styles.eventHeader}>
+                  <Text style={[styles.eventName, { color: colors.textSecondary }]}>{event.name}</Text>
+                  <EndsIn at={event.endsAt} />
                 </View>
-              );
-            })}
+                {event.zerForMembers ? <Text style={[styles.members, { color: colors.textSecondary }]}>{t('events.membersZer')}</Text> : null}
+                {sortQuests(event.quests).map((q) => (
+                  <QuestRow
+                    key={q.id}
+                    quest={q}
+                    busy={claiming === q.id}
+                    fresh={justClaimed === q.id}
+                    onClaim={() => claim(event.eventKey, q)}
+                  />
+                ))}
+              </View>
+            ))}
           </ScrollView>
           )}
         </AsyncBoundary>
       </View>
     </GradientBackground>
   );
+}
+
+/** How long an event still runs. It looks at the clock every second, and is drawn again only when its words change. */
+function EndsIn({ at }: { at: string }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const read = (): string => formatCountdown(remainingUntil(at, Date.now()), t);
+  const [left, setLeft] = useState(read);
+  const look = useEffectEvent(() => setLeft(read()));
+  useEffect(() => {
+    const id = setInterval(look, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return left ? <Text style={[styles.countdown, { color: colors.textSecondary }]}>{t('events.endsIn', { time: left })}</Text> : null;
 }
 
 /**

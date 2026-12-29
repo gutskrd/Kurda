@@ -14,7 +14,7 @@ import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/token
 import { WordRuler } from '../theme/WordRuler';
 
 /** The smallest the labels beside a face are drawn, as a share of their size. */
-const LEAST_LABEL = 0.75;
+const LEAST_LABEL = 0.7;
 
 /**
  * The figures of a profile, laid out as on the website (web/src/profile/FullProfile.tsx): a row of them beside the

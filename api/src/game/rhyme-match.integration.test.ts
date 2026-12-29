@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dictionaryKey, letterKey } from '@kurda/shared';
 import pg from 'pg';
+import { RHYME_PARTICIPATION_XP, RHYME_WIN_XP } from './rhyme-match.js';
 import { RhymeMatchService } from './rhyme-match-service.js';
 import { befriend } from '../test/social.js';
 import { borrowDictionary } from '../test/dictionary.js';
@@ -149,6 +150,25 @@ describe.skipIf(!DATABASE_URL)('rhyme match (integration)', () => {
     expect(await ledgerXp(host)).toBe(hostRow.xpAwarded);
     await svc().results(matchId, host);
     expect(await ledgerXp(host)).toBe(hostRow.xpAwarded);
+  });
+
+  it('pays a draw at the top less than a win and more than a loss, the same to each', async () => {
+    clock.t = new Date('2026-08-18T13:00:00Z');
+    const [a, b] = [await makeUser(), await makeUser()];
+    await befriend(pool, a, b);
+    const created = await svc().create(a, { dialect: 'kurmanci', windowMs: 60_000 });
+    if (!created.ok) throw new Error('no match');
+    const matchId = created.match.id;
+    await svc().join(matchId, b);
+    await svc().start(matchId, a);
+    const prompt = await promptOf(matchId);
+    const word = RHYMES.find((w) => w !== prompt)!;
+    for (const who of [a, b]) await svc().submit(matchId, who, word);
+    clock.t = new Date(clock.t.getTime() + 60_001);
+    const results = await svc().results(matchId, a);
+    expect(results!.ranking.map((r) => r.rank)).toEqual([1, 1]);
+    const paid = results!.ranking.map((r) => r.xpAwarded);
+    expect(paid).toEqual([Math.round((RHYME_WIN_XP + RHYME_PARTICIPATION_XP) / 2), Math.round((RHYME_WIN_XP + RHYME_PARTICIPATION_XP) / 2)]);
   });
 
   it('needs two players to start and rejects non-members', async () => {

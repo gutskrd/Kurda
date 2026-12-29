@@ -148,7 +148,7 @@ describe('ChatScreen', () => {
 });
 
 describe('ChatScreen reports', () => {
-  // A hold is a real 350 ms long press followed by the report sheet sliding up in a Modal, so these waits allow
+  // A hold is a real half-second press followed by the report sheet sliding up in a Modal, so these waits allow
   // for the hold itself on a busy machine.
   const HOLD = { timeout: 3000 };
   const thread = () =>

@@ -159,7 +159,6 @@ export function QuoteCard({
     <Pressable
       onPress={() => navigation.navigate('LibraryPost', { postId: quoted.id })}
       onLongPress={onHold}
-      delayLongPress={350}
       accessibilityRole="link"
       accessibilityLabel={label}
       {...a11y}

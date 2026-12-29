@@ -1,5 +1,5 @@
 /**
- * A voice message in a chat: recorded in the app, up to two minutes (post-voice.ts), and drawn as bars from what the message itself
+ * A voice message in a chat: recorded in the app, up to five minutes (post-voice.ts), and drawn as bars from what the message itself
  * carries, so the file is only fetched when somebody presses play. The file is private, reached through a link that works for a few
  * minutes, and kept for 90 days.
  */

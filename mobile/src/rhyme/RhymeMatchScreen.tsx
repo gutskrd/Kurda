@@ -12,6 +12,7 @@ import { spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { gameEnd, type GameEnd } from '@kurda/shared';
 import { useGameBack } from '../navigation/hardwareBack';
 import { CHILD_POLL_MS, useLobbyRefresh } from '../play/lobby';
 import { askLeaveGame, useLeaveLobbyOnBack } from '../play/backOut';
@@ -59,9 +60,10 @@ const REJECT_KEY: Record<RhymeReject, TranslationKey> = {
   'window-closed': 'games.rhymeMatch.timeUpMatch',
 };
 
-
-/** First, on a rhyme of one's own: where nobody found any, everyone shares the first place. */
-const first = (r: MatchResults['ranking'][number]): boolean => r.rank === 1 && r.accepted > 0;
+/** How the match ended for whoever holds this phone. */
+const endFor = (mine: MatchResults['ranking'][number] | undefined, results: MatchResults | null): GameEnd =>
+  gameEnd(mine?.rank, (results?.ranking ?? []).map((r) => r.rank), (mine?.accepted ?? 0) > 0);
+const END_WORDS: Record<GameEnd, TranslationKey> = { won: 'games.youWon', draw: 'games.draw', over: 'games.rhymeMatch.over' };
 
 /**
  * Rhyme Match: out-rhyme a friend against the clock. Built like Peyvok Battle on the poll-safe REST endpoints, so
@@ -231,7 +233,7 @@ export function MatchRoom({
     if (!results || !played.current) return;
     played.current = false;
     const mine = results.ranking.find((r) => r.userId === user?.id);
-    if (mine) reportGameFinished({ moment: first(mine) ? 'won' : 'other' });
+    if (mine) reportGameFinished({ moment: endFor(mine, results) === 'won' ? 'won' : 'other' });
   }, [results, user?.id]);
 
   const active = match?.status === 'active' && match.me != null && !over;
@@ -309,7 +311,7 @@ export function MatchRoom({
 
   if (match.status === 'finished') {
     const mine = results?.ranking.find((r) => r.userId === user?.id);
-    const won = mine !== undefined && first(mine);
+    const end = endFor(mine, results);
     return (
       <RoomOver
         game="rhyme-match"
@@ -319,8 +321,8 @@ export function MatchRoom({
         // What nobody at the table found, each with its meaning: the next match goes better for it.
         after={results ? <MissedRhymes hints={results.missed} dialect={results.dialect} /> : null}
         headline={
-          <Verdict won={won} live={endedHere && results !== null}>
-            {won ? t('games.youWon') : t('games.rhymeMatch.over')}
+          <Verdict won={end === 'won'} live={endedHere && results !== null}>
+            {t(END_WORDS[end])}
           </Verdict>
         }
         places={

@@ -6,8 +6,11 @@ import {
   MULTI_GAMES,
   PLACEMENT_LAST_XP,
   PLACEMENT_WIN_XP,
+  battleEnd,
+  gameEnd,
   isMultiGame,
   paidPlacementXp,
+  payingPlace,
   placementXp,
   repeatOpponentShare,
 } from './games.js';
@@ -25,7 +28,40 @@ describe('the multiplayer games', () => {
   });
 });
 
+describe('how a game ended', () => {
+  it('is won only alone in first place, and drawn beside somebody else', () => {
+    expect(gameEnd(1, [1, 2], true)).toBe('won');
+    expect(gameEnd(1, [1, 1, 3], true)).toBe('draw');
+    expect(gameEnd(3, [1, 1, 3], true)).toBe('over');
+  });
+
+  it('is only over for whoever did nothing, or was not in it', () => {
+    expect(gameEnd(1, [1, 1], false)).toBe('over');
+    expect(gameEnd(undefined, [1, 2], false)).toBe('over');
+  });
+
+  it('knows a battle’s closest guess from its winner', () => {
+    const mine = (rank: number, solved: boolean, guessCount = 4) => ({ rank, solved, guessCount });
+    expect(battleEnd(mine(1, true), [1, 2])).toBe('won');
+    expect(battleEnd(mine(1, false), [1, 2])).toBe('closest');
+    expect(battleEnd(mine(1, true), [1, 1])).toBe('draw');
+    expect(battleEnd(mine(1, false), [1, 1])).toBe('draw');
+    expect(battleEnd(mine(1, false, 0), [1, 1])).toBe('over');
+    expect(battleEnd(mine(2, true), [1, 2])).toBe('solved');
+    expect(battleEnd(mine(2, false), [1, 2])).toBe('over');
+  });
+});
+
 describe('placement XP', () => {
+  it('pays a draw at the top between winning and losing, by the middle of the places it fills', () => {
+    const drawn = placementXp(payingPlace(1, 2), 2);
+    expect(drawn).toBe(Math.round((PLACEMENT_WIN_XP + PLACEMENT_LAST_XP) / 2));
+    expect(placementXp(payingPlace(1, 2), 5)).toBeGreaterThan(placementXp(3, 5));
+    expect(placementXp(payingPlace(1, 1), 5)).toBe(PLACEMENT_WIN_XP);
+    expect(payingPlace(3, 2)).toBe(3);
+  });
+
+
   it('pays first the most and last the least, in even steps', () => {
     expect(placementXp(1, 2)).toBe(PLACEMENT_WIN_XP);
     expect(placementXp(2, 2)).toBe(PLACEMENT_LAST_XP);

@@ -403,7 +403,7 @@ describe.skipIf(!DATABASE_URL)('badges (integration)', () => {
       expect(await progressOf(friend.id, 'heval')).toBe(5);
     });
 
-    it('a win needs someone to beat, and a tie at the top is a win for both', async () => {
+    it('a win needs someone to beat, and a draw is nobody’s win', async () => {
       const a = await counted();
       const b = await counted();
       await battle(a, [{ user: a, solved: true, guesses: 3 }]);
@@ -415,11 +415,34 @@ describe.skipIf(!DATABASE_URL)('badges (integration)', () => {
         { user: a, score: 10 },
         { user: b, score: 4 },
       ]);
+      const drawn = await rhymeMatch(a, [
+        { user: a, score: 7 },
+        { user: b, score: 7 },
+      ]);
       await badges.onGameFinished('rhyme-match', m);
-      expect(await progressOf(a.id, 'peyvzan')).toBe(1);
-      expect(await progressOf(b.id, 'peyvzan')).toBe(1);
+      await badges.onGameFinished('rhyme-match', drawn);
+      expect(await progressOf(a.id, 'peyvzan')).toBe(0);
+      expect(await progressOf(b.id, 'peyvzan')).toBe(0);
       expect(await progressOf(a.id, 'helbestvan')).toBe(1);
       expect(await progressOf(b.id, 'helbestvan')).toBe(0);
+    });
+
+    it('nobody wins a game that nobody played', async () => {
+      const a = await counted();
+      const b = await counted();
+      await battle(a, [
+        { user: a, solved: false, guesses: 0, ms: 500 },
+        { user: b, solved: false, guesses: 0, ms: 500 },
+      ]);
+      const m = await rhymeMatch(a, [
+        { user: a, score: 0 },
+        { user: b, score: 0 },
+      ]);
+      await badges.onGameFinished('rhyme-match', m);
+      for (const p of [a, b]) {
+        expect(await progressOf(p.id, 'peyvzan')).toBe(0);
+        expect(await progressOf(p.id, 'helbestvan')).toBe(0);
+      }
     });
 
     it('Bilez, Rastnivîs and Destê zêrîn from races, but never from an implausible one', async () => {

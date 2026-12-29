@@ -5,6 +5,7 @@ import {
   gameCounted,
   normalizeJoinCode,
   paidPlacementXp,
+  payingPlace,
   type InviteSummary,
   type LetterDialect,
   type LobbyCard,
@@ -1046,12 +1047,13 @@ export class MultiplayerService {
       // played to the end: still in it, and made at least one move of their own
       const active = people.filter((p) => p.left_at === null && p.moves > 0);
       if (active.length >= MIN_HUMANS_FOR_PLACEMENT_XP) {
+        const firsts = m.rules.sidesWin ? 1 : placed.filter((x) => x.place === 1).length;
         for (const p of active) {
           const placeOf = placed.find((x) => x.seat === p.seat);
           if (!placeOf) continue;
           const opponents = active.filter((o) => o !== p).map((o) => o.user_id!);
           const earlier = await this.gamesTodayWith(t, p.user_id!, opponents);
-          const amount = paidPlacementXp(placeOf.place, placed.length, earlier);
+          const amount = paidPlacementXp(payingPlace(placeOf.place, firsts), placed.length, earlier);
           const paid = amount > 0 ? await award({ userId: p.user_id!, source: m.xpSource, amount, refId: `mp:${t.lobby.id}:${p.user_id}` }) : 0;
           await t.client.query(`UPDATE game_lobby_players SET xp_awarded = $3 WHERE lobby_id = $1 AND seat = $2`, [t.lobby.id, p.seat, paid]);
         }

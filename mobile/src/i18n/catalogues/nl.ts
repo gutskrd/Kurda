@@ -292,7 +292,6 @@ export const nl: Catalog = {
   'games.party.timeLeft': 'Nog {count} seconden',
   'games.party.points': 'Punten: {count}',
   'games.party.winner': '{name} wint!',
-  'games.party.sharedWin': 'Een gedeelde eerste plaats!',
   'games.party.slip.script': 'Schrijf het in de letters van het {dialect}',
   'games.party.slip.tooLong': 'Houd het korter',
   'games.party.slip.repeat': 'Dat is al gezegd',
@@ -6224,4 +6223,5 @@ export const nl: Catalog = {
   'error.code.madeStickerAdults': 'Je eigen stickers kun je alleen sturen in gesprekken tussen volwassenen.',
   'error.code.madeStickerGone': 'Die sticker is er niet meer. Kies een andere.',
   'search.scope.posts': 'Berichten',
+  'games.draw': 'Gelijkspel!',
 };

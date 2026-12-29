@@ -292,7 +292,6 @@ export const de: Catalog = {
   'games.party.timeLeft': 'Noch {count} Sekunden',
   'games.party.points': 'Punkte: {count}',
   'games.party.winner': '{name} gewinnt!',
-  'games.party.sharedWin': 'Ein geteilter Sieg an der Spitze!',
   'games.party.slip.script': 'Schreib es in {dialect}-Schrift',
   'games.party.slip.tooLong': 'Etwas kürzer, bitte',
   'games.party.slip.repeat': 'Das wurde schon gesagt',
@@ -6229,4 +6228,5 @@ export const de: Catalog = {
   'error.code.madeStickerAdults': 'Eigene Sticker kannst du nur in Chats zwischen Erwachsenen senden.',
   'error.code.madeStickerGone': 'Diesen Sticker gibt es nicht mehr. Wähle einen anderen.',
   'search.scope.posts': 'Beiträge',
+  'games.draw': 'Unentschieden!',
 };

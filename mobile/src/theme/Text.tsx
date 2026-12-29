@@ -27,8 +27,11 @@ export const ArabicScript = createContext(false);
 /** Writes a figure in the digits of the app's language; I18nProvider sets it. */
 export const OwnDigits = createContext<(figure: number | string) => string>(String);
 
-/** How much larger Arabic script is set, and how much taller its lines are (the size's growth and some air). */
-export const ARABIC = { size: 1.12, leading: 1.25 } as const;
+/** How much larger Arabic script is set (`fitted` for a size already shrunk), and how much taller its lines are (the size's growth and some air). */
+export const ARABIC = { size: 1.12, fitted: 1.1, leading: 1.25 } as const;
+
+/** A size in Arabic script. One shrunk to fit its place (`fitted`) grows a touch less than a whole one, since rounding it up would push the word out again. */
+const grown = (size: number): number => (Number.isInteger(size) ? Math.round(size * ARABIC.size) : size * ARABIC.fitted);
 
 /**
  * The style in Arabic script: a size or line height written here grows (one inherited from an outer Text already has),
@@ -39,7 +42,7 @@ function arabic(style: StyleProp<TextStyle>, inBox: boolean): TextStyle | undefi
   const flat = StyleSheet.flatten(style);
   if (!flat) return undefined;
   const out: TextStyle = { ...flat };
-  if (typeof flat.fontSize === 'number') out.fontSize = Math.round(flat.fontSize * ARABIC.size);
+  if (typeof flat.fontSize === 'number') out.fontSize = grown(flat.fontSize);
   if (typeof flat.lineHeight === 'number') out.lineHeight = Math.round(flat.lineHeight * (inBox ? ARABIC.size : ARABIC.leading));
   if (flat.letterSpacing !== undefined) out.letterSpacing = 0;
   return out;

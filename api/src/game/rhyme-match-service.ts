@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
+import { payingPlace, type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
 import { pickRhymePrompt, recentRhymePrompts } from './rhyme-prompt.js';
 import { XpService } from '../xp/service.js';
 import { StreakService } from '../streaks/service.js';
@@ -705,7 +705,8 @@ export class RhymeMatchService {
     // started and left alone until its window closed used to tie everyone first on nothing, and pay them all for it.
     const rhymed = new Set(players.rows.filter((r) => r.accepted > 0).map((r) => r.user_id));
     const played = rhymed.size >= 2;
-    const placed = ranked.map((r) => ({ userId: r.userId, xp: played && rhymed.has(r.userId) ? rhymePlacementXp(r.rank, count) : 0 }));
+    const firsts = ranked.filter((r) => r.rank === 1).length;
+    const placed = ranked.map((r) => ({ userId: r.userId, xp: played && rhymed.has(r.userId) ? rhymePlacementXp(payingPlace(r.rank, firsts), count) : 0 }));
     // each award on its own (it locks and caps the player's day), the record of what each was paid in one statement
     for (const { userId, xp } of placed) {
       await this.xp.award({ userId, source: 'rhyme_match', amount: xp, refId: `match:${matchId}:${userId}` }, client);
