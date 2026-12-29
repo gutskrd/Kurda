@@ -38,8 +38,3 @@ export function partStyle(v: Animated.Value, from = 22, to = -26) {
     transform: [{ translateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: [from, 0, to] }) }],
   };
 }
-
-/** A wait the choreography can be stopped in, as when the screen leaves before it is done. */
-export function pause(ms: number, alive: { current: boolean }): Promise<boolean> {
-  return new Promise((done) => setTimeout(() => done(alive.current), ms));
-}

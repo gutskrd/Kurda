@@ -19,6 +19,7 @@ import { getLeague } from '../ranks/api';
 import { LeagueEmblem } from '../ranks/art';
 import { leagueTint } from '../ranks/tint';
 import { useDirection } from '../reports/direction';
+import { showNotice } from '../theme/notice';
 import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -83,7 +84,7 @@ export function LeagueScreen({ onExit }: { onExit: () => void }) {
       setJoining(false);
       // Refused as the Settings switch is: the reason is shown, and nothing over the maintenance notice.
       if (res.ok) void loadLeague();
-      else if (!isMaintenance(res.error)) Alert.alert(t('settings.leagues.title'), describeError(res.error, t));
+      else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
     },
     [client, loadLeague, t],
   );

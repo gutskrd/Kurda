@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { showNotice } from '../theme/notice';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -35,7 +36,7 @@ export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onC
   const keep = useCallback(
     (take: MicTake | null) => {
       if (take) onChange({ url: take.uri, ms: take.durationMs, bars: take.bars });
-      else Alert.alert(t('recorder.failed'), t('recorder.couldNotSave'));
+      else showNotice(t('recorder.couldNotSave'));
     },
     [onChange, t],
   );
@@ -45,7 +46,7 @@ export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onC
   const start = useCallback(async () => {
     const outcome = await begin();
     if (outcome === 'denied') Alert.alert(t('recorder.micNeeded'), t('recorder.micHelp'));
-    else if (outcome === 'failed') Alert.alert(t('recorder.failed'), t('recorder.couldNotStart'));
+    else if (outcome === 'failed') showNotice(t('recorder.couldNotStart'));
   }, [begin, t]);
 
   const button = (

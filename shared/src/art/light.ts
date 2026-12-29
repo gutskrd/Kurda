@@ -3,7 +3,6 @@
  * deeper, so the land holds its own beside the page; by night every colour is seen under the moon: a deep teal, dim
  * and nearly grey, with a trace of what it is by day, as the app's own night is. A whole drawing is relit at once by recolouring its hex colours.
  */
-import { mix } from './svg.js';
 
 function rgbOf(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
@@ -64,11 +63,6 @@ function isLamp(hex: string): boolean {
 /** Moonlight over a drawing made for the evening, its lit windows and fires left burning. */
 export function moonlitKeepingLamps(hex: string): string {
   return isLamp(hex) ? hex : moonlit(hex);
-}
-
-/** A light that is its own (a lit window, a lantern, a fire): left warm at night, only a little dimmed. */
-export function lamplit(hex: string): string {
-  return mix(hex, '#0c1c1e', 0.08);
 }
 
 /** The drawing with every hex colour passed through `light`. */

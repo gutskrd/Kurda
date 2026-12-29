@@ -1,7 +1,6 @@
 /** What else a finished lesson did (today's goal, the streak, a new level), by the rules in @kurda/shared (lesson-moments.ts). */
 export {
   NO_LESSON_MOMENTS as NO_MOMENTS,
-  anyLessonMoment as anyMoment,
   lessonMoments,
   type LessonMoments,
   type LessonStanding as Standing,

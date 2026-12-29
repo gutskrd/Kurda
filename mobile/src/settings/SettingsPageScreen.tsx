@@ -8,6 +8,7 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { useMessageSoundPref, useSoundPref } from '../feedback/soundPref';
 import { useAutoplayPref } from '../feedback/autoplayPref';
+import { usePostVoicePref } from '../feedback/postVoicePref';
 import { useCharacterVoicesPref } from '../feedback/voicesPref';
 import { useVibrationPref } from '../feedback/vibrationPref';
 import { useI18n } from '../i18n/I18nContext';
@@ -204,6 +205,7 @@ function SoundsList(): React.JSX.Element {
   const [sounds, setSounds] = useSoundPref();
   const [messages, setMessages] = useMessageSoundPref();
   const [autoplay, setAutoplay] = useAutoplayPref();
+  const [postVoices, setPostVoices] = usePostVoicePref();
   const [voices, setVoices] = useCharacterVoicesPref();
   return (
     <SettingsSection first>
@@ -243,6 +245,13 @@ function SoundsList(): React.JSX.Element {
         subtitle={t('settings.sounds.autoplayHint')}
         value={autoplay}
         onValueChange={setAutoplay}
+      />
+      <SettingsSwitch
+        icon="microphone"
+        title={t('settings.sounds.postVoices')}
+        subtitle={t('settings.sounds.postVoicesHint')}
+        value={postVoices}
+        onValueChange={setPostVoices}
       />
       <SettingsSwitch
         icon="chat"

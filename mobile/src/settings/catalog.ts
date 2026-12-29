@@ -215,6 +215,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       { key: 'messageSounds', icon: 'send', title: t('settings.sounds.messages'), terms: [t('settings.sounds.messagesHint')], open: at('sounds') },
       { key: 'vibration', icon: 'vibrate', title: t('settings.vibration'), terms: [t('settings.vibration.hint')], open: at('sounds') },
       { key: 'autoplay', icon: 'sound', title: t('settings.sounds.autoplay'), terms: [t('settings.sounds.autoplayHint')], open: at('sounds') },
+      { key: 'postVoices', icon: 'microphone', title: t('settings.sounds.postVoices'), terms: [t('settings.sounds.postVoicesHint')], open: at('sounds') },
       { key: 'voices', icon: 'chat', title: t('settings.sounds.characterVoices'), terms: [t('settings.sounds.characterVoicesHint')], open: at('sounds') },
     ]),
     ...on('notifications', [

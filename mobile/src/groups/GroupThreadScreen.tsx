@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlatList, ScrollView } from '../theme/Scroll';
 import { showNotice } from '../theme/notice';
 import { Text, type TextInput } from '../theme/Text';
@@ -501,7 +501,7 @@ export function GroupThreadScreen({
       void openGiftApi(client, giftId).then((res) => {
         if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
         // A gift that cannot be opened now says so, rather than the tap doing nothing.
-        else if (!isMaintenance(res.error)) Alert.alert(t('error.generic'), describeError(res.error, t));
+        else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
       });
     },
     [client, messages, t],

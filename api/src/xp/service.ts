@@ -6,7 +6,6 @@ import { countedXp, countedXpSql, GAME_XP_SOURCES } from './rules.js';
 export {
   ACCURACY_BONUS_XP,
   BASE_LESSON_XP,
-  REPEAT_XP_FACTOR,
   lessonCompletionXp,
 } from './rules.js';
 

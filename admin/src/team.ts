@@ -9,7 +9,6 @@ import {
   OWNER_ROLE,
   PERMISSION_GROUPS,
   PERMISSIONS,
-  rolePreset,
   staffAccess,
   type Permission,
   type PermissionChangeRequest,
@@ -173,10 +172,4 @@ export function signInText(m: Pick<TeamMember, 'passkeys' | 'authenticator'>): {
   if (m.passkeys > 0) return { text: m.passkeys === 1 ? 'Passkey' : `${m.passkeys} passkeys`, tone: 'ok' };
   if (m.authenticator) return { text: 'Authenticator code', tone: 'ok' };
   return { text: 'No second step yet', tone: 'warn' };
-}
-
-/** A sentence on what the preset roles bring, for a person whose switches are all as their roles give. */
-export function presetSummary(roles: readonly string[]): string {
-  const held = new Set(roles.flatMap((r) => rolePreset(r)));
-  return held.size === 0 ? 'Their roles bring nothing yet.' : `Their roles bring ${held.size} of ${PERMISSIONS.length} permissions.`;
 }

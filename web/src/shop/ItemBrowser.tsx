@@ -309,26 +309,3 @@ export function NoMatches({ onClear }: { onClear: () => void }): React.JSX.Eleme
     </div>
   );
 }
-
-/** A kind's heading over its section, with how many it holds, when everything is shown at once. */
-export function KindHeading({
-  kind,
-  count,
-  id,
-  level = 2,
-}: {
-  kind: KindTab;
-  count: number;
-  id?: string;
-  level?: 2 | 3;
-}): React.JSX.Element {
-  const t = useT();
-  const fmt = useCountFormat();
-  const Heading = level === 2 ? 'h2' : 'h3';
-  return (
-    <Heading className="item-section-title" id={id}>
-      <span>{t(KIND_LABEL[kind])}</span>
-      <span className="item-section-count">{fmt(count)}</span>
-    </Heading>
-  );
-}

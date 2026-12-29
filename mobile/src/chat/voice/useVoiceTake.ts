@@ -68,7 +68,7 @@ export function useVoiceTake(onSend: (take: VoiceTake) => void): VoiceTakeDesk {
       setHeld(false);
       setAway(false);
       if (what === 'drop') return void discardRecording(made?.uri);
-      if (!made) return Alert.alert(t('recorder.failed'), t('recorder.couldNotSave'));
+      if (!made) return showNotice(t('recorder.couldNotSave'));
       const silent = /^0+$/.test(made.bars);
       if (made.durationMs < LEAST_MS || silent) {
         void discardRecording(made.uri);
@@ -105,7 +105,7 @@ export function useVoiceTake(onSend: (take: VoiceTake) => void): VoiceTakeDesk {
         { text: t('notifications.device.openSettings'), onPress: () => void Linking.openSettings() },
       ]);
     } else {
-      Alert.alert(t('recorder.failed'), t('recorder.couldNotStart'));
+      showNotice(t('recorder.couldNotStart'));
     }
   });
   const end = useSteady((what: 'send' | 'wait' | 'drop') => {

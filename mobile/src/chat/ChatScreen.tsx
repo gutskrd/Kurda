@@ -358,7 +358,7 @@ export function ChatScreen({
       void openGiftApi(client, giftId).then((res) => {
         if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
         // A gift that cannot be opened now says so, rather than the tap doing nothing.
-        else if (!isMaintenance(res.error)) Alert.alert(t('error.generic'), describeError(res.error, t));
+        else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
       });
     },
     [client, messages, t],

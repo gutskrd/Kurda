@@ -47,7 +47,7 @@ export function usePostVoice(voice: VoiceDraft | null, onVoice: (voice: VoiceDra
   const before = voice?.localUri ?? null;
   const keep = useCallback(
     async (take: MicTake | null): Promise<void> => {
-      if (!take) return Alert.alert(t('recorder.failed'), t('recorder.couldNotSave'));
+      if (!take) return showNotice(t('recorder.couldNotSave'));
       const silent = /^0+$/.test(take.bars);
       if (take.durationMs < LEAST_MS || silent) {
         void discardRecording(take.uri);
@@ -73,7 +73,7 @@ export function usePostVoice(voice: VoiceDraft | null, onVoice: (voice: VoiceDra
         { text: t('notifications.device.openSettings'), onPress: () => void Linking.openSettings() },
       ]);
     } else if (outcome === 'failed') {
-      Alert.alert(t('recorder.failed'), t('recorder.couldNotStart'));
+      showNotice(t('recorder.couldNotStart'));
     }
   };
   return {

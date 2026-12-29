@@ -75,14 +75,14 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const submitClaim = useCallback(async () => {
     if (!claiming || busy) return;
     if (claiming.sensitive && !consent) {
-      Alert.alert(t('tags.consentNeeded'), t('tags.consentHelp'));
+      showNotice(t('tags.consentHelp'));
       return;
     }
     setBusy(true);
     const res = await claimTag(client, { key: claiming.key, value: value.trim() || undefined, consent: claiming.sensitive ? true : undefined });
     setBusy(false);
     if (!res.ok) {
-      Alert.alert(t('tags.addFailed'), t('common.tryAgain'));
+      showNotice(t('tags.addFailed'));
       return;
     }
     setAdding(false);

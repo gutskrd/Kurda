@@ -1,14 +1,9 @@
 import type { AnySticker } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
-import type { LibraryComment, LibraryPost, PostType } from './types';
+import type { LibraryComment, LibraryPost } from './types';
 
 export const getPost = (client: ApiClient, id: string): Promise<ApiResult<LibraryPost>> => client.get(`/library/posts/${encodeURIComponent(id)}`);
-
-export const createPost = (
-  client: ApiClient,
-  input: { type: PostType; title: string; body: string; publish?: boolean; audioMediaId?: string },
-): Promise<ApiResult<LibraryPost>> => client.post('/library/posts', input);
 
 export const listComments = (
   client: ApiClient,

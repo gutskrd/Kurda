@@ -83,24 +83,29 @@ function chooseAge(age: number): void {
   });
 }
 
-/** Up to the age step: keeps the name (or types `name`), then gives the address and a password. */
-async function toAge(email: string, name?: string) {
+/** Up to the age step: keeps the name, or types `name`. */
+async function toAge(name?: string) {
   if (name !== undefined) fireEvent.change(screen.getByTestId('username'), { target: { value: name } });
-  await press(en['common.continue']);
-  fireEvent.change(await screen.findByTestId('email'), { target: { value: email } });
-  await press(en['common.continue']);
-  fireEvent.change(await screen.findByTestId('password'), { target: { value: 'berbang2026' } });
   await press(en['common.continue']);
   await screen.findByRole('slider');
 }
 
-/** Keeps the name (or types `name`), answers the rest as someone `age` years old, and claims the account. */
-async function claim(email: string, { name, age = 34 }: { name?: string; age?: number } = {}) {
-  await toAge(email, name);
+/** Says they are `age` years old, born in March. */
+async function bornFor(age: number) {
   // The ruler starts with no age, so slide to one.
   chooseAge(age);
   await press(en['common.continue']);
   fireEvent.click(await screen.findByRole('radio', { name: 'March' }));
+  await press(en['common.continue']);
+}
+
+/** Keeps the name (or types `name`), answers the rest as someone `age` years old, and claims the account. */
+async function claim(email: string, { name, age = 34 }: { name?: string; age?: number } = {}) {
+  await toAge(name);
+  await bornFor(age);
+  fireEvent.change(await screen.findByTestId('email'), { target: { value: email } });
+  await press(en['common.continue']);
+  fireEvent.change(await screen.findByTestId('password'), { target: { value: 'berbang2026' } });
   await press(en['common.continue']);
   await screen.findByText(en['auth.legal.terms']);
   await press(en['guest.createAccount']);
@@ -134,7 +139,7 @@ describe('claiming the guest account', () => {
     auth.claimAccount.mockResolvedValue({ message: 'unable to register', code: 'REGISTRATION_FAILED' });
     const handlers = renderClaim();
     await claim('rojda@example.com');
-    const notice = await screen.findByTestId('claim-may-have-account');
+    const notice = await screen.findByTestId('may-have-account');
     expect(notice.textContent).toContain(en['error.code.registrationFailed']);
     await act(async () => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -145,7 +150,7 @@ describe('claiming the guest account', () => {
 
   it('waits on the age until the ruler is moved, choosing none for the guest', async () => {
     renderClaim();
-    await toAge('rojda@example.com');
+    await toAge();
     expect(screen.getByTestId('age-ruler-number').textContent).toBe('–');
     await press(en['common.continue']);
     expect(screen.getByTestId('step-error').textContent).toBe(en['guide.register.age.required']);
@@ -156,12 +161,21 @@ describe('claiming the guest account', () => {
     expect(auth.claimAccount).not.toHaveBeenCalled();
   });
 
-  it('ends the guest session and leaves the explanation when the guest is under 13', async () => {
-    auth.claimAccount.mockResolvedValue({ message: 'accounts are for people aged 13 and over', code: 'UNDER_MINIMUM_AGE' });
+  it('ends the guest session under 13, before an email or a password is asked of a child', async () => {
     renderClaim();
-    await claim('rojda@example.com', { age: 11 });
-    await waitFor(() => expect(auth.claimAccount).toHaveBeenCalledWith(expect.objectContaining({ birthYear: birthYearFrom(11, 3), birthMonth: 3 })));
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
+    await toAge();
+    await bornFor(11);
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('email')).toBeNull();
+    expect(auth.claimAccount).not.toHaveBeenCalled();
+  });
+
+  it('ends it as well where the country asks for more years, with its line', async () => {
+    auth.claimAccount.mockResolvedValue({ message: 'too young', code: 'UNDER_MINIMUM_AGE', details: { minimumAge: 15, parentMakes: false } });
+    renderClaim();
+    await claim('rojda@example.com', { age: 14 });
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 15, parentMakes: false }));
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
 

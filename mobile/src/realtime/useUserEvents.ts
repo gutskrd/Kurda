@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useRealtimeListener } from './RealtimeProvider';
 import { userEventOf, type UserEvent } from './events';
 
-export { isUserEvent, type UserEvent } from './events';
+export type { UserEvent } from './events';
 
 /**
  * Your own channel's events (invites, rematch offers, `play_changed`, gifts) while mounted, over the shared

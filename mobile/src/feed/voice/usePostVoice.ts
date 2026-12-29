@@ -5,6 +5,7 @@ import type { PostVoice } from '@kurda/shared';
 import { useScreenAwake } from '../../a11y/useMotionAlive';
 import { useScreenReaderAnswer } from '../../a11y/useScreenReader';
 import { haptic } from '../../feedback/haptics';
+import { usePostVoicePref } from '../../feedback/postVoicePref';
 import { useI18n } from '../../i18n/I18nContext';
 import { useListening } from '../../recording/audioSession';
 import { useAwakeWhile } from '../../recording/awake';
@@ -71,6 +72,7 @@ export function usePostVoice(voices: readonly PostVoice[], { front = true, near 
   const awake = useScreenAwake() && front;
   const reader = useScreenReaderAnswer();
   const sound = usePostSound();
+  const [starts] = usePostVoicePref();
   const player = useAudioPlayer(null, { updateInterval: TICK_MS });
   const status = useAudioPlayerStatus(player);
   const [asked, setAsked] = useState<{ from: number; byHand: boolean; before: AudioStatus } | null>(null);
@@ -180,7 +182,7 @@ export function usePostVoice(voices: readonly PostVoice[], { front = true, near 
   }, [front, all]);
 
   // The pages beside the one shown have theirs ready, so it is there with the page.
-  const willing = byItself && url !== null && sound !== 'off' && reader === false;
+  const willing = byItself && starts && url !== null && sound !== 'off' && reader === false;
   useEffect(() => {
     if (willing && near) load(url);
   }, [willing, near, load, url]);

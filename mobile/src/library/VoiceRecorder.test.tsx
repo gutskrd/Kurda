@@ -16,6 +16,7 @@ import { DENIED, GRANTED, mic } from '../recording/testing/fakeMic';
 import { forgetReach, reachOf } from '../testing/reach';
 import type { PostVoice } from '@kurda/shared';
 import { useVoiceNote } from './VoiceRecorder';
+import { watchNotices } from '../testing/notices';
 
 const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 // Away from listening, the session follows the ring switch again (recording/audioSession).
@@ -115,12 +116,12 @@ describe('a voice note', () => {
   });
 
   it('says so when the microphone cannot be asked for at all, and is not left busy by that either', async () => {
-    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const said = watchNotices();
     mic.failToAsk = true;
     const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
-    expect(alert).toHaveBeenCalledWith('The recording didn’t work', 'Couldn’t start recording. Please try again.');
+    expect(said).toHaveBeenCalledWith('Couldn’t start recording. Please try again.');
     expect(screen.getByRole('button', { name: 'Record a voice note' }).getAttribute('aria-disabled')).not.toBe('true');
     expect(mic.modes).toEqual([]);
     expect(handed).toEqual([]);

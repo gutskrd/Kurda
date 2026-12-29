@@ -10,7 +10,6 @@ import { useDrawingIds } from './drawingIds';
 import { SpeakingCharacter, type CharacterReaction } from './SpeakingCharacter';
 import { StillHead } from './StillHead';
 import { usePeekMotion } from './usePeekMotion';
-import type { PlaybackClock } from './voice';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /** The share of his coming through at which he is through enough to cheer. */
@@ -19,21 +18,14 @@ const GLAD_AT = 0.55;
 /** How far past the picture's top and sides a hop or ear twitch may carry him before he is clipped, as a share of its height. */
 const ROOM = 0.3;
 
-/** What he is saying, read like a player: the clock, whether it runs, and a name for the line. */
-export interface PeekSpeech {
-  player: PlaybackClock | null;
-  playing: boolean;
-  source: string | null;
-}
-
 /**
  * Hevalo's head poking through a torn page (shared `peekArt`): he stands behind the page and has pushed his head
  * through it toward us. When shown, the tear bursts open and he comes out of the dark toward us on a spring, his
  * shadow sliding down the page as he comes; under Reduce Motion he is simply there. While his screen is in front he
  * leans with the phone's tilt, his shadows swinging with him, and turns his head toward the side the phone swings back
  * on, as a head in the round would, facing us again as it swings back (usePeekMotion). He blinks, glances, looks where
- * told (`gaze`), cheers as he comes through, and reacts to `reaction`. `speech` and `text` make him say a line
- * (auth/guide/speech.ts); `flip` mirrors the whole picture. The tear is decorative for screen readers; he is named and answers taps as everywhere. `still` draws
+ * told (`gaze`), cheers as he comes through, and reacts to `reaction`.
+ * `flip` mirrors the whole picture. The tear is decorative for screen readers; he is named and answers taps as everywhere. `still` draws
  * him without life or taps, for a picture that only decorates; he still leans and turns with the phone.
  */
 export function HevaloPeek({
@@ -44,8 +36,6 @@ export function HevaloPeek({
   pop = true,
   still = false,
   brows,
-  speech = null,
-  text = null,
   onPress,
   style,
 }: {
@@ -59,9 +49,6 @@ export function HevaloPeek({
   still?: boolean;
   /** How his brows sit while `still`; at rest by default. */
   brows?: BrowState;
-  /** The line he is saying, and its clock; null when he is quiet. */
-  speech?: PeekSpeech | null;
-  text?: string | null;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
@@ -178,10 +165,9 @@ export function HevaloPeek({
           ) : (
             <SpeakingCharacter
               speaker="hevalo"
-              player={speech?.player ?? null}
-              playing={speech?.playing ?? false}
-              source={speech?.source ?? null}
-              text={text}
+              player={null}
+              playing={false}
+              source={null}
               crop="head"
               size={figureWidth}
               flip={flip}

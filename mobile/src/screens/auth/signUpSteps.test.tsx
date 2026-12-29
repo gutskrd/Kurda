@@ -240,7 +240,7 @@ describe('signing up', () => {
     const navigation = renderRegister();
     await signUp('Name.Surname+tag@example.com');
 
-    const notice = await screen.findByTestId('register-may-have-account');
+    const notice = await screen.findByTestId('may-have-account');
     expect(notice.textContent).toContain('We couldn’t create an account with these details. If you already have one, sign in or reset your password.');
     expect(notice.textContent).not.toMatch(/already (registered|in use|exists)/i);
     // The address reaches the server exactly as typed.
@@ -262,7 +262,7 @@ describe('signing up', () => {
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.register.name.taken']);
     await turned();
     expect((screen.getByTestId('username') as HTMLInputElement).value).toBe('rojda_k');
-    expect(screen.queryByTestId('register-may-have-account')).toBeNull();
+    expect(screen.queryByTestId('may-have-account')).toBeNull();
   });
 
   it('goes back to the password when it has been in a data leak', async () => {
@@ -281,7 +281,7 @@ describe('signing up', () => {
     renderRegister();
     await signUp('name@example.com');
     expect(await screen.findByText('Too many accounts from this network.')).toBeTruthy();
-    expect(screen.queryByTestId('register-may-have-account')).toBeNull();
+    expect(screen.queryByTestId('may-have-account')).toBeNull();
   });
 
   it('stops for somebody under 13 before an email or a password is asked', async () => {
