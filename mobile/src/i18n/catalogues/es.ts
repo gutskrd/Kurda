@@ -6138,7 +6138,6 @@ export const es: Catalog = {
   'joint.ready': 'Ya está',
   'joint.ready.said': 'Tu parte está lista. {name} publicará cuando estén todas.',
   'joint.ready.back': 'Seguir',
-  'joint.post.title': '¿Publicar?',
   'joint.post.waits': 'Falta: {names}',
   'joint.people.title': 'Quién está',
   'joint.people.page': 'En la página {n}',

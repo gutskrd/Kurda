@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { AppState } from 'react-native';
 import type { HapticEvent } from './hapticPacing';
-import { haptic, onHaptic, pressFelt, setHapticDriver, stayStill } from './haptics';
+import { haptic, holdFelt, onHaptic, pressFelt, setHapticDriver, stayStill } from './haptics';
 import { loadVibrationPref, resetVibrationPref, setVibration, vibrationOn } from './vibrationPref';
 import { memoryStore } from '../keyboard/deviceStore';
 
@@ -93,6 +93,15 @@ describe('haptic()', () => {
   it('adds nothing after a handler whose press is felt another way, or not at all', () => {
     pressFelt(() => stayStill());
     expect(felt).toEqual([]);
+  });
+
+  it('gives every hold the same soft thud, unless its handler said something or nothing came of it', () => {
+    holdFelt(vi.fn());
+    vi.setSystemTime(10_200);
+    holdFelt(() => haptic('select'));
+    vi.setSystemTime(10_400);
+    holdFelt(() => stayStill());
+    expect(felt).toEqual(['hold', 'select']);
   });
 
   it('is still with Settings → Vibration off, presses included', async () => {

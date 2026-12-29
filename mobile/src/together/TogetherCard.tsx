@@ -28,9 +28,10 @@ const ART = 72;
 /**
  * Learning together on Learn, shown only while there is something to see: an ask to answer, what a circle is building,
  * or a friend's milestone not cheered yet. The way in when there is nothing is the tools' button beside it. Read again
- * each time Learn comes back from a page over it, so a circle joined there shows here.
+ * each time Learn comes back from a page over it, so a circle joined there shows here. `onAnswered` says that whether
+ * there is a card is known, or cannot be.
  */
-export function TogetherCard(): React.JSX.Element | null {
+export function TogetherCard({ onAnswered }: { onAnswered?: () => void }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   const { client } = useAuth();
   const { colors } = useTheme();
@@ -44,9 +45,10 @@ export function TogetherCard(): React.JSX.Element | null {
       if (!live()) return false;
       // An answer without the lists (a server that does not know learning together yet) shows nothing rather than failing.
       if (res.ok) setView(viewOf(res.data));
+      onAnswered?.();
       return res.ok;
     },
-    [client],
+    [client, onAnswered],
   );
   useTabFocusLoad(load);
 

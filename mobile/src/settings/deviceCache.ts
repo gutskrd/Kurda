@@ -9,6 +9,7 @@ import { forgetImpostorCategories } from '../impostor/categories';
 import { deviceStore } from '../keyboard/deviceStore';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { forgetPartyOffers } from '../party/offer';
+import { forgetRecordings } from '../recording/kept';
 
 /**
  * What Hevalo keeps on this phone only to be quicker, and clearing it. On a phone that is the cache directory, where
@@ -124,6 +125,7 @@ export async function clearCache(client: ApiClient): Promise<void> {
   forgetLastLetterAvailability();
   forgetMpAvailability();
   forgetPartyOffers();
+  forgetRecordings();
   await forgetStoredArtOverrides(client, deviceStore);
 }
 

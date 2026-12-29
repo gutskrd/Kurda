@@ -6130,7 +6130,6 @@ export const ar: Catalog = {
   'joint.ready': 'انتهيت',
   'joint.ready.said': 'جزؤك جاهز. يبقى النشر لـ {name} حين ينتهي الجميع.',
   'joint.ready.back': 'إكمال العمل',
-  'joint.post.title': 'نشر المنشور؟',
   'joint.post.waits': 'في انتظار {names}',
   'joint.people.title': 'من هنا',
   'joint.people.page': 'في الصفحة {n}',

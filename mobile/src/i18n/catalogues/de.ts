@@ -6146,7 +6146,6 @@ export const de: Catalog = {
   'joint.ready': 'Fertig',
   'joint.ready.said': 'Du bist fertig. {name} postet, sobald alle fertig sind.',
   'joint.ready.back': 'Weitermachen',
-  'joint.post.title': 'Posten?',
   'joint.post.waits': 'Warten auf {names}',
   'joint.people.title': 'Wer ist da',
   'joint.people.page': 'Auf Seite {n}',

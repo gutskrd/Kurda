@@ -24,6 +24,7 @@ import type { ApiClient } from '../api/client';
 import { soundsOn } from '../feedback/soundPref';
 import { characterVoicesOn, loadCharacterVoicesPref } from '../feedback/voicesPref';
 import { onRecordingQuiet, onRecordingSound, recordingSounding } from '../lesson/useAudio';
+import { fetchRecordings, recordingHere } from '../recording/kept';
 import type { PlaybackClock } from './voice';
 
 /** A little under lesson audio: a word in passing. */
@@ -95,7 +96,7 @@ function phonePlayback(url: string, done: () => void): Playback | null {
   } catch {
     return null;
   }
-  const player = create({ uri: url });
+  const player = create({ uri: recordingHere(url) ?? url });
   player.volume = REACTION_VOLUME;
   let gone = false;
   const finish = (): void => {
@@ -140,6 +141,8 @@ export function loadReactions(client: ApiClient, at = Date.now()): Promise<void>
       if (res.ok && Array.isArray(res.data.takes)) {
         takes = res.data.takes;
         readAt = at;
+        // A line of a second or two is said on the beat or not at all, so the few there are wait on the phone.
+        if (characterVoicesOn()) void fetchRecordings(takes.map((take) => take.src));
       }
     })
     .finally(() => {

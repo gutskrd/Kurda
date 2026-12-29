@@ -49,11 +49,13 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
   const dir = useDirection();
   const open = useRojOpen();
   const held = useAccountHeld();
-  const { own, friends: days } = useRoj();
+  const { own, friends: days, asked } = useRoj();
   const readDays = useRojReads();
   const sending = useSending();
   useKeepSending(open);
-  const [friends, readFriends] = useRowFriends();
+  const [everybody, readFriends] = useRowFriends();
+  // Days stand in front, so the friends without one wait for them: nobody moves from under a finger.
+  const friends = open && !asked ? null : everybody;
   const mirrored = dir.row === 'row-reverse';
   const scroller = useRef<ScrollView>(null);
   const dragged = useRef(false);

@@ -54,6 +54,8 @@ const STAT: Record<WeekRecapStatKey, TranslationKey> = {
 
 export interface WeekRecapState {
   recap: WeekRecap | null;
+  /** There may be a card, and what decides it has not been answered yet. */
+  asking: boolean;
   putAway: () => void;
 }
 
@@ -69,6 +71,8 @@ export function useWeekRecap(view: TodayView | null, held: boolean, store: Devic
   // Undefined until the phone's record is read, so a card put away never flashes up first.
   const [putAwayWeek, setPutAwayWeek] = useState<string | null | undefined>(undefined);
   const [extras, setExtras] = useState<WeekRecapExtras | null>(null);
+  // The week asked about and answered, with a card to show or none.
+  const [answered, setAnswered] = useState<string | null>(null);
   const weeks = view ? splitWeeks(view) : null;
   const weekOf = weeks?.last[0]?.date ?? null;
   const weekStart = view?.weekStart ?? 1;
@@ -84,19 +88,22 @@ export function useWeekRecap(view: TodayView | null, held: boolean, store: Devic
     };
   }, [store, who]);
 
-  const wanted = !!who && !held && !!weeks && weekRecapDue(weeks) && putAwayWeek !== undefined && weekOf !== putAwayWeek;
+  const due = !!who && !held && !!weeks && weekRecapDue(weeks);
+  const wanted = due && putAwayWeek !== undefined && weekOf !== putAwayWeek;
   // Asked once per week: a card held back and shown again uses the answer it already has.
   const ask = wanted && extras?.weekOf !== weekOf;
   useEffect(() => {
     if (!ask) return undefined;
     let live = true;
     void client.get<{ recap: WeekRecapExtras | null }>(`/me/week-recap?weekStart=${weekStart}`).then((res) => {
-      if (live && res.ok) setExtras(res.data.recap);
+      if (!live) return;
+      if (res.ok) setExtras(res.data.recap);
+      setAnswered(weekOf);
     });
     return () => {
       live = false;
     };
-  }, [ask, weekStart, client]);
+  }, [ask, weekOf, weekStart, client]);
 
   // Only extras for the week the days describe, so a card never mixes one week's days with another's numbers.
   const recap = wanted && weeks && extras && extras.weekOf === weekOf ? weekRecap(weeks.last, extras) : null;
@@ -119,7 +126,7 @@ export function useWeekRecap(view: TodayView | null, held: boolean, store: Devic
     });
   }, [shownWeek, who, putAwayWeek, store, t]);
 
-  return { recap, putAway };
+  return { recap, asking: due && (putAwayWeek === undefined || (wanted && answered !== weekOf)), putAway };
 }
 
 /**

@@ -4,7 +4,6 @@ import type { MadeSticker, OwnSticker } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAccountGate } from '../auth/AccountGate';
-import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { allowsPictureCheck } from '../legal/pictureCheck';
@@ -58,7 +57,6 @@ export function MadeStickers({ width, across, keeping, full = false, onPick, tes
     if (require('post') && (await allowsPictureCheck(t))) setMaking(from);
   };
   const askToDelete = ({ sticker }: MadeSticker): void => {
-    haptic('select');
     Alert.alert(t('stickers.made.deleteTitle'), t('stickers.made.deleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: () => keeping.forget(sticker) },

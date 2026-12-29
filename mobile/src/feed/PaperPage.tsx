@@ -1,5 +1,5 @@
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_WRITING_FONT,
@@ -152,8 +152,12 @@ export const linesUnder = (from: number, { size, line }: Pick<WordsLaid, 'size' 
 });
 const BASELINE = 0.4;
 
-/** Room under the last line for the tails of handwritten letters, which reach past their line and would be cut there. It takes no place. */
-const tailOf = (size: number): number => Math.ceil(size * 0.2);
+/**
+ * Room under the last line for the tails of letters, which reach past their line and would be cut there. It takes no
+ * place. In whole pixels and a hair more: Android rounds this room down but the height to the nearest, and cuts the tails
+ * after all wherever the two then differ by one.
+ */
+const tailOf = (size: number): number => (Math.ceil(size * 0.2 * PixelRatio.get()) + 0.02) / PixelRatio.get();
 
 /** The words' place once set, and the callback that `SetWords` tells it with. */
 export function useLaid(fit: WordsFit, title: boolean): [WordsLaid, (next: WordsLaid) => void] {

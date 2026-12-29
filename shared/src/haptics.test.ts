@@ -22,18 +22,26 @@ describe('the pacing', () => {
   it('allows at most four in any two seconds, then lets them through again as the window moves on', () => {
     const p = createPacer();
     const at = [0, 100, 200, 300];
-    for (const t of at) expect(p.allow('select', t)).toBe(true);
-    expect(p.allow('select', 400)).toBe(false);
-    expect(p.allow('select', 1999)).toBe(false);
+    for (const t of at) expect(p.allow('tap', t)).toBe(true);
+    expect(p.allow('tap', 400)).toBe(false);
+    expect(p.allow('hold', 1999)).toBe(false);
     // the first of the four has left the window
-    expect(p.allow('select', 2000)).toBe(true);
-    expect(p.allow('select', 2061)).toBe(false);
-    expect(p.allow('select', 2100)).toBe(true);
+    expect(p.allow('tap', 2000)).toBe(true);
+    expect(p.allow('tap', 2061)).toBe(false);
+    expect(p.allow('tap', 2100)).toBe(true);
+  });
+
+  it('lets a finger glide over eight choices, and the one it takes is still felt', () => {
+    const p = createPacer();
+    expect(p.allow('hold', 0)).toBe(true);
+    for (let i = 1; i <= 8; i += 1) expect(p.allow('select', i * 100)).toBe(true);
+    expect(p.allow('select', 900)).toBe(false);
+    expect(p.allow('tap', 1000)).toBe(true);
   });
 
   it('a run of tile taps never uses up the verdict that follows it', () => {
     const p = createPacer();
-    for (const t of [0, 100, 200, 300]) expect(p.allow('select', t)).toBe(true);
+    for (const t of [0, 100, 200, 300]) expect(p.allow('tap', t)).toBe(true);
     expect(p.allow('tap', 400)).toBe(false);
     expect(p.allow('correct', 500)).toBe(true);
     expect(p.allow('wrong', 900)).toBe(true);
@@ -71,7 +79,7 @@ describe('the pacing', () => {
   });
 
   it('keeps its numbers as briefed', () => {
-    expect(PACING).toEqual({ minGapMs: 60, burstWindowMs: 2000, burstMax: 4, celebrateGapMs: 2000, strikeGapMs: 30 });
+    expect(PACING).toEqual({ minGapMs: 60, burstWindowMs: 2000, burstMax: 4, tickMax: 8, celebrateGapMs: 2000, strikeGapMs: 30 });
   });
 });
 
@@ -88,7 +96,7 @@ describe('a typewriter’s key strikes', () => {
   it('never use up the allowance of the other light buzzes', () => {
     const p = createPacer();
     for (let t = 0; t < 1000; t += 40) p.allow('strike', t);
-    for (const t of [1100, 1200, 1300, 1400]) expect(p.allow('select', t)).toBe(true);
+    for (const t of [1100, 1200, 1300, 1400]) expect(p.allow('tap', t)).toBe(true);
     expect(p.allow('tap', 1500)).toBe(false);
   });
 

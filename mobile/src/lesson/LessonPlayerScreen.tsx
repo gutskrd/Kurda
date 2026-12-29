@@ -4,6 +4,7 @@ import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
+import { fetchRecordings } from '../recording/kept';
 import { SubmitAnswerContext } from './components/submitAnswer';
 import { AnswerSaid } from './components/AnswerSaid';
 import { LessonTip, useLessonTip } from './components/LessonTip';
@@ -290,6 +291,10 @@ function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Eleme
   );
 }
 
+/** Every recording a session's exercises play, in the order they come. */
+const recordingsOf = (exercises: readonly Exercise[]): string[] =>
+  exercises.flatMap((e) => [e.audioUrl, e.modelAudioUrl, ...Object.values(e.audio ?? {}), ...(e.lineAudio ?? [])]).filter((url): url is string => !!url);
+
 /** A first answer to this exercise that was wrong where a miss costs a heart, with or without hearts in play. */
 function costlyMiss(exercises: readonly Exercise[], id: string, accepted: boolean): boolean {
   const item = exercises.find((e) => e.id === id);
@@ -492,6 +497,14 @@ function SessionPlayerBody({
   const hushed = unheard || isSoraniDialect(view.dialect);
   useEffect(() => hushReactions(hushed), [hushed]);
   useEffect(() => () => hushReactions(false), []);
+  // Its recordings come while the first question is read, so each starts at once and a lost connection takes none away.
+  useEffect(() => {
+    let going = true;
+    if (!hushed) void fetchRecordings(recordingsOf(view.exercises), () => going);
+    return () => {
+      going = false;
+    };
+  }, [hushed, view.exercises]);
 
   // The second tries asked so far, kept on the phone until the lesson is finished.
   useEffect(() => {

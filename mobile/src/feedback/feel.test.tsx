@@ -106,13 +106,13 @@ describe('a choice changing is a tick', () => {
   });
 });
 
-describe('a hold that took is a knock', () => {
+describe('a hold that took is a soft thud', () => {
   const t = (key: string) => key;
 
   it('on a message, as its options rise', () => {
     const open = vi.fn();
     openMessageOptions(t, { words: 'Silav' }, open);
-    expect(felt).toEqual(['tap']);
+    expect(felt).toEqual(['hold']);
     expect(open).toHaveBeenCalledOnce();
   });
 

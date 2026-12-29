@@ -4,7 +4,6 @@ import Moving, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, 
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { luminance, type PaperColors, type WritingFont } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
 import { glide } from '../theme/settle';
 import { carriageMove, type CaretPlace, type CarriageMove } from './caret';
@@ -187,10 +186,7 @@ function Typewriter({ caret, move, text, page = 0, font, frame, width, lamp, onL
           <Pressable
             accessible={false}
             importantForAccessibility="no"
-            onLongPress={() => {
-              haptic('select');
-              onLamp(!lamp);
-            }}
+            onLongPress={() => onLamp(!lamp)}
             style={[styles.part, { left: CAPSULE.shade * unit, top: CAPSULE.shade * unit, width: CAPSULE.w * unit, height: CAPSULE.h * unit }]}
             testID="writing-capsule"
           />

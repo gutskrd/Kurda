@@ -6141,7 +6141,6 @@ export const sv: Catalog = {
   'joint.ready': 'Klart',
   'joint.ready.said': 'Du är klar. {name} publicerar när alla är klara.',
   'joint.ready.back': 'Fortsätt',
-  'joint.post.title': 'Publicera?',
   'joint.post.waits': 'Väntar på {names}',
   'joint.people.title': 'Vilka är här',
   'joint.people.page': 'På sidan {n}',

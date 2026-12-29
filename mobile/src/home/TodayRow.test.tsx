@@ -445,6 +445,19 @@ describe('last week on Home', () => {
     expect(client.calls.filter((c) => c.path.startsWith('/me/week-recap'))).toHaveLength(1);
   });
 
+  it('comes with the row and never pushes it down: the row waits for it a moment, and a card that takes longer stays away', async () => {
+    adult();
+    let answer = (): void => {};
+    const asked = (() => new Promise((go) => (answer = () => go(ok({ recap: extras() }))))) as never;
+    const client = open({ today: lastWeekView(), more: { [RECAP]: asked } });
+    await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/me/week-recap'))).toBe(true));
+    expect(screen.queryByTestId('today-row-step')).toBeNull();
+    expect(screen.getByTestId('today-row-loading')).toBeTruthy();
+    expect(await screen.findByTestId('today-row-step')).toBeTruthy();
+    await act(async () => answer());
+    expect(screen.queryByTestId('week-recap')).toBeNull();
+  });
+
   it('waits while a return after a gap is greeted, and asks nothing', async () => {
     adult();
     const streak = { current: 0, longest: 3, daysLearned: 5, lastActiveOn: '2026-11-11' };

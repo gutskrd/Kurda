@@ -6133,7 +6133,6 @@ export const en: Catalog = {
   'joint.ready': 'Ready',
   'joint.ready.said': 'You’re ready. {name} posts it once everyone is.',
   'joint.ready.back': 'Keep going',
-  'joint.post.title': 'Post it?',
   'joint.post.waits': 'Waiting for {names}',
   'joint.people.title': 'Who’s here',
   'joint.people.page': 'On page {n}',

@@ -158,7 +158,7 @@ function CommentRow({
             : [{ name: 'report', label: t('moderation.reportComment'), destructive: true, onPress: () => onReport(c) }]),
         ];
   const openOptions = (list: CommentOption[]) => {
-    haptic('tap');
+    haptic('hold');
     showActions({ actions: list, cancel: t('common.cancel') });
   };
 

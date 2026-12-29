@@ -13,7 +13,7 @@ import { duration } from '../theme/motion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useUnread } from '../messages/unread';
-import { haptic } from '../feedback/haptics';
+import { haptic, stayStill } from '../feedback/haptics';
 import { springTo, timing, usePressScale } from '../theme/animate';
 import { TAB_BAR_SCROLL } from '@kurda/shared';
 import { useSelectorLens, type SelectorPieces } from '../theme/selectorLens';
@@ -173,7 +173,10 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
                 spoken={spoken}
                 focused={focused}
                 onPress={onPress}
-                onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                onLongPress={() => {
+                  stayStill();
+                  navigation.emit({ type: 'tabLongPress', target: route.key });
+                }}
               >
                 {face(tab)}
               </TabButton>

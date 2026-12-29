@@ -20,6 +20,7 @@ import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { RollingNumber } from '../theme/RollingNumber';
 import { Text } from '../theme/Text';
+import { useInTime } from '../theme/useInTime';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -59,6 +60,8 @@ export interface HomeDay {
   /** The kept record has been read, so the row may be drawn moving on from it. */
   seenReady: boolean;
   onHome: boolean;
+  /** The day is known but not yet whether a card stands over its row, so the row waits with it. */
+  waiting: boolean;
   showOnHome: (show: boolean) => void;
   sheet: { open: boolean; at: TodayPart };
   openSheet: (at: TodayPart) => void;
@@ -121,6 +124,7 @@ export function useHomeDay(): HomeDay | null {
   const away = view ? daysMissed(view.lastLearnedOn ?? null, view.today) : null;
   const returning = !!view && away !== null && away >= WELCOME_BACK_CARD_FROM && !learnedToday(view);
   const lastWeek = useWeekRecap(member ? view : null, !onHome || returning || !!welcome.back || !row || row.mood === 'first');
+  const { waiting, late } = useInTime(!!row, welcome.asking || lastWeek.asking);
 
   // The streak and the ring as shown now are where the next visit moves on from.
   const streakNow = view?.streak.current;
@@ -160,14 +164,15 @@ export function useHomeDay(): HomeDay | null {
     seen,
     seenReady,
     onHome,
+    waiting,
     showOnHome,
     sheet,
     openSheet,
     closeSheet,
     openChest,
     openLesson,
-    welcome,
-    lastWeek,
+    welcome: late ? { ...welcome, back: null } : welcome,
+    lastWeek: late ? { ...lastWeek, recap: null } : lastWeek,
   };
 }
 
@@ -194,6 +199,7 @@ export function TodayRow({ day, tall = false }: { day: HomeDay; tall?: boolean }
     <WelcomeBackCard back={back} view={view} onPutAway={day.welcome.putAway} onLesson={day.openLesson} onRepair={() => day.openSheet('top')} />
   ) : null;
   const recap = day.lastWeek.recap ? <WeekRecapCard recap={day.lastWeek.recap} onPutAway={day.lastWeek.putAway} /> : null;
+  if (day.waiting) return <View style={styles.row} testID="today-row-loading" />;
   if (!onHome) {
     return (
       <>

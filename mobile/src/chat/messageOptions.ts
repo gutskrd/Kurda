@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Alert, type AccessibilityActionEvent } from 'react-native';
 import { MESSAGE_MARKS, ROJ_NOW, type MessageMark } from '@kurda/shared';
-import { haptic } from '../feedback/haptics';
+import { haptic, stayStill } from '../feedback/haptics';
 import type { TranslationKey } from '../i18n/translations';
 import type { ReaderAction } from '../social/mentions';
 import type { IconName } from '../theme/Icon';
@@ -72,10 +72,10 @@ export function hasOptions(t: Translate, options: MessageOptions): boolean {
   return options.react !== undefined || messageActions(t, options).length > 0;
 }
 
-/** A held message: a light knock as `open` draws its options, or nothing at all when it has none. */
+/** A held message: a soft thud as `open` draws its options, or nothing at all when it has none. */
 export function openMessageOptions(t: Translate, options: MessageOptions, open: () => void): void {
-  if (!hasOptions(t, options)) return;
-  haptic('tap');
+  if (!hasOptions(t, options)) return stayStill();
+  haptic('hold');
   open();
 }
 

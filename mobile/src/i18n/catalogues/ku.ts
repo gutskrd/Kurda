@@ -6139,7 +6139,6 @@ export const ku: Catalog = {
   'joint.ready': 'Amade me',
   'joint.ready.said': 'Tu amade yî. Dema her kes amade be, {name} wê biweşîne.',
   'joint.ready.back': 'Bidomîne',
-  'joint.post.title': 'Were weşandin?',
   'joint.post.waits': 'Li benda {names}',
   'joint.people.title': 'Kî li vir e',
   'joint.people.page': 'Li ser rûpela {n}',
@@ -6219,5 +6218,5 @@ export const ku: Catalog = {
   'error.code.madeStickerGone': 'Ew zeliqok êdî tune ye. Yeke din hilbijêre.',
   'search.scope.posts': 'Şandî',
   'games.draw': 'Lîstik bi wekheviyê qediya!',
-  'voice.playBy': 'Guh bide {name}, {time}',
+  'voice.playBy': 'Guhdariya {name} bike, {time}',
 };

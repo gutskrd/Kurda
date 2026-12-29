@@ -20,6 +20,11 @@ appId: app.hevalo.mobile
     commands:
       - assertTrue: false
 - tapOn: { id: roj-react-open }
+# On a slow Mac the day may go on under the tap, which then opened nothing.
+- runFlow:
+    when: { notVisible: { id: roj-react-2 } }
+    commands:
+      - tapOn: { id: roj-react-open }
 - extendedWaitUntil: { visible: { id: roj-react-2 }, timeout: 5000 }
 - takeScreenshot: 13-faces
 - tapOn: { id: roj-react-2, waitToSettleTimeoutMs: 300 }

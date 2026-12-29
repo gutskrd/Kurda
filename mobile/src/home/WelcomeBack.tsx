@@ -27,6 +27,8 @@ const WINDOW_H = 96;
 
 export interface WelcomeBack {
   back: WelcomeBackView | null;
+  /** There may be a card, and what decides it has not been answered yet. */
+  asking: boolean;
   putAway: () => void;
 }
 
@@ -42,6 +44,7 @@ export function useWelcomeBack(view: TodayView | null, store: DeviceStore = devi
   // Undefined until the phone's record is read, so a card put away never flashes up first.
   const [putAwaySince, setPutAwaySince] = useState<string | null | undefined>(undefined);
   const [back, setBack] = useState<WelcomeBackView | null>(null);
+  const [answered, setAnswered] = useState(false);
   const since = view?.lastLearnedOn ?? null;
   const missed = view ? daysMissed(since, view.today) : null;
   const learned = view ? learnedToday(view) : false;
@@ -57,12 +60,15 @@ export function useWelcomeBack(view: TodayView | null, store: DeviceStore = devi
     };
   }, [store, who]);
 
-  const wanted = !!who && putAwaySince !== undefined && missed !== null && missed >= WELCOME_BACK_CARD_FROM && !learned && since !== putAwaySince;
+  const away = !!who && missed !== null && missed >= WELCOME_BACK_CARD_FROM && !learned;
+  const wanted = away && putAwaySince !== undefined && since !== putAwaySince;
   useEffect(() => {
     if (!wanted) return undefined;
     let live = true;
     void client.get<{ welcome: WelcomeBackView | null }>('/me/welcome-back').then((res) => {
-      if (live && res.ok) setBack(res.data.welcome);
+      if (!live) return;
+      if (res.ok) setBack(res.data.welcome);
+      setAnswered(true);
     });
     return () => {
       live = false;
@@ -88,7 +94,7 @@ export function useWelcomeBack(view: TodayView | null, store: DeviceStore = devi
   }, [back, who, putAwaySince, store, t]);
 
   const shown = view && putAwaySince !== undefined && showWelcomeBack(back, learned, putAwaySince) ? back : null;
-  return { back: shown, putAway };
+  return { back: shown, asking: away && (putAwaySince === undefined || (wanted && !answered)), putAway };
 }
 
 /** A calendar day ('YYYY-MM-DD') in words, with its year only when it is not this year. */

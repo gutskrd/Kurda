@@ -48,7 +48,7 @@ describe('the small prints that order a post’s pictures', () => {
     expect(told.move.mock.calls).toEqual([[0, 2]]);
     expect(told.dragging).toHaveBeenLastCalledWith(false);
     // Picked up, then each new place.
-    expect(felt.filter((event) => event === 'select')).toHaveLength(3);
+    expect(felt.filter((event) => event !== 'press')).toEqual(['hold', 'select', 'select']);
     stop();
   });
 

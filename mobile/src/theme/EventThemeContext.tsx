@@ -8,8 +8,10 @@ import { getThemeOptOut, setThemeOptOut } from './themePref.js';
 interface EventThemeValue {
   /** The pack to apply, or null (opted out, or nothing live). */
   pack: EventThemePack | null;
-  /** Whether any event is running now, theme or not: the menu offers the events page only then. */
-  live: boolean;
+  /** The highest-priority event running now, theme or not. */
+  event: ActiveEventLite | null;
+  /** The events have been asked for and answered, or could not be: what stands under the banner waits for it. */
+  read: boolean;
   optedOut: boolean;
   setOptedOut: (value: boolean) => void;
   /** Resolves again now (e.g. on a screen transition near the event boundary). */
@@ -18,7 +20,8 @@ interface EventThemeValue {
 
 const EventThemeContext = createContext<EventThemeValue>({
   pack: null,
-  live: false,
+  event: null,
+  read: true,
   optedOut: false,
   setOptedOut: () => {},
   refresh: () => {},
@@ -56,6 +59,7 @@ export function nextAskIn(nextChangeAt: string | null | undefined, now: number):
 export function EventThemeProvider({ children }: { children: ReactNode }) {
   const { client, status } = useAuth();
   const [active, setActive] = useState<ActiveEventLite[]>([]);
+  const [read, setRead] = useState(false);
   const [optedOut, setOptedOutState] = useState(false);
   const mounted = useRef(true);
 
@@ -72,10 +76,14 @@ export function EventThemeProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async (): Promise<number | null> => {
     if (status !== 'signedIn') {
       setActive([]);
+      setRead(false);
       return null;
     }
     const res = await client.get<ActiveEvents>('/events/active');
-    if (mounted.current && res.ok) setActive(res.data.events);
+    if (mounted.current) {
+      if (res.ok) setActive(res.data.events);
+      setRead(true);
+    }
     return nextAskIn(res.ok ? res.data.nextChangeAt : undefined, Date.now());
   }, [client, status]);
 
@@ -116,7 +124,7 @@ export function EventThemeProvider({ children }: { children: ReactNode }) {
   const pack = resolveEventTheme(active, optedOut);
 
   return (
-    <EventThemeContext.Provider value={{ pack, live: active.length > 0, optedOut, setOptedOut, refresh }}>
+    <EventThemeContext.Provider value={{ pack, event: active[0] ?? null, read, optedOut, setOptedOut, refresh }}>
       {children}
     </EventThemeContext.Provider>
   );

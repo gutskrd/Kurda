@@ -6159,7 +6159,6 @@ export type TranslationKey =
   | 'joint.ready'
   | 'joint.ready.said'
   | 'joint.ready.back'
-  | 'joint.post.title'
   | 'joint.post.waits'
   | 'joint.people.title'
   | 'joint.people.page'

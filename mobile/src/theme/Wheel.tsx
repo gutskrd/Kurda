@@ -265,7 +265,7 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     const item = ring[i];
     if (on !== seq || leaving || !(item?.ring || (i === MIDDLE && inside !== null))) return;
     resting.current = setTimeout(() => {
-      haptic('tap');
+      haptic('hold');
       if (item) open(item);
       else back();
     }, REST_MS);

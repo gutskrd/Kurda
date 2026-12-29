@@ -12,7 +12,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
 import type { Translate } from '../api/errors';
-import { haptic } from '../feedback/haptics';
+import { haptic, stayStill } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ScrollView } from '../theme/Scroll';
@@ -208,7 +208,11 @@ export function RojPlayer({
                       setPressing(false);
                       setCleared(false);
                     }}
-                    onLongPress={() => setCleared(true)}
+                    onLongPress={() => {
+                      // Held only to stay a while, so nothing is felt.
+                      stayStill();
+                      setCleared(true);
+                    }}
                     delayLongPress={HOLD_MS}
                     onPress={(e) => go(tapStep(e.nativeEvent.locationX, stage.width, rtl))}
                     accessibilityRole="image"

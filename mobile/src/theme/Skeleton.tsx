@@ -36,6 +36,9 @@ function watchSweep(): () => void {
   };
 }
 
+/** How many blocks are grey now. */
+let grey = 0;
+
 /**
  * A skeleton placeholder: a soft block in the shape of what is coming, with a narrow band of light passing over it
  * on the native driver. Under Reduce Motion the light is removed and the block stays. Hidden from screen readers; the
@@ -61,13 +64,20 @@ export function Skeleton({
   const [w, setW] = useState(0);
   /*
    * Grey only once the wait is noticeable, so an instant answer does not flash a page of grey. The shape takes its
-   * room from the first frame, so nothing moves when it appears.
+   * room from the first frame, so nothing moves when it appears. Taking over from other blocks it is grey at once, or
+   * the page would blink.
    */
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(() => grey > 0);
   useEffect(() => {
-    const id = setTimeout(() => setShown(true), REVEAL_AFTER_MS);
-    return () => clearTimeout(id);
-  }, []);
+    if (!shown) {
+      const id = setTimeout(() => setShown(true), REVEAL_AFTER_MS);
+      return () => clearTimeout(id);
+    }
+    grey++;
+    return () => {
+      grey--;
+    };
+  }, [shown]);
 
   // A skeleton behind another tab, or in a backgrounded app, does not keep the shared sweep running.
   useEffect(() => {

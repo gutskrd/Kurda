@@ -49,6 +49,7 @@ import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import { useFreshBadges } from '../badges/BadgeCelebrationHost';
 import { ActivityGrid, ActivityTabs, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
+import { useMemories } from '../roj/memories';
 import { MemoriesRow } from '../roj/MemoriesRow';
 import { uploadProfilePhoto } from '../profile/photoUpload';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
@@ -148,6 +149,7 @@ function GuestProfile(): React.JSX.Element {
  */
 function AccountProfile() {
   const { user, client, refreshUser } = useAuth();
+  const memories = useMemories(user?.id ?? null);
   const ownId = user?.id;
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
@@ -538,7 +540,7 @@ function AccountProfile() {
               </OnlyYou>
             ) : null}
           </ProfileHead>
-          {user ? <MemoriesRow userId={user.id} name={user.displayName || user.username} own /> : null}
+          {user ? <MemoriesRow of={memories} name={user.displayName || user.username} own /> : null}
         </View>
 
         <View style={styles.bleed}>

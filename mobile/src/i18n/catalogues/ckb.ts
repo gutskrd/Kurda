@@ -6145,7 +6145,6 @@ export const ckb: Catalog = {
   'joint.ready': 'ئامادەم',
   'joint.ready.said': 'تۆ ئامادەیت. کە هەموو کەس ئامادە بوو، {name} بڵاوی دەکاتەوە.',
   'joint.ready.back': 'بەردەوام بە',
-  'joint.post.title': 'بڵاو بکرێتەوە؟',
   'joint.post.waits': 'چاوەڕێی {names}',
   'joint.people.title': 'کێ لێرەیە',
   'joint.people.page': 'لەسەر لاپەڕەی {n}',
