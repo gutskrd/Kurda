@@ -1,4 +1,4 @@
-import type { GardenFamily, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey } from '@kurda/shared';
+import type { GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey } from '@kurda/shared';
 import { FIRST_PATHS, GARDEN_KINDS, inBed, isTree, unlocksOn } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
@@ -56,16 +56,6 @@ const KIND: Record<GardenKey, { name: MessageKey; meaning: MessageKey; about: Me
   mesk: { name: 'garden.kind.mesk.name', meaning: 'garden.kind.mesk.meaning', about: 'garden.kind.mesk.about' },
   destar: { name: 'garden.kind.destar.name', meaning: 'garden.kind.destar.meaning', about: 'garden.kind.destar.about' },
   sindoq: { name: 'garden.kind.sindoq.name', meaning: 'garden.kind.sindoq.meaning', about: 'garden.kind.sindoq.about' },
-};
-
-const FAMILY: Record<GardenFamily, MessageKey> = {
-  flower: 'garden.family.flower',
-  vegetable: 'garden.family.vegetable',
-  tree: 'garden.family.tree',
-  fruit: 'garden.family.fruit',
-  thing: 'garden.family.thing',
-  rare: 'garden.family.rare',
-  keepsake: 'garden.family.keepsake',
 };
 
 const TILE: Record<GardenTileKey, MessageKey> = {
@@ -135,8 +125,6 @@ export function kindLabel(t: Translate, kind: GardenKey): string {
 }
 
 export const kindAbout = (t: Translate, kind: GardenKey): string => t(KIND[kind].about);
-
-export const familyName = (t: Translate, family: GardenFamily): string => t(FAMILY[family]);
 
 export const tileName = (t: Translate, kind: GardenTileKey): string => t(TILE[kind]);
 

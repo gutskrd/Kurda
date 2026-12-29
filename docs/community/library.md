@@ -33,8 +33,8 @@ post at most.
   to it, which only its writer is told. On the phone it starts by itself, quietly where the phone is on silent, once its post
   stands on the screen, and falls silent as that is turned away or left; the posts beside it have theirs fetched already. It
   plays on while the post's own pages are turned, and from the same second when the post is opened from Home or left again.
-  Turned off on one post it stays off on the next ones until one is turned on. Under the friends' days, in lists and with a
-  screen reader it waits to be pressed (`mobile/src/feed/voice/usePostVoice.ts`). On a post made together each may have one
+  Turned off on one post it stays off on the next ones until one is turned on. Under the friends' days, in lists, with a
+  screen reader and where Settings, Sounds has it off it waits to be pressed (`mobile/src/feed/voice/usePostVoice.ts`). On a post made together each may have one
   (joint-posts.md).
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.

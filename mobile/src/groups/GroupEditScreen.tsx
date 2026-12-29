@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useI18n } from '../i18n/I18nContext';
+import { useUnsaved } from '../navigation/useUnsaved';
 import { useDirection } from '../reports/direction';
 import { uploadGroupPhoto } from '../profile/photoUpload';
 import { GroupAvatar } from './GroupAvatar';
@@ -85,6 +86,8 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
   const valid = GROUP_NAME_MIN <= trimmed.length && trimmed.length <= GROUP_NAME_MAX;
   const canSave = editable && valid && (nameChanged || descriptionChanged) && !saving;
 
+  const unsaved = useUnsaved(nameChanged || descriptionChanged, 'group-edit-leave');
+
   const save = async (): Promise<void> => {
     if (!canSave) return;
     setSaving(true);
@@ -94,8 +97,10 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
       ...(descriptionChanged ? { description: description.trim() } : {}),
     });
     setSaving(false);
-    if (res.ok) onExit();
-    else setError(groupError(res.error, t));
+    if (res.ok) {
+      unsaved.saved();
+      onExit();
+    } else setError(groupError(res.error, t));
   };
 
   const pickPhoto = async (): Promise<void> => {
@@ -237,6 +242,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+      {unsaved.sheet}
     </GradientBackground>
   );
 }

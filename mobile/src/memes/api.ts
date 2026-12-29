@@ -1,14 +1,9 @@
 import type { AnySticker } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
-import type { Category, Comment, ImagePost } from './types';
+import type { Comment, ImagePost } from './types';
 
 export const getPost = (client: ApiClient, id: string): Promise<ApiResult<ImagePost>> => client.get(`/images/${encodeURIComponent(id)}`);
-
-export const createPost = (
-  client: ApiClient,
-  input: { imageMediaId: string; caption?: string; category?: Category },
-): Promise<ApiResult<ImagePost>> => client.post('/images', input);
 
 export const listComments = (
   client: ApiClient,

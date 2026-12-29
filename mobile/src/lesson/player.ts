@@ -7,11 +7,9 @@ import type { TranslationKey } from '../i18n/translations';
  * words.
  */
 export {
-  REASK_GAP,
   RUN_SHOWN_FROM,
   VERDICT_TIMING,
   currentExercise,
-  currentStep,
   initPlayer,
   isReask,
   nextRun,

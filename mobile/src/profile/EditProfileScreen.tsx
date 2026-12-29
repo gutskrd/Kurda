@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { countriesIn, foldDiacritics, type PendingPicture } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
+import { useUnsaved } from '../navigation/useUnsaved';
 import { useKeyboardShown, useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
-import { BottomSheet } from '../theme/BottomSheet';
 import type { ApiError } from '../api/types';
 import { describeError } from '../api/errors';
 import { restrictionOf } from '../reports/sendErrors';
@@ -146,19 +146,9 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     me !== null &&
     (displayName !== (me.displayName ?? '') || bio !== (me.bio ?? '') || country !== (me.country ?? ''));
 
-  /*
-   * A name, bio or country typed and not saved: leaving asks first, whichever way (header back, swipe, Android's back),
-   * with keeping on editing the first answer, as in the composer. The avatar and what is below save as chosen, so they
-   * never ask.
-   */
   const navigation = useNavigation<RootNavigation>();
-  const [leaving, setLeaving] = useState<NavigationAction | null>(null);
-  usePreventRemove(dirty, ({ data }) => setLeaving(data.action));
-  const discard = () => {
-    const action = leaving;
-    setLeaving(null);
-    if (action) navigation.dispatch(action);
-  };
+  // A name, bio or country typed and not saved. The avatar and what is below save as chosen, so they never ask.
+  const unsaved = useUnsaved(dirty, 'edit-profile-leave');
 
   // Save stays a moment after it worked, its words given way to a check, before it goes with nothing left to save.
   const [saved, flashSaved] = useDoneFlash();
@@ -406,12 +396,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
       </View>
       </KeyboardAvoidingView>
 
-      <BottomSheet visible={leaving !== null} onClose={() => setLeaving(null)} pulledUp title={t('composer.close.editTitle')} testID="edit-profile-leave">
-        <View style={styles.leaveActions}>
-          <ClayButton label={t('composer.close.stay')} tone="primary" onPress={() => setLeaving(null)} />
-          <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={discard} />
-        </View>
-      </BottomSheet>
+      {unsaved.sheet}
     </GradientBackground>
   );
 }
@@ -482,5 +467,4 @@ const styles = StyleSheet.create({
   save: { marginTop: spacing.md },
   avatars: { flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   avatarTile: { width: 56, height: 56, borderRadius: radii.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  leaveActions: { gap: spacing.sm },
 });

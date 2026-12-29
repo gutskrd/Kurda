@@ -1373,7 +1373,6 @@ export type TranslationKey =
   | 'guide.claim.name.says'
   | 'guide.claim.email.says'
   | 'guide.claim.password.says'
-  | 'guide.claim.age.says'
   | 'guide.claim.terms.question'
   | 'guide.claim.terms.says'
   | 'guide.claim.method.question'
@@ -1667,7 +1666,6 @@ export type TranslationKey =
   | 'games.rhyme.add'
   | 'games.rhyme.quality.perfect'
   | 'games.rhyme.quality.near'
-  | 'recorder.failed'
   | 'recorder.couldNotSave'
   | 'recorder.couldNotStart'
   | 'recorder.micNeeded'
@@ -1785,7 +1783,6 @@ export type TranslationKey =
   | 'shop.notEnough'
   | 'shop.earnMoreZer'
   | 'shop.earnZer'
-  | 'tags.consentNeeded'
   | 'tags.consentHelp'
   | 'tags.addFailed'
   | 'tags.remove'
@@ -6238,7 +6235,9 @@ export type TranslationKey =
   | 'error.code.madeStickerGone'
   | 'search.scope.posts'
   | 'games.draw'
-  | 'voice.playBy';
+  | 'voice.playBy'
+  | 'settings.sounds.postVoices'
+  | 'settings.sounds.postVoicesHint';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

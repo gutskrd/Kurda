@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
@@ -8,6 +8,7 @@ import { NavigationContext } from '@react-navigation/core';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { PostVoice } from '@kurda/shared';
 import { onHaptic, resetHaptics } from '../../feedback/haptics';
+import { setPostVoices } from '../../feedback/postVoicePref';
 import { audioSessionState } from '../../recording/audioSession';
 import { hushVoices } from '../../recording/oneVoice';
 import { mic } from '../../recording/testing/fakeMic';
@@ -115,6 +116,19 @@ describe('the voice of a post, as pages are turned', () => {
     rerender(pages(2));
     pass(STANDS_MS + 20);
     expect(player(2).status.playing).toBe(true);
+  });
+
+  it('waits for a tap on a phone whose owner wants no voice to begin by itself', async () => {
+    await act(async () => setPostVoices(false));
+    onTestFinished(() => setPostVoices(true));
+    const { rerender } = await show(pages(0));
+    pass(1000);
+    expect(player(0).asked).not.toContain('play');
+    fireEvent.click(button(0));
+    expect(player(0).status.playing).toBe(true);
+    rerender(pages(1));
+    pass(1000);
+    expect(player(1).asked).not.toContain('play');
   });
 
   it('is played once, and again only when its page is turned back to', async () => {

@@ -825,7 +825,6 @@ export const es: Catalog = {
   'guide.claim.name.says': 'Hasta ahora has sido {name}, y ese es el nombre que ven los demás. Quédatelo o elige uno nuevo.',
   'guide.claim.email.says': 'Una cuenta guarda todo lo que has aprendido. ¿Qué correo le ponemos?',
   'guide.claim.password.says': 'Y una contraseña que solo tú sepas.',
-  'guide.claim.age.says': 'Dos últimas preguntas. Tu edad decide quién puede encontrarte y escribirte, y a quién llegan tus cartas.',
   'guide.claim.terms.question': '¿La hacemos tuya?',
   'guide.claim.terms.says': 'Las normas, y luego es toda tuya.',
   'guide.claim.method.question': '¿Cómo vas a iniciar sesión?',
@@ -1106,7 +1105,6 @@ export const es: Catalog = {
   'games.rhyme.add': 'Añadir',
   'games.rhyme.quality.perfect': 'perfecta',
   'games.rhyme.quality.near': 'cercana',
-  'recorder.failed': 'No se pudo grabar',
   'recorder.couldNotSave': 'No se pudo guardar la grabación. Inténtalo de nuevo.',
   'recorder.couldNotStart': 'No se pudo iniciar la grabación. Inténtalo de nuevo.',
   'recorder.micNeeded': 'Se necesita el micrófono',
@@ -1226,7 +1224,6 @@ export const es: Catalog = {
   'shop.earnMoreZer':
     'Los miembros de Hevalo+ consiguen Zêr con las misiones diarias, su árbol, los hitos de su racha, las victorias contra otras personas y los eventos.',
   'shop.earnZer': 'Ganar Zêr',
-  'tags.consentNeeded': 'Se necesita consentimiento',
   'tags.consentHelp': 'Las etiquetas sensibles son opcionales. Marca el consentimiento para añadirla.',
   'tags.addFailed': 'No se pudo añadir la etiqueta',
   'tags.remove': 'Quitar la etiqueta',
@@ -6218,4 +6215,6 @@ export const es: Catalog = {
   'search.scope.posts': 'Publicaciones',
   'games.draw': '¡Empate!',
   'voice.playBy': 'Escuchar a {name}, {time}',
+  'settings.sounds.postVoices': 'Reproducir automáticamente las voces de las publicaciones',
+  'settings.sounds.postVoicesHint': 'Al detenerte en una publicación',
 };

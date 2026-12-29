@@ -4,9 +4,7 @@
  */
 export {
   BURST,
-  CELEBRATE_MS,
   burstPlan,
-  celebrationEndMs,
   celebrationPlan,
   type CelebrationPlan,
   type CelebrationFleck as Fleck,

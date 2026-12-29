@@ -2,7 +2,6 @@
 export {
   claimableCatalog,
   purchasableTags,
-  tagLabel,
   type Acquisition,
   type ClaimedTag,
   type DisplayTag,

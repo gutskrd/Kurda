@@ -39,6 +39,10 @@ export function scriptRow(script: AlphabetScript): 'row' | 'row-reverse' {
 export function scriptText(script: AlphabetScript): TextStyle {
   return script === 'ckb' ? { writingDirection: 'rtl' } : { writingDirection: 'ltr' };
 }
+/** The same, lined up with the words of the screen it stands under: a Latin word on a Soranî page keeps to the right. */
+export function scriptBeside(script: AlphabetScript, dir: Pick<ReturnType<typeof useDirection>, 'text'>): TextStyle {
+  return { ...scriptText(script), textAlign: dir.text.textAlign ?? 'left' };
+}
 export const scriptLanguage = (script: AlphabetScript): string => (script === 'ckb' ? 'ckb' : 'ku');
 
 const BUTTON = { regular: MIN_TOUCH_TARGET, large: 52 } as const;
@@ -174,7 +178,7 @@ export function Meaning({ meaning, script, style }: { meaning: AlphabetMeaning; 
   const other = shown !== locale;
   return (
     <Text
-      style={[styles.meaning, other ? scriptText(shown === 'ckb' ? 'ckb' : 'kmr') : dir.text, { color: colors.textSecondary }, style]}
+      style={[styles.meaning, other ? scriptBeside(shown === 'ckb' ? 'ckb' : 'kmr', dir) : dir.text, { color: colors.textSecondary }, style]}
       accessibilityLanguage={other ? shown : undefined}
     >
       {ALPHABET_MEANINGS[meaning][shown]}

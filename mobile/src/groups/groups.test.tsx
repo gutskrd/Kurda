@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Alert } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { forgetReach, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
-import { navigation } from '../play/testing/navigation';
+import { backOut, navigation, swipeBack } from '../play/testing/navigation';
 import { groupLimits } from '@kurda/shared';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { NewGroupSheet } from './NewGroupSheet';
@@ -406,6 +406,35 @@ describe('editing a group', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     });
     await waitFor(() => expect(onExit).toHaveBeenCalled());
+  });
+});
+
+describe('leaving a group half edited', () => {
+  const edit = async () => {
+    testAuth.client = fakeClient({ 'GET /groups/g1': detail('moderator'), 'PATCH /groups/g1': ok({ name: 'Hevalên Kurmancî', description: 'Nû' }) });
+    const gone = vi.spyOn(navigation, 'dispatch').mockImplementation(() => undefined as never);
+    onTestFinished(() => gone.mockRestore());
+    renderWithProviders(<GroupEditScreen groupId="g1" onExit={() => backOut()} />);
+    fireEvent.change(await screen.findByLabelText('Description'), { target: { value: 'Nû' } });
+    return gone;
+  };
+
+  it('asks before what was typed is thrown away', async () => {
+    const gone = await edit();
+    act(() => swipeBack());
+    expect(await screen.findByRole('button', { name: 'Keep editing' })).toBeTruthy();
+    expect(gone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Throw away changes' }));
+    expect(gone).toHaveBeenCalledWith({ type: 'POP' });
+  });
+
+  it('asks nothing once it is saved', async () => {
+    const gone = await edit();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() => expect(gone).toHaveBeenCalledWith({ type: 'GO_BACK' }));
+    expect(screen.queryByTestId('group-edit-leave')).toBeNull();
   });
 });
 

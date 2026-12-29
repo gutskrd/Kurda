@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import { describeError, isMaintenance } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
 import { useIntents } from '../api/optimistic';
@@ -8,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { MentionRule } from '@kurda/shared';
 import { useUnread } from '../messages/unread';
 import { visibilityOffered, type Visibility } from '../social/format';
+import { showNotice } from '../theme/notice';
 
 /**
  * The account fields Settings shows and changes, from GET /me: username, birth month, profile visibility, who may mention them, league
@@ -104,7 +104,7 @@ export function useMyAccount(): MyAccount {
     },
     {
       failed: (error) => {
-        if (!isMaintenance(error)) Alert.alert(t('settings.privacy.title'), describeError(error, t));
+        if (!isMaintenance(error)) showNotice(describeError(error, t));
       },
     },
   );
@@ -122,7 +122,7 @@ export function useMyAccount(): MyAccount {
     },
     {
       failed: (error) => {
-        if (!isMaintenance(error)) Alert.alert(t('settings.mentions.title'), describeError(error, t));
+        if (!isMaintenance(error)) showNotice(describeError(error, t));
       },
     },
   );
@@ -143,7 +143,7 @@ export function useMyAccount(): MyAccount {
     },
     {
       failed: (error) => {
-        if (!isMaintenance(error)) Alert.alert(t('settings.leagues.title'), describeError(error, t));
+        if (!isMaintenance(error)) showNotice(describeError(error, t));
       },
     },
   );
@@ -164,7 +164,7 @@ export function useMyAccount(): MyAccount {
     },
     {
       failed: (error) => {
-        if (!isMaintenance(error)) Alert.alert(t('settings.homeToday.title'), describeError(error, t));
+        if (!isMaintenance(error)) showNotice(describeError(error, t));
       },
     },
   );
@@ -182,7 +182,7 @@ export function useMyAccount(): MyAccount {
     },
     {
       failed: (error) => {
-        if (!isMaintenance(error)) Alert.alert(t('settings.private.title'), describeError(error, t));
+        if (!isMaintenance(error)) showNotice(describeError(error, t));
       },
     },
   );

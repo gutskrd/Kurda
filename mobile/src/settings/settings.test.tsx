@@ -14,6 +14,7 @@ import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutP
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
 import { en } from '../i18n/catalogues/en';
 import { atHandle } from '../profile/handle';
+import { watchNotices } from '../testing/notices';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -313,7 +314,7 @@ describe('Settings pages', () => {
 
   it('moves the visibility before the server answers, ends rapid choices on the last, and puts it back when refused', async () => {
     const answers: ((r: unknown) => void)[] = [];
-    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const said = watchNotices();
     const client = fakeClient({ 'GET /me': ME(), 'PUT /me/privacy': () => new Promise((resolve) => answers.push(resolve)) } as never);
     testAuth.client = client;
     renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
@@ -330,7 +331,7 @@ describe('Settings pages', () => {
     // The last choice is refused: back to what the server holds, which is the first.
     await act(async () => answers[1]!({ ok: false, error: { kind: 'server', status: 500, message: 'no' } }));
     expect(chosen('Friends only')).toBe('true');
-    expect(alert).toHaveBeenCalledWith('Profile visibility', expect.any(String));
+    expect(said).toHaveBeenCalledTimes(1);
   });
 
   it('does not offer the open web to someone under 18, and says why', async () => {

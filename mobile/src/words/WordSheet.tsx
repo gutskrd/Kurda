@@ -20,7 +20,7 @@ import {
   type WordSetId,
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { CardLabel, PlayButton, SpokenStage, scriptLanguage, scriptRow, scriptText } from '../alphabet/parts';
+import { CardLabel, PlayButton, SpokenStage, scriptLanguage, scriptRow, scriptBeside, scriptText } from '../alphabet/parts';
 import type { ClipPlayer } from '../alphabet/useClipPlayer';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -152,7 +152,7 @@ function Card({ word, dialect, audio, player }: { word: SetWord; dialect: Alphab
       {word.set === 'colours' ? (
         <Row label={t('words.inPhrase')}>
           <WordText word={word.example} dialect={dialect} size={typography.sizes.text} align="start" />
-          <Text style={[styles.gloss, glossLocale === locale ? dir.text : scriptText(glossLocale === 'ckb' ? 'ckb' : 'kmr'), { color: colors.textSecondary }]}>
+          <Text style={[styles.gloss, glossLocale === locale ? dir.text : scriptBeside(glossLocale === 'ckb' ? 'ckb' : 'kmr', dir), { color: colors.textSecondary }]}>
             {glossIn(word.example, glossLocale)}
           </Text>
         </Row>
