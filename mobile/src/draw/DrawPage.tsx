@@ -57,10 +57,15 @@ export interface DrawPageProps {
   room: number;
   strokes: number;
   onDone: () => void;
+  /** Where Done makes something of the drawing, the way out without it. */
+  onLeave?: () => void;
+  /** It is being made, or why it was not. */
+  busy?: boolean;
+  said?: string | null;
   testID?: string;
 }
 
-export function DrawPage({ decor, body, length, label, drawing, onDrawing, room, strokes: strokesLeft, onDone, testID }: DrawPageProps): React.JSX.Element {
+export function DrawPage({ decor, body, length, label, drawing, onDrawing, room, strokes: strokesLeft, onDone, onLeave, busy = false, said = null, testID }: DrawPageProps): React.JSX.Element {
   const { t, rtl } = useI18n();
   const { colors, scheme } = useTheme();
   const dir = useDirection();
@@ -127,7 +132,9 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
   const goBack = (): void => {
     const meant = Date.now() - taken.current > SWIPES;
     taken.current = -SWIPES;
-    if (meant) done();
+    if (!meant) return;
+    if (onLeave) onLeave();
+    else done();
   };
 
   const action = (kind: 'undo' | 'redo', on: boolean, press: () => void): React.JSX.Element => (
@@ -151,6 +158,11 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
         <View style={[styles.page, { backgroundColor: colors.background, paddingTop: insets.top }]} onLayout={(e) => setPageTall(e.nativeEvent.layout.height)} accessibilityViewIsModal onAccessibilityEscape={done} testID={testID}>
           <View style={[styles.head, { flexDirection: dir.row }]}>
             <View style={{ flexDirection: dir.row }}>
+              {onLeave ? (
+                <PressableScale onPress={onLeave} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.action} testID={id('close')}>
+                  <Icon name="close" size={24} color={colors.textPrimary} />
+                </PressableScale>
+              ) : null}
               {action('undo', drawing.before.length > 0, back)}
               {action('redo', drawing.after.length > 0, forth)}
               <PressableScale
@@ -168,7 +180,7 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
                 <Icon name="trash" size={23} color={colors.textPrimary} />
               </PressableScale>
             </View>
-            <ClayButton label={t('common.done')} onPress={done} tone="primary" size="compact" testID={id('done')} />
+            <ClayButton label={t('common.done')} onPress={done} tone="primary" size="compact" busy={busy} testID={id('done')} />
           </View>
 
           <DrawSheet
@@ -209,10 +221,10 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
             )}
             testID={testID}
           >
-            {full || hint !== null ? (
+            {full || said || hint !== null ? (
               <View pointerEvents="none" style={styles.said} accessibilityLiveRegion="polite">
                 <Text maxFontSizeMultiplier={fontScaleCap.heading} style={[styles.saidText, dir.text, { color: colors.textPrimary, backgroundColor: colors.surfaceRaised }]} testID={id('note')}>
-                  {t(full || hint === null ? 'letters.paper.full' : HINTS[hint]!)}
+                  {said ?? t(full || hint === null ? 'letters.paper.full' : HINTS[hint]!)}
                 </Text>
               </View>
             ) : null}

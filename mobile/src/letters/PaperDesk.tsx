@@ -164,6 +164,8 @@ export interface PaperDeskProps {
   onStuck: Dispatch<SetStateAction<Stuck[]>>;
   /** Whether this sheet may carry a drawing; a locked Draw says `drawLocked` instead. */
   canDraw: boolean;
+  /** Whether stickers people made can be stuck on. */
+  madeStickers?: boolean;
   drawLocked?: TranslationKey;
   /** How many characters the field takes: a little past the limit, so the counter can say how far over. */
   maxLength: number;
@@ -207,6 +209,7 @@ export function PaperDesk({
   stuck,
   onStuck: setStuck,
   canDraw,
+  madeStickers = true,
   drawLocked = 'letters.paper.drawLocked',
   maxLength,
   autoFocus = false,
@@ -769,6 +772,7 @@ export function PaperDesk({
         onPick={addSticker}
         full={stuck.length >= STICKERS_MAX}
         fullSaid={t(words.stickersFull, { max: STICKERS_MAX })}
+        made={madeStickers}
         testID={id('stickers')}
       />
       {drawingOn ? (

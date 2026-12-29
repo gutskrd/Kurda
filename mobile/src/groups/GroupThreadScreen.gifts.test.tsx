@@ -185,3 +185,24 @@ describe('GroupThreadScreen reports', () => {
     expect(await reportTheMessage()).toMatchObject({ blockable: { name: 'azad' }, leavable: null });
   });
 });
+
+describe('GroupThreadScreen field', () => {
+  it('offers the microphone and stickers of one’s own making only where the server says they may be sent', async () => {
+    for (const open of [true, false]) {
+      testAuth.client = fakeClient({
+        'GET /groups/g1/chat': ok({ messages: [], voices: open, madeStickers: open }),
+        'POST /groups/g1/chat/read': ok({ ok: true }),
+        'GET /groups/g1': ok({ id: 'g1', name: 'Newroz club', members: [], myRole: 'member' }),
+        'GET /me/stickers': ok({ favourites: [], own: [] }),
+      });
+      renderWithProviders(
+        <GroupThreadScreen groupId="g1" name="Newroz club" onExit={() => undefined} onOpenMembers={() => undefined} onLeft={() => undefined} onFindPeople={() => undefined} />,
+      );
+      await waitFor(() => expect(screen.queryByTestId('chat-mic') !== null).toBe(open));
+      fireEvent.click(screen.getByTestId('chat-sticker'));
+      expect(await screen.findByTestId('chat-sticker-tray-tab-favourites')).toBeTruthy();
+      expect(screen.queryByTestId('chat-sticker-tray-tab-made') !== null).toBe(open);
+      cleanup();
+    }
+  });
+});

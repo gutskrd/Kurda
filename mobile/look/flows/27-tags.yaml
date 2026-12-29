@@ -37,4 +37,10 @@ appId: app.hevalo.mobile
 - swipe: { start: "50%,42%", end: "50%,97%", duration: 400 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Close
+- waitForAnimationToEnd: { timeout: 6000 }
+# A slow phone may take the pull for a tap, and then the first press closed the upper sheet.
+- runFlow:
+    when: { visible: { id: page-comments } }
+    commands:
+      - tapOn: Close
 - extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }

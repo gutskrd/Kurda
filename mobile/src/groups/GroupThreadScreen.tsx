@@ -165,6 +165,7 @@ export function GroupThreadScreen({
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // Whether the reader may send their voice here: everybody in the group is somebody who may hear it.
   const [voices, setVoices] = useState(false);
+  const [madeStickers, setMadeStickers] = useState(false);
   // What the room's listener (made once) reads: the messages held now.
   const held = useRef<Message[]>([]);
   held.current = messages;
@@ -332,6 +333,7 @@ export function GroupThreadScreen({
       readOnce.current = true;
       holdGround({ chat: 'group', id: groupId }, res.data.background);
       setVoices(res.data.voices === true);
+      setMadeStickers(res.data.madeStickers === true);
       setCleared(res.data.cleared ?? null);
       setMessages(res.data.messages as Message[]);
       const unread = await counted;
@@ -355,6 +357,7 @@ export function GroupThreadScreen({
       const since = clearedSince(res.data.cleared);
       holdGround({ chat: 'group', id: groupId }, res.data.background);
       setVoices(res.data.voices === true);
+      setMadeStickers(res.data.madeStickers === true);
       setCleared(res.data.cleared ?? null);
       setMessages((prev) => mergeLatest(afterClear(prev, since), res.data.messages as Message[]));
       void markGroupRead(client, groupId);
@@ -908,6 +911,7 @@ export function GroupThreadScreen({
                       naming={naming.field}
                       onSend={() => void send()}
                       onSticker={sendSticker}
+                      madeStickers={madeStickers}
                       voice={voices ? voiceField : undefined}
                       maxLength={MAX_LEN}
                     />
