@@ -79,6 +79,8 @@ export const PUSH_LINES = [
   'togetherBuilt',
   'togetherCheered',
   'jointAsked',
+  'jointJoined',
+  'jointDeclined',
   'jointPosted',
   'mentionedPost',
   'mentionedComment',
@@ -361,6 +363,10 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('togetherCheered', { name: named(data.fromName) });
     case 'joint_ask':
       return say('jointAsked', { name: named(data.fromName) });
+    case 'joint_joined':
+      return say('jointJoined', { name: named(data.fromName) });
+    case 'joint_declined':
+      return say('jointDeclined', { name: named(data.fromName) });
     case 'joint_posted':
       return say('jointPosted', {});
     case 'mention': {

@@ -6353,4 +6353,8 @@ export const es: Catalogue = {
   'letters.paint.honey': 'Miel',
   'letters.paint.brown': 'Marrón',
   'privacy.visibility.together': 'Cuando haces una publicación con tus amigos en la aplicación del teléfono, todos los que participan ven al momento lo que dibujas, escribes y añades, y en qué página y en qué lugar estás. Guardamos lo que añades; dónde está tu dedo solo lo transmitimos. Si no se termina y nadie la toca durante 30 días, se borra. Cuando se publica, tu nombre aparece junto a los demás, y puedes quitar tu parte en cualquier momento.',
+  'notify.jointJoined.title': '¡{name} ha dicho que sí! ✏️',
+  'notify.jointJoined.body': 'La hoja está lista. ¡Ven a dibujar!',
+  'notify.jointDeclined.title': '{name} no puede esta vez',
+  'notify.jointDeclined.body': '¡Más sitio en la hoja para ti!',
 };

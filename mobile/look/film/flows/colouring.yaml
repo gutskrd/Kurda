@@ -1,0 +1,23 @@
+# The colouring game: the colour asked for is read off the page and its pot poured, until the picture is whole.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/games/colouring
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: colouring-start }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/2500/front')}
+- tapOn: { id: colouring-start }
+- extendedWaitUntil: { visible: { id: colouring-word }, timeout: 30000 }
+- evalScript: ${http.get('http://localhost:4571/2000/asks')}
+- repeat:
+    times: 7
+    while: { visible: { id: colouring-word } }
+    commands:
+      - copyTextFrom: { id: colouring-word }
+      - evalScript: "${output.pot = ({ 'sor': 'red', 'şîn': 'blue', 'kesk': 'green', 'zer': 'yellow', 'reş': 'black', 'spî': 'white', 'qehweyî': 'brown', 'porteqalî': 'orange', 'mor': 'purple', 'pembe': 'pink', 'gewr': 'grey' })[maestro.copiedText.trim().toLowerCase()]}"
+      - tapOn: { id: "pot-${output.pot}", retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
+      - evalScript: ${http.get('http://localhost:4571/1800/poured')}
+- evalScript: ${http.get('http://localhost:4571/1500/whole')}
+- tapOn: { id: colouring-check }
+- evalScript: ${http.get('http://localhost:4571/4000/checked')}
+- tapOn: { id: colouring-finish, optional: true }
+- evalScript: ${http.get('http://localhost:4571/4000/end')}

@@ -16,7 +16,8 @@ echo no | "$tools/avdmanager" create avd --force --name Look --package "$system"
 # Its own keyboard on the screen, as a hand would see it, and room for the app and its pictures.
 printf 'hw.keyboard=no\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >>"$ANDROID_AVD_HOME/Look.avd/config.ini"
 
-nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+# LOOK_SOUND names what it plays into while it is filmed (film/on-android.sh); a walk needs no sound.
+nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window ${LOOK_SOUND:--no-audio} -no-boot-anim -no-snapshot -no-metrics \
   -gpu swiftshader_indirect -camera-back emulated -camera-front emulated >emulator.log 2>&1 </dev/null &
 limit 300 adb wait-for-device || { tail -40 emulator.log; exit 1; }
 for _ in $(seq 120); do

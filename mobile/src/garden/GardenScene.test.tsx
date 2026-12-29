@@ -276,11 +276,12 @@ describe('a finger on the garden', () => {
     expect(onPaintClosed).toHaveBeenCalledTimes(1);
   });
 
-  it('tells which animal a finger touched, and the one still to come by its shape, over what stands behind them', () => {
+  it('tells which animal a finger touched, and the one still to come or its bubble, over what stands behind them', () => {
     const onVisitor = vi.fn();
     const onThing = vi.fn();
     const cat = { kind: 'cat' as const, u: M, v: M + 1 };
-    render(<GardenScene level={LEVEL} things={[OAK]} width={360} label="garden" onThing={onThing} visitors={[cat]} awaited="frog" onVisitor={onVisitor} visitorLabel={(kind) => kind} />);
+    const waitsFor = { kind: 'frog' as const, likes: [{ like: 'mill' as const, there: false }] };
+    render(<GardenScene level={LEVEL} things={[OAK]} width={360} label="garden" onThing={onThing} visitors={[cat]} awaited={waitsFor} onVisitor={onVisitor} visitorLabel={(kind) => kind} />);
     const layer = screen.getByTestId('garden-touch');
     const middle = (v: { kind: GardenVisitorKey; u: number; v: number }): At => {
       const camera = gardenCamera(LEVEL);
@@ -295,6 +296,9 @@ describe('a finger on the garden', () => {
     expect(onVisitor.mock.calls).toEqual([['cat']]);
     tap(middle({ kind: 'frog', u: WAITING_PLACE[0], v: WAITING_PLACE[1] }));
     expect(onVisitor.mock.calls.at(-1)).toEqual(['frog']);
+    fireEvent.click(screen.getByTestId('garden-wish'));
+    expect(onVisitor.mock.calls.at(-1)).toEqual(['frog']);
+    expect(onVisitor).toHaveBeenCalledTimes(3);
     expect(onThing).not.toHaveBeenCalled();
     // A screen reader finds both by name.
     expect(screen.getByRole('button', { name: 'cat' })).toBeTruthy();

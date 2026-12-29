@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MOODS, moodSvg } from '../brand/moods.mjs';
 
 const ART = dirname(fileURLToPath(import.meta.url));
 const ROOTS = { fonts: join(ART, '..', '..', 'mobile', 'assets', 'fonts'), brand: join(ART, '..', 'brand'), faces: join(ART, 'fonts'), shop: join(ART, '..', '..', 'web', 'public', 'cosmetics', 'backgrounds') };
@@ -20,6 +21,9 @@ const CAST = {
   '/cast/hamo.svg': characterSvg('hamo', { mouth: 'grin', crop: 'half', width: 1400, idPrefix: 'hamo' }),
   '/cast/xezo.svg': characterSvg('xezo', { mouth: 'grin', crop: 'half', width: 1400, idPrefix: 'xezo' }),
 };
+/** Hevalo on each of the logo's days, his neck and antlers running on past the logo's square, and the colour behind him. */
+for (const mood of Object.keys(MOODS)) CAST[`/cast/${mood}.svg`] = await moodSvg(mood, 256);
+const DAYS = `export const DAYS = ${JSON.stringify(Object.fromEntries(Object.entries(MOODS).map(([mood, { ground }]) => [mood, ground])))};\n`;
 /** Hevalo's mark and the coin's deer, as paths a painter can import. */
 const MARKS = `export const MARK = ${JSON.stringify(deerMarkPath())};\nexport const COIN = ${JSON.stringify(ZER_DEER)};\n`;
 const TYPES = { '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png' };
@@ -36,9 +40,9 @@ export async function openPainter() {
       res.setHeader('content-type', 'image/svg+xml');
       return res.end(CAST[asked]);
     }
-    if (asked === '/marks.js') {
+    if (asked === '/marks.js' || asked === '/days.js') {
       res.setHeader('content-type', 'text/javascript');
-      return res.end(MARKS);
+      return res.end(asked === '/marks.js' ? MARKS : DAYS);
     }
     const named = /^\/(fonts|brand|faces|shop)(\/.*)$/.exec(asked);
     const root = named ? ROOTS[named[1]] : ART;

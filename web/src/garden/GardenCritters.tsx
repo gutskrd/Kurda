@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CRITTER_PICTURE,
+  CRITTER_SIZE,
   CRITTER_TIMES,
   GARDEN_ART_SCALE,
   GARDEN_PICTURES,
@@ -24,7 +25,7 @@ type Phase = 'in' | 'sit' | 'out';
 /** A picture standing with its painted foot on the critter's point, sized in the scene's own units. */
 function Frame({ name, className }: { name: GardenPictureName; className: string }): React.JSX.Element {
   const p = GARDEN_PICTURES[name];
-  const unit = (n: number): string => `calc(${(n / GARDEN_ART_SCALE).toFixed(2)} * 100cqw / ${GARDEN_SCENE_WIDTH})`;
+  const unit = (n: number): string => `calc(${((n * CRITTER_SIZE) / GARDEN_ART_SCALE).toFixed(2)} * 100cqw / ${GARDEN_SCENE_WIDTH})`;
   return (
     <img
       className={className}

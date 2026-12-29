@@ -248,6 +248,8 @@ function postText(data: Record<string, unknown>, t: Translate): { title: string;
   const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
   if (!name) return null;
   if (data.kind === 'joint_ask') return { title: t('notifications.jointAsked.title', { name }), body: t('notifications.jointAsked.body') };
+  if (data.kind === 'joint_joined') return { title: t('notifications.jointJoined.title', { name }), body: t('notifications.jointJoined.body') };
+  if (data.kind === 'joint_declined') return { title: t('notifications.jointDeclined.title', { name }), body: t('notifications.jointDeclined.body') };
   if (data.kind === 'let_in') return { title: t('notifications.letIn.title', { name }), body: t('notifications.letIn.body') };
   if (data.kind === 'commented') return { title: t('notifications.commented.title', { name }), body: t('notifications.commented.body') };
   if (data.kind === 'answered') return { title: t('notifications.answered.title', { name }), body: t('notifications.answered.body') };

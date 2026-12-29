@@ -1,0 +1,16 @@
+# The garden: watered and picked with its one green button, then its stamp opens the games.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://garden
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: garden-go }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/4000/garden')}
+- repeat:
+    times: 8
+    while: { visible: { id: garden-go } }
+    commands:
+      - tapOn: { id: garden-go, retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
+      - evalScript: ${http.get('http://localhost:4571/2800/step')}
+- tapOn: { id: garden-games }
+- extendedWaitUntil: { visible: { id: games-shelf-.* }, timeout: 20000, optional: true }
+- evalScript: ${http.get('http://localhost:4571/3000/games')}

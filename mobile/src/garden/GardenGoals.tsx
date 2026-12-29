@@ -48,7 +48,7 @@ export function ProgressBar({
 }
 
 /**
- * What the garden is on its way to (shared `gardenGoals`): the next animal to come, by its shape and what it likes, and
+ * What the garden is on its way to (shared `gardenGoals`): the next animal to come, by its picture and what it likes, and
  * the finer look the season's gems go to. It only shows the way: nothing is paid for a goal met and nothing is lost for
  * one that waits. The next land has a card of its own.
  */
@@ -67,7 +67,7 @@ export function GoalsCard({ goals, number, onAnimal, onAlbum }: { goals: GardenG
           style={({ pressed }) => [styles.next, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
           testID="garden-goal-visitor"
         >
-          <Image source={pictureOf(visitorAlbumPictureOf(goals.visitor.kind))} style={[styles.nextShape, styles.unmet]} tintColor={colors.textSecondary} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image source={pictureOf(visitorAlbumPictureOf(goals.visitor.kind))} style={styles.nextPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
           <View style={styles.grow}>
             <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.visitor', { name: visitorNamed(t, goals.visitor.kind).name })}</Text>
             <Likes kind={goals.visitor.kind} />
@@ -117,9 +117,8 @@ const styles = StyleSheet.create({
   bar: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
   next: { alignItems: 'center', gap: spacing.ms },
-  nextShape: { width: 56, height: 56 },
+  nextPicture: { width: 56, height: 56 },
   grow: { flex: 1, gap: spacing.xs },
   likes: { gap: spacing.xs },
   like: { width: 32, height: 32 },
-  unmet: { opacity: 0.7 },
 });

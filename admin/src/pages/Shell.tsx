@@ -6,6 +6,7 @@ import { useSession } from '../session';
 import { setThemeChoice, useConsoleTheme } from '../theme';
 import { Avatar, Icon, shortcutBlocked } from '../ui';
 import { HevaloMark } from '../brand/HevaloMark';
+import { HevaloName } from '../brand/HevaloName';
 import { useNavCounts, type NavCount, type NavCounts } from '../shell/counts';
 import { CountBadge, NavList } from '../shell/NavList';
 import { Palette, type PaletteAction } from '../shell/Palette';
@@ -215,7 +216,9 @@ function Brand(): React.JSX.Element {
     <span className="brand">
       <HevaloMark size={30} className="brand-mark" />
       <span>
-        Hevalo Admin
+        <span className="brand-name">
+          <HevaloName size={13} /> Admin
+        </span>
         <span className="brand-sub">Kurdish for everyone</span>
       </span>
     </span>

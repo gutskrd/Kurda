@@ -41,6 +41,8 @@ const BY_DATA: Record<string, NoteKind> = {
   answered: 'friends',
   reacted: 'friends',
   joint_ask: 'friends',
+  joint_joined: 'friends',
+  joint_declined: 'friends',
   joint_posted: 'friends',
   report_outcome: 'safety',
   sanction: 'safety',

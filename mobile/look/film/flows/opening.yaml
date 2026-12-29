@@ -1,0 +1,12 @@
+# Hevalo opened for the first time: the apple, the first page, and what it asks once it is swiped up.
+appId: app.hevalo.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: { id: welcome-open }, timeout: 90000 }
+- evalScript: ${http.get('http://localhost:4571/4000/welcome')}
+- tapOn: { id: welcome-open, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: welcome-sign-in }, timeout: 60000 }
+- evalScript: ${http.get('http://localhost:4571/4000/ways')}

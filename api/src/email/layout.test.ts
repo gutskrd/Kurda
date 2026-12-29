@@ -24,7 +24,7 @@ describe('the email layout', () => {
     // the line an inbox shows beside the subject is in the page and out of sight
     expect(html).toMatch(/<div style="display:none;[^"]*">Shown beside the subject<\/div>/);
     // every image says its size, so the page does not jump, and is decoration to a screen reader
-    for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/width="\d+" height="\d+" alt=""/);
+    for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/width="\d+" height="\d+" alt="(Hevalo)?"/);
     // The picture moves; the still beside it is hidden unless reduced motion is asked for.
     expect(html).toContain('<img class="loop" src="https://hevalo.app/email/things/key.gif" width="200" height="200"');
     expect(html).toMatch(/<img class="still" src="https:\/\/hevalo\.app\/email\/things\/key\.png" width="200" height="200" alt="" style="display:none;mso-hide:all;/);
@@ -35,13 +35,16 @@ describe('the email layout', () => {
     const hevalo = renderEmailHtml(design());
     expect(hevalo).toContain('<a href="https://hevalo.app"');
     expect(hevalo).toContain('src="https://hevalo.app/logo.png"');
-    expect(hevalo).toMatch(/>Hevalo<\/span>/);
+    // and its name in its own lettering, still read where pictures are not shown, with a light one only for the night
+    expect(hevalo).toContain('<img src="https://hevalo.app/email/hevalo.png" width="90" height="22" alt="Hevalo" class="day ink"');
+    expect(hevalo).toMatch(/hevalo-night\.png" width="90" height="22" alt="" class="night ink" style="display:none;mso-hide:all;/);
+    expect(hevalo).toContain('.day{display:none!important}.night{display:inline-block!important}');
     // Zagrosian's mark and name are one picture, its wordmark, never the name set in a typeface
     const zagrosian = renderEmailHtml(design({ brand: 'zagrosian' }));
     expect(zagrosian).toContain('<a href="https://zagrosian.com"');
     expect(zagrosian).toContain('<img src="https://hevalo.app/email/zagrosian.png" width="190" height="48" alt="Zagrosian"');
     expect(zagrosian).not.toMatch(/>Zagrosian<\/span>/);
-    expect(zagrosian).not.toMatch(/>Hevalo<\/span>/);
+    expect(zagrosian).not.toContain('hevalo.png');
     // who the sender is, in both: the registered name, address and number
     for (const html of [hevalo, zagrosian]) expect(html).toMatch(/Zagrosian, .+ · KvK \d+/);
   });
@@ -146,7 +149,7 @@ describe('an answer from the support inbox, designed', () => {
     expect(html).toContain('On Wed, 11 Nov 2026, Rojda &lt;rojda@example.org&gt; wrote:');
     expect(html).toContain('My streak is gone.<br>&lt;b&gt;Help&lt;/b&gt;');
     // a letter, not a notice: no picture and no heading
-    expect(html).not.toContain('/email/');
+    expect(html).not.toContain('/email/things/');
     expect(html).not.toContain('<h1');
   });
 

@@ -7,6 +7,7 @@
 /** Stickers that are words, each with what it says and in which Kurdish: it is called by its own words in every language. */
 export const STICKER_SAYS = {
   wordLoveSorani: { says: 'خۆشم دەوێیت', dialect: 'ckb' },
+  wordKurdi: { says: 'Jiyan bi kurdî xweştir e', dialect: 'ku' },
   wordMiss: { says: 'Bêriya te dikim!', dialect: 'ku' },
   wordLove: { says: 'Ez ji te hez dikim', dialect: 'ku' },
   wordSmile: { says: 'Bikene, ken li te tê', dialect: 'ku' },
@@ -42,6 +43,14 @@ export const STICKER_SAYS = {
 /** The stickers without words, or with too few to be called by them, each with its English name. */
 const PICTURED = {
   logo: 'Hevalo peeking in from the side',
+  logoNewroz: 'Hevalo at Newroz, his antlers burning like torches',
+  logoYelda: 'Hevalo with a mouthful of pomegranate',
+  logoZiman: 'Hevalo sticking his tongue out',
+  logoAla: 'Hevalo with the flag of Kurdistan on his cheeks',
+  logoBehar: 'Hevalo in blossom, a butterfly on his nose',
+  logoBerf: 'Hevalo in the snow',
+  logoXew: 'Hevalo asleep',
+  logoSev: 'Hevalo with an apple in his mouth',
   three: 'Hamo, Xezo and Hevalo peeking in',
   threeCut: 'Hamo, Xezo and Hevalo, cut out',
   hamo: 'Hamo',
@@ -145,7 +154,10 @@ export const sendsAlone = (kind: StickerKind): boolean => !FOR_PAGES.has(kind);
 
 /** How the phone lays every sticker out: what it is of, the newest and best liked first. */
 export const STICKER_TRAYS = {
-  hevalo: ['logo', 'three', 'threeCut', 'hamo', 'xezo', 'peek', 'peekHamo', 'peekXezo', 'hevalo', 'pigeon', 'streak', 'zer', 'gift', 'chest', 'book', 'trophy'],
+  hevalo: [
+    'logo', 'logoNewroz', 'logoYelda', 'logoZiman', 'logoAla', 'logoBehar', 'logoBerf', 'logoXew', 'logoSev',
+    'three', 'threeCut', 'hamo', 'xezo', 'peek', 'peekHamo', 'peekXezo', 'hevalo', 'pigeon', 'streak', 'zer', 'gift', 'chest', 'book', 'trophy',
+  ],
   words: Object.keys(STICKER_SAYS) as WordedSticker[],
   flowers: ['tulips', 'bouquetNews', 'daisyPrint', 'lily', 'bouquetPainted', 'bouquetDaisies', 'blossoms', 'lineFlowers', 'ladybirds', 'fernPage', 'breathNews', 'daisyScrap', 'rose', 'narcissus'],
   animals: ['sleepingFawn', 'goose', 'friends', 'fawns', 'penguins', 'gardenBirds', 'birds', 'bee', 'paws'],

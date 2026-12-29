@@ -149,9 +149,9 @@ export function usePostPaper({
 
   /** Whether a page is to have a picture and has none yet. */
   const waits = (i: number): boolean => typeof kinds[i] === 'object' && kinds[i]?.picture === null;
-  /** Whether nothing at all is on a page. */
+  /** Whether nothing at all is on a page; a poll on the only one there is stands in no `kinds`. */
   const isEmpty = (i: number): boolean =>
-    !pages[i]!.trim() && !hasMarks({ ...sheets[i]!, placed: placedFrom(keptNotes(sheets[i]!.placed)) }) && (kinds[i] === null || waits(i));
+    !(pages.length === 1 && polled) && !pages[i]!.trim() && !hasMarks({ ...sheets[i]!, placed: placedFrom(keptNotes(sheets[i]!.placed)) }) && (kinds[i] === null || waits(i));
   /** Turns to a page; a note left without words on the one before goes, as when it is put down. */
   const turnTo = (to: number): void => {
     setPlaced((list) => placedFrom(keptNotes(list)));

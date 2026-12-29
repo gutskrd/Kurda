@@ -102,6 +102,8 @@ export const en: PushLanguage = {
     togetherBuilt: { title: 'You all built it! 🔨', body: 'And every thumb is fine.' },
     togetherCheered: { title: '{name} cheers for you 👏', body: 'I heard it from here.' },
     jointAsked: { title: '{name} wants to draw with you ✏️', body: 'One sheet, lots of hands. Mind your elbows!' },
+    jointJoined: { title: '{name} said yes! ✏️', body: 'The paper’s ready. Come and draw!' },
+    jointDeclined: { title: '{name} can’t join this time', body: 'More room on the paper for you!' },
     jointPosted: { title: 'Your post together is up 🎉', body: 'That one belongs on the fridge.' },
     mentionedPost: { title: '{name} mentioned you', body: 'In a post. Curious?' },
     mentionedComment: { title: '{name} mentioned you', body: 'In a comment. Curious?' },

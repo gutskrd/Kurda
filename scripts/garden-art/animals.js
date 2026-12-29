@@ -562,7 +562,7 @@ export function hare(whole, part) {
 }
 
 export const DRAWN = { hen, frog, duck, ladybird, woodpecker, hare };
-/** How large each stands in the garden, the small ones larger than life, and in the album's close-up (as items.js does for the first eight). */
+/** How large each is painted for the garden and for the album's close-up (as items.js does for the first eight). */
 const SCALE = { hen: 1.9, frog: 2.1, duck: 1.9, ladybird: 1.8, woodpecker: 1.9, hare: 1.9 };
 const ALBUM_SCALE = { hen: 7.2, frog: 8.6, duck: 7.0, ladybird: 7.6, woodpecker: 7.0, hare: 6.6 };
 

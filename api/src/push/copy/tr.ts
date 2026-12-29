@@ -98,6 +98,8 @@ export const tr: PushLanguage = {
     togetherBuilt: { title: 'Onu siz yaptınız! 🔨', body: 'Üstelik bütün parmaklar sağlam.' },
     togetherCheered: { title: '{name} seni alkışlıyor 👏', body: 'Buradan duydum.' },
     jointAsked: { title: '{name} seninle çizmek istiyor ✏️', body: 'Bir kâğıt, bir sürü el. Dirseklere dikkat!' },
+    jointJoined: { title: '{name} evet dedi! ✏️', body: 'Kâğıt hazır. Gel, çizelim!' },
+    jointDeclined: { title: '{name} bu sefer gelemiyor', body: 'Kâğıtta sana daha çok yer kaldı!' },
     jointPosted: { title: 'Ortak gönderiniz yayında 🎉', body: 'Bunun yeri buzdolabının üstü.' },
     mentionedPost: { title: '{name} senden bahsetti', body: 'Bir gönderide. Merak ettin mi?' },
     mentionedComment: { title: '{name} senden bahsetti', body: 'Bir yorumda. Merak ettin mi?' },

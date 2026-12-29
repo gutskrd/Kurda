@@ -98,6 +98,8 @@ export const nl: PushLanguage = {
     togetherBuilt: { title: 'Jullie hebben het gebouwd! 🔨', body: 'En alle duimen zijn nog heel.' },
     togetherCheered: { title: '{name} klapt voor je 👏', body: 'Ik hoorde het tot hier.' },
     jointAsked: { title: '{name} wil met je tekenen ✏️', body: 'Eén vel, veel handen. Pas op je ellebogen!' },
+    jointJoined: { title: '{name} zei ja! ✏️', body: 'Het papier ligt klaar. Kom tekenen!' },
+    jointDeclined: { title: '{name} kan deze keer niet', body: 'Meer ruimte op het papier voor jou!' },
     jointPosted: { title: 'Jullie bericht staat erop 🎉', body: 'Die hoort op de koelkast.' },
     mentionedPost: { title: '{name} noemde je', body: 'In een bericht. Nieuwsgierig?' },
     mentionedComment: { title: '{name} noemde je', body: 'In een reactie. Nieuwsgierig?' },

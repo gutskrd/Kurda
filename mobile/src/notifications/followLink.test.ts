@@ -172,6 +172,8 @@ describe('news about a post, in the reader’s language', () => {
     expect(of({ kind: 'commented' })).toBe(say('notifications.commented.title', { name: 'Berîvan' }));
     expect(of({ kind: 'answered' })).toBe(say('notifications.answered.title', { name: 'Berîvan' }));
     expect(of({ kind: 'joint_ask' })).toBe(say('notifications.jointAsked.title', { name: 'Berîvan' }));
+    expect(of({ kind: 'joint_joined' })).toBe(say('notifications.jointJoined.title', { name: 'Berîvan' }));
+    expect(of({ kind: 'joint_declined' })).toBe(say('notifications.jointDeclined.title', { name: 'Berîvan' }));
     expect(of({ kind: 'joint_posted' })).toBe(say('notifications.jointPosted.title', { name: 'Berîvan' }));
     expect(of({ kind: 'reacted', where: 'post', emoji: '😍' })).toContain('😍');
     expect(notificationText(news({ kind: 'reacted', where: 'day', emoji: 'now' }), say, 'de')).toEqual({

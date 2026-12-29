@@ -33,6 +33,8 @@ describe('postNotification', () => {
     expect(postNotification(note({ kind: 'reacted', where: 'post', emoji: '😍', ...about }), t)?.title).toBe('Rojîn reacted 😍');
     expect(postNotification(note({ kind: 'reacted', where: 'day', emoji: 'now', fromName: 'Rojîn' }), t)).toMatchObject({ title: 'Rojîn reacted 🤳', to: undefined });
     expect(postNotification(note({ kind: 'joint_posted', ...about }), t)).toMatchObject({ title: en['notify.jointPosted.title'].replace('{name}', 'Rojîn'), to: '/app/library/p1' });
+    expect(postNotification(note({ kind: 'joint_joined', boardId: 'b1', fromUserId: 'u2', fromName: 'Rojîn' }), t)?.title).toBe(en['notify.jointJoined.title'].replace('{name}', 'Rojîn'));
+    expect(postNotification(note({ kind: 'joint_declined', boardId: 'b1', fromUserId: 'u2', fromName: 'Rojîn' }), t)?.title).toBe(en['notify.jointDeclined.title'].replace('{name}', 'Rojîn'));
     expect(postNotification(note({ kind: 'joint_ask', boardId: 'b1', fromUserId: 'u2', fromName: 'Rojîn' }), t)?.to).toBeUndefined();
     for (const data of [null, { kind: 'mention', ...about }, { kind: 'commented', postId: 'p1' }, { kind: 'reacted', where: 'post', ...about }]) expect(postNotification(note(data), t)).toBeNull();
   });

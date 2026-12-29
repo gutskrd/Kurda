@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
+import { HevaloName } from '../theme/HevaloName';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
@@ -45,7 +46,7 @@ export function PlusRow(): React.JSX.Element | null {
     <View style={[styles.offer, { backgroundColor: colors.surface, borderColor: colors.gold }]} testID="shop-plus-offer">
       <View style={[styles.title, { flexDirection: dir.row }]}>
         <Icon name="crown" size={20} color={gold} grows />
-        <Text style={[styles.name, { color: gold }]}>{t('profile.premium')}</Text>
+        <HevaloName plus style={[styles.name, { color: gold }]} />
       </View>
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
         {t('shop.plus.pitch', { zer: formatNumber(MEMBERS_BOX_ZER, locale) })}

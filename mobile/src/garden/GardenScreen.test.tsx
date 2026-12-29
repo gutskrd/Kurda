@@ -1524,7 +1524,7 @@ describe('the animals', () => {
     ...first(),
     things: [...first().things, ...its.map(([kind, u, v, growth = GARDEN_KINDS[kind].drops * 2], i) => ({ id: `x${i}`, kind, u, v, growth, harvests: 0, held: 0, level: 1, worn: null }))],
   });
-  /** Opens the sheet of the one still to come, from its shape on the hill. */
+  /** Opens the sheet of the one still to come, from where it stands on the hill. */
   const openAwaited = async (): Promise<HTMLElement> => {
     fireEvent.click(await screen.findByTestId('garden-awaited'));
     return screen.findByTestId('garden-animal');
@@ -1568,10 +1568,16 @@ describe('the animals', () => {
     expect(screen.getAllByTestId(/^garden-visitor-/)).toHaveLength(3);
   });
 
-  it('shows the shape of the one still to come, and what it likes when that is touched', async () => {
+  it('shows the one still to come under what it would come for, and what it likes when either is touched', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withThese(['tulips', 2, 2]), { woke: true, visitors: ['butterflies'] })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     expect((await screen.findByTestId('garden-awaited')).getAttribute('aria-label')).toBe('Next visitor: Kûsî (Tortoise)');
+    const wish = screen.getByTestId('garden-wish');
+    expect(within(wish).getByTestId('garden-bubble-cabbage')).toBeTruthy();
+    expect(within(wish).queryByTestId('garden-wish-lesson')).toBeNull();
+    fireEvent.click(wish);
+    expect(await screen.findByTestId('garden-animal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     const card = await openAwaited();
     expect(within(card).getByTestId('garden-like-cabbage').getAttribute('aria-checked')).toBe('false');
     // The way to it: the cabbage looks for its square at once, and is paid for only as it is set down.
@@ -1600,6 +1606,7 @@ describe('the animals', () => {
   it('says a lesson brings it once all it likes is there', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withThese(['cabbage', 2, 2]), { woke: true, visitors: ['butterflies'] })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByTestId('garden-wish-lesson')).toBeTruthy();
     const card = await openAwaited();
     expect(within(card).getByTestId('garden-like-cabbage').getAttribute('aria-checked')).toBe('true');
     expect(within(card).getByTestId('garden-animal-next').textContent).toBe('Comes with your next lesson.');

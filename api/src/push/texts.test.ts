@@ -37,6 +37,8 @@ const HAPPENED: ReadonlyArray<Record<string, string>> = [
   { kind: 'garden_visit', what: 'watered' },
   { kind: 'together_ask' },
   { kind: 'joint_ask' },
+  { kind: 'joint_joined' },
+  { kind: 'joint_declined' },
   { kind: 'joint_posted' },
 ];
 const PEOPLE = HAPPENED.map((data): Record<string, string> => ({ ...data, fromUserId: someone, fromName: 'Rojda' }));

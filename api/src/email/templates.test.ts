@@ -390,7 +390,7 @@ describe('every email, designed', () => {
   it('opens a decision or a notice of law with no picture, which would play it down', () => {
     for (const template of PLAIN) {
       const { html } = renderEmail(template, 'en', VARS);
-      expect(html.match(/<img /g), template).toHaveLength(1);
+      expect(html, template).not.toContain('/email/things/');
       expect(html, template).toContain('src="https://hevalo.app/logo.png"');
     }
   });

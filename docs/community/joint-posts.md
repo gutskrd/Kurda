@@ -60,6 +60,10 @@ The board stays beside its post, so that a part can come out later (`DELETE /lib
 shows who made what. When the last of the others has gone, the board goes and the post is an ordinary one. An open board
 nobody touched for 30 days is deleted.
 
+Being asked, a friend's yes or no, and the post going out are each told once, as a push and in the notifications: the request to
+whoever is asked, the answer to whoever asked them (`joint_people.asked_by`), the post to everybody in it but its starter. A phone
+with that board open shows none of them over it, since the page itself does.
+
 ## Reading it
 
 A sheet several people made is always shown whole, as it was laid out: on Home, on its own page, small on a card, on a

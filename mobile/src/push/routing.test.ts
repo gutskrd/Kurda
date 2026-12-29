@@ -155,6 +155,15 @@ describe('isConversationOnScreen', () => {
     expect(isConversationOnScreen(null, { name: 'Chat', params: { userId: FRIEND } })).toBe(false);
   });
 
+  it('is true for an answer about the post made together that is open, and about no other', () => {
+    for (const kind of ['joint_joined', 'joint_declined']) {
+      const answer = { kind, boardId: CLUB, fromUserId: FRIEND };
+      expect(isConversationOnScreen(answer, { name: 'Joint', params: { boardId: CLUB } })).toBe(true);
+      expect(isConversationOnScreen(answer, { name: 'Joint', params: { boardId: FRIEND } })).toBe(false);
+      expect(isConversationOnScreen(answer, { name: 'Tabs' })).toBe(false);
+    }
+  });
+
   it('hides a letter over the letters window and over its own correspondence, which show it themselves', () => {
     const T = '6f9b1c2e-1d2a-4b3c-8d4e-5f6a7b8c9d0e';
     const letter = { kind: 'letter', threadId: T, how: 'window', category: 'letters' };

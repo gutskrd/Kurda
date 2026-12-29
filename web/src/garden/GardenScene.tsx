@@ -28,6 +28,7 @@ import {
   standingAt,
   standsOn,
   thingAt,
+  visitorBox,
   visitorPictureOf,
   type GardenBox,
   type GardenGround,
@@ -208,12 +209,11 @@ function laidTiles(tiles: readonly GardenTile[], level: GardenLevel): Array<{ ti
 function visitorAt(visitor: SceneVisitor): { picture: GardenPictureName; box: GardenBox; shadow: { picture: GardenPictureName; box: GardenBox } | null } | null {
   const picture = visitorPictureOf(visitor.kind);
   if (!isPainted(picture)) return null;
-  const [x, y] = squareMiddle(visitor.u, visitor.v);
   const shade = `${picture}.shadow`;
   return {
     picture,
-    box: pictureBox(picture, x, y + 1.5, depthScale(y)),
-    shadow: isPainted(shade) ? { picture: shade, box: pictureBox(shade, x, y + 1.5, depthScale(y)) } : null,
+    box: visitorBox(visitor),
+    shadow: isPainted(shade) ? { picture: shade, box: visitorBox(visitor, shade) } : null,
   };
 }
 

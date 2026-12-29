@@ -241,6 +241,7 @@
         "expo-font",
         {
           "fonts": [
+            "./assets/fonts/HevaloName-Black.ttf",
             "./assets/fonts/HevaloType-Regular.ttf",
             "./assets/fonts/Vazirmatn-Regular.ttf",
             "./assets/fonts/Caveat-Regular.ttf",

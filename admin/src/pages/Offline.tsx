@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MAINTENANCE_LIMITS, MAINTENANCE_MAX_LEAD_DAYS, type MaintenancePhase, type MaintenanceSettings } from '@kurda/shared';
 import { api } from '../api';
+import { HevaloName } from '../brand/HevaloName';
 import { ArtPicker } from '../shop/ArtPicker';
 import {
   Badge,
@@ -96,7 +97,9 @@ function Preview({ form }: { form: Form }): React.JSX.Element {
   return (
     <figure className="off-preview" aria-label="What people see">
       <div className="off-phone">
-        <span className="off-brand">Hevalo</span>
+        <span className="off-brand">
+          <HevaloName size={13} />
+        </span>
         <img className={`off-picture${form.picture ? '' : ' is-default'}`} src={form.picture?.url ?? APP_PICTURE} alt="" />
         <strong className="off-title">{form.title.trim() || APP_TITLE}</strong>
         <p className="off-message">{form.message.trim() || APP_MESSAGE}</p>

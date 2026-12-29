@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import {
   CRITTER_PICTURE,
+  CRITTER_SIZE,
   CRITTER_TIMES,
   GARDEN_ART_SCALE,
   GARDEN_PICTURES,
@@ -36,7 +37,7 @@ type Phase = 'in' | 'sit' | 'out';
 /** A picture standing with its painted foot on the critter's point, `k` points to the scene unit, with the hour's light on it. */
 function Frame({ name, k, light, opacity }: { name: GardenPictureName; k: number; light: GardenLight | null; opacity: Animated.Value | Animated.AnimatedInterpolation<number> | number }): React.JSX.Element {
   const p = GARDEN_PICTURES[name];
-  const unit = k / GARDEN_ART_SCALE;
+  const unit = (k * CRITTER_SIZE) / GARDEN_ART_SCALE;
   const box = { position: 'absolute' as const, width: p.w * unit, height: p.h * unit, left: -p.x * unit, top: -p.y * unit };
   const source: ImageSourcePropType = GARDEN_PICTURE_FILES[name];
   const lit = light ? lightOn('multiply', light.alpha) : null;

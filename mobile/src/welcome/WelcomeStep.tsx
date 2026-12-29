@@ -9,8 +9,10 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import type { StepTools } from '../auth/guide/StepFlow';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { HevaloName } from '../theme/HevaloName';
 import { Icon } from '../theme/Icon';
 import { DRAG_SLOP } from '../theme/motion';
+import { useNameFace } from '../theme/nameFace';
 import { Pressable } from '../theme/Pressable';
 import { letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
@@ -18,13 +20,12 @@ import { useSteady } from '../theme/useSteady';
 import { BubbleField } from './BubbleField';
 import { snapshotOf } from './Glass';
 import type { Snapshot } from './glassTypes';
-import { Emphasis, useSerif } from './Emphasis';
+import { Emphasis } from './Emphasis';
 import { EASE_AWAY, bezier, hover, still, type Bee } from './hive';
 import { HUB, HubWord } from './HubWord';
 import { DRAW_IN, IN, OUT, arrive, partStyle, rise, run } from './motion';
 import { OpeningLens, farFrom, type Box } from './OpeningLens';
 import { Pill } from './Pill';
-import { SERIF } from './serif';
 import { guideBee, useWorld } from './world';
 
 /** How large the word's bubble stands at the opening, wide enough to hold the whole screen. */
@@ -53,7 +54,7 @@ const KNOB = 34;
 export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHaveAccount: () => void }): React.JSX.Element {
   const world = useWorld();
   const { t } = useI18n();
-  const serif = useSerif();
+  const lettered = useNameFace();
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
   const insets = useSafeAreaInsets();
@@ -161,10 +162,10 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
     });
   });
   useEffect(() => {
-    if (!serif) return;
+    if (!lettered) return;
     const again = setTimeout(() => shoot(), 150);
     return () => clearTimeout(again);
-  }, [serif]);
+  }, [lettered]);
 
   // While it waits, the low sun breathes and the knob nudges upwards.
   useEffect(() => {
@@ -320,9 +321,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
             },
           ]}
         >
-          <Text style={[styles.wordmark, serif ? { fontFamily: SERIF } : styles.wordmarkPlain]} accessibilityRole="header">
-            Hevalo
-          </Text>
+          <HevaloName style={styles.wordmark} accessibilityRole="header" />
           <Text style={styles.tagline}>{t('welcome.tagline')}</Text>
         </Animated.View>
         {open && reduce ? null : (
@@ -402,8 +401,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
 
 const styles = StyleSheet.create({
   mark: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  wordmark: { fontSize: 58, lineHeight: 64, letterSpacing: -0.5, color: '#fff4ea', fontWeight: 'normal' },
-  wordmarkPlain: { fontSize: 50, fontWeight: '700', fontStyle: 'italic' },
+  wordmark: { fontSize: 64, lineHeight: 72, color: '#fff4ea', fontWeight: '700' },
   tagline: { marginTop: 10, fontSize: 11, fontWeight: '500', letterSpacing: 2.6, color: 'rgba(255,255,255,0.6)' },
   splash: { position: 'absolute', left: 0, right: 0 },
   splashIn: { alignItems: 'center', gap: 10 },

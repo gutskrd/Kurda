@@ -1,0 +1,178 @@
+name: Film
+
+# The phone app filmed with its sound, on a simulated iPhone and an emulated Android phone, against a practice server on the
+# same machine with made-up people. The films are the run's downloads. Nobody has to wait for it: ci-ok does not ask for it.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/look/film/**'
+      - '.github/workflows/film.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: film-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_API_URL: http://localhost:3000
+  EXPO_NO_TELEMETRY: 1
+  LOOK_OUT: ${{ github.workspace }}/.look/out
+  MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_DISABLE_UPDATE_CHECK: 1
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+  JAVA_OPTS: -Xmx512m
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
+      LOOK_LESSON: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Sound that can be listened to
+        run: |
+          mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
+          . "$GITHUB_WORKSPACE/mobile/look/film/on-iphone.sh"
+          listens
+        timeout-minutes: 15
+      - run: npm ci
+      # The same app as the walks' (iphone.yml), kept until something native changes.
+      - uses: actions/cache/restore@v6
+        id: app
+        with:
+          path: .look/Hevalo.app
+          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+      - run: sudo mdutil -a -i off || true
+      - run: mobile/look/build.sh
+        timeout-minutes: 120
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .look/Hevalo.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
+      - name: A new password for this run's made-up people
+        run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
+      - name: Practice server
+        run: |
+          mobile/look/server.sh > "$RUNNER_TEMP/look-server.log" 2>&1 || { tail -40 "$RUNNER_TEMP"/look-*.log; exit 1; }
+        timeout-minutes: 15
+      - name: The film's scene
+        run: mobile/look/film/scene.sh
+        timeout-minutes: 10
+      - name: Tap-and-swipe tool
+        run: |
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      # The phone keeps the machine's time, and the garden the phone's: it is filmed in the light of late morning.
+      - name: Late morning
+        run: sudo ln -sf "/var/db/timezone/zoneinfo/$(mobile/look/film/morning.sh)" /etc/localtime && date
+      - name: The phone
+        run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/phone.sh
+        timeout-minutes: 45
+      - name: The hand that taps
+        run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/hand.sh
+        timeout-minutes: 30
+      - name: The opening
+        run: mobile/look/film/film.sh opening
+        continue-on-error: true
+        timeout-minutes: 15
+      - name: Sign in
+        run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01
+        timeout-minutes: 25
+      - name: The scenes
+        run: mobile/look/film/film.sh home lesson garden colouring chat
+        timeout-minutes: 60
+      - if: always()
+        run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-iphone
+          path: .look/out
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      LOOK_APP: ${{ github.workspace }}/.look/hevalo.apk
+      LOOK_PHONE: android
+      LOOK_LESSON: 1
+      LOOK_SOUND: -audio pa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            package-lock.json
+            mobile/app.json
+      - name: Sound that can be listened to
+        run: |
+          mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
+          . "$GITHUB_WORKSPACE/mobile/look/film/on-android.sh"
+          listens
+        timeout-minutes: 10
+      - run: npm ci
+      - run: sudo chmod 666 /dev/kvm && df -h / && free -g
+      - run: mobile/look/android-build.sh
+        timeout-minutes: 90
+      - name: A new password for this run's made-up people
+        run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
+      - name: Practice server
+        run: |
+          mobile/look/server.sh > "$RUNNER_TEMP/look-server.log" 2>&1 || { tail -40 "$RUNNER_TEMP"/look-*.log; exit 1; }
+        timeout-minutes: 15
+      - name: The film's scene
+        run: mobile/look/film/scene.sh
+        timeout-minutes: 10
+      - name: Tap-and-swipe tool
+        run: |
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      - name: The phone
+        run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/android-phone.sh
+        timeout-minutes: 30
+      # Late morning, for the garden's light, and fewer points to draw, for this machine paints every picture by itself.
+      - name: Late morning, a smaller screen
+        run: |
+          adb=$ANDROID_HOME/platform-tools/adb
+          $adb shell cmd alarm set-timezone "$(mobile/look/film/morning.sh)"
+          $adb shell wm size 720x1600
+          $adb shell wm density 280
+          $adb shell date
+      - name: The opening
+        run: mobile/look/film/film.sh opening
+        continue-on-error: true
+        timeout-minutes: 15
+      - name: Sign in
+        run: LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/phone" mobile/look/walk.sh 01
+        timeout-minutes: 25
+      - name: The scenes
+        run: mobile/look/film/film.sh home lesson garden colouring chat
+        timeout-minutes: 60
+      - if: always()
+        run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-android
+          path: .look/out
+          retention-days: 7

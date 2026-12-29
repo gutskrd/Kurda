@@ -184,6 +184,32 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts made together (integration)'
       expect((await join(zelal!, id)).people.map((p) => p.asked)).toEqual([false, false, true]);
     });
 
+    it('tells whoever asked that a friend came or can’t this time, once, and nobody when the starter takes someone out', async () => {
+      await befriend(pool, zelal!.id, baran!.id);
+      const { id } = await start(hamo!, [zelal!, narin!]);
+      const queued = vi.spyOn(app.jobs!, 'enqueue');
+      const told = (): unknown[] =>
+        queued.mock.calls
+          .map(([, sent]) => sent as { userId: string; notification: { data: Record<string, string> } })
+          .filter((t) => t.notification.data.boardId === id && t.notification.data.kind !== 'joint_ask')
+          .map((t) => [t.userId, t.notification.data.kind, t.notification.data.fromUserId]);
+      await join(zelal!, id);
+      await join(zelal!, id);
+      expect(told()).toEqual([[hamo!.id, 'joint_joined', zelal!.id]]);
+      expect((await call('DELETE', `/joint/${id}/people/${narin!.id}`, narin!.token)).statusCode).toBe(204);
+      expect(told().slice(1)).toEqual([[hamo!.id, 'joint_declined', narin!.id]]);
+      // Whoever on the board asked is the one who hears.
+      expect((await call('POST', `/joint/${id}/ask`, zelal!.token, { friend: baran!.id })).statusCode).toBe(200);
+      await join(baran!, id);
+      expect(told().slice(2)).toEqual([[zelal!.id, 'joint_joined', baran!.id]]);
+      // Leaving after having come is no answer, and neither is being taken out by the starter.
+      await call('DELETE', `/joint/${id}/people/${baran!.id}`, baran!.token);
+      await call('POST', `/joint/${id}/ask`, hamo!.token, { friend: azad!.id });
+      await call('DELETE', `/joint/${id}/people/${azad!.id}`, hamo!.token);
+      expect(told()).toHaveLength(3);
+      await pool.query(`DELETE FROM friendships WHERE user_lo = LEAST($1::uuid, $2::uuid) AND user_hi = GREATEST($1::uuid, $2::uuid)`, [zelal!.id, baran!.id]);
+    });
+
     it('takes nobody who is not a friend, nor two who may not meet', async () => {
       expect(errorOf(await call('POST', '/joint', hamo!.token, { friends: [stranger!.id] }))).toBe('JOINT_CANT_ASK');
       // Somebody under 18 is only ever among their own friends.

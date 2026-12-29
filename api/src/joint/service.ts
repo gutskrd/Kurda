@@ -191,14 +191,17 @@ export class JointService {
 
   /** Joins a board one was asked onto, as long as one still fits with everybody there. 404 JOINT_NOT_FOUND, 403 JOINT_CANT_ASK. */
   async join(userId: string, boardId: string): Promise<JointView> {
-    await inTransaction(this.pool, async (client) => {
+    const asker = await inTransaction(this.pool, async (client) => {
       const board = await lockBoard(client, boardId);
       if (!board || board.status !== 'open') throw notFound();
       if (!(await this.fits(client, boardId, userId))) throw cantAsk('not_with_everyone');
+      const waits = await this.askerOf(client, board, userId);
       const joined = await client.query(`UPDATE joint_people SET joined_at = COALESCE(joined_at, now()) WHERE board_id = $1 AND user_id = $2`, [boardId, userId]);
       if (!joined.rowCount) throw notFound();
       await tellPeople(client, boardId, this.deps.publicUrl);
+      return waits;
     });
+    await this.tellAnswered('joint_joined', userId, boardId, asker);
     return this.open(userId, boardId);
   }
 
@@ -350,14 +353,17 @@ export class JointService {
    * one they were asked onto, or anybody by whoever started it. 404 JOINT_NOT_FOUND, 403 JOINT_NOT_YOURS.
    */
   async out(userId: string, boardId: string, whoId: string): Promise<void> {
+    let asker: string | null = null;
     await this.withPicturesLocked(boardId, whoId, async (client) => {
       const board = await lockBoard(client, boardId);
       const here = board && (await client.query(`SELECT 1 FROM joint_people WHERE board_id = $1 AND user_id = $2`, [boardId, userId])).rowCount;
       if (!board || !here) throw notFound();
       if (whoId === board.starter_id || (whoId !== userId && userId !== board.starter_id)) throw notStarter();
+      asker = whoId === userId && board.status === 'open' ? await this.askerOf(client, board, userId) : null;
       if (!(await takeOut(client, board, whoId))) throw notFound();
       if (board.status === 'open') await tellPeople(client, boardId, this.deps.publicUrl);
     });
+    await this.tellAnswered('joint_declined', userId, boardId, asker);
   }
 
   /** The same from the post, by whoever is in it. 404 JOINT_NOT_FOUND. */
@@ -459,12 +465,12 @@ export class JointService {
     if (them.open >= JOINT_OPEN_MAX) throw new AppError('JOINT_THEY_HAVE_MANY', 409, `a person is on ${JOINT_OPEN_MAX} open boards at most`, { max: JOINT_OPEN_MAX });
     const size = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM joint_people WHERE board_id = $1`, [boardId]);
     if (size.rows[0]!.n >= JOINT_PEOPLE_MAX) throw full();
-    const put = await client.query(`INSERT INTO joint_people (board_id, user_id, asked_at) VALUES ($1, $2, clock_timestamp()) ON CONFLICT DO NOTHING`, [boardId, friendId]);
+    const put = await client.query(`INSERT INTO joint_people (board_id, user_id, asked_at, asked_by) VALUES ($1, $2, clock_timestamp(), $3) ON CONFLICT DO NOTHING`, [boardId, friendId, askerId]);
     if (!put.rowCount) throw new AppError('JOINT_ALREADY_IN', 409, 'this person is on it or asked already');
   }
 
   /** Tells these people, by push and in their notifications; one that fails leaves everything as it is. */
-  private async tell(kind: 'joint_ask' | 'joint_posted', fromId: string, to: readonly string[], data: Record<string, string>): Promise<void> {
+  private async tell(kind: 'joint_ask' | 'joint_joined' | 'joint_declined' | 'joint_posted', fromId: string, to: readonly string[], data: Record<string, string>): Promise<void> {
     if (!this.deps.notices || to.length === 0) return;
     const who = await this.pool.query<{ name: string }>(`SELECT COALESCE(display_name, username::text) AS name FROM users WHERE id = $1`, [fromId]);
     const fromName = who.rows[0]?.name ?? 'Hevalo';
@@ -475,6 +481,21 @@ export class JointService {
 
   private tellAsked(askerId: string, boardId: string, asked: readonly string[]): Promise<void> {
     return this.tell('joint_ask', askerId, asked, { boardId });
+  }
+
+  /** Who waits for this person's answer: whoever asked them, or the starter once that one has left; null once they answered. */
+  private async askerOf(client: Executor, board: BoardRow, userId: string): Promise<string | null> {
+    const r = await client.query<{ asker: string | null }>(
+      `SELECT a.user_id AS asker FROM joint_people p LEFT JOIN joint_people a ON a.board_id = p.board_id AND a.user_id = p.asked_by
+        WHERE p.board_id = $1 AND p.user_id = $2 AND p.joined_at IS NULL`,
+      [board.id, userId],
+    );
+    return r.rows[0] ? (r.rows[0].asker ?? board.starter_id) : null;
+  }
+
+  /** Tells whoever asked that their friend said yes, or that they can't this time. */
+  private async tellAnswered(kind: 'joint_joined' | 'joint_declined', friendId: string, boardId: string, askerId: string | null): Promise<void> {
+    if (askerId) await this.tell(kind, friendId, [askerId], { boardId });
   }
 
   private tellPosted(starterId: string, postId: string, makers: readonly string[]): Promise<void> {
