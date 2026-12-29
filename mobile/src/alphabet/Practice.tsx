@@ -88,7 +88,7 @@ export function Practice({
           const text = topic.script === 'kmr' ? topic.id : (SORANI_LETTERS.find((l) => l.id === topic.id)?.char ?? topic.id);
           return { id: topic.id, said: text, face: <Glyph o={{ id: topic.id, text, script: topic.script }} size={typography.sizes.title} /> };
         },
-        words: { perfect: 'alphabet.practice.perfect', reviewHint: 'alphabet.practice.reviewHint', focus: 'alphabet.practice.focus' },
+        words: { perfect: 'alphabet.practice.perfect', focus: 'alphabet.practice.focus' },
       }}
     />
   );

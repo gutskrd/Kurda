@@ -631,7 +631,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
         <Text style={[styles.rowName, lit && styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.title}>
           {t('letters.title')}
         </Text>
-        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={large ? undefined : 2}>
+        <Text style={[styles.rowPreview, dir.text, { color: visitor ? colors.textPrimary : colors.textSecondary }]} numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={fontScaleCap.title}>
           {line}
         </Text>
       </View>

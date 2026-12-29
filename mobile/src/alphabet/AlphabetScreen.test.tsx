@@ -234,11 +234,11 @@ describe('the alphabet', () => {
   it('sends the reader on to the dictionary, to Peyvok and to the words to know', async () => {
     serve();
     await show();
-    await press('Look words up in the dictionary');
+    await press('Dictionary');
     expect(navigation.navigate).toHaveBeenCalledWith('Dictionary');
-    await press('Play Peyvok');
+    await press('Peyvok');
     expect(navigation.navigate).toHaveBeenCalledWith('Wordle');
-    await press('Learn colours, numbers, days and months');
+    await press('Colours, numbers, days, months');
     expect(navigation.popTo).toHaveBeenCalledWith('Words');
   });
 });

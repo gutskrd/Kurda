@@ -69,7 +69,7 @@ export function WordPractice({
         options: (q) => q.options.map((o) => ({ id: o.id, said: said(o, q.shows), face: <Face word={o} dialect={dialect} shows={q.shows} size="option" /> })),
         explain: (q) => <Explain word={q.topic} dialect={dialect} audio={audio} player={player} />,
         topic: ({ topic }) => ({ id: topic.id, said: wordIn(topic, dialect), face: <Face word={topic} dialect={dialect} shows="word" size="option" /> }),
-        words: { perfect: 'words.practice.perfect', reviewHint: 'words.practice.reviewHint', focus: 'words.practice.focus' },
+        words: { perfect: 'words.practice.perfect', focus: 'words.practice.focus' },
       }}
     />
   );
