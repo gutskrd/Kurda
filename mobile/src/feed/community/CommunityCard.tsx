@@ -51,7 +51,7 @@ function CardFace({ item, width, picture, lines }: { item: FeedItem } & CardBox)
         <SmallMark small={small} width={width} />
       </View>
       {lines > 0 ? (
-        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={lines} style={[styles.title, dir.free, { color: colors.textPrimary }]}>
+        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={lines} style={[styles.title, dir.own, { color: colors.textPrimary }]}>
           {wordsUnder(item)}
         </Text>
       ) : null}

@@ -171,7 +171,7 @@ function HeldSheet({ sheet: { words, decor, picture, poll }, title, index, least
             <PostPictures images={[picture]} by={by} />
             {words ? (
               <View style={styles.under}>
-                <MentionText text={words} {...called} look={mentionInk(decor.paper)} selectable style={[dir.free, type]} testID={`${testID}-words`} />
+                <MentionText text={words} {...called} look={mentionInk(decor.paper)} selectable style={[dir.own, type]} testID={`${testID}-words`} />
               </View>
             ) : null}
           </>

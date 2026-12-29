@@ -9,6 +9,8 @@ import {
   CRUMB_VIEW,
   LEAF_VIEW,
   LOGO_GREEN,
+  LOGO_GROUND,
+  LOGO_ROOM,
   TWIG_VIEW,
   appleTwig,
   boughWood,
@@ -22,6 +24,8 @@ import DEER from '../../../assets/launch-deer.webp';
 import SPLASH from '../../../assets/splash-icon.png';
 import { SpeakingCharacter } from '../../characters/SpeakingCharacter';
 import { timing } from '../../theme/animate';
+import { useDayLogo } from '../../theme/dayLogo';
+import { LOGO_FACES } from '../../theme/logoFaces';
 import { useNameLetters } from '../../theme/HevaloName';
 import { duration } from '../../theme/motion';
 import { AnimatedText } from '../../theme/Text';
@@ -29,7 +33,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
 import { POINT, fontScaleCap, typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
-import { SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
+import { LAUNCH, SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 import type { Track } from './track';
 
 const WHOLE = cropBox(characterArt('hevalo'), 'full');
@@ -56,7 +60,8 @@ function Leaf({ xml, long, left = 0, top = 0, style }: { xml: string; long: numb
 /**
  * The opening with the apple (orchard.ts): the lesson road's scene, big. Hevalo peeks out from behind an apple bough at
  * the page's edge and takes one bite of the apple, and the name comes in. One clock on the native side moves all of it,
- * so it stays smooth while the app starts behind it. Until it `plays`, the splash's own picture stands there. `leave`
+ * so it stays smooth while the app starts behind it. Until it `plays`, the splash's own picture stands there; on one of the
+ * logo's own days it then takes on that day's face for a moment, before he draws back out of it. `leave`
  * runs from 0 to 1 once the app is ready: the name fades and he draws back out the way he came, the bough after him.
  * `waiting` runs from 0 to 1 as what the launch waits on takes the place of the line under the name. `still` is the scene
  * as it ends, fading in, for Reduce Motion. A screen reader hears the name and the line only.
@@ -81,7 +86,14 @@ export function LaunchOrchard({
   const [icon, setIcon] = useState(true);
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [eating, setEating] = useState(false);
+  // Settled once the scene plays, so a face heard of late never comes in halfway.
+  const mood = useDayLogo();
+  const [face, setFace] = useState(mood);
   const letters = useNameLetters();
+  const dressed = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!plays) setFace(mood);
+  }, [mood, plays]);
 
   useEffect(() => {
     if (!plays) return;
@@ -92,19 +104,21 @@ export function LaunchOrchard({
       fade.start(({ finished }) => finished && setIcon(false));
       return () => fade.stop();
     }
-    const run = Animated.timing(clock, { toValue: ORCHARD.end, duration: ORCHARD.end, easing: Easing.linear, useNativeDriver: true });
+    const scene = Animated.timing(clock, { toValue: ORCHARD.end, duration: ORCHARD.end, easing: Easing.linear, useNativeDriver: true });
+    const wait = face ? LAUNCH.faceMs : 0;
+    const run = face ? Animated.sequence([timing(dressed, 1, LAUNCH.faceInMs), Animated.delay(wait - LAUNCH.faceInMs), scene]) : scene;
     run.start();
     const beats: [number, () => void][] = [
       [ORCHARD.look, () => (setLook(AT_APPLE), setEating(true))],
       [ORCHARD.lean, () => setIcon(false)],
       [ORCHARD.bite + 60, () => setLook(null)],
     ];
-    const timers = beats.map(([at, go]) => setTimeout(go, at));
+    const timers = beats.map(([at, go]) => setTimeout(go, wait + at));
     return () => {
       run.stop();
       timers.forEach(clearTimeout);
     };
-  }, [clock, plays, shown, still]);
+  }, [clock, dressed, face, plays, shown, still]);
 
   const { scale, top, size, line, width } = page;
   const away = useMemo(() => {
@@ -122,8 +136,13 @@ export function LaunchOrchard({
     const o = orchardTracks(page);
     const slogan = (from: number, to: number) => clock.interpolate({ inputRange: [ORCHARD.slogan, ORCHARD.slogan + 260], outputRange: [from, to], extrapolate: 'clamp' });
     return {
-      splash: { opacity: still ? shown.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : plain(o.splash) },
-      tile: { transform: [{ scale: plain(o.tile.scale) }] },
+      splash: {
+        opacity: still
+          ? shown.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
+          : Animated.multiply(plain(o.splash), dressed.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: 'clamp' })),
+      },
+      // A new face comes in with a small swell.
+      tile: { transform: [{ scale: plain(o.tile.scale) }, { scale: dressed.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 1.08, 1] }) }] },
       deer: { transform: [{ translateX: plain(o.tile.deer.x) }, { translateY: plain(o.tile.deer.y) }] },
       him: { transform: [{ translateX: plain(o.him.x) }, { translateY: plain(o.him.y) }, { rotate: degrees(o.him.lean) }, { scaleY: plain(o.him.stretch) }] },
       bough: { transform: [{ translateX: plain(o.bough.x) }, { rotate: degrees(o.bough.turn) }] },
@@ -140,7 +159,7 @@ export function LaunchOrchard({
       slogan: { opacity: slogan(0, 1), transform: [{ translateY: slogan(8, 0) }] },
       told: { opacity: waiting.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) },
     };
-  }, [clock, page, shown, still, waiting]);
+  }, [clock, dressed, page, shown, still, waiting]);
   const art = useMemo(
     () => ({
       wood: boughWood(),
@@ -152,6 +171,10 @@ export function LaunchOrchard({
     [],
   );
 
+  /** More of him than the tile shows, so he has a neck to draw back. */
+  const deer = face
+    ? { left: -LOGO_ROOM * page.tile, top: -LOGO_ROOM * page.tile, width: (1 + 2 * LOGO_ROOM) * page.tile, height: (1 + 2 * LOGO_ROOM) * page.tile }
+    : { left: 0, top: 0, width: SPLASH_DEER * page.tile, height: SPLASH_DEER * page.tile };
   const tile = { left: (page.width - page.tile) / 2, top: (page.height - page.tile) / 2, width: page.tile, height: page.tile };
   // His drawing whole, its half standing `ACTOR.high` high on the point he leans about.
   const unit = (ACTOR.high * scale) / HALF.h;
@@ -167,8 +190,11 @@ export function LaunchOrchard({
           <Animated.View style={[StyleSheet.absoluteFill, away.icon]}>
             {/* The tile is cut to its own round shape, so he goes back inside it. */}
             {still ? null : (
-              <Animated.View style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile }, scene.tile]} testID="launch-icon">
-                <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: SPLASH_DEER * page.tile, height: SPLASH_DEER * page.tile }, scene.deer]} />
+              <Animated.View
+                style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile, backgroundColor: face ? LOGO_GROUND[face] : LOGO_GREEN }, scene.tile]}
+                testID="launch-icon"
+              >
+                <Animated.Image source={face ? LOGO_FACES[face] : DEER} resizeMode="stretch" style={[styles.at, deer, scene.deer]} />
               </Animated.View>
             )}
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
@@ -249,7 +275,7 @@ const RISE = 0.95;
 const styles = StyleSheet.create({
   at: { position: 'absolute' },
   stage: { position: 'absolute', left: 0, right: 0, height: 0 },
-  tile: { position: 'absolute', overflow: 'hidden', backgroundColor: LOGO_GREEN },
+  tile: { position: 'absolute', overflow: 'hidden' },
   point: POINT,
   // A leaf turns round its stem.
   leaf: { position: 'absolute', transformOrigin: shareOrigin(0, 0.5) },

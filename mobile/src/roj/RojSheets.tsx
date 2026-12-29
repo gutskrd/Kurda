@@ -293,7 +293,7 @@ function NameField({ value, onChange, onDone, testID }: { value: string; onChang
         returnKeyType="done"
         onSubmitEditing={onDone}
         testID={testID}
-        style={[styles.title, dir.rtl ? { paddingLeft: spacing.xxl } : { paddingRight: spacing.xxl }, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+        style={[styles.title, dir.rtl ? { paddingLeft: spacing.xxl } : { paddingRight: spacing.xxl }, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
       />
       {/* Says the name can be changed, and lets a tap on it through to the field. */}
       <View style={[styles.pencil, dir.rtl ? styles.left : styles.right]} pointerEvents="none" {...decorative()}>

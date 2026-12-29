@@ -219,7 +219,7 @@ function AskSheet({
         multiline
         accessibilityLabel={label}
         accessibilityHint={t('groups.standing.noteHint')}
-        style={[styles.input, dir.free, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+        style={[styles.input, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
       />
       <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('groups.standing.noteHint')}</Text>
       {error ? (

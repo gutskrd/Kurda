@@ -11,6 +11,7 @@ import {
   DEFAULT_PAPER, PHOTOS_MAX, PHOTO_SIZES, PHOTO_TURN_MAX, PAPER_H, PAPER_W, checkLetterDecor,
   type DecorLimits, type DecorProblem, type LetterDecor, type LetterPaper, type PaperNote, type PaperPage, type PaperPhoto, type PaperSticker, type PaperStroke,
 } from './letter-paper.js';
+import type { RojReaction } from './roj-faces.js';
 import { isRecord } from './sanitize.js';
 
 /** Everyone on a board, whoever started it included. */
@@ -172,6 +173,8 @@ export interface JointLive {
   line?: { id: string; from: number; points: number[]; look?: Omit<PaperStroke, 'points'> };
   /** A thing of one's own under the finger, where it is now. */
   held?: { id: string; x: number; y: number; size?: number; turn: number };
+  /** A face for everyone on the board, seen for a moment and kept nowhere. */
+  face?: RojReaction;
   /** Just opened it: everyone else answers with where they are. */
   hello?: true;
   /** Left it. */

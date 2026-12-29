@@ -242,7 +242,7 @@ function CommentRow({
                 mentions={removed ? undefined : mentions}
                 look={{ color: colors.accentText }}
                 onHold={options.length > 0 ? () => openOptions(options) : undefined}
-                style={[styles.body, removed ? dir.text : dir.free, { color: removed ? colors.textSecondary : colors.textPrimary }]}
+                style={[styles.body, removed ? dir.text : dir.own, { color: removed ? colors.textSecondary : colors.textPrimary }]}
               />
             )}
           </Pressable>

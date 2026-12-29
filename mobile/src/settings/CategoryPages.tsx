@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { Alert } from 'react-native';
 import { PROVIDER, lessonLangName } from '@kurda/shared';
+import { appIcon } from '../../modules/hevalo-icon';
 import { describeError, isMaintenance } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { birthMonthLabel } from '../auth/birthMonth';
@@ -138,6 +139,7 @@ export function DisplayPage(): React.JSX.Element {
       <SettingsRow icon="translate" title={t('settings.language')} value={LOCALE_LABEL[locale]} onPress={page('language')} />
       <SettingsRow icon="book" title={t('lessonLang.title')} value={user?.lessonLang ? lessonLangName(user.lessonLang) : undefined} onPress={page('lessonLanguage')} />
       <SettingsRow icon="palette" title={t('appearance.theme')} value={t(PREFERENCE_LABEL[preference])} onPress={page('theme')} />
+      {appIcon ? <SettingsRow icon="smiley" title={t('settings.icon.title')} onPress={page('appIcon')} /> : null}
       <SettingsRow icon="keyboard" title={t('keyboard.settings.title')} value={t(ACCENT_LABEL[keyboard.accentMode])} onPress={page('keyboard')} />
       {isGuest ? null : (
         <SettingsRow icon="flame" title={t('settings.homeToday.title')} value={onOff(user?.homeToday !== false)} onPress={page('homeToday')} />

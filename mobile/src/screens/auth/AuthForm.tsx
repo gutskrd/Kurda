@@ -57,7 +57,7 @@ export function Field(props: {
         <TextInput
           style={[
             styles.input,
-            mirrored && styles.inputMirrored,
+            props.autoCapitalize === 'words' ? dir.own : mirrored && styles.inputMirrored,
             props.secure ? (mirrored ? styles.inputWithAffixStart : styles.inputWithAffix) : null,
             { backgroundColor: colors.controlTrack, borderColor: props.error ? colors.danger : colors.glassBorder, color: colors.textPrimary },
           ]}

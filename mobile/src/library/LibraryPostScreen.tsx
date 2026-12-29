@@ -251,7 +251,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
     !postsOff;
 
   const look = { color: colors.accentText };
-  const plainWords = post?.body ? <MentionText text={post.body} {...called} look={look} style={[styles.postBody, dir.free, { color: colors.textPrimary }]} /> : null;
+  const plainWords = post?.body ? <MentionText text={post.body} {...called} look={look} style={[styles.postBody, dir.own, { color: colors.textPrimary }]} /> : null;
   const title = t(alone ? 'voice.name' : 'chat.preview.post');
   const header = post ? (
     <PostHeader
@@ -325,7 +325,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                     text={post.title}
                     {...called}
                     look={look}
-                    style={[styles.title, dir.free, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}
+                    style={[styles.title, dir.own, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}
                   />
                 ) : null}
                 {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
@@ -477,7 +477,7 @@ function StripWords({ decor, text }: { decor: LetterDecor; text: string }): Reac
   const dir = useDirection();
   const type = useStripType(decor, text, typography.sizes.text, BODY_LINE);
   const called = useContext(PaperMentions);
-  return <MentionText text={text} {...called} look={mentionInk(decor.paper)} selectable style={[styles.postBody, dir.free, type]} testID="post-strip-words" />;
+  return <MentionText text={text} {...called} look={mentionInk(decor.paper)} selectable style={[styles.postBody, dir.own, type]} testID="post-strip-words" />;
 }
 
 /**

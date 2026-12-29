@@ -74,6 +74,9 @@ for (let i = 0; i < 12; i += 1) {
   const { id } = await call('POST', '/library/posts', { token: friends[i % friends.length].token, body: { type: 'story', title: `${title} ${i + 1}`, body, publish: true } });
   posts.push(id);
 }
+// A chat in both scripts, begun before the long one so that that stays the newest.
+await call('POST', `/chat/${me.id}/messages`, { token: friends[1].token, body: { body: 'سڵاو ڕۆژدا! ئەمڕۆ دێیت بۆ چایەک؟ دوای کار لە ماڵەوەم.' } });
+await call('POST', `/chat/${friends[1].id}/messages`, { token: me.token, body: { body: 'Silav! Erê, ez têm.' } });
 for (let i = 0; i < 14; i += 1) {
   const [from, to] = i % 2 ? [me, friends[0]] : [friends[0], me];
   await call('POST', `/chat/${to.id}/messages`, { token: from.token, body: { body: POSTS[i % POSTS.length][1] } });

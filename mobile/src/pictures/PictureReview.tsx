@@ -127,7 +127,7 @@ function AskPersonSheet({ reviewId, onClose, onDone }: { reviewId: string; onClo
           multiline
           textAlignVertical="top"
           accessibilityLabel={label}
-          style={[styles.note, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+          style={[styles.note, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
           testID="picture-ask-note"
         />
         {error ? (

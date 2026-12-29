@@ -6190,4 +6190,5 @@ export const fr: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo sous la neige',
   'letters.sticker.name.logoXew': 'Hevalo endormi',
   'letters.sticker.name.logoSev': 'Hevalo, une pomme dans la bouche',
+  'settings.icon.title': 'Icône de l’appli',
 };

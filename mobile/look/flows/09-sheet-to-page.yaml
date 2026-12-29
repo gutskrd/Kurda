@@ -30,3 +30,13 @@ appId: app.hevalo.mobile
 - tapOn: { id: post-reacted }
 - extendedWaitUntil: { visible: { id: roj-seen-person }, timeout: 10000 }
 - takeScreenshot: 09-again
+# The sheet closes again, or it would stand over Home in the walks after this one.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - swipe: { start: "50%,46%", end: "50%,95%", duration: 400 }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - back
+- extendedWaitUntil: { notVisible: { id: roj-seen-person }, timeout: 10000 }

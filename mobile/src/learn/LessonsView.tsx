@@ -177,15 +177,20 @@ export function LessonsView({
   // A course whose map did not load has no path, and so nothing to scroll to.
   const focusY = entry?.map && focus && courseTop !== null && pathInCourse !== null ? courseTop + pathInCourse + focus.y : null;
 
+  // The pinned unit wears the first unit's banner, so that one says how tall it is.
+  const pin = units[0]?.banner ? units[0].banner + spacing.xs : PIN_HEIGHT;
   // Where the page rests for a stop (restingOffset).
   const pathTopOnPage = courseTop !== null && pathInCourse !== null ? courseTop + pathInCourse : null;
   const settle = useCallback(
     (fy: number): number => {
       const unit = pathTopOnPage === null ? undefined : units.find((u) => fy >= pathTopOnPage + u.top && fy <= pathTopOnPage + u.bottom);
-      const placed = unit && pathTopOnPage !== null ? { top: pathTopOnPage + unit.top, bannerBottom: pathTopOnPage + unit.bannerBottom } : undefined;
-      return restingOffset(fy, viewport, tabBarInset, PIN_HEIGHT, placed);
+      const placed =
+        unit && pathTopOnPage !== null
+          ? { top: pathTopOnPage + unit.top, bannerBottom: pathTopOnPage + unit.bannerBottom, banner: unit.banner !== null }
+          : undefined;
+      return restingOffset(fy, viewport, tabBarInset, pin, placed);
     },
-    [viewport, tabBarInset, pathTopOnPage, units],
+    [viewport, tabBarInset, pathTopOnPage, units, pin],
   );
 
   useEffect(() => {
@@ -285,21 +290,21 @@ export function LessonsView({
       if (top === null || viewport === 0) return;
       const now = scrollAt.current;
       const fits = top + to + spacing.md - (viewport - tabBarInset);
-      const keepsStop = top + from - PIN_HEIGHT - spacing.sm;
+      const keepsStop = top + from - pin - spacing.sm;
       // The stop wins where both cannot be in view.
       const next = Math.min(Math.max(now, fits), keepsStop);
       if (Math.abs(next - now) < 1) return;
       touched.current = true;
       scroller.current?.scrollTo({ y: Math.max(0, next), animated: !reduceMotion });
     },
-    [viewport, tabBarInset, reduceMotion],
+    [viewport, tabBarInset, reduceMotion, pin],
   );
 
   const lastUnit = units[units.length - 1];
   const pinned =
     pathTopOnPage === null || !lastUnit || scrollY >= pathTopOnPage + lastUnit.bottom - PIN_CLEAR
       ? null
-      : ([...units].reverse().find((u) => scrollY > pathTopOnPage + u.bannerBottom - PIN_HEIGHT) ?? null);
+      : ([...units].reverse().find((u) => scrollY > pathTopOnPage + u.bannerBottom - pin) ?? null);
 
   const refresh = () => {
     setRefreshing(true);
@@ -462,7 +467,7 @@ function openStep(navigation: RootNavigation, step: NextStep): void {
 /** The pinned unit gives way this far before the path ends, so it is gone before what follows the path. */
 const PIN_CLEAR = 72;
 /**
- * The pinned unit's height, its colour on its lip: it takes over once no more of the banner than this is on screen,
+ * The pinned unit's height at the usual letter size, its colour on its lip: it takes over once no more of the banner than this is on screen,
  * covering the rest rather than half a banner, and the next unit's divider turns it as it goes under its foot.
  */
 const PIN_HEIGHT = 126;

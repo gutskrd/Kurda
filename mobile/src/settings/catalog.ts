@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { PROVIDER } from '@kurda/shared';
+import { appIcon } from '../../modules/hevalo-icon';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -179,6 +180,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
     ]),
     ...on('display', [
       { key: 'language', icon: 'translate', title: t('settings.language'), terms: [], open: page('language') },
+      ...(appIcon ? [{ key: 'appIcon', icon: 'smiley' as const, title: t('settings.icon.title'), terms: [], open: page('appIcon') }] : []),
       {
         key: 'theme',
         icon: 'palette',

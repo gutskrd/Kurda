@@ -1483,6 +1483,7 @@ export * from './regions.js';
 export * from './country-rules.js';
 // Asking people on an old phone app to update it, or offering the newer one.
 export * from './app-update.js';
+export * from './logo-days.js';
 /** The multiplayer learning games: the word games' letter rules, the engine's contract, the game room and The Last Letter. */
 export * from './games/letters.js';
 export * from './games/multi/games.js';

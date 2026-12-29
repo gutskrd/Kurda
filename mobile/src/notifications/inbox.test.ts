@@ -250,7 +250,14 @@ describe('what a notification is, and who it is from', () => {
     expect(noticeActor({ data: { kind: 'gift', fromUserId: 'u-berfin' } }, [], friends)).toEqual({ name: 'Berfin', photoUrl: '/b.png' });
     expect(noticeActor({ data: { kind: 'letter', fromUserId: 'u-berfin' } }, [], [{ userId: 'u-berfin', username: 'berfin' }])).toEqual({ name: 'berfin', photoUrl: null });
     expect(noticeActor({ data: { kind: 'gift', fromUserId: 'u-stranger' } }, [], friends)).toBeNull();
-    expect(noticeActor({ data: { kind: 'badge', fromUserId: 'u-berfin' } }, [], friends)).toBeNull();
+    expect(noticeActor({ data: { kind: 'badge' } }, [], friends)).toBeNull();
+  });
+
+  it('wears the face of whoever did it, whatever it was', () => {
+    const friends = [{ userId: 'u-berfin', username: 'berfin', displayName: 'Berfin', avatarUrl: '/b.png' }];
+    for (const kind of ['joint_ask', 'joint_joined', 'joint_declined', 'follow_request', 'followed', 'together_ask', 'dm', 'group_message']) {
+      expect(noticeActor({ data: { kind, fromUserId: 'u-berfin', fromName: 'Berfin' } }, [], friends), kind).toEqual({ name: 'Berfin', photoUrl: '/b.png' });
+    }
   });
 
   it('draws each kind the server sends with its own glyph, a reward in gold', () => {

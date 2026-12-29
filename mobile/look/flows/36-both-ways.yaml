@@ -1,0 +1,19 @@
+# Soranî in an English app stands on its own side with its marks at the end, read and written, beside a line in Latin letters.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 1 }
+- extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-read
+# The tapping tool writes only plain letters on Android.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { text: Message }
+      - inputText: "باشە، دێم!"
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 36-written
+      - eraseText: 20

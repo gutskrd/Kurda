@@ -6178,4 +6178,5 @@ export const ar: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo في الثلج',
   'letters.sticker.name.logoXew': 'Hevalo نائم',
   'letters.sticker.name.logoSev': 'Hevalo وتفاحة في فمه',
+  'settings.icon.title': 'أيقونة التطبيق',
 };

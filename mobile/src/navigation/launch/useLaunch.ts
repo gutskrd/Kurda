@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useDayLogo } from '../../theme/dayLogo';
 import { startLeaving } from '../../theme/sheetLeaving';
 import { firstOpenToday } from './firstToday';
 import { ORCHARD } from './orchard';
@@ -23,6 +24,7 @@ export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase;
   const [held, setHeld] = useState<boolean | null>(null);
   const [plays, setPlays] = useState(false);
   const [left, setLeft] = useState(over);
+  const face = useDayLogo();
   const phase: LaunchPhase = left ? 'gone' : ready && held === false ? 'leaving' : 'showing';
 
   useEffect(() => {
@@ -40,9 +42,9 @@ export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase;
 
   useEffect(() => {
     if (held === null || phase !== 'showing') return;
-    const timer = held ? setTimeout(() => setHeld(false), still ? LAUNCH.stillMs : ORCHARD.told) : setTimeout(() => setPlays(true), LAUNCH.waitMs);
+    const timer = held ? setTimeout(() => setHeld(false), still ? LAUNCH.stillMs : ORCHARD.told + (face ? LAUNCH.faceMs : 0)) : setTimeout(() => setPlays(true), LAUNCH.waitMs);
     return () => clearTimeout(timer);
-  }, [held, phase, still]);
+  }, [face, held, phase, still]);
 
   // A sheet the app would open behind the opening waits until it has gone, since the system would put it in front.
   const covering = ready && !left;

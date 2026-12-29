@@ -78,7 +78,7 @@ export const SearchField = forwardRef<TextInput, {
         accessibilityLabel={label}
         // One line in a bar: letters any larger and the words that say what to search for would be cut.
         maxFontSizeMultiplier={fontScaleCap.heading}
-        style={[styles.input, dir.text, { color: colors.textPrimary }]}
+        style={[styles.input, dir.own, { color: colors.textPrimary }]}
       />
       {clearable ? (
         <Pressable

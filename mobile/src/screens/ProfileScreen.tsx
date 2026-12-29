@@ -501,7 +501,7 @@ function AccountProfile() {
           >
             {!settled ? <AboutSkeleton /> : null}
             {me?.bio ? (
-              <MentionText text={me.bio} mentions={me.bioMentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} />
+              <MentionText text={me.bio} mentions={me.bioMentions} look={{ color: colors.accentText }} style={[styles.bio, dir.own, { color: colors.textPrimary }]} />
             ) : me ? (
               <Pressable
                 onPress={() => navigation.navigate('EditProfile')}

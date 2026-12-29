@@ -362,5 +362,8 @@ describe('the widget’s words', () => {
     expect(isRtlText('Silav heval')).toBe(false);
     expect(isRtlText('Silav سڵاو')).toBe(false);
     expect(isRtlText('')).toBe(false);
+    expect(isRtlText('@rojda سڵاو')).toBe(true);
+    expect(isRtlText('https://hevalo.app سڵاو')).toBe(true);
+    expect(isRtlText('@rojda')).toBe(false);
   });
 });

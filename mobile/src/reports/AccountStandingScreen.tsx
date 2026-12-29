@@ -207,7 +207,7 @@ function SanctionCard({
         <Text style={[styles.holdText, dir.text, { color: colors.textPrimary }]}>{t('hold.statement')}</Text>
       ) : sanction.statement ? (
         <View style={[styles.statement, { borderColor: colors.separator }, dir.rtl ? styles.statementRtl : styles.statementLtr]}>
-          <Text style={[styles.statementText, dir.free, { color: colors.textPrimary }]}>{sanction.statement}</Text>
+          <Text style={[styles.statementText, dir.own, { color: colors.textPrimary }]}>{sanction.statement}</Text>
         </View>
       ) : null}
       {sanction.kind === 'content_removal' ? <RemovedPicture picture={pendingOf((sanction as StandingSanction & { picture?: unknown }).picture)} /> : null}
@@ -299,7 +299,7 @@ export function AppealStatusLine({ appeal }: { appeal: AppealView }): React.JSX.
     <View style={[styles.appeal, { backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite">
       <Text style={[styles.appealStatus, dir.text, { color: colors.textPrimary }]}>{t(APPEAL_STATUS_LABEL[appeal.status])}</Text>
       {appeal.decisionNote ? (
-        <Text style={[styles.meta, dir.free, { color: colors.textSecondary }]}>{appeal.decisionNote}</Text>
+        <Text style={[styles.meta, dir.own, { color: colors.textSecondary }]}>{appeal.decisionNote}</Text>
       ) : null}
     </View>
   );

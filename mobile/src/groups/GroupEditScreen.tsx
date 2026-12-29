@@ -279,7 +279,7 @@ function Field({
         editable={editable}
         multiline={multiline}
         accessibilityLabel={label}
-        style={[styles.input, multiline && styles.multiline, dir.free, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+        style={[styles.input, multiline && styles.multiline, dir.own, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
       />
     </View>
   );

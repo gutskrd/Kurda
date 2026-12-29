@@ -6190,4 +6190,5 @@ export const sv: Catalog = {
   'letters.sticker.name.logoBerf': 'Hevalo i snön',
   'letters.sticker.name.logoXew': 'Hevalo sover',
   'letters.sticker.name.logoSev': 'Hevalo med ett äpple i munnen',
+  'settings.icon.title': 'Appikon',
 };

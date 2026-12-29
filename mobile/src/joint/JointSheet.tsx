@@ -17,6 +17,7 @@ import { FriendLines } from './FriendLines';
 import { Hands } from './Hands';
 import { LooseThings, isLoose, putAt, tallOf, type LooseThing, type Picked } from './Loose';
 import { besideOf } from './places';
+import { ThrownFaces } from './Thrown';
 import type { Together } from './together';
 
 /**
@@ -213,6 +214,7 @@ export function JointSheet({
             />
           ) : null}
           <Hands here={here} people={others} page={page} at={at} />
+          <ThrownFaces here={here} people={others} page={page} at={at} />
         </>
       )}
       testID="joint"

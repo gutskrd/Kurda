@@ -32,6 +32,7 @@ import { IapService } from '../iap/service.js';
 import { assertProductionVerifier, createReceiptVerifier, purchasesOff } from '../iap/verifier.js';
 import { sendEmailJob } from '../jobs/email.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
+import { registerLogoDaysRoutes } from '../logodays/routes.js';
 import { registerMaintenanceRoutes } from '../maintenance/routes.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import type { MaintenanceService } from '../maintenance/service.js';
@@ -182,6 +183,7 @@ export function registerShopAndPlay(
   registerMaintenanceRoutes(app, deps.maintenance, deps.adminTotp, (header) => appUpdateOfRequest(appVersions, header));
   // the oldest phone app version allowed and the newest in the stores
   registerAppVersionRoutes(app, appVersions, deps.adminTotp);
+  registerLogoDaysRoutes(app);
   registerGiftRoutes(app, gifts);
   // the gift vault: a Hevalo+ member who is a known adult sells gifts given to them back to Hevalo for Zêr
   registerVaultRoutes(app);

@@ -111,12 +111,12 @@ export function QuoteCard({
       <View style={[styles.main, { flexDirection: dir.row }]}>
         <View style={styles.words}>
           {quoted.title ? (
-            <Text maxFontSizeMultiplier={most} style={[styles.title, dir.free, { color: strong }]} numberOfLines={2}>
+            <Text maxFontSizeMultiplier={most} style={[styles.title, dir.own, { color: strong }]} numberOfLines={2}>
               {quoted.title}
             </Text>
           ) : null}
           {quoted.excerpt ? (
-            <Text maxFontSizeMultiplier={most} style={[styles.excerpt, dir.free, { color: strong }]} numberOfLines={3}>
+            <Text maxFontSizeMultiplier={most} style={[styles.excerpt, dir.own, { color: strong }]} numberOfLines={3}>
               {quoted.excerpt}
             </Text>
           ) : null}

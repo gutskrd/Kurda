@@ -1,0 +1,34 @@
+# The icon on the phone's own home screen: one of the logo's other faces put on, seen among the phone's apps, the app opened by it, and the usual one put back.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- extendedWaitUntil: { visible: { id: settings-display }, timeout: 60000 }
+- tapOn: { id: settings-display }
+- extendedWaitUntil: { visible: App icon, timeout: 20000 }
+- tapOn: App icon
+- extendedWaitUntil: { visible: { id: app-icon-newroz }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 35-icons
+- tapOn: { id: app-icon-newroz }
+- waitForAnimationToEnd: { timeout: 4000 }
+# An iPhone says itself that the icon has changed.
+- takeScreenshot: 35-chosen
+- tapOn: { text: OK, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 35-home
+- launchApp: { stopApp: false }
+- openLink: hevalo://app/settings
+- extendedWaitUntil: { visible: { id: settings-display }, timeout: 60000 }
+- tapOn: { id: settings-display }
+- extendedWaitUntil: { visible: App icon, timeout: 20000 }
+- tapOn: App icon
+- extendedWaitUntil: { visible: { id: app-icon-newroz }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 35-worn
+- tapOn: { id: app-icon-usual }
+- tapOn: { text: OK, optional: true }
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 35-back

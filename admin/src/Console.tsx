@@ -41,6 +41,7 @@ import { RecordByPerson } from './pages/RecordByPerson';
 import { Shop } from './pages/Shop';
 import { Stories } from './pages/Stories';
 import { Dashboard } from './pages/Dashboard';
+import { LogoDays } from './pages/LogoDays';
 import { Leagues } from './pages/Leagues';
 import { Badges } from './pages/Badges';
 import { Email } from './pages/Email';
@@ -74,6 +75,7 @@ const PAGES: Record<string, (route: Route) => ReactNode> = {
   stories: () => <Stories />,
   tags: () => <Tags />,
   events: () => <Events />,
+  'logo-days': () => <LogoDays />,
   words: () => <Games section="words" />,
   wordle: () => <Games section="wordle" />,
   rhyme: () => <Games section="rhyme" />,

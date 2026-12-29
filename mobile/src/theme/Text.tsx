@@ -11,6 +11,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { lineRoom } from './lineRoom';
+import { withOwnWay } from './ownWay';
 import { fontScaleCap, typography } from './tokens';
 
 /**
@@ -69,6 +70,9 @@ export function titleCap(style: StyleProp<TextStyle>, cap: number | null | undef
   return typeof size === 'number' && size >= typography.sizes.title ? fontScaleCap.title : undefined;
 }
 
+/** The words of a text without the elements among them; `said` stands for those. */
+const wordsIn = (children: ReactNode): string => (typeof children === 'string' ? children : Array.isArray(children) ? children.map(wordsIn).join('') : '');
+
 const isNumber = (child: ReactNode): child is number => typeof child === 'number';
 
 export type Text = NativeText;
@@ -82,8 +86,9 @@ export function Text({ said, ...props }: TextProps & { ref?: Ref<NativeText>; sa
   if (digits !== String && Array.isArray(children) && children.some(isNumber)) {
     return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
   }
-  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(props.style)} maxFontSizeMultiplier={titleCap(props.style, props.maxFontSizeMultiplier)} />;
-  const style = arabic(props.style, boxed(props.maxFontSizeMultiplier));
+  const own = withOwnWay(props.style, () => said ?? wordsIn(children), rtl);
+  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(own)} maxFontSizeMultiplier={titleCap(props.style, props.maxFontSizeMultiplier)} />;
+  const style = arabic(own, boxed(props.maxFontSizeMultiplier));
   return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(titleCap(props.style, props.maxFontSizeMultiplier))} />;
 }
 
@@ -92,8 +97,10 @@ const UNLINED = { outlineWidth: 0, outlineStyle: 'solid' } as const;
 
 export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
-  if (!useContext(ArabicScript)) return <NativeTextInput {...props} style={[UNLINED, props.style]} />;
-  return <NativeTextInput {...props} style={[UNLINED, arabic(props.style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  const rtl = useContext(ArabicScript);
+  const style = withOwnWay(props.style, () => props.value ?? props.defaultValue ?? '', rtl);
+  if (!rtl) return <NativeTextInput {...props} style={[UNLINED, style]} />;
+  return <NativeTextInput {...props} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 /** Text whose style an animation drives (a fade, a count), sized as every other. */

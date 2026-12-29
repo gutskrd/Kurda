@@ -60,6 +60,7 @@ export const PERMISSIONS = [
   { key: 'stories.edit', group: 'content', label: 'Stories', hint: 'Write, edit and publish the reading stories.' },
   { key: 'tags.manage', group: 'content', label: 'Profile tags', hint: 'The tags people can show on their profile.' },
   { key: 'events.manage', group: 'content', label: 'Live events and tournaments', hint: 'Seasonal events, quests and tournaments.' },
+  { key: 'logo.manage', group: 'content', label: 'Logo days', hint: 'Which of Hevalo’s faces the app’s logo wears, and when.' },
 
   { key: 'words.edit', group: 'games', label: 'Words and word games', hint: 'The word pool, Peyvok, rhymes and typing race texts.' },
   { key: 'dictionary.import', group: 'games', label: 'Import the dictionary', hint: 'Replace the dictionary from a file. There is no undo.', sensitive: true },

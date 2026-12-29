@@ -79,6 +79,20 @@ describe('a line under somebody’s pen', () => {
   });
 });
 
+describe('a face thrown to everybody', () => {
+  it('rises until it has landed, a friend’s and one’s own alike, and never too many at once', () => {
+    const here = together();
+    here.hear(from(ZELAL, { face: '😂' }));
+    here.throwFace('me', '👍');
+    expect(here.faces().map(({ by, face }) => [by, face])).toEqual([[ZELAL, '😂'], ['me', '👍']]);
+    here.landed(here.faces()[0]!.key);
+    expect(here.faces().map(({ by }) => by)).toEqual(['me']);
+    for (let i = 0; i < 20; i += 1) here.hear(from(BARAN, { face: '😲' }));
+    expect(here.faces()).toHaveLength(8);
+    expect(new Set(here.faces().map(({ key }) => key)).size).toBe(8);
+  });
+});
+
 describe('what this phone says of its own hand', () => {
   let sent: JointLive[];
   const start = (anyone = true) => {
@@ -96,6 +110,19 @@ describe('what this phone says of its own hand', () => {
     expect(sent).toEqual([
       { page: P1, doing: 'line', at: [1, 1], line: { id: 'a', from: 0, points: [1, 1], look: LOOK } },
       { page: P1, doing: 'line', at: [3, 3], line: { id: 'a', from: 1, points: [2, 2, 3, 3] } },
+    ]);
+  });
+
+  it('throws a face once, with where the hand is, and never again with what follows', () => {
+    const own = start();
+    own.say({ at: [7, 8] });
+    vi.advanceTimersByTime(0);
+    own.say({ face: '😍' });
+    vi.advanceTimersByTime(2 * JOINT_LIVE_MS + STILL_HERE_MS);
+    expect(sent).toEqual([
+      { page: P1, doing: 'look', at: [7, 8] },
+      { page: P1, doing: 'look', at: [7, 8], face: '😍' },
+      { page: P1, doing: 'look', at: [7, 8] },
     ]);
   });
 

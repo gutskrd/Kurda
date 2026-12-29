@@ -47,7 +47,7 @@ export function PassedOn({ link, rest, answers, mine, onHold, a11y }: { link: Po
       <Card card={card} link={link} onHold={onHold} a11y={a11y} />
       {words && card !== null ? (
         <View style={[styles.bubble, { backgroundColor: mine ? colors.bubbleMine : colors.bubbleTheirs }]}>
-          <Text style={[styles.words, dir.free, { color: mine ? colors.bubbleMineInk : colors.bubbleTheirsInk }]}>{words}</Text>
+          <Text style={[styles.words, dir.own, { color: mine ? colors.bubbleMineInk : colors.bubbleTheirsInk }]}>{words}</Text>
         </View>
       ) : null}
     </View>

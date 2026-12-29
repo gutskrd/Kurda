@@ -156,24 +156,30 @@ export function centredOffset(pointY: number, viewport: number, bottomInset: num
 /** From a stop's centre up to the top of the bubble over it, at the height of its float. */
 const BUBBLE_REACH = 120;
 
+/** Above the first unit's banner stand the road's own tools; a page resting this close to it would cut them. */
+const TOOLS_REACH = 72;
+
 /**
  * The offset the page rests at for a stop: centred, or on a short screen a little lower down it, so that the bubble
- * stays clear of the pinned unit (`pin` tall). Where that would leave half of the unit's own banner on screen, it goes
- * on until the banner is under the pinned one, or back to the banner where the bubble has no room for that.
+ * stays clear of the pinned unit (`pin` tall). Never on a cut heading: where that would leave half of the unit's own
+ * `banner` on screen, or its divider half under the pinned unit, it goes on until the heading is under the pinned one,
+ * or back to where all of it is seen when the bubble has no room for that.
  */
 export function restingOffset(
   pointY: number,
   viewport: number,
   bottomInset: number,
   pin: number,
-  unit?: { top: number; bannerBottom: number },
+  unit?: { top: number; bannerBottom: number; banner: boolean },
 ): number {
   const room = Math.max(0, pointY - BUBBLE_REACH - pin - spacing.md);
   const y = Math.min(centredOffset(pointY, viewport, bottomInset), room);
   if (!unit) return y;
   const clear = unit.bannerBottom - pin + 1;
-  if (y <= unit.top || y >= clear) return y;
-  return clear <= room ? clear : unit.top;
+  const whole = Math.max(0, unit.banner ? unit.top - spacing.sm : unit.top - pin - spacing.sm);
+  if (y >= clear || y <= (unit.banner ? unit.top - TOOLS_REACH : whole)) return y;
+  // The bubble's own gap to the pinned unit may close before the page turns back.
+  return y > whole && clear <= room + spacing.md ? clear : whole;
 }
 
 /**

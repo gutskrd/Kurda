@@ -225,7 +225,7 @@ export function TitleField({
         placeholder={t('composer.titlePlaceholder')}
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={t('composer.titlePlaceholder')}
-        style={[styles.titleInput, dir.free, { color: colors.textPrimary }]}
+        style={[styles.titleInput, dir.own, { color: colors.textPrimary }]}
         returnKeyType="next"
         onSubmitEditing={onNext}
       />
@@ -258,7 +258,7 @@ export function SourceField({
         placeholder={t('composer.sourcePlaceholder')}
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={t('composer.sourceLabel')}
-        style={[styles.sourceInput, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+        style={[styles.sourceInput, dir.own, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
       />
       {counter.show ? <Counter counter={counter} /> : null}
     </View>

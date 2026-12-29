@@ -54,7 +54,7 @@ export function QuotedLines({
             {name}
           </Text>
         ) : null}
-        <Text style={[styles.said, dir.free, { color: ink }]} numberOfLines={lines}>
+        <Text style={[styles.said, dir.own, { color: ink }]} numberOfLines={lines}>
           {words}
         </Text>
       </View>

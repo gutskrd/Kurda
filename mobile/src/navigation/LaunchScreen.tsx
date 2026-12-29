@@ -6,6 +6,7 @@ import { useIsOnline } from '../net/useNetworkStatus';
 import { timing } from '../theme/animate';
 import { GradientBackground } from '../theme/glass';
 import { Loading } from '../theme/Loading';
+import { useDayLogo } from '../theme/dayLogo';
 import { duration } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
 import { Text } from '../theme/Text';
@@ -44,6 +45,7 @@ export function LaunchScreen({
   const { t } = useI18n();
   const still = useReducedMotion();
   const online = useIsOnline();
+  const face = useDayLogo();
   const width = usePageWidth();
   // The window's height, put right by the screen's own once that is laid out.
   const window = useWindowDimensions().height;
@@ -64,10 +66,10 @@ export function LaunchScreen({
   useEffect(() => {
     if (!plays || leaving) return;
     if (!online) return waiting.setValue(1);
-    const run = timing(waiting, 1, duration.slow, { delay: still ? LAUNCH.stillMs : LAUNCH.loaderMs });
+    const run = timing(waiting, 1, duration.slow, { delay: still ? LAUNCH.stillMs : LAUNCH.loaderMs + (face ? LAUNCH.faceMs : 0) });
     run.start();
     return () => run.stop();
-  }, [leaving, online, plays, still, waiting]);
+  }, [face, leaving, online, plays, still, waiting]);
 
   useEffect(() => {
     if (!leaving) return;

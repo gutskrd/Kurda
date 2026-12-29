@@ -195,7 +195,7 @@ function Writing({
             placeholder={t('roj.write', { name })}
             placeholderTextColor="rgba(255,255,255,0.7)"
             accessibilityLabel={t('roj.write', { name })}
-            style={[styles.input, dir.free]}
+            style={[styles.input, dir.own]}
             testID="roj-write-field"
           />
           {text.trim() === '' ? <StickerButton onPick={(sticker) => void send({ sticker })} color={ON_MEDIA.ink} testID="roj-write-sticker" /> : null}

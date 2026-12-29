@@ -51,7 +51,7 @@ jobs:
         id: app
         with:
           path: .look/Hevalo.app
-          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/assets/logo/icons/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       - run: sudo mdutil -a -i off || true
       - run: mobile/look/build.sh
         timeout-minutes: 120
@@ -116,7 +116,7 @@ jobs:
       LOOK_APP: ${{ github.workspace }}/.look/hevalo.apk
       LOOK_PHONE: android
       LOOK_LESSON: 1
-      LOOK_SOUND: -audio pa
+      LOOK_SOUND: pa alsa wav
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

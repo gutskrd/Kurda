@@ -17,7 +17,7 @@ import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
 import { atMembershipEnd } from '@kurda/shared';
-import type { AccountHold, HereView, LessonLang, RoadView, SignupRefusal, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
+import type { AccountHold, HereView, LessonLang, LogoTime, RoadView, SignupRefusal, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
 import { appVersionTag } from '../feedback/appInfo';
@@ -29,11 +29,14 @@ import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
 import { setLastWayIn } from './lastWayIn';
 import { forgetCodeSent, noteCodeSent } from './codeSent';
+import { noteLogoTimes } from '../theme/dayLogo';
 import { showNotice } from '../theme/notice';
 import { ageStopLineRemembered, ageStopRemembered, PLAIN_AGE_LINE, rememberAgeStop } from './ageStop';
 import { accountChanged } from './accountReset';
 
 export interface SessionUser {
+  /** When the logo wears another face (theme/dayLogo.ts); absent right after signing in, until `/me` answers. */
+  logo?: LogoTime[];
   id: string;
   email: string;
   username: string;
@@ -356,6 +359,7 @@ export function AuthProvider({
       accountChanged();
     }
     setUser(next);
+    noteLogoTimes(next?.logo);
   }, []);
   const [fromPhone, setFromPhone] = useState(false);
   const [ageStop, setAgeStop] = useState<AgeStopKind | null>(null);

@@ -376,7 +376,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         </Text>
                       ) : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
-                      {(!profile.private || profile.asks) && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
+                      {(!profile.private || profile.asks) && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.own, { color: colors.textPrimary }]} /> : null}
                       {profile.private && !profile.asks ? (
                         <View style={[styles.private, { flexDirection: dir.row }]}>
                           <Icon name="lock" size={15} tone="secondary" grows />
