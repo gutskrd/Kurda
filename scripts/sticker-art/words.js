@@ -569,7 +569,7 @@ function wordKurdi() {
   const brushed = (words, box) => fit(write(words, { font: 'CaveatBrush' }), { ...box, turn: -4 });
   ink(pic, mask((g) => {
     brushed('Jiyan', { x: 15, y: 18, w: 34, h: 23 })(g);
-    brushed('xweştir e', { x: 17, y: 58, w: 52, h: 20 })(g);
+    brushed('xweştire', { x: 17, y: 58, w: 50, h: 20 })(g);
   }), hex('#26211c'), 702, { face });
   ink(pic, brushed('bi kurdî', { x: 14, y: 36, w: 54, h: 25 }), hex('#c42f2b'), 703, { face });
   stem(pic, [[79, 82], [77.6, 62], [79, 36]], 1.1, { seed: 704 });

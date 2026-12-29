@@ -12,9 +12,10 @@ on:
 permissions:
   contents: read
 
+# A film takes about an hour, so one that has begun is finished, and the next push's waits for it.
 concurrency:
   group: film-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   EXPO_PUBLIC_API_URL: http://localhost:3000

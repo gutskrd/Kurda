@@ -22,6 +22,7 @@ import DEER from '../../../assets/launch-deer.webp';
 import SPLASH from '../../../assets/splash-icon.png';
 import { SpeakingCharacter } from '../../characters/SpeakingCharacter';
 import { timing } from '../../theme/animate';
+import { useNameLetters } from '../../theme/HevaloName';
 import { duration } from '../../theme/motion';
 import { AnimatedText } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -80,6 +81,7 @@ export function LaunchOrchard({
   const [icon, setIcon] = useState(true);
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [eating, setEating] = useState(false);
+  const letters = useNameLetters();
 
   useEffect(() => {
     if (!plays) return;
@@ -224,7 +226,7 @@ export function LaunchOrchard({
           <AnimatedText
             accessibilityRole="header"
             allowFontScaling={false}
-            style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, scene.name]}
+            style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, letters, scene.name]}
             testID="launch-name"
           >
             Hevalo

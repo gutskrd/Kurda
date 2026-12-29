@@ -9,12 +9,16 @@ import { Text } from './Text';
  */
 export function HevaloName({ plus = false, style, ...props }: { plus?: boolean; style?: StyleProp<TextStyle> } & Omit<TextProps, 'style' | 'children'>): React.JSX.Element {
   const { t } = useI18n();
-  const drawn = useNameFace();
   return (
-    <Text style={[style, drawn ? styles.drawn : null]} {...props}>
+    <Text style={[style, useNameLetters()]} {...props}>
       {plus ? t('profile.premium') : 'Hevalo'}
     </Text>
   );
+}
+
+/** The lettering alone, for the opening, whose name moves; null while a browser has yet to load it. */
+export function useNameLetters(): TextStyle | null {
+  return useNameFace() ? styles.drawn : null;
 }
 
 const styles = StyleSheet.create({

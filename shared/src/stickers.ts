@@ -7,7 +7,7 @@
 /** Stickers that are words, each with what it says and in which Kurdish: it is called by its own words in every language. */
 export const STICKER_SAYS = {
   wordLoveSorani: { says: 'خۆشم دەوێیت', dialect: 'ckb' },
-  wordKurdi: { says: 'Jiyan bi kurdî xweştir e', dialect: 'ku' },
+  wordKurdi: { says: 'Jiyan bi kurdî xweştire', dialect: 'ku' },
   wordMiss: { says: 'Bêriya te dikim!', dialect: 'ku' },
   wordLove: { says: 'Ez ji te hez dikim', dialect: 'ku' },
   wordSmile: { says: 'Bikene, ken li te tê', dialect: 'ku' },
