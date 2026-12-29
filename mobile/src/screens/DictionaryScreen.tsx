@@ -202,7 +202,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t('nav.dictionary')} onBack={onBack} browse />
+      <ScreenHeader title={t('nav.dictionary')} onBack={onBack} />
       <View style={styles.screen}>
         <SearchField
           value={query}

@@ -203,7 +203,7 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
     setFailed(null);
     setBusy(false);
     setTitle(dateText(day ?? new Date(), locale, { day: 'numeric', month: 'long' }).slice(0, ROJ_MEMORY_TITLE_MAX));
-    void readMemories(client, userId).then((res) => {
+    void readMemories(client, userId, item).then((res) => {
       if (res.ok) {
         setMemories(res.data.memories);
         // The first one ever: straight to its name.
@@ -214,6 +214,7 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
 
   const keepIn = async (memory: RojMemory): Promise<void> => {
     if (!item || busy) return;
+    if (memory.holds) return onKept(memory.title);
     setBusy(true);
     const open = await client.get<RojMemoryOpen>(`/roj/memories/${memory.id}`);
     const others = open.ok ? open.data.items.map((i) => i.id).filter((i) => i !== item) : [];
@@ -266,7 +267,7 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
           <View style={[styles.rounds, { flexDirection: dir.row }]}>
             {memories.length < ROJ_MEMORIES_MAX ? <RoundButton label={t('memories.new')} name={t('memories.newShort')} cover="new" size={ROUND} onPress={() => setNaming(true)} testID="memory-new" /> : null}
             {memories.map((m) => (
-              <RoundButton key={m.id} label={m.title} cover={m.cover} size={ROUND} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
+              <RoundButton key={m.id} label={m.title} cover={m.cover} ticked={m.holds} size={ROUND} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
             ))}
           </View>
         )}

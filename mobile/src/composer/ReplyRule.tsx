@@ -123,7 +123,7 @@ export async function saveReplyRule(userId: string, rule: ReplyRule, store: Devi
 }
 
 const styles = StyleSheet.create({
-  slot: { flex: 1 },
+  slot: { flex: 1, minWidth: REPLY_PICTURE },
   // Drawn smaller than a fingertip; the Pressable makes up its reach.
   chip: { flexShrink: 1, alignItems: 'center', gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.ms, borderRadius: radii.pill },
   chipText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

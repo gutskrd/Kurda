@@ -55,12 +55,15 @@ type Unit = PathUnit<SkillNode>;
 export const UnitLandmark = memo(function UnitLandmark({
   land,
   width,
+  first,
   sign,
   near,
   live,
 }: {
   land: PathLand;
   width: number;
+  /** The height of the unit's first stop. */
+  first: number | undefined;
   sign: number;
   /** Drawn in full; otherwise nothing. */
   near: boolean;
@@ -68,7 +71,7 @@ export const UnitLandmark = memo(function UnitLandmark({
   live: boolean;
 }): React.JSX.Element {
   const { scheme } = useTheme();
-  const box = landmarkBox(width);
+  const box = landmarkBox(width, first);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       {near && width > 0 ? <Landmark landmark={land.landmark} ground={land.ground} box={box} left={width / 2 + sign * box.x - box.w / 2} dark={scheme === 'dark'} live={live} /> : null}

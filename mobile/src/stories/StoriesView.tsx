@@ -830,13 +830,15 @@ function StoryCard({
           </Text>
         ) : null}
         {/*
-          Level and minutes share a row, wrapping when a long level name leaves no room; the category gets its own line,
-          since in half a phone's width it was what got cut. The facts sit at the card's foot so they align along a row.
+          The level stands alone, with the minutes and what else is known of the story on the line below, so two cards side
+          by side break alike. The facts sit at the card's foot so they align along a row.
         */}
         <View style={styles.foot}>
           <View style={[styles.facts, storyRowStyle(story.dialect), { flexDirection: dir.row }]}>
             {/* A level is information, not a prize: the quiet pill. */}
             <Pill label={level} />
+          </View>
+          <View style={[styles.facts, storyRowStyle(story.dialect), { flexDirection: dir.row }]}>
             <Text style={[styles.factText, { color: colors.textSecondary }]}>{minutes}</Text>
             {narrated ? <Icon name="headphones" size={14} color={colors.textSecondary} /> : null}
             {story.me?.finishedAt ? <Icon name="check" size={14} color={colors.primary} /> : null}

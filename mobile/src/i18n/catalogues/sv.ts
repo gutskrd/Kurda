@@ -6205,4 +6205,6 @@ export const sv: Catalog = {
   'chat.voice.closed': 'Bara vänner till den som skickade det kan lyssna.',
   'error.code.voiceClosed': 'Du kan skicka röstmeddelanden här när alla i gruppen är dina vänner.',
   'garden.raise.then': 'Med nästa utseende: {what}',
+  'follow.follower.one': 'Följare',
+  'profile.posts.one': 'Inlägg',
 };

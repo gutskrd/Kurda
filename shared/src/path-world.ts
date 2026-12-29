@@ -79,16 +79,16 @@ const STOP_CLEAR = PATH_GEOMETRY.node / 2 + 10;
 
 /**
  * The landmark: at the top of the unit, on the start side of the first stop (which always stands in the middle), as large
- * as the room allows, its foot level with that stop's. Hevalo never stands there: beside a middle stop he stands on the
+ * as the room allows, its foot level with that stop's (`first`, its height on the page: lower where its bubble needs room). Hevalo never stands there: beside a middle stop he stands on the
  * end side.
  */
-export function landmarkBox(width: number): PathBox {
+export function landmarkBox(width: number, first: number = PATH_GEOMETRY.pad): PathBox {
   const { landmark, landmarkMin, edge } = PATH_SCENERY;
   const half = width / 2;
   const size = Math.max(landmarkMin, Math.min(landmark, half - STOP_CLEAR - edge));
   // As far out as the edge allows without being cut, and no further than a wide page needs.
   const middle = Math.min(half - edge - size / 2, STOP_CLEAR + size / 2 + 72);
-  const foot = PATH_GEOMETRY.pad + PATH_GEOMETRY.node / 2 + 4;
+  const foot = first + PATH_GEOMETRY.node / 2 + 4;
   return { x: -Math.max(middle, STOP_CLEAR + size / 2), y: foot - size, w: size, h: size };
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HOME_SCOPES, type HomeScope } from '@kurda/shared';
@@ -13,6 +13,7 @@ import { usePressOrigin } from '../../theme/origin';
 import { PressAtOnce, Pressable, ReachGroup } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { usePageWidth } from '../../theme/pageWidth';
+import { WordRuler } from '../../theme/WordRuler';
 import { fitted, radii, spacing, typography } from '../../theme/tokens';
 
 /**
@@ -27,9 +28,14 @@ export const HOME_HEADER = 52;
 const CLOSE_UNDER = 379;
 /** And up to this one they have no room beside them for the mark that says the chosen one opens, so it stands under it. */
 const TIGHT_UNDER = 340;
-const WORD = fitted(typography.sizes.text, 0.94);
-const SMALL_WORD = fitted(typography.sizes.text, 0.88);
-const TIGHT_WORD = fitted(typography.sizes.text, 0.82);
+/** The room at each side of a name. */
+const AROUND_WORD = spacing.sm + 2;
+/** The names' size on a wide page and on the two narrower ones, as a share of the text size. */
+const WORD = 0.94;
+const SMALL_WORD = 0.88;
+const TIGHT_WORD = 0.82;
+/** The smallest the names are drawn, as a share of their size, where a language's are long or the letters large. */
+const LEAST_WORD = 0.8;
 /** The sides a second tap on opens what to see of; Community goes back to its top. */
 const OPENING: readonly HomeScope[] = ['following', 'all'];
 /** The mark after the chosen side's name that it opens, and how far after it stands. */
@@ -69,6 +75,13 @@ export function HomeHeader({
   const tight = page > 0 && page <= TIGHT_UNDER;
   // What the middle may take before its words are cut: everything but the round buttons.
   const room = page > 0 ? { maxWidth: page - spacing.xs * 2 - MIN_TOUCH_TARGET * 2 } : null;
+  const share = tight ? TIGHT_WORD : close ? SMALL_WORD : WORD;
+  const nameOf = (scope: HomeScope): string => (scope === 'all' ? (scopes?.first ?? '') : t(scope === 'community' ? 'page.community' : 'page.following'));
+  const [needs, setNeeds] = useState(0);
+  // The names shrink together, never one beside another's full size.
+  const forWords = room ? room.maxWidth - 2 * HOME_SCOPES.length * (tight ? spacing.xs : close ? spacing.sm : AROUND_WORD) : 0;
+  const fit = needs > 0 && forWords > 0 ? Math.max(LEAST_WORD, Math.min(1, forWords / needs)) : 1;
+  const drawn = share * fit;
   const at = useRef(new Animated.Value(shown ? 1 : 0)).current;
   useEffect(() => {
     if (reduce) {
@@ -127,6 +140,14 @@ export function HomeHeader({
             </View>
           ) : (
             <View style={[styles.middle, room, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
+              {scopes ? (
+                <WordRuler
+                  words={HOME_SCOPES.map(nameOf)}
+                  style={[styles.scopeText, { fontSize: fitted(typography.sizes.text, share) }]}
+                  maxFontSizeMultiplier={1.2}
+                  onWidths={(widths) => setNeeds(widths.reduce((sum, width) => sum + Math.ceil(width), 0))}
+                />
+              ) : null}
               {scopes
                 ? HOME_SCOPES.map((scope, index) => {
                     const on = scopes.value === scope;
@@ -145,8 +166,8 @@ export function HomeHeader({
                             style={({ pressed }) => [styles.scope, close && styles.close, tight && styles.tight, pressed && styles.pressed]}
                           >
                             <View style={styles.word}>
-                              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, close && styles.small, tight && styles.smallest, { color: ink }, !on && styles.quiet]}>
-                                {scope === 'all' ? scopes.first : t(scope === 'community' ? 'page.community' : 'page.following')}
+                              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, { fontSize: fitted(typography.sizes.text, drawn), color: ink }, !on && styles.quiet]}>
+                                {nameOf(scope)}
                               </Text>
                               {opens && !tight ? (
                                 <View style={[styles.opens, dir.rtl ? styles.opensLeft : styles.opensRight]}>
@@ -204,7 +225,7 @@ const styles = StyleSheet.create({
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   place: { flexShrink: 1 },
-  scope: { height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
+  scope: { height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: AROUND_WORD },
   close: { paddingHorizontal: spacing.sm },
   tight: { paddingHorizontal: spacing.xs },
   // Gives way wholly before a word does: a word that gives up a hair of its room is cut with an ellipsis.
@@ -215,9 +236,7 @@ const styles = StyleSheet.create({
   opensLeft: { right: '100%', marginRight: OPENS_AFTER },
   opensRight: { left: '100%', marginLeft: OPENS_AFTER },
   opensUnder: { position: 'absolute', bottom: 2 },
-  small: { fontSize: SMALL_WORD },
-  smallest: { fontSize: TIGHT_WORD },
-  scopeText: { fontSize: WORD, fontWeight: typography.weights.bold },
+  scopeText: { fontSize: fitted(typography.sizes.text, WORD), fontWeight: typography.weights.bold },
   quiet: { opacity: 0.72, fontWeight: typography.weights.semibold },
   mark: { position: 'absolute', bottom: 9, width: 22, height: 3, borderRadius: radii.pill },
 });

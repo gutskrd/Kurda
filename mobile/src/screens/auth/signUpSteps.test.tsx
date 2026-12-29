@@ -284,14 +284,18 @@ describe('signing up', () => {
     expect(screen.queryByTestId('register-may-have-account')).toBeNull();
   });
 
-  it('leaves a sign-up for somebody under 13 to the explanation, with no form to try again on', async () => {
-    auth.register.mockResolvedValue({ message: 'accounts are for people aged 13 and over', code: 'UNDER_MINIMUM_AGE' });
+  it('stops for somebody under 13 before an email or a password is asked', async () => {
     renderRegister();
-    await signUp('name@example.com', { age: 9 });
-    // The age slid to is sent, for the server to refuse.
-    await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ birthYear: birthYearFrom(9, 3), birthMonth: 3 })));
-    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused', { minimumAge: 13, parentMakes: true }));
-    expect(screen.queryByText('accounts are for people aged 13 and over')).toBeNull();
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
+    await press(en['common.continue']);
+    await screen.findByRole('slider');
+    chooseAge(9);
+    await press(en['common.continue']);
+    fireEvent.click(await screen.findByRole('radio', { name: 'March' }));
+    await press(en['common.continue']);
+    await waitFor(() => expect(auth.stopForAge).toHaveBeenCalledWith('refused'));
+    expect(screen.queryByTestId('email')).toBeNull();
+    expect(auth.register).not.toHaveBeenCalled();
   });
 
   it('carries a country’s higher age to the explanation, and whether a parent’s child profile covers it', async () => {

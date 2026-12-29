@@ -82,6 +82,17 @@ describe('where things stand beside the path', () => {
     }
   });
 
+  it('comes down with a first stop lowered for its bubble, and stays off every stop', () => {
+    const u = unit(0);
+    const first = u.stops[0]!.y;
+    expect(first).toBe(PATH_GEOMETRY.pad + PATH_GEOMETRY.lift);
+    for (const width of [320, 390, 720]) {
+      const box = landmarkBox(width, first);
+      expect(box.y + box.h).toBe(first + PATH_GEOMETRY.node / 2 + 4);
+      for (const p of u.stops) expect(overlap(box, stopBox(p)), `${width} ${p.stop.key}`).toBe(false);
+    }
+  });
+
   it('never stands the landmark where Hevalo stands, wherever the learner is in the unit', () => {
     for (const current of [0, 1, 2, 3]) {
       const u = unit(current);

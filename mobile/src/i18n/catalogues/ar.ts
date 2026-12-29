@@ -6193,4 +6193,6 @@ export const ar: Catalog = {
   'chat.voice.closed': 'لا يستمع إليها إلا أصدقاء من أرسلها.',
   'error.code.voiceClosed': 'يمكنك إرسال رسائل صوتية هنا عندما يصبح كل من في المجموعة من أصدقائك.',
   'garden.raise.then': 'مع المظهر التالي: {what}',
+  'follow.follower.one': 'متابع',
+  'profile.posts.one': 'منشور',
 };

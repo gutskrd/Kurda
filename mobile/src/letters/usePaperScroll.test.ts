@@ -68,6 +68,15 @@ describe('usePaperScroll', () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
+  it('stays where it is on Android too as a row under the page closes and gives it room', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { host, scrollTo, tall, scrolled } = pageOf(300, 1200);
+    host.reveal(at(120, 40), { room: 0 });
+    tall(360);
+    scrolled(100);
+    expect(scrollTo.mock.calls).toEqual([[{ y: 0, animated: false }]]);
+  });
+
   it('lets another field on the page be brought into sight as the keyboard comes up', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     const { host, scrollTo, tall, scrolled } = pageOf(600, 1200);

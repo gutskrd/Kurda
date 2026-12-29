@@ -895,7 +895,7 @@ export function GroupThreadScreen({
                           accessibilityLabel={t('gift.button')}
                           style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
                         >
-                          <Icon name="gift" size={22} color={colors.goldText} />
+                          <Icon name="gift" size={22} color={colors.textPrimary} />
                         </Pressable>
                       ) : null}
                       <ChatGameButton target={{ kind: 'group', groupId }} />

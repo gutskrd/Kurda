@@ -137,9 +137,11 @@ export function registerRojRoutes(
     async (req) => roj.kept(req.user!.id, req.query.before, publicUrl),
   );
 
-  app.get('/users/:id/memories', { schema: { params: idParams }, config: perMinute(60), preHandler: reads }, async (req) => ({
-    memories: await memories.list(req.user!.id, req.params.id, publicUrl),
-  }));
+  app.get(
+    '/users/:id/memories',
+    { schema: { params: idParams, querystring: z.object({ holding: lowerUuid().optional() }) }, config: perMinute(60), preHandler: reads },
+    async (req) => ({ memories: await memories.list(req.user!.id, req.params.id, publicUrl, req.query.holding) }),
+  );
 
   app.get('/roj/memories/:id', { schema: { params: idParams }, config: perMinute(60), preHandler: reads }, async (req) =>
     memories.open(req.user!.id, req.params.id, publicUrl),

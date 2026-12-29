@@ -6209,4 +6209,6 @@ export const ckb: Catalog = {
   'chat.voice.closed': 'تەنها هاوڕێکانی ئەو کەسەی ناردوویەتی دەتوانن گوێی لێبگرن.',
   'error.code.voiceClosed': 'کاتێک هەموو کەسێک لەم گرووپەدا هاوڕێت بێت، دەتوانیت لێرە پەیامی دەنگی بنێریت.',
   'garden.raise.then': 'لەگەڵ ڕووخساری داهاتوودا: {what}',
+  'follow.follower.one': 'شوێنکەوتوو',
+  'profile.posts.one': 'پۆست',
 };

@@ -7,7 +7,9 @@ import { useAuth } from '../auth/AuthContext';
 
 /** Memories (Bîranîn): the days someone keeps on their profile, under names, as the server holds them. */
 
-export const readMemories = (client: ApiClient, userId: string): Promise<ApiResult<{ memories: RojMemory[] }>> => client.get(`/users/${encodeURIComponent(userId)}/memories`);
+/** `holding` a day of one's own, each memory says whether that day is in it already. */
+export const readMemories = (client: ApiClient, userId: string, holding?: string): Promise<ApiResult<{ memories: RojMemory[] }>> =>
+  client.get(`/users/${encodeURIComponent(userId)}/memories${holding ? `?holding=${encodeURIComponent(holding)}` : ''}`);
 
 export const newMemory = (client: ApiClient, title: string, items: readonly string[]): Promise<ApiResult<RojMemory>> => client.post('/roj/memories', { title, items });
 

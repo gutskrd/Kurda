@@ -60,8 +60,16 @@ export class RojMemories {
   }
 
   /** A person's memories, oldest first, for them and their friends; an empty list for anyone else. */
-  async list(viewerId: string, ownerId: string, publicUrl: PublicUrl): Promise<RojMemory[]> {
-    return this.read(this.pool, `m.user_id = $2::uuid`, viewerId, ownerId, publicUrl);
+  async list(viewerId: string, ownerId: string, publicUrl: PublicUrl, holding?: string): Promise<RojMemory[]> {
+    const memories = await this.read(this.pool, `m.user_id = $2::uuid`, viewerId, ownerId, publicUrl);
+    // Only the owner, choosing where to keep a day, is told which memories have it.
+    if (!holding || viewerId !== ownerId || memories.length === 0) return memories;
+    const having = await this.pool.query<{ memory_id: string }>(`SELECT memory_id FROM roj_memory_items WHERE roj_id = $1 AND memory_id = ANY($2)`, [
+      holding,
+      memories.map((m) => m.id),
+    ]);
+    const held = new Set(having.rows.map((r) => r.memory_id));
+    return memories.map((m) => ({ ...m, holds: held.has(m.id) }));
   }
 
   /** The memories `where` picks (`$2`), each with its first shown day as the cover. A friend is not told of one with nothing to show. */

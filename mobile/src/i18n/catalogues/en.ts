@@ -6197,4 +6197,6 @@ export const en: Catalog = {
   'chat.voice.closed': 'Only friends of the person who sent it can listen to this.',
   'error.code.voiceClosed': 'You can send voice messages here once everyone in the group is a friend of yours.',
   'garden.raise.then': 'With its next look: {what}',
+  'follow.follower.one': 'Follower',
+  'profile.posts.one': 'Post',
 };

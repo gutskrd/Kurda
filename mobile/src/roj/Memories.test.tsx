@@ -21,6 +21,7 @@ import { forgetReach, pressablePropsOf } from '../testing/reach';
 import { watchNotices } from '../testing/notices';
 import { MemoriesRow } from './MemoriesRow';
 import { MemoryMakeScreen } from './MemoryMakeScreen';
+import { RojKeepSheet } from './RojSheets';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => navigation.navigate.mockReset());
@@ -41,6 +42,29 @@ function serve(routes: Record<string, unknown>) {
   return client;
 }
 const checked = (id: string): string | null => screen.getByTestId(`day-${id}`).getAttribute('aria-checked');
+
+describe('keeping a day', () => {
+  const me = testAuth.user!.id;
+  it('ticks the memory the day is in already, and asks nothing of the server when that one is pressed', async () => {
+    const other = { ...MEMORY, id: 'm2', title: 'Wan', holds: false };
+    const client = serve({
+      [`GET /users/${me}/memories?holding=d1`]: ok({ memories: [{ ...MEMORY, holds: true }, other] }),
+      'GET /roj/memories/m2': ok({ user: { id: me }, memory: other, items: [DAYS[1]] }),
+      'PATCH /roj/memories/m2': ok({ ...other, count: 2 }),
+    });
+    const onKept = vi.fn();
+    renderWithProviders(<RojKeepSheet item="d1" day="2026-12-20T18:00:00Z" onClose={() => undefined} onKept={onKept} />);
+    const held = await screen.findByTestId('memory-m1');
+    expect(held.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('memory-m2').getAttribute('aria-selected')).toBeNull();
+    fireEvent.click(held);
+    expect(onKept).toHaveBeenCalledWith('Newroz');
+    expect(client.calls).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('memory-m2'));
+    await waitFor(() => expect(onKept).toHaveBeenLastCalledWith('Wan'));
+    expect(client.calls.at(-1)).toMatchObject({ path: '/roj/memories/m2', body: { items: ['d2', 'd1'] } });
+  });
+});
 
 describe('the memories on a profile', () => {
   it('opens one, and on your own starts a new one', async () => {

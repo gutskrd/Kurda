@@ -391,7 +391,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
                 <Emphasis text={t('welcome.sky.title')} style={styles.title} accessibilityRole="header" />
               </Animated.View>
               <Animated.View style={partStyle(v.head[2]!, 18, -30)}>
-                <Text style={styles.lead} maxFontSizeMultiplier={fontScaleCap.heading}>
+                <Text style={styles.lead} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
                   {t('welcome.hero.lead')}
                 </Text>
               </Animated.View>
