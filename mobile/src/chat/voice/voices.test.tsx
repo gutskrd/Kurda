@@ -152,10 +152,10 @@ describe('recording in a chat', () => {
     expect(said(client)).toEqual([]);
   });
 
-  it('waits to be sent after two minutes, never sending by itself', async () => {
+  it('waits to be sent after five minutes, never sending by itself', async () => {
     const client = open([], sent);
     await press('chat-mic');
-    await talk(120_000);
+    await talk(300_000);
     expect(await screen.findByTestId('chat-voice-ready')).toBeTruthy();
     expect(said(client)).toEqual([]);
   });

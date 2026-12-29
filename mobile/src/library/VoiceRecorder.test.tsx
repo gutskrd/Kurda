@@ -72,7 +72,7 @@ describe('a voice note', () => {
     const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
-    act(() => mic.recorder!.run(120_000));
+    act(() => mic.recorder!.run(300_000));
     await settle();
     expect(handed.map((h) => h.voice?.url)).toEqual(['file:///cache/Audio/take-1.m4a']);
   });

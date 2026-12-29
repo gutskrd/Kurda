@@ -154,13 +154,13 @@ describe('a voice on a post', () => {
     expect(mic.deleted).toEqual(['file:///cache/Audio/take-2.m4a', 'file:///cache/Audio/take-3.m4a']);
   });
 
-  it('stops by itself after two minutes', async () => {
+  it('stops by itself after five minutes', async () => {
     await open();
     fireEvent.click(button('Record your voice'));
     await settle();
-    act(() => mic.recorder!.run(120_040, -9));
+    act(() => mic.recorder!.run(300_040, -9));
     await settle();
-    expect(button('Listen to the voice, 2:00')).toBeTruthy();
+    expect(button('Listen to the voice, 5:00')).toBeTruthy();
   });
 
   it('says where to turn a refused microphone on', async () => {
