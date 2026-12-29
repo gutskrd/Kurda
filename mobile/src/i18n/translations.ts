@@ -1685,8 +1685,6 @@ export type TranslationKey =
   | 'upload.sessionExpired'
   | 'upload.noPhotoReturned'
   | 'upload.noAudioReturned'
-  | 'upload.photoFailed'
-  | 'upload.audioFailed'
   | 'upload.didNotFinish'
   | 'upload.notSupportedImage'
   | 'upload.unreadableImage'
@@ -6240,7 +6238,8 @@ export type TranslationKey =
   | 'error.code.madeStickerAdults'
   | 'error.code.madeStickerGone'
   | 'search.scope.posts'
-  | 'games.draw';
+  | 'games.draw'
+  | 'voice.playBy';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

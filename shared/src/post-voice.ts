@@ -26,6 +26,11 @@ export interface PostVoice {
   bars: string;
 }
 
+/** One of the recordings on a post several people made, each by one of them. */
+export interface MakerVoice extends PostVoice {
+  by: string;
+}
+
 /** Bars somebody sent, or null when they are not. */
 export function cleanVoiceBars(value: unknown): string | null {
   return typeof value === 'string' && /^\d+$/.test(value) && value.length === VOICE_BARS ? value : null;

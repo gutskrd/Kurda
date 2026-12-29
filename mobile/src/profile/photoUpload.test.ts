@@ -30,7 +30,7 @@ function client() {
 
 const sentWith = () => uploadAsync.mock.calls.map((call) => (call[2] as { headers: Record<string, string> }).headers.authorization);
 
-beforeEach(() => uploadAsync.mockReset());
+beforeEach(() => void uploadAsync.mockReset());
 
 describe('uploads past the client', () => {
   it('renews a session that ran out and sends the photo again', async () => {
@@ -57,6 +57,14 @@ describe('uploads past the client', () => {
     const c = client();
     expect(await uploadVoiceNote(c.client, { uri: 'file:///note.m4a' }, t)).toEqual({ ok: true, audioMediaId: 'a1', url: 'https://cdn.test/a1.m4a' });
     expect(sentWith()).toEqual(['Bearer old', 'Bearer new']);
+  });
+
+  it('says in the reader’s own words when the phone cannot reach Hevalo', async () => {
+    uploadAsync.mockImplementation(async () => {
+      throw new Error('java.net.UnknownHostException');
+    });
+    expect(await uploadVoiceNote(client().client, { uri: 'file:///note.m4a' }, t)).toEqual({ ok: false, error: 'error.offline' });
+    expect(await uploadProfilePhoto(client().client, { uri: 'file:///me.jpg', contentType: 'image/jpeg' }, t)).toEqual({ ok: false, error: 'error.offline' });
   });
 
   it('sends once when the session is fresh, and says so when there is none', async () => {

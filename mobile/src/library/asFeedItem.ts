@@ -52,6 +52,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
     ...(decor ? { decor } : {}),
     ...(post.voice ? { voice: post.voice } : {}),
+    ...(post.voices?.length ? { voices: post.voices } : {}),
     ...(post.mentions ? { mentions: post.mentions } : {}),
     ...(post.replyRule ? { replyRule: post.replyRule } : {}),
     ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),

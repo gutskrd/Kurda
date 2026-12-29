@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus, type AudioPlayer, type AudioStatus } from 'expo-audio';
 import type { PostVoice } from '@kurda/shared';
 import { useScreenAwake } from '../../a11y/useMotionAlive';
 import { useScreenReaderAnswer } from '../../a11y/useScreenReader';
@@ -15,9 +15,10 @@ import { heardOut, leaveVoice, onVoiceLeft, setHeardOut, takeVoice } from './car
 import { setPostSound, usePostSound } from './postSound';
 
 /**
- * The voice of a post, heard as its page comes to stand on the screen and gone as it is left: turned away, covered by
- * another screen, or with the app. One is heard at a time in the whole app. It is played once, not over and over, and
- * goes on where the same post is met next (carriedVoice.ts). Under a screen reader nothing starts by itself.
+ * The voice of a post, or those of the people who made it together one after another, heard as its page comes to stand
+ * and gone as it is left: turned away, covered by another screen, or with the app. One is heard at a time in the whole
+ * app. It is played once, not over and over, and goes on where the same post is met next (carriedVoice.ts). Under a
+ * screen reader nothing starts by itself.
  */
 
 /** A page has to stand for a moment first, so pages flicked past stay silent. */
@@ -32,6 +33,8 @@ const HELD_BACK_MS = 1500;
 const TICK_MS = 250;
 
 export interface HeardVoice {
+  /** Which of the voices it is. */
+  which: number;
   /** Asked for and not stopped since. */
   on: boolean;
   /** Heard at this moment. */
@@ -42,6 +45,8 @@ export interface HeardVoice {
   second: number;
   seconds: number;
   press: () => void;
+  /** Hears this one from its start; the one that is up, as `press` does. */
+  pick: (which: number) => void;
 }
 
 /** Where the voice stands. */
@@ -54,15 +59,21 @@ export interface VoicePlace {
   byItself?: boolean;
 }
 
-export function usePostVoice(voice: PostVoice, { front = true, near = front, byItself = false }: VoicePlace): HeardVoice {
+export function usePostVoice(voices: readonly PostVoice[], { front = true, near = front, byItself = false }: VoicePlace): HeardVoice {
+  const first = Math.max(0, voices.findIndex((one) => one.url));
+  const [up, setUp] = useState<number | null>(null);
+  const which = up !== null && voices[up]?.url ? up : first;
+  const voice = voices[which] ?? NONE;
   const { url } = voice;
+  // The whole post's, for whether it has been heard to its end.
+  const all = voices.map((one) => one.url).join(' ');
   const { t } = useI18n();
   const awake = useScreenAwake() && front;
   const reader = useScreenReaderAnswer();
   const sound = usePostSound();
   const player = useAudioPlayer(null, { updateInterval: TICK_MS });
   const status = useAudioPlayerStatus(player);
-  const [asked, setAsked] = useState<{ from: number; byHand: boolean } | null>(null);
+  const [asked, setAsked] = useState<{ from: number; byHand: boolean; before: AudioStatus } | null>(null);
   const on = asked !== null;
   const { playing, isLoaded, didJustFinish } = status;
   useListening(on && (asked.byHand || sound === 'on'));
@@ -72,13 +83,17 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
   // The second it goes on from.
   const rests = useRef(0);
   const seconds = voice.ms > 0 ? voice.ms / 1000 : status.duration || 0;
-  const second = on && !playing ? asked.from : status.currentTime;
+  // What the player last said may still be about the voice before this one.
+  const second = on && (!playing || asked.before === status) ? asked.from : status.currentTime;
 
-  const load = useCallback(() => {
-    if (!url || loaded.current === url) return;
-    loaded.current = url;
-    player.replace({ uri: url });
-  }, [player, url]);
+  const load = useCallback(
+    (uri: string | null) => {
+      if (!uri || loaded.current === uri) return;
+      loaded.current = uri;
+      player.replace({ uri });
+    },
+    [player],
+  );
   const silence = useCallback(() => {
     setAsked(null);
     surface(sinking);
@@ -88,15 +103,18 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
       // Let go of with its screen.
     }
   }, [player]);
-  const start = useSteady((from: number, byHand: boolean) => {
-    if (!url) return;
+  const start = useSteady((from: number, byHand: boolean, one: number = which) => {
+    const uri = voices[one]?.url;
+    if (!uri) return;
     takeTurn(silence);
     surface(sinking);
     player.volume = 1;
-    load();
-    if (Math.abs(player.currentTime - from) > 0.3) void player.seekTo(from);
+    const same = loaded.current === uri;
+    load(uri);
+    if (!same ? from > 0 : Math.abs(player.currentTime - from) > 0.3) void player.seekTo(from);
     player.play();
-    setAsked({ from, byHand });
+    setUp(one);
+    setAsked({ from, byHand, before: status });
   });
   const stop = useSteady(() => {
     if (!on) return;
@@ -117,14 +135,24 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
     if (byItself) setPostSound('on');
     start(rests.current, true);
   });
+  const pick = useSteady((one: number) => {
+    if (one === which) return press();
+    haptic('select');
+    if (byItself) setPostSound('on');
+    rests.current = 0;
+    start(0, true, one);
+  });
 
   // Left while it was heard, by its screen and not by its page.
   const leave = useEffectEvent(() => {
     if (url && on && front && AppState.currentState !== 'background') leaveVoice(url, second);
   });
   const takeUp = useEffectEvent(() => {
-    const from = url && !on ? takeVoice(url) : null;
-    if (from !== null) start(from, sound === 'on');
+    if (on) return;
+    for (const [one, { url: uri }] of voices.entries()) {
+      const from = uri ? takeVoice(uri) : null;
+      if (from !== null) return start(from, sound === 'on', one);
+    }
   });
   useEffect(() => {
     if (!awake) {
@@ -147,16 +175,17 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
   useEffect(() => {
     if (front) return;
     rests.current = 0;
-    if (heardOut() === url) setHeardOut(null);
-  }, [front, url]);
+    setUp(null);
+    if (heardOut() === all) setHeardOut(null);
+  }, [front, all]);
 
   // The pages beside the one shown have theirs ready, so it is there with the page.
   const willing = byItself && url !== null && sound !== 'off' && reader === false;
   useEffect(() => {
-    if (willing && near) load();
-  }, [willing, near, load]);
+    if (willing && near) load(url);
+  }, [willing, near, load, url]);
   const begin = useEffectEvent(() => {
-    if (!on && heardOut() !== url) start(rests.current, false);
+    if (!on && heardOut() !== all) start(rests.current, false);
   });
   useEffect(() => {
     if (!willing || !awake) return undefined;
@@ -173,8 +202,11 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
   }, [isLoaded]);
   const finish = useEffectEvent(() => {
     rests.current = 0;
-    setHeardOut(url);
+    const next = voices.findIndex((one, i) => i > which && one.url);
+    if (asked && next > 0) return start(0, asked.byHand, next);
+    setHeardOut(all);
     silence();
+    setUp(null);
     void player.seekTo(0);
   });
   useEffect(() => {
@@ -192,8 +224,10 @@ export function usePostVoice(voice: PostVoice, { front = true, near = front, byI
     return () => clearTimeout(timer);
   }, [on, playing, isLoaded]);
 
-  return { on, sounding: on && playing, off: byItself && sound === 'off', second, seconds, press };
+  return { which, on, sounding: on && playing, off: byItself && sound === 'off', second, seconds, press, pick };
 }
+
+const NONE: PostVoice = { url: null, ms: 0, bars: '' };
 
 type Sinking = { current: ReturnType<typeof setInterval> | null };
 

@@ -1124,8 +1124,6 @@ export const de: Catalog = {
   'upload.sessionExpired': 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
   'upload.noPhotoReturned': 'Der Upload ist fertig, aber es kam kein Foto zurück. Bitte versuche es erneut.',
   'upload.noAudioReturned': 'Der Upload ist fertig, aber es kam kein Ton zurück. Bitte versuche es erneut.',
-  'upload.photoFailed': 'Das Foto konnte nicht hochgeladen werden.',
-  'upload.audioFailed': 'Die Aufnahme konnte nicht hochgeladen werden.',
   'upload.didNotFinish': 'Der Upload wurde nicht abgeschlossen. Prüf deine Verbindung und versuch es noch einmal.',
   'upload.notSupportedImage': 'Diese Datei ist kein unterstütztes Bild. Bitte wähle JPEG, PNG oder WebP.',
   'upload.unreadableImage': 'Dieses Bild konnte nicht gelesen werden. Bitte versuche ein anderes Foto.',
@@ -6228,4 +6226,5 @@ export const de: Catalog = {
   'error.code.madeStickerGone': 'Diesen Sticker gibt es nicht mehr. Wähle einen anderen.',
   'search.scope.posts': 'Beiträge',
   'games.draw': 'Unentschieden!',
+  'voice.playBy': '{name} anhören, {time}',
 };

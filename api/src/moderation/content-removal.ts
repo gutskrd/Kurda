@@ -1,7 +1,7 @@
 import { isOwnSticker, MODERATED_MESSAGE_BODY, ownStickerId, type ReportTargetType } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { flagTarget, parseTargetRef, type CaseSourceRow } from './sources.js';
-import { pictureStateSql } from '../media/postMedia.js';
+import { drawingWaitsSql, pictureStateSql, postVoicesSql, postsSpokenOnSql, voiceWaitsSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import { claimFromTakedown } from './takedown.js';
 import type { Executor } from './tx.js';
@@ -319,11 +319,11 @@ export function withdrawnKeys(rec: RemovalRecord | null | undefined): string[] {
 /** Where each kind of post that is removed whole is kept. */
 const POST_TABLES = { library_post: 'library_posts', image_post: 'image_posts', roj: 'roj_items' } as const;
 
-/** The files of each kind: a picture post's picture, a written post's slideshow and its voice, the one or two of a Roj. */
+/** The files of each kind: a picture post's picture, a written post's slideshow and the voices on it, the one or two of a Roj. */
 const PICTURES_OF: Readonly<Record<keyof typeof POST_TABLES, string>> = {
   image_post: `SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`,
   library_post: `SELECT k FROM (SELECT media_key AS k, position FROM library_post_media WHERE post_id = $1::uuid
-                 UNION ALL SELECT audio_media_id, 1000 FROM library_posts WHERE id = $1::uuid AND audio_media_id IS NOT NULL) f ORDER BY position`,
+                 UNION ALL SELECT s.key, 1000 FROM library_posts p, LATERAL ${postVoicesSql('p')} s WHERE p.id = $1::uuid) f ORDER BY position`,
   roj: `SELECT p.k FROM roj_items r, unnest(ARRAY[r.picture_key, r.face_key]) AS p(k) WHERE r.id = $1::uuid AND p.k IS NOT NULL`,
 };
 
@@ -337,7 +337,7 @@ async function picturesOfPost(db: Executor, type: keyof typeof POST_TABLES, id: 
  * a new key on each repost, and each kind resizes a file its own way, so copies are matched by `content_sha256` and by
  * the hash of the file as it was sent (`source_sha256`) too. Every picture post using any copy is removed whole, and so
  * is a written post with no other picture left, or whose drawing or voice it is; a slideshow that keeps others only loses this
- * one, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
+ * one, as what several people made keeps what the others put on it, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
  * photo of (live or waiting for a person; chat, comments and leaderboards draw avatars from there), a letter held for it
  * is not delivered, a Roj goes whole with its other picture withdrawn as a removed post's are, a face to react with stops
  * showing with its upload (roj/access.ts `faceStateSql`), and every copy is blocked from being served or accepted again.
@@ -369,12 +369,13 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
             EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
                      WHERE pm.post_id = p.id AND ${pictureStateSql('m')} <> 'removed')
               -- what several people made keeps what else is on it
-              OR EXISTS (SELECT 1 FROM joint_boards jb JOIN joint_things jt ON jt.board_id = jb.id WHERE jb.post_id = p.id AND NOT jt.gone AND jt.kind <> 'photo') AS keeps,
-            EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-                     WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held') AS waits
+              OR EXISTS (SELECT 1 FROM joint_boards jb JOIN joint_things jt ON jt.board_id = jb.id WHERE jb.post_id = p.id AND NOT jt.gone AND jt.kind <> 'photo')
+              OR (p.made_with IS NOT NULL AND EXISTS (SELECT 1 FROM ${postVoicesSql('p')} s JOIN media_uploads v ON v.key = s.key WHERE ${pictureStateSql('v')} <> 'removed')) AS keeps,
+            (EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                      WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held') OR ${drawingWaitsSql('p')} OR ${voiceWaitsSql('p')}) AS waits
        FROM library_posts p
       WHERE p.status <> 'removed'
-        AND p.id IN (SELECT m.post_id FROM library_post_media m WHERE m.media_key = ANY($1::text[]))
+        AND (p.id IN (SELECT m.post_id FROM library_post_media m WHERE m.media_key = ANY($1::text[])) OR p.id IN ${postsSpokenOnSql('$1')})
       ORDER BY p.id FOR UPDATE OF p`,
     [keys],
   );
@@ -467,7 +468,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
 }
 
 /**
- * The files a removal took down with the content: a picture post's image, a written post's pictures and voice, a Roj's
+ * The files a removal took down with the content: a picture post's image, a written post's pictures and voices, a Roj's
  * one or two pictures, a comment's voice.
  */
 export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<string[]> {
@@ -480,7 +481,7 @@ export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<
     case 'library_post': {
       const r = await db.query<{ k: string | null }>(
         `SELECT m.media_key AS k FROM library_post_media m WHERE m.post_id = $1::uuid
-         UNION ALL SELECT audio_media_id FROM library_posts WHERE id = $1::uuid`,
+         UNION ALL SELECT s.key FROM library_posts p, LATERAL ${postVoicesSql('p')} s WHERE p.id = $1::uuid`,
         [rec.id],
       );
       const keys = r.rows.map((x) => x.k).filter((k): k is string => k !== null);

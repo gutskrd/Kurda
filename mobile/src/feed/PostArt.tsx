@@ -20,7 +20,7 @@ import { openingPicture, openingPoll } from './mixed';
 import { usePageLetters } from './page/letters';
 import { sidesOf } from './postSides';
 import { VoiceMark } from './VoiceOnPaper';
-import { feedImages, voiceAlone, type FeedItem } from './types';
+import { feedImages, hasVoice, voiceAlone, type FeedItem } from './types';
 
 /**
  * What a post is of, small: on a tile of the profile and a card of Community. Its first picture with its stickers, or its
@@ -56,7 +56,7 @@ export interface SmallPost {
   several: boolean;
   /** The other of two sides: its picture, or the words' paper. */
   other: { url: string; small?: string } | { paper: LetterPaper } | null;
-  /** It has its writer's voice beside what is shown. */
+  /** Somebody speaks on it, beside what is shown. */
   spoken: boolean;
 }
 
@@ -72,7 +72,7 @@ export function smallPost(item: FeedItem): SmallPost {
     ink: first ? PAGE_INK.light : inkOver(paper),
     several: (item.pages ?? 1) > 1 || (first !== null && pictures.length > 1),
     other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url, small: pictures[0].small } : null,
-    spoken: !!item.voice && !voiceAlone(item),
+    spoken: hasVoice(item) && !voiceAlone(item),
   };
 }
 
@@ -168,7 +168,7 @@ export function severalSaid(item: FeedItem, t: Translate): string | null {
     [
       pictures > 1 ? t('pictures.count', { count: pictures }) : null,
       pages > 1 ? t('post.pageCount', { count: pages }) : null,
-      item.voice && !voiceAlone(item) ? t('voice.name') : null,
+      hasVoice(item) && !voiceAlone(item) ? t('voice.name') : null,
     ]
       .filter(Boolean)
       .join(', ') || null

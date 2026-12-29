@@ -15,11 +15,15 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing } from '../theme/tokens';
 import { usePages, type Together } from './together';
 
-/** Everybody else on the board side by side: bright while they are here, pale while not, with a tick once they are done. */
+/**
+ * Everybody else on the board side by side: bright while they are here, pale while not, with a small loudspeaker once they
+ * have said something and a tick once they are done.
+ */
 
 const FACE = 34;
 const STEP = FACE - 8;
 const RIM = 2;
+/** What is marked on a face stands on its near side, since the next face lies over the other. */
 const TICK = 16;
 
 export function HereFaces({ people, here, onOpen }: { people: readonly JointPerson[]; here: Together; onOpen: () => void }): React.JSX.Element {
@@ -41,8 +45,13 @@ export function HereFaces({ people, here, onOpen }: { people: readonly JointPers
       {people.map((person, i) => (
         <View key={person.id} style={i > 0 ? { [dir.rtl ? 'marginRight' : 'marginLeft']: STEP - FACE - 2 * RIM } : null}>
           <One person={person} here={where.has(person.id)} ground={colors.background} />
+          {person.voice ? (
+            <View style={[styles.tick, styles.speaks, { backgroundColor: colors.textPrimary, borderColor: colors.background }, dir.rtl ? { right: 0 } : { left: 0 }]} testID={`joint-speaks-${person.username}`}>
+              <Icon name="speaker-high" size={9} color={colors.background} />
+            </View>
+          ) : null}
           {person.ready ? (
-            <View style={[styles.tick, { backgroundColor: colors.success, borderColor: colors.background }, dir.rtl ? { left: 0 } : { right: 0 }]} testID={`joint-ready-${person.username}`}>
+            <View style={[styles.tick, styles.done, { backgroundColor: colors.success, borderColor: colors.background }, dir.rtl ? { right: 0 } : { left: 0 }]} testID={`joint-ready-${person.username}`}>
               <Icon name="check" size={10} color={colors.background} />
             </View>
           ) : null}
@@ -79,5 +88,7 @@ function One({ person, here, ground }: { person: JointPerson; here: boolean; gro
 const styles = StyleSheet.create({
   row: { minWidth: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET + 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   face: { padding: RIM, borderRadius: radii.pill },
-  tick: { position: 'absolute', bottom: 0, width: TICK, height: TICK, borderRadius: radii.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  speaks: { top: 0 },
+  done: { bottom: 0 },
+  tick: { position: 'absolute', width: TICK, height: TICK, borderRadius: radii.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

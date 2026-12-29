@@ -12,6 +12,7 @@ import { useAuth } from '../auth/AuthContext';
 import { describePostError, POST_DECOR_PROBLEM } from '../composer/errors';
 import type { PickedPicture } from '../composer/picked';
 import { PostCamera } from '../composer/PostCamera';
+import { RecordingBar } from '../composer/PostVoice';
 import { loadReplyRule, saveReplyRule } from '../composer/ReplyRule';
 import { uploadPicture } from '../composer/upload';
 import { pickFromLibrary } from '../composer/useComposerPictures';
@@ -52,13 +53,15 @@ import { PeopleSheet } from './PeopleSheet';
 import { PostPanel, ReadyPanel } from './Panels';
 import { besideOf, boxOfThing, clearPlace } from './places';
 import { FaceThrower } from './Thrown';
+import { MyVoiceRow, useMyVoice } from './MyVoice';
 import { usePages } from './together';
 import { useBoard } from './useBoard';
 
 /**
  * A post several people make at the same time, on this phone: the page everybody works on, the friends who are here over
  * it, the pages with who is on which under it, and the tools. With no tool in hand a finger takes this person's own things
- * and moves the sheet; Draw opens the drawing page's own tray (draw/DrawTray.tsx).
+ * and moves the sheet; Draw opens the drawing page's own tray (draw/DrawTray.tsx). Each of them may also say something on
+ * it (MyVoice.tsx).
  */
 
 /** How long something is said over the sheet, in milliseconds. */
@@ -301,6 +304,11 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     if (picture && alive.current) await addPhoto(picture);
   };
 
+  // ── what is said
+
+  const voice = useMyVoice({ boardId, me, saved: people.find((person) => person.id === me)?.voice ?? null, onSpoken: session.spoken, tell });
+  const { mic } = voice;
+
   // ── the tools
 
   const pickTool = async (tool: PaperTool): Promise<void> => {
@@ -311,6 +319,10 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
       setDrawing(true);
     } else if (tool === 'text') newNote();
     else if (tool === 'photo') setCamera(true);
+    else if (tool === 'voice') {
+      // Another take stands in for the one there is.
+      if (!voice.going) mic.start();
+    }
     else setSheetUp(tool === 'stickers' ? 'stickers' : 'paper');
   };
   const addSticker = (kind: AnySticker): void => {
@@ -413,7 +425,7 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     if (why) tell(why);
   };
   const laid = useMemo(() => new Set([...(board?.things.values() ?? [])].map((thing) => thing.by)), [board]);
-  const waitingFor = others.filter((person) => laid.has(person.id) && !person.ready);
+  const waitingFor = others.filter((person) => (laid.has(person.id) || person.voice) && !person.ready);
 
   // ── leaving
 
@@ -423,7 +435,8 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     const swiped = drawing && Date.now() - taken.current <= SWIPES;
     taken.current = -SWIPES;
     if (swiped) return;
-    if (writing) finishNote();
+    if (mic.recording) mic.stop();
+    else if (writing) finishNote();
     else if (drawing) setDrawing(false);
     else if (posting) setPosting(false);
     else onExit();
@@ -453,7 +466,7 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
 
   const main = drawing ? (
     <HeadButton label={t('common.done')} icon="check" onPress={() => setDrawing(false)} testID="joint-draw-done" />
-  ) : writing || still ? null : mine ? (
+  ) : writing || still || mic.busy ? null : mine ? (
     <HeadButton
       label={t('composer.publish')}
       icon="send"
@@ -461,11 +474,11 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
         setPicked(null);
         setPosting(true);
       }}
-      disabled={!board}
+      disabled={!board || voice.going}
       testID="joint-post"
     />
   ) : (
-    <HeadButton label={t('joint.ready')} icon="check" onPress={() => void becomeReady(true)} disabled={!board || busy} testID="joint-ready" />
+    <HeadButton label={t('joint.ready')} icon="check" onPress={() => void becomeReady(true)} disabled={!board || busy || voice.going} testID="joint-ready" />
   );
 
   return (
@@ -613,9 +626,18 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
           ) : ready ? (
             <ReadyPanel starter={nameOf(starter)} busy={busy} onBack={() => void becomeReady(false)} />
           ) : (
-            <View style={styles.foot}>
-              <ToolBar tools={mine ? STARTER_TOOLS : TOOLS} tool={null} onTool={(tool) => void pickTool(tool)} canDraw />
-            </View>
+            <>
+              {mic.recording ? null : <MyVoiceRow mine={voice} />}
+              {mic.recording ? (
+                <View style={styles.takes}>
+                  <RecordingBar desk={mic} />
+                </View>
+              ) : (
+                <View style={styles.foot}>
+                  <ToolBar tools={mine ? STARTER_TOOLS : TOOLS} tool={null} onTool={(tool) => void pickTool(tool)} canDraw />
+                </View>
+              )}
+            </>
           )}
         </View>
       </KeyboardFollow>
@@ -656,7 +678,7 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
   );
 }
 
-const TOOLS: readonly PaperTool[] = ['draw', 'text', 'stickers', 'photo'];
+const TOOLS: readonly PaperTool[] = ['draw', 'text', 'stickers', 'photo', 'voice'];
 /** Whoever started it also picks the paper, one for all its pages. */
 const STARTER_TOOLS: readonly PaperTool[] = [...TOOLS, 'paper'];
 
@@ -685,6 +707,8 @@ const styles = StyleSheet.create({
   off: { opacity: 0.35 },
   row: { alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
   foot: { paddingHorizontal: spacing.md },
+  // As tall as the tools, so the page does not move as a take begins.
+  takes: { minHeight: 62, justifyContent: 'center' },
   empty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, opacity: 0.6 },
   emptyText: { fontSize: typography.sizes.text, lineHeight: 25, textAlign: 'center', maxWidth: 260 },
   said: { position: 'absolute', left: spacing.md, right: spacing.md, top: spacing.md, alignItems: 'center' },

@@ -1,4 +1,4 @@
-import type { JointBoard, JointChange, JointEvent, JointPerson, JointRefusal, JointView, LetterPaper } from '@kurda/shared';
+import type { JointBoard, JointChange, JointEvent, JointPerson, JointRefusal, JointSpoken, JointView, LetterPaper } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiError } from '../api/types';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
@@ -56,6 +56,8 @@ export interface BoardSession {
   hear: (event: JointEvent) => void;
   people: (people: readonly JointPerson[]) => void;
   paper: (kept: { seq: number; paper: LetterPaper }) => void;
+  /** What came of a recording put on it or taken off. */
+  spoken: (said: JointSpoken) => void;
   end: (how: BoardEnd, postId?: string) => void;
   /** Sends all that waits and says whether nothing does any more. */
   settle: () => Promise<boolean>;
@@ -217,6 +219,7 @@ export function boardSession(
     },
     people: (people) => show({ people }),
     paper: ({ seq, paper }) => desk && set(heard(desk, { from: seq - 1, seq, things: [], paper })),
+    spoken: ({ from, seq, people }) => desk && set(heard(desk, { from, seq, things: [] }), { people }),
     end: over,
     settle: async () => {
       for (let tries = 0; tries < 6 && desk && desk.sent.length + desk.waiting.length > 0 && !state.over; tries++) {

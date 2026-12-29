@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { voicesOf } from '../library/makers';
 import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic';
 import { showSnack } from '../lib/snack';
 import { Avatar } from '../components/Avatar';
@@ -197,7 +198,19 @@ export const FeedCard = memo(function FeedCard({
           </Link>
         ))}
 
-      {item.voice?.url && <VoicePlayer src={item.voice.url} ms={item.voice.ms} label={t('post.voice')} />}
+      {voicesOf(item, t).map(
+        ({ name, voice, label }) =>
+          voice.url && (
+            <div key={voice.url} className="fcard-voice">
+              {name && (
+                <span className="fcard-voice-by" dir="auto" aria-hidden="true">
+                  {name}
+                </span>
+              )}
+              <VoicePlayer src={voice.url} ms={voice.ms} label={label} />
+            </div>
+          ),
+      )}
 
       {item.poll && <PollBlock postId={item.id} poll={item.poll} onChange={(poll: PostPollView) => onChanged?.({ ...latest.current, poll })} />}
 

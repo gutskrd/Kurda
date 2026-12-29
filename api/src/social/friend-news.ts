@@ -21,6 +21,7 @@ import { followerSeen, followRequests } from '../friends/follow-lists.js';
 import { makePushSendJob } from '../jobs/push-jobs.js';
 import type { JobQueue } from '../jobs/queue.js';
 import { postOpenSql } from '../library/readable.js';
+import { postVoicesSql } from '../media/postMedia.js';
 import { availableSql } from '../moderation/availability.js';
 import { afterCommit, type Executor } from '../moderation/tx.js';
 import type { InboxService } from '../notifications/inbox-service.js';
@@ -202,7 +203,7 @@ export function tellPosted(type: TargetType, id: string): Promise<void> {
       type === 'library'
         ? `l.title, l.body, CASE WHEN EXISTS (SELECT 1 FROM post_polls pp WHERE pp.post_id = l.id) THEN 'poll'
                                  WHEN EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id) THEN 'photo'
-                                 WHEN l.audio_media_id IS NOT NULL THEN 'voice' ELSE 'words' END AS what`
+                                 WHEN EXISTS (SELECT 1 FROM ${postVoicesSql('l')} s) THEN 'voice' ELSE 'words' END AS what`
         : `NULL AS title, i.caption AS body, 'photo' AS what`;
     const res = await to.pool.query<Named & { title: string | null; body: string | null; what: Shared; readers: string[] }>(
       `SELECT w.id, w.username, w.display_name, ${columns}, ${friendsToldSql(opens)} AS readers

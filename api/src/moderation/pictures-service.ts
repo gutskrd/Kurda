@@ -23,7 +23,7 @@ import {
   type RojLayers,
   VOICES_HEARD_FIRST,
 } from '@kurda/shared';
-import { POST_PICTURE_KIND } from '../media/postMedia.js';
+import { POST_PICTURE_KIND, postVoicesSql } from '../media/postMedia.js';
 import { makeSmallCopies } from '../media/small-picture.js';
 import { mediaKey, type MediaStorage } from '../media/storage.js';
 import type { MediaUsageService } from '../media/mediaUsage.js';
@@ -1003,7 +1003,7 @@ export class PictureReviewService {
           `SELECT f.k, p.author_id, concat_ws(E'\\n', p.title, p.body) AS words
              FROM library_posts p
              JOIN LATERAL (SELECT pm.media_key AS k, pm.position FROM library_post_media pm WHERE pm.post_id = p.id
-                           UNION ALL SELECT p.audio_media_id, 1000 WHERE p.audio_media_id IS NOT NULL) f ON true
+                           UNION ALL SELECT s.key, 1000 FROM ${postVoicesSql('p')} s) f ON true
             WHERE p.id = $1::uuid AND p.status = 'published' ORDER BY f.position`,
           [targetId],
         );

@@ -1,5 +1,6 @@
 import { APPEAL_WINDOW_DAYS, MODERATED_MESSAGE_BODY, type BanContentChoice } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
+import { postVoicesSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import type { Executor } from './tx.js';
 
@@ -256,8 +257,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
          UNION SELECT b.photo_key FROM chat_backgrounds b WHERE b.set_by = $2 AND b.photo_key IS NOT NULL
          UNION SELECT f.picture_key FROM roj_faces f JOIN taken t ON t.item_type = 'roj_face' AND t.item_id = f.id::text
          UNION SELECT o.picture_key FROM own_stickers o JOIN taken t ON t.item_type = 'own_sticker' AND t.item_id = o.id::text
-         UNION SELECT l.audio_media_id FROM library_posts l JOIN taken t ON t.item_type = 'library_post' AND t.item_id = l.id::text
-          WHERE l.audio_media_id IS NOT NULL
+         UNION SELECT s.key FROM library_posts l JOIN taken t ON t.item_type = 'library_post' AND t.item_id = l.id::text, LATERAL ${postVoicesSql('l')} s
          UNION SELECT t.previous->>'audio' FROM taken t WHERE t.item_type = 'library_comment' AND t.previous->>'audio' IS NOT NULL
          UNION SELECT t.previous->>'photoKey' FROM taken t WHERE t.item_type IN ('profile','group_photo') AND t.previous->>'photoKey' IS NOT NULL
          UNION SELECT t.previous->>'pendingPhotoKey' FROM taken t WHERE t.item_type = 'profile' AND t.previous->>'pendingPhotoKey' IS NOT NULL

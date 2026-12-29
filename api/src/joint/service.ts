@@ -1,7 +1,7 @@
 /**
  * Posts several people make at once (shared joint.ts). A board is open to two to five friends, who lay lines, notes,
- * stickers and photos on its pages at the same time and see each other do it (joint/live.ts); then whoever started it
- * posts it, and it stands on everybody's profile.
+ * stickers and photos on its pages at the same time and see each other do it (joint/live.ts), and each may say something in
+ * one recording; then whoever started it posts it, and it stands on everybody's profile.
  *
  * Everyone changes only their own things, so no two changes can be at odds: the server keeps each batch in the order it
  * comes, under the board's lock and its next number, and a phone that was away asks for what came after its own.
@@ -37,6 +37,7 @@ import {
   type JointPage,
   type JointPerson,
   type JointRefusal,
+  type JointSpoken,
   type JointView,
   type JointWhat,
   type LetterPaper,
@@ -49,6 +50,7 @@ import { postWords, type LibraryService, type PostRejection } from '../library/s
 import type { MediaStorage } from '../media/storage.js';
 import { claimPostPictures, releasePostPictures } from '../media/postMedia.js';
 import { availableSql } from '../moderation/availability.js';
+import { voiceAttachable } from '../moderation/restrictions.js';
 import type { ModerationService } from '../moderation/service.js';
 import type { PictureReviewService } from '../moderation/pictures-service.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
@@ -67,6 +69,7 @@ import {
   makersOf,
   pagesOf,
   peopleOf,
+  saidOn,
   takeOut,
   tellPeople,
   thingSent,
@@ -88,7 +91,7 @@ export interface JointDeps {
   publicUrl: PublicUrl;
   storage: () => MediaStorage | null;
   realtime: Pick<RealtimeGateway, 'invite'>;
-  pictures?: Pick<PictureReviewService, 'ownerLinks'>;
+  pictures?: Pick<PictureReviewService, 'ownerLinks' | 'holdVoice'>;
   moderation?: Pick<ModerationService, 'filter'>;
   notices?: Pick<ProgressNotices, 'push'>;
   log?: { warn(obj: unknown, msg: string): void };
@@ -216,19 +219,22 @@ export class JointService {
       );
       const board = r.rows[0];
       if (!board) throw notFound();
-      return { board, things: await thingsOf(client, boardId, since), pages: await pagesOf(client, boardId), people: await this.people(client, boardId) };
+      const waits = (await saidOn(client, boardId)).find((s) => s.user_id === userId && s.state === 'held')?.key ?? null;
+      return { board, things: await thingsOf(client, boardId, since), pages: await pagesOf(client, boardId), people: await this.people(client, boardId), waits };
     });
     const { board, things } = read;
     if (board.status === 'open') await this.deps.realtime.invite(jointRoom(boardId), userId, ROOM_SECONDS);
     const waiting = things.filter((t) => t.state === 'held' && t.user_id === userId && t.media_key).map((t) => t.media_key!);
+    if (read.waits) waiting.push(read.waits);
     const own = waiting.length > 0 && this.deps.pictures ? await this.deps.pictures.ownerLinks(waiting) : undefined;
+    const people = read.waits && own ? await this.people(this.pool, boardId, own) : read.people;
     return {
       id: board.id,
       status: board.status,
       starter: board.starter_id,
       paper: board.paper,
       seq: board.seq,
-      people: read.people,
+      people,
       pages: read.pages,
       things: things.map((t) => thingSent(t, this.deps.publicUrl, own)),
       postId: board.post_id,
@@ -268,6 +274,30 @@ export class JointService {
     });
   }
 
+  /**
+   * Puts somebody's own recording on it in place of the one they had, or takes that off (null). The first few of theirs wait
+   * for a person, as on any post. Whoever changes it is no longer done. 404 JOINT_NOT_FOUND, 422 INVALID_AUDIO.
+   */
+  async speak(userId: string, boardId: string, key: string | null): Promise<JointSpoken> {
+    return inTransaction(this.pool, async (client) => {
+      // A recording is locked before the board, as a picture is (`change`).
+      if (key) await lockPictures(client, [key]);
+      const board = await this.locked(client, boardId, userId);
+      if (key && !(await voiceAttachable(client, userId, key))) throw new AppError('INVALID_AUDIO', 422, 'attach audio uploaded via /media/voice first');
+      const put = await client.query(
+        `UPDATE joint_people SET voice_key = $3, ready_at = NULL WHERE board_id = $1 AND user_id = $2 AND voice_key IS DISTINCT FROM $3::text`,
+        [boardId, userId, key],
+      );
+      if (!put.rowCount) return { from: board.seq, seq: board.seq, people: await this.people(client, boardId) };
+      if (key) await this.deps.pictures?.holdVoice(client, userId, key, null);
+      const seq = board.seq + 1;
+      await client.query(`UPDATE joint_boards SET seq = $2, updated_at = now() WHERE id = $1`, [boardId, seq]);
+      tellBoardAfter(client, boardId, { type: 'joint_things', from: board.seq, seq, by: userId, things: [] });
+      await tellPeople(client, boardId, this.deps.publicUrl);
+      return { from: board.seq, seq, people: await this.people(client, boardId) };
+    });
+  }
+
   /** Whoever started it lays it on another paper, all its pages at once. 403 JOINT_NOT_YOURS. */
   async repaper(userId: string, boardId: string, paper: unknown): Promise<{ seq: number; paper: LetterPaper }> {
     const sheet = paperOf(paper);
@@ -293,14 +323,14 @@ export class JointService {
 
   /**
    * Posts it as it is at `seq`, by whoever started it, once everybody else with something on it is done. Who was asked and
-   * never came, or came and laid nothing, is not in it. 409 JOINT_CHANGED or JOINT_NOT_READY, 422 as any post is refused.
+   * never came, or came and neither laid nor said anything, is not in it. 409 JOINT_CHANGED or JOINT_NOT_READY, 422 as any post is refused.
    */
   async post(userId: string, boardId: string, input: { seq: number; tags?: readonly string[]; replyRule?: ReplyRule }): Promise<{ postId: string; held: boolean } | { problem: PostRejection }> {
     const board = await this.hereOr404(this.pool, boardId, userId);
     if (board.starter_id !== userId) throw notStarter();
     if (board.status !== 'open') throw notFound();
-    const [things, pages, people] = await Promise.all([thingsOf(this.pool, boardId), pagesOf(this.pool, boardId), this.people(this.pool, boardId)]);
-    const madeWith = makersOf(userId, things);
+    const [things, pages, people, said] = await Promise.all([thingsOf(this.pool, boardId), pagesOf(this.pool, boardId), this.people(this.pool, boardId), saidOn(this.pool, boardId)]);
+    const madeWith = makersOf(userId, things, said);
     const waiting = people.filter((p) => madeWith.includes(p.id) && !p.ready).map((p) => p.id);
     if (waiting.length > 0) throw notReady(waiting);
     if (board.seq !== input.seq) throw changed(board.seq);
@@ -312,9 +342,11 @@ export class JointService {
     const made = await this.deps.library.create(
       userId,
       'user',
-      { body: '', decor, media: mediaKeys.map((mediaKey) => ({ mediaKey })), tags: input.tags, replyRule: input.replyRule },
+      // One person's own is an ordinary post of theirs, and so is what they say on it.
+      { body: '', decor, media: mediaKeys.map((mediaKey) => ({ mediaKey })), tags: input.tags, replyRule: input.replyRule, ...(madeWith.length === 0 && said[0] ? { audioMediaId: said[0].key } : {}) },
       {
         madeWith,
+        voices: madeWith.length > 0 ? said.map(({ key, state }) => ({ key, held: state === 'held' })) : [],
         confirm: async (client, postId) => {
           present = await this.seal(client, board, postId, madeWith);
         },
@@ -421,8 +453,8 @@ export class JointService {
     });
   }
 
-  private async people(db: Executor, boardId: string): Promise<JointPerson[]> {
-    return (await peopleOf(db, [boardId], this.deps.publicUrl)).get(boardId) ?? [];
+  private async people(db: Executor, boardId: string, own?: ReadonlyMap<string, string>): Promise<JointPerson[]> {
+    return (await peopleOf(db, [boardId], this.deps.publicUrl, own)).get(boardId) ?? [];
   }
 
   /** The open board, locked, for somebody who is on it. 404 JOINT_NOT_FOUND. */

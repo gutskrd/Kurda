@@ -25,7 +25,7 @@ import { HIDDEN, paperName } from './PaperSheet';
  * at least a fingertip wide, and named for screen readers.
  */
 
-export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'photo' | 'paper';
+export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'photo' | 'voice' | 'paper';
 const TOOLS: readonly PaperTool[] = ['write', 'paper', 'stickers', 'draw', 'text'];
 
 /**
@@ -56,6 +56,7 @@ export function ToolBar({
     text: t('letters.paper.text'),
     stickers: t('letters.paper.stickers'),
     photo: t('roj.make.photo'),
+    voice: t('voice.name'),
     paper: t('letters.paper.paper'),
   };
   const mirrored = dir.row === 'row-reverse';
@@ -121,7 +122,7 @@ export function ToolBar({
   );
 }
 
-const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { write: 'pencil', text: 'text-t', photo: 'image', paper: 'note' };
+const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { write: 'pencil', text: 'text-t', photo: 'image', voice: 'microphone', paper: 'note' };
 
 /** The tool bar's padding and the gap between its tools, as `styles.bar` draws them. */
 const BAR_PAD = 3;

@@ -34,7 +34,8 @@ post at most.
   stands on the screen, and falls silent as that is turned away or left; the posts beside it have theirs fetched already. It
   plays on while the post's own pages are turned, and from the same second when the post is opened from Home or left again.
   Turned off on one post it stays off on the next ones until one is turned on. Under the friends' days, in lists and with a
-  screen reader it waits to be pressed (`mobile/src/feed/voice/usePostVoice.ts`).
+  screen reader it waits to be pressed (`mobile/src/feed/voice/usePostVoice.ts`). On a post made together each may have one
+  (joint-posts.md).
 - `is_meme`: marks a post with pictures for the Memes filter; a post without
   pictures cannot be one.
 - `source_credit`: an optional "Source / credit" line shown under the post.

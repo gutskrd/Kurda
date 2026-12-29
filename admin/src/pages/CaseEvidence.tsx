@@ -98,12 +98,12 @@ export function Snapshot({
 }): React.JSX.Element {
   const byKey = new Map(media.map((m) => [m.key, m]));
   const pictures = s.pictures ?? s.mediaKeys.map((k) => ({ mediaKey: k, altText: null }));
-  // Of a post made together each picture stands with whoever laid it.
+  // Of a post made together each picture and each voice stands with whose it is.
   const parts = s.parts ?? [];
-  const laid = new Set(parts.flatMap((part) => part.pictures ?? []));
+  const laid = new Set(parts.flatMap((part) => [...(part.pictures ?? []), ...(part.voice ? [part.voice] : [])]));
   const loose = pictures.filter((p) => !laid.has(p.mediaKey));
   // What was sent besides its pictures: the voice on a post.
-  const others = s.pictures ? s.mediaKeys.filter((k) => !pictures.some((p) => p.mediaKey === k)) : [];
+  const others = s.pictures ? s.mediaKeys.filter((k) => !laid.has(k) && !pictures.some((p) => p.mediaKey === k)) : [];
   // A plain text message says nothing by being one, nor a post by being neither a story nor a meme.
   const extra = (s.extra ? noticeFields(s.extra) : [])
     .filter((f) => f.value !== 'No' && !(f.label === 'Kind' && f.value === 'text') && !(f.label === 'Post type' && f.value === 'gotin'))
@@ -165,6 +165,7 @@ export function Snapshot({
             What <UserLink user={part} /> added
           </h3>
           <LetterPaperEvidence raw={part.decor} sensitive={sensitive} />
+          {part.voice && <div className="evidence-media">{show(part.voice, null)}</div>}
           {part.pictures?.length > 0 && <div className="evidence-media">{part.pictures.map((k) => show(k, null))}</div>}
         </section>
       ))}

@@ -122,6 +122,17 @@ describe('a reported letter in the case', () => {
     expect(document.querySelectorAll('.evidence-media')).toHaveLength(1);
   });
 
+  it('puts each voice on a post made together with whoever spoke it', () => {
+    const blank = { paper: decor.paper, strokes: [], notes: [] } as LetterDecor;
+    const parts = [
+      { id: 'u-1', username: 'rojda', decor: blank, pictures: [], voice: 'voice-note/r' },
+      { id: 'u-2', username: 'baran', decor: blank, pictures: [], voice: 'voice-note/b' },
+    ] as NonNullable<EvidenceSnapshot['parts']>;
+    renderUi(<Snapshot snapshot={snapshot({ targetType: 'library_post', decor: blank, parts, pictures: [], mediaKeys: ['voice-note/r', 'voice-note/b'] })} media={[]} sensitive={false} />);
+    for (const name of ['What @rojda added', 'What @baran added']) expect(screen.getByRole('region', { name }).querySelector('.evidence-media')?.children).toHaveLength(1);
+    expect(document.querySelectorAll('.evidence-media')).toHaveLength(2);
+  });
+
   it('asks first when the case may be about the abuse of a child', async () => {
     renderUi(<Snapshot snapshot={snapshot()} media={[]} sensitive={true} />);
     const user = userEvent.setup();

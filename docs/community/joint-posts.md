@@ -1,7 +1,7 @@
 # Posts made together
 
-Two to five friends lay lines, notes, stickers and photos on the same pages at the same time, and whoever started it posts
-it as one post of them all (`shared/src/joint.ts`, `api/src/joint/`). Until then it is a *board*, which only they see.
+Two to five friends lay lines, notes, stickers and photos on the same pages at the same time, each may say something on it,
+and whoever started it posts it as one post of them all (`shared/src/joint.ts`, `api/src/joint/`). Until then it is a *board*, which only they see.
 
 ## How five hands never undo each other
 
@@ -44,6 +44,10 @@ uses the same canvas, tools and tray as drawing alone (`mobile/src/draw/`).
 - **Something new** goes to the free place nearest to the middle of what is in sight (`places.ts`), so that two people who
   start writing at once don't write over each other.
 - **One's own words** are opened by a tap and moved by a drag; a friend's things do not answer to a finger.
+- **One recording each** (`MyVoice.tsx`), taken as for any post. It belongs to the person and not to a page
+  (`joint_people.voice_key`, `PUT /joint/:id/voice`), so undo leaves it alone and another take stands in for it. It goes up
+  as soon as it is taken; one that cannot waits on the phone, also when the page is closed. A small loudspeaker marks the
+  face of whoever has spoken, and they are heard from their face in the list of who is here.
 
 "Together" on the "+" screen leads there through `JointStart.tsx`, which shows first what one is asked to, then what is not
 finished, then the friends to ask. An invitation opens `JointScreen.tsx`: "No, thanks" takes one off it, closing it leaves
@@ -52,8 +56,9 @@ it waiting.
 ## Posting it
 
 Each says when they are done. Changing something of one's own takes that back; what others add does not, since anybody can
-take their part out at any time. It can be posted once everybody who laid something is done. Whoever was asked and never
-came, or laid nothing, is not in it. With only one person's things on it, it is an ordinary post of theirs.
+take their part out at any time. It can be posted once everybody who laid or said something is done. Whoever was asked
+and never came, or did neither, is not in it. With only one person's things on it, it is an ordinary post of theirs, and
+their recording is that post's.
 
 The post belongs to whoever started it (`library_posts.author_id`), with the others in `made_with`. It stands on every
 maker's profile and in Following for whoever follows one of them. A reader must be let in by **every** maker
@@ -76,11 +81,18 @@ everybody. Whoever can no longer be shown is named last, as unavailable. Nobody 
 or change who may reply, and each of the others may take their own part out from the post's menu. The team sees a reported
 one maker by maker, each picture with whoever laid it, so that nobody answers for what another drew.
 
+What friends said on it stands over the names on Home as their small faces side by side (`mobile/src/feed/voice/`), or, where
+nothing else is on it, as the large picture of whoever speaks with the others under it. They are heard one after another in
+the order they came onto it, the starter first, by the same rules as one person's voice, and a tap on a face hears that one. Answers
+carry `voices: { by, url, ms, bars }[]` for these and `voice` for an ordinary post.
+
 ## Keeping it safe
 
 - Notes go through the chat's word filter and a letter's rules about links and addresses.
 - Photos are checked as any upload is. One that waits for a person is shown to the others only when it is cleared.
 - The whole drawing and all its words are checked once more when it is posted.
+- The first few recordings of a person wait until somebody of the team has listened to them, as on any post; until then only
+  they hear it, and a post with one on it waits with it.
 - Somebody on a board can report another's part of it (`joint_part`). The team can take that part off and leave the rest.
 
 ## What it costs

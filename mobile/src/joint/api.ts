@@ -1,4 +1,4 @@
-import type { JointCard, JointChange, JointChanged, JointFriend, JointPerson, JointView, LetterPaper, ReplyRule } from '@kurda/shared';
+import type { JointCard, JointChange, JointChanged, JointFriend, JointPerson, JointSpoken, JointView, LetterPaper, ReplyRule } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -14,6 +14,8 @@ export const askOnto = (client: ApiClient, id: string, friend: string): Promise<
 export const joinBoard = (client: ApiClient, id: string): Promise<ApiResult<JointView>> => client.post(`/joint/${id}/join`);
 export const sendChanges = (client: ApiClient, id: string, changes: readonly JointChange[]): Promise<ApiResult<JointChanged>> => client.post(`/joint/${id}/things`, { changes });
 export const changePaper = (client: ApiClient, id: string, paper: LetterPaper): Promise<ApiResult<{ seq: number; paper: LetterPaper }>> => client.put(`/joint/${id}/paper`, { paper });
+/** Puts one's own recording on it, by the key it went up under, or takes it off with null. */
+export const speakOn = (client: ApiClient, id: string, audioMediaId: string | null): Promise<ApiResult<JointSpoken>> => client.put(`/joint/${id}/voice`, { audioMediaId });
 export const sayReady = (client: ApiClient, id: string, ready: boolean): Promise<ApiResult<{ people: JointPerson[] }>> => client.post(`/joint/${id}/ready`, { ready });
 export const postBoard = (client: ApiClient, id: string, post: { seq: number; tags?: string[]; replyRule?: ReplyRule }): Promise<ApiResult<{ postId: string; held: boolean }>> =>
   client.post(`/joint/${id}/post`, post);

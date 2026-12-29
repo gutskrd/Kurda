@@ -2,7 +2,8 @@
  * A post made by several people at once. Two to five friends share sheets of one paper, and each lays things on them at
  * the same time: lines, notes, stickers and photos. Every thing is one person's alone. Nobody changes or takes away
  * another's, so nothing two people do at the same moment can undo either, and each person's way back and forward goes
- * over their own things only. Photos lie under everything drawn, so none ever covers somebody's line.
+ * over their own things only. Photos lie under everything drawn, so none ever covers somebody's line. Each may also say
+ * something, in one recording that belongs to the post rather than to a page.
  *
  * The server numbers every change to a board. A phone keeps the number it has seen and asks for what came after it, so
  * one that was away misses nothing. What moves while a finger is down (`JointLive`) is passed on and kept nowhere.
@@ -11,6 +12,7 @@ import {
   DEFAULT_PAPER, PHOTOS_MAX, PHOTO_SIZES, PHOTO_TURN_MAX, PAPER_H, PAPER_W, checkLetterDecor,
   type DecorLimits, type DecorProblem, type LetterDecor, type LetterPaper, type PaperNote, type PaperPage, type PaperPhoto, type PaperSticker, type PaperStroke,
 } from './letter-paper.js';
+import type { PostVoice } from './post-voice.js';
 import type { RojReaction } from './roj-faces.js';
 import { isRecord } from './sanitize.js';
 
@@ -111,10 +113,24 @@ export interface JointPerson {
   asked: boolean;
   /** Done with their part. Others may go on; changing something of their own takes it back. */
   ready: boolean;
+  voice?: JointVoice;
+}
+
+/** What somebody says on it. */
+export interface JointVoice extends PostVoice {
+  /** A person listens to it before anyone else hears it. */
+  held?: true;
+}
+
+/** What came of putting one's recording on it, or taking it off: the board's number before and after, and who says what. */
+export interface JointSpoken {
+  from: number;
+  seq: number;
+  people: JointPerson[];
 }
 
 /** A friend who could be asked, or why not. */
-export interface JointFriend extends Omit<JointPerson, 'part' | 'asked' | 'ready'> {
+export interface JointFriend extends Omit<JointPerson, 'part' | 'asked' | 'ready' | 'voice'> {
   no?: JointMisfit | 'full';
 }
 

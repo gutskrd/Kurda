@@ -1124,8 +1124,6 @@ export const nl: Catalog = {
   'upload.sessionExpired': 'Je sessie is verlopen. Log opnieuw in.',
   'upload.noPhotoReturned': 'Het uploaden is klaar, maar er kwam geen foto terug. Probeer het opnieuw.',
   'upload.noAudioReturned': 'Het uploaden is klaar, maar er kwam geen audio terug. Probeer het opnieuw.',
-  'upload.photoFailed': 'De foto kon niet worden geüpload.',
-  'upload.audioFailed': 'De opname kon niet worden geüpload.',
   'upload.didNotFinish': 'Het uploaden is niet voltooid. Controleer je verbinding en probeer het opnieuw.',
   'upload.notSupportedImage': 'Dat bestand is geen ondersteunde afbeelding. Kies een JPEG, PNG of WebP.',
   'upload.unreadableImage': 'Die afbeelding kon niet worden gelezen. Probeer een andere foto.',
@@ -6223,4 +6221,5 @@ export const nl: Catalog = {
   'error.code.madeStickerGone': 'Die sticker is er niet meer. Kies een andere.',
   'search.scope.posts': 'Berichten',
   'games.draw': 'Gelijkspel!',
+  'voice.playBy': 'Luister naar {name}, {time}',
 };

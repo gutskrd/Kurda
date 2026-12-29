@@ -75,6 +75,11 @@ export function registerJointRoutes(server: FastifyInstance, joint: JointService
     },
   );
 
+  /** One's own recording on it, a key from POST /media/voice, or null to take it off. 404 JOINT_NOT_FOUND, 422 INVALID_AUDIO. */
+  app.put('/joint/:id/voice', { schema: { params: boardParams, body: z.object({ audioMediaId: z.string().min(1).max(300).nullable() }) }, config: HAND, preHandler: posting }, async (req) =>
+    joint.speak(req.user!.id, req.params.id, req.body.audioMediaId),
+  );
+
   /** Another paper under all its pages, by whoever started it. 403 JOINT_NOT_YOURS, 422 JOINT_PAPER. */
   app.put('/joint/:id/paper', { schema: { params: boardParams, body: z.object({ paper: z.unknown() }) }, config: HAND, preHandler: posting }, async (req) =>
     joint.repaper(req.user!.id, req.params.id, req.body.paper),
