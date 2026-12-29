@@ -161,7 +161,10 @@ export const PostPage = memo(function PostPage({
   }, [navigation, item.targetType, item.id]);
   const makers = useMakers(item);
   const gone = item.author.unavailable === true && !makers;
-  const menu = usePostMenu(menuPostOf(item), { onActivate: open, onWall: true });
+  // Its clear view is made further down, from the page as it is laid out.
+  const clearly = useRef<() => void>(() => undefined);
+  const reader = useScreenReader();
+  const menu = usePostMenu(menuPostOf(item), { onActivate: open, onWall: true, onClear: alone || reader ? undefined : () => clearly.current() });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
   const people = usePeopleActions();
@@ -216,7 +219,6 @@ export const PostPage = memo(function PostPage({
   const wordy = !pictured || (sides !== null && wordsLarge(sides, flipped));
   const [landed, setLanded] = useState<{ at: number } | null>(null);
   const [cleared, setCleared] = useState<{ at: number } | null>(null);
-  const reader = useScreenReader();
   const drawClear = (screen: ClearRoom): React.JSX.Element =>
     mixed ? (
       <ClearMixed item={item} leaves={mixed} paper={paper} screen={screen} most={most} least={least} letters={letters} under={album} at={at} land={cleared} onShown={onShown} />
@@ -245,12 +247,14 @@ export const PostPage = memo(function PostPage({
     },
     frame: (tell) => root.current?.measureInWindow((_x, y, _w, h) => tell(y, h)),
   });
+  useEffect(() => {
+    clearly.current = clear;
+  }, [clear]);
   const { hold, wheel, openAt } = usePostWheel({
     item,
     menu,
     engage,
     deeds,
-    onClear: alone || reader ? undefined : clear,
     onReact: (given, from) => root.current?.measureInWindow((x, y) => flight.current?.fly(given, { x: from.x - x, y: from.y - y }, toButton(), () => give(given.mark))),
   });
   const gesture = useMemo(

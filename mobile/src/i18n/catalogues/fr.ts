@@ -3116,7 +3116,6 @@ export const fr: Catalog = {
   'composer.edit': 'Modifier la publication',
   'post.menu': 'Options de la publication',
   'post.wheel.comment': 'Commenter',
-  'post.wheel.replies': 'Qui peut répondre',
   'post.wheel.notForMe': 'Pas pour moi',
   'post.wheel.less': 'Voir moins',
   'post.wheel.mute': 'En sourdine',

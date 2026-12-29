@@ -40,8 +40,6 @@ export interface HeldPost {
   deeds: readonly PostDeed[];
   /** A reaction chosen, and where its petal was, for the host to bring it to the post and give it. */
   onReact: (given: Mine, from: Spot) => void;
-  /** Shows the post with nothing over it, where it fills the screen. */
-  onClear?: () => void;
 }
 
 /** A finger held down, and the menu it opens, for the host to draw. A button opens the same one with `openAt`. */
@@ -69,22 +67,21 @@ const FRESH_MS = 5 * 60 * 1000;
 /** What a way of the "⋯" is called in a petal, and its picture there where the sheet's stands for something else on a wheel. */
 const SHORT: Readonly<Record<string, { label: TranslationKey; icon?: IconName }>> = {
   edit: { label: 'profile.edit.short' },
-  replies: { label: 'post.wheel.replies', icon: 'people' },
   delete: { label: 'common.delete' },
   not: { label: 'feed.notInterested' },
   less: { label: 'post.wheel.less' },
   mute: { label: 'post.wheel.mute' },
   report: { label: 'moderation.report' },
 };
-const OWN = ['edit', 'replies', 'delete'];
+const OWN = ['edit', 'delete'];
 /** Four stand in the corners. The finger comes from the petal that opened them, beside the last two, with Report on the far side. */
 const TURNED_DOWN = ['mute', 'report', 'less', 'not'];
 
-export function PostWheel({ item, menu, engage, deeds, onReact, onClear, at, onClose }: HeldPost & { at: Spot; onClose: () => void }): React.JSX.Element {
+export function PostWheel({ item, menu, engage, deeds, onReact, at, onClose }: HeldPost & { at: Spot; onClose: () => void }): React.JSX.Element {
   const { isGuest } = useAuth();
   const { t } = useI18n();
   const chatsOff = useParentalOff('chat');
-  const { mine, answering } = engage;
+  const { mine, twice, answering } = engage;
   const { faces } = answering;
   const words = item.review === 'held' ? null : (passOn(item)?.words ?? null);
   const closest = useClosest();
@@ -100,15 +97,20 @@ export function PostWheel({ item, menu, engage, deeds, onReact, onClear, at, onC
   };
   const ways = (keys: readonly string[]): WheelItem[] => keys.flatMap((key) => menu.ways.filter((way) => way.key === key).map(petal));
 
-  const marks = ROJ_MARKS.map((mark): WheelItem => {
+  // What two taps give, for a finger that goes straight up and on, however long it stops at the faces on its way.
+  const atOnce: WheelItem['past'] = mine
+    ? undefined
+    : { picture: (size) => <FaceRound mark={twice.mark} face={twice.face} size={size} ground="none" />, onPress: (from) => onReact(twice, from) };
+  const marks = ROJ_MARKS.map((mark, i): WheelItem => {
     const chosen = mine?.mark === mark;
     const takes = faces.way(mark) === 'take';
     const face = chosen ? mine.face : faces.face(mark);
     return {
-      key: `face-${ROJ_MARKS.indexOf(mark)}`,
+      key: `face-${i}`,
       says: mark === ROJ_NOW ? t('roj.face.now') : t('chat.reactions.with', { emoji: mark }),
       picture: (size, ink) => <FaceRound mark={mark} face={face} size={size} ring={chosen} empty={takes && mark !== ROJ_NOW} ground="none" ink={ink} />,
       checked: chosen,
+      past: i === 0 && atOnce ? { onPress: atOnce.onPress } : undefined,
       // The one there is comes off again, and one without a face opens the camera, as in the row of faces.
       onPress: (from) => (chosen || takes ? answering.pick(null, mark) : void setTimeout(() => onReact({ mark, face }, from), GIVES_MS)),
     };
@@ -119,18 +121,18 @@ export function PostWheel({ item, menu, engage, deeds, onReact, onClear, at, onC
   const people = [...(closest.people?.slice(0, CLOSEST).map((to) => person(to, () => closest.send(to, words ?? ''))) ?? (closest.failed ? [] : waiting(t('common.loading')))), ...(everybody ? [everybody] : [])];
 
   const turnedDown = ways(TURNED_DOWN);
+  // The hand that holds comes from below and lies over the foot of the wheel: what is done most stands round its top.
   const items = [
-    deed('react', 'chat.reactions.pick', isGuest ? undefined : { says: t('chat.reactions.pick'), icon: 'smiley', ring: marks }),
+    deed('react', 'chat.reactions.pick', isGuest ? undefined : { says: t('chat.reactions.pick'), icon: 'smiley', ring: marks, past: atOnce }),
     deed('comment', 'post.wheel.comment'),
     deed('share', 'profile.share.short', sends ? { says: t('share.withFriends'), ring: people, onNear: closest.read } : undefined),
-    deed('save', deeds.some((d) => d.icon === 'bookmark-fill') ? 'feed.savedSnack' : 'feed.save'),
-    deed('gift', 'chat.preview.gift'),
     // How often it was passed on is told beside its button; here only what the petal does.
     deed('repost', 'repost.do', { says: t(deeds.some((d) => d.icon === 'repost-done') ? 'repost.undo' : 'repost.do') }),
-    onClear && { key: 'clear', label: t('post.wheel.clear'), says: t('post.wheel.clear'), icon: 'corners-out' as const, onPress: onClear },
+    deed('gift', 'chat.preview.gift'),
     ...ways(OWN),
-    ...(turnedDown.length > 1 ? [{ key: 'turned-down', label: t('post.wheel.notForMe'), says: t('post.wheel.notForMe'), icon: 'eye-off' as const, ring: turnedDown }] : turnedDown),
     menu.open && { key: 'more', label: t('stories.library.more'), says: t('post.menu'), icon: 'more' as const, onPress: menu.open },
+    ...(turnedDown.length > 1 ? [{ key: 'turned-down', label: t('post.wheel.notForMe'), says: t('post.wheel.notForMe'), icon: 'eye-off' as const, ring: turnedDown }] : turnedDown),
+    deed('save', deeds.some((d) => d.icon === 'bookmark-fill') ? 'feed.savedSnack' : 'feed.save'),
   ].filter((one) => one !== undefined);
 
   return <Wheel at={at} items={items} label={t('post.menu')} onClose={onClose} />;

@@ -3114,7 +3114,6 @@ export const ckb: Catalog = {
   'composer.edit': 'دەستکاریی پۆست',
   'post.menu': 'هەڵبژاردەکانی پۆست',
   'post.wheel.comment': 'لێدوان',
-  'post.wheel.replies': 'کێ وەڵام دەدات',
   'post.wheel.notForMe': 'بۆ من نییە',
   'post.wheel.less': 'پۆستی کەمتر',
   'post.wheel.mute': 'بێدەنگ بکە',

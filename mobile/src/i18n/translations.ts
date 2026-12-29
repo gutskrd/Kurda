@@ -3049,7 +3049,6 @@ export type TranslationKey =
   | 'composer.edit'
   | 'post.menu'
   | 'post.wheel.comment'
-  | 'post.wheel.replies'
   | 'post.wheel.notForMe'
   | 'post.wheel.less'
   | 'post.wheel.mute'

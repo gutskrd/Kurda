@@ -19,6 +19,8 @@ export const finger = {
   fromX: makeMutable(0),
   fromY: makeMutable(0),
   armed: makeMutable(false),
+  /** When it last left the glass after holding something. */
+  liftedAt: makeMutable(0),
 };
 
 /**
@@ -82,6 +84,7 @@ export function useWheelHold(onHold: ((at: Spot) => void) | undefined): PanGestu
         .onEnd((_e, lifted) => {
           // Taken away by a call or the phone's own gesture, it has chosen nothing.
           if (!lifted) finger.armed.set(false);
+          finger.liftedAt.set(Date.now());
           finger.down.set(false);
         }),
     [can, held, landed],

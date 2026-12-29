@@ -62,7 +62,7 @@ export function blend(top: string, bottom: string, amount = 1): string {
 }
 
 /** `ink`, darkened or lightened just enough to read on `face` at 4.5:1. */
-function readableOn(ink: string, face: string): string {
+export function readableOn(ink: string, face: string): string {
   return ensureContrast(ink, face, AA_NORMAL);
 }
 

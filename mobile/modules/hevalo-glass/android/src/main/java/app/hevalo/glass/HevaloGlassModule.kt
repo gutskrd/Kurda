@@ -18,6 +18,9 @@ class HevaloGlassModule : Module() {
       Prop("dark") { view: GlassView, dark: Boolean ->
         view.setDark(dark)
       }
+      Prop("veil") { view: GlassView, veil: Float? ->
+        view.setVeil(veil ?: GLASS_VEIL)
+      }
     }
   }
 }

@@ -268,26 +268,34 @@ writer's friends may read stays theirs. In the phone app one's own posts cannot 
 
 In the phone app a finger held on a post, on Home, on its page, in a list or in Community, opens a wheel of petals
 under it (`mobile/src/feed/PostWheel.tsx`; the wheel itself is `mobile/src/theme/Wheel.tsx` and knows nothing of posts).
+It is one round plate of glass the post shows through (`mobile/src/theme/WheelPlate.tsx`), on which one green light goes
+with the finger from petal to petal, red where something is taken away or reported. What the finger is on is named over
+the plate, where no hand lies.
 Without lifting, the finger slides onto a petal and lets go to choose it; lifted before it has moved, it leaves the wheel
 open to be tapped, as the "⋯" beside a post does. The round middle, Android's Back and a tap beside the wheel lead out.
 
 | Ring | Clockwise from the top (the other way round in a right-to-left language) |
 | --- | --- |
-| Somebody else's post | React ›, Comment, Share ›, Save, Gift, Repost, Clear view, Not for me ›, More |
-| One's own | React ›, Comment, Share ›, Save, Clear view, Edit, Who can reply, Delete, More |
+| Somebody else's post | React ›, Comment, Share ›, Repost, Gift, More, Not for me ›, Save |
+| One's own | React ›, Comment, Share ›, Edit, Delete, More, Save |
 | React | the reader's six faces and "now" |
 | Share | the seven people and groups written with last, More (the share sheet) |
 | Not for me | Mute, Report, See less, Not interested; away from a wall, Report alone stands in its place |
 
 - A petal with "›" opens its ring in the first one's place, when the finger rests on it or lifts there. The middle then
   leads back.
-- Clear view stands there on Home only, and is not offered to a screen reader. It shows the post with nothing over it
+- Straight up and on past the rim is the shortest way of all: a 😍 stands waiting there over React, and a finger that
+  comes to it gives it at once, as two taps on the post do, without lifting. It is there until the post has a reaction of
+  the reader's, so it never takes one away or changes it.
+- Clear view stands behind More on Home, and is not offered to a screen reader. It shows the post with nothing over it
   (`mobile/src/feed/page/ClearView.tsx`): two fingers going apart on the post open it too, and a tap, two fingers coming
   together or a swipe up or down bring everything back. Its pages are still turned there, and its voice plays on.
 - The wheel adds nothing else of its own: every other petal does what a button beside the post or the "⋯" does, by the same code, so
   whoever cannot hold a finger still, or uses a screen reader, misses nothing. Blocking, taking one's name out, the link
   and other apps stay behind More, which is the "⋯".
-- Petals keep their places, since the hand learns them; what a post does not offer is left out. A ring has at most nine.
+- Petals keep their places, since the hand learns them; what a post does not offer is left out. A ring has at most eight,
+  as many as a hand tells apart by direction alone. The hand comes from below and hides the foot of the ring, so what is
+  done most stands round the top.
 - The words are sized for the whole ring at once (`mobile/src/theme/wheelWords.ts`), and a test holds every language to
   its petals on narrow phones and with large text.
 

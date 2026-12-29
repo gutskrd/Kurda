@@ -66,7 +66,7 @@ const sent = (client: ReturnType<typeof fakeClient>, method: string) => client.c
 describe('the round menu of a post', () => {
   it('offers what the post’s buttons and its ⋯ do, each in its own place', async () => {
     await held('w1');
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'repost', 'gift', 'more', 'turned-down', 'save']);
     choosePetal('turned-down');
     expect(petals()).toEqual(['mute', 'report', 'less', 'not']);
     // The same four are in the ⋯, for whoever cannot hold a finger still.
@@ -78,14 +78,14 @@ describe('the round menu of a post', () => {
 
   it('keeps every petal where it was once a post is saved and passed on', async () => {
     await held('w2', { engagement: now(null, { bookmarked: true, reposted: true, reposts: 3 }) });
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'repost', 'gift', 'more', 'turned-down', 'save']);
     expect(screen.getByTestId('wheel-save').getAttribute('aria-label')).toBe('Remove from saved');
     expect(screen.getByTestId('wheel-repost').getAttribute('aria-label')).toBe('Undo repost');
   });
 
   it('has Report itself where a wall’s post has the ring that turns it down', async () => {
     await held('w11', {}, {}, false);
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'report', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'repost', 'gift', 'more', 'report', 'save']);
   });
 
   it('opens the ring of faces in its place, and gives the one chosen', async () => {

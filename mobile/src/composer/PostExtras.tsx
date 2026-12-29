@@ -122,7 +122,8 @@ export function usePostMenu(
     onActivate,
     onBlocked,
     onWall = false,
-  }: { onDeleted?: () => void; onActivate?: () => void; onBlocked?: () => void; onWall?: boolean } = {},
+    onClear,
+  }: { onDeleted?: () => void; onActivate?: () => void; onBlocked?: () => void; onWall?: boolean; onClear?: () => void } = {},
 ): PostMenu {
   const { user, client } = useAuth();
   const { isGuest } = useAccountGate();
@@ -253,7 +254,9 @@ export function usePostMenu(
     ];
     return ways.filter((way) => !!way);
   };
-  const ways = !user || (isGuest && !mine) ? [] : mine ? own() : somebodys();
+  // Shows the post with nothing over it, where it fills the screen; nobody needs an account to look.
+  const alone: PostWay[] = onClear ? [{ key: 'clear', icon: 'corners-out', label: t('post.wheel.clear'), onPress: onClear }] : [];
+  const ways = [...alone, ...(!user || (isGuest && !mine) ? [] : mine ? own() : somebodys())];
   const offers = ways.length > 0 || post.href !== undefined;
 
   const open = useCallback(() => setUp(true), []);

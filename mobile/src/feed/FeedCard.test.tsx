@@ -65,7 +65,7 @@ describe('your own post on the wall', () => {
   it('has Edit, who may reply and Delete in its round menu, which does not open the post', async () => {
     renderWithProviders(withWheel(<FeedCard item={item()} />));
     await holdDown(screen.getByRole('button', { name: 'Post: Şev' }));
-    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'edit', 'replies', 'delete', 'more']);
+    expect(petals()).toEqual(['react', 'comment', 'share', 'edit', 'delete', 'more', 'save']);
     choosePetal('more');
     expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });

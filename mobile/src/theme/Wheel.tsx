@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, StyleSheet, View, findNodeHandle, useWindowDimensions, type ViewProps } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { ReduceMotion, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,21 +13,24 @@ import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from './Icon';
 import { OverSheets } from './OverSheets';
 import { usePageWidth } from './pageWidth';
-import { DARK, LIGHT } from './palette';
 import { Pressable } from './Pressable';
 import { ARABIC, Text } from './Text';
+import { useTheme } from './ThemeProvider';
 import { fitted, fontScaleCap, radii, spacing, typography } from './tokens';
 import { duration } from './motion';
+import { readableOn } from './tileTones';
 import { glide, settle } from './settle';
 import { useSteady } from './useSteady';
 import { finger } from './wheelFinger';
-import { MIDDLE, NOWHERE, RING, halfOf, petalAngle, petalBox, petalPath, petalUnder, wheelMiddle, wheelRadius, type Spot } from './wheelShape';
+import { PLATE, SHADE, WheelPlate } from './WheelPlate';
+import { MIDDLE, NOWHERE, PAST, RING, litBy, litPetal, nearestTurn, petalAngle, petalPath, petalUnder, tapsPast, towardsPast, wheelMiddle, wheelRadius, type Spot } from './wheelShape';
 import { ringWords, type SetWords } from './wheelWords';
 
 /**
- * The round menu under a finger that holds something down: petals spring out of a small round middle, and each is chosen
- * by sliding onto it and lifting, or by a tap once the finger is up. A petal may hold a ring of its own, which takes the
- * first one's place while the finger rests on it. The middle is the way back, and out.
+ * The round menu under a finger that holds something down: one round plate of glass with a ring of petals on it, each
+ * chosen by sliding onto it and lifting, or by a tap once the finger is up. A single light goes with the finger from
+ * petal to petal. A petal may hold a ring of its own, which takes the first one's place on the same plate while the
+ * finger rests on it. The middle is the way back, and out.
  *
  * `Wheel` is written where it belongs and draws nothing there: the one `WheelHost` at the root shows it over everything,
  * so the screen that holds the finger goes on following it (theme/wheelFinger.ts). The menu is one way to things that
@@ -38,12 +42,12 @@ export interface WheelItem {
   key: string;
   /** Its words in the petal, one to three; none where its picture says it all. */
   label?: string;
-  /** What it does in full: under the wheel while the finger is on it, and to a screen reader. */
+  /** What it does in full: over the wheel while the finger is on it, and to a screen reader. */
   says: string;
   icon?: IconName;
   /** A picture of its own in the icon's place, at the size and in the ink it is given. */
   picture?: (size: number, ink: string) => ReactNode;
-  /** In red: it cannot be taken back in a tap, or it tells on somebody. */
+  /** Its light is red: it cannot be taken back in a tap, or it tells on somebody. Until then its words are as the others', since red cannot be read over every photo. */
   danger?: boolean;
   /** One of several of which one is chosen, and whether it is. */
   checked?: boolean;
@@ -55,6 +59,11 @@ export interface WheelItem {
   onNear?: () => void;
   /** Chosen; told where on the screen its petal was. The wheel is on its way out by then. */
   onPress?: (from: Spot) => void;
+  /**
+   * Only for the first petal, which points up: what is done at once when the finger goes straight on past the rim,
+   * where `picture` stands waiting for it, to be tapped too. Without one the petal's own name stands there.
+   */
+  past?: { picture?: (size: number) => ReactNode; onPress: (from: Spot) => void };
 }
 
 export interface WheelProps {
@@ -83,15 +92,16 @@ const asked = (): typeof shown => shown;
 
 /** Just after the wheel, the finger that chose from it may still be told of as a tap on what it had held. */
 const AFTER_MS = 400;
-/** Whether a round menu is up or has only just gone, so a tap that comes now is the end of a hold. */
+/** Whether a round menu is up or has only just gone, or the finger that held it has, so a tap that comes now is the end of a hold. */
 export function wheelUp(): boolean {
-  return shown !== null || Date.now() - gone < AFTER_MS;
+  return shown !== null || finger.down.get() || Date.now() - Math.max(gone, finger.liftedAt.get()) < AFTER_MS;
 }
 
 /** Forgets the last wheel, for tests, where the next one starts sooner than a finger could. */
 export function resetWheel(): void {
   shown = null;
   gone = -Infinity;
+  finger.liftedAt.set(0);
 }
 
 export function Wheel(props: WheelProps): null {
@@ -114,6 +124,7 @@ export function BehindWheel({ covered, ...rest }: ViewProps & { covered: boolean
 
 /** How long the wheel takes to go: the chosen petal is seen to give first. */
 const LEAVE_MS = 280;
+const GOES_MS = 160;
 
 export function WheelHost(): React.JSX.Element | null {
   const now = useSyncExternalStore(watch, asked, asked);
@@ -134,15 +145,6 @@ export function WheelHost(): React.JSX.Element | null {
   );
 }
 
-/** Dark ink petals with cream light, the same over a light page, a dark one and a photo. */
-const INK = '#2B3438';
-const CREAM = '#E8E1DC';
-const ON_INK = '#EEF1F2';
-const ON_CREAM = '#1B2428';
-/** The page behind is put well back, whatever is on it. */
-const SHADE = '#0A1216';
-const DIM = 0.64;
-
 /** How far the finger goes before it chooses anything, how long it rests on a petal before that opens, and how still that is. */
 const ARM = 12;
 const REST_MS = 300;
@@ -150,18 +152,24 @@ const REST_SLOP = 9;
 /** A finger's tap is told to the wheel and, within this long, to the petal's own button too. */
 const SAME_TAP_MS = 400;
 
-/** Kept free at the screen's edges, so that petals springing past their size stay whole, and under the wheel for the name of what the finger is on. */
-const EDGE = spacing.lg;
+/** Kept free at the screen's edges, so that a plate springing past its size stays whole, and over the wheel for the name of what the finger is on. */
+const EDGE = spacing.ms;
 const NAME = 52;
 
-/** A ring's petals follow one another out, each from this size, and fold in together. */
-const STEP_MS = 34;
-const SMALL = 0.4;
-const FOLD_MS = 150;
-/** The light at a petal's foot fills it in this long. */
-const FILL_MS = 110;
-/** A chosen petal is squashed and springs back while its neighbours make way. */
-const HIT_MS = 320;
+/** The plate grows out of the finger from this size. What lies on it follows, one after another, each from its own. */
+const SEED = 0.4;
+const STEP_MS = 14;
+const SMALL = 0.7;
+const FOLD_MS = 110;
+/** The light comes up on a petal in this long. */
+const FILL_MS = 90;
+/** What the finger is on stands out by this much, and by more as it is chosen. */
+const RAISED = 0.09;
+const HIT = 0.14;
+const HIT_MS = 260;
+/** What waits past the rim comes this long after the plate, and hops once this far. */
+const HOP_MS = 130;
+const HOP = 7;
 
 interface Page {
   id: string;
@@ -174,6 +182,7 @@ interface Page {
 function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const { rtl } = useDirection();
+  const { colors, scheme } = useTheme();
   const calm = useReducedMotion();
   const insets = useSafeAreaInsets();
   const width = usePageWidth();
@@ -195,14 +204,23 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   else if (page.items !== ring) setPage({ ...page, items: ring });
 
   const lit = useSharedValue(NOWHERE);
+  /** Which way the light points and how much of it is there. */
+  const turn = useSharedValue(0);
+  const shines = useSharedValue(0);
   /** Whether the finger has been away from the middle, which it opens on: only then is the middle a way out. */
   const away = useSharedValue(false);
   const still = useSharedValue({ x: 0, y: 0 });
-  const place = useSharedValue({ seq: -1, count: 0, x: 0, y: 0, r: 1, rtl: false });
+  /** Whether the finger has been on the plate since it came down, and how far it has gone from there towards what is past the rim. */
+  const within = useSharedValue(false);
+  const pull = useSharedValue(0);
+  const place = useSharedValue({ seq: -1, count: 0, x: 0, y: 0, r: 1, rtl: false, past: false, waits: false });
   const { seq } = page;
   const count = ring.length;
+  const past = ring[0]?.past;
+  const beyond = past !== undefined;
+  const waits = past?.picture !== undefined;
   useLayoutEffect(() => {
-    const next = { seq, count, x: middle.x + origin.x, y: middle.y + origin.y, r: radius, rtl };
+    const next = { seq, count, x: middle.x + origin.x, y: middle.y + origin.y, r: radius, rtl, past: beyond, waits };
     scheduleOnUI(() => {
       // A new ring under a finger that is still down has chosen nothing until it moves again.
       if (place.get().seq !== next.seq && next.seq > 0) {
@@ -210,11 +228,12 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
         finger.fromY.set(finger.y.get());
         finger.armed.set(false);
         lit.set(NOWHERE);
+        shines.set(0);
         away.set(true);
       }
       place.set(next);
     });
-  }, [seq, count, middle.x, middle.y, origin.x, origin.y, radius, rtl, place, lit, away]);
+  }, [seq, count, middle.x, middle.y, origin.x, origin.y, radius, rtl, beyond, waits, place, lit, shines, away]);
 
   const [named, setNamed] = useState(NOWHERE);
   const [namedOn, setNamedOn] = useState(seq);
@@ -258,7 +277,6 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     ring[i]?.onNear?.();
     rest(on, i);
   });
-  const chosen = useSharedValue(NOWHERE);
   const hit = useSharedValue(0);
   const choose = useSteady((on: number, i: number) => {
     unrest();
@@ -275,11 +293,20 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     haptic('tap');
     if (item.ring) return open(item);
     done.current = true;
-    chosen.set(i);
     hit.set(withTiming(1, { duration: HIT_MS }));
     const angle = petalAngle(i, count, rtl);
-    const out = ((RING.nub + 1) / 2) * radius;
+    const out = ((RING.foot + RING.outer) / 2) * radius;
     item.onPress?.({ x: middle.x + origin.x + out * Math.sin(angle), y: middle.y + origin.y - out * Math.cos(angle) });
+    onClose();
+  });
+  /** The finger went straight on past the rim. */
+  const cross = useSteady((on: number) => {
+    unrest();
+    if (on !== seq || done.current || leaving || !past) return;
+    fingered.current = Date.now();
+    done.current = true;
+    haptic('tap');
+    past.onPress({ x: middle.x + origin.x, y: middle.y + origin.y - radius - PAST.out });
     onClose();
   });
   const fingered = useRef(0);
@@ -291,12 +318,15 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   useAnimatedReaction(
     () => ({ x: finger.x.get(), y: finger.y.get(), down: finger.down.get() }),
     (now, before) => {
-      const { seq: on, count: n, x, y, r, rtl: mirrored } = place.get();
+      const { seq: on, count: n, x, y, r, rtl: mirrored, past: more, waits: there } = place.get();
       if (n === 0) return;
       if (!now.down) {
         const was = lit.get();
+        const onPlate = within.get();
+        if (onPlate) within.set(false);
         // What is chosen stays lit while it is done.
-        if (before?.down && finger.armed.get() && was !== NOWHERE) scheduleOnRN(lift, on, was);
+        if (before?.down && there && finger.armed.get() && !onPlate && tapsPast(now.x - x, now.y - y, r)) scheduleOnRN(cross, on);
+        else if (before?.down && finger.armed.get() && was !== NOWHERE) scheduleOnRN(lift, on, was);
         else if (before?.down) lit.set(NOWHERE);
         return;
       }
@@ -304,9 +334,21 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
         if (Math.hypot(now.x - finger.fromX.get(), now.y - finger.fromY.get()) < ARM) return;
         finger.armed.set(true);
       }
+      const far = Math.hypot(now.x - x, now.y - y);
+      if (far < r && !within.get()) within.set(true);
       const was = lit.get();
       const under = petalUnder(now.x - x, now.y - y, n, r, mirrored, was);
       const is = under === MIDDLE && !away.get() ? NOWHERE : under;
+      const goes = more && is === 0 && within.get() ? towardsPast(far, r) : 0;
+      if (goes !== pull.get()) pull.set(goes);
+      if (goes === 1) {
+        // It chooses nothing more until it has been lifted.
+        place.set({ ...place.get(), count: 0 });
+        finger.armed.set(false);
+        lit.set(is);
+        scheduleOnRN(cross, on);
+        return;
+      }
       if (is !== was) {
         lit.set(is);
         if (is >= 0) away.set(true);
@@ -379,17 +421,24 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   }, [old]);
 
   const up = useSharedValue(0);
+  const size = useSharedValue(calm ? 1 : SEED);
   useEffect(() => {
-    up.set(withTiming(leaving ? 0 : 1, { duration: leaving ? LEAVE_MS - 80 : duration.base, reduceMotion: ReduceMotion.Never }));
-  }, [leaving, up]);
-  const dim = useAnimatedStyle(() => ({ opacity: up.get() * DIM }));
+    // What was chosen is seen to give before the plate goes back into the finger.
+    const late = leaving && done.current ? LEAVE_MS - GOES_MS : 0;
+    up.set(withDelay(late, withTiming(leaving ? 0 : 1, { duration: leaving ? GOES_MS : duration.quick, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never));
+    if (!calm) size.set(leaving ? withDelay(late, glide(SEED, GOES_MS)) : settle(1, 0, 'release'));
+  }, [leaving, calm, up, size]);
+  const { shade } = PLATE[scheme];
+  const dim = useAnimatedStyle(() => ({ opacity: up.get() * shade }));
   const comes = useAnimatedStyle(() => ({ opacity: up.get() }));
+  const grows = useAnimatedStyle(() => ({ transform: [{ scale: size.get() }] }));
   // The buttons are pressed by a screen reader or a keyboard; a finger has already chosen, perhaps in the ring before this one.
   const press = useSteady((i: number) => {
     if (Date.now() - fingered.current > SAME_TAP_MS) choose(seq, i);
   });
-  const name = named >= 0 ? ring[named]?.says : named === MIDDLE ? t(inside === null ? 'common.close' : 'common.back') : (opened?.says);
-  // The name stands in the middle under the wheel, as wide as the nearer edge lets it.
+  // What stands past the rim says what the first petal does better than its name would, in the same place.
+  const name = past?.picture && (named === 0 || named === NOWHERE) ? undefined : named >= 0 ? ring[named]?.says : named === MIDDLE ? t(inside === null ? 'common.close' : 'common.back') : (opened?.says);
+  // The name stands over the wheel, clear of the hand, as wide as the nearer edge lets it.
   const nameRoom = 2 * Math.min(middle.x, width - middle.x) - 2 * spacing.md;
 
   return (
@@ -407,13 +456,20 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
         testID="wheel"
       >
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: SHADE }, dim]} />
-        {page.old ? <Ring key={page.old.seq} items={page.old.items} middle={middle} radius={radius} rtl={rtl} calm={calm} lit={null} chosen={chosen} hit={hit} leaving /> : null}
-        <Ring key={seq} items={ring} middle={middle} radius={radius} rtl={rtl} calm={calm} lit={lit} chosen={chosen} hit={hit} leaving={leaving} later={seq > 0} firstRef={first} onPress={press} />
-        <Hub middle={middle} radius={radius} rtl={rtl} inner={inside !== null} lit={lit} up={up} onPress={() => press(MIDDLE)} />
+        <Animated.View pointerEvents="box-none" style={[styles.plate, { left: middle.x - radius, top: middle.y - radius, width: 2 * radius, height: 2 * radius }, grows]}>
+          <WheelPlate radius={radius} scheme={scheme} leaving={leaving} />
+          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, comes]}>
+            <Light key={`light-${seq}`} items={ring} radius={radius} rtl={rtl} calm={calm} lit={lit} turn={turn} shines={shines} hit={hit} />
+            {page.old ? <Ring key={page.old.seq} items={page.old.items} radius={radius} rtl={rtl} calm={calm} lit={null} turn={turn} shines={shines} hit={hit} leaving /> : null}
+            <Ring key={seq} items={ring} radius={radius} rtl={rtl} calm={calm} lit={lit} turn={turn} shines={shines} hit={hit} leaving={false} firstRef={first} onPress={press} />
+            <Hub radius={radius} rtl={rtl} inner={inside !== null} lit={lit} onPress={() => press(MIDDLE)} />
+            {past?.picture ? <Past picture={past.picture} radius={radius} calm={calm} lit={lit} pull={pull} /> : null}
+          </Animated.View>
+        </Animated.View>
         {name ? (
-          <Animated.View pointerEvents="none" style={[styles.name, { left: middle.x - nameRoom / 2, top: middle.y + radius + spacing.sm, width: nameRoom }, comes]}>
-            <View style={styles.namePlate}>
-              <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.nameText} testID="wheel-name">
+          <Animated.View pointerEvents="none" style={[styles.name, { left: middle.x - nameRoom / 2, top: middle.y - radius - NAME, width: nameRoom, height: NAME - spacing.ms }, comes]}>
+            <View style={[styles.namePlate, { backgroundColor: colors.surfaceRaised }]}>
+              <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.nameText, { color: colors.textPrimary }]} testID="wheel-name">
                 {name}
               </Text>
             </View>
@@ -424,29 +480,66 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   );
 }
 
-/** One ring of petals, springing out as it comes and folding in as it goes. */
+/** The light under the finger: one petal's shape that turns to whichever is lit, in red where that cannot be taken back. */
+function Light({ items, radius, rtl, calm, lit, turn, shines, hit }: Pick<PetalProps, 'radius' | 'rtl' | 'calm' | 'turn' | 'shines' | 'hit'> & { items: readonly WheelItem[]; lit: SharedValue<number> }): React.JSX.Element {
+  const { colors } = useTheme();
+  const count = items.length;
+  const shape = useMemo(() => petalPath(litPetal(count, radius)), [count, radius]);
+  const warns = useSharedValue(0);
+  const danger = useMemo(() => items.map((item) => item.danger === true), [items]);
+  useAnimatedReaction(
+    () => lit.get(),
+    (is, was) => {
+      if (is === was) return;
+      if (is < 0) {
+        shines.set(glide(0, FILL_MS));
+        return;
+      }
+      const to = nearestTurn(turn.get(), petalAngle(is, count, rtl));
+      const red = danger[is] ? 1 : 0;
+      // From nowhere it comes up where it is wanted; from a neighbour it goes over.
+      const goes = !calm && was !== null && was >= 0;
+      turn.set(goes ? settle(to, 0, 'chrome') : to);
+      warns.set(goes ? glide(red, FILL_MS) : red);
+      shines.set(glide(1, FILL_MS));
+    },
+  );
+  const stands = useAnimatedStyle(() => ({
+    opacity: shines.get(),
+    transform: [{ rotate: `${turn.get()}rad` }, { scale: 0.94 + 0.06 * shines.get() + (calm ? 0 : interpolate(hit.get(), [0, 0.4, 1], [0, 0.035, 0])) }],
+  }));
+  const red = useAnimatedStyle(() => ({ opacity: warns.get() }));
+  const size = 2 * radius;
+  const petal = (fill: string): React.JSX.Element => (
+    <Svg width={size} height={size} viewBox={`${-radius} ${-radius} ${size} ${size}`}>
+      <Path d={shape} fill={fill} />
+    </Svg>
+  );
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, stands]} testID="wheel-light">
+      {petal(colors.accent)}
+      {danger.includes(true) ? <Animated.View style={[StyleSheet.absoluteFill, red]}>{petal(colors.danger)}</Animated.View> : null}
+    </Animated.View>
+  );
+}
+
+/** One ring of petals, coming up on the plate one after another and going together. */
 const Ring = memo(function Ring({
   items,
-  middle,
   leaving,
-  later = false,
   firstRef,
   onPress,
   ...shape
-}: Omit<PetalProps, 'item' | 'words' | 'i' | 'count' | 'wait' | 'onPress'> & {
+}: Omit<PetalProps, 'item' | 'words' | 'i' | 'count' | 'onPress'> & {
   items: readonly WheelItem[];
-  middle: Spot;
-  /** It takes another ring's place, which folds in first. */
-  later?: boolean;
   firstRef?: React.Ref<View>;
   onPress?: (i: number) => void;
 }): React.JSX.Element {
-  const { radius } = shape;
-  const words = useRingWords(items, radius, shape.rtl);
+  const words = useRingWords(items, shape.radius, shape.rtl);
   return (
-    <View pointerEvents={leaving ? 'none' : 'box-none'} aria-hidden={leaving} style={[styles.ring, { left: middle.x - radius, top: middle.y - radius, width: 2 * radius, height: 2 * radius }]}>
+    <View pointerEvents={leaving ? 'none' : 'box-none'} aria-hidden={leaving} style={StyleSheet.absoluteFill}>
       {items.map((item, i) => (
-        <PetalView key={item.key} {...shape} ref={i === 0 ? firstRef : undefined} item={item} words={words[i]!} i={i} count={items.length} wait={(later ? FOLD_MS / 2 : 0) + i * STEP_MS} leaving={leaving} onPress={onPress} />
+        <PetalView key={item.key} {...shape} ref={i === 0 ? firstRef : undefined} item={item} words={words[i]!} i={i} count={items.length} leaving={leaving} onPress={onPress} />
       ))}
     </View>
   );
@@ -462,77 +555,52 @@ interface PetalProps {
   calm: boolean;
   /** The petal under the finger; null on a ring that is going. */
   lit: SharedValue<number> | null;
-  chosen: SharedValue<number>;
-  /** How far a chosen petal is through being squashed. */
+  /** Which way the light points, and how much of it is there. */
+  turn: SharedValue<number>;
+  shines: SharedValue<number>;
+  /** How far a chosen petal is through giving under the finger. */
   hit: SharedValue<number>;
-  /** How long after its ring it springs out. */
-  wait: number;
   leaving: boolean;
   onPress?: (i: number) => void;
 }
 
-const LivePath = Animated.createAnimatedComponent(Path);
-
-function PetalView({ ref, item, words, i, count, radius, rtl, calm, lit, chosen, hit, wait, leaving, onPress }: PetalProps & { ref?: React.Ref<View> }): React.JSX.Element {
-  const angle = petalAngle(i, count, rtl);
-  const half = halfOf(count);
-  const from = radius * RING.inner;
-  const gap = radius * RING.gap;
-  const box = useMemo(() => petalBox(angle, half, from, radius), [angle, half, from, radius]);
-  const whole = useMemo(() => petalPath({ angle, half, from, to: radius, gap, inner: radius * RING.corner.inner, outer: radius * RING.corner.outer }), [angle, half, from, radius, gap]);
-
-  const size = useSharedValue(calm ? 1 : SMALL);
+function PetalView({ ref, item, words, i, count, radius, rtl, calm, lit, turn, shines, hit, leaving, onPress }: PetalProps & { ref?: React.Ref<View> }): React.JSX.Element {
+  const { colors } = useTheme();
   const seen = useSharedValue(0);
+  const size = useSharedValue(calm ? 1 : SMALL);
   const light = useSharedValue(0);
-  const dip = useSharedValue(1);
   useEffect(() => {
     if (leaving) {
-      const chose = chosen.get() === i;
-      const go = { duration: chose ? LEAVE_MS - 140 : FOLD_MS, reduceMotion: ReduceMotion.Never };
-      seen.set(chose ? withDelay(120, withTiming(0, go), ReduceMotion.Never) : withTiming(0, go));
-      if (!calm && !chose) size.set(glide(SMALL, FOLD_MS));
+      seen.set(withTiming(0, { duration: FOLD_MS, reduceMotion: ReduceMotion.Never }));
+      if (!calm) size.set(glide(SMALL, FOLD_MS));
       return;
     }
-    seen.set(withDelay(calm ? 0 : wait, withTiming(1, { duration: calm ? duration.quick : 90, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never));
-    if (!calm) size.set(withDelay(wait, settle(1, 0, 'petal')));
-  }, [leaving, calm, wait, i, chosen, seen, size]);
-
+    const wait = calm ? 0 : i * STEP_MS;
+    seen.set(withDelay(wait, withTiming(1, { duration: duration.quick, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never));
+    if (!calm) size.set(withDelay(wait, settle(1, 0, 'release')));
+  }, [leaving, calm, i, seen, size]);
   useAnimatedReaction(
-    () => (lit !== null && lit.get() === i) || (lit !== null && chosen.get() === i),
+    () => lit !== null && lit.get() === i,
     (on, was) => {
-      if (on === (was ?? false)) return;
-      light.set(glide(on ? 1 : 0, FILL_MS));
-      if (on) dip.set(withSequence(glide(0.965, 60), settle(1, 0, 'bouncy')));
+      if (on !== (was ?? false)) light.set(glide(on ? 1 : 0, FILL_MS));
     },
   );
-
   const moves = useAnimatedStyle(() => {
-    const [k, turn] = [hit.get(), chosen.get()];
-    const mine = turn === i;
-    const beside = turn >= 0 && count > 2 && lit !== null ? (i === (turn + 1) % count ? 1 : i === (turn - 1 + count) % count ? -1 : 0) : 0;
-    const nudge = beside * (rtl ? -1 : 1) * interpolate(k, [0, 0.35, 1], [0, 0.065, 0]);
-    const across = mine ? interpolate(k, [0, 0.25, 0.6, 1], [1, 1.12, 0.95, 1]) : 1;
-    const along = mine ? interpolate(k, [0, 0.25, 0.6, 1], [1, 0.92, 1.03, 1]) : 1;
-    const s = size.get() * dip.get();
-    return { opacity: seen.get(), transform: [{ rotate: `${angle + nudge}rad` }, { scaleX: s * across }, { scaleY: s * along }, { rotate: `${-angle}rad` }] };
-  });
-  const fill = useAnimatedProps(() => {
     const k = light.get();
-    const nub = radius * RING.nub;
-    const corner = radius * (RING.corner.nub + (RING.corner.outer - RING.corner.nub) * k);
-    return { d: petalPath({ angle, half, from, to: nub + (radius - nub) * k, gap, inner: radius * RING.corner.inner, outer: corner }) };
+    const raised = calm ? 0 : k * (RAISED + interpolate(hit.get(), [0, 0.4, 1], [0, HIT, 0]));
+    return { opacity: seen.get(), transform: [{ scale: size.get() * (1 + raised) }] };
   });
-  const paper = useAnimatedStyle(() => ({ opacity: 1 - light.get() }));
-  const print = useAnimatedStyle(() => ({ opacity: light.get() }));
+  // The words change their ink as the light itself comes over them.
+  const angle = petalAngle(i, count, rtl);
+  const goes = lit === null;
+  const under = useDerivedValue(() => (goes ? 0 : shines.get() * litBy(turn.get(), angle, count)));
+  const paper = useAnimatedStyle(() => ({ opacity: 1 - under.get() }));
+  const print = useAnimatedStyle(() => ({ opacity: under.get() }));
 
   const { picture, waiting } = item;
   const role = item.checked === undefined ? 'button' : 'radio';
   return (
-    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, moves]}>
-      <Svg pointerEvents="none" style={[styles.shape, { left: radius + box.x, top: radius + box.y }]} width={box.width} height={box.height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
-        <Path d={whole} fill={INK} stroke={ON_INK} strokeOpacity={0.09} />
-        <LivePath animatedProps={fill} fill={CREAM} />
-      </Svg>
+    <Animated.View pointerEvents="box-none" style={[styles.content, { left: radius + words.x - words.width / 2, top: radius + words.y - words.height / 2, width: words.width, height: words.height }, moves]}>
       <Pressable
         ref={ref}
         onPress={onPress ? () => onPress(i) : undefined}
@@ -542,19 +610,19 @@ function PetalView({ ref, item, words, i, count, radius, rtl, calm, lit, chosen,
         accessibilityState={item.checked === undefined ? { disabled: waiting } : { checked: item.checked }}
         aria-checked={item.checked}
         accessibilityLabel={item.says}
-        style={[styles.content, { left: radius + words.x - words.width / 2, top: radius + words.y - words.height / 2, width: words.width, height: words.height }]}
+        style={styles.whole}
         testID={`wheel-${item.key}`}
       >
         {waiting ? (
-          <View style={[styles.waiting, { width: words.picture, height: words.picture, borderRadius: words.picture / 2 }]} />
+          <View style={[styles.waiting, { width: words.picture, height: words.picture, borderRadius: words.picture / 2, backgroundColor: colors.textPrimary }]} />
         ) : (
           <>
             {/* A picture is there in both inks, and stays whole while one goes into the other. */}
             <Animated.View pointerEvents="none" style={[styles.both, picture ? null : paper]}>
-              <Said item={item} words={words} ink={item.danger ? DARK.danger : ON_INK} />
+              <Said item={item} words={words} ink={colors.textPrimary} />
             </Animated.View>
             <Animated.View pointerEvents="none" style={[styles.over, print]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Said item={item} words={words} ink={item.danger ? LIGHT.danger : ON_CREAM} />
+              <Said item={item} words={words} ink={item.danger ? readableOn(colors.textOnPrimary, colors.danger) : colors.textOnAccent} />
             </Animated.View>
           </>
         )}
@@ -597,11 +665,11 @@ function useRingWords(items: readonly WheelItem[], radius: number, rtl: boolean)
 }
 
 /** The round middle: out of the menu, or back from a second ring. */
-function Hub({ middle, radius, rtl, inner, lit, up, onPress }: { middle: Spot; radius: number; rtl: boolean; inner: boolean; lit: SharedValue<number>; up: SharedValue<number>; onPress: () => void }): React.JSX.Element {
+function Hub({ radius, rtl, inner, lit, onPress }: { radius: number; rtl: boolean; inner: boolean; lit: SharedValue<number>; onPress: () => void }): React.JSX.Element {
   const { t } = useI18n();
-  const reach = radius * RING.inner;
+  const { colors } = useTheme();
   const disc = 2 * radius * RING.hub;
-  const mark = Math.round(disc * 0.5);
+  const mark = Math.round(disc * 0.42);
   const icon: IconName = !inner ? 'close' : rtl ? 'chevron-right' : 'chevron-left';
   const light = useSharedValue(0);
   useAnimatedReaction(
@@ -610,36 +678,62 @@ function Hub({ middle, radius, rtl, inner, lit, up, onPress }: { middle: Spot; r
       if (on !== (was ?? false)) light.set(glide(on ? 1 : 0, FILL_MS));
     },
   );
-  const comes = useAnimatedStyle(() => ({ opacity: up.get(), transform: [{ scale: 0.6 + 0.4 * up.get() }] }));
   const over = useAnimatedStyle(() => ({ opacity: light.get() }));
   const round = { width: disc, height: disc, borderRadius: disc / 2 };
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.hub, { left: middle.x - reach, top: middle.y - reach, width: 2 * reach, height: 2 * reach }, comes]}>
-      <Pressable onPress={onPress} haptic={false} reach="none" accessibilityRole="button" accessibilityLabel={t(inner ? 'common.back' : 'common.close')} style={styles.hubReach} testID="wheel-middle">
-        <View style={[styles.disc, round, { backgroundColor: INK }]}>
-          <Icon name={icon} size={mark} color={ON_INK} weight="bold" />
-          <Animated.View style={[styles.over, styles.disc, round, { backgroundColor: CREAM }, over]}>
-            <Icon name={icon} size={mark} color={ON_CREAM} weight="bold" />
-          </Animated.View>
-        </View>
-      </Pressable>
+    <Pressable
+      onPress={onPress}
+      haptic={false}
+      reach="none"
+      accessibilityRole="button"
+      accessibilityLabel={t(inner ? 'common.back' : 'common.close')}
+      style={[styles.hub, styles.disc, round, { left: radius - disc / 2, top: radius - disc / 2, backgroundColor: colors.controlTrack }]}
+      testID="wheel-middle"
+    >
+      <Icon name={icon} size={mark} color={colors.textPrimary} weight="bold" />
+      <Animated.View style={[styles.over, styles.disc, round, { backgroundColor: colors.primary }, over]}>
+        <Icon name={icon} size={mark} color={colors.textOnPrimary} weight="bold" />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** What waits past the rim over the first petal. It comes to meet the finger, and steps aside while that is on another petal. */
+function Past({ picture, radius, calm, lit, pull }: { picture: (size: number) => ReactNode; radius: number; calm: boolean; lit: SharedValue<number>; pull: SharedValue<number> }): React.JSX.Element {
+  const { colors } = useTheme();
+  const comes = useSharedValue(calm ? 1 : 0);
+  const hop = useSharedValue(0);
+  useEffect(() => {
+    if (calm) return;
+    comes.set(withDelay(HOP_MS, settle(1, 0, 'release')));
+    // Once, to show which way it lies.
+    hop.set(withDelay(3 * HOP_MS, withSequence(glide(1, HOP_MS), settle(0, 0, 'release'))));
+  }, [calm, comes, hop]);
+  // The name of anything else takes its place.
+  const seen = useDerivedValue(() => withTiming(lit.get() === NOWHERE || lit.get() === 0 ? 1 : 0, { duration: FILL_MS, reduceMotion: ReduceMotion.Never }));
+  const moves = useAnimatedStyle(() => {
+    const near = calm ? 0 : pull.get();
+    return { opacity: Math.min(seen.get(), comes.get()), transform: [{ translateY: -HOP * Math.max(hop.get(), near) }, { scale: comes.get() * (0.8 + 0.2 * seen.get()) * (1 + 0.3 * near) }] };
+  });
+  return (
+    <Animated.View pointerEvents="none" {...decorative()} style={[styles.past, styles.disc, { left: radius - PAST.size / 2, backgroundColor: colors.surfaceRaised }, moves]} testID="wheel-past">
+      {picture(PAST.size - 2 * spacing.sm)}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  ring: { position: 'absolute' },
-  shape: { position: 'absolute' },
-  content: { position: 'absolute', alignItems: 'center' },
+  plate: { position: 'absolute' },
+  content: { position: 'absolute' },
+  whole: { flex: 1, alignItems: 'center' },
   both: { alignItems: 'center' },
   over: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   words: { fontWeight: typography.weights.semibold, textAlign: 'center' },
-  waiting: { backgroundColor: ON_INK, opacity: 0.16 },
+  waiting: { opacity: 0.12 },
   hub: { position: 'absolute' },
-  hubReach: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   disc: { alignItems: 'center', justifyContent: 'center' },
-  name: { position: 'absolute', alignItems: 'center' },
-  // Of the petals' own ink, so it reads over whatever the page has there.
-  namePlate: { backgroundColor: INK, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: spacing.xs, maxWidth: '100%' },
-  nameText: { color: ON_INK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  past: { position: 'absolute', top: -PAST.out - PAST.size / 2, width: PAST.size, height: PAST.size, borderRadius: PAST.size / 2 },
+  name: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end' },
+  namePlate: { borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, maxWidth: '100%' },
+  nameText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

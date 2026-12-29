@@ -12,6 +12,8 @@
  * - a function handed to one of the app's own marked functions is marked too: the engine only moves by itself what is
  *   written in its own calls, and it is on that thread that it will be called. So too inside a marked function, which
  *   ordinary code may call as well: there what it hands on is made beside the app's JavaScript;
+ * - a style that follows a shared value reads it itself. The engine draws it again only when a value it names has changed:
+ *   one that is read by a function it calls stands still on a phone, though it moves in a browser and in a test;
  * - a parameter's default is a plain value: what the function carries with it is unpacked in its body, after the defaults.
  *
  * Runs inside `npm run lint --workspace @kurda/mobile`.
@@ -27,6 +29,8 @@ const SHARED = join(SHARED_SRC, 'index.ts');
 const ENGINE = new Set(['react-native-gesture-handler', 'react-native-reanimated', 'react-native-worklets']);
 /** The engine moves a function written in one of these calls to the phone's thread by itself. */
 const HOOKS = new Set(['useAnimatedStyle', 'useAnimatedProps', 'useDerivedValue', 'useAnimatedReaction', 'useAnimatedScrollHandler', 'useFrameCallback', 'withTiming', 'withSpring', 'withDecay', 'scheduleOnUI']);
+/** Those that run again when a shared value they read has changed; of a reaction, only its first function. */
+const FOLLOW = new Set(['useAnimatedStyle', 'useAnimatedProps', 'useDerivedValue', 'useAnimatedReaction']);
 const GESTURE_STEPS = /^on(Begin|Start|Update|Change|End|Finalize|Touches(Down|Move|Up|Cancelled))$/;
 const BUILT_IN = new Set(['Number', 'String', 'Boolean', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'requestAnimationFrame', 'cancelAnimationFrame']);
 
@@ -105,6 +109,19 @@ function fromGesture(node) {
   return false;
 }
 
+/** The shared values a function reads that are not its own to begin with. */
+function reads(fn) {
+  const found = new Set();
+  const look = (node) => {
+    const got = ts.isCallExpression(node) && node.arguments.length === 0 && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'get' ? node.expression.expression : null;
+    if (got && ts.isIdentifier(got) && !declaration(got, got.text, fn)?.inside) found.add(got.text);
+    ts.forEachChild(node, look);
+  };
+  look(fn);
+  return found;
+}
+const follows = (fn) => ts.isCallExpression(fn.parent) && fn.parent.arguments[0] === fn && ts.isIdentifier(fn.parent.expression) && FOLLOW.has(fn.parent.expression.text);
+
 /** Where a name is declared, looking outwards from where it is used: the function it holds, or null, and whether that is inside `there`. */
 function declaration(use, name, there) {
   for (let at = use.parent; at; at = at.parent) {
@@ -175,6 +192,11 @@ for (const path of [...sources(join(ROOT, 'src')), ...sources(SHARED_SRC)]) {
       return;
     }
     const here = declaration(called, name, there);
+    if (here?.fn && !here.inside && follows(there)) {
+      const own = reads(there);
+      const missed = [...reads(here.fn)].filter((one) => !own.has(one));
+      if (missed.length > 0) say(call, `${name}() reads ${missed.join(', ')}, which this does not name and so does not follow: read it here, or in a useDerivedValue.`);
+    }
     if (here?.inside || (here && marked(here.fn)) || (here?.fn && runsThere(here.fn))) return;
     if (!here) {
       const from = imports.get(name);

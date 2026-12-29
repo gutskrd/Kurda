@@ -1,6 +1,6 @@
 /**
- * The shape of the round menu (theme/Wheel.tsx), as numbers alone: where each petal lies, its outline, which one a
- * point is in, how much room its words have, and where the wheel stands so that all of it is on the screen. Angles are in
+ * The shape of the round menu (theme/Wheel.tsx), as numbers alone: where each petal lies on its plate, the outline of the
+ * one that is lit, which one a point is in, how much room its words have, and where the plate stands so that all of it is on the screen. Angles are in
  * radians, clockwise from straight up; points are from the wheel's middle, right and down. What the finger asks for is
  * worked out by the phone's own engine, so those are worklets.
  */
@@ -8,14 +8,15 @@
 /** The wheel's rings and corners as parts of its radius. */
 export const RING = {
   /** The round middle. */
-  hub: 0.12,
-  /** Where the petals begin. */
-  inner: 0.253,
-  /** How far out the light at a petal's inner end reaches until a finger is on it. */
-  nub: 0.52,
+  hub: 0.15,
+  /** Where the petals begin and end, the same way in from the plate's edge as from the middle. */
+  inner: 0.27,
+  outer: 0.96,
+  /** Where a petal is wide enough for a picture or words. */
+  foot: 0.38,
   /** Between two petals, the same width all along. */
-  gap: 0.0333,
-  corner: { inner: 0.05, nub: 0.07, outer: 0.095 },
+  gap: 0.02,
+  corner: 0.17,
   /** How far past the wheel's edge a petal still takes the finger. */
   reach: 1.3,
 } as const;
@@ -71,6 +72,37 @@ export function petalUnder(x: number, y: number, count: number, radius: number, 
   return NOWHERE;
 }
 
+/** How much of a petal at `angle` the light lies on when it points to `turn`: all of it well before it stands there, nothing by the next petal. */
+export function litBy(turn: number, angle: number, count: number): number {
+  'worklet';
+  const whole = 2 * Math.PI;
+  const off = Math.abs(((((turn - angle + Math.PI) % whole) + whole) % whole) - Math.PI) / (whole / Math.max(count, 3));
+  return Math.min(1, Math.max(0, (0.7 - off) / 0.4));
+}
+
+/** The turn to `to` that is nearest to `now`, so that the light goes to its neighbour and never the long way round. */
+export function nearestTurn(now: number, to: number): number {
+  'worklet';
+  return to + 2 * Math.PI * Math.round((now - to) / (2 * Math.PI));
+}
+
+/** The round past the rim, over the petal that points up: its size, and how far its middle stands out of the plate. */
+export const PAST = { size: 50, out: 18 } as const;
+/** A finger this far past the rim is on it, and one this near its middle taps it. */
+const CROSSED = 4;
+const NEAR = PAST.size / 2 + 8;
+
+/** How far a finger on the petal under it has come towards the round past the rim, 0 to 1. */
+export function towardsPast(away: number, radius: number): number {
+  'worklet';
+  const from = radius * 0.55;
+  return Math.min(1, Math.max(0, (away - from) / (radius + CROSSED - from)));
+}
+export function tapsPast(x: number, y: number, radius: number): boolean {
+  'worklet';
+  return Math.hypot(x, y + radius + PAST.out) <= NEAR;
+}
+
 /** A petal's measures: from `from` to `to` out of the middle, `gap` from its neighbours, with round corners. */
 export interface Petal {
   angle: number;
@@ -80,6 +112,20 @@ export interface Petal {
   gap: number;
   inner: number;
   outer: number;
+}
+
+/** However wide a petal is, the light on it is no wider than this to either side, or it is no petal any more. */
+const LIGHT = 0.58;
+
+/** The light of a petal that points up in a wheel of `count`, its foot as round as it can be. */
+export function litPetal(count: number, radius: number): Petal {
+  const half = Math.min(halfOf(count), LIGHT);
+  const from = radius * RING.inner;
+  const gap = radius * RING.gap;
+  const outer = radius * RING.corner;
+  // As large as this, the two corners at the foot meet and are one.
+  const whole = (from * Math.sin(half) - gap / 2) / (1 - Math.sin(half));
+  return { angle: 0, half, from, to: radius * RING.outer, gap, inner: whole, outer };
 }
 
 /**
@@ -119,25 +165,6 @@ export function petalPath({ angle, half, from, to, gap, inner, outer }: Petal): 
   ].join(' ');
 }
 
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** The upright box a petal is drawn in, a point larger all round than the petal. */
-export function petalBox(angle: number, half: number, from: number, to: number): Box {
-  const turns = [angle - half, angle + half];
-  // Where an arc reaches furthest up, right, down or left.
-  for (let k = -4; k <= 8; k += 1) if (Math.abs((k * Math.PI) / 2 - angle) < half) turns.push((k * Math.PI) / 2);
-  const xs = turns.flatMap((a) => [from * Math.sin(a), to * Math.sin(a)]);
-  const ys = turns.flatMap((a) => [-from * Math.cos(a), -to * Math.cos(a)]);
-  const x = Math.floor(Math.min(...xs)) - 1;
-  const y = Math.floor(Math.min(...ys)) - 1;
-  return { x, y, width: Math.ceil(Math.max(...xs)) + 1 - x, height: Math.ceil(Math.max(...ys)) + 1 - y };
-}
-
 /** A picture with words under it, as tall as they are, to be put in a petal. */
 export interface Words {
   picture: number;
@@ -152,7 +179,7 @@ const ASIDE = 6;
 
 /**
  * Where the middle of a picture with its words goes in a petal, and how wide the words may be there: midway between the
- * light at the petal's foot and its rim, or as near to that as they have the width they `need`, `clear` from every edge.
+ * petal's foot and its rim, or as near to that as they have the width they `need`, `clear` from every edge.
  * Where they have it nowhere, the place with the most room.
  */
 export function wordSpot({ angle, half, from, to, gap }: Pick<Petal, 'angle' | 'half' | 'from' | 'to' | 'gap'>, { picture, space, text }: Words, clear: number, need: number): Spot & { width: number } {
@@ -208,7 +235,7 @@ export function wordSpot({ angle, half, from, to, gap }: Pick<Petal, 'angle' | '
 const LARGEST = 172;
 const SHARE = 0.43;
 
-/** The wheel's radius on a screen this size, with `line` under it for the name of what the finger is on. */
+/** The wheel's radius on a screen this size, with `line` over it for the name of what the finger is on. */
 export function wheelRadius(screen: { width: number; height: number }, line: number): number {
   return Math.round(Math.min(LARGEST, screen.width * SHARE, (screen.height - 2 * line) / 2.4));
 }
@@ -220,11 +247,14 @@ export interface Room {
   bottom: number;
 }
 
-/** Where the wheel's middle goes: under the finger, moved in only as far as it must be to be whole on the screen. `edge` is kept free all round and `line` under it. */
+/**
+ * Where the wheel's middle goes: under the finger, moved in only as far as it must be to be whole on the screen. `edge` is
+ * kept free all round and `line` over it, where no hand lies.
+ */
 export function wheelMiddle(finger: Spot, radius: number, { width, height, top, bottom }: Room, edge: number, line: number): Spot {
   const within = (at: number, low: number, high: number): number => (low > high ? (low + high) / 2 : Math.min(high, Math.max(low, at)));
   return {
     x: Math.round(within(finger.x, radius + edge, width - radius - edge)),
-    y: Math.round(within(finger.y, top + radius + edge, height - bottom - radius - edge - line)),
+    y: Math.round(within(finger.y, top + radius + edge + line, height - bottom - radius - edge)),
   };
 }
