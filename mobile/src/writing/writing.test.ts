@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
-import { DEFAULT_PAPER } from '@kurda/shared';
+import { PixelRatio } from 'react-native';
+import { DEFAULT_PAPER, TITLE_LEADING } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import { ARABIC } from '../theme/Text';
 import { typography } from '../theme/tokens';
@@ -16,6 +17,23 @@ describe('the faces writing is set in', () => {
     expect(paddingTop).toBeGreaterThanOrEqual(45 * 0.3);
     expect(paddingBottom).toBeGreaterThanOrEqual(45 * 0.2);
     expect([paddingTop! + marginTop!, paddingBottom! + marginBottom!]).toEqual([0, 0]);
+  });
+
+  it('comes out at the very pixel Android asks for, on any phone, so a title’s j keeps its tail', () => {
+    const { fround, floor, ceil, round, abs } = Math;
+    const whole = (dots: number): boolean => abs(round(dots) - dots) < 1e-4;
+    for (const dots of [1.5, 1.75, 2, 2.25, 2.625, 2.75, 2.8125, 3, 3.5, 4]) {
+      vi.spyOn(PixelRatio, 'get').mockReturnValue(dots);
+      for (let size = 17; size <= 150; size += 1) {
+        const { paddingTop, paddingBottom } = pastLines(size) as Record<string, number>;
+        const words = ceil(fround(round(size * TITLE_LEADING)) * dots);
+        // A height that is not whole pixels gets one more; the room is rounded down. The words are cut wherever the rest is not theirs.
+        const tall = fround(fround(fround(words / dots) + fround(paddingTop!)) + fround(paddingBottom!)) * dots;
+        const view = whole(tall) ? round(tall) : ceil(tall);
+        expect([dots, size, view - floor(fround(fround(paddingTop!) * dots)) - floor(fround(fround(paddingBottom!) * dots))]).toEqual([dots, size, words]);
+      }
+    }
+    vi.restoreAllMocks();
   });
 
   it('sets each face at its own measure on the same line height, in the half for the words’ script', () => {

@@ -12,6 +12,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { drag, type At } from '../testing/finger';
 import { smallBox } from '../sides/frame';
+import { quietFrom } from './page';
 import { WIDER, groundXml } from './RojGround';
 import { RojShots, WithPhoto, sidesOf, type Side } from './RojShots';
 import { SMALL, rojSides, smallAt } from './stage';
@@ -58,11 +59,10 @@ describe('a Rûbirû’s two pictures', () => {
     expect(WIDER).toBeGreaterThan((grown.width - 2 * grown.borderWidth - 1000) / 2);
   });
 
-  it('leaves the night’s stars out where a page’s words stand, since one beside a letter reads as its dot', () => {
-    const stars = (page: boolean): number[] => [...groundXml('night', page).matchAll(/cy="([^"]*)" r="[^"]*" fill="#CFE0DE"/g)].map(([, down]) => Number(down));
-    expect(Math.max(...stars(false))).toBeGreaterThan(900);
-    expect(stars(true).length).toBeGreaterThan(10);
-    expect(Math.max(...stars(true))).toBeLessThan(470);
+  it('has no star where a page’s words stand, since one beside a letter reads as its dot', () => {
+    const stars = [...groundXml('night').matchAll(/cy="([^"]*)" r="([^"]*)" fill="#CFE0DE"/g)].map(([, down, r]) => Number(down) + Number(r));
+    expect(stars.length).toBeGreaterThan(10);
+    expect(Math.max(...stars)).toBeLessThan(quietFrom('night'));
   });
 
   it('drops the small one in the corner it was dragged to, with one tick', async () => {

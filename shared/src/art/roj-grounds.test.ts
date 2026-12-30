@@ -23,4 +23,13 @@ describe('the grounds words stand on', () => {
   it('paints the same ground the same way every time', () => {
     expect(rojGroundSvg({ ground: 'night' })).toBe(rojGroundSvg({ ground: 'night' }));
   });
+
+  it('keeps the stars of the night off the words and the writer’s name', () => {
+    const stars = [...rojGroundSvg({ ground: 'night' }).matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)"/g)].map(([, y, r]) => ({ top: Number(y) - Number(r), foot: Number(y) + Number(r) }));
+    expect(stars.length).toBeGreaterThan(12);
+    for (const { top, foot } of stars) {
+      expect(top).toBeGreaterThan(176);
+      expect(foot).toBeLessThan(470);
+    }
+  });
 });
