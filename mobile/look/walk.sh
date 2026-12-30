@@ -54,6 +54,8 @@ for number in "$@"; do
       # What the phone tells the tapping tool is on the screen, which is also what it tells a screen reader.
       within 120 hand hierarchy --compact >"$name-seen.csv" 2>&1
       reports "$name"
+      # What went wrong inside the app, which it tells its server.
+      grep -a 'client error reported' "$RUNNER_TEMP/look-api.log" | tail -3 | cut -c1-8000 | tee "$name-told.txt" | cut -c1-1500
     }
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && end_strip "$name" "$strip" >/dev/null 2>&1
