@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { KEPT_LIKES, KEPT_REPOSTS, MAX_SAVED_POSTS, type PostReactionsView, type RojMark, type RojReacted } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { CounterRedis } from '../limits/counters.js';
 import { limitReached, lockPersonFor, takeDailyOrRefuse } from '../limits/limits.js';
@@ -189,7 +190,8 @@ export class EngagementService {
     const unique = [...new Set(ids)];
     const out = new Map<string, Engagement>(unique.map((id) => [id, { ...NO_ENGAGEMENT }]));
     if (unique.length === 0) return out;
-    const rows = await this.pool.query<{ target_id: string; kind: EngagementKind | 'face'; mark: RojMark; n: number; mine: boolean; face_id: string | null; face_key: string | null }>(
+    const rows = await askOften<{ target_id: string; kind: EngagementKind | 'face'; mark: RojMark; n: number; mine: boolean; face_id: string | null; face_key: string | null }>(
+      this.pool,
       // COALESCE because a signed-out viewer makes every `user_id = $3` NULL, and bool_or over only NULLs is NULL.
       `SELECT e.target_id, e.kind, ${markSql('e')} AS mark, count(*)::int AS n, COALESCE(bool_or(e.user_id = $3::uuid), false) AS mine, NULL::uuid AS face_id, NULL AS face_key
          FROM post_engagements e

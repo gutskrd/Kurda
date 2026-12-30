@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { MAX_BLOCKS, MAX_FOLLOWING, whenAsked, type FriendStatus } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { limitReached, lockPeopleFor, lockPersonFor } from '../limits/limits.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
@@ -427,7 +428,8 @@ export class FriendService {
     offset = 0,
     viewer: string | null = user,
   ): Promise<{ total: number; friends: FriendSummary[] }> {
-    const rows = await this.pool.query<FriendRow & { total: number }>(
+    const rows = await askOften<FriendRow & { total: number }>(
+      this.pool,
       `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
               -- when somebody was here is for them and their friends, whoever's list they stand in
               CASE WHEN u.id = $4::uuid OR ${areFriendsSql('u.id', '$4::uuid')} THEN u.last_seen_at END AS last_seen_at,

@@ -4,6 +4,7 @@ import { ruleCountry, ruleSubdivision, socialRuleFor, type SocialRuleState } fro
 import { keyProblem, proofRefusal } from '../auth/session-key.js';
 import { verifyAccessToken } from '../auth/tokens.js';
 import type { AppConfig } from '../config/env.js';
+import { askOften } from '../db/often.js';
 import { edgeCountry, edgeRegion } from './client-ip.js';
 import { AppError } from './errors.js';
 
@@ -50,7 +51,8 @@ export interface SessionRow {
  * `seen_subdivision` decide the country rule (shared/src/country-rules.ts).
  */
 export async function readSession(db: Pick<pg.Pool, 'query'>, userId: string, familyId: string | null): Promise<SessionRow | null> {
-  const result = await db.query<SessionRow>(
+  const result = await askOften<SessionRow>(
+    db,
     `SELECT users.id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
             birth_year IS NOT NULL AS birth_month_known, birth_year, birth_month, seen_country, seen_subdivision,
             held_at IS NOT NULL AS held,

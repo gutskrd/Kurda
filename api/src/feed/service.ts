@@ -18,8 +18,9 @@ import {
   type PostTag,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
-import { inPostSql, postOpenSql } from '../library/readable.js';
+import { inPostSql, readableSql } from '../library/readable.js';
 import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
@@ -224,8 +225,7 @@ const BY_IDS_SQL = `
   SELECT ${COLUMNS} FROM (
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
-     WHERE l.status = 'published' AND l.id = ANY($1) AND ${writtenForSql('l.author_id', '$3::uuid')}
-       AND ${notBlockedSql('l.author_id', '$3::uuid')} AND ${postOpenSql('l', '$3::uuid')}
+     WHERE l.status = 'published' AND l.id = ANY($1) AND ${readableSql('l', '$3::uuid')}
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
       FROM image_posts i
@@ -246,8 +246,7 @@ const BY_AUTHOR_SQL = `
   SELECT ${COLUMNS} FROM (
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
-     WHERE l.status = 'published' AND ${inPostSql('l', '$1::uuid')} AND ${writtenForSql('l.author_id', '$4::uuid')}
-       AND ${notBlockedSql('l.author_id', '$4::uuid')} AND ${postOpenSql('l', '$4::uuid')}
+     WHERE l.status = 'published' AND ${inPostSql('l', '$1::uuid')} AND ${readableSql('l', '$4::uuid')}
        AND ($5::text IS NULL OR ${OPENS_ON_PHOTO_SQL} = ($5 = 'photos'))
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
@@ -491,7 +490,7 @@ export class FeedService {
     const offset = Math.max(0, opts.offset ?? 0);
     const publicUrl = opts.publicUrl ?? (() => null);
 
-    const rows = await this.pool.query<FeedRow>(BY_AUTHOR_SQL, [authorId, limit, offset, opts.viewerId ?? null, opts.half ?? null]);
+    const rows = await askOften<FeedRow>(this.pool, BY_AUTHOR_SQL, [authorId, limit, offset, opts.viewerId ?? null, opts.half ?? null]);
     return this.cards(rows.rows, opts.viewerId ?? null, publicUrl);
   }
 
@@ -576,7 +575,8 @@ export class FeedService {
     publicUrl: PublicUrl,
   ): Promise<{ decors: Map<string, LetterDecor>; answers: Map<string, PostAnswers>; first: Set<string> }> {
     if (postIds.length === 0) return { decors: new Map(), answers: new Map(), first: new Set() };
-    const res = await this.pool.query<AnswerRuleRow & { decor: LetterDecor | null; first: boolean }>(
+    const res = await askOften<AnswerRuleRow & { decor: LetterDecor | null; first: boolean }>(
+      this.pool,
       `SELECT ${answerRuleColumnsSql('$2::uuid')}, l.decor, ${othersFirstSql('l', '$2::uuid')} AS first FROM library_posts l WHERE l.id = ANY($1::uuid[])`,
       [postIds, viewerId],
     );

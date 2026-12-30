@@ -12,6 +12,7 @@ import {
   type MessageReactor,
   type AnySticker,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
@@ -564,7 +565,8 @@ export class ChatService {
    * pair, and each person looked up once, so a long list never reads every account.
    */
   async unread(user: string): Promise<Array<{ userId: string; unread: number }>> {
-    const rows = await this.pool.query<{ sender_id: string; unread: number }>(
+    const rows = await askOften<{ sender_id: string; unread: number }>(
+      this.pool,
       `SELECT w.sender_id, w.unread
          FROM (
            SELECT sender_id, count(*)::int AS unread FROM dm_messages

@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Cache } from '../cache/cache.js';
+import { askOften } from '../db/often.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { shownSql } from '../roj/access.js';
@@ -78,7 +79,7 @@ export class DayPlanner {
   async plan(readerId: string, now: Date): Promise<string[]> {
     const { days, normals } = await this.days(now);
     if (days.length === 0) return [];
-    const mine = await this.pool.query<Pick<DayCandidate, 'id' | 'roll' | 'circle' | 'liked'> & { dialect: string | null }>(MINE_SQL, [readerId, days.map((d) => d.id)]);
+    const mine = await askOften<Pick<DayCandidate, 'id' | 'roll' | 'circle' | 'liked'> & { dialect: string | null }>(this.pool, MINE_SQL, [readerId, days.map((d) => d.id)]);
     const byId = new Map(days.map((d) => [d.id, d]));
     const candidates = mine.rows.map(({ dialect, ...own }): DayCandidate => {
       const day = byId.get(own.id)!;

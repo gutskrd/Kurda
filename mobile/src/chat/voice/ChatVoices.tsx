@@ -145,7 +145,14 @@ export function ChatVoices({
   useEffect(() => {
     if (!awake) leave();
   }, [awake]);
-  useEffect(() => () => leaveTurn(stop), [stop]);
+  useEffect(
+    () => () => {
+      // One still on its way comes too late: the player goes with the chat.
+      turn.current += 1;
+      leaveTurn(stop);
+    },
+    [stop],
+  );
   // Taken back while it is heard: it falls silent.
   const heardStays = now === null || thread.some((m) => m.id === now.id && m.voice && !m.deleted);
   const silence = useEffectEvent(() => {

@@ -9,6 +9,7 @@
 import type pg from 'pg';
 import { whenAsked, type FollowList, type FollowPage, type FollowPerson, type FriendStatus } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { availableSql } from '../moderation/availability.js';
 import { asksFirstSql, notKnownAdultSql, shownToSql } from '../users/age.js';
 import { notBlockedSql } from './blocked.js';
@@ -134,7 +135,8 @@ export interface NewPeople {
 
 /** Whom the rows of new people name, in one read: the apps poll it. */
 export async function newPeople(db: Executor, user: string, publicUrl: PublicUrl = () => null): Promise<NewPeople> {
-  const res = await db.query<PersonColumns & { waits: boolean; total: number }>(
+  const res = await askOften<PersonColumns & { waits: boolean; total: number }>(
+    db,
     `(SELECT * FROM (
         SELECT ${PERSON}, false AS waits, f.status AS stands, f.requested_by AS began_by, ${beganSql('f', 'u.id')} AS at, count(*) OVER ()::int AS total
         ${listSql('followers', '$1::uuid', '$1::uuid')}

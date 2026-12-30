@@ -31,6 +31,7 @@ import {
   type RojWho,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { atKey } from '../feed/wallSql.js';
 import { dailyLimitReached, lockPersonFor } from '../limits/limits.js';
 import { checkPostPictures, claimPostPictures } from '../media/postMedia.js';
@@ -117,7 +118,8 @@ export class RojService {
    * Somebody the reader muted stays out of it, as they do on the wall.
    */
   async tray(userId: string, publicUrl: PublicUrl): Promise<RojTray> {
-    const res = await this.pool.query<ItemRow & PersonRow>(
+    const res = await askOften<ItemRow & PersonRow>(
+      this.pool,
       `WITH followed AS MATERIALIZED (
          SELECT f.* FROM (
            SELECT CASE WHEN fr.user_lo = $1::uuid THEN fr.user_hi ELSE fr.user_lo END AS id, fr.status = 'accepted' AS friend

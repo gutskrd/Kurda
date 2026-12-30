@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { SOCIAL_PARTS, SOCIAL_RULES, closedHere, socialRuleFor, type SocialPart } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
@@ -243,5 +244,30 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     const parent = await signUp('caparent', 40);
     expect(await hereOf(parent, 'CA')).toMatchObject({ country: 'CA', signupAge: 14, childProfileUntil: 14, social: null });
     expect(await hereOf(parent, 'NL')).toMatchObject({ signupAge: 13, childProfileUntil: 13 });
+  });
+
+  it('agrees in SQL with the shared rule for every place, age, kind and parent, on days before and after rules begin', async () => {
+    const places = [...new Set([...SOCIAL_RULES.map((r) => r.country), 'NL', 'US'])]
+      .map((c) => `('${c}', NULL)`)
+      .concat(SOCIAL_RULES.flatMap((r) => (r.subdivision ? [`('${r.country}', '${r.subdivision}')`] : [])), `(NULL, NULL)`, `('US', 'US-CA')`);
+    for (const at of ['2026-12-31T23:59:59Z', '2027-01-01T00:00:00Z', '2027-05-12T23:59:00Z', '2027-05-13T00:00:00Z', '2028-02-29T12:00:00Z']) {
+      const { rows } = await pool.query<{ linked: boolean; kind: string; c: string | null; s: string | null; y: number | null; m: number | null } & Record<SocialPart, boolean>>(
+        `WITH parental_links (teen_id, ended_at) AS (VALUES (1, NULL::timestamptz), (2, now())),
+              u AS (SELECT p.id, k.kind, l.c::text AS seen_country, l.s::text AS seen_subdivision,
+                           extract(year FROM b.day)::smallint AS birth_year, extract(month FROM b.day)::smallint AS birth_month
+                      FROM (VALUES (1), (2)) p (id), (VALUES ('person'), ('child')) k (kind), (VALUES ${places.join(', ')}) l (c, s),
+                           (SELECT NULL::date AS day
+                            UNION ALL SELECT (date_trunc('month', now() AT TIME ZONE 'UTC') - n * interval '1 month')::date FROM generate_series(13 * 12, 19 * 12) n) b)
+         SELECT u.id = 1 AS linked, u.kind, u.seen_country AS c, u.seen_subdivision AS s, u.birth_year AS y, u.birth_month AS m,
+                ${SOCIAL_PARTS.map((part) => `${closedHereSql('u', part)} AS ${part}`).join(', ')}
+           FROM u`.replaceAll('now()', `'${at}'::timestamptz`),
+      );
+      const wrong = rows.filter((r) => {
+        const rule = r.kind === 'child' ? null : socialRuleFor(r.c, r.y === null ? null : { year: r.y, month: r.m! }, r.linked, new Date(at), r.s);
+        return SOCIAL_PARTS.some((part) => closedHere(rule, part) !== r[part]);
+      });
+      expect(rows.length).toBeGreaterThan(3000);
+      expect(wrong).toEqual([]);
+    }
   });
 });

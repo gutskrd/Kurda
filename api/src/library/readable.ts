@@ -14,7 +14,17 @@ const madeForSql = (post: string, viewer: string): string =>
      SELECT 1 FROM unnest(${post}.made_with) AS mw(id)
       WHERE mw.id IS DISTINCT FROM ${viewer} AND NOT (${writtenForSql('mw.id', viewer)} AND ${notBlockedSql('mw.id', viewer)})))`;
 
-/** SQL, beside `writtenForSql` wherever posts are listed: `viewer` may see the written post `post`. */
+/**
+ * SQL: `viewer` may read the written post `post`, wherever posts are listed: its tags let them, and so does everyone who
+ * wrote it, alone or with others. The rule for a writer stands here once for all of them, since these statements are
+ * long, and the database works through every word of one before it answers.
+ */
+export const readableSql = (post: string, viewer: string): string =>
+  `(${grownUpsSql(post, viewer)} AND NOT EXISTS (
+     SELECT 1 FROM unnest(array_append(${post}.made_with, ${post}.author_id)) AS w(id)
+      WHERE w.id IS DISTINCT FROM ${viewer} AND NOT (${writtenForSql('w.id', viewer)} AND ${notBlockedSql('w.id', viewer)})))`;
+
+/** SQL, beside `writtenForSql` where the author is asked about already: the rest of `readableSql`. */
 export const postOpenSql = (post: string, viewer: string): string => `(${grownUpsSql(post, viewer)} AND ${madeForSql(post, viewer)})`;
 
 /** The same for one post opened by its link, which a visitor of the website without an account may read, as any page there. */

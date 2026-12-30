@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, SOCIAL_RULES, isBelowConsentAge, isMinor, type BirthMonth, type SocialPart } from '@kurda/shared';
+import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, SOCIAL_RULES, isBelowConsentAge, isMinor, type BirthMonth, type SocialPart, type SocialRule } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -45,12 +45,14 @@ export function isBelowConsentAgeRow(row: BirthColumns, now: Date = new Date()):
   return birth !== null && isBelowConsentAge(birth, now);
 }
 
-/** SQL: the user behind `alias` is known to be under `years` now, the birth month itself counting as "not yet". */
+/** SQL: born no longer than `years` years ago, to the month, the birth month itself counting as "not yet"; NULL where no birth month is on record. */
+function bornWithinSql(alias: string, years: string): string {
+  return `make_date(${alias}.birth_year, ${alias}.birth_month, 1) >= date_trunc('month', now() AT TIME ZONE 'UTC') - ${years} * interval '1 year'`;
+}
+
+/** SQL: the user behind `alias` is known to be under `years` now. These tests stand many times in the longer questions, so they are kept short. */
 function knownBelowSql(alias: string, years: number): string {
-  return `(${alias}.birth_year IS NOT NULL AND (
-    extract(year FROM now() AT TIME ZONE 'UTC')::int - ${alias}.birth_year
-    - CASE WHEN extract(month FROM now() AT TIME ZONE 'UTC')::int <= ${alias}.birth_month THEN 1 ELSE 0 END
-  ) < ${years})`;
+  return `COALESCE(${bornWithinSql(alias, String(years))}, false)`;
 }
 
 /** SQL twin of `isMinorRow`: the user behind `alias` is known to be under 18 now. `alias` is always a literal from this codebase. */
@@ -63,12 +65,12 @@ export function minorSql(alias: string): string {
  * law; false for a minor below it and for an account with no birth month on record.
  */
 export function knownConsentAgeSql(alias: string): string {
-  return `(${alias}.birth_year IS NOT NULL AND NOT ${knownBelowSql(alias, DIGITAL_CONSENT_AGE)})`;
+  return `NOT COALESCE(${bornWithinSql(alias, String(DIGITAL_CONSENT_AGE))}, true)`;
 }
 
 /** SQL twin of `!isKnownAdultRow`: the user behind `alias` is a minor or has no birth month on record; the test for who strangers may find or reach. */
 export function notKnownAdultSql(alias: string): string {
-  return `(${alias}.birth_year IS NULL OR ${minorSql(alias)})`;
+  return `COALESCE(${bornWithinSql(alias, String(ADULT_AGE))}, true)`;
 }
 
 /** The band of known adults in `playBandSql`, the only one whose members see each other's names in an open game. */
@@ -123,21 +125,27 @@ export function asksFirstSql(alias: string): string {
  * from the shared table's codes and dates, which its test holds to the codes' shapes and real days.
  */
 export function closedHereSql(alias: string, part: SocialPart): string {
-  const states = SOCIAL_RULES.filter((r) => r.subdivision !== undefined);
-  const rules = SOCIAL_RULES.filter((r) => r.closes.includes(part)).map((r) => {
-    const from = r.from ? ` AND now() >= '${r.from}T00:00:00Z'::timestamptz` : '';
-    const parent = r.parentOpens ? ` AND NOT EXISTS (SELECT 1 FROM parental_links hl WHERE hl.teen_id = ${alias}.id AND hl.ended_at IS NULL)` : '';
-    const age = r.opensAt === null ? '' : ` AND ${knownBelowSql(alias, r.opensAt)}`;
-    if (r.subdivision !== undefined) return `(${alias}.seen_country = '${r.country}' AND ${alias}.seen_subdivision = '${r.subdivision}'${from}${age}${parent})`;
+  const begun = (r: SocialRule): string => (r.from ? ` AND now() >= '${r.from}T00:00:00Z'::timestamptz` : '');
+  const inState = (r: SocialRule): string => `${alias}.seen_subdivision = '${r.subdivision}'${begun(r)}`;
+  const holds = (r: SocialRule): string => {
+    const there = `${alias}.seen_country = '${r.country}'`;
+    if (r.subdivision !== undefined) return `${there} AND ${inState(r)}`;
     // a country's rule holds where no state rule of it is in force
-    const stateRules = states
-      .filter((s) => s.country === r.country)
-      .map((s) => `(${alias}.seen_subdivision = '${s.subdivision}'${s.from ? ` AND now() >= '${s.from}T00:00:00Z'::timestamptz` : ''})`);
-    const notState = stateRules.length ? ` AND NOT COALESCE(${stateRules.join(' OR ')}, false)` : '';
-    return `(${alias}.seen_country = '${r.country}'${from}${age}${parent}${notState})`;
-  });
+    const states = SOCIAL_RULES.filter((s) => s.country === r.country && s.subdivision !== undefined).map(inState);
+    return `${there}${begun(r)}${states.length ? ` AND NOT COALESCE(${states.join(' OR ')}, false)` : ''}`;
+  };
+  const rules = SOCIAL_RULES.filter((r) => r.closes.includes(part));
+  const forAll = rules.filter((r) => r.opensAt === null).map((r) => `(${holds(r)})`);
+  // The age is worked out once, against the line of whichever rule holds.
+  const aged = rules.filter((r) => r.opensAt !== null);
+  const line = `CASE ${aged.map((r) => `WHEN ${holds(r)} THEN ${r.opensAt}`).join(' ')} END`;
+  const byParent = aged.filter((r) => r.parentOpens).map((r) => `'${r.country}'`);
+  const parent = byParent.length
+    ? ` AND NOT (${alias}.seen_country IN (${byParent.join(', ')}) AND EXISTS (SELECT 1 FROM parental_links hl WHERE hl.teen_id = ${alias}.id AND hl.ended_at IS NULL))`
+    : '';
+  const closed = [...forAll, ...(aged.length ? [`(${bornWithinSql(alias, line)}${parent})`] : [])];
   // false, never null, for an account with no country or birth month on record, so `NOT` of it keeps them in view
-  return rules.length ? `COALESCE(${alias}.kind <> 'child' AND (${rules.join(' OR ')}), false)` : 'false';
+  return closed.length ? `COALESCE(${alias}.kind <> 'child' AND (${closed.join(' OR ')}), false)` : 'false';
 }
 
 /**

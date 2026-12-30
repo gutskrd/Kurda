@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { CHEST_GEWHER_FIXED, CHEST_HOLDS_POTION, FIRST_CHEST_GEWHER, QUEST_KINDS, memberPay, type ChestOpening, type ChestTier, type Quest, type QuestDay, type QuestKind, type QuestStep } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import { assertEconomyNotHeld } from '../economy/standing.js';
@@ -132,7 +133,7 @@ export class DailyQuestService {
    */
   private async read(userId: string, day: string, tz: string, who: { member: boolean; fixed: boolean }, firstTry: boolean): Promise<QuestDay> {
     const [kinds, targets, chests] = pickedColumns(userId, day);
-    const res = await this.pool.query<{
+    const res = await askOften<{
       day: string;
       kind: QuestKind;
       target: number;
@@ -142,6 +143,7 @@ export class DailyQuestService {
       month_done: number;
       month_from: string | null;
     }>(
+      this.pool,
       `WITH earned AS (
          SELECT COALESCE(SUM(amount), 0)::int AS xp FROM xp_ledger
           WHERE user_id = $1 AND created_at >= ($2::date::timestamp AT TIME ZONE $8::text)

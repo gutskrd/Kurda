@@ -20,6 +20,7 @@ import {
   type StreakRepairOffer,
 } from '@kurda/shared';
 import { isPremiumActive, premiumUntilSql } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { WalletService } from '../wallet/service.js';
 import { earnReason, earnWithin } from '../earn/service.js';
@@ -267,7 +268,8 @@ export class StreakService {
    */
   private async load(executor: Executor, userId: string, opts: { lock?: boolean } = {}): Promise<Loaded> {
     if (opts.lock) await executor.query(`SELECT 1 FROM user_streaks WHERE user_id = $1 FOR UPDATE`, [userId]);
-    const res = await executor.query<StreakRow & { premium_until: Date | null; joined: Date | null; holds: StreakHold[] }>(
+    const res = await askOften<StreakRow & { premium_until: Date | null; joined: Date | null; holds: StreakHold[] }>(
+      executor,
       `SELECT s.current_streak, s.longest_streak, s.last_active_on::text AS last_active_on, s.freezes,
               s.days_learned, s.last_learned_on::text AS last_learned_on, s.freeze_progress,
               s.freeze_used_on::text AS freeze_used_on, s.freeze_used_days,

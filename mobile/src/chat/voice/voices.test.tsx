@@ -259,6 +259,15 @@ describe('listening in a chat', () => {
     expect(screen.queryByTestId('chat-voice-ask')).toBeNull();
   });
 
+  it('is not played when it arrives after its chat was left', async () => {
+    let arrive = (_: unknown): void => undefined;
+    open([voice('m1', 'u2', 1000)], { 'GET /chat/u2/messages/m1/voice': () => new Promise((resolve) => (arrive = resolve)) });
+    await press('chat-voice-play');
+    cleanup();
+    await act(async () => arrive(ok({ url: 'https://store.test/m1' })));
+    expect(mic.players.flatMap((one) => one.asked).filter((one) => /^(load|play)/.test(one))).toEqual([]);
+  });
+
   it('says so when it could not be fetched, and can be tried again', async () => {
     const notices = watchNotices();
     open([voice('m1', 'u2', 1000)], { 'GET /chat/u2/messages/m1/voice': fail({ kind: 'network', message: 'offline' }) });

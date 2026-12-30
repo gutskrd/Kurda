@@ -197,6 +197,8 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
           const had = new Set((was ?? []).map((p) => p.key));
           return [...(was ?? []), ...res.data.pages.filter((p) => !had.has(p.key))];
         });
+        // At once: until these pages are drawn, the page in front may ask for more again.
+        now.current.next = res.data.next;
         setNext(res.data.next);
         setMore(null);
       });

@@ -16,6 +16,7 @@ import {
   type RojSign,
   type ShowcaseBadge,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { currentRequest } from '../security/context.js';
 import type { FriendEdgeStatus, FriendService } from '../friends/service.js';
@@ -277,7 +278,7 @@ export class SocialService {
    * `badges` the showcase is left unread, for callers that do not show it.
    */
   async profile(viewerId: string | null, targetId: string, opts: { badges?: boolean } = {}): Promise<PublicProfile> {
-    const row = await this.pool.query<{
+    const row = await askOften<{
       username: string;
       display_name: string | null;
       bio: string | null;
@@ -329,6 +330,7 @@ export class SocialService {
       ic_gifter_name: string | null;
       day: RojSign | null;
     }>(
+      this.pool,
       // One query for the profile, stats, equipped cosmetics with ownership, and favourites. A gift's sender and a
       // favourite's author are named to the viewer only as allowed for minors (users/age.ts), and favourites across a
       // block are not shown.

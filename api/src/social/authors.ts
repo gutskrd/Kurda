@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { RojSign } from '@kurda/shared';
 import { premiumUntilSql, resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { unavailableSql } from '../moderation/availability.js';
 import { daySignSql } from '../roj/access.js';
 
@@ -32,7 +33,7 @@ export async function loadAuthors(
 ): Promise<Map<string, Author>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
-  const rows = await pool.query<{
+  const rows = await askOften<{
     id: string;
     username: string;
     display_name: string | null;
@@ -42,6 +43,7 @@ export async function loadAuthors(
     member: boolean | null;
     day: RojSign | null;
   }>(
+    pool,
     `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable,
             ${premiumUntilSql('users')} > now() AS member,
             ${viewerId === null ? 'NULL' : daySignSql('users.id', '$2::uuid')} AS day

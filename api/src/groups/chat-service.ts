@@ -13,6 +13,7 @@ import {
 } from '@kurda/shared';
 import type pg from 'pg';
 import { chatBackgroundSql, type ChatBackgroundRow } from '../chat/backgrounds.js';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import type { FlaggedMessage } from '../moderation/service.js';
@@ -643,7 +644,8 @@ export class GroupChatService {
    * counted, or the badge would announce messages that never appear.
    */
   async unread(userId: string): Promise<Array<{ groupId: string; unread: number }>> {
-    const rows = await this.pool.query<{ group_id: string; unread: number }>(
+    const rows = await askOften<{ group_id: string; unread: number }>(
+      this.pool,
       `SELECT me.group_id, unread.n AS unread
          FROM group_members me
          JOIN groups g ON g.id = me.group_id

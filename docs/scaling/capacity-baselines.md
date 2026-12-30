@@ -20,6 +20,17 @@ requests/sec per API replica at which p95 stays under target.
 | Lesson traffic | _TBD_ | _TBD_ | _TBD_ | _TBD_ | 300 VU soak, 3 min |
 | Story quiz surge | _TBD_ | _TBD_ | _TBD_ | _TBD_ | 300 quizzes started/s |
 
+### One opening of the app
+Measured with 400 people opening the phone app, 10 times a second, each opening asking the 23 questions a phone asks:
+
+| Database | Server CPU | Database CPU | Home answers in |
+|----------|-----------|--------------|-----------------|
+| 100 posts | 28 ms | 37 ms | 34 ms |
+| 50,000 people, 58,000 posts | 31 ms | 55 ms | 57 ms |
+
+What grows with the posts is choosing Home's 400 newest, which reads no further than those, and Community's "Most popular"
+over all time, which reads every post: 0.7 s at 58,000. Before there are that many, keep each post's count with the post.
+
 ## Method
 - Environment: staging, sized to match one production node class (document CPU/mem
   + replica count with each baseline so RPS/node is comparable).

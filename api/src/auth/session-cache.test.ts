@@ -57,7 +57,7 @@ function rig(rows: (userId: string) => SessionRow | null = (id) => account(id), 
   const reads: string[] = [];
   let hold: Promise<void> | null = null;
   const db = {
-    query: async (_sql: string, params: [string, string | null]) => {
+    query: async ({ values: params }: { values: [string, string | null] }) => {
       reads.push(`${params[0]} ${params[1]}`);
       if (hold) await hold;
       const row = rows(params[0]);

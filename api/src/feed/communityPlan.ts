@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { PostTag } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
+import { askOften } from '../db/often.js';
 import { NEWCOMER_DAYS, keptShare, taste, type HomeCandidate, type Pulse } from './homeOrder.js';
 import { ABOUT, ACT_COLUMNS, KIND, LIKED, PICTURED, TURNED, acts, rested, type HomePlanner } from './homePlan.js';
 import { cutPool, layOutCommunity, type PoolPost, type ReaderPost } from './communityOrder.js';
@@ -88,7 +89,7 @@ export class CommunityPlanner {
     const [pulse, all] = await Promise.all([this.home.pulse(a.now), this.posts(a.now)]);
     const posts = a.tag ? all.filter((p) => p.tags.includes(a.tag!)) : all;
     if (posts.length === 0) return [];
-    const { rows } = await this.pool.query<ReaderRow>(READER_SQL, this.params(a, posts.map((p) => p.id)));
+    const { rows } = await askOften<ReaderRow>(this.pool, READER_SQL, this.params(a, posts.map((p) => p.id)));
     const reader = new Map<string, ReaderPost>(
       rows.map((r) => [r.id, { id: r.id, near: r.own || r.followed, met: r.met, kept: keptShare(r), roll: r.roll, taste: taste(r) }]),
     );
@@ -98,7 +99,7 @@ export class CommunityPlanner {
   /** The next `count` posts of a grid that this reader may still see, with `bodyChars` of each body. */
   async listed(a: CommunityAsked, ids: readonly string[], count: number, bodyChars: number): Promise<FeedRow[]> {
     if (ids.length === 0 || count === 0) return [];
-    return (await this.pool.query<FeedRow>(LISTED_SQL(bodyChars), [...this.params(a, ids), count])).rows;
+    return (await askOften<FeedRow>(this.pool, LISTED_SQL(bodyChars), [...this.params(a, ids), count])).rows;
   }
 
   /** The kinds (homePlan.ts `KIND`) and the tags there is enough of to narrow the grid to, the commonest first. */
