@@ -1380,6 +1380,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
         // not even the simplest look can be kept up with: the plain sky can
         look = LOOKS.length;
         keepLook(look);
+        host.undrawn(`too slow: ${Math.round(each * 1000)} ms a picture`);
         letGo();
         dom.wrap.classList.add('kv-plain');
         if (opening.t >= 0 && !opening.cued) skipOpening();
@@ -1622,6 +1623,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   const arrived = new Map<PictureName, HTMLImageElement>();
   function raise(): void {
     scene = null;
+    let why = 'no drawing in the round';
     try {
       const gl = look < LOOKS.length ? dom.canvas.getContext('webgl2', { antialias: true, alpha: false }) : null;
       if (gl) {
@@ -1629,9 +1631,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
         trying = true;
         scene = makeScene(gl);
       }
-    } catch {
-      // the plain sky stands in for it
+    } catch (e) {
+      why = e instanceof Error ? e.message : String(e);
     }
+    if (!scene && look < LOOKS.length) host.undrawn(why);
     dom.wrap.classList.toggle('kv-plain', !scene);
     for (const [name, picture] of arrived) scene?.picture(name, picture);
     fit();

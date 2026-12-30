@@ -48,6 +48,7 @@ const host: FlightHost = {
   finish: () => call('finish', (id) => ({ type: 'finish', id })),
   save: (saved) => tell({ type: 'save', saved }),
   haptic: (kind) => tell({ type: 'haptic', kind }),
+  undrawn: (why) => tell({ type: 'undrawn', why }),
   exit: () => tell({ type: 'exit' }),
 };
 

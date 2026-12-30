@@ -71,6 +71,7 @@ function makeHost(): Mocked {
     finish: vi.fn<FlightHost['finish']>(async (): Promise<FlightReply<FlightFinish>> => ({ ok: true, data: { counted: true, streak: 4, firstTry: 3, needed: 2 } })),
     save: vi.fn<FlightHost['save']>(),
     haptic: vi.fn<FlightHost['haptic']>(),
+    undrawn: vi.fn<FlightHost['undrawn']>(),
     exit: vi.fn<FlightHost['exit']>(),
   };
 }
@@ -379,8 +380,9 @@ describe('flight page', () => {
   });
 
   it('goes straight to the first word where the valley cannot be drawn', async () => {
-    await open(makeConfig({ reduceMotion: false }));
+    const host = await open(makeConfig({ reduceMotion: false }));
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('no drawing in the round');
     $<HTMLButtonElement>('.kv-go').click();
     await fly(1.2);
     expect($('.kv').classList.contains('is-opening')).toBe(false);
@@ -490,6 +492,7 @@ describe('flight page', () => {
     const host = await open();
     await fly(16, 130);
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('too slow: 130 ms a picture');
     await startRound();
     clouds()[0]?.click();
     expect(host.answer).toHaveBeenLastCalledWith(0, 0);

@@ -25,6 +25,7 @@ export interface PhoneFlightHost {
   config: () => FlightConfig | null;
   save: (saved: FlightSaved) => void;
   haptic: (kind: FlightHaptic) => void;
+  undrawn: (why: string) => void;
   exit: () => void;
 }
 
@@ -46,6 +47,9 @@ export async function answerPage(message: FlightToHost, host: PhoneFlightHost): 
       return null;
     case 'haptic':
       host.haptic(message.kind);
+      return null;
+    case 'undrawn':
+      host.undrawn(message.why);
       return null;
     case 'exit':
       host.exit();
