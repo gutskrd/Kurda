@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { KeyboardController } from 'react-native-keyboard-controller';
-import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FlatList, ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -29,6 +29,8 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
+import { useTabFocusLoad } from '../navigation/tabFocusLoad';
+import { isChatOpen } from '../chat/openChat';
 import { TabHeader } from '../navigation/TopBar';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { NO_FOLLOWERS, NewFollowersRow, type FreshFollowers } from '../social/NewFollowers';
@@ -56,6 +58,7 @@ import {
   type MessageFilter,
   type MessageRow,
 } from './list';
+import { arrivedLine, useLatestLines, withLatest } from './latest';
 import { useUnread } from './unread';
 import { useHiddenByBlock } from '../social/blocks';
 import { BirdBadge } from '../letters/LetterParts';
@@ -68,7 +71,7 @@ import { ParentalWallBody } from '../parental/ParentalNote';
 import { SealedName } from '../social/SealedName';
 
 /** The live events that change a row: a new message, a read receipt, a group's new message, one unsent or removed, and somebody who followed. */
-const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted', 'friends_changed']);
+const LIST_EVENTS = new Set(['dm', 'dm_unsent', 'group_msg', 'group_msg_deleted', 'friends_changed']);
 /** How long the list waits after such an event, so a burst of them reads it once. */
 const LIVE_RELOAD_MS = 400;
 
@@ -141,7 +144,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
 
   const load = useCallback(async () => {
     // Every one of these refuses guests, and chat a parent switched off, so the tab asks for none of it then.
-    if (isGuest || chatOff) return;
+    if (isGuest || chatOff) return false;
     // Each shows as it arrives, so the conversations never wait for what stands around them.
     const followed = client.get<FreshFollowers>('/me/followers/new').then((r) => {
       if (!r.ok) return;
@@ -188,15 +191,16 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
       ...(gu.ok ? { groups: gu.data.unread.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
     });
     await Promise.all([followed, cared]);
+    return c.ok && g.ok && gu.ok;
   }, [client, report, isGuest, chatOff, setChats]);
+  const again = useTabFocusLoad(load);
 
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  // Kept up to date while open, as the website's list is.
+  // Kept up to date while on show: a message goes onto its conversation's row, anything else reads the list again. Behind
+  // another page only the rows move, and the list is read when it is come back to.
+  const known = useRef(new Set<string>());
+  useEffect(() => {
+    known.current = new Set(chats?.map((c) => c.userId));
+  }, [chats]);
   const liveReload = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -208,12 +212,22 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     useCallback(
       (event) => {
         if (!LIST_EVENTS.has(event.type)) return;
+        const arrived = arrivedLine(event);
+        if (arrived && known.current.has(arrived.from)) {
+          // The open chat says its own newest line (messages/latest.ts).
+          if (!isChatOpen({ kind: 'dm', userId: arrived.from })) setChats((list) => list && withLatest(list, (c) => c.userId === arrived.from, arrived.line, true));
+          return;
+        }
         if (liveReload.current) clearTimeout(liveReload.current);
-        liveReload.current = setTimeout(() => void load(), LIVE_RELOAD_MS);
+        liveReload.current = setTimeout(again, LIVE_RELOAD_MS);
       },
-      [load],
+      [again, setChats],
     ),
   );
+  useLatestLines((chat, line) => {
+    if (chat.kind === 'dm') setChats((list) => list && withLatest(list, (c) => c.userId === chat.userId, line, false));
+    else setGroups((list) => withLatest(list, (g) => g.id === chat.groupId, line, false));
+  });
 
   const refresh = useCallback(async () => {
     setRefreshing(true);

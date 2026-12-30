@@ -19,13 +19,13 @@ import { useBookContents } from './book';
 import { useBookPlace } from './place';
 
 /** The book among the stories: where its reader stopped, or whom it is for. Not shown to those it is neither open nor offered to. */
-export function BookRow(): React.JSX.Element | null {
+export function BookRow({ shown }: { shown?: boolean }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const { contents } = useBookContents();
+  const { contents } = useBookContents(shown);
   const place = useBookPlace(user?.id);
   const offered = useCanBuy('plus') && PLUS_PAGE_OPEN && plusOfferAllowed(user);
   if (!contents || contents.chapters.length === 0 || (!contents.open && !offered)) return null;

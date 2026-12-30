@@ -2,9 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react';
 import { AppState } from 'react-native';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { useOpenChat } from '../chat/openChat';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import { FakeSocket } from '../realtime/testing/fakeSocket';
 import { OPEN_WAIT_MS, UnreadProvider, useUnread } from './unread';
@@ -105,6 +107,40 @@ describe('the badges’ counts', () => {
       await waitFor(() => expect(rounds()).toBe(2));
       await pass(10_000);
       expect(rounds()).toBe(2);
+    });
+
+    it('ask for the chats’ counts alone when a message arrives, and for nothing in the chat on screen', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      appState();
+      const { client, rounds } = countsClient();
+      render(
+        <RealtimeProvider>
+          <UnreadProvider>
+            <Messages />
+          </UnreadProvider>
+        </RealtimeProvider>,
+      );
+      await waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+      act(() => FakeSocket.all[0]!.hello());
+      await waitFor(() => expect(rounds()).toBe(1));
+      const others = (): number => client.calls.filter((c) => c.path === '/me/followers/new' || c.path === '/me/notifications/unread-count').length;
+      const before = others();
+      const arrives = (from: string): void => act(() => FakeSocket.all[0]!.push('user:me', { type: 'dm', from }));
+
+      arrives('u1');
+      arrives('u1');
+      await pass(2_000);
+      await waitFor(() => expect(rounds()).toBe(2));
+      expect(others()).toBe(before);
+
+      const chat = renderHook(() => useOpenChat({ kind: 'dm', userId: 'u1' }));
+      arrives('u1');
+      await pass(2_000);
+      expect(rounds()).toBe(2);
+      chat.unmount();
+      arrives('u1');
+      await pass(2_000);
+      await waitFor(() => expect(rounds()).toBe(3));
     });
   });
 

@@ -59,6 +59,7 @@ export function LessonsView({
   onGoalSaved,
   editRoad = false,
   onEditRoadShown,
+  shown = true,
 }: {
   scrollRef?: Ref<ScrollView>;
   streak?: Streak | null;
@@ -68,6 +69,8 @@ export function LessonsView({
   /** Opens the road's sheet once, as Home's welcome back asks; `onEditRoadShown` clears the ask. */
   editRoad?: boolean;
   onEditRoadShown?: () => void;
+  /** False while Learn shows the stories and this lies beside them (navigation/tabFocusLoad.ts). */
+  shown?: boolean;
   /** Counts asks to bring the lesson to do now back into view, wherever the page was scrolled. */
   toLesson?: number;
 }): React.JSX.Element {
@@ -132,7 +135,7 @@ export function LessonsView({
     },
     [client],
   );
-  useTabFocusLoad(load, reloadKey);
+  useTabFocusLoad(load, reloadKey, shown);
 
   // The course on the path: the one chosen, else the one the learner is furthest into.
   const courseId = chosen && courses?.some((c) => c.course.id === chosen) ? chosen : courses ? firstCourse(courses) : null;

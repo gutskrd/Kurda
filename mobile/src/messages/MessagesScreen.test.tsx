@@ -15,7 +15,7 @@ vi.mock('../parental/supervision', async (importOriginal) => ({
   useParentalOff: (part: string) => parent.off.has(part),
 }));
 // The connection's live events, handed to the test to send.
-type Hears = (event: { type: string }, room: string) => void;
+type Hears = (event: { type: string; [key: string]: unknown }, room: string) => void;
 const live = vi.hoisted(() => {
   const listeners = new Set<Hears>();
   return { listeners, send: ((event, room) => [...listeners].forEach((hears) => hears(event, room))) as Hears };
@@ -30,14 +30,16 @@ vi.mock('../realtime/RealtimeProvider', async (importOriginal) => ({
   },
 }));
 import { useEffect } from 'react';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, type LettersHome } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { navigation } from '../play/testing/navigation';
+import { cover, navigation, refocus } from '../play/testing/navigation';
+import { useOpenChat } from '../chat/openChat';
 import { en } from '../i18n/catalogues/en';
 import { MessagesScreen } from './MessagesScreen';
+import { useTellLatest } from './latest';
 import { listTime, type DirectConversation } from './list';
 import { resetRoj } from '../roj/store';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
@@ -379,6 +381,48 @@ describe('Messages while open', () => {
     });
     expect(await screen.findByTestId('conversation-dm:u-dilan')).toBeTruthy();
     expect(reads).toBe(before + 1);
+  });
+
+  it('puts a new message on its conversation’s row at once, without reading the list again', async () => {
+    const client = open();
+    const row = await screen.findByTestId('conversation-dm:u-azad');
+    const asked = client.calls.length;
+    const message = { id: 'm9', senderId: 'u-azad', body: 'Ez hatim malê', createdAt: '2026-10-22T09:00:00.000Z' };
+    act(() => live.send({ type: 'dm', from: 'u-azad', message }, 'user:me'));
+    expect(within(row).getByText('Ez hatim malê')).toBeTruthy();
+    expect(rowNames()[0]).toBe('dm:u-azad');
+    // The same message arriving twice counts once.
+    const label = screen.getByTestId('conversation-dm:u-azad').textContent;
+    act(() => live.send({ type: 'dm', from: 'u-azad', message }, 'user:me'));
+    expect(screen.getByTestId('conversation-dm:u-azad').textContent).toBe(label);
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(client.calls).toHaveLength(asked);
+  });
+
+  it('asks for nothing behind the chat on screen, whose newest line it shows', async () => {
+    const client = open();
+    await screen.findByTestId('conversation-dm:u-azad');
+    act(() => cover());
+    const asked = client.calls.length;
+    const said = (id: string, senderId: string, body: string, minute: number) => ({ id, senderId, body, createdAt: `2026-10-22T09:0${minute}:00.000Z` });
+    const theirs = said('m1', 'u-azad', 'Tu li ku yî?', 1);
+    const chat = renderHook(({ messages }) => {
+      useOpenChat({ kind: 'dm', userId: 'u-azad' });
+      useTellLatest({ kind: 'dm', userId: 'u-azad' }, messages, 'me');
+    }, { initialProps: { messages: [theirs] } });
+    act(() => {
+      live.send({ type: 'dm', from: 'u-azad', message: theirs }, 'user:me');
+      live.send({ type: 'dm_read', by: 'u-azad' }, 'user:me');
+    });
+    chat.rerender({ messages: [theirs, said('m2', 'me', 'Li malê me', 2)] });
+    const row = screen.getByTestId('conversation-dm:u-azad');
+    expect(within(row).getByText('You: Li malê me')).toBeTruthy();
+    // Unsent from the chat, it is not the newest line any more; what is, the list reads when it is come back to.
+    act(() => live.send({ type: 'dm_unsent' }, 'user:me'));
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(client.calls).toHaveLength(asked);
+    act(() => refocus());
+    await waitFor(() => expect(client.calls.length).toBeGreaterThan(asked));
   });
 });
 

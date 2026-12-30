@@ -7,18 +7,10 @@ vi.mock('expo-linear-gradient', () => import('./testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('./testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('./testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('./testing/auth'));
-const navigate = vi.fn();
-vi.mock('@react-navigation/native', async () => {
-  const { useEffect } = await import('react');
-  return {
-    useNavigation: () => ({ navigate, goBack: vi.fn() }),
-    // The screen is in front: its focus effect runs once, as on arrival.
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-    useScrollToTop: () => undefined,
-  };
-});
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Linking } from 'react-native';
+import { navigation } from '../play/testing/navigation';
 import type { InboxItem } from '../notifications/inbox';
 import { renderWithProviders } from './testing/harness';
 import { patchReactNativeWeb } from './testing/rnWebPatches';
@@ -31,7 +23,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 let open: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
-  navigate.mockReset();
+  navigation.navigate.mockReset();
   open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
 });
 afterEach(() => {
@@ -82,7 +74,7 @@ describe('a caring message', () => {
     expect(words.some((el) => !row.contains(el))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Find a helpline' }));
     expect(open).toHaveBeenCalledWith('https://findahelpline.com');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigation.navigate).not.toHaveBeenCalled();
     // Put away by the sheet's ✕.
     fireEvent.click(within(screen.getByTestId('caring-message')).getByRole('button', { name: 'Close' }));
     fadeOut('caring-message');
@@ -95,6 +87,6 @@ describe('a caring message', () => {
     fireEvent.click(await screen.findByText("We're thinking of you"));
     fireEvent.click(await screen.findByRole('button', { name: 'Find a helpline' }));
     expect(open).toHaveBeenCalledWith('https://findahelpline.com');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigation.navigate).not.toHaveBeenCalled();
   });
 });

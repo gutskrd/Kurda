@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { RojMemory } from '@kurda/shared';
 import type { ApiResult } from '../api/types';
 import type { ApiClient } from '../api/client';
-import { useFocusRead } from '../api/focusRead';
+import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { useKept } from '../api/kept';
 import { useAuth } from '../auth/AuthContext';
 import { useRojOpen } from './store';
@@ -30,22 +30,22 @@ export interface Memories {
   show: (memories: RojMemory[]) => void;
 }
 
-/** Someone's memories, read again each time the screen comes back, and kept so a second visit opens with them. */
+/** Someone's memories, read again back from any page, and kept so a second visit opens with them. */
 export function useMemories(userId: string | null): Memories {
   const { client } = useAuth();
   const open = useRojOpen();
   const of = open ? userId : null;
   const [memories, show] = useKept<RojMemory[] | null>(`memories:${of ?? ''}`, null);
   const [failed, setFailed] = useState<string | null>(null);
-  const again = useFocusRead(
+  const again = useTabFocusLoad(
     useCallback(
-      (live: () => boolean) => {
-        if (!of) return;
-        void readMemories(client, of).then((res) => {
-          if (!live()) return;
-          setFailed(res.ok ? null : of);
-          if (res.ok) show(res.data.memories);
-        });
+      async (live: () => boolean) => {
+        if (!of) return false;
+        const res = await readMemories(client, of);
+        if (!live()) return false;
+        setFailed(res.ok ? null : of);
+        if (res.ok) show(res.data.memories);
+        return res.ok;
       },
       [client, of, show],
     ),

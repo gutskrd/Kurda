@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { backFromPage, refocus } from '../play/testing/navigation';
+import { backFromPage, cover, refocus } from '../play/testing/navigation';
 import { TAB_REUSE_MS, useTabFocusLoad } from './tabFocusLoad';
 
 beforeEach(() => {
@@ -80,6 +80,45 @@ describe('a tab’s load on focus', () => {
     await settle();
     expect(load).toHaveBeenCalledTimes(1);
     rerender({ round: 1 });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('is asked at once for news while on show, and behind another page only when come back to', async () => {
+    const load = vi.fn(async () => true);
+    const { result } = renderHook(() => useTabFocusLoad(load));
+    await settle();
+    act(() => result.current());
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+
+    act(() => cover());
+    act(() => result.current());
+    act(() => result.current());
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    act(() => refocus());
+    await settle();
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('loads a page lying beside the one on show once, and brings it up to date when it is turned to', async () => {
+    const load = vi.fn(async () => true);
+    const { rerender } = renderHook(({ shown }) => useTabFocusLoad(load, 0, shown), { initialProps: { shown: false } });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+
+    act(() => backFromPage());
+    act(() => backFromPage());
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender({ shown: true });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+
+    // Turned away and back at once, it is as new as it was.
+    rerender({ shown: false });
+    rerender({ shown: true });
     await settle();
     expect(load).toHaveBeenCalledTimes(2);
   });

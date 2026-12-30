@@ -59,7 +59,9 @@ import { useRoomEvents } from '../realtime/useRoomEvents';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useTypingSignal, useTypingWatch } from '../chat/typing';
 import { giftBatchCard, openGift as openGiftApi, sendThanks, withCard, type ChatMessage } from '../gifts/api';
-import { useGiftEvents, useOpenChat } from '../gifts/events';
+import { useOpenChat } from '../chat/openChat';
+import { useGiftEvents } from '../gifts/events';
+import { useTellLatest } from '../messages/latest';
 import { GiftPickerSheet, skippedText, type GiftFriend } from '../gifts/GiftPickerSheet';
 import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
@@ -244,6 +246,7 @@ export function GroupThreadScreen({
   // By id, as in the DM thread, so a second gift here from a banner unwraps too.
   const autoOpened = useRef<string | null>(null);
   useOpenChat({ kind: 'group', groupId });
+  useTellLatest({ kind: 'group', groupId }, messages, me);
 
   /**
    * The group's name, picture, roster and the reader's standing, asked each time the thread comes into view (so a

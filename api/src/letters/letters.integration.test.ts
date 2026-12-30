@@ -27,7 +27,8 @@ import { linkParent } from '../test/parental.js';
 import { eraseAccountData } from '../gdpr/service.js';
 import { WalletService } from '../wallet/service.js';
 import { takeOffGoldenBird } from '../cosmetics/royal-take-off.js';
-import { LETTER_BIRD_REASON } from './service.js';
+import { queriesDuring } from '../test/query-count.js';
+import { LETTER_BIRD_REASON, LetterService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -255,6 +256,22 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     expect((await home(b)).visitor).toBeNull();
     expect((await answer(b)).json()).toMatchObject({ code: 'NO_VISITOR' });
     expect(((await callBird(c)).json() as { visitor: LetterVisitor }).visitor.person.id).toBe(a.id);
+  });
+
+  it('writes nothing for a look at the letters page with nothing due, and settles what is', async () => {
+    const writer = await adult('settlew');
+    const reader = await adult('settler');
+    await out(writer);
+    expect((await callBird(reader)).statusCode).toBe(200);
+    // The first look also goes through the other windows, so the next ones do not.
+    const letters = new LetterService(pool);
+    await letters.home(reader.id);
+    const quiet = await queriesDuring(pool, () => letters.home(reader.id));
+    expect(quiet.statements.filter((q) => /^\s*(UPDATE|INSERT|DELETE)|FOR UPDATE/.test(q))).toEqual([]);
+
+    await pool.query(`UPDATE letter_visits SET called_at = now() - interval '25 hours' WHERE visitor_id = $1 AND ended_at IS NULL`, [reader.id]);
+    expect((await letters.home(reader.id)).visitor).toBeNull();
+    expect((await letters.home(writer.id)).out).toMatchObject({ visiting: false });
   });
 
   it('calls only a few birds a day, so nobody leafs through everybody’s letters', async () => {

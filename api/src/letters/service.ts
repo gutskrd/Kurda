@@ -158,6 +158,19 @@ const VISIT_GOES_ON_SQL = (w: string, r: string, l: string): string =>
     AND ${letterBandSql(w)} IS NOT DISTINCT FROM ${l}.age_band AND ${letterBandSql(r)} IS NOT DISTINCT FROM ${l}.age_band
     AND ${MEETS_NEW_SQL(w)} AND ${MEETS_NEW_SQL(r)})`;
 
+/**
+ * SQL: the flying letter `l` of `u` can be called by nobody any more: out past the days in `days`, its writer in another
+ * band since, or their pen pal places full. At a window it is not.
+ */
+const COMES_HOME_SQL = (l: string, u: string, days: string): string =>
+  `((${l}.created_at < now() - make_interval(days => ${days})
+     OR ${l}.age_band IS DISTINCT FROM ${letterBandSql(u)}
+     OR (SELECT count(*) FROM letter_threads t WHERE t.ended_at IS NULL AND (t.user_lo = ${l}.sender_id OR t.user_hi = ${l}.sender_id)) >= ${PEN_PALS_MAX})
+    AND NOT EXISTS (SELECT 1 FROM letter_visits hv WHERE hv.letter_id = ${l}.id AND hv.ended_at IS NULL))`;
+
+/** How often reading the letters page also ends the overdue visits at everyone else's windows. */
+const SWEEP_MS = 60_000;
+
 /** 404 NO_VISITOR, as an answer and its precheck both refuse it. */
 const noVisitor = (): AppError => new AppError('NO_VISITOR', 404, 'no bird is waiting at your window');
 
@@ -278,6 +291,9 @@ export const NAME_SQL = (alias: string): string => `COALESCE(NULLIF(btrim(${alia
 type Refusal = AppError | null;
 
 export class LetterService {
+  /** When the overdue visits were last ended by somebody reading their letters page here (`settle`). */
+  private sweptAt = 0;
+
   constructor(
     private readonly pool: pg.Pool,
     private readonly deps: LetterDeps = {},
@@ -470,11 +486,7 @@ export class LetterService {
                                   WHEN l.age_band IS DISTINCT FROM ${letterBandSql('u')} THEN 'band'
                                   ELSE 'full' END
          FROM users u
-        WHERE l.id = $1 AND u.id = l.sender_id AND l.status = 'flying'
-          AND (l.created_at < now() - make_interval(days => $2)
-               OR l.age_band IS DISTINCT FROM ${letterBandSql('u')}
-               OR (SELECT count(*) FROM letter_threads t WHERE t.ended_at IS NULL AND (t.user_lo = l.sender_id OR t.user_hi = l.sender_id)) >= ${PEN_PALS_MAX})
-          AND NOT EXISTS (SELECT 1 FROM letter_visits v WHERE v.letter_id = l.id AND v.ended_at IS NULL)`,
+        WHERE l.id = $1 AND u.id = l.sender_id AND l.status = 'flying' AND ${COMES_HOME_SQL('l', 'u', '$2')}`,
       [bird.id, BIRD_OUT_DAYS],
     );
   }
@@ -544,6 +556,37 @@ export class LetterService {
     );
   }
 
+  /**
+   * Settles what time and others have changed since this person last looked. Most looks find nothing, so one read asks
+   * first whether anything of theirs is due; the other windows are gone through at most once in `SWEEP_MS`, so that a
+   * bird overdue there is out again for the next to call.
+   */
+  private async settle(me: string): Promise<void> {
+    const due = await this.pool.query<{ due: boolean }>(
+      `SELECT EXISTS (
+                SELECT 1 FROM letter_visits v JOIN letters l ON l.id = v.letter_id JOIN users w ON w.id = l.sender_id JOIN users r ON r.id = v.visitor_id
+                 WHERE v.ended_at IS NULL AND (v.visitor_id = $1 OR l.sender_id = $1)
+                   AND (v.called_at < now() - make_interval(hours => $2) OR l.status <> 'flying'
+                        OR NOT ${notBlockedSql('l.sender_id', 'v.visitor_id')} OR NOT ${VISIT_GOES_ON_SQL('w', 'r', 'l')}))
+           OR EXISTS (
+                SELECT 1 FROM letter_threads t
+                 WHERE t.ended_at IS NULL AND (t.user_lo = $1 OR t.user_hi = $1) AND NOT ${notBlockedSql('t.user_lo', 't.user_hi')})
+           OR EXISTS (
+                SELECT 1 FROM letters l JOIN users u ON u.id = l.sender_id
+                 WHERE l.sender_id = $1 AND l.status = 'flying' AND ${COMES_HOME_SQL('l', 'u', '$3')}) AS due`,
+      [me, VISIT_HOURS, BIRD_OUT_DAYS],
+    );
+    const mine = due.rows[0]?.due === true;
+    if (mine || Date.now() - this.sweptAt >= SWEEP_MS) {
+      this.sweptAt = Date.now();
+      await this.flyOn(this.pool);
+    }
+    if (!mine) return;
+    await this.settleVisits(this.pool, me);
+    await this.endBlocked(this.pool, me);
+    await inTransaction(this.pool, (c) => this.comeHome(c, me));
+  }
+
   private async callsToday(db: Pick<pg.Pool, 'query'>, me: string): Promise<number> {
     const r = await db.query<{ n: number }>(`SELECT (${CALLS_TODAY_SQL}) AS n`, [me]);
     return r.rows[0]?.n ?? 0;
@@ -594,10 +637,7 @@ export class LetterService {
     const restricted = restriction !== null || muted === true;
     // their own pen pals stay, but no bird out there is theirs to call
     const meetsNew = band !== null && (await this.meetsNew(this.pool, userId, band));
-    await this.flyOn(this.pool);
-    await this.settleVisits(this.pool, userId);
-    await this.endBlocked(this.pool, userId);
-    await inTransaction(this.pool, (c) => this.comeHome(c, userId));
+    await this.settle(userId);
     const read = this.snapshot(async (db) => {
       // The clock and every single figure of the page in one read: the bird chosen, the correspondences open, the calls
       // made today, your bird out, and your bird home by itself, nobody having answered it, not yet seen at the window.

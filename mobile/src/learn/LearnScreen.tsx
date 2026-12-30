@@ -101,9 +101,9 @@ export function LearnScreen({
         value={view}
         onChange={setView}
         testID="learn-pages"
-        renderPage={(page) =>
+        renderPage={(page, active) =>
           page === 'stories' ? (
-            <StoriesView scrollRef={storiesRef} inTab />
+            <StoriesView scrollRef={storiesRef} inTab shown={active} />
           ) : (
             <LessonsView
               scrollRef={lessonsRef}
@@ -114,6 +114,7 @@ export function LearnScreen({
               onGoalSaved={goalSaved}
               editRoad={editRoad}
               onEditRoadShown={onEditRoadShown}
+              shown={active}
             />
           )
         }
