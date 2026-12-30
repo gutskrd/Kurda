@@ -5,7 +5,8 @@
  *   POST /games/solo/sessions            make a round: its items, without their answers
  *   GET  /games/solo/sessions/:id        come back to it: the items and how far it got
  *   POST /games/solo/sessions/:id/answers  one try at one item: right or not, a hint or the correction
- *   POST /games/solo/sessions/:id/finish   pay it (once), record the learning, say how it went; with every try of a round the app judged itself
+ *   PUT  /games/solo/sessions/:id/tries    tries the app judged itself, sent because the round is left before its end
+ *   POST /games/solo/sessions/:id/finish   pay it (once), record the learning, say how it went; with the tries the app judged itself
  *   POST /games/solo/sessions/:id/hints    spend a hint, for a game whose rounds have them (Detective)
  *   POST /games/solo/sessions/:id/begin    { index }: what an item shows while it is studied gives way to what it is answered with (The Memory Thief)
  *
@@ -26,9 +27,10 @@
  * same items replayed as unseen. (Detective also carries spent hints into the next round of a case: detective.ts.)
  *
  * An item's view never carries anything derived from its answer (no hash of the sentence, no stable id of a tile's
- * identity); an item is known by its place in the round. The exception is a game that is `told` (Kevok): it pays no XP
- * and tells the answer after a miss anyway, so the app has the answers, judges each try at once and sends all of them
- * with the finish, where they are graded again. A round costs two requests that way, and flies on without a connection.
+ * identity); an item is known by its place in the round. An app that asks for a round's `checks` judges each try itself,
+ * by the judge the server grades with (`soloJudge`), and sends its tries together, where they are graded again: nobody
+ * waits for the connection after a try, and a round costs two requests. Kevok's views say each answer (`told`), to the
+ * same end.
  *
  * Most engines are registry games and take their varieties and solo pay from their entries. An engine outside the
  * registry (the Stories' proverbs round, lore/proverb-round.ts) brings those two rules itself (`rules`).
@@ -45,6 +47,7 @@ import {
   learnGame,
   paysAlone,
   roundDay,
+  soloJudge,
   type AppLocale,
   type GameDialect,
   type GameDifficulty,
@@ -55,6 +58,7 @@ import {
   type SoloResults,
   type SoloSessionView,
   type SoloStanding,
+  type SoloTry,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
@@ -140,7 +144,7 @@ export interface SoloEngine<Item extends StoredItem, View, Answer, Hint, Correct
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyEngine = SoloEngine<StoredItem, any, any, any, any>;
+type AnyEngine = SoloEngine<any, any, any, any, any>;
 
 interface SessionRow {
   id: string;
@@ -155,12 +159,6 @@ interface SessionRow {
   expires_at: Date;
   finished_at: Date | null;
   expired: boolean;
-}
-
-/** One try as an app that judged it sends it with the finish. */
-export interface SoloTry {
-  index: number;
-  answer?: unknown;
 }
 
 interface AnswerRow {
@@ -195,6 +193,12 @@ function statesOf(total: number, answers: readonly AnswerRow[]): SoloItemState[]
 /** The day of a shared round, as its session and results say it; nothing for a round of the learner's own. */
 function dayIn(meta: Record<string, unknown>): { day?: string } {
   return typeof meta.day === 'string' ? { day: meta.day } : {};
+}
+
+/** What judging each item needs, for an app that asked for it and a game that has a judge. */
+function checksFor(asked: boolean, game: SoloGameId, items: readonly StoredItem[]): { checks?: unknown[] } {
+  const judge = asked ? soloJudge(game) : null;
+  return judge ? { checks: items.map(judge.check) } : {};
 }
 
 export class SoloService {
@@ -324,7 +328,13 @@ export class SoloService {
    * outside any transaction (reading pools on its own connections), and the insert gives up any round a racing request
    * opened meanwhile.
    */
-  async create(userId: string, game: SoloGameId, dialect: GameDialect, difficulty: GameDifficulty, locale?: AppLocale): Promise<SoloSessionView<unknown>> {
+  async create(
+    userId: string,
+    game: SoloGameId,
+    dialect: GameDialect,
+    difficulty: GameDifficulty,
+    { locale, checks = false }: { locale?: AppLocale; checks?: boolean } = {},
+  ): Promise<SoloSessionView<unknown>> {
     const engine = this.engine(game);
     if (!this.rules(engine).dialects.includes(dialect)) throw new AppError('BAD_REQUEST', 400, 'this game is not played in that variety');
     // before the open round is given up, so a refused round leaves it as it was
@@ -367,6 +377,7 @@ export class SoloService {
       finished: false,
       expiresAt: res.rows[0]!.expires_at.toISOString(),
       ...dayIn(round.meta),
+      ...checksFor(checks, game, round.items),
       ...(engine.board ? { board: engine.board(round.items, round.meta, states) } : {}),
     };
   }
@@ -391,21 +402,26 @@ export class SoloService {
   }
 
   /**
-   * The tries an app judged itself, graded here and written in one statement. A try after an item's last is passed over,
-   * as the app would not have offered it.
+   * The tries an app judged itself, graded here and written in one statement, answered with every try of the round. One
+   * already recorded is taken once, and one after an item's last is passed over, as the app would not have offered it.
    */
   private async recordTries(client: pg.PoolClient, row: SessionRow, tries: readonly SoloTry[]): Promise<AnswerRow[]> {
+    const had = await this.answersOf(client, row.id);
+    if (tries.length === 0) return had;
     const engine = this.engine(row.game);
-    if (!engine.told) throw new AppError('BAD_REQUEST', 400, 'this game takes its tries one by one');
+    if (!engine.told && !soloJudge(row.game)) throw new AppError('BAD_REQUEST', 400, 'this game takes its tries one by one');
     const taken: AnswerRow[] = [];
-    for (const { index, answer } of tries) {
+    const come = new Map<number, number>();
+    for (const { index, attempt, answer } of tries) {
       const item = row.items[index];
       if (!item) throw new AppError('ITEM_NOT_IN_SESSION', 404, 'no such item in this round');
       const parsed = engine.answer.safeParse(answer);
       if (!parsed.success) throw new AppError('BAD_REQUEST', 400, 'that answer is not one this game takes');
-      const before = taken.filter((a) => a.item_index === index);
-      if (before.length >= SOLO_MAX_ATTEMPTS || before.some((a) => a.correct)) continue;
-      taken.push({ item_index: index, attempt: before.length + 1, answer: parsed.data, correct: engine.grade(item, parsed.data, row.dialect) });
+      const nth = attempt ?? (come.get(index) ?? 0) + 1;
+      come.set(index, nth);
+      const before = [...had, ...taken].filter((a) => a.item_index === index);
+      if (nth !== before.length + 1 || nth > SOLO_MAX_ATTEMPTS || before.some((a) => a.correct)) continue;
+      taken.push({ item_index: index, attempt: nth, answer: parsed.data, correct: engine.grade(item, parsed.data, row.dialect) });
     }
     await client.query(
       `INSERT INTO game_session_answers (session_id, item_index, attempt, answer, correct)
@@ -413,11 +429,31 @@ export class SoloService {
          FROM jsonb_to_recordset($2::jsonb) AS t(item_index int, attempt int, answer jsonb, correct boolean)`,
       [row.id, JSON.stringify(taken)],
     );
-    return taken;
+    return [...had, ...taken];
+  }
+
+  /** Takes the tries of a round that is left before its end, so that it can be gone on with anywhere. */
+  async keep(id: string, userId: string, tries: readonly SoloTry[]): Promise<{ states: SoloItemState[] }> {
+    return this.tx(async (client) => {
+      const row = await this.load(client, id, userId, true);
+      if (row.finished_at) throw new AppError('GAME_SESSION_FINISHED', 409, 'this round is finished');
+      if (row.expired) throw new AppError('GAME_SESSION_EXPIRED', 410, 'this round has expired; start a new one');
+      const states = statesOf(row.total_count, await this.recordTries(client, row, tries));
+      const engine = this.engine(row.game);
+      // an answer ends the item's study for good, as asking for its gaps does
+      const meta = tries.reduce((so, { index }) => engine.begin?.({ items: row.items, meta: so }, index) ?? so, row.meta);
+      await client.query(`UPDATE game_sessions SET correct_count = $2, first_try_count = $3, meta = $4::jsonb WHERE id = $1`, [
+        row.id,
+        states.filter((s) => s.correct).length,
+        states.filter((s) => s.firstTry).length,
+        JSON.stringify(meta),
+      ]);
+      return { states };
+    });
   }
 
   /** A round as it stands, to come back to. */
-  async view(id: string, userId: string): Promise<SoloSessionView<unknown> & { expired: boolean; results: SoloResults | null }> {
+  async view(id: string, userId: string, { checks = false }: { checks?: boolean } = {}): Promise<SoloSessionView<unknown> & { expired: boolean; results: SoloResults | null }> {
     const row = await this.load(this.pool, id, userId);
     const engine = this.engine(row.game);
     const answers = await this.answersOf(this.pool, row.id);
@@ -435,6 +471,7 @@ export class SoloService {
       expired: row.expired && row.finished_at === null,
       results: row.results,
       ...dayIn(row.meta),
+      ...checksFor(checks, row.game, row.items),
       ...(engine.board ? { board: engine.board(row.items, row.meta, states) } : {}),
     };
   }
@@ -552,8 +589,7 @@ export class SoloService {
 
   /**
    * Close and pay the round, once. Finishing again returns the results it was paid with. Untried items count as missed:
-   * a round is scored out of all of it. `tries` are those of a round the app judged itself; a round whose tries came one
-   * by one, as older apps send them, keeps those.
+   * a round is scored out of all of it. `tries` are those the app judged itself and has not sent yet.
    */
   async finish(id: string, userId: string, tries: readonly SoloTry[] = []): Promise<SoloResults> {
     const now = new Date();
@@ -562,8 +598,7 @@ export class SoloService {
       if (row.finished_at) return { results: row.results!, fresh: false };
       if (row.expired) throw new AppError('GAME_SESSION_EXPIRED', 410, 'this round has expired; start a new one');
       const engine = this.engine(row.game);
-      const sent = await this.answersOf(client, row.id);
-      const states = statesOf(row.total_count, sent.length === 0 && tries.length > 0 ? await this.recordTries(client, row, tries) : sent);
+      const states = statesOf(row.total_count, await this.recordTries(client, row, tries));
       const items: ItemOutcome[] = row.items.map((item, i) => ({
         index: i,
         key: item.key,

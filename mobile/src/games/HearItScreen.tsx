@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -6,6 +6,7 @@ import {
   hearItClipPath,
   meaningShown,
   type GameDialect,
+  type HearItCheck,
   type HearItCorrection,
   type HearItHint,
   type HearItItemView,
@@ -21,6 +22,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { KurdishAnswerInput } from '../lesson/components/KurdishAnswerInput';
 import { useAudio } from '../lesson/useAudio';
 import { useCourseDialect } from '../learn/courseDialect';
+import { fetchRecordings } from '../recording/kept';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { display } from '../theme/fonts';
@@ -36,9 +38,8 @@ import { HOLLOW, PAPER_SOFT, PIECE, Piece } from './pieces';
 import { useReader } from './reader';
 
 /**
- * Hear It, Find It on the phone: a card with a large play key under a voice's wave, which
- * moves while it plays, and how many replays are left. The clip plays from its handle for this round (`hearItClipPath`), so its address never says
- * what is said; the first play starts once it loads, and a play that fails gives its count back.
+ * Hear It, Find It on the phone: a card with a large play key under a voice's wave, which moves while it plays, and how
+ * many replays are left. The first play starts once the recording loads, and a play that fails gives its count back.
  *
  * Then the rung's question: four tiles, or on the last rung a field. A wrong first pick is greyed out;
  * a wrong typed try marks the words where they stand. Soranî reads right to left; under Reduce Motion the bars stand
@@ -158,9 +159,22 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const reader = useReader();
   const dir = useDirection();
   const reads = { writingDirection: dir.rtl ? 'rtl' : 'ltr' } as const;
-  const { sessionId, item, result, busy, submit } = round;
+  const { sessionId, item, items, checks, result, busy, submit } = round;
   const rtl = dialect === 'ckb';
-  const url = `${client.baseUrl}${hearItClipPath(sessionId, item.clip)}`;
+  // A recording by its own address where the phone knows it, which it may keep from a lesson; else by the round's handle.
+  const voices = useMemo(
+    () => items.map((it) => (checks?.[it.index] as HearItCheck | undefined)?.audio ?? `${client.baseUrl}${hearItClipPath(sessionId, it.clip)}`),
+    [items, checks, client, sessionId],
+  );
+  const url = voices[item.index]!;
+  // They come while the first is answered, so each starts at once and a lost connection takes none away.
+  useEffect(() => {
+    let going = true;
+    if (checks) void fetchRecordings(voices, () => going);
+    return () => {
+      going = false;
+    };
+  }, [voices, checks]);
   const [picked, setPicked] = useState<number | null>(null);
   const [struck, setStruck] = useState<number[]>([]);
   const [typed, setTyped] = useState('');

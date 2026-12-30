@@ -12,11 +12,12 @@
  *   GET  /proverbs/:slug                   { proverb }
  *
  * The proverb round is a solo round, so it needs an account (a guest's counts):
- *   POST /proverbs/rounds                  { dialect, mode: 'meaning' | 'situation' | 'complete' }: five items, no answers (20 a minute)
+ *   POST /proverbs/rounds                  { dialect, mode: 'meaning' | 'situation' | 'complete', checks? }: five items (20 a minute), with what judging them needs for an app that does it itself
  *   GET  /proverbs/rounds/open?dialect=&mode=   { id } of the unfinished round of that mode, or null
- *   GET  /proverbs/rounds/:id              the round as it stands
+ *   GET  /proverbs/rounds/:id?checks=1     the round as it stands
  *   POST /proverbs/rounds/:id/answers      { index, answer: { choice }, attempt? }: one try
- *   POST /proverbs/rounds/:id/finish       close and count it (no XP)
+ *   PUT  /proverbs/rounds/:id/tries        { tries }: those the app judged itself, sent when the round is left before its end
+ *   POST /proverbs/rounds/:id/finish       { tries? }: close and count it (no XP)
  * Its id is a solo round's, so the games' session routes answer for it too.
  *
  * Hints, guesses and reveals are capped at thirty a minute per learner (or address when signed out), so a looping
@@ -32,13 +33,12 @@ import {
   LORE_COUNTS,
   LORE_LIMITS,
   PROVERB_ROUND_GAMES,
-  PROVERB_ROUND_ITEMS,
   PROVERB_ROUND_MODES,
   PROVERB_THEMES,
-  SOLO_MAX_ATTEMPTS,
   isAppLocale,
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
+import { answerBody, checksAsk, finishBody, triesBody, viewQuery } from '../games/solo-asks.js';
 import type { SoloService } from '../games/solo.js';
 import type { XpService } from '../xp/service.js';
 import { RiddleService } from './riddles.js';
@@ -52,13 +52,8 @@ const hintBody = z.object({ index: z.number().int().min(0).max(LORE_COUNTS.hints
 // the interface language, so a guess that is the answer in it can be told to say it in Kurdish
 const guessBody = z.object({ guess: z.string().trim().min(1).max(LORE_LIMITS.answer * 2), locale: z.string().max(8).optional() });
 const idParam = z.object({ id: lowerUuid() });
-const roundBody = z.object({ dialect: z.enum(GAME_DIALECTS), mode: z.enum(PROVERB_ROUND_MODES) });
-const openQuery = roundBody;
-const answerBody = z.object({
-  index: z.number().int().min(0).max(PROVERB_ROUND_ITEMS - 1),
-  answer: z.unknown(),
-  attempt: z.number().int().min(1).max(SOLO_MAX_ATTEMPTS).optional(),
-});
+const openQuery = z.object({ dialect: z.enum(GAME_DIALECTS), mode: z.enum(PROVERB_ROUND_MODES) });
+const roundBody = openQuery.extend(checksAsk);
 
 const TRIES = { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } };
 const ROUNDS = { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } };
@@ -112,7 +107,7 @@ export function registerLoreRoutes(server: FastifyInstance, deps: LoreDeps): { r
 
   app.post('/proverbs/rounds', { schema: { body: roundBody }, config: ROUNDS, preHandler: requireAuth }, async (req, reply) => {
     const b = req.body;
-    return reply.code(201).send(await deps.solo.create(req.user!.id, PROVERB_ROUND_GAMES[b.mode], b.dialect, PROVERB_ROUND_DIFFICULTY));
+    return reply.code(201).send(await deps.solo.create(req.user!.id, PROVERB_ROUND_GAMES[b.mode], b.dialect, PROVERB_ROUND_DIFFICULTY, { checks: b.checks }));
   });
 
   app.get('/proverbs/rounds/open', { schema: { querystring: openQuery }, preHandler: requireAuth }, async (req) => {
@@ -120,8 +115,8 @@ export function registerLoreRoutes(server: FastifyInstance, deps: LoreDeps): { r
     return { id: await deps.solo.open(req.user!.id, PROVERB_ROUND_GAMES[q.mode], q.dialect) };
   });
 
-  app.get('/proverbs/rounds/:id', { schema: { params: idParam }, preHandler: requireAuth }, async (req) =>
-    deps.solo.view(req.params.id, req.user!.id),
+  app.get('/proverbs/rounds/:id', { schema: { params: idParam, querystring: viewQuery }, preHandler: requireAuth }, async (req) =>
+    deps.solo.view(req.params.id, req.user!.id, { checks: req.query.checks === '1' }),
   );
 
   app.post('/proverbs/rounds/:id/answers', { schema: { params: idParam, body: answerBody }, preHandler: requireAuth }, async (req) => {
@@ -129,8 +124,12 @@ export function registerLoreRoutes(server: FastifyInstance, deps: LoreDeps): { r
     return deps.solo.answer(req.params.id, req.user!.id, b.index, b.answer, b.attempt);
   });
 
-  app.post('/proverbs/rounds/:id/finish', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAuth }, async (req) =>
-    deps.solo.finish(req.params.id, req.user!.id),
+  app.put('/proverbs/rounds/:id/tries', { schema: { params: idParam, body: triesBody }, preHandler: requireAuth }, async (req) =>
+    deps.solo.keep(req.params.id, req.user!.id, req.body.tries),
+  );
+
+  app.post('/proverbs/rounds/:id/finish', { schema: { params: idParam, body: finishBody }, preHandler: requireAuth }, async (req) =>
+    deps.solo.finish(req.params.id, req.user!.id, req.body?.tries),
   );
 
   return { riddles, proverbs };

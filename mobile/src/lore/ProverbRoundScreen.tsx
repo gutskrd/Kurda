@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -6,6 +6,8 @@ import {
   PROVERB_ROUND_MODES,
   originalLocale,
   type GameDialect,
+  type ProverbRoundCorrection,
+  type ProverbRoundHint,
   type ProverbRoundItemView,
   type ProverbRoundMode,
   type SoloResults,
@@ -23,6 +25,7 @@ import { GameGround } from '../games/GameGround';
 import { PIECE, Piece } from '../games/pieces';
 import { RoundMarks } from '../games/RoundMarks';
 import { SoloFrameScope, SoloPage, SoloProgress, marksOf, type Verdict } from '../games/SoloPage';
+import { playRound, stateAfter, type SoloPlay } from '../games/soloPlay';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -37,7 +40,7 @@ import { Pressable } from '../theme/Pressable';
 import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { answerProverbRound, finishProverbRound, getProverbRound, openProverbRound, startProverbRound, type ProverbRoundResult, type ProverbRoundView } from './api';
+import { getProverbRound, openProverbRound, startProverbRound, type ProverbRoundResult, type ProverbRoundView } from './api';
 import { centred, kurdishIn, textIn } from './labels';
 
 const MODE_KEY: Record<ProverbRoundMode, { name: TranslationKey; line: TranslationKey; ask: TranslationKey }> = {
@@ -53,7 +56,7 @@ type Phase = 'intro' | 'round' | 'results';
  * means or which fits a little scene, and any unfinished round to resume; five items of three choices with a second
  * try, each followed by the proverb with its meaning and a way to its page; and results that say exactly what happened.
  *
- * The round is the server's: made, checked and counted there. It pays no XP, as no game played alone does, and says so
+ * The round is the server's, made and counted there; its tries are judged on this phone (games/soloPlay). It pays no XP, as no game played alone does, and says so
  * in the games' quiet line; at least half right on the first try counts for the streak. The choices are in one language
  * for the whole round (the reader's when enough proverbs are translated, else English); the proverbs stay in their
  * Kurdish.
@@ -75,6 +78,8 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
   const [struck, setStruck] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const play = useRef<SoloPlay<ProverbRoundItemView, ProverbRoundHint, ProverbRoundCorrection> | null>(null);
+  useEffect(() => () => play.current?.leave(), []);
 
   // The round of this kind left unfinished, offered first.
   useEffect(() => {
@@ -100,7 +105,9 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     [t],
   );
 
-  const begin = (view: ProverbRoundView): void => {
+  const begin = async (sent: ProverbRoundView): Promise<boolean> => {
+    const { view, play: round } = await playRound<ProverbRoundItemView, ProverbRoundHint, ProverbRoundCorrection, ProverbRoundView>(client, '/proverbs/rounds', sent);
+    play.current = round;
     setSession(view);
     setIndex(nextOpen(view.states));
     setResult(null);
@@ -109,11 +116,14 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     setStruck([]);
     setError(null);
     setPhase('round');
+    return nextOpen(view.states) < view.items.length;
   };
 
-  const finish = async (id: string): Promise<void> => {
+  const finish = async (): Promise<void> => {
+    if (!play.current) return;
     setBusy(true);
-    const res = await finishProverbRound(client, id);
+    setError(null);
+    const res = await play.current.finish();
     setBusy(false);
     if (!res.ok) return fail(res.error);
     setResults(res.data);
@@ -128,34 +138,34 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     setBusy(true);
     setError(null);
     const res = await startProverbRound(client, dialect, mode);
+    if (res.ok) await begin(res.data);
     setBusy(false);
-    if (!res.ok) return fail(res.error);
-    begin(res.data);
+    if (!res.ok) fail(res.error);
   };
 
   const resume = async (): Promise<void> => {
     if (!open || busy) return;
     setBusy(true);
     const res = await getProverbRound(client, open);
+    const more = !res.ok || res.data.expired || (await begin(res.data));
     setBusy(false);
     if (!res.ok) return fail(res.error);
     if (res.data.expired) return fail({ kind: 'client', status: 410, message: '', code: 'GAME_SESSION_EXPIRED' });
-    begin(res.data);
-    if (nextOpen(res.data.states) >= res.data.items.length) await finish(res.data.id);
+    if (!more) await finish();
   };
 
   const choose = async (choice: number): Promise<void> => {
-    if (!session || busy || struck.includes(choice) || result?.done) return;
-    const state = session.states[index]!;
+    if (!session || !play.current || busy || struck.includes(choice) || result?.done) return;
     setPicked(choice);
     setBusy(true);
-    const res = await answerProverbRound(client, session.id, index, choice, state.attempts + 1);
+    const res = await play.current.answer(index, { choice }, session.states[index]!.attempts + 1);
     setBusy(false);
     if (!res.ok) {
       setPicked(null);
       return fail(res.error);
     }
     const r = res.data;
+    setError(null);
     setResult(r);
     feelVerdict(r.correct);
     if (!r.correct && !r.done && typeof r.hint?.struck === 'number') {
@@ -163,16 +173,14 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
       setStruck((was) => (was.includes(s) ? was : [...was, s]));
       setPicked(null);
     }
-    setSession((s) =>
-      s ? { ...s, states: s.states.map((st) => (st.index === index ? { index, attempts: r.attempt, correct: r.correct, firstTry: r.firstTry, done: r.done } : st)) } : s,
-    );
+    setSession((s) => (s ? { ...s, states: s.states.map((st) => (st.index === index ? stateAfter(r) : st)) } : s));
   };
 
   const next = (): void => {
     if (!session) return;
     const at = nextOpen(session.states);
     if (at >= session.items.length) {
-      void finish(session.id);
+      void finish();
       return;
     }
     setIndex(at);

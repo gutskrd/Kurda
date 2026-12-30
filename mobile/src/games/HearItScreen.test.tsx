@@ -28,8 +28,11 @@ vi.mock('../lesson/useAudio', () => ({
   },
 }));
 
+const ahead = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('../recording/kept', async (original) => ({ ...(await original<object>()), fetchRecordings: ahead }));
+
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { HearItItemView, SoloSessionView } from '@kurda/shared';
+import type { HearItCheck, HearItItemView, SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -120,6 +123,22 @@ describe('HearItScreen', () => {
     expect(screen.queryByText(/Every clip is a person speaking/)).toBeNull();
     fireEvent.click(screen.getByTestId('game-how'));
     expect(await screen.findByText(/Every clip is a person speaking/)).toBeTruthy();
+  });
+
+  it('judges the round on the phone, each recording at its own address where it has one, all fetched ahead', async () => {
+    const check = (over: Partial<HearItCheck>): HearItCheck => ({ stage: 'word', text: 'Bar', meanings: { en: 'load' }, speaker: null, answer: 0, ...over });
+    const lesson = 'https://media.test/lesson-audio/abc.m4a';
+    const handle = `http://api.test/games/solo/sessions/${ID}/clips/${CLIP}`;
+    const client = routes({ ...session([item(), item({ index: 1 })]), checks: [check({ audio: lesson }), check({ audio: null, answer: 1 })] }, []);
+    testAuth.client = client;
+    renderWithProviders(<HearItScreen onExit={() => undefined} />);
+    await start();
+    await waitFor(() => expect(audio.played).toEqual([lesson]));
+    expect(ahead).toHaveBeenCalledWith([lesson, handle], expect.any(Function));
+    fireEvent.click(within(screen.getByTestId('hear-choices')).getByRole('button', { name: 'bar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(audio.played).toEqual([lesson, handle]));
+    expect(client.calls.filter((c) => c.path.endsWith('/answers'))).toEqual([]);
   });
 
   it('plays the clip from its round’s handle, and counts the replays down', async () => {

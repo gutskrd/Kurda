@@ -137,13 +137,13 @@ describe('grading a line', () => {
   const game = new BuildSentenceGame(fakeSources([]));
 
   it('accepts every allowed order, and nothing else', () => {
-    expect(game.grade(item, { order: [2, 3, 0] })).toBe(true);
-    expect(game.grade(item, { order: [0, 2, 3] })).toBe(true);
-    expect(game.grade(item, { order: [2, 0, 3] })).toBe(false);
-    expect(game.grade(item, { order: [2, 3, 0, 1] })).toBe(false);
+    expect(game.grade(item, { order: [2, 3, 0] }, 'kmr')).toBe(true);
+    expect(game.grade(item, { order: [0, 2, 3] }, 'kmr')).toBe(true);
+    expect(game.grade(item, { order: [2, 0, 3] }, 'kmr')).toBe(false);
+    expect(game.grade(item, { order: [2, 3, 0, 1] }, 'kmr')).toBe(false);
     // a tile laid twice, or one that is not there
-    expect(game.grade(item, { order: [2, 2, 3, 0] })).toBe(false);
-    expect(game.grade(item, { order: [2, 3, 9] })).toBe(false);
+    expect(game.grade(item, { order: [2, 2, 3, 0] }, 'kmr')).toBe(false);
+    expect(game.grade(item, { order: [2, 3, 9] }, 'kmr')).toBe(false);
   });
 
   it('nudges with the first word out of place, and corrects with every word’s meaning', () => {

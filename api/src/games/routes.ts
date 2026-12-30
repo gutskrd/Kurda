@@ -6,10 +6,11 @@
  *                                                     without a dialect, both varieties as `{ dialects }`
  *   GET  /games/build-sentence/ladder?dialect=         the ladder, how far this learner has climbed, a round to come back to
  *   GET  /games/solo/open?game=&dialect=               where the learner stands: a round left unfinished, today's shared rounds, their record
- *   POST /games/solo/sessions                          { game, dialect, difficulty }: a new round, without its answers, in place of the one left open (20 a minute)
- *   GET  /games/solo/sessions/:id                      a round as it stands
+ *   POST /games/solo/sessions                          { game, dialect, difficulty, checks? }: a new round, in place of the one left open (20 a minute); `checks` for an app that judges it itself
+ *   GET  /games/solo/sessions/:id?checks=1             a round as it stands
  *   POST /games/solo/sessions/:id/answers              { index, answer, attempt? }: one try, checked here
- *   POST /games/solo/sessions/:id/finish               { tries? }: pay it once and say how it went; Kevok's tries all come here
+ *   PUT  /games/solo/sessions/:id/tries                { tries }: those the app judged itself, sent when the round is left before its end
+ *   POST /games/solo/sessions/:id/finish               { tries? }: pay it once and say how it went, with the tries not sent yet
  *   POST /games/solo/sessions/:id/hints                { evidence? }: spend a hint (Detective), answered with the board
  *   POST /games/solo/sessions/:id/begin                { index }: an item's study gives way to its gaps (The Memory Thief), answered with the item
  *   GET  /games/solo/sessions/:id/clips/:clip          a round's recording by its opaque handle (no token: the address is the permission)
@@ -60,7 +61,6 @@ import {
   GAME_DIFFICULTIES,
   LEARN_GAME_IDS,
   PROVERB_ROUND_MODES,
-  SOLO_MAX_ATTEMPTS,
   SOLO_ROUND_ITEMS,
   TRANSLATION_REVIEW,
   isDailyPlayGame,
@@ -84,6 +84,7 @@ import { FlightGame } from './flight.js';
 import { registerGameClipRoute } from './clips.js';
 import { GameAvailabilityService } from './availability.js';
 import { lastLetterCounts } from '../mp/games/last-letter.js';
+import { answerBody, checksAsk, finishBody, triesBody, viewQuery } from './solo-asks.js';
 import { SoloService } from './solo.js';
 import { GameContentAdminService } from './content-admin.js';
 import { GameContentTranslations } from './content-translations.js';
@@ -106,17 +107,8 @@ const createBody = z.object({
   dialect: z.enum(GAME_DIALECTS),
   difficulty: z.enum(GAME_DIFFICULTIES),
   locale: z.enum(APP_LOCALE_CODES).optional(),
+  ...checksAsk,
 });
-const answerBody = z.object({
-  index: z.number().int().min(0).max(SOLO_ROUND_ITEMS * 4),
-  answer: z.unknown(),
-  attempt: z.number().int().min(1).max(SOLO_MAX_ATTEMPTS).optional(),
-});
-
-// nothing is sent with it but the tries of a round the app judged itself
-const finishBody = z
-  .object({ tries: z.array(answerBody.pick({ index: true, answer: true })).max(SOLO_ROUND_ITEMS * 4 * SOLO_MAX_ATTEMPTS).optional() })
-  .nullish();
 
 const listQuery = z.object({
   game: z.preprocess(absentIfEmpty, z.enum(LEARN_GAME_IDS).optional()),
@@ -269,14 +261,14 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
     async (req, reply) => {
       const b = req.body;
       const userId = req.user!.id;
-      const start = () => solo.create(userId, b.game, b.dialect, b.difficulty, b.locale);
+      const start = () => solo.create(userId, b.game, b.dialect, b.difficulty, { locale: b.locale, checks: b.checks });
       // the Games page's games use the day's round; a lesson's practice (Build a Sentence, Hear It) never does
       return reply.code(201).send(await (isDailyPlayGame(b.game) ? dailyPlayFor(server).around(userId, b.game, start) : start()));
     },
   );
 
-  app.get('/games/solo/sessions/:id', { schema: { params: idParam }, preHandler: requireAuth }, async (req) =>
-    solo.view(req.params.id, req.user!.id),
+  app.get('/games/solo/sessions/:id', { schema: { params: idParam, querystring: viewQuery }, preHandler: requireAuth }, async (req) =>
+    solo.view(req.params.id, req.user!.id, { checks: req.query.checks === '1' }),
   );
 
   app.post('/games/solo/sessions/:id/answers', { schema: { params: idParam, body: answerBody }, preHandler: requireAuth }, async (req) => {
@@ -290,6 +282,10 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
 
   app.post('/games/solo/sessions/:id/begin', { schema: { params: idParam, body: beginBody }, preHandler: requireAuth }, async (req) =>
     solo.begin(req.params.id, req.user!.id, req.body.index),
+  );
+
+  app.put('/games/solo/sessions/:id/tries', { schema: { params: idParam, body: triesBody }, preHandler: requireAuth }, async (req) =>
+    solo.keep(req.params.id, req.user!.id, req.body.tries),
   );
 
   app.post(

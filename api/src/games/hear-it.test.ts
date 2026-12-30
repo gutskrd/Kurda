@@ -4,7 +4,7 @@
  * send what a clip says, and grading of picks and typing.
  */
 import { describe, expect, it } from 'vitest';
-import { HEAR_OPTIONS, HEAR_REPLAYS, SOLO_ROUND_ITEMS, textScript, type GameDialect, type HearStage } from '@kurda/shared';
+import { HEAR_OPTIONS, HEAR_REPLAYS, SOLO_ROUND_ITEMS, hearItJudge, textScript, type GameDialect, type HearStage } from '@kurda/shared';
 import {
   HearItGame,
   LOOK_ALIKE_CANDIDATES,
@@ -80,6 +80,8 @@ describe('recordings by what they say', () => {
     expect(texts).toHaveLength(2);
     expect(texts[0]!.variants.map((v) => v.speaker)).toEqual(['hamo', 'hevalo']);
     expect(texts[1]!.variants[0]!.ref).toEqual({ source: 'dictionary', id: 'd' });
+    // only our own recordings have an address an app may play them at
+    expect(texts.map((t) => t.variants[0]!.audio)).toEqual([expect.stringContaining('https://'), null]);
   });
 
   it('point at their file by the table they are in and their key there', () => {
@@ -259,6 +261,11 @@ describe('a round of Hear It, Find It', () => {
       expect(view.clip).toMatch(/^[A-Za-z0-9_-]{22}$/);
       expect(view.replays).toBe(HEAR_REPLAYS.beginner);
     }
+  });
+
+  it('gives an app that judges the round each recording’s own address, which it may already keep', async () => {
+    const { items } = (await game.build(ask('beginner'), emptyDb))!;
+    for (const item of items) expect(hearItJudge.check(item)).toEqual({ stage: item.stage, text: item.text, meanings: item.meanings, speaker: item.speaker, answer: item.answer, audio: expect.stringContaining('media.test') });
   });
 
   it('offers the right written form among look-alikes, each once', async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -10,11 +10,11 @@ import {
   type GameDialect,
   type GameDifficulty,
   type LearnGameId,
-  type SoloAnswerResult,
   type SoloItemState,
   type SoloResults,
   type SoloSessionView,
   type SoloStanding,
+  type SoloVerdict,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
@@ -37,6 +37,7 @@ import { SoloFrameScope, SoloProgress, marksOf, type Verdict } from './SoloPage'
 import { RoundMarks } from './RoundMarks';
 import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
 import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
+import { playRound, stateAfter, type SoloPlay } from './soloPlay';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { useQuietInvites } from '../play/quietInvites';
 import { EmptyNote } from '../theme/EmptyState';
@@ -44,7 +45,8 @@ import { EmptyNote } from '../theme/EmptyState';
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
  * a verdict and explanation after each answer, and results that say exactly what happened, as the website's
- * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open.
+ * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open; its
+ * tries are judged on this phone where the game allows it (./soloPlay).
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a
  * day learned. Its Start uses the day's round of the game without Hevalo+ (games/dailyRound.tsx); going back to a round
@@ -63,9 +65,12 @@ export interface SoloRound<Item, H, C, B = unknown> {
   board: B | null;
   item: Item;
   index: number;
+  /** Every item of the round, and what judging each needs where this phone does it. */
+  items: readonly Item[];
+  checks?: readonly unknown[];
   total: number;
   state: SoloItemState;
-  result: SoloAnswerResult<H, C> | null;
+  result: SoloVerdict<H, C> | null;
   busy: boolean;
   submit: (answer: unknown) => Promise<void>;
   /**
@@ -141,10 +146,12 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
   const [session, setSession] = useState<SoloSessionView<Item, B> | null>(null);
   const [index, setIndex] = useState(0);
-  const [result, setResult] = useState<SoloAnswerResult<H, C> | null>(null);
+  const [result, setResult] = useState<SoloVerdict<H, C> | null>(null);
   const [results, setResults] = useState<SoloResults | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const play = useRef<SoloPlay<Item, H, C> | null>(null);
+  useEffect(() => () => play.current?.leave(), []);
   useQuietInvites(phase === 'round');
 
   const offered = difficulties ?? [];
@@ -162,7 +169,9 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     [t],
   );
 
-  const begin = (view: SoloSessionView<Item, B>): void => {
+  const begin = async (sent: SoloSessionView<Item, B>): Promise<boolean> => {
+    const { view, play: round } = await playRound<Item, H, C, SoloSessionView<Item, B>>(client, '/games/solo/sessions', sent);
+    play.current = round;
     setSession(view);
     // Another round, after one resumed at a difficulty of its own, is at that difficulty too.
     setDifficulty(view.difficulty);
@@ -171,11 +180,14 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setResults(null);
     setError(null);
     setPhase('round');
+    return nextOpen(view.states) < view.items.length;
   };
 
-  const finish = async (id: string): Promise<void> => {
+  const finish = async (): Promise<void> => {
+    if (!play.current) return;
     setBusy(true);
-    const res = await client.post<SoloResults>(`/games/solo/sessions/${id}/finish`);
+    setError(null);
+    const res = await play.current.finish();
     setBusy(false);
     if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     setResults(res.data);
@@ -189,60 +201,57 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     if (!level || busy) return;
     setBusy(true);
     setError(null);
-    const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level });
+    const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level, checks: true });
+    if (res.ok) await begin(res.data);
     setBusy(false);
     if (!res.ok) {
       if (!daily.refused(res.error)) fail(res.error.code, describeError(res.error, t));
-      return;
     }
-    begin(res.data);
   };
 
   const resume = async (): Promise<void> => {
     if (!open || busy) return;
     setBusy(true);
-    const res = await client.get<SoloSessionView<Item, B> & { expired: boolean }>(`/games/solo/sessions/${open}`);
+    const res = await client.get<SoloSessionView<Item, B> & { expired: boolean }>(`/games/solo/sessions/${open}?checks=1`);
+    const more = !res.ok || res.data.expired || (await begin(res.data));
     setBusy(false);
     if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     if (res.data.expired) return fail('GAME_SESSION_EXPIRED', '');
-    begin(res.data);
-    if (nextOpen(res.data.states) >= res.data.items.length) await finish(res.data.id);
+    if (!more) await finish();
   };
 
   const submit = useCallback(
     async (answer: unknown) => {
-      if (!session || busy) return;
-      const state = session.states[index]!;
+      if (!session || !play.current || busy) return;
       setBusy(true);
-      const res = await client.post<SoloAnswerResult<H, C>>(`/games/solo/sessions/${session.id}/answers`, { index, answer, attempt: state.attempts + 1 });
+      const res = await play.current.answer(index, answer, session.states[index]!.attempts + 1);
       setBusy(false);
       if (!res.ok) return fail(res.error.code, describeError(res.error, t));
       const r = res.data;
+      setError(null);
       setResult(r);
       feelVerdict(r.correct);
-      setSession((s) =>
-        s ? { ...s, states: s.states.map((st) => (st.index === index ? { index, attempts: r.attempt, correct: r.correct, firstTry: r.firstTry, done: r.done } : st)) } : s,
-      );
+      setSession((s) => (s ? { ...s, states: s.states.map((st) => (st.index === index ? stateAfter(r) : st)) } : s));
     },
-    [busy, client, fail, index, session, t],
+    [busy, fail, index, session, t],
   );
 
   const beginItem = useCallback(async (): Promise<boolean> => {
-    if (!session) return false;
-    const res = await client.post<{ item: Item }>(`/games/solo/sessions/${session.id}/begin`, { index });
+    if (!play.current) return false;
+    const res = await play.current.begin(index);
     if (!res.ok) {
       fail(res.error.code, describeError(res.error, t));
       return false;
     }
     setSession((s) => (s ? { ...s, items: s.items.map((it, i) => (i === index ? res.data.item : it)) } : s));
     return true;
-  }, [client, fail, index, session, t]);
+  }, [fail, index, t]);
 
   const next = (): void => {
     if (!session) return;
     const at = nextOpen(session.states);
     if (at >= session.items.length) {
-      void finish(session.id);
+      void finish();
       return;
     }
     setIndex(at);
@@ -329,13 +338,13 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {isNewBest(results) ? <PersonalBest style={styles.best} /> : null}
         {daily.spent ? <RoundPlayed round={daily} small /> : null}
         <RecordFacts game={game} results={results} />
-        {pays && results.learningCounted ? <Text style={[styles.centred, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
+        {pays && results.learningCounted && results.xp > 0 ? <Text style={[styles.centred, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
         <Text style={[styles.centred, { color: colors.textPrimary }]}>
           {results.learningCounted
             ? t('games.solo.results.streak')
             : t(pays ? 'games.solo.results.noXp' : 'games.solo.results.notCounted', { needed: num(results.needed), correct: num(results.firstTry) })}
         </Text>
-        {pays && results.learningCounted && results.items.some((i) => i.correct && i.repeat) ? <Text style={quiet}>{t('games.solo.results.repeat')}</Text> : null}
+        {pays && results.learningCounted && results.xp === 0 && results.items.some((i) => i.correct && i.repeat) ? <Text style={quiet}>{t('games.solo.results.repeat')}</Text> : null}
         {/* Said once, quietly, so nobody waits for XP that is not coming; with no round left today there is none to wait for. */}
         {pays || daily.spent ? null : <Text style={quiet}>{t('games.noXpAlone')}</Text>}
         {resultsExtra}
@@ -365,7 +374,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       <ScreenHeader title={title} onBack={onExit} leading="close" backLabel={t('games.solo.exit')} />
       <SoloProgress states={session.states} here={index} tone={tone} label={t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) })} />
       <SoloFrameScope value={{ index, verdict, error }}>
-        {renderRound({ sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem })}
+        {renderRound({ sessionId: session.id, board: session.board ?? null, item, index, items: session.items, checks: session.checks, total: session.items.length, state, result, busy, submit, begin: beginItem })}
       </SoloFrameScope>
     </GameGround>
   );

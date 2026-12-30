@@ -13,6 +13,8 @@ export * from './flight/protocol.js';
 export * from './flight/host.js';
 export * from './flight/bridge.js';
 export * from './hear-it/rules.js';
+export * from './typed.js';
+export * from './judging.js';
 export * from './detective/rules.js';
 export * from './who-am-i/index.js';
 export * from './word-cards.js';
