@@ -77,9 +77,6 @@ for number in "$@"; do
     # A walk that ended well may still have shown that something was refused.
     refused "$before" >"$name-refused.txt"
     [ -s "$name-refused.txt" ] || rm -f "$name-refused.txt"
-    # What went wrong inside the app, which it tells its server.
-    tail -n +"$((before + 1))" "$RUNNER_TEMP/look-api.log" 2>/dev/null | grep -a 'client error reported' | tail -n 5 | cut -c1-8000 >"$name-told.txt"
-    if [ -s "$name-told.txt" ]; then cut -c1-1500 "$name-told.txt"; else rm -f "$name-told.txt"; fi
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && end_strip "$name" "$strip" >/dev/null 2>&1
     [ -n "$friend" ] && kill "$friend" 2>/dev/null
