@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 /**
  * A stand-in for the player of videos (expo-video): every player made is in `videos.made`, and a test says when one
- * moves, waits or comes to its end.
+ * moves, waits or comes to its end. What the app holds of one throws once it was let go of, as it does on a phone.
  */
 
 interface Told {
@@ -71,7 +71,20 @@ export const videos = {
 export function createVideoPlayer(source: { uri: string }): FakeVideo {
   const made = new FakeVideo(source.uri);
   videos.made.push(made);
-  return made;
+  const held = (name: string | symbol): void => {
+    if (made.released) throw new Error(`Cannot use a player that was let go of (${String(name)})`);
+  };
+  return new Proxy(made, {
+    get: (of, name) => {
+      held(name);
+      const value: unknown = Reflect.get(of, name, of);
+      return typeof value === 'function' ? value.bind(of) : value;
+    },
+    set: (of, name, value) => {
+      held(name);
+      return Reflect.set(of, name, value, of);
+    },
+  });
 }
 
 export function VideoView({ player, onFirstFrameRender }: { player: FakeVideo; onFirstFrameRender?: () => void }): ReactNode {
