@@ -54,13 +54,14 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Cancel, timeout: 6000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-asks
-- tapOn: Cancel
+# The question's own: the page behind it has a Cancel too, which the phone names now and then.
+- tapOn: { text: Cancel, below: Everything on it will be gone. }
 - waitForAnimationToEnd: { timeout: 4000 }
 # A busy Mac loses a tap now and then: with the question still there, once more.
 - runFlow:
     when: { visible: Everything on it will be gone. }
     commands:
-      - tapOn: Cancel
+      - tapOn: { text: Cancel, below: Everything on it will be gone. }
       - waitForAnimationToEnd: { timeout: 4000 }
 - runFlow: leave-typed-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }

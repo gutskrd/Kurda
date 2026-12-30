@@ -9,6 +9,7 @@ import { glide } from '../theme/settle';
 import { carriageMove, type CaretPlace, type CarriageMove } from './caret';
 import { useRide, type PageRoll } from './ride';
 import { LAMP_WARM, RoomDark, type HeadPlace, type Lamp } from './RoomLight';
+import { BEND } from './SheetTop';
 import { CAPSULE, HAMMER, LIGHT_PLACE, MACHINE_WIDE, MachineCapsule, MachineHammer, MachineLight, MachineRod, ROD } from './TypeMachine';
 import { keystroke } from './typewriterFeel';
 
@@ -129,6 +130,17 @@ const hammerUnder = ({ step, size }: Pick<CarriageFrame, 'step' | 'size'>): numb
 /** How far under the top of the line being typed the machine reaches, in points, for a page that keeps it all in sight. */
 export const machineReach = (frame: Pick<CarriageFrame, 'step' | 'size'>, width: number): number =>
   hammerUnder(frame) + (HAMMER.up + CAPSULE.h / 2 + 12) * (Math.min(width, WIDEST) / MACHINE_WIDE);
+
+/**
+ * From how far down the sheet it is kept in sight as a line is written, in points: from the line before, or for the first
+ * line the head of the sheet. Where something under the sheet is to show too (`spare`), only as much stands over the line
+ * as fades on its way round the bend.
+ */
+export function sightTop(line: number, { top, step }: Pick<CarriageFrame, 'top' | 'step'>, spare: boolean): number {
+  const lineTop = top + line * step;
+  if (spare) return Math.max(0, lineTop - BEND);
+  return line === 0 ? 0 : lineTop - step;
+}
 
 function Typewriter({ caret, move, text, page = 0, font, frame, width, lamp, onLamp, roll, at, tall }: CarriageProps & { tall: number }): React.JSX.Element {
   const reduce = useReducedMotion();
