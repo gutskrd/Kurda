@@ -161,7 +161,7 @@ function bodyOf(p: Tones): { data: Uint8Array; order: Uint16Array } {
       const bare = z < -0.468;
       const at = skinAt(z, a, 0);
       const ink = hexRgb(inkAt(z, Math.cos(a)));
-      put(at, faceAt(clamp(z, -0.53, 0.56), a), a, z, bare ? ink : [ink[0] * 0.62, ink[1] * 0.62, ink[2] * 0.62], bare ? SMOOTH : SKIN);
+      put(at, faceAt(clamp(z, -0.53, 0.56), a), a, z, bare ? ink : [ink[0] * 0.85, ink[1] * 0.85, ink[2] * 0.85], bare ? SMOOTH : SKIN);
       if (i < BODY.length - 1 && j < AROUND) {
         const k = i * (AROUND + 1) + j;
         order.push(k, k + 1, k + AROUND + 1, k + 1, k + AROUND + 2, k + AROUND + 1);
@@ -486,7 +486,11 @@ float wander(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. *
 void main() {
   vec3 n = normalize(vNormal);
   vec3 eye = normalize(-vRel);
-  vec3 c = linear(vInk) * .34;
+  // feathers lie in each other's shade, which makes a grey bird darker than its colours say; a white one is white all through,
+  // and a coloured one keeps its colour without turning deep
+  float least = min(vInk.r, min(vInk.g, vInk.b)), gay = smoothstep(.1, .34, max(vInk.r, max(vInk.g, vInk.b)) - least);
+  vec3 c = linear(vInk) * mix(mix(.34, 1., gay), .85, smoothstep(.76, .92, least));
+  c = mix(c, vec3(dot(c, vec3(.3, .55, .15))), gay * .2);
   float x = vUv.x, t = vUv.y, ax = abs(x);
   float cover = 1., ao = 1., under = 0., glow = 0., sheen = .05;
   if (vKind == ${SKIN}) { c *= .55; if (dot(n, eye) < 0.) { n = -n; c *= 1.5; } }
