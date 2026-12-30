@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_NOW, type AnySticker, type RojItem, type RojMark } from '@kurda/shared';
 import { StickerButton } from '../chat/StickerButton';
@@ -17,6 +17,7 @@ import { MediaGlassButton, MediaGlassField, ON_MEDIA } from '../theme/MediaGlass
 import { PressableScale } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text, TextInput } from '../theme/Text';
+import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 import { FACE_ROW, FaceRow, useComing, type FaceRowState } from './FaceRow';
 import { FaceRound } from './FaceRound';
@@ -75,7 +76,7 @@ export function RojAnswer({
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const chatOff = useParentalOff('chat');
   const [writing, setWriting] = useState(false);
   const field = useRef<Field>(null);

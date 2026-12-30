@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector, type PinchGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -12,6 +12,7 @@ import { haptic } from '../../feedback/haptics';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { DRAG_SLOP, duration } from '../../theme/motion';
 import { OverSheets } from '../../theme/OverSheets';
+import { usePageSize } from '../../theme/pageWidth';
 import { glide, settle } from '../../theme/settle';
 import { radii } from '../../theme/tokens';
 import { useSteady } from '../../theme/useSteady';
@@ -106,7 +107,7 @@ export function useClearView({ draw, light, frame, shift, busy, onOpen, onGone }
   onOpen?: () => void;
   onGone?: () => void;
 }): { spread: PinchGesture; view: ReactNode; clear: () => void } {
-  const window = useWindowDimensions();
+  const window = usePageSize();
   const still = useReducedMotion();
   const awake = useScreenAwake();
   const open = useSharedValue(0);
@@ -190,7 +191,7 @@ export function useClearView({ draw, light, frame, shift, busy, onOpen, onGone }
 }
 
 function Cleared({ from, open, stays, light, draw, onClose }: ClearProps): React.JSX.Element {
-  const window = useWindowDimensions();
+  const window = usePageSize();
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState({ width: window.width, height: window.height });
 

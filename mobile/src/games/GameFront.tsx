@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { timing } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { duration } from '../theme/motion';
+import { usePageSize } from '../theme/pageWidth';
 import { clearOf } from '../theme/palette';
 import { ScrollView } from '../theme/Scroll';
 import { Text, type Text as TextNode } from '../theme/Text';
@@ -123,7 +124,7 @@ export function FrontPage({
   const { colors } = useTheme();
   const dir = useDirection();
   const { t } = useI18n();
-  const window = useWindowDimensions();
+  const window = usePageSize();
   const insets = useSafeAreaInsets();
   const { bottom } = useBarRoom(spacing.lg);
   const awake = useScreenAwake();

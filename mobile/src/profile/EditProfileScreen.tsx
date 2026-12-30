@@ -261,6 +261,8 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
               value={displayName}
               onChangeText={typed(setDisplayName)}
               maxLength={60}
+              autoCapitalize="words"
+              autoCorrect={false}
               accessibilityLabel={t('edit.displayName')}
               style={input}
             />

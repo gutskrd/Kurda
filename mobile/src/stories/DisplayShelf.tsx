@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
@@ -28,6 +28,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { usePageWidth } from '../theme/pageWidth';
 import { letGo } from '../theme/settle';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
@@ -86,7 +87,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
   const { colors } = useTheme();
   const dir = useDirection();
   const way = dir.rtl ? -1 : 1;
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = usePageWidth();
   const { column } = ringRoom(windowWidth);
   const large = useLargeText();
   const size = useMemo(() => displaySize(column), [column]);
@@ -288,7 +289,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
 export function DisplayShelfSkeleton({ wide }: { wide?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = usePageWidth();
   const { column } = ringRoom(windowWidth);
   const size = displaySize(column);
   const plinth = DISPLAY_PLINTH[colors.scheme];

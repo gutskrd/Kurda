@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_GROUND_COLOUR, ROJ_H, ROJ_PAGE_MAX, ROJ_W, cleanPageText, type RojPage } from '@kurda/shared';
@@ -11,6 +11,7 @@ import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { usePageSize } from '../theme/pageWidth';
 import { glide } from '../theme/settle';
 import { ArabicScript, TextInput } from '../theme/Text';
 import { DarkScheme } from '../theme/ThemeProvider';
@@ -39,11 +40,11 @@ export function RojPageWrite({ start, scale, arabic, onDone }: { start: RojPage;
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
-  const screen = useWindowDimensions();
+  const screen = usePageSize();
   const { bottom, behind } = useBarRoom(spacing.sm);
   useWritingFaces();
   const [draft, setDraft] = useState(start);
-  const [room, setRoom] = useState({ width: Math.min(screen.width, layout.page) - 2 * layout.gutter, top: insets.top + spacing.sm + DONE, height: screen.height * 0.3 });
+  const [room, setRoom] = useState({ width: screen.width - 2 * layout.gutter, top: insets.top + spacing.sm + DONE, height: screen.height * 0.3 });
 
   const here = useSharedValue(0);
   useEffect(() => here.set(glide(1, FADE_MS)), [here]);

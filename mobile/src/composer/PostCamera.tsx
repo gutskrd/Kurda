@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Image, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -20,6 +20,7 @@ import { duration } from '../theme/motion';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageSize } from '../theme/pageWidth';
 import { layout, radii, spacing } from '../theme/tokens';
 import type { PickedPicture } from './picked';
 
@@ -61,7 +62,7 @@ export function PostCamera({
   const dir = useDirection();
   const reduce = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = usePageSize();
   const [side, setSide] = useState<LensSide>('back');
   const [light, setLight] = useState(true);
   const [shot, setShot] = useState<LensShot | null>(null);

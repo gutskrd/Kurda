@@ -1,7 +1,8 @@
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { layout, spacing, typography } from '../theme/tokens';
 import { BookCover } from './BookCover';
 
@@ -9,7 +10,7 @@ import { BookCover } from './BookCover';
 export function BookEnd(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   return (
     <View style={styles.end} accessible accessibilityLabel={`${t('book.blurb')} ${t('book.maker')}`}>
       <BookCover width={Math.min(width - 2 * SIDE, WIDEST)} side="back" />

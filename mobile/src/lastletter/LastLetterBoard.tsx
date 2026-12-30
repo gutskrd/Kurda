@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import {
@@ -37,6 +37,7 @@ import { Icon } from '../theme/Icon';
 import { Rise } from '../theme/MotionParts';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { useReader } from '../games/reader';
 
@@ -94,7 +95,7 @@ export function LastLetterBoardView({
   const [struck, setStruck] = useState<number | null>(null);
   const chain = useRef<ScrollView>(null);
   const faceOf = useFaces(view.players);
-  const width = useWindowDimensions().width - 2 * layout.gutter;
+  const width = usePageWidth() - 2 * layout.gutter;
   const lastStrike = board?.strikes.at(-1) ?? null;
   const strikeKey = lastStrike ? `${lastStrike.seat}:${lastStrike.turn}:${lastStrike.reason}` : null;
   const seenStrike = useRef(strikeKey);

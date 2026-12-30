@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +23,7 @@ import type { IconName } from '../theme/Icon';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
+import { usePageSize } from '../theme/pageWidth';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { groundFor, onGround, pageOf, saidBy, traded, withPage, withText, type Thing } from './make';
 import type { Film } from './film/films';
@@ -175,7 +176,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = usePageSize();
   const foot = Math.max(insets.bottom, spacing.sm);
   const panel = post ? PANEL_TWO : PANEL;
   const stage = stageFor({ width, height: height - panel - foot }, insets.top);

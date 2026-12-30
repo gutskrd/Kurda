@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import {
   ACCENT,
   COLOURING_SHEET,
@@ -38,6 +38,7 @@ import { Pop, PressableScale, Rise } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { useWordsAudio, type WordsAudio } from '../words/audio';
 import { Pot, Pots } from './Pots';
@@ -136,7 +137,7 @@ function Painting({ round, heardOnly, audio, player, onPainted, onDone, onExit }
   const dialect = useCourseDialect();
   const { bottom } = useBarRoom(spacing.md);
   const asking = useMemo(() => ({ wash: gameGroundTones('colouring', 'light').base, ink: ASKING }), []);
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const [paints, setPaints] = useState<Paints>(() => bare(round));
   const [here, setHere] = useState<string | null>(asks[0]?.part ?? null);
   // What the last look said: each part's colour then, right or not. Null while painting.

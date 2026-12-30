@@ -218,6 +218,7 @@ function LetterPaperComposer({
       canDraw={canDraw}
       madeStickers={false}
       maxLength={LETTER_MAX + 200}
+      autoCorrect={false}
       autoFocus={autoFocus}
       host={host}
       testID={testID}

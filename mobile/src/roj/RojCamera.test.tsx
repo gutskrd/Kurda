@@ -42,14 +42,14 @@ patchReactNativeWeb({ reduceMotion: true });
 const picked = (shot: typeof VIEW) => ({ ...shot, contentType: 'image/jpeg' });
 
 /** The camera with its page's part: which one is large, and in which corner the small one stands. */
-function open(way: Exclude<RojWay, 'words'> = 'rubiru', post = false) {
+function open(way: Exclude<RojWay, 'words'> = 'rubiru', post = false, height = 700) {
   const ways = { onWay: vi.fn(), onShots: vi.fn(), onLibrary: vi.fn(), onClose: vi.fn() };
   const stood = { swapped: false, corner: 'top-left' as RojCorner };
   function Page(): React.JSX.Element {
     const [swapped, setSwapped] = useState(false);
     const [corner, setCorner] = useState<RojCorner>('top-left');
     Object.assign(stood, { swapped, corner });
-    return <RojCamera stage={stageFor({ width: 390, height: 700 }, 47)} foot={8} way={way} swapped={swapped} onSwapped={setSwapped} corner={corner} onCorner={setCorner} post={post} {...ways} />;
+    return <RojCamera stage={stageFor({ width: 390, height }, 47)} foot={8} way={way} swapped={swapped} onSwapped={setSwapped} corner={corner} onCorner={setCorner} post={post} {...ways} />;
   }
   renderWithProviders(<Page />);
   return { ...ways, stood };
@@ -261,6 +261,14 @@ describe('the camera behind the “+”', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Write' }));
     fireEvent.click(screen.getByRole('button', { name: 'Poll' }));
     expect(onWay.mock.calls.flat()).toEqual(['words', 'poll']);
+  });
+
+  it('keeps the shutter whole in half a screen, where its neighbours have no room', async () => {
+    open('photo', false, 260);
+    await settle();
+    expect(screen.getByTestId('roj-camera-shutter')).toBeTruthy();
+    expect(screen.queryByTestId('roj-camera-library')).toBeNull();
+    expect(screen.queryByTestId('roj-camera-turn')).toBeNull();
   });
 
   it('waits to be opened the first time, so writing or choosing a photo asks for nothing', async () => {

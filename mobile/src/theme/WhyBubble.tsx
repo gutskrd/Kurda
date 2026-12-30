@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions, typ
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from './animate';
 import { duration } from './motion';
+import { usePageWidth } from './pageWidth';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
@@ -39,12 +40,13 @@ export function RisesForBubble({ style, children, ...rest }: ViewProps): React.J
 /**
  * A word about a button in a small bubble pointing at it, such as why it cannot be pressed yet. `shown` counts the
  * presses that asked, so each one shows it again; it leaves by itself. Screen readers hear it as it appears. It sits
- * over its neighbours rather than among them, so nothing moves, and is kept inside the window.
+ * over its neighbours rather than among them, so nothing moves, and is kept inside the page.
  */
 export function WhyBubble({ text, shown, place = 'above' }: { text: string; shown: number; place?: 'above' | 'below' }): React.JSX.Element | null {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const window = useWindowDimensions();
+  const window = useWindowDimensions().width;
+  const page = usePageWidth();
   const [open, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
   const p = useRef(new Animated.Value(0)).current;
@@ -71,16 +73,17 @@ export function WhyBubble({ text, shown, place = 'above' }: { text: string; show
     return () => clearTimeout(timer);
   }, [shown, text, reduce, p]);
 
-  // Kept inside the window: measured once drawn, then nudged along by what spills over an edge.
+  // Kept inside the page: measured once drawn, then nudged along by what spills over an edge.
   const fit = useCallback(
     (width: number) => {
       anchor.current?.measureInWindow?.((x, _y, w) => {
         const left = x + (w - width) / 2;
-        const over = Math.min(0, window.width - EDGE - (left + width)) + Math.max(0, EDGE - left);
+        const edge = (window - page) / 2 + EDGE;
+        const over = Math.min(0, window - edge - (left + width)) + Math.max(0, edge - left);
         setShift(over);
       });
     },
-    [window.width],
+    [window, page],
   );
 
   if (!open) return null;

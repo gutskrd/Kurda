@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useMotionAlive } from '../a11y/useMotionAlive';
+import { usePageSize } from '../theme/pageWidth';
 import { FIELD_PICTURES } from './art';
 import { Bubble } from './Bubble';
 
@@ -49,7 +50,7 @@ export function placeAt(f: ReturnType<typeof flightOf>, u: number, cx: number, c
  * from the middle with the next picture as it leaves. Under Reduce Motion they stand still where they are.
  */
 export function BubbleField({ cx, cy, top }: { cx: number; cy: number; top: number }): React.JSX.Element {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = usePageSize();
   const alive = useMotionAlive();
   const room = useMemo(() => ({ width, height, cx, cy, top }), [width, height, cx, cy, top]);
   const [turns, setTurns] = useState<number[]>(() => Array.from({ length: SLOTS }, () => 0));

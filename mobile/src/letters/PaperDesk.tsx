@@ -169,6 +169,8 @@ export interface PaperDeskProps {
   drawLocked?: TranslationKey;
   /** How many characters the field takes: a little past the limit, so the counter can say how far over. */
   maxLength: number;
+  /** False where the words are to be Kurdish, which a keyboard set to another language would turn into its own. */
+  autoCorrect?: boolean;
   /** Opened by asking to write, so the pen goes straight to the paper. */
   autoFocus?: boolean;
   /** The page the sheet lies on, held still while drawing and scrolled to keep the writing in sight. */
@@ -212,6 +214,7 @@ export function PaperDesk({
   madeStickers = true,
   drawLocked = 'letters.paper.drawLocked',
   maxLength,
+  autoCorrect,
   autoFocus = false,
   host,
   words = LETTER_WORDS,
@@ -630,6 +633,7 @@ export function PaperDesk({
                 scrollEnabled={false}
                 allowFontScaling={false}
                 maxLength={maxLength}
+                autoCorrect={autoCorrect}
                 placeholder={offering ? undefined : placeholder}
                 placeholderTextColor={sheet.muted}
                 accessibilityLabel={fieldLabel ?? sheetLabel}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { ScrollView } from '../theme/Scroll';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
+import { usePageSize } from '../theme/pageWidth';
 import { radii } from '../theme/tokens';
 import { drawingOf, placeOf, scopeOf } from './art';
 import { Emphasis } from './Emphasis';
@@ -85,7 +86,7 @@ export function SkySheet({ now }: { now: FlowFrame }): React.JSX.Element {
   const world = useWorld();
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const { height: H, width: W } = useWindowDimensions();
+  const { height: H, width: W } = usePageSize();
   const insets = useSafeAreaInsets();
   const key = now.step.key;
   const isSheet = !now.step.alone;
