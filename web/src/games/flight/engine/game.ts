@@ -25,7 +25,7 @@ import { GOAL_TEXT, bestAfter, dayOf, doneToday, goalMet, goalsOf, type GoalId }
 import { TAU, W, clamp, clamp01, mix, penOf, sheet, shuffle, smooth } from './paint';
 import { birdKind, newPose, plumageOf, type Pose, type Tones } from './pigeon';
 import { type PictureName } from './scene/pictures';
-import { CONTACT } from './scene/places';
+import { ROW } from './scene/places';
 import { OPENING, makeScene, type Look, type Scene, type SceneCloud, type SceneState } from './scene/scene';
 import { makeStill } from './scene/still';
 import CLOUDS_PICTURE from './pictures/clouds.webp';
@@ -62,6 +62,8 @@ interface Entry {
 interface Spot extends SceneCloud {
   option: number;
   text: string;
+  /** its size apart from what the moment does to it */
+  full: number;
   aim: number;
   pulse: number;
   button: HTMLButtonElement;
@@ -72,11 +74,7 @@ interface Spot extends SceneCloud {
 
 interface Row {
   entry: Entry;
-  /** how far ahead of the pigeon its clouds are: 1 where they wait, 0 at the pigeon */
-  ahead: number;
-  /** how fast they come, in that measure a second */
-  rush: number;
-  /** after a miss, the right cloud, which comes round in front to be read and flown through, and for how long it has */
+  /** after a miss, the right cloud, which is read where it stands and then flown through, and for how long it has been shown */
   lesson: Spot | null;
   shown: number;
   picked: boolean;
@@ -105,8 +103,15 @@ interface Bird extends Flier {
   /** its lane, in the page's units, and the one it is steering for */
   x: number;
   tx: number;
-  /** how far it has swung out of the middle into its lane */
-  reach: number;
+  /** the cloud it flies to: how much of the way there is behind it, from 0 to 1, and then the seconds since it came to it (below 0 before that) */
+  sought: Spot | null;
+  way: number;
+  since: number;
+  /** thrown back by it, rather than gone through */
+  thrown: boolean;
+  /** how far out it is, from its own place (0) to the cloud's middle (1) and on, and how much it is turned that way */
+  out: number;
+  turn: number;
   dash: number;
   wobble: number;
   queued: { kind: MoveKind; dir: number } | null;
@@ -135,8 +140,8 @@ interface Floater {
 
 /** Friends take these places ahead of the pigeon, where the page is wide enough to hold them whole: to its right, up, and behind it. */
 const SLOTS: ReadonlyArray<readonly [number, number, number]> = [
-  [-1.28, 0.2, -3.6],
-  [1.34, 0.42, -4.5],
+  [-1.16, 0.2, -3.6],
+  [1.26, 0.42, -4.5],
   [-2.1, 0.8, -8.2],
   [2.25, 1.0, -9.4],
 ];
@@ -170,18 +175,32 @@ const TRIED_KEY = 'kevok.tried';
 const OPENING_CUE = 2.3;
 /** How long the flight waits for the land before it sets off over plain ground, in milliseconds. */
 const LAND_WAIT_MS = 4000;
-/** How near a chosen cloud is, in the measure of its row, when the wings shut for the dive. */
-const DIVE = 0.62;
+/** How long the pigeon takes to a cloud, in seconds, and where on its way there it waits for the host's word on a try, shuts its wings, and is first heard to rush. */
+const FLIGHT = 0.8;
+const HOLD = 0.6;
+const DIVE = 0.66;
+const RUSHES = 0.84;
+/** How long after a cloud the next question comes, in seconds. */
+const NEXT = 0.86;
 /** How long nobody touches the flight before it is drawn half as often, in seconds: a phone laid down, or somebody thinking. */
 const QUIET = 12;
 /** In the first question ever asked here a hand shows how it is played: when it comes, and how long it stays at each cloud, in seconds. */
 const HAND_AFTER = 0.8;
 const HAND_STEP = 1.5;
-/** How long the right cloud stands in front after a miss before the pigeon flies on through it, in seconds. */
+/** How long the right cloud is shown after a miss before the pigeon flies through it, in seconds. */
 const LESSON = 1.5;
 /** The app's green, thrown with the flock's feathers when a flight ends in a right answer. */
 const GREEN = '#32d46b';
 const easeInOut = (u: number): number => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
+/** How far out the pigeon is after so much of its way: it draws back a little, and then shoots off, faster and faster. */
+const outOn = (way: number): number => 0.12 * way + 0.88 * way ** 3 - 0.08 * Math.sin(Math.PI * clamp01(way / 0.36));
+/** How far out it still is so many seconds after it: carried on behind the cloud until the eye has caught up with it, or thrown back past its own place. */
+const outAfter = (s: number, thrown: boolean): number => {
+  const back = clamp01(s / 0.75) - 1;
+  return thrown ? -2.4 * back ** 3 - 1.4 * back ** 2 : (1 + 0.32 * Math.sin(clamp01(s / 0.26) * (Math.PI / 2))) * (1 - smooth(clamp01((s - 0.2) / 0.8)));
+};
+/** How far the eye has come through the hole the pigeon left, after so many seconds. */
+const passedAfter = (s: number): number => clamp01((s - 0.08) / 0.8) ** 1.6;
 
 /** The look this phone kept up with last time, or a guess from what it is made of. */
 function firstLook(): number {
@@ -220,7 +239,9 @@ function keepLook(look: number): void {
 /** The birds that join the flight are the kinds found in the wild, so that yours is the one that stands out. */
 const WILD = ['grey', 'brown', 'white'];
 
-function flap(o: Pose, dt: number, want: boolean, rate: number): void {
+/** Moves the wings on, and tells whether a stroke down began. */
+function flap(o: Pose, dt: number, want: boolean, rate: number): boolean {
+  const strokes = Math.floor(o.phase / TAU - 0.31);
   if (want) {
     o.phase += rate * dt;
     o.glide = Math.max(0, o.glide - dt * 6);
@@ -230,6 +251,7 @@ function flap(o: Pose, dt: number, want: boolean, rate: number): void {
     o.phase += Math.min(rest - o.phase, rate * dt);
     if (rest - o.phase < 1e-3) o.glide = Math.min(1, o.glide + dt * 2.5);
   }
+  return Math.floor(o.phase / TAU - 0.31) > strokes;
 }
 
 function runMove(f: Flier, dt: number): void {
@@ -361,7 +383,12 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   const bird: Bird = {
     x: W / 2,
     tx: W / 2,
-    reach: 0,
+    sought: null,
+    way: 0,
+    since: -1,
+    thrown: false,
+    out: 0,
+    turn: 0,
     dash: 0,
     wobble: 0,
     burst: 0,
@@ -605,7 +632,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     maxFlock = 0;
     stats = { golden: 0, loops: 0, misses: 0 };
     floaters = [];
-    bird.reach = 0;
+    bird.sought = null;
+    bird.since = -1;
+    bird.out = 0;
+    bird.turn = 0;
     bird.dash = 0;
     bird.queued = null;
     refreshDay();
@@ -695,12 +725,12 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   }
 
   /** How far above the row's own height a lane's cloud waits; in half a screen they all wait lower, clear of the question. */
-  const highOf = (lane: number, n: number): number => (n > 3 ? (lane % 2 ? 34 : -52) : 0) - (cssH >= 560 ? 0 : n > 3 ? 44 : 24);
+  const highOf = (lane: number, n: number): number => (n > 3 ? (lane % 2 ? 34 : -52) : n > 2 && cssH >= 560 ? (lane % 2 ? 36 : -34) : 0) - (cssH >= 560 ? 0 : n > 3 ? 44 : 24);
 
   function makeSpot(e: Entry, option: number, i: number, n: number, rtl: boolean, golden: boolean): Spot {
     const laneW = W / n;
-    // four stand in two rows, one lane low and the next one high, so that each is wide enough for its word
-    const cw = n > 3 ? 150 : Math.min(laneW * 0.94, 176);
+    // three or more stand in two rows, one lane low and the next one high, so that each is wide enough for its word
+    const cw = n > 3 || (n > 2 && cssH >= 560) ? 150 : Math.min(laneW * 0.94, 176);
     const lane = rtl ? n - 1 - i : i;
     const text = e.q.options[option] ?? '';
     const name = h('span', { class: 'kv-name', text });
@@ -713,17 +743,17 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       x: clamp(laneW * (lane + 0.5), cw / 2 - 6, W - cw / 2 + 6),
       w: cw,
       high: highOf(lane, n),
-      ahead: 1,
+      passed: 0,
       seed: 101 + qi * 7 + i * 3 + (e.again ? 500 : 0),
       burst: -1,
       golden,
       state: 'idle',
       tint: 0,
-      grow: 0.5,
+      grow: 0.8,
+      full: 1,
       fade: 0,
       label: 1,
       said: { lines: [text], size: 15, family, rtl: (e.q.optionsKurdish ? config.kurdishDir : config.dir) === 'rtl' },
-      sought: false,
       aim: 0,
       pulse: 0,
       button,
@@ -767,8 +797,6 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const rtl = (e.q.optionsKurdish ? config.kurdishDir : config.dir) === 'rtl';
     const r: Row = {
       entry: e,
-      ahead: reduce ? 1 : 2,
-      rush: 0,
       lesson: null,
       shown: 0,
       picked: false,
@@ -786,6 +814,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     r.clouds = e.choices.map((option, i) => makeSpot(e, option, i, e.choices.length, rtl, golden));
     rows.push(r);
     row = r;
+    if (!drag) bird.tx = W / 2;
     dom.word.classList.add('is-out');
     flightLater(() => {
       dom.word.textContent = e.q.prompt;
@@ -822,6 +851,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     finale = qi === order.length - 1;
     dom.help.classList.remove('is-on');
     sound.swoosh();
+    host.haptic('tap');
     void sendAnswer(row);
   }
 
@@ -889,16 +919,19 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       const value = c.golden ? 3 : 1;
       score += value;
       sound.chime(combo - 1, c.golden);
-      bird.queued = { kind: c.golden || finale ? 'loop' : combo >= 3 && combo % 3 === 0 ? 'double' : 'roll', dir: combo % 2 ? 1 : -1 };
+      // the turn through the cloud is enough for one word: more of it is kept for what stands out
+      const more = c.golden || finale ? 'loop' : combo >= 3 && combo % 3 === 0 ? 'double' : null;
+      if (more) bird.queued = { kind: more, dir: combo % 2 ? 1 : -1 };
       host.haptic(c.golden || finale ? 'golden' : 'right');
       // a word of praise at each step of the streak, and the golden cloud's tailwind
       const word: FlightTextKey | undefined = c.golden ? 'praiseGolden' : finale ? (combo >= order.length ? 'perfect' : 'praiseFinish') : PRAISE[combo];
-      // it waits until the pigeon has come down out of its way
-      if (word) praise = { text: t[word], t: -0.24 };
+      // it waits until the pigeon has come back out of its way
+      if (word) praise = { text: t[word], t: -0.6 };
+      // what it was worth rises from the cloud once the ones about it have gone
       const from = pigeonAt();
       // half a screen has room for one of the two, and that beside the pigeon, since the card is just above
-      if (cssH >= 560) floaters.push({ x: from.x, y: word ? BIRD_Y - 200 : from.y - 78, t: 0, value });
-      else if (!word) floaters.push({ x: from.x + 58, y: Math.max(from.y, 236), t: 0, value });
+      if (cssH >= 560) floaters.push({ x: clamp(from.x, 34, W - 34), y: from.y - 40, t: -0.16, value });
+      else if (!word) floaters.push({ x: from.x + (from.x > W / 2 ? -58 : 58), y: Math.max(from.y, 236), t: -0.16, value });
       if (c.golden) {
         stats.golden += 1;
         tailwind = 3.2;
@@ -1068,11 +1101,16 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     }
   }
 
+  /** A wrong cloud is a heavy one: the pigeon is thrown back out of it, to its own place. */
+  function bounceOff(): void {
+    bird.o.fold = 0.3;
+    bird.burst = 0.9;
+  }
+
   /** The pigeon shoots into a cloud: it turns over once along its path, and the air rushes as it comes out again. */
   function shootInto(c: Spot): void {
     c.burst = 0;
-    sound.rush(0.75, 0.3);
-    flightLater(() => sound.rush(0.9, 0.42), 170);
+    flightLater(() => sound.rush(0.62, 0.24), 90);
     startMove(bird, 'corkscrew', 1);
     for (const f of flock) if (f.state === 'fly') startMove(f, 'corkscrew', -1);
     // out of the right cloud the moment hangs for a beat
@@ -1101,101 +1139,94 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     clock += dt;
     const bound = mode === 'play' && !!row && row.picked && !row.judged;
     const lesson = row?.lesson ?? null;
-    const target = lesson ?? (row?.picked ? row.choice : null);
-    // the wings shut as a cloud comes near and stay shut until the pigeon is out of it
-    const near = lesson && row!.shown <= LESSON ? -1 : DIVE;
-    const diving = !reduce && mode === 'play' && !!target && target.ahead < near && target.burst < 0.14;
-    bird.dash += ((diving ? 1 : 0) - bird.dash) * Math.min(1, dt * (diving ? 6 : 2.4));
 
-    // ── the clouds of each row gather as they arrive, wait ahead, then rush at the pigeon as it dives into one
+    // ── the pigeon's way to a cloud: the chosen one, and after a miss the right one, once that has been read
+    const sought = mode !== 'play' || reduce || !row?.picked ? null : lesson ? (row.shown > LESSON ? lesson : null) : row.judged ? null : row.choice;
+    if (row && sought && sought !== bird.sought) {
+      bird.sought = sought;
+      bird.way = 0;
+      bird.since = -1;
+      bird.tx = sought.x;
+      bird.burst = 0.45;
+    }
+    if (row && bird.sought && bird.since < 0) {
+      const known = !!lesson || !!row.outcome;
+      const before = bird.way;
+      bird.way = Math.min(known ? 1 : HOLD, before + dt / FLIGHT);
+      // the rush of air begins a little ahead, so that it is loudest as the pigeon goes in
+      if (before <= RUSHES && bird.way > RUSHES && (lesson || row.outcome?.correct)) sound.rush(0.95, 0.45);
+      bird.out = outOn(bird.way);
+      if (bird.way >= 1) {
+        if (!lesson && row.outcome) judge(row, row.outcome);
+        bird.since = 0;
+        bird.thrown = bird.sought.state === 'wrong';
+        if (bird.thrown) bounceOff();
+        else shootInto(bird.sought);
+      }
+    } else if (bird.since >= 0) {
+      bird.since += dt;
+      bird.out = outAfter(bird.since, bird.thrown);
+    }
+    const diving = !!bird.sought && (bird.since < 0 ? DIVE < bird.way : !bird.thrown && bird.since < 0.16);
+    bird.dash += ((diving ? 1 : 0) - bird.dash) * Math.min(1, dt * (diving ? 9 : 3));
+    bird.turn += ((bird.sought && bird.since < 0 ? 1 : 0) - bird.turn) * Math.min(1, dt * (bird.since < 0 ? 9 : 5));
+
+    // ── the clouds of a question gather where they stand and keep their places, until the eye has come through the one that was hit
     for (const r of rows) {
       const waiting = r === row && !r.picked;
-      if (!reduce) {
-        if (waiting) r.ahead += (1 - r.ahead) * Math.min(1, dt * 2.6);
-        else {
-          // it comes on fast, and slows for the moment in which the pigeon is seen to go through it
-          const hit = r.choice && r.choice.burst >= 0 ? r.choice.burst : -1;
-          const rate = hit >= 0 ? (hit < 0.3 ? 0.5 : 1.9) : r.judged ? 1.9 : mix(0.95, 1.9, bird.dash) * mix(0.42, 1, clamp01((r.ahead - CONTACT) / 0.3));
-          r.rush += (rate - r.rush) * Math.min(1, dt * (bird.dash > 0.5 ? 8 : 3.2));
-          r.ahead -= r.rush * dt;
-          // the host's word on a try is waited for just short of the cloud
-          if (!r.judged && !r.outcome) r.ahead = Math.max(r.ahead, CONTACT + 0.08);
-        }
-      }
       if (waiting) r.aimed = laneAt(r, bird.x);
       // the cloud ahead is marked only for someone who steers: a tap goes to any of them
       const steering = lastInput === 'key' || !!drag?.moved;
+      const gate = r.clouds.find((c) => c.burst >= 0) ?? null;
+      const since = clock - r.judgedAt;
       for (const c of r.clouds) {
-        if (c !== r.lesson) c.ahead = r.ahead;
         if (c.burst >= 0) c.burst += dt;
-        c.sought = !reduce && (c === r.lesson ? r.shown > LESSON : !r.lesson && c === r.choice);
+        c.passed = c.burst >= 0 ? passedAfter(c.burst) : 0;
         const aimed = waiting && steering && r.aimed === c;
-        if (waiting) c.fade = Math.min(1, c.fade + dt * 2);
-        else if (r.leaving) c.fade = Math.max(0, c.fade - dt * 2.5);
+        // while a flight opens the eye still turns: they wait until it looks their way
+        if (waiting && (opening.t < 0 || opening.t > OPENING - 0.4)) c.fade = Math.min(1, c.fade + dt * 1.9);
+        else if (r.leaving || (gate && c !== gate) || (c.state === 'wrong' && !reduce && since > 0.7)) c.fade = Math.max(0, c.fade - dt * 2.5);
         c.aim += ((aimed ? 1 : 0) - c.aim) * Math.min(1, dt * 8);
         const growTo = c.state === 'wrong' ? 0.96 : c.state === 'right' ? 1.08 + c.pulse * 0.08 : 1 + c.aim * 0.12;
-        c.grow += (growTo * (waiting ? mix(0.6, 1, c.fade) : 1) - c.grow) * Math.min(1, dt * 4);
+        c.full += (growTo - c.full) * Math.min(1, dt * 5);
+        // a wrong one shivers from the knock
+        const knock = c.state === 'wrong' && !reduce ? 0.1 * Math.exp(-5 * since) * Math.sin(24 * since) : 0;
+        c.grow = c.full * (waiting ? mix(0.78, 1, smooth(c.fade)) : 1) + knock;
         c.pulse = Math.max(0, c.pulse - dt * 0.7);
-        if (c.state !== 'idle') c.tint = Math.min(1, c.tint + dt * 3.4);
+        // the one flown through at once stays white: green marks the one that is shown after a miss
+        if (c.state !== 'idle' && c.burst < 0) c.tint = Math.min(1, c.tint + dt * 3.4);
         // a word laid over its cloud by the page goes just before the pigeon would fly beneath it
         const laid = !LOOKS[look]!.words;
-        const gone = c.burst >= 0 || (laid && !reduce && c === r.choice && c.ahead < CONTACT + 0.1);
+        const gone = c.burst >= 0 || (laid && !reduce && c === bird.sought && bird.since < 0 && bird.way > 0.84);
         const labelTo = gone ? 0 : (r.judged && c.state !== 'right' && c !== r.choice) || (waiting && steering && !aimed) ? 0.45 : 1;
         c.label += (labelTo - c.label) * Math.min(1, dt * (gone ? (laid ? 24 : 9) : 10));
       }
     }
-    if (mode === 'play' && row?.picked && !row.judged) {
-      const c = row.choice;
-      if (reduce) {
-        if (row.outcome && clock - row.pickedAt > 0.35) judge(row, row.outcome);
-      } else if (c && row.outcome && row.ahead <= CONTACT) {
-        judge(row, row.outcome);
-        shootInto(c);
-      }
-    }
+    if (mode === 'play' && row?.picked && !row.judged && reduce && row.outcome && clock - row.pickedAt > 0.35) judge(row, row.outcome);
     if (mode === 'play' && row?.judged) {
-      const l = row.lesson;
+      const hit = row.lesson ?? row.choice;
+      if (row.lesson) row.shown += dt;
       if (reduce) {
         if (clock - row.judgedAt > 1.6) {
           row.leaving = true;
           next();
         }
-      } else if (l) {
-        // a miss is not left behind: the right cloud comes round in front, is read, and is flown through
-        row.shown += dt;
-        const k = Math.min(1, dt * 4.2);
-        l.x += (W / 2 - l.x) * k;
-        bird.tx = W / 2;
-        if (row.shown < LESSON) {
-          l.ahead += (0.56 - l.ahead) * k;
-          row.rush = 0.6;
-        } else {
-          const rate = l.burst >= 0 ? 0.5 : 1.9 * mix(0.42, 1, clamp01((l.ahead - CONTACT) / 0.3));
-          row.rush += (rate - row.rush) * Math.min(1, dt * 7);
-          l.ahead -= row.rush * dt;
-        }
-        if (l.burst < 0 && l.ahead <= CONTACT && row.shown > LESSON) shootInto(l);
-        if (l.burst > 0.5) next();
-      } else if (row.ahead < -0.42) next();
+      } else if (hit && (hit.burst > NEXT || (hit.state === 'wrong' && clock - row.judgedAt > LESSON))) next();
     }
-    rows = rows.filter((r) => (reduce ? !(r.leaving && (r.clouds[0]?.fade ?? 0) <= 0) : r === row || r.clouds.some((c) => (c.burst >= 0 ? c.burst < 1 : c.ahead > -0.2))));
+    rows = rows.filter((r) => r === row || r.clouds.some((c) => c.fade > 0 && c.passed < 1));
 
     // ── the pigeon steers toward the finger, banks into the turn, beats its wings, and shuts them to dive into a cloud
     updateOpening(dt);
     if (mode === 'intro') makeRoom();
     if (mode !== 'play') bird.tx = W / 2;
     bird.x += (bird.tx - bird.x) * Math.min(1, dt * (row?.picked ? 4.4 : mode === 'play' ? 3.4 : 2));
-    const reachTo = bound ? smooth(clamp01((1 - (row?.ahead ?? 1)) * 1.12)) : 0;
-    // straight on out of the cloud first, and then gently back to the middle
-    const out = row?.picked && row.choice && row.choice.burst >= 0 ? row.choice.burst : 1;
-    bird.reach = bound ? Math.max(bird.reach, reachTo) : bird.reach * Math.max(0, 1 - dt * 1.9 * smooth(clamp01((out - 0.12) / 0.6)));
     bird.wobble = Math.max(0, bird.wobble - dt * 1.4);
     const bankTo = clamp((bird.tx - bird.x) / 42, -1, 1) + bird.wobble * Math.sin(clock * 17) * 0.7;
     bird.o.bank += (bankTo - bird.o.bank) * Math.min(1, dt * 6);
     bird.o.fold += ((diving ? 0.86 : 0) - bird.o.fold) * Math.min(1, dt * (diving ? 11 : 7));
     shake = Math.max(0, shake - dt * 2.4);
     // the last word's cloud comes on slowly, so the finish can be savoured
-    const savour = finale && bound && !!row && row.ahead < DIVE && !reduce;
+    const savour = finale && bound && bird.way > DIVE;
     slowmo += ((savour ? 1 : 0) - slowmo) * Math.min(1, dt * 6);
     tailwind = Math.max(0, tailwind - dt);
     if (praise) {
@@ -1204,8 +1235,9 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     }
     bird.burst = Math.max(0, bird.burst - dt);
     bird.o.time = clock;
-    const beat = bird.burst > 0 || (bound && !diving) || (!diving && clock % 3.6 < 1.2);
-    flap(bird.o, dt, bird.o.fold < 0.3 && beat, reduce ? 5 : bird.burst > 0 || bound ? 13 : 9);
+    const beat = bird.burst > 0 || (bound && !diving) || (!diving && clock % 3.2 < 1.4);
+    const strong = !reduce && (bird.burst > 0 || (bound && !diving));
+    if (flap(bird.o, dt, bird.o.fold < 0.3 && beat, reduce ? 5 : strong ? 23 : 15) && strong && mode === 'play') sound.wing(bird.since < 0 ? 0.4 : 0.26);
     if (bird.queued && !diving && !bird.move && bird.o.fold < 0.3) {
       teamMove(bird.queued.kind, bird.queued.dir);
       bird.queued = null;
@@ -1245,8 +1277,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
         c.pending = null;
       }
       runMove(c, dt);
-      const friendBeat = c.burst > 0 || leaving || (bound && !diving) || (!diving && (clock + c.off) % 3.6 < 1.3);
-      flap(c.o, dt, c.o.fold < 0.3 && friendBeat, c.burst > 0 ? 12 : 9.5);
+      const friendBeat = c.burst > 0 || leaving || (bound && !diving) || (!diving && (clock + c.off) % 3.2 < 1.5);
+      flap(c.o, dt, c.o.fold < 0.3 && friendBeat, reduce ? 5 : c.burst > 0 || bound ? 21 : 15.5);
     }
     flock = flock.filter((c) => !(c.state === 'leave' && (Math.abs(c.at[0]) > 9 || c.at[1] > 8)));
 
@@ -1276,7 +1308,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const sx = cssW / W;
     const sy = cssH / H;
     for (const c of r.clouds) {
-      const at = scene ? scene.cloudAt(c) : { x: c.x, y: mix(BIRD_Y, WAIT_Y - c.high, c.ahead), scale: 1 };
+      const at = scene ? scene.cloudAt(c) : { x: c.x, y: WAIT_Y - c.high, scale: 1 };
       const shown = at ? c.fade * c.label : 0;
       const seen = `${shown < 0.02 ? 0 : shown.toFixed(2)} ${c.aim > 0.5} ${c.state}`;
       if (seen !== c.seen) {
@@ -1320,21 +1352,25 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   }
 
   // ── painting
+  /** A body is borne up by each stroke down, and sinks a little between two. */
+  const borne = (o: Pose): number => (reduce ? 0 : 0.045 * Math.cos(o.phase) * (1 - o.glide) * (1 - o.fold));
   function render(dt: number): void {
     if (!scene) return;
     const state: SceneState = {
       view: mode === 'play' ? 'play' : mode === 'result' ? 'result' : 'intro',
       hold: (mode === 'result' ? overResult() : holdY()) / H,
       lane: bird.x,
-      reach: bird.reach,
+      goal: bird.sought,
+      out: bird.out,
+      turn: bird.turn,
       birds: [
-        { at: [bird.sway / 60, bird.lift * 1.6, bird.surge / 40], pose: bird.o, size: 1, tones: plume },
-        ...flock.map((c) => ({ at: [c.at[0] + c.sway / 60, c.at[1] + c.lift * 1.6, c.at[2] + c.surge / 40] as const, pose: c.o, size: 0.86, tones: c.plume })),
+        { at: [bird.sway / 60, bird.lift * 1.6 + borne(bird.o), bird.surge / 40], pose: bird.o, size: 1, tones: plume },
+        ...flock.map((c) => ({ at: [c.at[0] + c.sway / 60, c.at[1] + c.lift * 1.6 + borne(c.o), c.at[2] + c.surge / 40] as const, pose: c.o, size: 0.86, tones: c.plume })),
       ],
       clouds: rows.flatMap((r) => r.clouds),
       dash: bird.dash,
       opening: opening.t,
-      bound: mode === 'play' && !!row && row.picked && (!row.judged || (row.lesson !== null && row.shown > LESSON)),
+      bound: mode === 'play' && !!bird.sought && bird.since < 0,
       day: dusk,
       shake,
       still: reduce,
@@ -1373,8 +1409,9 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       g.restore();
     }
     for (const f of floaters) {
+      if (f.t < 0) continue;
       const e = 1 - Math.pow(1 - f.t, 3);
-      const y = f.y - 44 * e;
+      const y = f.y - 24 * e;
       const text = figure(`+${num(f.value)}`);
       g.globalAlpha = Math.min(1, (1 - f.t) / 0.4);
       g.font = `800 26px ${family}`;
@@ -1479,7 +1516,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     // in half a screen the question takes one row, or it would stand over the clouds
     dom.wrap.classList.toggle('kv-short', cssH < 560);
     BIRD_Y = Math.round(H * 0.72);
-    WAIT_Y = Math.round(H * 0.37);
+    WAIT_Y = H * ROW;
     const drawnAs = LOOKS[look]!;
     dom.wrap.classList.toggle('kv-simple', !drawnAs.film);
     // drawn coarsely, a word in the picture would blur: the page lays it over the cloud instead

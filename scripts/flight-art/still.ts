@@ -7,9 +7,9 @@ import { newPose, plumageOf, type Pose, type Tones } from '../../web/src/games/f
 import { makeBirds } from '../../web/src/games/flight/engine/scene/bird';
 import type { GL } from '../../web/src/games/flight/engine/scene/gl';
 import { lightAt, makeAir } from '../../web/src/games/flight/engine/scene/light';
-import { lens, place, times, turned, viewOf, type Frame, type Mat4 } from '../../web/src/games/flight/engine/scene/math';
+import { lens, place, times, turned, viewOf, type Frame, type Mat4, type Vec3 } from '../../web/src/games/flight/engine/scene/math';
 import { type PictureName } from '../../web/src/games/flight/engine/scene/pictures';
-import { CHASE, LENS, SURGE, closer, risen } from '../../web/src/games/flight/engine/scene/places';
+import { CHASE, LENS, REARED } from '../../web/src/games/flight/engine/scene/places';
 import { makeScene } from '../../web/src/games/flight/engine/scene/scene';
 import { CAST, FLAPS, FOLDED, FOLDING, GLIDING, VALLEY } from '../../web/src/games/flight/engine/scene/still';
 
@@ -36,7 +36,7 @@ export async function valley(sources: Readonly<Record<PictureName, string>>, sha
   }
   const nobody = { at: [0, 0, 400], pose: newPose(), size: 0.01, tones: plumageOf('grey') } as const;
   const draw = (dt: number): void =>
-    scene.draw(dt, { view: 'play', opening: -1, hold: 0.4, lane: 195, reach: 0, birds: [nobody], clouds: [], dash: 0, bound: false, day: DAY, shake: 0, still: false });
+    scene.draw(dt, { view: 'play', opening: -1, hold: 0.4, lane: 195, goal: null, out: 0, turn: 0, birds: [nobody], clouds: [], dash: 0, bound: false, day: DAY, shake: 0, still: false });
   scene.resize(5, 8, CAST.tall, { film: false, rich: 0 });
   for (let t = 0; t < seconds; t += 0.1) draw(0.1);
   canvas.width = VALLEY * sharp * 2;
@@ -67,17 +67,13 @@ export function cast(): string {
   const out = page(CAST.w * CAST.columns * CAST.sharp, CAST.h * CAST.rows * CAST.sharp);
   const g = out.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
-  const bird = (room: number, pose: Partial<Pose>, dive: number): void => {
+  // the eye looks straight at the pigeon, from where it stands while the pigeon waits
+  const at: Vec3 = place(flight, 0, 0, 0);
+  const cam = turned({ ...flight, at: place(flight, 0, Math.sin(CHASE.above) * CHASE.away, Math.cos(CHASE.above) * CHASE.away) }, 0, -CHASE.above, 0);
+  const lensView = times(lens((LENS * CAST.h) / CAST.tall, CAST.w / CAST.h, 0, 0.2, 400, matrix()), viewOf(cam, matrix()), matrix());
+  const frame = turned({ ...flight, at }, 0, REARED, 0);
+  const bird = (room: number, pose: Partial<Pose>): void => {
     const o = { ...newPose(), ...pose };
-    // the eye looks straight at the pigeon, from as far as it stands while the pigeon waits
-    const raised = risen(CHASE.above, dive);
-    const at = place(flight, 0, 0, -SURGE * dive * dive);
-    const away = Math.hypot(Math.sin(raised) * closer(CHASE.away, dive), Math.cos(raised) * closer(CHASE.away, dive) + SURGE * dive * dive);
-    const slope = Math.atan2(Math.sin(raised) * closer(CHASE.away, dive), Math.cos(raised) * closer(CHASE.away, dive) + SURGE * dive * dive);
-    const cam = turned({ ...flight, at: place({ ...flight, at }, 0, Math.sin(slope) * away, Math.cos(slope) * away) }, 0, -slope, 0);
-    const half = (LENS * CAST.h * CHASE.away) / (CAST.tall * away);
-    const lensView = times(lens(half, CAST.w / CAST.h, 0, 0.2, 400, matrix()), viewOf(cam, matrix()), matrix());
-    const frame = turned({ ...flight, at }, 0, 0.07 - dive * 0.06, 0);
     const shot = (tones: Tones, ground: number): Uint8Array => {
       gl.viewport(0, 0, w, h);
       gl.clearColor(ground, ground, ground, 1);
@@ -115,9 +111,9 @@ export function cast(): string {
     pen.putImageData(image, 0, 0);
     g.drawImage(one, (room % CAST.columns) * CAST.w * CAST.sharp, Math.floor(room / CAST.columns) * CAST.h * CAST.sharp, CAST.w * CAST.sharp, CAST.h * CAST.sharp);
   };
-  for (let i = 0; i < FLAPS; i++) bird(i, { phase: (i / FLAPS) * TAU, glide: 0 }, 0);
-  bird(GLIDING, { glide: 0.74, phase: 1.3 }, 0);
-  bird(FOLDING, { glide: 1, fold: 0.42 }, 0.5);
-  bird(FOLDED, { glide: 1, fold: 0.86 }, 1);
+  for (let i = 0; i < FLAPS; i++) bird(i, { phase: (i / FLAPS) * TAU, glide: 0 });
+  bird(GLIDING, { glide: 0.74, phase: 1.3 });
+  bird(FOLDING, { glide: 1, fold: 0.42 });
+  bird(FOLDED, { glide: 1, fold: 0.86 });
   return out.toDataURL('image/png');
 }

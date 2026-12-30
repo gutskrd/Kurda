@@ -546,7 +546,9 @@ void main() {
   }
   float d = dot(n, uSun);
   float wrap = max((d + .12) / 1.12, 0.);
-  vec3 light = uSunColour * wrap * mix(.55, 1., ao) + (uSky * (.6 + .4 * n.y) + mix(vec3(dot(uBounce, vec3(.4))), uBounce, .55) * (.5 - .5 * n.y) * 1.3) * ao;
+  // the sky lights a back from all round, less blue than it is itself: the bright haze over the land is in it
+  vec3 sky = mix(uSky, vec3(dot(uSky, vec3(.3, .5, .2))), .6) * 1.55;
+  vec3 light = uSunColour * wrap * mix(.55, 1., ao) + (sky * (.6 + .4 * n.y) + mix(vec3(dot(uBounce, vec3(.4))), uBounce, .55) * (.5 - .5 * n.y) * 1.3) * ao;
   // light comes through a wing held against the sun
   light += uSunColour * max(-d, 0.) * glow * ao;
   vec3 h = normalize(eye + uSun);
