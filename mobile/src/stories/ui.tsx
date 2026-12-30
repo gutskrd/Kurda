@@ -144,8 +144,9 @@ export function ChoiceChips<T extends string>({
   labelOf: (v: T) => string;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.chips, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {/* Chips wrap with the same gap between rows as between chips; each reaches half the gap every way. */}
       <ReachGroup gap={CHOICE_GAP} rowGap={CHOICE_GAP}>
         {options.map((opt) => {

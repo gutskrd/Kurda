@@ -1,5 +1,5 @@
 /** Figures between the scripts: written in a language's own digits, and read back from whichever keyboard typed them. */
-import { numberFormat } from './locale-text.js';
+import { numberFormat } from './number-text.js';
 
 /** Arabic and Persian digits as Western ones, as an Arabic, a Soranî or a Persian keyboard types them. */
 export function westernDigits(typed: string): string {
@@ -24,8 +24,8 @@ export function plusFirst(locale: string): (text: string) => string {
 
 /**
  * Writes a finished figure in a language's own digits: a count, a clock ("4:09"), a share ("3/10", "40%"), a badge
- * ("99+"). The digits come from `Intl`, so a figure matches every number formatted beside it, and a language that
- * writes 0–9 gets the figure back as it was. Grouping and decimal marks belong to `Intl.NumberFormat`.
+ * ("99+"). The digits are those of `numberText`, so a figure matches every number beside it, and a language that writes
+ * 0–9 gets the figure back as it was. Grouping and decimal marks belong to `numberText`.
  */
 export function figureDigits(locale: string): (figure: number | string) => string {
   let own: string[];

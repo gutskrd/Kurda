@@ -228,7 +228,7 @@ function SolvedBar({ solved, total }: { solved: number; total: number }): React.
   const share = total > 0 ? Math.min(1, solved / total) : 0;
   return (
     <View style={[styles.bar, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }]} />
+      <View style={[styles.barFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.barFillEnd]} />
     </View>
   );
 }
@@ -380,6 +380,7 @@ const styles = StyleSheet.create({
   heading: { ...sectionLabel },
   bar: { height: 4, borderRadius: radii.pill, overflow: 'hidden', marginTop: -spacing.md },
   barFill: { height: 4, borderRadius: radii.pill },
+  barFillEnd: { alignSelf: 'flex-end' },
   guest: { alignItems: 'flex-start', gap: spacing.sm, borderRadius: radii.md, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: spacing.xs },
   guestBody: { flex: 1, gap: 2, paddingVertical: spacing.sm },
   guestText: { fontSize: typography.sizes.text, lineHeight: 21 },

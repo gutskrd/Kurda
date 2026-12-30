@@ -82,6 +82,7 @@ export function WornFace({ frameUrl, iconUrl, size }: { frameUrl?: string | null
 export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; width: number }): React.JSX.Element {
   const { digits } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
   const tag = partOf(bundle, 'tag');
   const height = Math.round(width * 0.62);
@@ -96,7 +97,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
       {bundle.gifts.length > 0 ? (
         <View style={[styles.gifts, { backgroundColor: colors.background }]}>
           {bundle.gifts.map((g) => (
-            <View key={g.sku} style={styles.giftRow}>
+            <View key={g.sku} style={[styles.giftRow, { flexDirection: dir.row }]}>
               {g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} style={styles.giftArt} fit="contain" /> : null}
               <Text style={[styles.giftCount, { color: colors.textPrimary }]}>{digits(`×${g.count}`)}</Text>
             </View>

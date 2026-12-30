@@ -13,6 +13,7 @@ import {
   GIFT_SEND_REDUCED_HOLD_MS,
   GIFT_SENT_LOOK,
   giftSendTrail,
+  listText,
   type GiftBoxKey,
   type GiftTier,
 } from '@kurda/shared';
@@ -46,20 +47,9 @@ function along(keys: readonly GiftBoxKey[], clock: Animated.Value): Motion {
   return { opacity: of((k) => k.o), transform: [{ translateY: of((k) => k.y * UNIT) }, { scaleX: of((k) => k.sx) }, { scaleY: of((k) => k.sy) }] } as Motion;
 }
 
-/** Names as the reader's language lists them ("Rojda and Azad"), or with commas where the phone cannot say. */
-function listOf(names: readonly string[], locale: string): string {
-  const intl = Intl as unknown as { ListFormat?: new (locale: string, options: { type: 'conjunction' }) => { format(items: readonly string[]): string } };
-  try {
-    if (intl.ListFormat) return new intl.ListFormat(locale, { type: 'conjunction' }).format(names);
-  } catch {
-    // a locale the phone does not know: commas say it plainly
-  }
-  return names.join(', ');
-}
-
 /** The moment's line: "On its way to Rojda", to two or three friends by name, and to more by how many. */
 export function sendCaption(names: readonly string[], t: Translate, locale: string): string {
-  return names.length > 3 ? t('gift.sentMany', { count: names.length }) : t('gift.onItsWay', { name: listOf(names, locale) });
+  return names.length > 3 ? t('gift.sentMany', { count: names.length }) : t('gift.onItsWay', { name: listText(names, locale) });
 }
 
 /**

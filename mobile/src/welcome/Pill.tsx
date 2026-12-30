@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { useDirection } from '../reports/direction';
 import { springTo } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
@@ -40,6 +41,7 @@ export function Pill({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }): React.JSX.Element {
+  const dir = useDirection();
   const reduce = useReducedMotion();
   const press = useRef(new Animated.Value(1)).current;
   const still = disabled || busy;
@@ -72,7 +74,7 @@ export function Pill({
         {busy ? (
           <ActivityIndicator color={ink} />
         ) : (
-          <View style={styles.row}>
+          <View style={[styles.row, { flexDirection: dir.row }]}>
             {mark}
             <Text style={[styles.label, { color: ink }]} maxFontSizeMultiplier={fontScaleCap.heading} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {label}

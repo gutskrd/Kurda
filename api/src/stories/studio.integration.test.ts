@@ -217,6 +217,17 @@ describe.skipIf(!DATABASE_URL)('story sentences in the audio studio (integration
     expect(at(T.one)).toBeLessThan(items.findIndex((i) => i.unused) === -1 ? Infinity : items.findIndex((i) => i.unused));
   });
 
+  it('counts what is left for the lessons and for the stories, as the list has it', async () => {
+    const items = await studio();
+    const left = (story: boolean) => {
+      const needed = items.filter((i) => i.usedIn.some((u) => u.courseId.startsWith('stories:') === story));
+      return { needed: needed.length, missing: needed.filter((i) => !i.recorded).length };
+    };
+    const res = await call('GET', '/admin/lesson-audio/progress');
+    expect(res.json()).toEqual({ lessons: left(false), stories: left(true) });
+    expect(left(true).needed).toBeGreaterThan(0);
+  });
+
   it('shows a story as fully narrated in the public list as soon as its last sentence is recorded', async () => {
     const listed = async () =>
       ((await app.inject({ method: 'GET', url: '/stories?dialect=kurmanci' })).json().stories as Array<{ id: string; fullyNarrated: boolean }>).find(

@@ -136,7 +136,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             {/* main tag */}
             <Text style={[styles.section, { color: colors.textSecondary }]}>{t('tags.main')}</Text>
             {profile.main ? (
-              <View style={styles.chips}>
+              <View style={[styles.chips, { flexDirection: dir.row }]}>
                 <TagBadge label={tagName(profile.main, t)} tone="main" />
               </View>
             ) : (
@@ -150,7 +150,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             {autos.length > 0 ? (
               <>
                 <Text style={[styles.section, { color: colors.textSecondary }]}>{t('tags.automatic')}</Text>
-                <View style={styles.chips}>
+                <View style={[styles.chips, { flexDirection: dir.row }]}>
                   {autos.map((tag) => (
                     <TagBadge key={tag.key} label={tagBadgeText(tag, t)} />
                   ))}

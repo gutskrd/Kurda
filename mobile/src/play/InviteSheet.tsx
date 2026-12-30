@@ -437,7 +437,7 @@ export function InviteSheet({
           {fixedGame ? null : (
             <View style={styles.field}>
               <SectionLabel>{t('play.sheet.game')}</SectionLabel>
-              <View accessibilityRole="radiogroup" accessibilityLabel={t('play.sheet.game')} style={styles.games}>
+              <View accessibilityRole="radiogroup" accessibilityLabel={t('play.sheet.game')} style={[styles.games, { flexDirection: dir.row }]}>
                 {offeredGames.map((g) => {
                   const on = g === game;
                   return (

@@ -404,6 +404,7 @@ function MemberRow({
 
 /** The page while it loads, in its own shape. */
 function InfoSkeleton(): React.JSX.Element {
+  const dir = useDirection();
   return (
     <View style={styles.page}>
       <View style={styles.head}>
@@ -412,7 +413,7 @@ function InfoSkeleton(): React.JSX.Element {
         <SkeletonText size={typography.sizes.text} width={240} align="center" />
       </View>
       {[0, 1, 2, 3, 4].map((i) => (
-        <View key={i} style={styles.member}>
+        <View key={i} style={[styles.member, { flexDirection: dir.row }]}>
           <Skeleton width={MEMBER_AVATAR} height={MEMBER_AVATAR} radius={radii.pill} />
           <View style={styles.memberWords}>
             <SkeletonText size={typography.sizes.text} width={i % 2 ? '40%' : '56%'} />

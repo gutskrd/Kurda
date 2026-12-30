@@ -30,6 +30,7 @@ import { FeedCard } from '../feed/FeedCard';
 import { getEngagement } from '../feed/api';
 import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
 import { PostScroll, overTheRest } from '../feed/PostScroll';
+import { useDirection } from '../reports/direction';
 import { addComment, getPost } from './api';
 import type { ImagePost } from './types';
 
@@ -178,10 +179,11 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
 
 /** The loading placeholder: the post's header, the square picture, its row and the comments. */
 function MemeSkeleton(): React.JSX.Element {
+  const dir = useDirection();
   const { t } = useI18n();
   return (
     <View style={styles.body} accessibilityLabel={t('common.loading')}>
-      <View style={styles.skeletonHead}>
+      <View style={[styles.skeletonHead, { flexDirection: dir.row }]}>
         <Skeleton width={34} height={34} radius={radii.pill} />
         <SkeletonText size={typography.sizes.text} width={120} />
       </View>

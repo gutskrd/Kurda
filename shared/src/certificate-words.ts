@@ -6,7 +6,7 @@
 import type { CertificateTier } from './certificate.js';
 import type { AppLocale } from './locales.js';
 import { persianDigits } from './digits.js';
-import { KURDISH_MONTHS } from './locale-text.js';
+import { MONTH_NAMES } from './locale-text.js';
 
 /** The title on every certificate, as Kurmanji calls one. */
 export const CERTIFICATE_TITLE = 'Bawername';
@@ -51,7 +51,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     },
     signer: 'Li ser navê Hevalo',
     codeLabel: 'Li {site} kontrol bike',
-    months: KURDISH_MONTHS.ku,
+    months: MONTH_NAMES.ku,
     date: '{day} {month} {year}',
   },
   ckb: {
@@ -69,7 +69,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     },
     signer: 'بە ناوی Hevalo',
     codeLabel: 'لە {site} بیپشکنە',
-    months: KURDISH_MONTHS.ckb,
+    months: MONTH_NAMES.ckb,
     date: '{day}ی {month}ی {year}',
   },
   en: {
@@ -224,7 +224,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     },
     signer: 'از طرف Hevalo',
     codeLabel: 'اعتبار آن را در {site} ببینید',
-    months: ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'],
+    months: MONTH_NAMES.fa,
     date: '{day} {month} {year}',
   },
 };

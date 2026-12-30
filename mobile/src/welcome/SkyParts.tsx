@@ -367,6 +367,7 @@ export function NameSeal({
   maxName: number;
   maxTitle: number;
 }): React.JSX.Element {
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const serif = useSerif();
   const reduce = useReducedMotion();
@@ -428,7 +429,7 @@ export function NameSeal({
           <Text style={[styles.letter, serif ? { fontFamily: SERIF } : styles.letterPlain]}>{letter}</Text>
         </Animated.View>
       </Animated.View>
-      <View style={styles.fieldRow}>
+      <View style={[styles.fieldRow, { flexDirection: dir.row }]}>
         <TextInput
           value={name}
           onChangeText={(next) => {

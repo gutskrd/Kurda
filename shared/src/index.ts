@@ -18,7 +18,7 @@ export { plan, toLexicon, type Chunk, type ConvertedEntry, type SourceEntry } fr
 export { FERHENG_LANGS, publishedFerheng, type FerhengSource, type Manifest } from './ferheng-source.js';
 export { escapeHtml, isPlainPath, stripControlChars, stripHiddenChars } from './sanitize.js';
 export { XSS_PAYLOADS } from './xss-corpus.js';
-export { COUNTRIES, countriesIn, countryName, type Country } from './countries.js';
+export { COUNTRIES, countriesIn, countriesLike, countryName, type Country } from './countries.js';
 export {
   invitePath,
   inviteLinkPattern,
@@ -30,7 +30,8 @@ export {
 export * from './join-link.js';
 export * from './post-links.js';
 export * from './date-tag.js';
-export { dateText, KURDISH_MONTHS, listText, numberFormat, numberText } from './locale-text.js';
+export { dateText, listText, MONTH_NAMES } from './locale-text.js';
+export { megabytesText, numberFormat, numberText, type NumberOptions, type NumberWriter } from './number-text.js';
 export { figureDigits, persianDigits, plusFirst, westernDigits } from './digits.js';
 export {
   APP_LOCALES,

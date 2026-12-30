@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PAID_STORY_REPEATS_PER_DAY, STORY_ASSESSMENT, type StoryMe } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
+import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
@@ -26,6 +27,7 @@ export function CheckCard({
   onStart: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const attempts = me?.attemptsToday ?? 0;
   // From the day's third check on the game pays nothing; the second pays a quarter.
@@ -33,7 +35,7 @@ export function CheckCard({
   const checked = me?.bestCorrect !== null && me?.bestCorrect !== undefined && me.total !== null;
   return (
     <Card style={styles.check}>
-      <View style={styles.checkHead}>
+      <View style={[styles.checkHead, { flexDirection: dir.row }]}>
         {/* Open or locked is a state, not a right answer, so ink rather than green. */}
         <Icon name={unlocked ? 'check' : 'lock'} size={20} color={unlocked ? colors.primary : colors.textSecondary} grows />
         <Text style={[styles.checkTitle, { color: colors.textPrimary }]} accessibilityRole="header">

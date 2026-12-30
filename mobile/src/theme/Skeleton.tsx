@@ -148,8 +148,9 @@ export function SkeletonText({
 
 /** A list-row skeleton: a round avatar and two text lines. */
 function SkeletonRow({ avatar = true }: { avatar?: boolean }): React.JSX.Element {
+  const dir = useDirection();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { flexDirection: dir.row }]}>
       {avatar ? <Skeleton width={40} height={40} radius={radii.pill} /> : null}
       <View style={styles.rowLines}>
         <Skeleton width="55%" height={13} />

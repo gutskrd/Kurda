@@ -61,7 +61,7 @@ export function GiftSentNote({
         <PressableScale
           onPress={onOpenChat}
           accessibilityRole="button"
-          style={[styles.open, { backgroundColor: colors.primary }]}
+          style={[styles.open, { flexDirection: dir.row, backgroundColor: colors.primary }]}
         >
           <Icon name="chat" size={16} color={colors.textOnPrimary} grows />
           <Text style={[styles.openText, { color: colors.textOnPrimary }]}>{t('gift.shop.openChat')}</Text>

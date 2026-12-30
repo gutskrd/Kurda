@@ -404,7 +404,7 @@ function Finished({ round, end, daily, audio, player, onNew, onExit }: {
               onPress={() => src && player.play(src)}
               accessibilityRole="button"
               accessibilityLabel={wordIn(paintWord(paint), dialect)}
-              style={[styles.learnt, { backgroundColor: colors.controlTrack }]}
+              style={[styles.learnt, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
             >
               <Pot paint={paint} size={26} />
               <Text style={[styles.learntText, scriptText(dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(dialect)}>

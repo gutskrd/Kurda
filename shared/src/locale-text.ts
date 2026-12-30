@@ -1,84 +1,65 @@
 /**
- * Numbers, dates and lists as each language writes them, for every screen of both apps. The platform's own `Intl` does
- * the writing, except for Kurdish: some browsers have no Kurdish data at all and would print English months and 0–9, and
- * phones that have it name the months differently from release to release. Kurdish dates are therefore put together here
- * from the app's own names, and Kurdish numbers borrow the marks of a language that writes them the same way.
+ * Dates and lists as each language writes them, for every screen of both apps. The platform's own `Intl` writes the
+ * dates, except in Kurdish and Persian: some browsers have no Kurdish data at all and would print English months, phones
+ * that have it name the months differently from release to release, and an iPhone may count Persian ones in another
+ * calendar. Those are put together here from the app's own names. No phone's engine has lists.
  */
 import { dateTag } from './date-tag.js';
+import { inFigures, numberText } from './number-text.js';
 
-type Kurdish = 'ku' | 'ckb';
+/** The languages whose dates are written here. */
+type Own = 'ku' | 'ckb' | 'fa';
 
-function kurdishOf(locale: string | undefined): Kurdish | null {
+function ownOf(locale: string | undefined): Own | null {
   const lang = locale?.split('-')[0];
-  return lang === 'ku' || lang === 'ckb' ? lang : null;
+  return lang === 'ku' || lang === 'ckb' || lang === 'fa' ? lang : null;
 }
 
 /** The months by name, January first. */
-export const KURDISH_MONTHS: Readonly<Record<Kurdish, readonly string[]>> = {
+export const MONTH_NAMES: Readonly<Record<Own, readonly string[]>> = {
   ku: ['Kanûna paşîn', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran', 'Tîrmeh', 'Tebax', 'Îlon', 'Cotmeh', 'Mijdar', 'Kanûna pêşîn'],
   ckb: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
+  fa: ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'],
 };
 
 /** The days by name, Sunday first. */
-export const KURDISH_DAYS: Readonly<Record<Kurdish, readonly string[]>> = {
+export const DAY_NAMES: Readonly<Record<Own, readonly string[]>> = {
   ku: ['Yekşem', 'Duşem', 'Sêşem', 'Çarşem', 'Pêncşem', 'În', 'Şemî'],
   ckb: ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'],
+  fa: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'],
 };
 
-/** How a date's parts stand together, and what stands between a weekday, a date and a time. */
-const KURDISH_ORDER: Readonly<Record<Kurdish, { full: string; day: string; month: string; figures: string; between: string; and: string }>> = {
-  ku: { full: '{day} {month} {year}', day: '{day} {month}', month: '{month} {year}', figures: '.', between: ', ', and: ' û ' },
-  ckb: { full: '{day}ی {month}ی {year}', day: '{day}ی {month}', month: '{month}ی {year}', figures: '/', between: '، ', and: ' و ' },
+/** How a date's parts stand together: with the month by name, in `figures`, and what follows a weekday and leads a time. */
+const ORDER: Readonly<Record<Own, { full: string; day: string; month: string; figures: string; weekday: string; time: string }>> = {
+  ku: { full: '{day} {month} {year}', day: '{day} {month}', month: '{month} {year}', figures: '{day}.{month}.{year}', weekday: ', ', time: ', ' },
+  ckb: { full: '{day}ی {month}ی {year}', day: '{day}ی {month}', month: '{month}ی {year}', figures: '{day}/{month}/{year}', weekday: '، ', time: '، ' },
+  fa: { full: '{day} {month} {year}', day: '{day} {month}', month: '{month} {year}', figures: '{year}/{month}/{day}', weekday: ' ', time: '، ' },
 };
 
-/**
- * The tag a number is formatted with. Kurmancî writes 1.299, 3,4 and 4,99 € as German does, and its percent sign in front
- * as Turkish does; Soranî writes ١٬٢٩٩ with the Arabic digits, taking the currency's place from Arabic and everything
- * else from Persian, whose units stay in letters its readers know (MB).
- */
-function numberTag(locale: string | undefined, style: Intl.NumberFormatOptions['style']): string | undefined {
-  const kurdish = kurdishOf(locale);
-  if (kurdish === 'ku') return style === 'percent' ? 'tr' : 'de';
-  if (kurdish === 'ckb') return style === 'currency' ? 'ar-u-nu-arab' : 'fa-u-nu-arab';
-  return locale;
-}
-
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-/** A formatter for numbers in a language, kept, because making one costs far more than using it. Throws where `Intl` would. */
-export function numberFormat(locale: string | undefined, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
-  const key = `${locale ?? ''} ${JSON.stringify(options)}`;
-  let format = numberFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat(numberTag(locale, options.style), options);
-    numberFormats.set(key, format);
-  }
-  return format;
-}
-
-/** A number as the language writes it: 1299 is 1,299, 1.299, ١٬٢٩٩ or ۱٬۲۹۹. */
-export function numberText(value: number, locale: string | undefined, options?: Intl.NumberFormatOptions): string {
-  try {
-    return numberFormat(locale, options).format(value);
-  } catch {
-    return String(value);
-  }
-}
+/** What stands between a list's items, and before its last. */
+const LISTS: Readonly<Record<string, readonly [between: string, and: string]>> = {
+  en: [', ', ' and '],
+  ku: [', ', ' û '],
+  ckb: ['، ', ' و '],
+  nl: [', ', ' en '],
+  de: [', ', ' und '],
+  es: [', ', ' y '],
+  fr: [', ', ' et '],
+  sv: [', ', ' och '],
+  tr: [', ', ' ve '],
+  ar: ['، ', ' و'],
+  fa: ['، ', ' و '],
+};
 
 /** A list in a sentence ("Dara, Rojda and Baran"), or with `unit` as bare items ("3 gems, 1 potion"). */
 export function listText(items: readonly string[], locale: string, type: 'conjunction' | 'unit' = 'conjunction'): string {
-  const kurdish = kurdishOf(locale);
-  if (kurdish) {
-    const { between, and } = KURDISH_ORDER[kurdish];
-    if (type === 'unit' || items.length < 2) return items.join(between);
-    return `${items.slice(0, -1).join(between)}${and}${items[items.length - 1]!}`;
-  }
-  try {
-    return new Intl.ListFormat(locale, { type }).format(items);
-  } catch {
-    // An older phone engine has no lists.
-    return items.join(', ');
-  }
+  const lang = locale.split('-')[0]!;
+  const [between, and] = LISTS[lang] ?? LISTS.en!;
+  if (type === 'unit' || items.length < 2) return items.join(between);
+  const last = items[items.length - 1]!;
+  // Spanish says "e" before the sound of an i, so the two do not run together.
+  const word = lang === 'es' && /^(?:[ií]|h[ií](?![ae]))/i.test(last) ? ' e ' : and;
+  return `${items.slice(0, -1).join(between)}${word}${last}`;
 }
 
 /**
@@ -88,10 +69,10 @@ export function listText(items: readonly string[], locale: string, type: 'conjun
 export function dateText(at: Date | number | string, locale: string | undefined, options: Intl.DateTimeFormatOptions): string {
   const moment = at instanceof Date ? at : new Date(at);
   if (Number.isNaN(moment.getTime())) return '';
-  const kurdish = kurdishOf(locale);
-  if (kurdish) return kurdishDate(moment, kurdish, options);
+  const own = ownOf(locale);
+  if (own) return ownDate(moment, own, options);
   try {
-    return new Intl.DateTimeFormat(dateTag(locale), options).format(moment);
+    return inFigures(new Intl.DateTimeFormat(dateTag(locale), options).format(moment), locale);
   } catch {
     // A language the platform has no dates for falls back to the device's own; a time zone it does not know still throws.
     return new Intl.DateTimeFormat(undefined, options).format(moment);
@@ -100,18 +81,18 @@ export function dateText(at: Date | number | string, locale: string | undefined,
 
 type Figure = (n: number, wide?: boolean) => string;
 
-function kurdishDate(at: Date, lang: Kurdish, given: Intl.DateTimeFormatOptions): string {
+function ownDate(at: Date, lang: Own, given: Intl.DateTimeFormatOptions): string {
   const options = spelledOut(given);
   const clock = wallClock(at, given.timeZone);
   const figure: Figure = (n, wide = false) => numberText(n, lang, { useGrouping: false, minimumIntegerDigits: wide ? 2 : 1 });
-  const weekday = KURDISH_DAYS[lang][clock.getUTCDay()]!;
-  const written = [
-    // A narrow day is the one letter a calendar heads its column with.
-    options.weekday && (options.weekday === 'narrow' ? [...weekday][0]! : weekday),
-    kurdishDay(options, clock, figure, lang),
-    options.hour && kurdishTime(options, clock, figure, lang),
-  ];
-  return written.filter(Boolean).join(KURDISH_ORDER[lang].between);
+  const { weekday: afterWeekday, time: beforeTime } = ORDER[lang];
+  const name = DAY_NAMES[lang][clock.getUTCDay()]!;
+  // A narrow day is the one letter a calendar heads its column with.
+  const weekday = options.weekday ? (options.weekday === 'narrow' ? [...name][0]! : name) : '';
+  const day = ownDay(options, clock, figure, lang);
+  const time = options.hour ? ownTime(options, clock, figure, lang) : '';
+  const date = [weekday, day].filter(Boolean).join(afterWeekday);
+  return [date, time].filter(Boolean).join(day ? beforeTime : afterWeekday);
 }
 
 /**
@@ -129,28 +110,31 @@ function wallClock(at: Date, timeZone: string | undefined): Date {
 }
 
 /** The day, month and year asked for: in figures when the month is one, else with the month by name. */
-function kurdishDay(options: Intl.DateTimeFormatOptions, clock: Date, figure: Figure, lang: Kurdish): string {
-  const { full, day, month, figures } = KURDISH_ORDER[lang];
+function ownDay(options: Intl.DateTimeFormatOptions, clock: Date, figure: Figure, lang: Own): string {
+  const { full, day, month, figures } = ORDER[lang];
   const year = clock.getUTCFullYear();
+  const inFull = options.month === 'numeric' || options.month === '2-digit';
   const pieces = {
     day: options.day && figure(clock.getUTCDate(), options.day === '2-digit'),
+    month: options.month && (inFull ? figure(clock.getUTCMonth() + 1, options.month === '2-digit') : MONTH_NAMES[lang][clock.getUTCMonth()]!),
     year: options.year && figure(options.year === '2-digit' ? year % 100 : year, options.year === '2-digit'),
   };
-  if (options.month === 'numeric' || options.month === '2-digit') {
-    return [pieces.day, figure(clock.getUTCMonth() + 1, options.month === '2-digit'), pieces.year].filter(Boolean).join(figures);
-  }
-  const name = options.month && KURDISH_MONTHS[lang][clock.getUTCMonth()]!;
-  if (!name) return [pieces.day, pieces.year].filter(Boolean).join(' ');
-  const order = pieces.day && pieces.year ? full : pieces.day ? day : pieces.year ? month : '{month}';
-  return order.replace(/\{(day|month|year)\}/g, (_, key: 'day' | 'month' | 'year') => (key === 'month' ? name : (pieces[key] ?? '')));
+  // Persian joins a month to its year aloud, and writes that sound on a name that ends in a silent h.
+  if (lang === 'fa' && pieces.year) pieces.month = pieces.month?.replace(/ه$/, 'هٔ');
+  const asked = (['day', 'month', 'year'] as const).filter((part) => pieces[part]);
+  const order = inFull ? figures : asked.length === 3 ? full : pieces.month && pieces.day ? day : pieces.month && pieces.year ? month : '{day} {month} {year}';
+  const written = order.replace(/\{(day|month|year)\}/g, (_, part: 'day' | 'month' | 'year') => pieces[part] || '');
+  // The marks round a part that was not asked for go with it.
+  return written.replace(/^[ ./]+|[ ./]+$/g, '').replace(/([ ./])\1+/g, '$1');
 }
 
-/** The time of day: Kurmancî on the 24-hour clock, "18:05"; Soranî on the 12-hour one with before or after noon, "٦:٠٥ د.ن". */
-function kurdishTime(options: Intl.DateTimeFormatOptions, clock: Date, figure: Figure, lang: Kurdish): string {
+/** The time of day: Kurmancî and Persian on the 24-hour clock, "08:05" and "۸:۰۵"; Soranî on the 12-hour one, "٦:٠٥ د.ن". */
+function ownTime(options: Intl.DateTimeFormatOptions, clock: Date, figure: Figure, lang: Own): string {
   const hour = clock.getUTCHours();
+  const wide = lang === 'ku' || options.hour === '2-digit';
   const rest = [options.minute && figure(clock.getUTCMinutes(), true), options.second && figure(clock.getUTCSeconds(), true)].filter(Boolean);
-  if (lang === 'ku') return [figure(hour, true), ...rest].join(':');
-  return `${[figure(hour % 12 || 12, options.hour === '2-digit'), ...rest].join(':')} ${hour < 12 ? 'پ.ن' : 'د.ن'}`;
+  const time = [figure(lang === 'ckb' ? hour % 12 || 12 : hour, wide), ...rest].join(':');
+  return lang === 'ckb' ? `${time} ${hour < 12 ? 'پ.ن' : 'د.ن'}` : time;
 }
 
 /** The parts a `dateStyle` or `timeStyle` stands for. */

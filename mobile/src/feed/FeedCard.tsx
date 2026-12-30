@@ -430,9 +430,10 @@ function WrittenWords({
  */
 export function FeedCardSkeleton({ titled = true, lines = 2 }: { titled?: boolean; lines?: number }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
     <View style={[styles.post, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
-      <View style={styles.head}>
+      <View style={[styles.head, { flexDirection: dir.row }]}>
         <Skeleton width={AUTHOR} height={AUTHOR} radius={radii.pill} />
         <View style={styles.byline}>
           <SkeletonText size={typography.sizes.text} width="46%" />
@@ -447,7 +448,7 @@ export function FeedCardSkeleton({ titled = true, lines = 2 }: { titled?: boolea
           ))}
         </View>
       </View>
-      <View style={styles.actions}>
+      <View style={[styles.actions, { flexDirection: dir.row }]}>
         {['react', 'comment', 'repost', 'save', 'share', 'gift'].map((deed) => (
           <Skeleton key={deed} width={PILL} height={PILL} radius={radii.pill} />
         ))}

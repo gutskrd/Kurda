@@ -159,7 +159,7 @@ export function ChildHome(): React.JSX.Element {
           <Pressable
             onPress={() => setPin(true)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.back, pressed && heldDim]}
+            style={({ pressed }) => [styles.back, { flexDirection: dir.row }, pressed && heldDim]}
             testID="child-back"
           >
             <Icon name="lock" size={16} color={colors.textSecondary} grows />

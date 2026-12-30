@@ -1,4 +1,4 @@
-import { KURDISH_MONTHS } from '@kurda/shared';
+import { MONTH_NAMES } from '@kurda/shared';
 import type { PushLanguage } from '../texts.js';
 
 /**
@@ -137,5 +137,5 @@ export const ku: PushLanguage = {
   games: { stories: 'Çîrok' },
   banReason: 'Sedem: “{reason}”',
   askBack: 'Tu dikarî bixwazî ku vegerî.',
-  months: KURDISH_MONTHS.ku,
+  months: MONTH_NAMES.ku,
 };

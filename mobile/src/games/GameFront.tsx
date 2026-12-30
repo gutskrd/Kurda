@@ -121,6 +121,7 @@ export function FrontPage({
   picture: (room: FrontRoom) => ReactNode;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -159,7 +160,7 @@ export function FrontPage({
         leading={leading}
         right={
           how || action ? (
-            <View style={styles.bar}>
+            <View style={[styles.bar, { flexDirection: dir.row }]}>
               {action}
               {how ? <HeaderButton icon="question" label={t('games.party.howTitle')} onPress={() => setAsked(true)} testID="game-how" /> : null}
             </View>

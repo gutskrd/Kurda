@@ -3,7 +3,7 @@
  * names and date order follow the user's language on every phone. Event windows are stored in UTC and shown in the device's
  * time zone.
  */
-import { compactCount, dateText, numberFormat, numberText, type CompactCut } from '@kurda/shared';
+import { compactCount, dateText, megabytesText, numberText, type CompactCut, type NumberOptions } from '@kurda/shared';
 import { RTL_LOCALES, type Locale } from './translations.js';
 
 export function isRTL(locale: Locale): boolean {
@@ -62,7 +62,7 @@ export function outOf(count: string, most: string): string {
   return `\u2066${count} \u200E/\u200E ${most}\u2069`;
 }
 
-export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
+export function formatNumber(value: number, locale: Locale, options?: NumberOptions): string {
   return numberText(value, locale, options);
 }
 
@@ -72,14 +72,9 @@ export function clockText(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** A download's size in megabytes ("4.2 MB"), at least 0.1, with the unit in the reader's language where Intl knows it. */
+/** A download's size in megabytes ("4.2 MB"), at least 0.1. */
 export function formatSize(bytes: number, locale: Locale): string {
-  const mb = Math.max(0.1, Math.round(bytes / 100_000) / 10);
-  try {
-    return numberFormat(locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(mb);
-  } catch {
-    return `${formatNumber(mb, locale)} MB`;
-  }
+  return megabytesText(Math.max(0.1, bytes / 1_000_000), locale);
 }
 
 /**

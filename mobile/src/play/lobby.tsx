@@ -94,7 +94,7 @@ export function LobbyPeople({
   return (
     <View style={styles.wrap}>
       {players.length > 0 ? (
-        <View style={styles.players}>
+        <View style={[styles.players, { flexDirection: dir.row }]}>
           {players
             .filter((p) => !p.gone)
             .map((p) => {

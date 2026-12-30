@@ -11,6 +11,7 @@ import { useReportAction } from '../reports/reportAction';
 import { MentionText } from '../social/MentionText';
 import { OWN_WAY } from '../theme/ownWay';
 import type { ChatMessage } from '../gifts/api';
+import { useDirection } from '../reports/direction';
 import { PassedOn } from './SharedCards';
 import { VoiceBody } from './voice/VoiceBody';
 
@@ -121,10 +122,11 @@ function GameMessage({
 
 function GameFallback({ onReport }: { onReport?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const report = useReportAction(onReport);
   return (
-    <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report}>
+    <View style={[styles.card, { flexDirection: dir.row, backgroundColor: colors.glassFill }]} accessible {...report}>
       <Icon name="game" size={18} color={colors.textSecondary} grows />
       <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameCard')}</Text>
     </View>
@@ -137,6 +139,7 @@ function GameFallback({ onReport }: { onReport?: () => void }): React.JSX.Elemen
  */
 function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; onReport?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const report = useReportAction(onReport);
   return (
@@ -146,7 +149,7 @@ function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; on
           <Text style={[styles.body, { color: mine ? colors.bubbleMineInk : colors.bubbleTheirsInk }]}>{rest}</Text>
         </View>
       ) : null}
-      <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report} testID="retired-game">
+      <View style={[styles.card, { flexDirection: dir.row, backgroundColor: colors.glassFill }]} accessible {...report} testID="retired-game">
         <Icon name="game" size={18} color={colors.textSecondary} grows />
         <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameRetired')}</Text>
       </View>
@@ -157,10 +160,11 @@ function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; on
 /** A gift whose card is gone (its recipient's account closed): it says only that it was a gift. */
 function GoneCard({ onReport }: { onReport?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const report = useReportAction(onReport);
   return (
-    <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report}>
+    <View style={[styles.card, { flexDirection: dir.row, backgroundColor: colors.glassFill }]} accessible {...report}>
       <Icon name="gift" size={18} color={colors.textSecondary} grows />
       <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.preview.gift')}</Text>
     </View>

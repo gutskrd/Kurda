@@ -210,8 +210,7 @@ export function roadTitleShown(road: Pick<RoadView, 'name' | 'title'>, locale: s
 export function roadInitial(name: string, locale: string): string {
   const text = name.trim();
   if (!text) return '';
-  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
-  const first = Segmenter ? ([...new Segmenter(locale, { granularity: 'grapheme' }).segment(text)][0]?.segment ?? '') : ([...text][0] ?? '');
+  const first = /^.\p{M}*/su.exec(text)?.[0] ?? '';
   try {
     return first.toLocaleUpperCase(locale);
   } catch {

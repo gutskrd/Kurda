@@ -44,6 +44,15 @@ appId: app.hevalo.mobile
 - takeScreenshot: 40-their-day
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+# Home stands where it was left, on that day's page; its tab leads back up, to the "+".
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: Home
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { point: "11%,93%", waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: { id: home-plus }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: home-plus }

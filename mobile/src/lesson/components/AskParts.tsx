@@ -147,6 +147,7 @@ export function SaidLine({ onSay, playing, children }: { onSay: (() => void) | n
 
 /** "Slow": replays the line at 0.75× as often as wanted, a small chip under the bubble lit red while it plays. Also used under listening clips. */
 export function SlowButton({ onPress, disabled = false, lit = false }: { onPress: () => void; disabled?: boolean; lit?: boolean }): React.JSX.Element {
+  const dir = useDirection();
   const { t } = useI18n();
   const valley = useValley();
   const ink = lit ? valley.redText : valley.chipInk;
@@ -158,7 +159,7 @@ export function SlowButton({ onPress, disabled = false, lit = false }: { onPress
       accessibilityLabel={t('lesson.listen.playSlow')}
       accessibilityState={{ disabled }}
       hitSlop={SLOW_REACH}
-      style={({ pressed }) => [styles.slow, { backgroundColor: lit ? valley.redWash : valley.chip }, (pressed || disabled) && styles.pressed]}
+      style={({ pressed }) => [styles.slow, { flexDirection: dir.row, backgroundColor: lit ? valley.redWash : valley.chip }, (pressed || disabled) && styles.pressed]}
     >
       <Icon name="speaker-high" size={14} color={ink} />
       <Text style={[styles.slowText, { color: ink }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>

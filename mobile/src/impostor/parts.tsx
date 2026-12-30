@@ -5,6 +5,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
+import { useDirection } from '../reports/direction';
 import { GlassCard } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -34,25 +35,15 @@ export function Card({ style, children }: { style: StyleProp<ViewStyle>; childre
   );
 }
 
-/** Names joined as a list the way the reader's language joins them, or with commas where the engine has no list format. */
-export function listed(names: readonly string[], locale: string): string {
-  try {
-    const formats = Intl as unknown as { ListFormat?: new (locale: string, options: { type: 'conjunction' }) => { format(items: readonly string[]): string } };
-    if (formats.ListFormat) return new formats.ListFormat(locale, { type: 'conjunction' }).format(names);
-  } catch {
-    // An older engine has no list format; the commas below are enough.
-  }
-  return names.join(', ');
-}
-
 /**
  * A step of a setup: its number on a disc of the page's ink, and what it asks. The setup is on the app's own cards, off
  * the table, where gold is kept for what is earned.
  */
 export function StepTitle({ n, children }: { n: number; children: string }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <View style={styles.step}>
+    <View style={[styles.step, { flexDirection: dir.row }]}>
       <View style={[styles.stepN, { backgroundColor: colors.textPrimary }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={[styles.stepNText, { color: colors.background }]}>{n}</Text>
       </View>
@@ -101,6 +92,7 @@ export function PictureCards<T extends string>({
   onChange: (next: T) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.cards}>
       {options.map((o) => {
@@ -116,7 +108,7 @@ export function PictureCards<T extends string>({
             accessibilityState={{ checked: on }}
             aria-checked={on}
             accessibilityLabel={o.hint ? `${o.label}. ${o.hint}` : o.label}
-            style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: on ? colors.textPrimary : 'transparent', opacity: pressed ? pressedDim : 1 }]}
+            style={({ pressed }) => [styles.card, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: on ? colors.textPrimary : 'transparent', opacity: pressed ? pressedDim : 1 }]}
           >
             <View style={[styles.cardArt, { backgroundColor: wash(o.tone, 0.2) }]}>{o.art}</View>
             <View style={styles.cardText}>

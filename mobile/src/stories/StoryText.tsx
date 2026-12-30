@@ -10,6 +10,7 @@ import { display, sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { CHARACTER_SIZE } from '../characters/voice';
+import { useDirection } from '../reports/direction';
 import { paragraphSegments } from './segments';
 import { translatedHeading } from './legend';
 import { ENGLISH_TEXT_PROPS, ENGLISH_TEXT_STYLE, storyRowDirection, storyTextProps, storyTextStyle } from './storyText';
@@ -93,6 +94,7 @@ export function StoryText({
   onParagraphLayout?: (paragraph: number, y: number) => void;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const lineHeight = storyLineHeight(fontSize);
   const textStyle = storyTextStyle(story.dialect);
@@ -167,7 +169,7 @@ export function StoryText({
                   }
                   style={({ pressed }) => [
                     styles.listen,
-                    { backgroundColor: active ? colors.pickedFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
+                    { flexDirection: dir.row, backgroundColor: active ? colors.pickedFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
                   ]}
                 >
                   <IconSwap swapped={active && playing} from="headphones" to="audio-pause" size={16} color={active ? colors.pickedInk : colors.primary} />
@@ -227,7 +229,7 @@ export function StoryText({
                   accessibilityState={{ expanded: showTranslation }}
                   accessibilityLabel={showTranslation ? t('stories.reader.hideTranslationOf', { n: pi + 1 }) : t('stories.reader.translationOf', { n: pi + 1 })}
                   hitSlop={TRANSLATION_TOGGLE_REACH}
-                  style={({ pressed }) => [styles.translationToggle, pressed && heldDim]}
+                  style={({ pressed }) => [styles.translationToggle, { flexDirection: dir.row }, pressed && heldDim]}
                 >
                   <Icon name="translate" size={14} color={colors.textSecondary} grows />
                   <Text style={[styles.translationToggleText, { color: colors.textSecondary }]}>

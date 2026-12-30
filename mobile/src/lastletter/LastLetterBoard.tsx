@@ -170,7 +170,7 @@ export function LastLetterBoardView({
               {s.out || (p?.away && !p.isMe) ? (
                 <Text style={[styles.tag, { color: colors.textSecondary }]}>{t(!s.out ? 'play.room.away' : s.left ? 'games.lastLetter.reason.gone' : 'games.lastLetter.out')}</Text>
               ) : (
-                <View accessible accessibilityRole="image" accessibilityLabel={t('games.lastLetter.strikes', { count: s.strikes, max: board.maxStrikes })} style={styles.strikes}>
+                <View accessible accessibilityRole="image" accessibilityLabel={t('games.lastLetter.strikes', { count: s.strikes, max: board.maxStrikes })} style={[styles.strikes, { flexDirection: dir.row }]}>
                   {Array.from({ length: board.maxStrikes }, (_, i) => (
                     <Icon key={i} name="close" size={16} color={i < s.strikes ? colors.danger : colors.controlTrack} />
                   ))}

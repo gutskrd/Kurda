@@ -396,6 +396,7 @@ function BadgesTab({
   onClose: () => void;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const medal = Math.round(size * 0.6);
   const unearned = whose.own && page ? toEarn(page) : null;
@@ -436,7 +437,7 @@ function BadgesTab({
                     foot={
                       <View style={styles.bar}>
                         <View style={[StyleSheet.absoluteFill, styles.barTrack, { backgroundColor: colors.textSecondary }]} />
-                        <View style={[styles.barFill, { width: `${Math.max(6, badgeViewFraction(b) * 100)}%`, backgroundColor: scheme === 'dark' ? colors.textSecondary : colors.textPrimary }]} />
+                        <View style={[styles.barFill, { width: `${Math.max(6, badgeViewFraction(b) * 100)}%`, backgroundColor: scheme === 'dark' ? colors.textSecondary : colors.textPrimary }, dir.rtl && styles.barFillEnd]} />
                       </View>
                     }
                   >
@@ -520,6 +521,7 @@ function TopCards({ whose, onGarden, onClose }: { whose: CollectionOwner; onGard
  */
 function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeView | null }): React.JSX.Element | null {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const shown = view ?? badge;
   if (!shown) return null;
@@ -543,16 +545,16 @@ function BadgeStep({ badge, view }: { badge: ProfileBadge | null; view: BadgeVie
       {meaning ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{meaning}</Text> : null}
       <Text style={[styles.centre, { color: colors.textPrimary }]}>{t(badgeTextKey(shown.key, 'how'))}</Text>
       {facts.map((f) => (
-        <View key={f.icon} style={styles.fact}>
+        <View key={f.icon} style={[styles.fact, { flexDirection: dir.row }]}>
           <Icon name={f.icon} size={16} tone="secondary" grows />
           <Text style={[styles.factText, { color: colors.textSecondary }]}>{f.text}</Text>
         </View>
       ))}
       {progress && view ? (
-        <View style={styles.fact}>
+        <View style={[styles.fact, { flexDirection: dir.row }]}>
           <View style={[styles.bar, styles.barWide]}>
             <View style={[StyleSheet.absoluteFill, styles.barTrack, { backgroundColor: colors.textSecondary }]} />
-            <View style={[styles.barFill, { width: `${Math.max(4, badgeViewFraction(view) * 100)}%`, backgroundColor: colors.textSecondary }]} />
+            <View style={[styles.barFill, { width: `${Math.max(4, badgeViewFraction(view) * 100)}%`, backgroundColor: colors.textSecondary }, dir.rtl && styles.barFillEnd]} />
           </View>
           <Text style={[styles.factText, { color: colors.textSecondary }]}>{progress}</Text>
         </View>
@@ -911,6 +913,7 @@ const styles = StyleSheet.create({
   // The track is the fill's own colour, faint, so it shows on any tile in either theme.
   barTrack: { opacity: 0.25 },
   barFill: { height: '100%', borderRadius: radii.pill },
+  barFillEnd: { alignSelf: 'flex-end' },
   worn: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   wornFrom: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   count: { position: 'absolute', bottom: COUNT_INSET, right: COUNT_INSET, paddingHorizontal: spacing.xs, borderRadius: radii.pill },

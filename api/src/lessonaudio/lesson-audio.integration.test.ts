@@ -41,6 +41,8 @@ function wav(seconds: number, seed = 1, channels = 1): Buffer {
 }
 
 interface Usage {
+  skillId: string;
+  lessonPosition: number;
   lessonId: string;
   lessonTitle: string;
   lessonStatus: string;
@@ -252,6 +254,18 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
       payload: wav(1),
     });
     expect(anonPut.statusCode).toBe(401);
+  });
+
+  it('lists only what one lesson needs when it is asked for that lesson', async () => {
+    const of = async (query: string) => app.inject({ method: 'GET', url: `/admin/lesson-audio?${query}`, headers: { authorization: `Bearer ${editor}` }, remoteAddress: '10.97.0.9' });
+    const { items } = await list();
+    const here = items.filter((i) => i.usedIn.some((u) => u.skillId === skillId && u.lessonPosition === 1)).map((i) => i.key);
+    const asked = (await of(`skill=${skillId}&position=1`)).json().items as Item[];
+    expect(here.length).toBeGreaterThan(0);
+    expect(asked.map((i) => i.key)).toEqual(here);
+    expect(item(asked, T.mcSay)).toBeDefined();
+    expect(item(asked, T.draftOnly)).toBeUndefined();
+    expect((await of('skill=nope&position=1')).statusCode).toBe(400);
   });
 
   it('lists every text the lessons need, with where each is used', async () => {

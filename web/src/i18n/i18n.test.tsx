@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { APP_LOCALES, GAME_NAMES, KURDISH_MONTHS, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, offeredLocales, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
+import { APP_LOCALES, GAME_NAMES, MONTH_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, offeredLocales, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
 import { MONTH_KEY } from '../auth/BirthMonthFields';
 import { I18nProvider, translator, useI18n, useT } from './I18nProvider';
 import { preloadCatalogue } from './catalogues';
@@ -419,6 +419,6 @@ describe('the words on a shared win’s card', () => {
 
 describe('the birth month question', () => {
   it('names the months as Kurdish dates do everywhere else', () => {
-    for (const locale of ['ku', 'ckb'] as const) expect(MONTH_KEY.map((key) => CATALOGUES[locale][key]), locale).toEqual(KURDISH_MONTHS[locale]);
+    for (const locale of ['ku', 'ckb'] as const) expect(MONTH_KEY.map((key) => CATALOGUES[locale][key]), locale).toEqual(MONTH_NAMES[locale]);
   });
 });

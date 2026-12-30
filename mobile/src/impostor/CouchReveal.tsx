@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningShown, type CouchState } from '@kurda/shared';
+import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, listText, meaningShown, type CouchState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -22,7 +22,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { EmblemArt } from './art';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
-import { Card, listed } from './parts';
+import { Card } from './parts';
 import { TABLE } from './table';
 import { useReader } from '../games/reader';
 
@@ -134,7 +134,7 @@ export function CouchReveal({
         </>
       }
     >
-      <View accessibilityLabel={t('games.impostor.table')} style={styles.flips}>
+      <View accessibilityLabel={t('games.impostor.table')} style={[styles.flips, { flexDirection: dir.row }]}>
         {game.players.map((name, seat) => {
           const hidden = reveal.impostors.includes(seat);
           return (
@@ -171,7 +171,7 @@ export function CouchReveal({
       </View>
       <View style={styles.after}>
         <Text style={[styles.whoWas, { color: colors.textPrimary }]}>
-          {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: listed(who, locale) })}
+          {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: listText(who, locale) })}
         </Text>
         {reveal.twin ? (
           <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>

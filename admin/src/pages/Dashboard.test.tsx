@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { rolePreset, PERMISSION_KEYS, LETTER_CLIPS, WORD_SET_CLIPS, type ModerationSummary } from '@kurda/shared';
-import type { Listing } from '../lessonAudio';
+import type { RecordingProgress } from '../lessonAudio';
 import { AuthProvider } from '../auth';
 import { daysBefore, ymd } from '../days';
 import { SessionProvider, type AdminSession } from '../session';
@@ -19,31 +19,7 @@ const EDITOR: AdminSession = {
   needsVerification: false,
 };
 
-const usage = (courseId: string) => ({
-  courseId,
-  courseTitle: 'x',
-  unitId: 'u',
-  unitTitle: 'u',
-  skillId: 's',
-  skillTitle: 's',
-  lessonPosition: 1,
-  lessonId: 'l',
-  lessonTitle: 'l',
-  lessonStatus: 'draft' as const,
-  lessonVersion: 1,
-  live: false,
-  exerciseTypes: [],
-  listeningNeedsIt: false,
-});
-
-const LISTING: Listing = {
-  items: [
-    { key: 'a', text: 'A', recorded: false, url: null, durationMs: null, updatedAt: null, usedIn: [usage('c1')], unused: false },
-    { key: 'b', text: 'B', recorded: true, url: 'u', durationMs: 1, updatedAt: 'x', usedIn: [usage('c1')], unused: false },
-    { key: 'c', text: 'C', recorded: false, url: null, durationMs: null, updatedAt: null, usedIn: [usage('stories:kurmanci')], unused: false },
-  ],
-  summary: { needed: 3, recorded: 1, missing: 2, unused: 0 },
-};
+const PROGRESS: RecordingProgress = { lessons: { needed: 2, missing: 1 }, stories: { needed: 1, missing: 1 } };
 
 function show(session: AdminSession): void {
   renderUi(
@@ -58,7 +34,7 @@ function show(session: AdminSession): void {
 describe('the dashboard', () => {
   it('shows a content editor what still needs a recording, each line going straight to what is missing', async () => {
     fakeApi(
-      on('GET', '/admin/lesson-audio', json(LISTING)),
+      on('GET', '/admin/lesson-audio/progress', json(PROGRESS)),
       on('GET', '/admin/alphabet/audio', json({ recordings: [{ key: LETTER_CLIPS[0]!.key }, { key: WORD_SET_CLIPS[0]!.key }, { key: WORD_SET_CLIPS[1]!.key }] })),
       on('GET', '/admin/stories', json({ stories: [{ status: 'in_review' }, { status: 'draft' }] })),
       on('GET', '/admin/content/lessons?status=in_review&limit=1', json({ total: 2, lessons: [], skills: [] })),
@@ -84,7 +60,7 @@ describe('the dashboard', () => {
 
   it('keeps every other part when one cannot load', async () => {
     fakeApi(
-      on('GET', '/admin/lesson-audio', failure(500, 'INTERNAL', 'boom')),
+      on('GET', '/admin/lesson-audio/progress', failure(500, 'INTERNAL', 'boom')),
       on('GET', '/admin/alphabet/audio', json({ recordings: [] })),
       on('GET', '/admin/stories', json({ stories: [] })),
       on('GET', '/admin/content/lessons?status=in_review&limit=1', json({ total: 0, lessons: [], skills: [] })),
@@ -126,7 +102,7 @@ describe('the dashboard’s leagues', () => {
   });
 
   it('leaves them out for a role that cannot open those pages', async () => {
-    fakeApi(on('GET', '/admin/lesson-audio', json(LISTING)), on('GET', '/admin/alphabet/audio', json({ recordings: [] })));
+    fakeApi(on('GET', '/admin/lesson-audio/progress', json(PROGRESS)), on('GET', '/admin/alphabet/audio', json({ recordings: [] })));
     show(EDITOR);
     await screen.findByRole('heading', { name: 'Recordings' });
     expect(screen.queryByRole('heading', { name: 'Leagues' })).not.toBeInTheDocument();
@@ -149,7 +125,7 @@ describe('the dashboard’s security line', () => {
   });
 
   it('is not there for a role that cannot open the security log', async () => {
-    fakeApi(on('GET', '/admin/lesson-audio', json(LISTING)), on('GET', '/admin/alphabet/audio', json({ recordings: [] })));
+    fakeApi(on('GET', '/admin/lesson-audio/progress', json(PROGRESS)), on('GET', '/admin/alphabet/audio', json({ recordings: [] })));
     show(EDITOR);
     await screen.findByRole('heading', { name: 'Recordings' });
     expect(screen.queryByText(/security/i)).not.toBeInTheDocument();

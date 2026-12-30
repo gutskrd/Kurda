@@ -494,7 +494,8 @@ describe('making a complete lesson quickly', () => {
       on('GET', '/admin/content/lessons/l-1', json(DETAIL)),
       on(
         'GET',
-        '/admin/lesson-audio',
+        // only this lesson's, not the whole road's
+        '/admin/lesson-audio?skill=s-1&position=1',
         json({
           items: [
             { key: 'silav', text: 'Silav', recorded: true, url: 'https://cdn.test/s.wav', durationMs: 900, updatedAt: null, usedIn: [use], unused: false },

@@ -5,7 +5,7 @@
  * it. Only the language list, the leagues' names and the link's types are imported, none of which carries the rest of the
  * package, so the edge script can carry this file.
  */
-import { numberText } from './locale-text.js';
+import { numberText } from './number-text.js';
 import { LEAGUE_TIER_META } from './leagues.js';
 import { DEFAULT_LOCALE, type AppLocale } from './locales.js';
 import type { WinLeague, WinLink } from './win-link.js';

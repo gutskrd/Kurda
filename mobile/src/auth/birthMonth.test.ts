@@ -1,4 +1,4 @@
-import { KURDISH_MONTHS } from '@kurda/shared';
+import { MONTH_NAMES } from '@kurda/shared';
 import { describe, expect, it } from 'vitest';
 import { MONTH_KEYS } from './birthMonth.js';
 import { TRANSLATIONS } from '../i18n/translations.js';
@@ -13,6 +13,6 @@ describe('the months offered', () => {
   });
 
   it('are the names Kurdish dates carry everywhere else', () => {
-    for (const locale of ['ku', 'ckb'] as const) expect(MONTH_KEYS.map((key) => TRANSLATIONS[locale][key]), locale).toEqual(KURDISH_MONTHS[locale]);
+    for (const locale of ['ku', 'ckb'] as const) expect(MONTH_KEYS.map((key) => TRANSLATIONS[locale][key]), locale).toEqual(MONTH_NAMES[locale]);
   });
 });

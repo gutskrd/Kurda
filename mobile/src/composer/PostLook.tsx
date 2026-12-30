@@ -145,9 +145,9 @@ const SMALL_SHARE = 0.36;
 /** Words too small to read, as lines. */
 function Lines({ ink, widths, rtl, style }: { ink: string; widths: readonly number[]; rtl: boolean; style: object }): React.JSX.Element {
   return (
-    <View style={[styles.lines, { alignItems: rtl ? 'flex-end' : 'flex-start' }, style]}>
+    <View style={[styles.lines, style]}>
       {widths.map((share, i) => (
-        <View key={i} style={[styles.line, { backgroundColor: ink, width: `${Math.round(share * 100)}%` }]} />
+        <View key={i} style={[styles.line, { backgroundColor: ink, alignSelf: rtl ? 'flex-end' : 'flex-start', width: `${Math.round(share * 100)}%` }]} />
       ))}
     </View>
   );

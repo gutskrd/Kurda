@@ -396,7 +396,7 @@ function InviteCard({
                     accessibilityRole="button"
                     accessibilityLabel={t('play.banner.joinLabel', { name: invite.from.name })}
                     accessibilityState={{ busy }}
-                    style={[styles.button, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
+                    style={[styles.button, { flexDirection: flow.row, backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                   >
                     <Text style={[styles.buttonText, { color: colors.textOnPrimary }]}>{t('play.banner.join')}</Text>
                   </PressableScale>
@@ -406,7 +406,7 @@ function InviteCard({
                     disabled={torn}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: reasons }}
-                    style={[styles.button, { backgroundColor: colors.controlTrack }]}
+                    style={[styles.button, { flexDirection: flow.row, backgroundColor: colors.controlTrack }]}
                   >
                     <Text style={[styles.buttonText, { color: colors.textPrimary }]}>{t('play.banner.notNow')}</Text>
                     <Icon name="chevron-down" size={14} color={colors.textSecondary} style={reasons ? styles.up : undefined} />
@@ -418,14 +418,14 @@ function InviteCard({
                       ref={laterRef}
                       onPress={() => decline('later')}
                       accessibilityRole="button"
-                      style={[styles.button, styles.reason, { borderColor: colors.separator }]}
+                      style={[styles.button, styles.reason, { flexDirection: flow.row, borderColor: colors.separator }]}
                     >
                       <Text style={[styles.buttonText, { color: colors.textPrimary }]}>{t('play.banner.later')}</Text>
                     </PressableScale>
                     <PressableScale
                       onPress={() => decline('not_this_game')}
                       accessibilityRole="button"
-                      style={[styles.button, styles.reason, { borderColor: colors.separator }]}
+                      style={[styles.button, styles.reason, { flexDirection: flow.row, borderColor: colors.separator }]}
                     >
                       <Text style={[styles.buttonText, { color: colors.textPrimary }]}>{t('play.banner.notThisGame')}</Text>
                     </PressableScale>

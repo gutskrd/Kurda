@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BADGES, BADGE_FAMILIES, BADGE_TIERS, type BadgeView } from '@kurda/shared';
+import { BADGES, BADGE_FAMILIES, BADGE_TIERS, numberText, type BadgeView } from '@kurda/shared';
 import { LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 import {
@@ -108,7 +108,7 @@ describe('progress', () => {
   // A Soranî reader's counts use the screen's digits, and the singular is still chosen by the number.
   it('writes the counts in the reader’s own digits where it is given them', () => {
     const tCkb = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.ckb[key] ?? key, vars);
-    const ckb = (v: number): string => new Intl.NumberFormat('ckb').format(v);
+    const ckb = (v: number): string => numberText(v, 'ckb');
     expect(progressText(tCkb, view(), ckb)).toContain('١٢');
     expect(progressText(tCkb, view(), ckb)).toContain('٣٠');
     expect(progressText(tCkb, view({ progress: 29 }), ckb)).toBe(progressText(tCkb, view({ progress: 29 }))!.replace('1', '١'));

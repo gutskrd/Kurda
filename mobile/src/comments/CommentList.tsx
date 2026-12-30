@@ -443,10 +443,11 @@ export function CommentComposer({
 
 /** The loading placeholder: three grey comments laid out like real ones. */
 export function CommentsSkeleton(): React.JSX.Element {
+  const dir = useDirection();
   return (
     <View>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={styles.comment}>
+        <View key={i} style={[styles.comment, { flexDirection: dir.row }]}>
           <Skeleton width={AVATAR} height={AVATAR} radius={radii.pill} />
           <View style={styles.main}>
             <SkeletonText size={typography.sizes.text} width={i === 1 ? 72 : 96} />

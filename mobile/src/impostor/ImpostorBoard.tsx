@@ -277,7 +277,7 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
           {mine === IMPOSTOR_UNSURE_VOTE ? t('games.impostor.vote.castUnsure') : t('games.impostor.vote.cast', { name: name(mine) })}
         </Text>
       ) : board.yourVote ? (
-        <View style={styles.options}>
+        <View style={[styles.options, { flexDirection: dir.row }]}>
           {others.map((s) => (
             <Pressable
               key={s.seat}
@@ -316,10 +316,11 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
 
 function Guess({ board, move }: { board: ImpostorBoard; move: Move }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const [busy, setBusy] = useState(false);
   const script = kurdishStyle(board.dialect);
   return (
-    <View style={styles.options}>
+    <View style={[styles.options, { flexDirection: dir.row }]}>
       {(board.guess?.options ?? []).map((o, i) => (
         <Pressable
           key={`${o}:${i}`}
@@ -470,6 +471,7 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
     }
     turnCard(turn).start();
   }, [reduce, turn]);
+  const dir = useDirection();
   if (!board?.reveal) return null;
   const reveal = board.reveal;
   const script = kurdishStyle(board.dialect);
@@ -492,7 +494,7 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
   const face = turn.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
   return (
     <View style={styles.reveal}>
-      <Cloth style={styles.shown}>
+      <Cloth style={[styles.shown, { flexDirection: dir.row }]}>
         <View
           accessible
           accessibilityLabel={reveal.impostor === view.me?.seat ? t('games.impostor.reveal.youWere') : t('games.impostor.reveal.impostor', { name: name(reveal.impostor) })}

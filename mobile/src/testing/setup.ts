@@ -3,6 +3,10 @@ import { configure } from '@testing-library/dom';
 import { forgetKept } from '../api/kept';
 import { resetSheetTurns } from '../theme/sheetTurns';
 import { resetWebViews } from '../auth/challenge/testing/webview';
+import { onlyPhoneIntl } from './phoneIntl';
+
+/* Words are tested with the little a phone's engine knows of languages, not with all this machine does. */
+onlyPhoneIntl();
 
 /* Tests never reach the network: any fetch a test has not stubbed fails here as a network error. */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
