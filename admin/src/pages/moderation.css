@@ -322,6 +322,12 @@
 
 .user-tabs { position: sticky; top: 0; z-index: 5; padding: 6px 0; margin-bottom: 10px; background: linear-gradient(var(--canvas) 70%, transparent); }
 @media (max-width: 1023px) { .user-tabs { top: var(--topbar-bottom); } }
+/* Over the picture of the dark look the row is glass, not a strip of plain canvas. */
+:root[data-theme='dark'] .user-tabs:not(.tab-pick) {
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--canvas) 60%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
 .user-tabs.tab-pick { padding: 0; margin-bottom: 14px; background: var(--button); box-shadow: 0 0 0 6px var(--canvas); }
 .standing-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }

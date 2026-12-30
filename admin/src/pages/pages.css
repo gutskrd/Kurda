@@ -111,7 +111,7 @@
 
 .wheel-rail li {
   position: relative; display: grid; justify-items: center; gap: 8px;
-  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.45);
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.72);
   transition: color 300ms ease 300ms;
 }
 .wheel-dot {
@@ -130,7 +130,7 @@
   animation: rail-breathe 2.2s ease-in-out infinite;
 }
 @keyframes rail-breathe { 50% { transform: scale(1.4); opacity: 0.45; } }
-.wheel-rail li.is-done { color: rgba(255, 255, 255, 0.78); }
+.wheel-rail li.is-done { color: rgba(255, 255, 255, 0.86); }
 .wheel-rail li.is-now { color: #fff; }
 .wheel-label { white-space: nowrap; }
 
