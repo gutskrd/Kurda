@@ -11,6 +11,7 @@ import { makeFinish } from './finish';
 import type { GL } from './gl';
 import { lightAt, makeAir } from './light';
 import { dot, lens, place, times, turned, viewOf, type Frame, type Vec3 } from './math';
+import { AHEAD, CHASE, LENS, SURGE, across, closer, cloudPlace, risen, swell, through, unitAt, type Eye } from './places';
 import { makeProps } from './props';
 import { makePictures, type PictureName } from './pictures';
 import { makeNames, type Laid, type Name } from './names';
@@ -19,16 +20,9 @@ import { makeSky } from './sky';
 import { inSight, makeTerrain } from './terrain';
 import { LAND, groundAt, riverTurn, riverX } from './valley';
 
-/** Half the height of the picture, one unit away: wider at speed. */
-const LENS = 0.6;
-/** How far ahead of the pigeon the clouds wait. */
-const AHEAD = 34;
-/** How far the pigeon shoots ahead of the eye in a dive, and so how far ahead a cloud is when it is hit. */
-const SURGE = 3.2;
-export const CONTACT = (SURGE + 0.3) / AHEAD;
-/** How far the land is drawn, and its trees, and their shadows: on the strongest phone, and on the weakest. */
 /** Below this much of itself, the land is drawn with fewer steps and every other tree. */
 const PLAIN = 0.6;
+/** How far the land is drawn, and its trees, and their shadows: on the strongest phone, and on the weakest. */
 const SIGHT = [1450, 860] as const;
 const TREES = [900, 480] as const;
 const SHADOWS = [560, 240] as const;
@@ -163,18 +157,6 @@ interface Bit {
   wind: number;
 }
 
-/** Where the eye stands round the pigeon, and how it looks. */
-interface Eye {
-  around: number;
-  above: number;
-  away: number;
-  /** looks this far over the pigeon */
-  tilt: number;
-  /** the picture's middle moved up the page, in half heights */
-  lift: number;
-}
-const CHASE: Eye = { around: 0, above: 0.43, away: 5, tilt: 0.262, lift: 0 };
-
 /** A flight opens low over the water: the pigeon rushes past the eye, which catches it up, looks at it from the side and falls in behind. */
 export const OPENING = 3.6;
 const SHOTS: ReadonlyArray<readonly [at: number, eye: Eye]> = [
@@ -227,11 +209,6 @@ export function makeScene(gl: GL): Scene {
   const pierced = new WeakSet<SceneCloud>();
   let last: { cam: Frame; flight: Frame; lift: number; half: number; bird: Vec3 } | null = null;
 
-  /** From the page's units across to the flight's, for something `ahead` of the pigeon by that many units. */
-  const across = (px: number): number => ((px - W / 2) / W) * 2 * LENS * aspect * (AHEAD + CHASE.away * Math.cos(CHASE.above));
-  /** The height at which a waiting cloud stands in the middle of its place on the page. */
-  const cloudY = Math.sin(CHASE.above) * CHASE.away + (AHEAD + CHASE.away) * Math.tan(Math.atan(0.26 * LENS) - (CHASE.above - CHASE.tilt));
-
   const project = (p: Vec3): { x: number; y: number; deep: number } | null => {
     if (!last) return null;
     const { cam } = last;
@@ -242,32 +219,15 @@ export function makeScene(gl: GL): Scene {
     const y = (d[0] * cam.up[0] + d[1] * cam.up[1] + d[2] * cam.up[2]) / (deep * last.half) + last.lift;
     return { x: (x * 0.5 + 0.5) * W, y: (0.5 - y * 0.5) * H, deep };
   };
-  /** How far a cloud still has to come before it is hit, from 1 to 0. */
-  const toCome = (c: SceneCloud): number => clamp01((c.ahead - CONTACT) / (1 - CONTACT));
   /** A place in the land, as the flight has it: across, up, and back from the pigeon. */
   const own = (p: Vec3): Vec3 => {
     const f = last!.flight;
     const d: Vec3 = [p[0] - f.at[0], p[1] - f.at[1], p[2] - f.at[2]];
     return [dot(d, f.right), dot(d, f.up), dot(d, f.back)];
   };
-  /** Where the pigeon is seen through something that lies `z` along the flight, or null once that is behind the eye. */
-  const through = (z: number): Vec3 | null => {
-    const from = own(last!.cam.at);
-    const to = own(last!.bird);
-    const k = (from[2] - z) / (from[2] - to[2]);
-    return k > 0.05 ? [mix(from[0], to[0], k), mix(from[1], to[1], k), z] : null;
-  };
-  const waits = (c: SceneCloud): [number, number, number] => [across(c.x), mix(-0.35, cloudY + (c.high / H) * 2 * LENS * (AHEAD + CHASE.away), toCome(c)) + Math.sin(clock * 1.1 + c.seed) * 0.1 * smooth(clamp01(c.ahead * 3 - 1)), -c.ahead * AHEAD];
-  /** Where a cloud is: the one the pigeon has chosen comes round before its eye, to be hit in the middle. */
-  const cloudPlace = (c: SceneCloud): Vec3 => {
-    const o = waits(c);
-    const met = c.sought ? through(o[2]) : null;
-    if (!met) return o;
-    const k = smooth(clamp01((0.6 - c.ahead) / (0.6 - CONTACT)));
-    return [mix(o[0], met[0], k), mix(o[1], met[1], k), o[2]];
-  };
-  /** A cloud draws together as it nears, so that it is seen whole when the pigeon goes through it. */
-  const swell = (c: SceneCloud): number => mix(0.5, 1, smooth(toCome(c)));
+  /** Where the pigeon is seen through something that lies `z` along the flight. */
+  const seenThrough = (z: number): Vec3 | null => through(own(last!.cam.at), own(last!.bird), z);
+  const placeOf = (c: SceneCloud): Vec3 => cloudPlace(c, aspect, H, clock, own(last!.cam.at), own(last!.bird));
 
   const loose = (b: Partial<Bit> & Pick<Bit, 'at' | 'v'>): void => {
     if (bits.length > 220) bits.shift();
@@ -330,7 +290,7 @@ export function makeScene(gl: GL): Scene {
 
       // ── the pigeon: a little to the side while it waits, over to the cloud's own lane as it dives into it
       const beside = ((state.lane - W / 2) / W) * 2 * LENS * aspect * CHASE.away * 0.42;
-      const x = mix(beside, across(state.lane), state.reach);
+      const x = mix(beside, across(state.lane, aspect), state.reach);
       // at the opening it comes from behind the eye, close by its shoulder
       const rush = opening >= 0 ? 1 - smooth(clamp01(opening / 1.05)) : 0;
       const y = mix(0, -0.35, state.reach) + rush * 0.7 + (state.still ? 0 : Math.sin(clock * 1.7) * 0.05 * (1 - dive));
@@ -369,10 +329,9 @@ export function makeScene(gl: GL): Scene {
       lean = near(lean, -lead.pose.bank * 0.1 - riverTurn(s + 60) * 0.12, 3, dt);
       const jolt = state.still ? 0 : state.shake * state.shake * 0.11 + dive * 0.012;
       const middle = place(flight, opening >= 0 ? x : follow, 0, 0);
-      // in a dive it closes up and rises, to look down on the pigeon's back: from straight behind, a folded bird is only a ball
-      const raised = eye.above + dive * dive * 0.42;
+      const raised = risen(eye.above, dive);
       const ca = Math.cos(raised);
-      const away = eye.away * (1 - 0.42 * dive);
+      const away = closer(eye.away, dive);
       const at = place({ ...flight, at: middle }, Math.sin(eye.around) * ca * away + Math.sin(clock * 83) * jolt, Math.sin(raised) * away + Math.cos(clock * 71) * jolt, Math.cos(eye.around) * ca * away);
       const cam = turned({ ...flight, at }, eye.around, -raised + dive * dive * 0.09 + eye.tilt + slope * 0.35, lean);
       last = { cam, flight, lift: eye.lift, half, bird: list[0]!.frame.at };
@@ -420,8 +379,8 @@ export function makeScene(gl: GL): Scene {
         const to = c.state === 'idle' ? from : SHADES[c.state];
         const lit = blend(from[0], to[0], c.tint);
         const shade = blend(from[1], to[1], c.tint);
-        const o = cloudPlace(c);
-        const unit = ((2 * LENS * aspect * (AHEAD + CHASE.away)) / W) * c.grow * swell(c);
+        const o = placeOf(c);
+        const unit = unitAt(aspect) * c.grow * swell(c);
         const wide = c.w * unit;
         const holed = c.burst >= 0;
         const open = holed ? 1 - Math.exp(-c.burst * 3.4) : 0;
@@ -431,7 +390,7 @@ export function makeScene(gl: GL): Scene {
         soft.push({ at: middle, r, look: CLOUD + (c.seed % 4), turn: 0, alpha: c.fade * torn, lit, shade, open: open * 0.5, holed });
         if (words) said.push({ of: c, name: c.said, at: place(flight, o[0], o[1] - wide * 0.035, o[2]), unit, ink: blend(INK, c.state === 'right' ? INK_RIGHT : INK, c.tint), alpha: c.fade * c.label, open: open * 0.7 });
         if (holed) {
-          const met = through(o[2]);
+          const met = seenThrough(o[2]);
           if (met) {
             hole.at = place(flight, met[0], met[1], met[2]);
             hole.r = wide * (0.13 + 0.46 * open);
@@ -516,7 +475,7 @@ export function makeScene(gl: GL): Scene {
     },
     cloudAt(c) {
       if (!last) return null;
-      const p = project(place(last.flight, ...cloudPlace(c)));
+      const p = project(place(last.flight, ...placeOf(c)));
       return p && { x: p.x, y: p.y, scale: ((AHEAD + CHASE.away) / p.deep) * (LENS / last.half) * swell(c) };
     },
     birdAt() {

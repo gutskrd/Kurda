@@ -379,14 +379,25 @@ describe('flight page', () => {
     expect($('.kv-word').textContent).toBe('bird');
   });
 
-  it('goes straight to the first word where the valley cannot be drawn', async () => {
+  it('is laid together from pictures where the valley cannot be drawn in the round, and flown just the same', async () => {
     const host = await open(makeConfig({ reduceMotion: false }));
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(document.querySelectorAll('.kv-far img')).toHaveLength(1);
     expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('no drawing in the round');
     $<HTMLButtonElement>('.kv-go').click();
     await fly(1.2);
-    expect($('.kv').classList.contains('is-opening')).toBe(false);
+    expect($('.kv').classList.contains('is-opening')).toBe(true);
+    await fly(5);
     expect($('.kv-word').textContent).toBe('ezman');
+    clouds()[0]?.click();
+    expect(host.answer).toHaveBeenLastCalledWith(0, 0);
+    await fly(4);
+    expect($('.kv-word').textContent).toBe('bird');
+    close();
+    // it is not tried again in every flight
+    const next = await open();
+    expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(next.undrawn).not.toHaveBeenCalled();
   });
 
   it('leaves through the host from the flight', async () => {
@@ -413,7 +424,7 @@ describe('flight page', () => {
     const fine = $<HTMLCanvasElement>('canvas').width;
     await fly(6, 16);
     expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
-    await fly(12, 60);
+    await fly(12, 45);
     const simple = $<HTMLCanvasElement>('canvas').width;
     expect(simple).toBeLessThan(fine / 2);
     // the words over the land stay sharp
@@ -444,7 +455,7 @@ describe('flight page', () => {
     expect(drawn.at(-1)!.clouds.map((c) => [c.said.lines.join(' '), c.said.rtl])).toEqual([['sky', false], ['sea', false]]);
     // painted or not, the word is there to be read aloud
     expect(clouds().map((b) => b.textContent)).toEqual(['sky', 'sea']);
-    await fly(12, 60);
+    await fly(12, 45);
     expect($('.kv').classList.contains('kv-painted')).toBe(false);
   });
 
@@ -487,12 +498,15 @@ describe('flight page', () => {
     expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
   });
 
-  it('takes the plain sky on a phone that cannot keep up with the simplest look', async () => {
+  it('is laid together from pictures on a phone that cannot keep up with the simplest drawing, on a canvas of its own', async () => {
     withValley();
     const host = await open();
+    const round = $('canvas');
     await fly(16, 130);
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
     expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('too slow: 130 ms a picture');
+    expect($('canvas')).not.toBe(round);
+    expect(round.isConnected).toBe(false);
     await startRound();
     clouds()[0]?.click();
     expect(host.answer).toHaveBeenLastCalledWith(0, 0);
