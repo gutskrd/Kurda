@@ -64,12 +64,20 @@ export const WideGroundArt = memo(function WideGroundArt({ ground, width }: { gr
   );
 });
 
+/** How far a painting runs past its frame on every side, in points: a phone may draw it a dot short of the width it is given. */
+const PAST = 0.5;
+
+/** A painting of the frame's shape, over all of a box `width` across that cuts off what runs past it. */
+export const FramePainting = memo(function FramePainting({ xml, width }: { xml: string; width: number }): React.JSX.Element {
+  return <SvgXml xml={xml} width={width + 2 * PAST} height={(width * ROJ_H) / ROJ_W + 2 * PAST} preserveAspectRatio="xMidYMid slice" style={styles.painting} />;
+});
+
 /** A painted ground, filling a box of the frame's shape. */
 export const RojGroundArt = memo(function RojGroundArt({ ground, width }: { ground: RojGround; width: number }): React.JSX.Element {
   const height = (width * ROJ_H) / ROJ_W;
   return (
-    <View style={{ width, height, backgroundColor: ROJ_GROUND_COLOUR[ground] }} {...decorative()}>
-      <SvgXml xml={groundXml(ground)} width={width} height={height} />
+    <View style={[styles.frame, { width, height, backgroundColor: ROJ_GROUND_COLOUR[ground] }]} {...decorative()}>
+      <FramePainting xml={groundXml(ground)} width={width} />
     </View>
   );
 });
@@ -112,6 +120,8 @@ export function GroundDots({ ground, room, onChange }: { ground: RojGround; room
 }
 
 const styles = StyleSheet.create({
+  frame: { overflow: 'hidden' },
+  painting: { position: 'absolute', left: -PAST, top: -PAST },
   row: { justifyContent: 'center' },
   dot: { borderRadius: radii.pill, borderWidth: RIM, borderColor: ON_MEDIA.rim, overflow: 'hidden' },
   chosen: { borderColor: ON_MEDIA.ink },

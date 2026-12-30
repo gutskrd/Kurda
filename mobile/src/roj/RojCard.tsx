@@ -13,6 +13,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { Text } from '../theme/Text';
 import { typography } from '../theme/tokens';
 import { faceStyle } from '../writing/faces';
+import { FramePainting } from './RojGround';
 
 /**
  * The painted card of something finished or grown: a lesson, a chapter, the whole road, or a garden as it stood. Its
@@ -47,6 +48,10 @@ function paintingOf({ of, unit, garden }: RojCard): string {
   }
   return xml;
 }
+
+/** The sky over a garden's scene, a little into its fade so no seam shows. */
+const SKY_H = ROJ_CARD_GARDEN.y + 4;
+const skyOf = (card: RojCard): string => paintingOf(card).replace(/viewBox="[^"]*"/, `viewBox="0 0 ${ROJ_W} ${SKY_H}"`);
 
 /** What a screen reader says for a Roj: whose or which day `by` names, and what it shows, both sides where there are two. */
 export function rojLabel(t: Translate, { kind, card, layers }: Pick<RojItem, 'kind' | 'card'> & Partial<Pick<RojItem, 'layers'>>, by: string, owner?: string): string {
@@ -91,13 +96,15 @@ export const RojCardArt = memo(function RojCardArt({
   const sky = GARDEN_THEME_KINDS[card.garden?.theme ?? 'default'].sky;
   const painting = (
     <View style={[styles.card, { width, height }]} pointerEvents="none" {...decorative()}>
-      <SvgXml xml={paintingOf(card)} width={width} height={height} />
+      <FramePainting xml={paintingOf(card)} width={width} />
       {card.garden ? (
         <View style={[styles.garden, { top: ROJ_CARD_GARDEN.y * scale }]}>
           <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} visitors={animals} width={width} label="" />
           <LinearGradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
         </View>
       ) : null}
+      {/* A picture taken of the card on Android shows what the scene's box cuts off, clouds behind the name among it. */}
+      {card.garden && forPost ? <SvgXml xml={skyOf(card)} width={width} height={SKY_H * scale} style={styles.sky} /> : null}
       <View style={[styles.words, { left: words.x * scale, top: words.y * scale, width: words.w * scale, height: words.h * scale }]}>
         <Text allowFontScaling={false} numberOfLines={forPost ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, ink, faceStyle('clean', title, TITLE * scale)]}>
           {title}
@@ -122,6 +129,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', backgroundColor: ROJ_CARD_SKY },
   garden: { position: 'absolute', left: 0 },
   fade: { position: 'absolute', left: 0, right: 0, top: 0 },
+  sky: { position: 'absolute', left: 0, top: 0 },
   words: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: typography.weights.bold, textAlign: 'center' },
   line: { fontWeight: typography.weights.medium, textAlign: 'center' },

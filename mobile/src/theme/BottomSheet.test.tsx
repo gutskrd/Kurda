@@ -38,6 +38,16 @@ describe('the bottom sheet', () => {
     expect(screen.getByText('Name')).toBeTruthy();
   });
 
+  it('has no border of its own, which would let the page show through along the screen’s edge on Android', () => {
+    renderWithProviders(
+      <BottomSheet visible onClose={() => undefined} title="New club" testID="club">
+        <Text>Name</Text>
+      </BottomSheet>,
+    );
+    const { borderTopWidth, borderBottomWidth, borderLeftWidth, borderRightWidth } = getComputedStyle(screen.getByTestId('club'));
+    expect([borderTopWidth, borderBottomWidth, borderLeftWidth, borderRightWidth].filter((width) => Number.parseFloat(width) > 0)).toEqual([]);
+  });
+
   it('closes from its ✕, the one "Close" a screen reader is told of beside the dimmed page', () => {
     const onClose = vi.fn();
     renderWithProviders(

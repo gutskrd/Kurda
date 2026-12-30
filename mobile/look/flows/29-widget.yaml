@@ -62,15 +62,23 @@ appId: com.apple.springboard
 - inputText: Hevalo
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 29-found
-- tapOn: { text: Hevalo.*, index: 0, below: { text: Search Widgets } }
-- extendedWaitUntil: { visible: .*Add Widget.*, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 6000 }
+# The phone keeps what it finds out of reach of a screen reader's list, so the row is tapped by its place.
+- tapOn: { point: '30%,30%' }
+- waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 29-size-1
 - swipe: { direction: LEFT }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-size-2
-- tapOn: .*Add Widget.*
+- tapOn: { text: .*Add Widget.*, optional: true }
 - waitForAnimationToEnd: { timeout: 8000 }
+# The same may go for the button at the sheet's foot.
+- runFlow:
+    when: { visible: Sheet Grabber }
+    commands:
+      - tapOn: { point: '50%,93%' }
+      - waitForAnimationToEnd: { timeout: 8000 }
+      - takeScreenshot: 29-added
 - tapOn: { text: Done, optional: true }
-- waitForAnimationToEnd: { timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 29-widget
+- assertNotVisible: Sheet Grabber

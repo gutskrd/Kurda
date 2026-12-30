@@ -375,15 +375,15 @@ export function BottomSheet({
                 style={[
                   styles.sheet,
                   {
-                    // The floating chrome's neutral grey, with its line of light along the top, as the website's sheets.
+                    // The floating chrome's neutral grey, as the website's sheets.
                     backgroundColor: colors.panel,
-                    borderTopColor: colors.glassRim,
                     ...(tallest !== undefined ? { height: tallest } : { maxHeight: cap }),
                     paddingBottom: hidden + (toEdge ? 0 : foot),
                   },
                   stands,
                 ]}
               >
+                <View pointerEvents="none" style={[styles.rim, { borderTopColor: colors.glassRim }]} />
                 {/* The handle: the sheet can always be dragged from the grabber and header. */}
                 <View onLayout={(e) => handle.set(e.nativeEvent.layout.height)}>
                   {stops.length > 1 ? (
@@ -442,8 +442,19 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+  },
+  // The line of light along the top. A layer of its own: Android draws the colour of a rounded surface that has a border
+  // almost a dot smaller on every side, and the page showed through along the screen's edge.
+  rim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2 * radii.xl,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   // A fingertip of room round the grabber, so it can be caught.
   grabberBox: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.xs },
