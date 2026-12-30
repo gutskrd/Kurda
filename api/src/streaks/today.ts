@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { TODAY_DAYS, addDays, firstDayOfWeek, membersBoxMonth, type StreakHolds, type TodayBadge, type TodayDay, type TodayWeek } from '@kurda/shared';
 import { isPremiumActive, memberZerUntilSql, paidMemberZerUntilSql } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { dailyRewardView, type DailyRewardView } from '../rewards/daily-cycle.js';
 import { MembersBoxService } from '../plus/members-box.js';
 import { givePlusWeekNote, plusWeekNoteDue } from '../plus/week-note.js';
@@ -71,7 +72,8 @@ export class TodayService {
   ) {}
 
   async view(userId: string, startsOn: number, now: Date = new Date()): Promise<TodayView> {
-    const account = await this.pool.query<AccountRow>(
+    const account = await askOften<AccountRow>(
+      this.pool,
       `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, ${paidMemberZerUntilSql('u')} AS paid_until, d.cycle_day, d.last_claim_on, b.badge_key, b.tier AS badge_tier, b.at AS badge_at,
               EXISTS (SELECT 1 FROM members_boxes mb WHERE mb.user_id = u.id AND mb.month = $2::date) AS boxed,
               CASE
@@ -128,7 +130,8 @@ export class TodayService {
     // The span's ends written out rather than joined from a CTE, so they bound each scan before the costlier tests.
     const since = '($3::date::timestamp AT TIME ZONE $2)';
     const until = '(($3::date + $4::int)::timestamp AT TIME ZONE $2)';
-    const res = await this.pool.query<DayRow>(
+    const res = await askOften<DayRow>(
+      this.pool,
       `WITH lessons AS (
          SELECT (ls.completed_at AT TIME ZONE $2)::date AS day, count(*)::int AS n
            FROM lesson_sessions ls

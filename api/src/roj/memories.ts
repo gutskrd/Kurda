@@ -13,6 +13,7 @@ import {
   type RojMemoryOpen,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { limitReached, lockPersonFor } from '../limits/limits.js';
 import type { PictureReviewService } from '../moderation/pictures-service.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
@@ -74,7 +75,8 @@ export class RojMemories {
 
   /** The memories `where` picks (`$2`), each with its first shown day as the cover. A friend is not told of one with nothing to show. */
   private async read(db: Executor, where: string, viewerId: string, param: string, publicUrl: PublicUrl): Promise<RojMemory[]> {
-    const res = await db.query<CoverRow>(
+    const res = await askOften<CoverRow>(
+      db,
       `SELECT m.id AS memory_id, m.title, COALESCE(c.days, 0) AS days, c.*
          FROM roj_memories m
          LEFT JOIN LATERAL (

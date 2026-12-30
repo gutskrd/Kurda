@@ -146,6 +146,20 @@ describe('a video on it', () => {
     expect(video()!.playing).toBe(false);
   });
 
+  it('tells it once, though the player stops a moment after it is asked to', async () => {
+    const client = open(film());
+    await screen.findByText('Words a');
+    turnTo(2);
+    await waitFor(() => expect(video()?.playing).toBe(true));
+    vi.spyOn(video()!, 'pause').mockImplementation(() => {});
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    turnTo(3);
+    await waitFor(() => expect(sent(client, '/roj/v/watched')).toHaveLength(1));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    cleanup();
+    expect(sent(client, '/roj/v/watched')).toHaveLength(1);
+  });
+
   it('waits for a tap under Reduce Motion, and asks for nothing until then', async () => {
     patchReactNativeWeb({ reduceMotion: true });
     open(film());

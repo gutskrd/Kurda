@@ -27,7 +27,7 @@ describe('poolOptions', () => {
     expect(opts.options).toBe('-c jit=off');
     expect(opts.statement_timeout).toBe(30_000);
     expect(opts.idle_in_transaction_session_timeout).toBe(60_000);
-    expect(opts.max).toBe(5);
+    expect(opts.max).toBe(4);
     expect(opts.application_name).toBe('hevalo-api');
   });
 

@@ -52,7 +52,7 @@ import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewS
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { tagsFrom } from './meetups.js';
-import { inPostSql, linkedPostOpenSql, postOpenSql } from './readable.js';
+import { inPostSql, linkedPostOpenSql, readableSql } from './readable.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
@@ -535,9 +535,7 @@ export class LibraryService {
     const conds = [
       // an author's own list shows them their posts still waiting for a person; nobody else ever sees those
       filters.authorId && filters.authorId === filters.viewerId ? `status IN ('published','held')` : `status = 'published'`,
-      writtenForSql('library_posts.author_id', '$1::uuid'),
-      postOpenSql('library_posts', '$1::uuid'),
-      notBlockedSql('library_posts.author_id', '$1::uuid'),
+      readableSql('library_posts', '$1::uuid'),
     ];
     if (filters.type) { params.push(filters.type); conds.push(`type = $${params.length}`); }
     if (filters.language) { params.push(filters.language); conds.push(`language = $${params.length}`); }

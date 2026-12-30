@@ -45,9 +45,10 @@ describe.skipIf(!DATABASE_URL)('indexes for the busiest reads (integration)', ()
   async function firstStatement(client: pg.PoolClient, run: (pool: pg.Pool) => Promise<unknown>): Promise<{ sql: string; params: unknown[] }> {
     const sent: Array<{ sql: string; params: unknown[] }> = [];
     const pool = {
-      query: (sql: string, params: unknown[] = []) => {
-        sent.push({ sql, params });
-        return client.query(sql, params);
+      query: (asked: string | pg.QueryConfig<unknown[]>, params: unknown[] = []) => {
+        const [sql, values] = typeof asked === 'string' ? [asked, params] : [asked.text, asked.values ?? []];
+        sent.push({ sql, params: values });
+        return client.query(sql, values);
       },
     } as unknown as pg.Pool;
     await run(pool);

@@ -5,6 +5,7 @@
 import type pg from 'pg';
 import { GRAND_GIFT_PRICE, giftTierFor, isLimitedItem, type PostGifts, type PostGiftSender } from '@kurda/shared';
 import { cosmeticAssetUrl, type PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { linkedPostOpenSql } from '../library/readable.js';
 import { notKnownAdultSql, writtenForSql } from '../users/age.js';
@@ -74,7 +75,8 @@ export async function postGiftsFor(db: Executor, posts: readonly PostRef[], view
         ORDER BY least(max(g.price), i.price) >= ${GRAND_GIFT_PRICE} DESC, n DESC, min(g.created_at)`,
       on,
     ),
-    db.query<SenderRow & { post_type: PostType; post_id: string; senders: number }>(
+    askOften<SenderRow & { post_type: PostType; post_id: string; senders: number }>(
+      db,
       `SELECT p.post_type, p.post_id, p.senders, latest.*
          FROM (SELECT g.post_type, g.post_id, count(DISTINCT g.from_user_id)::int AS senders
                  FROM gifts g WHERE ${ON_POSTS} GROUP BY g.post_type, g.post_id) p

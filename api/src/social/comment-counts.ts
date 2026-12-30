@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { askOften } from '../db/often.js';
 import { commentedForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { TargetType } from './engagement-service.js';
@@ -25,7 +26,8 @@ export async function readableCommentCounts(
   const shown = (alias: string) =>
     `${commentedForSql(`${alias}.author_id`, '$2::uuid')} AND ${notBlockedSql(`${alias}.author_id`, '$2::uuid')}`;
   // A thread is walked from the top, as it is read: a reply under a comment the reader cannot open is not theirs either.
-  const res = await executor.query<{ post_id: string; n: number }>(
+  const res = await askOften<{ post_id: string; n: number }>(
+    executor,
     `WITH RECURSIVE shown AS (
        SELECT c.id, c.post_id, c.status FROM ${table} c
         WHERE c.post_id = ANY($1::uuid[]) AND c.parent_comment_id IS NULL AND ${shown('c')}

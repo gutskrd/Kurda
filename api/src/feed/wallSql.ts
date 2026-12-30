@@ -1,5 +1,5 @@
 import { isShortWord, type PostTag } from '@kurda/shared';
-import { postOpenSql } from '../library/readable.js';
+import { readableSql } from '../library/readable.js';
 import { postVoicesSql } from '../media/postMedia.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -82,30 +82,40 @@ const HAS_DRAWING = `(COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false
   OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(l.decor->'stickers', '[]'::jsonb)) s WHERE NOT s ? 'on'))`;
 
 /**
- * The written half of the wall: published, in the section and kind asked for, shown to this reader, not by someone they
- * muted or a post they marked not interested (quiet.ts), and `extra`. `read` is how much of each body to read.
+ * The posts of `from` that are published and pass `rules`. Where the newest of a stretch of time are wanted, `among` names
+ * the stretch, and the rules are asked of one post at a time: Postgres takes each rule to turn away half of what it
+ * meets, so it would expect next to nothing to be left, and read and sort the whole stretch instead of stopping at enough.
  */
-export const libraryHalf = (extra = '', read = BODY_READ_CHARS): string => `SELECT ${libraryColumns(read)}
-      FROM library_posts l
-     WHERE l.status = 'published'
-       AND ($1 = 'all'
+const ruled = (from: string, post: string, rules: string, among: string): string => `FROM ${from} ${post}${
+  among
+    ? ` CROSS JOIN LATERAL (SELECT 1 WHERE ${rules} OFFSET 0) passes
+     WHERE ${post}.status = 'published'${among}`
+    : `
+     WHERE ${post}.status = 'published'
+       AND ${rules}`
+}`;
+
+/**
+ * The written half of the wall: published, in the section and kind asked for, shown to this reader, not by someone they
+ * muted or a post they marked not interested (quiet.ts), and `extra`. `read` is how much of each body to read, `among`
+ * the stretch of time whose newest are wanted (`ruled`).
+ */
+export const libraryHalf = (extra = '', read = BODY_READ_CHARS, among = ''): string => `SELECT ${libraryColumns(read)}
+      ${ruled('library_posts', 'l', `($1 = 'all'
             -- the written half: words that are not a meme's caption, a drawing or a voice, of one type if asked
             OR ($1 = 'gotin' AND (l.body <> '' OR EXISTS (SELECT 1 FROM ${postVoicesSql('l')} s) OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
-       AND ${writtenForSql('l.author_id', '$5::uuid')} AND ${postOpenSql('l', '$5::uuid')}
-       AND ${notBlockedSql('l.author_id', '$5::uuid')}
-       AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`;
+       AND ${readableSql('l', '$5::uuid')}
+       AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`, among)}`;
 
 /** The old picture posts' half of the wall, on the same terms. */
-export const imageHalf = (extra = '', read = BODY_READ_CHARS): string => `SELECT ${imageColumns(read)}
-      FROM image_posts i
-     WHERE i.status = 'published'
-       AND ($1 = 'all' OR $1 = 'dimen')
+export const imageHalf = (extra = '', read = BODY_READ_CHARS, among = ''): string => `SELECT ${imageColumns(read)}
+      ${ruled('image_posts', 'i', `($1 = 'all' OR $1 = 'dimen')
        AND ($2::text IS NULL OR i.category = $2)
        AND ${writtenForSql('i.author_id', '$5::uuid')}
        AND ${notBlockedSql('i.author_id', '$5::uuid')}
-       AND ${notQuietedSql('i', 'image', '$5::uuid')}${extra}`;
+       AND ${notQuietedSql('i', 'image', '$5::uuid')}${extra}`, among)}`;
 
 const carries = (tag: PostTag): string => `l.tags @> ARRAY['${tag}'] AND l.tags <> '{}'`;
 

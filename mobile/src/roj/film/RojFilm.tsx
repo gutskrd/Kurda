@@ -35,10 +35,12 @@ export interface Playable {
 
 /** So long without moving is a wait worth showing. */
 const SLOW_MS = 500;
+/** Less than this more than was told is let go: a video put out of sight and then away would tell twice. */
+const WORTH_MS = 300;
 
 export function RojFilm({ player, asked, onAsk, running, loop, away = false, onGoing, onEnd, onLost, onLeft }: Playable): React.JSX.Element {
   const { t } = useI18n();
-  const watched = useRef({ ms: 0, since: 0, ended: false, told: 0 });
+  const watched = useRef({ ms: 0, since: 0, ended: false, told: 0, toldEnded: false });
   const [going, setGoing] = useState(false);
   const [slow, setSlow] = useState(false);
   const late = running && !going;
@@ -59,10 +61,10 @@ export function RojFilm({ player, asked, onAsk, running, loop, away = false, onG
     onGoing?.(now);
   };
   const tell = useSteady(() => {
-    const { ms, since, ended, told } = watched.current;
+    const { ms, since, ended, told, toldEnded } = watched.current;
     const all = ms + (since > 0 ? Date.now() - since : 0);
-    if (all <= told) return;
-    watched.current.told = all;
+    if (all === 0 || (told > 0 && all - told < WORTH_MS && ended === toldEnded)) return;
+    Object.assign(watched.current, { told: all, toldEnded: ended });
     onLeft?.(all, ended);
   });
   useEffect(() => () => tell(), [tell]);

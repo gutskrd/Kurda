@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { askOften } from '../db/often.js';
 import type { Notification } from '../push/service.js';
 import { noticeText } from '../push/texts.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -115,7 +116,8 @@ export class InboxService {
 
   /** The newest `limit` notifications and the unread total in one query, which the social rail polls; each row carries the count. */
   async recent(userId: string, limit: number): Promise<{ items: InboxItem[]; unread: number }> {
-    const res = await this.pool.query<InboxRow & { unread: number }>(
+    const res = await askOften<InboxRow & { unread: number }>(
+      this.pool,
       `SELECT n.id, n.category, n.title, n.body, n.data, n.created_at, n.read_at, ${SENDER_HIDDEN_SQL},
               (SELECT COUNT(*)::int FROM notifications WHERE user_id = $1 AND read_at IS NULL) AS unread
        FROM notifications n WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT $2`,

@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { GAME_NAMES } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { resolveSections } from './profile-activity.js';
 import { levelInfo, resolveAvatarUrl, type LevelInfo, type PublicUrl } from '../cosmetics/access.js';
 import { unseenGiftsSql } from '../shop/service.js';
@@ -105,7 +106,8 @@ export class SocialRailService {
     if (ids.length === 0) return new Map();
 
     // each player's newest game, with their profile's sections beside it: one read
-    const games = await this.pool.query<ActivityRow & { profile_sections: unknown }>(
+    const games = await askOften<ActivityRow & { profile_sections: unknown }>(
+      this.pool,
       `SELECT live.user_id, live.game, live.started_at, u.profile_sections
          FROM (${LIVE_GAMES_SQL}) live LEFT JOIN users u ON u.id = live.user_id`,
       [ids, String(LIVE_GAME_MAX_MINUTES)],

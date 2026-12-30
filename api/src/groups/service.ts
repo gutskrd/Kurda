@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { stripHiddenChars, type ChatMessageKind, type GroupNotifications } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { weekStart } from '../leagues/league-logic.js';
 import {
@@ -926,11 +927,12 @@ export class GroupService {
     userId: string,
     publicUrl: PublicUrl = () => null,
   ): Promise<Array<Group & { myRole: Role; notificationsMuted: boolean } & GroupLastMessage>> {
-    const rows = await this.pool.query<{
+    const rows = await askOften<{
       id: string; name: string; description: string | null; owner_id: string | null; archived_at: Date | null; role: string; n: number;
       photo_key: string | null; notify_muted: boolean | null;
       last_body: string | null; last_kind: ChatMessageKind | null; last_at: Date | null; last_sender_id: string | null; last_sender: string | null;
     }>(
+      this.pool,
       `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, me.role, g.photo_key, me.notify_muted_until > now() AS notify_muted,
               (SELECT count(*)::int FROM group_members x WHERE x.group_id = g.id) AS n,
               last.body AS last_body, last.kind AS last_kind, last.created_at AS last_at, last.sender_id AS last_sender_id,

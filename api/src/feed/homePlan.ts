@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Cache } from '../cache/cache.js';
+import { askOften } from '../db/often.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { notKnownAdultSql } from '../users/age.js';
@@ -20,7 +21,7 @@ import {
 } from './homeOrder.js';
 import { seenIdsSql } from './homeSeen.js';
 import { rollSql } from './quiet.js';
-import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFollowedMakersSql, byFollowedSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+import { COLUMNS, IMAGE_AT, IMAGE_COLUMNS, LIBRARY_AT, LIBRARY_COLUMNS, byFollowedMakersSql, byFollowedSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 
 /**
  * Which posts a reader's Home shows, in order: read from Postgres on the wall's own rules (wallSql.ts), less what Home has
@@ -57,11 +58,14 @@ export const rested = (author: string): string => `
        AND NOT EXISTS (SELECT 1 FROM posts_not_interested today WHERE today.user_id = $5::uuid AND today.author_id = ${author}
                           AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
 
-/** For a half's `extra`: from the days Home reaches back (`$6`), not seen, and of the reader's own only what they just posted. */
-const unseen = (post: 'l' | 'i', at: string, by: string, ranked: boolean): string => `
-       AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz
+/** The days Home reaches back (`$6`). */
+const lately = (at: string): string => `
+       AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz`;
+
+/** For a half's `extra`: not seen, and of the reader's own only what they just posted. */
+const unseen = (post: 'l' | 'i', at: string, ranked: boolean): string => `
        AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${by}${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${ranked ? rested(`${post}.author_id`) : ''}`;
 
 /** How many of one friend's reposts Home takes up, so that nobody fills it by passing on, and how many of all of them. */
 const REPOSTS_EACH = 20;
@@ -90,9 +94,13 @@ const REPOSTED = `reposted AS MATERIALIZED (
      WHERE post.author_id <> newest.by AND ${notBlockedSql('post.author_id', 'newest.by')}
   )`;
 
-/** For a half's `extra`: reposted by a friend, whenever it was posted; never the reader's own. */
-const passedOn = (post: 'l' | 'i', at: string, ranked: boolean): string => `
-       AND ${at} <= $4::timestamptz AND ${post}.id IN (SELECT id FROM reposted) AND ${post}.id NOT IN (SELECT id FROM seen)
+/**
+ * Reposted by a friend, whenever it was posted; never the reader's own. Who may read them is asked when the list is
+ * opened (`LISTED_SQL`), as of every post in it: a friend seldom passes on what the reader may not see.
+ */
+const passedOn = (post: 'l' | 'i', at: string, ranked: boolean): string => `SELECT ${post === 'l' ? LIBRARY_COLUMNS : IMAGE_COLUMNS}
+      FROM ${post === 'l' ? 'library_posts' : 'image_posts'} ${post}
+     WHERE ${post}.status = 'published' AND ${at} <= $4::timestamptz AND ${post}.id IN (SELECT id FROM reposted) AND ${post}.id NOT IN (SELECT id FROM seen)
        AND ${post}.author_id <> $5::uuid${ranked ? rested(`${post}.author_id`) : ''}`;
 
 /**
@@ -101,13 +109,17 @@ const passedOn = (post: 'l' | 'i', at: string, ranked: boolean): string => `
  */
 const candidates = (followed: boolean, max: number, ranked: boolean): string => {
   const from = (half: string): string => `SELECT source, id, author_id, subtype, meme, at FROM (${half}) half`;
+  const newest = (post: 'l' | 'i', by: string): string => {
+    const [half, at] = post === 'l' ? [libraryHalf, LIBRARY_AT] : [imageHalf, IMAGE_AT];
+    return `(${from(half(unseen(post, at, ranked), undefined, `${lately(at)}${followed ? by : ''}`))} ORDER BY at DESC, id DESC LIMIT ${max})`;
+  };
   return `candidates AS (
     SELECT wall.source, wall.id, wall.author_id, wall.subtype, wall.meme, wall.at AS posted, GREATEST(wall.at, r.at) AS at, r.by FROM (
-      (${from(libraryHalf(unseen('l', LIBRARY_AT, followed ? byFollowedSql('l.author_id') : '', ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
-${followed ? `      UNION\n      (${from(libraryHalf(unseen('l', LIBRARY_AT, byFollowedMakersSql, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})\n` : ''}      UNION
-      (${from(imageHalf(unseen('i', IMAGE_AT, followed ? byFollowedSql('i.author_id') : '', ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
-      UNION ${from(libraryHalf(passedOn('l', LIBRARY_AT, ranked)))}
-      UNION ${from(imageHalf(passedOn('i', IMAGE_AT, ranked)))}
+      ${newest('l', byFollowedSql('l.author_id'))}
+${followed ? `      UNION\n      ${newest('l', byFollowedMakersSql)}\n` : ''}      UNION
+      ${newest('i', byFollowedSql('i.author_id'))}
+      UNION ${from(passedOn('l', LIBRARY_AT, ranked))}
+      UNION ${from(passedOn('i', IMAGE_AT, ranked))}
     ) wall
     LEFT JOIN (SELECT DISTINCT ON (id) id, by, at FROM reposted ORDER BY id, at DESC) r ON r.id = wall.id
     ORDER BY 7 DESC, wall.id DESC LIMIT ${max}
@@ -304,18 +316,18 @@ export class HomePlanner {
 
   /** What a grown-up could be shown, with what their order is worked out from. */
   async candidates(asked: HomeAsked, sent: readonly string[]): Promise<HomeCandidate[]> {
-    return (await this.pool.query<HomeCandidate>(CANDIDATES_SQL(asked.followed), this.params(asked, sent))).rows;
+    return (await askOften<HomeCandidate>(this.pool, CANDIDATES_SQL(asked.followed), this.params(asked, sent))).rows;
   }
 
   /** The ids of the posts to show anyone else, newest first. */
   async newest(asked: HomeAsked, sent: readonly string[]): Promise<string[]> {
-    return (await this.pool.query<{ id: string }>(NEWEST_SQL(asked.followed), this.params(asked, sent))).rows.map((r) => r.id);
+    return (await askOften<{ id: string }>(this.pool, NEWEST_SQL(asked.followed), this.params(asked, sent))).rows.map((r) => r.id);
   }
 
   /** The next `count` posts of a list, read for their pages with `bodyChars` of each body. */
   async listed(asked: HomeAsked, ids: readonly string[], count: number, bodyChars: number): Promise<FeedRow[]> {
     if (ids.length === 0 || count === 0) return [];
-    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.followed, asked.ranked, bodyChars), [...this.params(asked, []), ids, count])).rows;
+    return (await askOften<FeedRow>(this.pool, LISTED_SQL(asked.followed, asked.ranked, bodyChars), [...this.params(asked, []), ids, count])).rows;
   }
 
   private params(a: HomeAsked, sent: readonly string[]): unknown[] {
