@@ -1,0 +1,52 @@
+# A video on a friend's day: it plays by itself, and one button turns its sound off. Then, on a phone with a camera, one of one's own from the first tap to the day it stands on.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: roj-row }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: "roj-day-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: roj-film-sound }, timeout: 15000 }
+- takeScreenshot: 40-video
+- tapOn: { id: roj-film-sound, waitToSettleTimeoutMs: 300 }
+- takeScreenshot: 40-quiet
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: home-plus }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: roj-way-video }, timeout: 15000 }
+- tapOn: { id: roj-way-video }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 40-way
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { id: roj-camera-rest, optional: true }
+      - tapOn: { text: While using the app, optional: true }
+      - extendedWaitUntil: { visible: { id: roj-camera-film, enabled: true }, timeout: 20000 }
+      - takeScreenshot: 40-camera
+      - tapOn: { id: roj-camera-film, waitToSettleTimeoutMs: 300 }
+      - extendedWaitUntil: { visible: Stop recording, timeout: 10000 }
+      - takeScreenshot: 40-recording
+      - tapOn: { id: roj-camera-film, waitToSettleTimeoutMs: 300 }
+      - extendedWaitUntil: { visible: { id: roj-make-share }, timeout: 20000 }
+      - waitForAnimationToEnd: { timeout: 3000 }
+      - takeScreenshot: 40-made
+      - tapOn: { id: roj-make-share }
+      - extendedWaitUntil: { visible: { id: roj-mine }, timeout: 15000 }
+      - extendedWaitUntil: { visible: ".*being made ready.*", timeout: 60000 }
+      - takeScreenshot: 40-sent
+      - extendedWaitUntil: { notVisible: ".*being made ready.*", timeout: 30000 }
+      - tapOn: { id: roj-mine }
+      # One's own day opens at its first, and the video is its last.
+      - tapOn: { point: "80%,45%" }
+      - extendedWaitUntil: { visible: { id: roj-film-sound }, timeout: 30000 }
+      - takeScreenshot: 40-mine
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - runFlow: close-new.yaml
+- openLink: hevalo://home

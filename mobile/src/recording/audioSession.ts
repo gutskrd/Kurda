@@ -67,6 +67,12 @@ export function prepareAudioSession(): Promise<void> {
   return apply();
 }
 
+/** Says it once more, for after something else in the app has set the session its own way; resolves once the phone has it. */
+export function sessionAgain(): Promise<void> {
+  applied = null;
+  return apply();
+}
+
 /** Keeps the session on listening until the returned release is called (once; later calls do nothing). */
 export function holdListening(): () => void {
   holds += 1;

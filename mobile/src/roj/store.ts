@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { orderDays, type RojDay, type RojDayAnswer, type RojItem, type RojMark, type RojTray, type RojWho } from '@kurda/shared';
+import {
+  ROJ_VIDEO_MAX_SECONDS,
+  orderDays,
+  rojVideoDoor,
+  type RojDay,
+  type RojDayAnswer,
+  type RojItem,
+  type RojMark,
+  type RojTray,
+  type RojVideoDoor,
+  type RojWho,
+} from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { useFocusRead, type SharedRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
+import { isKnownAdult, isPlusMember, plusOfferAllowed } from '../gifts/nudges';
 import { useParentalOff } from '../parental/supervision';
 import { useMuted } from '../feed/quiet';
 import { useHiddenByBlock } from '../social/blocks';
@@ -69,7 +81,7 @@ export async function readRoj(client: ApiClient, userId: string): Promise<boolea
   }
   const friends = (res.data.friends ?? []).map((d) => ({ ...d, items: d.items.map(withSeen) }));
   const mine = heldFor(userId);
-  set({ ...mine, read: true, asked: true, tray: { own: res.data.own ?? [], friends }, visited: mine.visited.filter((d) => d.items.length > 0) });
+  set({ ...mine, read: true, asked: true, tray: { own: res.data.own ?? [], friends, videos: res.data.videos }, visited: mine.visited.filter((d) => d.items.length > 0) });
   return true;
 }
 
@@ -87,7 +99,7 @@ async function readDay(client: ApiClient, userId: string, whose: string): Promis
 }
 
 const change = (item: (i: RojItem) => RojItem): void =>
-  set({ ...held, tray: { own: held.tray.own.map(item), friends: held.tray.friends.map(inDay(item)) }, visited: held.visited.map(inDay(item)) });
+  set({ ...held, tray: { ...held.tray, own: held.tray.own.map(item), friends: held.tray.friends.map(inDay(item)) }, visited: held.visited.map(inDay(item)) });
 const inDay = (item: (i: RojItem) => RojItem) => (d: RojDay): RojDay => ({ ...d, items: d.items.map(item) });
 
 /** Somebody's Roj has been on the screen. */
@@ -101,6 +113,11 @@ export function noteSeen(client: ApiClient, id: string): void {
   });
 }
 
+/** How much of somebody's video was watched, told as it is left. Nothing waits for it, and a lost one is not told again. */
+export function noteWatched(client: ApiClient, id: string, ms: number, ended: boolean): void {
+  void client.post(`/roj/${id}/watched`, { ms: Math.min(ROJ_VIDEO_MAX_SECONDS * 1000, Math.round(ms)), ended });
+}
+
 export function noteReaction(id: string, reaction: RojMark | null, reactionFace: string | null = null): void {
   change((i) => (i.id === id ? { ...i, reaction, reactionFace } : i));
 }
@@ -110,6 +127,9 @@ export function noteWho(id: string, who: RojWho): void {
   change((i) => (i.id === id ? { ...i, who } : i));
 }
 
+/** Whether a video of the reader's own was still being made ready when the days were last read. */
+export const stillMaking = (id: string): boolean => held.tray.own.some((i) => i.id === id && i.making === true);
+
 export function noteShared(userId: string, item: RojItem): void {
   const mine = heldFor(userId);
   set({ ...mine, tray: { ...mine.tray, own: [...mine.tray.own.filter((i) => i.id !== item.id), item] } });
@@ -117,7 +137,7 @@ export function noteShared(userId: string, item: RojItem): void {
 
 export function noteGone(id: string): void {
   const without = (items: RojItem[]): RojItem[] => items.filter((i) => i.id !== id);
-  set({ ...held, tray: { own: without(held.tray.own), friends: held.tray.friends.map((d) => ({ ...d, items: without(d.items) })) } });
+  set({ ...held, tray: { ...held.tray, own: without(held.tray.own), friends: held.tray.friends.map((d) => ({ ...d, items: without(d.items) })) } });
 }
 
 /** A day no longer runs once its last hour is up, even where the row has been open since. */
@@ -128,7 +148,7 @@ export function trayNow(state: Held, userId: string | null, hidden: ReadonlySet<
   if (!userId || state.userId !== userId) return EMPTY;
   const running = live(now);
   const friends: RojDay[] = state.tray.friends.filter((d) => !hidden.has(d.user.id)).map((d) => ({ ...d, items: d.items.filter(running) }));
-  return { own: state.tray.own.filter(running), friends: orderDays(friends) };
+  return { own: state.tray.own.filter(running), friends: orderDays(friends), videos: state.tray.videos };
 }
 
 /** The day held for one person, from the row or read by itself; undefined while nothing is known of it here. */
@@ -173,6 +193,14 @@ export function useRoj(): RojNow {
   const tray = useMemo(() => trayNow(state, userId, new Set([...blocked, ...muted])), [state, userId, blocked, muted]);
   const theirs = state.userId === userId;
   return { ...tray, read: state.read && theirs, asked: state.asked && theirs };
+}
+
+/** What the camera offers of videos: nothing, the videos themselves, or that members can share one (shared roj-video.ts). */
+export function useFilmDoor(): RojVideoDoor {
+  const { user } = useAuth();
+  const { videos = 'nobody' } = useRoj();
+  const door = rojVideoDoor(videos, { adult: isKnownAdult(user), member: isPlusMember(user) });
+  return door === 'plus' && !plusOfferAllowed(user) ? 'closed' : door;
 }
 
 /** Whether the reader has days at all: an account, in a country and under a parent's switches that allow posts. */

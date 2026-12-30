@@ -33,7 +33,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Connections | friends by request; minors never receive requests and are never suggested (`api/src/friends/service.ts`) |
 | Search for people | adults only; minors, unknown ages and children never appear |
 | Posting and commenting | posts with pictures and voice notes, comments, and reactions with an emoji or the member’s own checked face, which on a post everyone can see is shown only to its writer and the member’s friends (`api/src/social/post-reactions.ts`); adults’ posts are public, minors’ reach only their friends (`writtenForSql`, `api/src/users/age.ts`) |
-| Roj | a picture or a few words shown to friends for 24 hours, then only in memories the member keeps on their profile for friends; an adult’s goes to everyone signed in for those 24 hours unless they choose friends, found through that adult’s face on the wall or their profile, never in a feed of days; adults who are no friends may react if the owner allows it, but only friends can write about it; the member can close reactions; no view without an account, no reposting, no notification of a new one, a view or a reaction; the member sees who opened it; people react with an emoji or their own face, which only the member sees and can take off or report, and on which no face recognition is run (`api/src/roj`) |
+| Roj | a picture, a few words, or from a known adult a video of up to 15 seconds, shown to friends for 24 hours, then only in memories the member keeps on their profile for friends; an adult’s goes to everyone signed in for those 24 hours unless they choose friends, found through that adult’s face on the wall or their profile, never in a feed of days; adults who are no friends may react if the owner allows it, but only friends can write about it; the member can close reactions; no view without an account, no reposting, no notification of a new one, a view or a reaction; the member sees who opened it; people react with an emoji or their own face, which only the member sees and can take off or report, and on which no face recognition is run (`api/src/roj`) |
 | Posts made together | two to five friends draw, write and lay photos on the same pages at once; a minor only among their own friends; words filtered, photos checked, each person’s part can be reported and taken off (`api/src/joint`, `docs/community/joint-posts.md`) |
 | Posts that ask people to meet | the Meet-up tag is offered to known adults only, and a post that carries it is not shown to, or answered by, anyone else signed in; one line on it says how to meet safely (`api/src/library/meetups.ts`) |
 | Direct messages | between friends only (`api/src/chat/service.ts`); reactions with an emoji or the member’s own checked face, which only the friend sees (`api/src/chat/reactions.ts`); voice messages, heard by the team only when one is reported and deleted after 90 days (`api/src/chat/voices.ts`) |
@@ -43,12 +43,13 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Learning circles | family, friends, or non-friends in the same letter band (`api/src/together/service.ts`) |
 | Recommender | the Home wall’s For you order, by freshness, reactions and comments, and friends, never by how long someone looked (`api/src/feed/forYou.ts`); on the phone’s Home, for adults alone, also by how many adults a post was shown to, and no post is shown to a member twice, and posts with tags an adult openly reacted to stand a little higher (`api/src/feed/homeOrder.ts`); everyone can turn a post down, see less of a person or mute them, and undo it in Settings (`api/src/feed/quiet.ts`); minors read Newest |
 | Virtual currency and gifts | Zêr, bought by adults only; gifts to a minor only from a friend and at most 200 Zêr (`shared/src/gift-safety.ts`) |
-| Livestreaming, video, location sharing, anonymous posting, end-to-end encryption | none |
+| Video | only on the day of a known adult, 15 seconds at most; ten of its pictures go through the AI check, a member’s first three wait until a person has watched and heard them, and the team marks the later ones as watched; it plays by itself for known adults only, and one switch in the console stops new ones at once (`docs/community/day-videos.md`) |
+| Livestreaming, location sharing, anonymous posting, end-to-end encryption | none |
 | Children’s profiles | no chat, posts, friends, letters, rankings, uploads or purchases; play only in games without writing; phone app only (`api/src/family/child-gate.ts`) |
 
 **What moderation runs** (`docs/privacy/security-program.md`, "Moderation"): the word filter, a short list of rude and
 sexual words and slurs that masks them in messages, letters, group names and game words and refuses them in Roj; the
-spam check; the AI picture check before any picture is shown, with a category for sexualised pictures of minors
+spam check; the AI picture check before any picture is shown and on ten pictures of every video, with a category for sexualised pictures of minors
 (`docs/security/image-scanning.md`); the contact-detail check, refusing phone numbers, emails, links and handles in
 letters, game text, Roj and the names of memories, and holding them in chats with a minor; reports on every post, Roj,
 face reaction, comment, message, letter, group and profile, with reports involving a minor raised in priority
@@ -110,7 +111,7 @@ band.
 | Bullying (priority) | Comments, groups, games. Lowered by: friends-only reach for minors’ posts and messages, blocks, reports, mutes | as listed | medium | medium |
 | Violent content (priority) | Pictures checked for violence; the course’s own history is told in words | as listed | low | low |
 | Harmful substances (priority) | Pictures checked for drugs; reports | as listed | low | low |
-| Dangerous stunts and challenges (priority) | No video; reports | as listed | low | low |
+| Dangerous stunts and challenges (priority) | Videos of up to 15 seconds from adults, which reach a teen only through an adult’s day. Lowered by: no feed of videos for minors, nothing that plays by itself for them, a member’s first three watched by a person; reports | as listed | low | low |
 | Contact from adults (also in section 2, grooming) | See grooming above; for 13–15, new pen pals only with a parent’s yes | as listed | medium | medium |
 | Time and wellbeing (not a content harm, recorded for completeness) | Streaks and leagues for all; no notifications at night (21:00–07:00 under 16, 22:00–07:00 at 16–17), during a parent’s bedtime or past their limit; reminders off by default; no marketing to minors; Home on Newest | as listed | low | low |
 

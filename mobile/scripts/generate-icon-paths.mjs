@@ -264,6 +264,7 @@ const MAP = {
 
   // --- Answering a lesson ---
   sound: { glyph: 'SpeakerHigh', note: 'sounds on, in the settings' },
+  'speaker-off': { glyph: 'SpeakerSlash', weight: 'fill', note: 'the sound of videos, off' },
   'speaker-high': { glyph: 'SpeakerHigh', weight: 'fill', note: 'the clip in a listening bubble: tap to hear it again' },
   tiles: { glyph: 'SquaresFour', note: 'answer with word tiles rather than the keyboard' },
 

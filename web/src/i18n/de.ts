@@ -4195,7 +4195,7 @@ export const de: Catalogue = {
   'privacy.processors.title':
     'Wer für uns damit arbeitet',
   'privacy.permissions.title': 'Berechtigungen',
-  'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, nur dann nach deinen Fotos, wenn du eines auswählst, und nur dann nach deiner Kamera, wenn du sie öffnest, um ein Foto aufzunehmen oder einen Freundescode zu scannen. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort oder deinen Kontakten fragt es nie.',
+  'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, nur dann nach deinen Fotos, wenn du eines auswählst, und nur dann nach deiner Kamera, wenn du sie öffnest, um ein Foto oder Video aufzunehmen oder einen Freundescode zu scannen. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort oder deinen Kontakten fragt es nie.',
   'privacy.payments.title': 'Zahlungen',
   'privacy.payments.body':
     'Zêr und Hevalo+ gibt es nur in der Hevalo-App auf deinem Handy, für Menschen ab 18 Jahren, und du bezahlst über den App-Store deines Handys, nach dessen eigenen Bedingungen und Datenschutzregeln. Hevalo sieht und speichert deine Kartendaten nie. Der App-Store teilt uns nur mit, was wir brauchen, um dir das Gekaufte zu geben: was es war, wann, und ob es erstattet wurde.',
@@ -6378,4 +6378,5 @@ export const de: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Andere können es jetzt sehen.',
   'limits.videosToday': 'Du hast heute {max} Videos geteilt, mehr geht an einem Tag nicht. Morgen kannst du wieder welche teilen.',
   'pictureCheck.notify.videoUpheld': 'Jemand aus unserem Team hat dein Video angesehen. Das kann auf Hevalo nicht geteilt werden.',
+  'privacy.auto.videos': 'Ein Video in Mein Tag wird genauso geprüft: Zehn Einzelbilder daraus gehen an diese Prüfung, der Ton nie. Außerdem kann jemand aus unserem Team es ansehen, bevor oder nachdem andere es können. Wir entfernen, wo und mit welchem Handy es aufgenommen wurde. Wie viel du von einem Video angesehen hast, speichern wir so lange wie das Video, um auszuwählen, welche wir zeigen; das sieht nur unser Team.',
 };

@@ -85,6 +85,7 @@ afterEach(() => {
  */
 // The microphone and the player are native; a test that hears or records drives these stand-ins (recording/testing/fakeMic).
 vi.mock('expo-audio', () => import('../recording/testing/fakeMic'));
+vi.mock('expo-video', () => import('../roj/film/testing/video'));
 // So is what keeps the screen lit while one of them is at work.
 vi.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => undefined, deactivateKeepAwake: async () => undefined }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));

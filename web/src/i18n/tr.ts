@@ -4180,7 +4180,7 @@ export const tr: Catalogue = {
   'privacy.processors.title':
     'Verileri bizim adımıza kimler işler',
   'privacy.permissions.title': 'İzinler',
-  'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını yalnızca birini seçerken, kameranı da yalnızca fotoğraf çekmek ya da bir arkadaş kodu taramak için açtığında ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu ya da rehberini asla istemez.',
+  'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını yalnızca birini seçerken, kameranı da yalnızca fotoğraf ya da video çekmek veya bir arkadaş kodu taramak için açtığında ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu ya da rehberini asla istemez.',
   'privacy.payments.title': 'Ödemeler',
   'privacy.payments.body':
     'Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında, 18 yaşında ya da daha büyük kişilere satılır; ödemeyi de telefonunun uygulama mağazası üzerinden, onun kendi koşullarına ve gizlilik kurallarına göre yaparsın. Hevalo kart bilgilerini asla görmez ve saklamaz. Uygulama mağazası bize yalnızca satın aldığını sana verebilmemiz için gerekeni bildirir: ne olduğunu, ne zaman alındığını ve iade edilip edilmediğini.',
@@ -6358,4 +6358,5 @@ export const tr: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Artık başkaları da görebilir.',
   'limits.videosToday': 'Bugün {max} video paylaştın; bir gün için en fazlası bu. Yarın yeniden paylaşabilirsin.',
   'pictureCheck.notify.videoUpheld': 'Ekibimizden biri videonu izledi. Hevalo’da paylaşılamaz.',
+  'privacy.auto.videos': 'Günüm’deki bir video da aynı şekilde kontrol edilir: içinden on kare bu kontrole gider, sesi asla gitmez. Ekibimizden biri de videoyu başkaları görmeden önce ya da sonra izleyebilir. Nerede ve hangi telefonla çekildiğini siliyoruz. Bir videonun ne kadarını izlediğin, hangilerinin gösterileceğini seçmek için video durdukça saklanır; bunu yalnızca ekibimiz görebilir.',
 };

@@ -129,6 +129,31 @@ describe('a day on its way up', () => {
   });
 });
 
+describe('a video that is being made ready', () => {
+  it('has its writer’s row read again until it is there', async () => {
+    vi.useFakeTimers();
+    const item = { id: 'r1', kind: 'video', layers: { texts: [], stickers: [], word: null }, createdAt: new Date().toISOString() };
+    let row = [{ ...item, making: true }] as object[];
+    const client = fakeClient({ 'GET /roj': () => ok({ own: row, friends: [] }) });
+    testAuth.client = client;
+    const reads = () => client.calls.filter((c) => c.method === 'GET' && c.path === '/roj').length;
+    renderWithProviders(<Home />);
+    await settle();
+    answers({ ok: true, item: row[0] });
+    act(() => sendRoj(sender!, made({ kind: 'video', view: null, face: null, film: { uri: 'file:///clip.mp4', ms: 6000 } })));
+    await settle();
+    expect(share.run.mock.calls[0]![0].draft).toMatchObject({ kind: 'video', picture: null, film: { uri: 'file:///clip.mp4' } });
+    const before = reads();
+    await act(async () => vi.advanceTimersByTimeAsync(8_000));
+    expect(reads()).toBe(before + 1);
+    row = [item];
+    await act(async () => vi.advanceTimersByTimeAsync(12_000));
+    expect(reads()).toBe(before + 2);
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(reads()).toBe(before + 2);
+  });
+});
+
 describe('a day that can still be taken back', () => {
   const withUndo = async (): Promise<void> => {
     vi.useFakeTimers();

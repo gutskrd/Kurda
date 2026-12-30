@@ -5,7 +5,7 @@ import type { LensShot, LensSide } from '../../modules/hevalo-lens';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
-import { CameraOff, CameraRest, LibraryButton, LightButton, NearButton, ROUND, Shutter } from '../camera/CameraParts';
+import { CameraOff, CameraRest, LibraryButton, LightButton, NearButton, ROUND, Shutter, TorchButton } from '../camera/CameraParts';
 import { LensPicture } from '../camera/LensPicture';
 import { LensTouch } from '../camera/LensTouch';
 import { useCameraAccess } from '../camera/useCameraAccess';
@@ -23,6 +23,8 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WordRuler } from '../theme/WordRuler';
+import type { Film } from './film/films';
+import { FilmButton, FilmPicture, useFilmLens } from './film/FilmLens';
 import { RojLens, otherSide } from './RojLens';
 import type { Stage } from './stage';
 
@@ -30,11 +32,11 @@ import type { Stage } from './stage';
  * The camera for a day. A Rûbirû is two photos: what you see, and you. Either may be the large one, before it is taken
  * as well as after. A phone that can run both cameras shows both and takes both at the same moment; another takes the
  * large one first and the other right after, on a count from three that starts by itself. A photo is one picture from
- * either side, and words need no camera at all. What the camera sees stays on the phone until the day is shared. Opened
+ * either side, a video is up to fifteen seconds of either (film/FilmLens.tsx), and words need no camera at all. What the camera sees stays on the phone until the day is shared. Opened
  * from the "+", where a post can come of it too, the row under it leads to a poll and to a post made with friends as well.
  */
 
-export type RojWay = 'rubiru' | 'photo' | 'words';
+export type RojWay = 'rubiru' | 'photo' | 'video' | 'words';
 
 /** What the row under the camera can start: a way to make a day, or what only a post can be, a poll or one made with friends. */
 export type RojStart = RojWay | 'poll' | 'together';
@@ -47,9 +49,10 @@ interface Start {
 }
 const PHOTO: Start = { way: 'photo', icon: 'camera', label: 'roj.make.photo' };
 const RUBIRU: Start = { way: 'rubiru', icon: 'rubiru', label: 'roj.make.rubiru' };
+const VIDEO: Start = { way: 'video', icon: 'video', label: 'roj.make.video' };
 const PAGE_STARTS: readonly Start[] = [PHOTO, RUBIRU];
-const DAY_STARTS: readonly Start[] = [RUBIRU, PHOTO, { way: 'words', icon: 'text-t', label: 'roj.make.words' }];
-const POST_STARTS: readonly Start[] = [PHOTO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }, { way: 'together', icon: 'people', label: 'joint.way', leads: true }];
+const DAY_STARTS: readonly Start[] = [RUBIRU, PHOTO, VIDEO, { way: 'words', icon: 'text-t', label: 'roj.make.words' }];
+const POST_STARTS: readonly Start[] = [PHOTO, VIDEO, RUBIRU, { way: 'words', icon: 'pencil', label: 'postStart.write', leads: true }, { way: 'poll', icon: 'poll', label: 'postStart.poll', leads: true }, { way: 'together', icon: 'people', label: 'joint.way', leads: true }];
 
 /** What the second photo is of, said as the camera turns to it. */
 const NOW: Readonly<Record<LensSide, TranslationKey>> = { front: 'roj.make.face', back: 'roj.make.view' };
@@ -68,6 +71,7 @@ export function RojCamera({
   corner,
   onCorner,
   onShots,
+  onFilm,
   onLibrary,
   onClose,
   done = false,
@@ -86,6 +90,8 @@ export function RojCamera({
   corner: RojCorner;
   onCorner: (corner: RojCorner) => void;
   onShots: (view: PickedPicture, face: PickedPicture | null) => void;
+  /** A video was recorded; without it none can be. */
+  onFilm?: (film: Film) => void;
   onLibrary: () => void;
   onClose: () => void;
   /** Its photos are taken and coming up over it: the last picture stays, and the controls are gone. */
@@ -116,14 +122,22 @@ export function RojCamera({
   // Without the picture check there are still words, which no picture service sees; from the "+" the camera rests again.
   const access = useCameraAccess({ rests: post, onNoCheck: () => (post ? undefined : onWay('words')) });
   const both = way === 'rubiru';
+  const filming = way === 'video';
   const large: LensSide = swapped ? 'front' : 'back';
   const side = first ? otherSide(large) : large;
   // Another page over this one, such as the post being written, has the camera off meanwhile.
-  const lens = useLens({ live: access.state === 'on' && awake, side, both, light, onButton: () => void shoot() });
-  const live = access.state === 'on' && !lens.broken;
+  const lens = useLens({ live: access.state === 'on' && awake && !filming, side, both, light, onButton: () => void shoot() });
+  const [noFilm, setNoFilm] = useState(false);
+  const broken = filming ? noFilm : lens.broken;
+  const live = access.state === 'on' && !broken;
+  const [torch, setTorch] = useState(false);
+  const film = useFilmLens({ live: live && awake && filming && !done, side: large, onFilm: (made) => onFilm?.(made) });
   const { ready, take } = lens;
   // A face in the dark is lit by the screen itself, white from edge to edge.
   const screenLit = light && lens.dark && lens.sides.includes('front');
+
+  /** Only the picture: its photos are taken, or a video is being recorded. */
+  const alone = done || film.recording;
 
   const flash = useRef(new Animated.Value(0)).current;
   const shoot = useCallback(async () => {
@@ -167,7 +181,7 @@ export function RojCamera({
   }, [counting, count, shoot]);
 
   const turn = (): void => {
-    if (shooting.current) return;
+    if (shooting.current || film.recording) return;
     haptic('select');
     onSwapped(!swapped);
   };
@@ -175,7 +189,9 @@ export function RojCamera({
   return (
     <>
       <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} testID="roj-camera">
-        {!live ? null : both ? (
+        {!live ? null : filming ? (
+          awake ? <FilmPicture lens={film} torch={torch} onTurn={turn} onBroken={() => setNoFilm(true)} /> : null
+        ) : both ? (
           <RojLens
             lens={lens}
             large={large}
@@ -198,13 +214,13 @@ export function RojCamera({
             />
           </>
         )}
-        {!live && (lens.broken || access.state === 'off') ? <CameraOff dark broken={lens.broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="roj-camera" /> : null}
+        {!live && (broken || access.state === 'off') ? <CameraOff dark broken={broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="roj-camera" /> : null}
 
         {access.state === 'resting' ? (
           <>
             <CameraRest onOpen={access.open} testID="roj-camera" />
             <View style={[styles.foot, styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
-              <LibraryButton onPress={onLibrary} testID="roj-camera-library" />
+              {filming ? null : <LibraryButton onPress={onLibrary} testID="roj-camera-library" />}
             </View>
           </>
         ) : null}
@@ -216,16 +232,31 @@ export function RojCamera({
           </View>
         ) : null}
 
-        <View style={[styles.bar, { flexDirection: dir.row }, done && styles.gone]} pointerEvents={done ? 'none' : 'box-none'}>
+        <View style={[styles.bar, { flexDirection: dir.row }, alone && styles.gone]} pointerEvents={alone ? 'none' : 'box-none'}>
           {first ? (
             <MediaGlassButton icon="undo" label={t('roj.make.again')} onPress={() => setFirst(null)} size={ROUND} testID="roj-camera-again" />
           ) : (
             <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} size={ROUND} testID="roj-camera-close" />
           )}
-          {live ? <LightButton on={light} onChange={setLight} testID="roj-camera-light" /> : null}
+          {!live ? null : !filming ? (
+            <LightButton on={light} onChange={setLight} testID="roj-camera-light" />
+          ) : large === 'back' ? (
+            <TorchButton on={torch} onChange={setTorch} testID="roj-camera-torch" />
+          ) : null}
         </View>
 
-        {live && !done ? (
+        {live && !done && filming ? (
+          <View style={styles.foot} pointerEvents="box-none">
+            <View style={[styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
+              <View style={styles.beside} />
+              <FilmButton lens={film} testID="roj-camera-film" />
+              <View style={styles.beside}>
+                {alone ? null : <MediaGlassButton icon="camera-flip" label={t('postCamera.flip')} onPress={turn} size={52} testID="roj-camera-turn" />}
+              </View>
+            </View>
+          </View>
+        ) : null}
+        {live && !done && !filming ? (
           <View style={styles.foot} pointerEvents="box-none">
             <NearButton lens={lens} side={side} testID="roj-camera-near" />
             <View style={[styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
@@ -240,7 +271,7 @@ export function RojCamera({
       </View>
 
       <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
-        {done ? null : first ? (
+        {alone ? null : first ? (
           <Pressable
             onPress={() => onShots(first, null)}
             accessibilityRole="button"
@@ -251,7 +282,7 @@ export function RojCamera({
             <Text style={styles.oneText}>{t('roj.make.one')}</Text>
           </Pressable>
         ) : (
-          <RojWays starts={page ? PAGE_STARTS : post ? POST_STARTS : DAY_STARTS} way={way} onWay={onWay} stage={stage.width} />
+          <RojWays starts={(page ? PAGE_STARTS : post ? POST_STARTS : DAY_STARTS).filter((start) => start.way !== 'video' || onFilm)} way={way} onWay={onWay} stage={stage.width} />
         )}
       </View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.light, { opacity: flash }]} />
@@ -261,6 +292,8 @@ export function RojCamera({
 
 const pictureOf = ({ uri, width, height }: LensShot): PickedPicture => ({ uri, contentType: 'image/jpeg', width, height });
 
+/** Room under the line for the dots of ب and ي, which a line of its own height cuts away. */
+const WAY_LINE = 23;
 /** Between the ways, and either side of a word. */
 const WAY_GAP = spacing.xs;
 const WAY_PAD = spacing.xs;
@@ -356,7 +389,7 @@ const styles = StyleSheet.create({
   wayOwn: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   wayOn: { backgroundColor: ON_MEDIA.ink },
   // As wide as its button, as in `Segmented`: measured to its own words it can lose the second one on Android.
-  wayText: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  wayText: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: WAY_LINE, fontWeight: typography.weights.semibold },
   one: { minHeight: 56, borderRadius: radii.pill, borderWidth: 2, borderColor: ON_MEDIA.rim, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   oneText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

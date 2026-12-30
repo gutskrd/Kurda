@@ -4184,7 +4184,7 @@ export const es: Catalogue = {
   'privacy.processors.title':
     'Quién los trata en nuestro nombre',
   'privacy.permissions.title': 'Permisos',
-  'privacy.permissions.body': 'En el teléfono, Hevalo solo pide el micrófono cuando grabas algo, tus fotos solo cuando eliges una y la cámara solo cuando la abres para hacer una foto o escanear un código de amistad. Pregunta si puede enviarte notificaciones después de una lección o desde Ajustes, y todo lo demás funciona igual si dices que no. Nunca pide tu ubicación ni tus contactos.',
+  'privacy.permissions.body': 'En el teléfono, Hevalo solo pide el micrófono cuando grabas algo, tus fotos solo cuando eliges una y la cámara solo cuando la abres para hacer una foto o un vídeo o escanear un código de amistad. Pregunta si puede enviarte notificaciones después de una lección o desde Ajustes, y todo lo demás funciona igual si dices que no. Nunca pide tu ubicación ni tus contactos.',
   'privacy.payments.title': 'Pagos',
   'privacy.payments.body':
     'El Zêr y Hevalo+ solo se venden en la app de Hevalo de tu móvil, a personas de 18 años o más, y pagas a través de la tienda de aplicaciones de tu móvil, según sus propias condiciones y normas de privacidad. Hevalo nunca ve ni guarda los datos de tu tarjeta. La tienda solo nos comunica lo necesario para darte lo que has comprado: qué fue, cuándo y si se reembolsó.',
@@ -6367,4 +6367,5 @@ export const es: Catalogue = {
   'pictureCheck.notify.approvedVideo': 'Los demás ya pueden verlo.',
   'limits.videosToday': 'Hoy has compartido {max} vídeos, el máximo en un día. Mañana podrás compartir más.',
   'pictureCheck.notify.videoUpheld': 'Una persona ha visto tu vídeo. No se puede compartir en Hevalo.',
+  'privacy.auto.videos': 'Un vídeo en Mi día se revisa igual: diez imágenes fijas del vídeo pasan por esa revisión, nunca su sonido. También puede verlo alguien de nuestro equipo, antes o después que los demás. Quitamos dónde y con qué teléfono se grabó. Cuánto has visto de un vídeo se guarda tanto tiempo como el vídeo, para elegir cuáles mostrar; solo nuestro equipo puede verlo.',
 };

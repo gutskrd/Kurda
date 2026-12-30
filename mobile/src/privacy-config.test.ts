@@ -52,11 +52,12 @@ describe('iOS privacy config', () => {
     expect(mic).toBeTruthy();
     expect(photos!.length).toBeGreaterThan(20);
     expect(mic!.length).toBeGreaterThan(20);
-    // The camera takes the photos someone posts and reads friend codes on the phone. Each plugin that names it carries
+    // The camera takes the photos and videos someone shares and reads friend codes on the phone. Each plugin that names it carries
     // that sentence: one left without would write its own generic "Allow Hevalo to access…" string, which App Review
-    // rejects as vague, and `false` would take the camera away. No microphone is recorded through the camera.
+    // rejects as vague, and `false` would take the camera away. A video's sound is what the camera records of the microphone, whose
+    // Android permission the recorder of voices declares already.
     const camera = pluginConfig('expo-camera');
-    expect(camera?.cameraPermission).toMatch(/^Hevalo uses the camera to take the photos you choose to share and to read the friend codes /);
+    expect(camera?.cameraPermission).toMatch(/^Hevalo uses the camera to take the photos and videos you choose to share and to read the friend codes /);
     expect(pluginConfig('expo-image-picker')?.cameraPermission).toBe(camera?.cameraPermission);
     expect(camera?.microphonePermission).toBe(mic);
     expect(camera?.recordAudioAndroid).toBe(false);

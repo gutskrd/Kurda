@@ -17,7 +17,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 /** The camera as this page sees it: what it was given last, whose `onShots` a test calls with the photos. */
-const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onWay: (way: string) => void; onClose: () => void; onLibrary: () => void; onShots: (view: unknown, face: unknown) => void } }));
+const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onWay: (way: string) => void; onFilm?: (film: object) => void; onClose: () => void; onLibrary: () => void; onShots: (view: unknown, face: unknown) => void } }));
 vi.mock('./RojCamera', () => ({
   RojCamera: (props: NonNullable<typeof camera.now>) => {
     camera.now = props;
@@ -30,11 +30,12 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { backOut, navigation } from '../play/testing/navigation';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { testAuth } from '../reports/testing/auth';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { onPagePictures } from '../composer/pagePicture';
 import { RojMakeScreen } from './RojMakeScreen';
 import type { DayWords } from '../navigation/rootStack';
 import type { Made, MadeCard } from './sending';
+import { readRoj, resetRoj } from './store';
 
 patchReactNativeWeb({ reduceMotion: true });
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
@@ -270,6 +271,67 @@ describe('who a day is for', () => {
     expect(choice('roj-answers-everyone')).toBeNull();
     fireEvent.click(screen.getByTestId('roj-answers-nobody'));
     expect(shared()).toEqual({ audience: 'friends', answers: 'nobody' });
+  });
+});
+
+describe('a video for the day', () => {
+  const FILM = { uri: 'file:///clip.mp4', ms: 6000 };
+  const known = testAuth.user!;
+  const who = (over: object, videos: string) => {
+    testAuth.user = { ...known, knownAdult: true, ...over } as never;
+    testAuth.client = fakeClient({ 'GET /roj': ok({ own: [], friends: [], videos }) });
+  };
+  const opened = async () => {
+    const onExit = vi.fn();
+    // Home has read the days, and with them who may share a video.
+    await readRoj(testAuth.client, testAuth.user!.id);
+    renderWithProviders(<RojMakeScreen post onExit={onExit} />);
+    await settle();
+    return onExit;
+  };
+  beforeEach(() => resetRoj());
+  afterEach(() => {
+    testAuth.user = known;
+    testAuth.client = fakeClient({});
+    resetRoj();
+  });
+
+  it('is shared as it was recorded, and never offered as a post', async () => {
+    who({ premium: true, premiumUntil: '2099-01-01T00:00:00Z' }, 'plus');
+    const onExit = await opened();
+    act(() => camera.now!.onWay('video'));
+    expect(camera.now).toMatchObject({ way: 'video' });
+    act(() => camera.now!.onFilm!(FILM));
+    expect(screen.queryByTestId('roj-make-post')).toBeNull();
+    fireEvent.click(screen.getByTestId('roj-make-share'));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'video', film: FILM, view: null, face: null });
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads to Hevalo+ while only its members may, and stays with the photo', async () => {
+    who({}, 'plus');
+    await opened();
+    act(() => camera.now!.onWay('video'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus', { from: 'video' });
+    expect(camera.now).toMatchObject({ way: 'photo' });
+  });
+
+  it('is for every adult once the console says so, and for nobody when it says that', async () => {
+    who({}, 'everyone');
+    await opened();
+    act(() => camera.now!.onWay('video'));
+    expect(camera.now).toMatchObject({ way: 'video' });
+    cleanup();
+    resetRoj();
+    who({ premium: true, premiumUntil: '2099-01-01T00:00:00Z' }, 'nobody');
+    await opened();
+    expect(camera.now!.onFilm).toBeUndefined();
+  });
+
+  it('is not offered to anyone who may be under 18', async () => {
+    who({ knownAdult: false }, 'everyone');
+    await opened();
+    expect(camera.now!.onFilm).toBeUndefined();
   });
 });
 

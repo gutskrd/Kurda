@@ -27,6 +27,8 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { useRojClock } from './clock';
+import { useFilms } from './film/films';
+import { FilmSound, RojFilm, useFilmsByThemselves, type Playable } from './film/RojFilm';
 import { rojLabel } from './RojCard';
 import { isPainted } from './make';
 import { RojOver, RojPaint, RojStill } from './RojPicture';
@@ -56,6 +58,7 @@ export function RojPlayer({
   start,
   waiting = false,
   onSeen,
+  onWatched,
   onClose,
   head,
   foot,
@@ -66,6 +69,8 @@ export function RojPlayer({
   waiting?: boolean;
   /** This one has been on the screen, with its picture there. */
   onSeen?: (shown: Shown) => void;
+  /** A video was left: how much of it was watched, and whether its end was. */
+  onWatched?: (id: string, ms: number, ended: boolean) => void;
   onClose: () => void;
   head: (shown: Shown) => ReactNode;
   foot: (shown: Shown, stage: Stage) => ReactNode;
@@ -100,8 +105,18 @@ export function RojPlayer({
   const twoSided = item !== undefined && !isPainted(item.kind) && sidesOf(item).length > 1;
   // Words need no waiting for: they can be read while the photo in the corner is still on its way.
   const readable = item !== undefined && (isPainted(item.kind) || opensOnWords(item));
-  const settled = item ? readable || ready?.id === id : false;
+  /** Which video moves, as its player says. */
+  const [going, setGoing] = useState<string | null>(null);
+  const settled = item ? readable || ready?.id === id || going === id : false;
   const holding = id !== '' && held === id;
+
+  const url = item?.video?.url ?? null;
+  /** A video that was asked for: by itself, unless the reader has that off, is under 18 or hears the screen read. */
+  const itself = useFilmsByThemselves() && !reader;
+  const [asked, setAsked] = useState<string | null>(null);
+  const [lost, setLost] = useState<string | null>(null);
+  const film = url !== null && lost !== id;
+  const plays = film && (itself || asked === id);
   const trade = (): void => {
     haptic('select');
     setTraded(traded === id ? null : id);
@@ -125,8 +140,10 @@ export function RojPlayer({
     setAt(next);
   };
 
-  const running = settled && awake && !reader && !waiting && !pressing && !turning && !pulling && !holding;
-  const progress = useRojClock(`${dayAt}:${id}`, item ? rojMillis(item.layers, item.kind) : 1, running, () => go(1));
+  const watching = awake && !waiting && !pressing && !turning && !pulling && !holding;
+  // A video's bar fills while it moves, and its own end turns the page.
+  const running = settled && watching && !reader && (!film || (plays && going === id));
+  const progress = useRojClock(`${dayAt}:${id}`, item ? rojMillis(item.layers, item.kind, film ? item.video?.ms : undefined) : 1, running, () => (film ? undefined : go(1)));
 
   const tellSeen = useEffectEvent(() => {
     if (day && item) onSeen?.({ day, item, n: itemAt + 1 });
@@ -140,6 +157,10 @@ export function RojPlayer({
   useEffect(() => {
     fetchAhead([ahead?.picture, ahead?.face]);
   }, [ahead?.picture, ahead?.face]);
+  const films = useFilms([
+    { id, url },
+    { id: ahead?.id ?? '', url: itself ? ahead?.video?.url : null },
+  ]);
 
   // Nothing left to show: the last one ended, or was deleted.
   const over = !item;
@@ -237,6 +258,20 @@ export function RojPlayer({
                       onHold={(on) => setHeld(on ? id : null)}
                       failed={ready?.id === id && !ready.ok}
                       onReady={(ok) => setReady({ id, ok })}
+                      film={
+                        film
+                          ? {
+                              player: films.get(id),
+                              asked: plays,
+                              onAsk: () => setAsked(id),
+                              running: plays && watching,
+                              onGoing: (now) => setGoing((was) => (now ? id : was === id ? null : was)),
+                              onEnd: () => (reader ? setAsked(null) : go(1)),
+                              onLost: () => setLost(id),
+                              onLeft: onWatched && ((ms, ended) => onWatched(item.id, ms, ended)),
+                            }
+                          : null
+                      }
                     />
                   </Pressable>
                 ) : near ? (
@@ -255,6 +290,7 @@ export function RojPlayer({
               <Bars total={day.items.length} at={itemAt} progress={progress} rtl={rtl} />
               {head(shown)}
             </View>
+            {film ? <FilmSound style={{ top: stage.top + SOUND_TOP, [rtl ? 'left' : 'right']: stage.left + spacing.ms }} /> : null}
             {foot(shown, stage)}
           </>
         ) : null}
@@ -270,6 +306,8 @@ const opensOnWords = ({ layers: { page }, picture }: RojItem): boolean => page !
 const swapLabel = (t: Translate, { layers }: RojItem): string => t(layers.page ? 'roj.swapPage' : 'roj.swap');
 
 const PAGE_ROOM = reachRoom(0);
+/** Under the bars, the name and the way out. */
+const SOUND_TOP = 76;
 /** How long a finger rests before the screen clears for the picture. */
 const HOLD_MS = 220;
 
@@ -283,6 +321,7 @@ function Playing({
   onHold,
   failed,
   onReady,
+  film,
 }: {
   item: RojItem;
   owner: string;
@@ -294,6 +333,8 @@ function Playing({
   onHold: (held: boolean) => void;
   failed: boolean;
   onReady: (ok: boolean) => void;
+  /** Its video, where it has one that may be played. */
+  film: Playable | null;
 }): React.JSX.Element {
   const { t } = useI18n();
   const [here, setHere] = useState(isPainted(item.kind));
@@ -322,10 +363,15 @@ function Playing({
           onError={() => onReady(false)}
         />
       )}
+      {film ? <RojFilm {...film} /> : null}
       <WithPhoto away={words}>
         <RojOver layers={item.layers} scale={scale} />
       </WithPhoto>
-      {words ? null : failed ? (
+      {words ? null : item.making && !here ? (
+        <View style={styles.wait}>
+          <Text style={styles.failed}>{t('roj.film.making')}</Text>
+        </View>
+      ) : film ? null : failed ? (
         <View style={styles.wait}>
           <Text style={styles.failed}>{t('roj.noPicture')}</Text>
         </View>

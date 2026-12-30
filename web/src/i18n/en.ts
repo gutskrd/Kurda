@@ -4287,7 +4287,7 @@ export const en = {
   'privacy.processors.title':
     'Who handles it for us',
   'privacy.permissions.title': 'Permissions',
-  'privacy.permissions.body': 'On a phone, Hevalo asks for your microphone only when you record something, for your photos only when you choose one, and for your camera only when you open it to take a photo or scan a friend code. It asks whether it may send you notifications after a lesson or from Settings, and everything else works the same if you say no. It never asks for your location or your contacts.',
+  'privacy.permissions.body': 'On a phone, Hevalo asks for your microphone only when you record something, for your photos only when you choose one, and for your camera only when you open it to take a photo or a video, or to scan a friend code. It asks whether it may send you notifications after a lesson or from Settings, and everything else works the same if you say no. It never asks for your location or your contacts.',
   'privacy.payments.title': 'Payments',
   'privacy.payments.body':
     'Zêr and Hevalo+ are sold only in the Hevalo app on your phone, to people of 18 or over, and you pay through your phone’s app store, under its own terms and privacy rules. Hevalo never sees or stores your card details. The app store tells us only what we need to give you what you bought: what it was, when, and whether it was refunded.',
@@ -6455,6 +6455,7 @@ export const en = {
   'pictureCheck.notify.approvedVideo': 'Others can see it now.',
   'limits.videosToday': 'You’ve shared {max} videos today, the most for one day. You can share more tomorrow.',
   'pictureCheck.notify.videoUpheld': 'A person watched your video. It can’t be shared on Hevalo.',
+  'privacy.auto.videos': 'A video on My day is checked the same way: ten still pictures from it go to that check, never its sound. Someone on our team may also watch it, before or after others can. We remove where it was recorded and with which phone. How much of a video you watched is kept as long as the video, to choose which ones to show; only our team can see that.',
 } as const;
 
 export type MessageKey = keyof typeof en;

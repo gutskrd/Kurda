@@ -72,10 +72,10 @@ export type PlusPerk = 'games' | 'family' | 'host' | 'offline' | 'book' | 'box' 
 /**
  * Where the page was opened from, each a moment the membership answers: a game whose round for the day is played, a full
  * quiz room's host, a unit kept for a trip, a relative joining, the shop, the looks picker, a letter's bird, a long
- * post, the vault, Settings, a chat's background, the book, or the one note after a learner's first week-long streak. The page counts its views by these, and a plan bought there is
+ * post, the vault, Settings, a chat's background, the book, a video for one's day, or the one note after a learner's first week-long streak. The page counts its views by these, and a plan bought there is
  * credited to the same one.
  */
-export const PLUS_FROM = ['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'chat', 'book'] as const;
+export const PLUS_FROM = ['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'chat', 'book', 'video'] as const;
 export type PlusFrom = (typeof PLUS_FROM)[number];
 
 export function plusFrom(value: string | null | undefined): PlusFrom | null {

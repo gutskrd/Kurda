@@ -8,6 +8,8 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { useMessageSoundPref, useSoundPref } from '../feedback/soundPref';
 import { useAutoplayPref } from '../feedback/autoplayPref';
+import { useFilmPref } from '../feedback/filmPref';
+import { isKnownAdult } from '../gifts/nudges';
 import { usePostVoicePref } from '../feedback/postVoicePref';
 import { useCharacterVoicesPref } from '../feedback/voicesPref';
 import { useVibrationPref } from '../feedback/vibrationPref';
@@ -201,11 +203,13 @@ function ThemeList(): React.JSX.Element {
  */
 function SoundsList(): React.JSX.Element {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [vibration, setVibration] = useVibrationPref();
   const [sounds, setSounds] = useSoundPref();
   const [messages, setMessages] = useMessageSoundPref();
   const [autoplay, setAutoplay] = useAutoplayPref();
   const [postVoices, setPostVoices] = usePostVoicePref();
+  const [films, setFilms] = useFilmPref();
   const [voices, setVoices] = useCharacterVoicesPref();
   return (
     <SettingsSection first>
@@ -253,6 +257,15 @@ function SoundsList(): React.JSX.Element {
         value={postVoices}
         onValueChange={setPostVoices}
       />
+      {isKnownAdult(user) ? (
+        <SettingsSwitch
+          icon="video"
+          title={t('settings.sounds.films')}
+          subtitle={t('settings.sounds.filmsHint')}
+          value={films}
+          onValueChange={setFilms}
+        />
+      ) : null}
       <SettingsSwitch
         icon="chat"
         title={t('settings.sounds.characterVoices')}

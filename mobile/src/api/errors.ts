@@ -70,6 +70,13 @@ export const CODE_COPY: Record<string, TranslationKey> = {
    */
   REGISTRATION_FAILED: 'error.code.registrationFailed',
   VERIFICATION_EMAIL_LIMIT: 'error.code.verificationEmailLimit',
+  VIDEO_TOO_LONG: 'roj.film.unusable',
+  INVALID_VIDEO: 'roj.film.unusable',
+  VIDEOS_CLOSED: 'roj.film.closed',
+  VIDEOS_FOR_MEMBERS: 'roj.film.closed',
+  // It went missing on the way, and the next try sends it again.
+  VIDEO_NOT_ARRIVED: 'error.generic',
+  VIDEO_NOT_FOUND: 'error.generic',
   // A sign-in the server wants to check before it lets it through.
   LOGIN_VERIFICATION_REQUIRED: 'error.code.loginCheck',
   INVALID_OAUTH_TOKEN: 'error.code.oauthFailed',

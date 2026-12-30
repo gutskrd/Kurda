@@ -15,6 +15,7 @@ vi.mock('expo-camera', async () => {
       useImperativeHandle(props.ref, () => ({ takePictureAsync: spare.take }));
       return null;
     },
+    useMicrophonePermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, vi.fn(), vi.fn()],
     useCameraPermissions: () => [{ granted: asked.granted, status: asked.granted ? 'granted' : 'undetermined', canAskAgain: true }, asked.request, vi.fn(async () => undefined)],
   };
 });

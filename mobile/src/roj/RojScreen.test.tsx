@@ -34,6 +34,9 @@ import { tapSticker } from '../testing/stickers';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
+import { setPostSound } from '../feed/voice/postSound';
+import { setFilms } from '../feedback/filmPref';
+import { videos } from './film/testing/video';
 import { RojScreen } from './RojScreen';
 import { resetRoj } from './store';
 
@@ -422,5 +425,93 @@ describe('who your own day is for', () => {
     await act(async () => undefined);
     fireEvent.click(screen.getByTestId('roj-who'));
     await waitFor(() => expect(label('roj-see-everyone')).toBe('true'));
+  });
+});
+
+describe('a video on somebody’s day', () => {
+  const film = (id: string, ms: number, over: Partial<RojItem> = {}) =>
+    item(id, { kind: 'video', picture: `https://cdn.test/${id}.jpg`, ground: null, video: { url: `https://cdn.test/${id}.mp4`, ms }, ...over });
+  const of = (id: string) => videos.of(`https://cdn.test/${id}.mp4`);
+  const watched = (client: ReturnType<typeof open>['client']) => client.calls.filter((c) => c.path.endsWith('/watched')).map((c) => [c.path, c.body]);
+  const show = (items: RojItem[], knownAdult = true) => {
+    testAuth.user = { ...testAuth.user!, knownAdult };
+    return open({ userId: 'u2' }, { 'GET /roj': ok({ own: [], friends: [day('u2', 'rojda', items)] }), 'POST /roj/v/watched': ok(null), 'POST /roj/w/watched': ok(null) });
+  };
+  beforeEach(() => {
+    videos.reset();
+    setFilms(true);
+    setPostSound('auto');
+  });
+
+  it('plays by itself, and its own end goes on to the next, which was waiting', async () => {
+    const { client } = show([film('v', 9000), film('w', 4000)]);
+    expect(await said()).toBe('rojda: video. 1 of 2');
+    await waitFor(() => expect(of('v')?.playing).toBe(true));
+    expect(of('w')?.playing).toBe(false);
+    // The bar's own clock does not turn a video's page.
+    act(() => clock.runOut());
+    expect(await said()).toMatch(/1 of 2/);
+
+    act(() => of('v')!.end());
+    await waitFor(() => expect(of('w')?.playing).toBe(true));
+    expect(await said()).toMatch(/2 of 2/);
+    await waitFor(() => expect(of('v')?.released).toBe(true));
+    expect(watched(client)).toEqual([['/roj/v/watched', { ms: expect.any(Number), ended: true }]]);
+  });
+
+  it('fills its bar only while it moves', async () => {
+    show([film('v', 9000)]);
+    await waitFor(() => expect(clock.running).toBe(true));
+    act(() => of('v')!.pause());
+    expect(clock.running).toBe(false);
+    act(() => of('v')!.play());
+    expect(clock.running).toBe(true);
+  });
+
+  it('waits for a tap under 18, and for whoever turned it off', async () => {
+    show([film('v', 9000), film('w', 4000)], false);
+    fireEvent.click(await screen.findByTestId('roj-film-play'));
+    await waitFor(() => expect(of('v')?.playing).toBe(true));
+    // Nothing of the next one was asked for.
+    expect(of('w')).toBeUndefined();
+    cleanup();
+    resetRoj();
+    videos.reset();
+    setFilms(false);
+    show([film('v', 9000)]);
+    await screen.findByTestId('roj-film-play');
+    expect(of('v')?.playing).toBe(false);
+  });
+
+  it('is heard as the voices of posts are, and one button turns both off', async () => {
+    show([film('v', 9000)]);
+    await waitFor(() => expect(of('v')?.volume).toBe(1));
+    fireEvent.click(screen.getByTestId('roj-film-sound'));
+    await waitFor(() => expect(of('v')?.volume).toBe(0));
+    expect(of('v')?.playing).toBe(true);
+    fireEvent.click(screen.getByTestId('roj-film-sound'));
+    await waitFor(() => expect(of('v')?.volume).toBe(1));
+  });
+
+  it('stays a picture when it cannot be played, and goes on as one', async () => {
+    show([film('v', 9000), film('w', 4000)]);
+    await waitFor(() => expect(of('v')?.playing).toBe(true));
+    act(() => of('v')!.break());
+    expect(screen.queryByTestId('video')).toBeNull();
+    fireEvent.load(document.querySelector('img')!);
+    await forward();
+    expect(await said()).toMatch(/2 of 2/);
+  });
+
+  it('says so on your own day while it is being made ready, and tells nobody how you watched yours', async () => {
+    testAuth.user = { ...testAuth.user!, knownAdult: true };
+    open({}, { 'GET /roj': ok({ own: [item('m', { kind: 'video', ground: null, making: true })], friends: [] }) });
+    expect(await screen.findByText('The video is being made ready. It takes a moment.')).toBeTruthy();
+    cleanup();
+    resetRoj();
+    const { client } = open({}, { 'GET /roj': ok({ own: [film('v', 9000)], friends: [] }) });
+    await waitFor(() => expect(of('v')?.playing).toBe(true));
+    cleanup();
+    expect(watched(client)).toEqual([]);
   });
 });

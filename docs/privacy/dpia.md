@@ -33,7 +33,7 @@ phone; people who write to Hevalo or send a copyright notice; staff.
 **What.** Account data (email address, username, display name, birth month and year, language, time zone, password
 hash, the Apple or Google account linked); learning (lessons, answers, XP, streaks, badges, the garden, game results,
 last active); what people add and send (bio, country, profile picture, tags, posts, comments, pictures, voice notes,
-messages, letters, gifts, reactions, and Roj: a day’s picture or words for friends, or from an adult for everyone unless they choose friends, with who opened it, and the faces people react with); friends, followers, whom they follow, and blocks; device and security records (a random id per device, push
+messages, letters, gifts, reactions, and Roj: a day’s picture, words or an adult’s short video for friends, or from an adult for everyone unless they choose friends, with who opened it, and the faces people react with); friends, followers, whom they follow, and blocks; device and security records (a random id per device, push
 tokens, sign-in times, internet address and country, a hashed note of the network); moderation records; purchase
 records; feedback. Sensitive tags (ethnicity, gender, age group) only from 16, with explicit consent
 (`api/src/tags/service.ts`). No precise location, contacts, advertising identifiers or third-party analytics anywhere.
