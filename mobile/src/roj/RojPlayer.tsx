@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Animated, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -16,6 +16,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ScrollView } from '../theme/Scroll';
 import { DRAG_SLOP, duration } from '../theme/motion';
+import { usePageSize } from '../theme/pageWidth';
 import { leaveMs } from '../theme/sheetMotion';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { fetchAhead } from '../theme/Picture';
@@ -78,7 +79,7 @@ export function RojPlayer({
   const dir = useDirection();
   const rtl = dir.row === 'row-reverse';
   const insets = useSafeAreaInsets();
-  const screen = useWindowDimensions();
+  const screen = usePageSize();
   const reduce = useReducedMotion();
   const awake = useScreenAwake();
   const reader = useScreenReader();

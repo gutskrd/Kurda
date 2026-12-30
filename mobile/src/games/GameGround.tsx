@@ -1,8 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { gameGroundTones, type CoverName, type GameGroundTones } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
+import { usePageSize } from '../theme/pageWidth';
 import { DARK, LIGHT, type Palette } from '../theme/palette';
 import { PaletteScope, useTheme } from '../theme/ThemeProvider';
 
@@ -18,7 +19,7 @@ export function GameGround({ children, ...of }: ({ game: CoverName; colour?: und
   const from = of.game ?? of.colour;
   const tones = useMemo(() => gameGroundTones(from, scheme), [from, scheme]);
   const awake = useScreenAwake();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = usePageSize();
   const palettes = useMemo(() => {
     const palette = onGround(tones);
     return { light: palette, dark: palette };

@@ -1,6 +1,7 @@
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { usePageSize } from '../theme/pageWidth';
 import { useWorld } from './world';
 
 /** The evening before the swipe: a low red sky darkening to night at the foot. */
@@ -19,7 +20,7 @@ const SUN = { w: 520, h: 300 } as const;
  */
 export function Sky(): React.JSX.Element {
   const world = useWorld();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = usePageSize();
   const low = height - SUN.h * 0.18;
   const climb = world.sun.interpolate({ inputRange: [0, 1], outputRange: [0, -(low + SUN.h * 0.2)] });
   const grow = world.sun.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] });

@@ -11,6 +11,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { StrokeLines } from '../letters/PaperSheet';
 import { useDirection } from '../reports/direction';
+import { SHEET_MAX_WIDTH } from '../reports/sheet';
 import { BottomSheet } from '../theme/BottomSheet';
 import { IconSwap } from '../theme/IconSwap';
 import { heldDim } from '../theme/MotionParts';
@@ -145,7 +146,7 @@ function DrawnSheet({ sheets, onClose }: { sheets: readonly DrawnPage[]; onClose
   const shown = sheets[sheet]!;
   // Large letters under it take their room from the drawing, never from the screen's foot.
   const tall = Math.min(screen.height * TALL, screen.height * ALL - HEADING * letters - under);
-  const width = Math.min(screen.width - spacing.md * 2, (tall * PAPER_W) / length);
+  const width = Math.min(Math.min(screen.width, SHEET_MAX_WIDTH) - spacing.md * 2, (tall * PAPER_W) / length);
   return (
     <BottomSheet visible onClose={onClose} title={t('post.drawn.mark')} icon="pencil" testID="drawn-sheet">
       <View style={styles.all}>

@@ -13,6 +13,7 @@ import { Pressable } from '../theme/Pressable';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { layout, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useWritingFaces } from '../writing/faces';
@@ -32,7 +33,8 @@ const FOOT = 52;
  * at the piece they were at.
  */
 export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: readonly BookPiece[]; from: string | null; covered?: number; onPlace?: (piece: string) => void }): React.JSX.Element {
-  const { width, fontScale } = useWindowDimensions();
+  const width = usePageWidth();
+  const { fontScale } = useWindowDimensions();
   const { scheme } = useTheme();
   const voice = useBookVoice();
   const sounding = voice?.sounding ?? null;

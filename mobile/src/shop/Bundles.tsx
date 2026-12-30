@@ -5,7 +5,7 @@
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
 import { useRef } from 'react';
-import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { Picture } from '../theme/Picture';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -26,6 +26,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { SheetScrollView } from '../theme/BottomSheet';
 import { ZER } from './format';
@@ -210,7 +211,7 @@ export function BundleRow({
 }): React.JSX.Element | null {
   const { colors } = useTheme();
   const dir = useDirection();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const scroller = useRef<ScrollView>(null);
   const bundles = view?.bundles ?? [];
   if (bundles.length === 0 && !lead) return null;
@@ -280,7 +281,7 @@ export function BundleDetail({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const words = bundleWords(bundle.id, bundle.name, locale);
   const blocked = !bundle.onSale || bundle.bagFull || bundle.quote.complete;
   const short = Math.max(0, bundle.quote.price - zer);

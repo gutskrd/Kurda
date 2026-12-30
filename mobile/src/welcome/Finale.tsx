@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
@@ -20,6 +20,7 @@ import { GoogleMark } from '../theme/BrandMark';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
+import { usePageSize } from '../theme/pageWidth';
 import { radii } from '../theme/tokens';
 import { RING_PICTURES } from './art';
 import { Bubble } from './Bubble';
@@ -112,7 +113,7 @@ export function Finale({
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
   const insets = useSafeAreaInsets();
-  const { width: W, height: H } = useWindowDimensions();
+  const { width: W, height: H } = usePageSize();
   const { appleAvailable, onApple, onGoogle } = useSocialSignIn();
   const last = useLastWayIn();
   const tagFor = (way: WayIn): string | null => (last === way ? t('welcome.lastUsed') : null);

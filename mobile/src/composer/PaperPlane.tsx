@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { timing } from '../theme/animate';
+import { usePageSize } from '../theme/pageWidth';
 
 /**
  * A written post leaving as a paper plane. The sheet lifts off the desk and folds: its top corners to the middle, its
@@ -200,7 +201,7 @@ function tween(a: number, b: number, ms: number, easing: (t: number) => number, 
 }
 
 export function PaperPlane({ from, colors, stage, onDone }: PaperPlaneProps): React.JSX.Element {
-  const screen = useWindowDimensions();
+  const screen = usePageSize();
   // Where this layer sits in the window, so the sheet's window place can be found in it.
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const holder = useRef<View>(null);

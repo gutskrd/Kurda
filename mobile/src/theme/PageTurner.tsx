@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { StyleSheet, useWindowDimensions, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, { useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { useScreenAwake } from '../a11y/useMotionAlive';
@@ -9,6 +9,7 @@ import { useDirection } from '../reports/direction';
 import { FlatList } from './Scroll';
 import { TurningSheet, pictureOf } from './TurningSheet';
 import { inTheAir } from './pageTurn';
+import { usePageWidth } from './pageWidth';
 import type { PagePicture, SheetLook } from './turningTypes';
 import { useSteady } from './useSteady';
 
@@ -249,7 +250,7 @@ export function PageTurner<Item>({
   const mirrored = useDirection().row === 'row-reverse';
   const reduced = useReducedMotion();
   const awake = useScreenAwake();
-  const screen = useWindowDimensions().width;
+  const screen = usePageWidth();
   const count = items.length;
   const at = useRef(index);
   const scroller = useAnimatedRef<FlatList<Item>>();

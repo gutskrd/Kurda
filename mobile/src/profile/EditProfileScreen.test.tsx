@@ -148,6 +148,12 @@ describe('the country', () => {
 });
 
 describe('saving', () => {
+  it('keeps a name as it is typed, which a phone would take for a slip', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ok({ user: ME }), 'GET /cosmetics/avatars': ok({ avatars: [] }) });
+    await openEdit();
+    expect(screen.getByDisplayValue('Rojda').getAttribute('autocorrect')).toBe('off');
+  });
+
   /*
    * Save sits under the fields and goes once nothing is left to save; what it did is said where it was, and read out.
    */

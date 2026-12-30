@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
@@ -21,6 +21,7 @@ import { duration, pressedDim } from '../theme/motion';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageSize } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 import { FaceBadge, FaceRound } from './FaceRound';
 
@@ -53,7 +54,7 @@ export function RojFaceCamera({
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
-  const screen = useWindowDimensions();
+  const screen = usePageSize();
   const reduce = useReducedMotion();
   const [light, setLight] = useState(true);
   const [face, setFace] = useState<PickedPicture | null>(null);

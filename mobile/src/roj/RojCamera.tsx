@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import type { RojCorner } from '@kurda/shared';
 import type { LensShot, LensSide } from '../../modules/hevalo-lens';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -21,6 +21,7 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
+import { usePageWidth } from '../theme/pageWidth';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WordRuler } from '../theme/WordRuler';
 import type { Film } from './film/films';
@@ -138,6 +139,7 @@ export function RojCamera({
 
   /** Only the picture: its photos are taken, or a video is being recorded. */
   const alone = done || film.recording;
+  const tight = stage.width < SHUTTER_ROW;
 
   const flash = useRef(new Animated.Value(0)).current;
   const shoot = useCallback(async () => {
@@ -218,7 +220,7 @@ export function RojCamera({
 
         {access.state === 'resting' ? (
           <>
-            <CameraRest onOpen={access.open} testID="roj-camera" />
+            <CameraRest onOpen={access.open} low={stage.height < REST_WHOLE} testID="roj-camera" />
             <View style={[styles.foot, styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
               {filming ? null : <LibraryButton onPress={onLibrary} testID="roj-camera-library" />}
             </View>
@@ -247,11 +249,11 @@ export function RojCamera({
 
         {live && !done && filming ? (
           <View style={styles.foot} pointerEvents="box-none">
-            <View style={[styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
-              <View style={styles.beside} />
+            <View style={[styles.controls, { flexDirection: dir.row }, tight && styles.tight]} pointerEvents="box-none">
+              <View style={[styles.beside, tight && styles.away]} />
               <FilmButton lens={film} testID="roj-camera-film" />
-              <View style={styles.beside}>
-                {alone ? null : <MediaGlassButton icon="camera-flip" label={t('postCamera.flip')} onPress={turn} size={52} testID="roj-camera-turn" />}
+              <View style={[styles.beside, tight && styles.away]}>
+                {alone || tight ? null : <MediaGlassButton icon="camera-flip" label={t('postCamera.flip')} onPress={turn} size={52} testID="roj-camera-turn" />}
               </View>
             </View>
           </View>
@@ -259,11 +261,11 @@ export function RojCamera({
         {live && !done && !filming ? (
           <View style={styles.foot} pointerEvents="box-none">
             <NearButton lens={lens} side={side} testID="roj-camera-near" />
-            <View style={[styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
-              <View style={styles.beside}>{first ? null : <LibraryButton onPress={onLibrary} testID="roj-camera-library" />}</View>
+            <View style={[styles.controls, { flexDirection: dir.row }, tight && styles.tight]} pointerEvents="box-none">
+              <View style={[styles.beside, tight && styles.away]}>{first || tight ? null : <LibraryButton onPress={onLibrary} testID="roj-camera-library" />}</View>
               <Shutter ready={ready} onShoot={() => void shoot()} testID="roj-camera-shutter" />
-              <View style={styles.beside}>
-                {first ? null : <MediaGlassButton icon="camera-flip" label={t(both ? 'roj.swap' : 'postCamera.flip')} onPress={turn} size={52} testID="roj-camera-turn" />}
+              <View style={[styles.beside, tight && styles.away]}>
+                {first || tight ? null : <MediaGlassButton icon="camera-flip" label={t(both ? 'roj.swap' : 'postCamera.flip')} onPress={turn} size={52} testID="roj-camera-turn" />}
               </View>
             </View>
           </View>
@@ -316,7 +318,7 @@ function RojWays({ starts, way, onWay, stage }: { starts: readonly Start[]; way:
   const { t } = useI18n();
   const dir = useDirection();
   // A low screen's picture is narrower than the words need, and there the row reaches past it.
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const room = Math.min(width - 2 * spacing.ms, Math.max(stage - 2 * spacing.ms, WAYS_LEAST));
   const [widths, setWidths] = useState<readonly number[]>([]);
   const { fit, even } = waysFit(widths, room);
@@ -368,6 +370,12 @@ function Count({ n, size, reduce }: { n: number; size: number; reduce: boolean }
   );
 }
 
+/** From this height on, the resting camera has room for its picture, its words and the photos under them. */
+const REST_WHOLE = 340;
+
+/** Under this width, in half a screen, the shutter stands alone in the picture: its neighbours would push it out. */
+const SHUTTER_ROW = 2 * 52 + 78 + 2 * spacing.lg;
+
 /** How much of the picture's width a number of the count takes, so it is read from an arm's length away. */
 const COUNT_SHARE = 0.34;
 const SHADE = { textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } } as const;
@@ -381,6 +389,8 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', left: 0, right: 0, bottom: spacing.ml, alignItems: 'center', gap: spacing.ms },
   controls: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
   beside: { width: 52, alignItems: 'center' },
+  away: { display: 'none' },
+  tight: { justifyContent: 'center', paddingHorizontal: 0 },
   light: { backgroundColor: '#FFFFFF' },
   gone: { opacity: 0 },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },

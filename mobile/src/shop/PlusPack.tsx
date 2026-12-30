@@ -5,7 +5,7 @@
  * way to Hevalo+.
  */
 import { LETTER_BIRD_GOLD, shopItemDescription, type BundleView } from '@kurda/shared';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { BirdBadge } from '../letters/LetterParts';
 import { useDirection } from '../reports/direction';
@@ -13,6 +13,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { ClayButton } from '../theme/glass';
 import { SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
+import { usePageWidth } from '../theme/pageWidth';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
@@ -125,7 +126,7 @@ export function PlusPackDetail({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const show = Math.min(width, 520) - layout.gutter * 2;
   return (
     <SheetScrollView contentContainerStyle={s.detail}>

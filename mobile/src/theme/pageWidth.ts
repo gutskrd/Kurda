@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Dimensions, useWindowDimensions } from 'react-native';
 import { layout } from './tokens';
 
@@ -8,6 +9,12 @@ import { layout } from './tokens';
  */
 export function usePageWidth(): number {
   return Math.min(useWindowDimensions().width, layout.page);
+}
+
+/** That width with the window's height, for a page that lays itself out by both, such as a story or a camera. */
+export function usePageSize(): { width: number; height: number } {
+  const { width, height } = useWindowDimensions();
+  return useMemo(() => ({ width: Math.min(width, layout.page), height }), [width, height]);
 }
 
 /** The same width, read once outside a component's render. */

@@ -162,6 +162,11 @@ describe('the composer', () => {
     expect(stroke!.points.slice(-2)).toEqual([400, 300]);
   });
 
+  it('leaves the words as they are typed, since a keyboard set to another language would correct Kurdish into it', () => {
+    compose();
+    expect(screen.getByTestId('c-input').getAttribute('autocorrect')).toBe('off');
+  });
+
   it('offers five tools over the sheet, and sends the words with the paper they are on', async () => {
     const sent = compose();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Write', 'Paper', 'Stickers', 'Draw', 'Text']);

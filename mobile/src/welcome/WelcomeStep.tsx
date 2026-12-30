@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { Icon } from '../theme/Icon';
 import { DRAG_SLOP } from '../theme/motion';
 import { useNameFace } from '../theme/nameFace';
 import { Pressable } from '../theme/Pressable';
+import { usePageSize } from '../theme/pageWidth';
 import { letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { useSteady } from '../theme/useSteady';
@@ -59,7 +60,7 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
   const insets = useSafeAreaInsets();
-  const { width: W, height: H } = useWindowDimensions();
+  const { width: W, height: H } = usePageSize();
   const hub = { x: W / 2 + 5, y: H * 0.557 };
   const foot = Math.max(insets.bottom, 20);
 

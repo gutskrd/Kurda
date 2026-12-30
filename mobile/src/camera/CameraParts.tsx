@@ -140,8 +140,11 @@ export function LibraryButton({ onPress, testID }: { onPress: () => void; testID
   );
 }
 
-/** In the camera's place until it is opened for the first time: a tap anywhere opens it, and only then does the phone ask. */
-export function CameraRest({ onOpen, testID }: { onOpen: () => void; testID: string }): React.JSX.Element {
+/**
+ * In the camera's place until it is opened for the first time: a tap anywhere opens it, and only then does the phone ask.
+ * `low`: in half a screen its words stand alone, clear of the photos under them.
+ */
+export function CameraRest({ onOpen, low, testID }: { onOpen: () => void; low?: boolean; testID: string }): React.JSX.Element {
   const { t } = useI18n();
   const art = useMemo(() => postWaySvg({ way: 'camera', dark: true, size: 120 }), []);
   return (
@@ -150,9 +153,9 @@ export function CameraRest({ onOpen, testID }: { onOpen: () => void; testID: str
       accessibilityRole="button"
       accessibilityLabel={t('postCamera.rest')}
       testID={`${testID}-rest`}
-      style={({ pressed }) => [StyleSheet.absoluteFill, styles.off, pressed && heldDim]}
+      style={({ pressed }) => [StyleSheet.absoluteFill, styles.off, low && styles.lowRest, pressed && heldDim]}
     >
-      <SvgXml xml={art} width={120} height={120} />
+      {low ? null : <SvgXml xml={art} width={120} height={120} />}
       <Text style={[styles.offText, { color: ON_MEDIA.ink }]}>{t('postCamera.rest')}</Text>
     </Pressable>
   );
@@ -207,6 +210,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   off: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, paddingHorizontal: layout.gutter + spacing.md },
+  lowRest: { paddingHorizontal: spacing.sm, paddingBottom: ROUND + spacing.ml },
   offText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: layout.column },
   offActions: { alignSelf: 'stretch', gap: spacing.sm, maxWidth: layout.column },
 });

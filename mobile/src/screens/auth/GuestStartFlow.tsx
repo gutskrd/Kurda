@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { CanDoToy } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { useAuth } from '../../auth/AuthContext';
@@ -14,6 +14,7 @@ import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
 import { LinkText } from './AuthForm';
 import { ToyStamp } from './ToyStamp';
+import { usePageSize } from '../../theme/pageWidth';
 import { spacing, typography } from '../../theme/tokens';
 
 /** A new guest's daily goal, the server's default. */
@@ -53,7 +54,7 @@ export function GuestStartFlow({
   const { continueAsGuest, client } = useAuth();
   const { t } = useI18n();
   const dir = useDirection();
-  const screen = useWindowDimensions();
+  const screen = usePageSize();
   const [rowWidth, setRowWidth] = useState(0);
   // Three stamps share the row; until it is measured, the window says how wide it will be.
   const across = rowWidth > 0 ? rowWidth : screen.width - spacing.lg * 2;

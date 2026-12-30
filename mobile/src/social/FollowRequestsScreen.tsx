@@ -19,6 +19,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { showNotice } from '../theme/notice';
 import { PageFoot } from '../theme/PageFoot';
 import { FlatList } from '../theme/Scroll';
+import { usePageWidth } from '../theme/pageWidth';
 import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -135,7 +136,8 @@ const NAME_NEEDS = 90;
 function Answers({ name, onLetIn, onTurnDown }: { name: string; onLetIn: () => void; onTurnDown: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { width, fontScale } = useWindowDimensions();
+  const width = usePageWidth();
+  const { fontScale } = useWindowDimensions();
   const word = t('follow.accept');
   const said = width - TAKEN - (word.length * 10 + 2 * spacing.md) * Math.max(1, fontScale) >= NAME_NEEDS;
   return (
