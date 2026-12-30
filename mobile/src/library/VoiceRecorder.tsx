@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { showNotice } from '../theme/notice';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';

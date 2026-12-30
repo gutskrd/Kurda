@@ -1428,7 +1428,7 @@ export const de: Catalog = {
   'settings.copyright.hint': 'Kopiert hier etwas dein Werk?',
   'settings.support': 'Support kontaktieren',
   'pictures.check.title': 'Bilder werden zuerst geprüft',
-  'pictures.check.body': 'Bevor andere ein Bild sehen, das du teilst, prüft ein KI-Dienst es anhand der Regeln. Der Dienst bekommt nur das Bild, nie, wer du bist.',
+  'pictures.check.body': 'Bevor andere ein Bild oder Video sehen, das du teilst, prüft ein KI-Dienst es anhand der Regeln. Der Dienst bekommt nur das Bild oder ein paar Bilder aus dem Video, nie, wer du bist.',
   'pictures.check.allow': 'Erlauben',
   'pictures.check.notNow': 'Nicht jetzt',
   'pictures.check.read': 'Mehr dazu',

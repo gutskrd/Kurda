@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';

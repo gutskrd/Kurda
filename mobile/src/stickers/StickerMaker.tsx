@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUT_BOX, DECOR_POINTS_MAX, DEFAULT_PAPER, type LetterDecor, type MadeSticker, type StickerCut } from '@kurda/shared';
@@ -14,6 +14,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { strokesLeft } from '../letters/paperKit';
 import { PictureRefusal } from '../pictures/PictureReview';
+import { Alert } from '../theme/Alert';
 import { Modal } from '../theme/Modal';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';

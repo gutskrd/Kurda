@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import type { MessageMark, RojMark } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { FaceRowState } from './FaceRow';
 import { deleteFace, forgetPlain, useFaces, type AnswerHow, type Answered, type FacesNow } from './faces';
 import { useSender, type Sender } from './sending';
+import { Alert } from '../theme/Alert';
 
 /**
  * What the row of faces does, on a day, a post and a chat message alike: a tap sends what is kept for a mark, takes the

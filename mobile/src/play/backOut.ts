@@ -1,7 +1,7 @@
-import { Alert } from 'react-native';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import type { Translate } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
+import { Alert } from '../theme/Alert';
 
 /**
  * Backing out of a Peyvok Battle or Rhyme Match lobby leaves it, after asking first as a story lobby does

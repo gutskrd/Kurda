@@ -1429,7 +1429,7 @@ export const ku: Catalog = {
   'settings.copyright.hint': 'Tiştek li vir karê te kopî dike?',
   'settings.support': 'Bi me re têkilî dayne',
   'pictures.check.title': 'Wêne pêşî têne kontrolkirin',
-  'pictures.check.body': 'Berî ku kesekî din wêneyekî ku tu parve dikî bibîne, xizmeteke zekaya çêkirî wî li gorî rêzikan kontrol dike. Tenê wêne jê re tê şandin, tu caran ne ku tu kî yî.',
+  'pictures.check.body': 'Berî ku kesekî din wêneyek an vîdyoyeke ku tu parve dikî bibîne, xizmeteke zekaya çêkirî wê li gorî rêzikan kontrol dike. Tenê wêne, an çend wêneyên ji vîdyoyê, jê re tên şandin, tu caran ne ku tu kî yî.',
   'pictures.check.allow': 'Destûr bide',
   'pictures.check.notNow': 'Niha na',
   'pictures.check.read': 'Bêtir bixwîne',

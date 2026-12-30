@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Platform } from 'react-native';
 import { MenuView } from '@react-native-menu/menu';
 import { chosenAction, menuActions, orderActions } from './actionSheet';
 import type { ActionMenuProps } from './ActionMenu';
@@ -11,14 +10,14 @@ export type { ActionMenuProps } from './ActionMenu';
 const NOTHING = (): void => undefined;
 
 /**
- * A "⋯" and its actions in the system's own menu, hanging from the button: a pull-down on iOS, a popup on Android, in
- * the app's light or dark. Destructive actions come last, in red. The button inside draws only; the menu answers its
- * taps, a fingertip past its edges as the button's own reach did.
+ * A "⋯" and its actions in the system's own menu, pulled down from the button, in the app's light or dark. Destructive
+ * actions come last, in red. The button inside draws only; the menu answers its taps, a fingertip past its edges as the
+ * button's own reach did.
  */
 export function ActionMenu({ title, actions, hitSlop, testID, children }: ActionMenuProps): React.JSX.Element {
   const { scheme } = useTheme();
   const ordered = useMemo(() => orderActions(actions), [actions]);
-  const items = useMemo(() => menuActions(ordered, Platform.OS), [ordered]);
+  const items = useMemo(() => menuActions(ordered), [ordered]);
   return (
     <MenuView
       title={title}

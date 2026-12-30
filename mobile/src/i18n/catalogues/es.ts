@@ -1430,7 +1430,7 @@ export const es: Catalog = {
   'settings.copyright.hint': '¿Algo aquí copia tu obra?',
   'settings.support': 'Contactar con soporte',
   'pictures.check.title': 'Las imágenes se revisan antes',
-  'pictures.check.body': 'Antes de que nadie más vea una imagen que compartes, un servicio de IA la revisa según las normas. Solo recibe la imagen, nunca quién eres.',
+  'pictures.check.body': 'Antes de que nadie más vea una imagen o un vídeo que compartes, un servicio de IA lo revisa según las normas. Solo recibe la imagen, o unas pocas del vídeo, nunca quién eres.',
   'pictures.check.allow': 'Permitir',
   'pictures.check.notNow': 'Ahora no',
   'pictures.check.read': 'Más información',

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Alert, StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { Text } from '../theme/Text';
 import { DEFAULT_REPLY_RULE, type LetterDecor, type PostMediaView, type ReplyRule } from '@kurda/shared';
 import type { SlideImage } from './PostPictures';

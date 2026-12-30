@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
-import { Alert, type AccessibilityActionEvent } from 'react-native';
+import { type AccessibilityActionEvent } from 'react-native';
 import { MESSAGE_MARKS, ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { haptic, stayStill } from '../feedback/haptics';
 import type { TranslationKey } from '../i18n/translations';
 import type { ReaderAction } from '../social/mentions';
+import { Alert } from '../theme/Alert';
 import type { IconName } from '../theme/Icon';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;

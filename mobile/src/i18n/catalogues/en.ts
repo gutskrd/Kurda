@@ -1428,7 +1428,7 @@ export const en: Catalog = {
   'settings.copyright.hint': 'Something here copies your work?',
   'settings.support': 'Contact support',
   'pictures.check.title': 'Pictures are checked first',
-  'pictures.check.body': 'Before anyone else sees a picture you share, an AI service checks it against the rules. It is sent only the picture, never who you are.',
+  'pictures.check.body': 'Before anyone else sees a picture or video you share, an AI service checks it against the rules. It is sent only the picture, or a few from the video, never who you are.',
   'pictures.check.allow': 'Allow',
   'pictures.check.notNow': 'Not now',
   'pictures.check.read': 'Read more',

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { PlayGame } from '@kurda/shared';

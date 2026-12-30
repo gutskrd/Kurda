@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../theme/Alert';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {

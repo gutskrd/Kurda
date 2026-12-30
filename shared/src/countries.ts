@@ -73,10 +73,16 @@ export function countryName(code?: string | null, locale = 'en'): string | null 
   return namesIn(locale)?.[place] ?? COUNTRIES[place]!.name;
 }
 
+function namedIn(locale: string): Country[] {
+  const names = namesIn(locale);
+  return COUNTRIES.map((c, i) => ({ code: c.code, name: names?.[i] ?? c.name }));
+}
+
+const byName = (locale: string) => (a: Country, b: Country): number => a.name.localeCompare(b.name, locale);
+
 /** The picker's list, named in one language and sorted as it reads. */
 export function countriesIn(locale: string): Country[] {
-  const names = namesIn(locale);
-  return COUNTRIES.map((c, i) => ({ code: c.code, name: names?.[i] ?? c.name })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  return namedIn(locale).sort(byName(locale));
 }
 
 /** Letters as people type them in a hurry or on another keyboard: no accents, and one yeh, kaf and heh for each script. */
@@ -89,9 +95,11 @@ function plainly(text: string): string {
 export function countriesLike(typed: string, locale: string): Country[] {
   const asked = plainly(typed);
   if (!asked) return [];
-  const found = countriesIn(locale).flatMap((country) => {
+  const found = namedIn(locale).flatMap((country) => {
     const places = [country.name, countryName(country.code)!].map((name) => plainly(name).indexOf(asked)).filter((at) => at >= 0);
     return places.length ? [{ country, first: Math.min(...places) === 0 }] : [];
   });
-  return [...found.filter((f) => f.first), ...found.filter((f) => !f.first)].map((f) => f.country);
+  // Sorted once few are left: a phone is slow to compare names, and this runs with every letter typed.
+  const inOrder = byName(locale);
+  return found.sort((a, b) => Number(b.first) - Number(a.first) || inOrder(a.country, b.country)).map((f) => f.country);
 }

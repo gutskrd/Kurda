@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { FIRST_LEAGUE_TIER, LEAGUE_TIERS, dateText, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -19,6 +19,7 @@ import { getLeague } from '../ranks/api';
 import { LeagueEmblem } from '../ranks/art';
 import { leagueTint } from '../ranks/tint';
 import { useDirection } from '../reports/direction';
+import { Alert } from '../theme/Alert';
 import { showNotice } from '../theme/notice';
 import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';

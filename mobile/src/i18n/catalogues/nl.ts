@@ -1428,7 +1428,7 @@ export const nl: Catalog = {
   'settings.copyright.hint': 'Wordt hier jouw werk gekopieerd?',
   'settings.support': 'Contact opnemen',
   'pictures.check.title': 'Afbeeldingen worden eerst gecontroleerd',
-  'pictures.check.body': 'Voordat iemand anders een afbeelding ziet die je deelt, controleert een AI-dienst haar aan de regels. De dienst krijgt alleen de afbeelding, nooit wie je bent.',
+  'pictures.check.body': 'Voordat iemand anders een afbeelding of video ziet die je deelt, controleert een AI-dienst die aan de regels. De dienst krijgt alleen de afbeelding, of een paar beelden uit de video, nooit wie je bent.',
   'pictures.check.allow': 'Toestaan',
   'pictures.check.notNow': 'Niet nu',
   'pictures.check.read': 'Meer lezen',

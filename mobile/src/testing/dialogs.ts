@@ -1,10 +1,11 @@
 import { act } from '@testing-library/react';
 import { onTestFinished, vi } from 'vitest';
-import { Alert, type AlertButton } from 'react-native';
+import type { AlertButton } from 'react-native';
+import { Alert } from '../theme/Alert';
 
 /**
- * Records the system dialogs raised during the current test, among them a list of actions where no app sheet is
- * mounted (theme/actionSheet.ts): each one's title, message and buttons, and a way to press a button by its words.
+ * Records the questions asked during the current test, among them a list of actions where no app sheet is mounted
+ * (theme/actionSheet.ts): each one's title, message and buttons, and a way to press a button by its words.
  */
 export function watchDialogs() {
   const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);

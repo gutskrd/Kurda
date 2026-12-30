@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { JOINT_PEOPLE_MAX, type JointFriend, type JointPerson, type PostVoice } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -17,6 +17,7 @@ import { Avatar } from '../profile/Avatar';
 import { useReport } from '../reports/ask';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
+import { Alert } from '../theme/Alert';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';

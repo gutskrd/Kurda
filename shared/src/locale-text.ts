@@ -72,11 +72,24 @@ export function dateText(at: Date | number | string, locale: string | undefined,
   const own = ownOf(locale);
   if (own) return ownDate(moment, own, options);
   try {
-    return inFigures(new Intl.DateTimeFormat(dateTag(locale), options).format(moment), locale);
+    return inFigures(platformDates(dateTag(locale), options).format(moment), locale);
   } catch {
     // A language the platform has no dates for falls back to the device's own; a time zone it does not know still throws.
-    return new Intl.DateTimeFormat(undefined, options).format(moment);
+    return platformDates(undefined, options).format(moment);
   }
+}
+
+const writers = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * The platform's writer for dates, kept: a phone is slow to make one, and a chat asks for the same with every message.
+ * One without a time zone keeps the device's from when it was made, so a phone that has travelled gets a new one.
+ */
+function platformDates(tag: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${tag ?? ''} ${options.timeZone ?? new Date().getTimezoneOffset()} ${JSON.stringify(options)}`;
+  let writer = writers.get(key);
+  if (!writer) writers.set(key, (writer = new Intl.DateTimeFormat(tag, options)));
+  return writer;
 }
 
 type Figure = (n: number, wide?: boolean) => string;
@@ -103,7 +116,7 @@ function wallClock(at: Date, timeZone: string | undefined): Date {
   if (timeZone === 'UTC') return at;
   if (!timeZone) return new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
   const fields = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' } as const;
-  const parts = new Intl.DateTimeFormat('en-GB', { ...fields, timeZone }).formatToParts(at);
+  const parts = platformDates('en-GB', { ...fields, timeZone }).formatToParts(at);
   const part = (type: keyof typeof fields): number => Number(parts.find((p) => p.type === type)!.value);
   // Some engines call midnight 24.
   return new Date(Date.UTC(part('year'), part('month') - 1, part('day'), part('hour') % 24, part('minute'), part('second')));

@@ -1428,7 +1428,7 @@ export const sv: Catalog = {
   'settings.copyright.hint': 'Kopierar något här ditt verk?',
   'settings.support': 'Kontakta supporten',
   'pictures.check.title': 'Bilder granskas först',
-  'pictures.check.body': 'Innan andra ser en bild du delar kontrollerar en AI-tjänst den mot reglerna. Den får bara bilden, aldrig vem du är.',
+  'pictures.check.body': 'Innan andra ser en bild eller video du delar kontrollerar en AI-tjänst den mot reglerna. Den får bara bilden, eller några bilder ur videon, aldrig vem du är.',
   'pictures.check.allow': 'Tillåt',
   'pictures.check.notNow': 'Inte nu',
   'pictures.check.read': 'Läs mer',

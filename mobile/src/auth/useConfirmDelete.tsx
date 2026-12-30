@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { forgetDraft } from '../composer/drafts';
 import { useKeptFamily } from '../family/overview';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { Alert } from '../theme/Alert';
 import { useErrorShake } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
