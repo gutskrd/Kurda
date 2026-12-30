@@ -13,7 +13,7 @@ import { ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
 import { groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, type NewText, type Thing } from './make';
 import { useFilms, type Film } from './film/films';
-import { FilmView } from './film/FilmView';
+import { RojFilm } from './film/RojFilm';
 import { RojBoard } from './RojBoard';
 import { RojCardArt } from './RojCard';
 import { GroundDots, RojGroundArt, inkFor } from './RojGround';
@@ -160,7 +160,7 @@ export function RojEdit({
           {card ? (
             <RojCardArt card={card} width={stage.width} owner={owner} />
           ) : film ? (
-            player ? <FilmView player={player} running={awake && !isWriting} loop onGoing={(going) => going && onPicture()} onFailed={onPicture} /> : null
+            <RojFilm player={player} asked onAsk={onPicture} running={awake && !isWriting} loop onGoing={(going) => going && onPicture()} onLost={onPicture} />
           ) : ground ? (
             <RojGroundArt ground={ground} width={stage.width} />
           ) : (

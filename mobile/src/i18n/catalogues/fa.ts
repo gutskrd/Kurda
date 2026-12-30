@@ -1268,7 +1268,6 @@ export const fa: Catalog = {
   'streak.repair.gone': 'این زنجیره را دیگر نمی‌شود برگرداند.',
   'username.rules': '۳ تا {max} نویسه · حروف کوچک لاتین، ç ê î ş û، عدد، نقطه و زیرخط',
   'coursemap.strength': 'تسلط: {percent}٪',
-  'lesson.speak.saved': 'صدا ذخیره شد',
   'lesson.syncing': 'در حال ذخیره…',
   'recorder.startNote': 'ضبط پیام صوتی',
   'recorder.recording': 'در حال ضبط {time}، برای توقف بزنید',
@@ -6227,4 +6226,5 @@ export const fa: Catalog = {
   'lesson.ask.sayKurmanci': 'این را به کرمانجی بگویید',
   'lesson.ask.saySorani': 'این را به سورانی بگویید',
   'lesson.speak.show': 'دیدن پاسخ',
+  'lesson.speak.wellSaid': 'خوب گفتید!',
 };

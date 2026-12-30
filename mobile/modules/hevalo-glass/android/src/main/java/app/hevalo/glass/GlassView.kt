@@ -181,8 +181,10 @@ class GlassView(context: Context) : View(context) {
       canvas.restore()
     }
 
+    /** Put in its place in the middle of a frame, it has nothing recorded yet, so it asks for another to show itself. */
     fun draw(canvas: Canvas) {
-      if (canvas.isHardwareAccelerated && node.hasDisplayList()) canvas.drawRenderNode(node)
+      if (!canvas.isHardwareAccelerated) return
+      if (node.hasDisplayList()) canvas.drawRenderNode(node) else if (isShown) postInvalidateOnAnimation()
     }
 
     fun release() {

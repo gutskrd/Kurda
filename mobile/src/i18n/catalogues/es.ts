@@ -1270,7 +1270,6 @@ export const es: Catalog = {
   'streak.repair.gone': 'Esta racha ya no se puede recuperar.',
   'username.rules': '3–{max} caracteres · letras minúsculas, ç ê î ş û, números, . y _',
   'coursemap.strength': 'Dominio {percent} %',
-  'lesson.speak.saved': 'Grabación guardada',
   'lesson.syncing': 'Sincronizando…',
   'recorder.startNote': 'Grabar una nota de voz',
   'recorder.recording': 'Grabando {time} · toca para detener',
@@ -6235,4 +6234,5 @@ export const es: Catalog = {
   'lesson.ask.sayKurmanci': 'Di esto en kurmancî',
   'lesson.ask.saySorani': 'Di esto en soranî',
   'lesson.speak.show': 'Enséñamelo',
+  'lesson.speak.wellSaid': '¡Bien dicho!',
 };

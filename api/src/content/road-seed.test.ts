@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ROAD_COURSE, ROAD_DIR, parseRoadUnit, readRoadFiles, readRoadLevels, roadKey, roadSeedName, seedRoadLessons, validateRoadLesson } from './road-seed.js';
 import { roadExercises, roadUnitFile } from './road-seed.fixtures.js';
+import { FIRST_LESSON_ITEMS } from './sessions.js';
 
 describe('a road unit file', () => {
   it('gives each lesson its key, its place and its skill’s grammar note', () => {
@@ -96,6 +97,15 @@ describe('the road’s folder', () => {
     for (const [name, text] of Object.entries(files)) await writeFile(join(dir, name), text);
     return pathToFileURL(`${dir}/`);
   };
+
+  it('has a learner speak their first sentence at the end of their first lesson, once they have built it', async () => {
+    const first = (await readRoadFiles()).lessons[0]!;
+    const met = first.exercises.slice(0, FIRST_LESSON_ITEMS);
+    const said = met.at(-1)!;
+    expect([first.key, said.type]).toEqual(['u01s1l1', 'speaking']);
+    const { prompt } = said.payload as { prompt: string };
+    expect(met.slice(0, -1).some((e) => e.type === 'translate' && JSON.stringify(e.payload).includes(prompt.replace(/[.!?]$/, '')))).toBe(true);
+  });
 
   it('reads the unit files in order, and leaves the plan beside them alone', async () => {
     const at = await folder({

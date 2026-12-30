@@ -26,15 +26,17 @@ export {
 
 /**
  * The feedback banner's headline, which must be true of the answer (`feedbackKind`). A strict spelling item grades
- * a slip (e for ê) as an unaccepted typo, since the letter is what it tests. A spoken answer is never graded by the
- * server; a recording that counted is simply saved.
+ * a slip (e for ê) as an unaccepted typo, since the letter is what it tests. A spoken answer is the learner's own to
+ * judge, so its headline is what they said of it.
  */
 export function feedbackTitle(feedback: Feedback): TranslationKey {
   switch (feedbackKind(feedback)) {
     case 'spokenGood':
+      return 'lesson.speak.wellSaid';
     case 'spokenClose':
-      return 'lesson.speak.saved';
+      return 'lesson.speak.rateClose';
     case 'spokenRetry':
+      return 'lesson.speak.rateRetry';
     case 'notYet':
       return 'lesson.notQuite';
     case 'almost':

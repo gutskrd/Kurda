@@ -183,10 +183,10 @@ describe('feedbackTitle', () => {
     expect(feedbackTitle({ verdict: 'typo', accepted: false, exerciseType: 'writing' })).toBe('lesson.almostStrict');
   });
 
-  it('calls a recording that counted saved, never a typo or correct', () => {
-    expect(feedbackTitle({ verdict: 'typo', accepted: true, exerciseType: 'speaking' })).toBe('lesson.speak.saved');
-    expect(feedbackTitle({ verdict: 'correct', accepted: true, exerciseType: 'speaking' })).toBe('lesson.speak.saved');
-    expect(feedbackTitle({ verdict: 'wrong', accepted: false, exerciseType: 'speaking' })).toBe('lesson.notQuite');
+  it('says of a spoken answer what the learner said of it', () => {
+    expect(feedbackTitle({ verdict: 'correct', accepted: true, exerciseType: 'speaking' })).toBe('lesson.speak.wellSaid');
+    expect(feedbackTitle({ verdict: 'typo', accepted: true, exerciseType: 'speaking' })).toBe('lesson.speak.rateClose');
+    expect(feedbackTitle({ verdict: 'wrong', accepted: false, exerciseType: 'speaking' })).toBe('lesson.speak.rateRetry');
   });
 
   it('reads right and wrong as before', () => {
@@ -201,7 +201,7 @@ describe('feedbackTitle', () => {
       result: answer({ verdict: 'typo', accepted: true, correction: 'Ez baş im' }),
     });
     expect(s.feedback).toEqual({ verdict: 'typo', accepted: true, correction: 'Ez baş im', exerciseType: 'speaking' });
-    expect(feedbackTitle(s.feedback!)).toBe('lesson.speak.saved');
+    expect(feedbackTitle(s.feedback!)).toBe('lesson.speak.rateClose');
   });
 });
 

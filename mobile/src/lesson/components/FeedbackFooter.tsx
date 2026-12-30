@@ -103,7 +103,8 @@ interface Props {
  * thumb never moves. Self-submitting exercises have no Check.
  *
  * The verdict sits beside Hevalo's small portrait in words and a mark (a check that pops and draws itself, or a quiet
- * cross), never colour alone, and is read as one sentence. A typed answer is shown above the right one with what
+ * cross), never colour alone, and is read as one sentence. A spoken answer the learner found not right yet is no mistake:
+ * its bar is green like any other they judged, without a mark, and the line itself is still on the page above. A typed answer is shown above the right one with what
  * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained. Under it stands one
  * line at most, and the tips are a small "Why?" beside the verdict, so the panel leaves the question in sight. The
  * native recording plays itself shortly after the verdict unless turned off (Settings → Sounds).
@@ -246,7 +247,9 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
     );
   if (!shown || (!feedback && stage === 'away')) return <View>{bar}</View>;
 
-  const good = shown.accepted;
+  const spokenAnswer = shown.exerciseType === 'speaking';
+  const good = shown.accepted || spokenAnswer;
+  const mark = shown.accepted || !spokenAnswer;
   const tint = good ? colors.success : colors.danger;
   const headline = praise ?? verdict;
   // From just below the screen: its own height once measured, and further than any sheet until then.
@@ -262,13 +265,13 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const verdictBlock = (
     <View style={styles.verdict}>
       <View style={[styles.titleRow, { flexDirection: dir.row }]}>
-        {inWindow ? (
-          <Badge good={good} />
-        ) : (
+        {!inWindow ? (
           <Portrait good={good} end={dir.rtl}>
-            <Badge good={good} size={MARK} rim={valley.card} />
+            {mark ? <Badge good={good} size={MARK} rim={valley.card} /> : null}
           </Portrait>
-        )}
+        ) : mark ? (
+          <Badge good={good} />
+        ) : null}
         <View style={[styles.titles, dir.rtl && styles.titlesEnd]}>
           <Text accessibilityLiveRegion="polite" accessibilityLabel={spoken} style={[styles.bannerTitle, praise ? kurdish : dir.text, { color: tint }]}>
             {headline}
@@ -286,7 +289,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
           <Answer said={t('lesson.fb.yours')} right={false} segments={diff.given} style={answerStyle} lang={meaning?.lang} row={dir.row} />
           <Answer said={t('lesson.fb.right')} right segments={diff.expected} style={answerStyle} lang={meaning?.lang} row={dir.row} />
         </View>
-      ) : shown.correction && !answerInPlace ? (
+      ) : shown.correction && !answerInPlace && !spokenAnswer ? (
         <Answer said={t('lesson.answer')} right segments={[{ text: shown.correction, differs: false }]} style={meaning ? meaning.style : dir.free} lang={meaning?.lang} row={dir.row} />
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
@@ -390,6 +393,7 @@ function Badge({ good, size = 32, rim }: { good: boolean; size?: number; rim?: s
         { width: size, height: size, backgroundColor: good ? valley.green : valley.wrong, opacity, transform: [{ scale }] },
         rim !== undefined && { borderWidth: 2, borderColor: rim },
       ]}
+      testID="lesson-mark"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

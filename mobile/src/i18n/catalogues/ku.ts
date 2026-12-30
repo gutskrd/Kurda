@@ -1269,7 +1269,6 @@ export const ku: Catalog = {
   'streak.repair.gone': 'Ev rêze êdî nayê vegerandin.',
   'username.rules': '3–{max} tîp · tîpên biçûk, ç ê î ş û, hejmar, xal û _',
   'coursemap.strength': 'Hêz {percent}%',
-  'lesson.speak.saved': 'Dengê te hat tomarkirin',
   'lesson.syncing': 'Tê hevdemkirin…',
   'recorder.startNote': 'Têbîniyeke dengî tomar bike',
   'recorder.recording': 'Tê tomarkirin {time} · ji bo rawestandinê bitikîne',
@@ -6236,4 +6235,5 @@ export const ku: Catalog = {
   'lesson.ask.sayKurmanci': 'Vê bi kurmancî bibêje',
   'lesson.ask.saySorani': 'Vê bi soranî bibêje',
   'lesson.speak.show': 'Nîşanî min bide',
+  'lesson.speak.wellSaid': 'Te xweş got!',
 };

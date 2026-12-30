@@ -297,6 +297,7 @@ export function RojPlayer({
             const n = live ? itemAt : opensAt(d);
             const one = d.items[n]!;
             const under = gone?.userId === d.user.id && gone.item.id !== one.id ? gone.item : null;
+            const behind = one.picture || one.video ? 'picture' : 'ground';
             return (
               <View key={d.user.id} style={{ width: screen.width, height: screen.height }} {...(live ? undefined : { ...decorative(), pointerEvents: 'none' })}>
                 <Pressable
@@ -336,7 +337,7 @@ export function RojPlayer({
                 {live && cleared ? null : (
                   <>
                     <View style={[styles.head, { top: stage.top, left: stage.left, width: stage.width }]} pointerEvents="box-none">
-                      <LinearGradient colors={HEAD_SHADE} locations={[0, 0.6, 1]} style={styles.shade} pointerEvents="none" {...decorative()} />
+                      <LinearGradient {...SHADE[behind]} style={[styles.shade, styles[behind]]} pointerEvents="none" {...decorative()} />
                       <Bars total={d.items.length} at={n} progress={live ? progress : null} rtl={rtl} />
                       {head({ day: d, item: one, n: n + 1 }, !live)}
                     </View>
@@ -432,8 +433,14 @@ function usePullAway({ height, onPull, onAway }: { height: number; onPull: (pull
   return { pull, gesture };
 }
 
-/** Under the bars, the name and the time, so they read on a pale or a patterned ground too. */
-const HEAD_SHADE = ['rgba(23,36,43,0.46)', 'rgba(23,36,43,0.24)', 'rgba(23,36,43,0)'] as const;
+/** Under the bars, the name and the time, so they read: light over a painted ground, deeper and longer over a picture, which may be snow. */
+const SHADE = {
+  ground: { colors: ['rgba(23,36,43,0.5)', 'rgba(23,36,43,0.38)', 'rgba(23,36,43,0.13)', 'rgba(23,36,43,0)'], locations: [0, 0.48, 0.76, 1] },
+  picture: {
+    colors: ['rgba(23,36,43,0.56)', 'rgba(23,36,43,0.5)', 'rgba(23,36,43,0.26)', 'rgba(23,36,43,0.08)', 'rgba(23,36,43,0)'],
+    locations: [0, 0.4, 0.62, 0.82, 1],
+  },
+} as const;
 
 const styles = StyleSheet.create({
   black: { backgroundColor: BLACK },
@@ -441,7 +448,9 @@ const styles = StyleSheet.create({
   unseen: { opacity: 0 },
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.lg, backgroundColor: '#17242B' },
   head: { position: 'absolute', paddingHorizontal: spacing.ms, paddingTop: spacing.sm, gap: spacing.sm },
-  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -spacing.xxl, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
+  shade: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
+  ground: { bottom: -(spacing.xxl + spacing.md) },
+  picture: { bottom: -(spacing.xxl + spacing.xl) },
   bars: {},
   bar: { flex: 1, height: 3, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.38)' },
   full: { backgroundColor: ON_MEDIA.ink },

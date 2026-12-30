@@ -50,8 +50,11 @@ export const SESSION_TTL_HOURS = 24;
 /** XP-ledger source tag for lesson-completion awards. */
 export const LESSON_XP_SOURCE = 'lesson_complete';
 
-/** Exercises in a learner's very first lesson: a first win in two or three minutes, the rest met in the lessons after it. */
-export const FIRST_LESSON_ITEMS = 8;
+/**
+ * Exercises in a learner's very first lesson: a first win in two or three minutes, the rest met in the lessons after it.
+ * The road's first ends with them on the learner's first spoken line, the sentence they have just built.
+ */
+export const FIRST_LESSON_ITEMS = 9;
 
 /**
  * SQL: exercise `e` is one session `ls` plays, its lesson's first `total_count` by position: the whole lesson, but for a

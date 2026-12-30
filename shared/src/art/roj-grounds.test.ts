@@ -14,6 +14,12 @@ describe('the grounds words stand on', () => {
     }
   });
 
+  it('keeps the kilim dark behind the writer’s name: its cream is only what faces the words', () => {
+    const kilim = rojGroundSvg({ ground: 'tea' });
+    expect(kilim.match(/#E9C58B/g)).toHaveLength(4);
+    expect(kilim).not.toContain('#F4E3C2');
+  });
+
   it('paints the same ground the same way every time', () => {
     expect(rojGroundSvg({ ground: 'night' })).toBe(rojGroundSvg({ ground: 'night' }));
   });
