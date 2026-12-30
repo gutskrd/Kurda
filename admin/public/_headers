@@ -1,16 +1,16 @@
 # Cloudflare Pages response headers for the Hevalo admin (admin.hevalo.app).
 # The admin is a self-contained Vite SPA: it loads only its own hashed
-# /assets/*.js + /assets/*.css, no external fonts, and only the shop's art as
-# external images (img-src, below). There is no
-# edge proxy, so it calls the API on its own origin cross-origin — that origin is
-# listed in connect-src below and must be kept in step with VITE_API_URL (see
-# admin/src/api.ts).
+# /assets/*.js + /assets/*.css, no external fonts, and only the website's own art
+# as external images (img-src, below). There is no edge proxy, so it calls the
+# API on its own origin cross-origin — that origin is listed in connect-src below
+# and must be kept in step with VITE_API_URL (see admin/src/api.ts).
 #
 # img-src carries the website (https://hevalo.app, where the shop's own
 # backgrounds and icons are served from) and its subdomains (the media CDN that
 # serves art uploaded here, CDN_BASE_URL), so the shop page can show every
-# item's picture, and blob: for the preview of a picture before it is
-# uploaded. If CDN_BASE_URL is ever on another domain, add it here too.
+# item's picture and the page the one behind it (src/backdrop), and
+# blob: for the preview of a picture before it is uploaded. If CDN_BASE_URL is
+# ever on another domain, add it here too.
 #
 # style-src carries 'unsafe-inline' because React writes every inline style as
 # a style attribute, and the admin sets a few (the width of a progress bar, the

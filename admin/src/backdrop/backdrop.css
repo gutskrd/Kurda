@@ -1,8 +1,8 @@
 /*
- * The ribbons behind the sign-in (backdrop/Backdrop.tsx), with a soft glow standing in until or where they cannot be
- * drawn. As tall as the screen at its largest (lvh), so a phone's keyboard or browser bar does not move them.
+ * Hevalo's tulip field behind the page (backdrop/Backdrop.tsx), on the dark that stands there until it has loaded.
+ * As tall as the screen at its largest (lvh), so a phone's keyboard or browser bar does not move it.
  */
-.ribbons {
+.scene {
   position: fixed;
   top: 0;
   left: 0;
@@ -12,6 +12,11 @@
   overflow: hidden;
   z-index: -2;
   pointer-events: none;
-  background: radial-gradient(ellipse 70% 22% at 50% 50%, rgba(40, 150, 110, 0.28), transparent 70%), #02080a;
 }
-.ribbons canvas { display: block; width: 100%; height: 100%; }
+.scene picture { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease-out; }
+.scene.is-in picture { opacity: 1; }
+.scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Its mist is nearly white: this much dark over it, so white type reads. */
+.scene::after { content: ''; position: absolute; inset: 0; background: #040a0c; opacity: 0.3; }
+/* Faint behind the console's tables and lists: the quietest text passes 4.5:1 on its brightest spot. */
+.scene.is-console::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--canvas); opacity: 0.77; }
