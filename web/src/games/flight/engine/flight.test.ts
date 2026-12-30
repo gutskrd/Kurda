@@ -400,6 +400,24 @@ describe('flight page', () => {
     expect(next.undrawn).not.toHaveBeenCalled();
   });
 
+  it('leaves the clouds in their places while the pigeon flies into one, and the right one in its place after a miss', async () => {
+    await open(makeConfig({ reduceMotion: false }));
+    $<HTMLButtonElement>('.kv-go').click();
+    await fly(6.4);
+    const places = (): string[] => clouds().map((b) => /translate\([^)]*\)/.exec(b.style.transform)?.[0] ?? 'nowhere');
+    const stood = places();
+    expect(new Set(stood).size).toBe(2);
+    clouds()[1]?.click();
+    // to the wrong one and back, and to the right one as soon as it has been read
+    for (let i = 0; i < 28; i++) {
+      await fly(0.1);
+      expect(places()).toEqual(stood);
+    }
+    expect(clouds().map((b) => b.dataset.state)).toEqual(['right', 'wrong']);
+    await fly(2);
+    expect($('.kv-word').textContent).toBe('bird');
+  });
+
   it('leaves through the host from the flight', async () => {
     const host = await open();
     await startRound();

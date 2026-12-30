@@ -4,17 +4,18 @@ import RUSH from './sounds/rush.m4a';
 import STRING_HIGH from './sounds/string-high.m4a';
 import STRING_LOW from './sounds/string-low.m4a';
 import WIND from './sounds/wind.m4a';
+import WING from './sounds/wing.m4a';
 
 /**
  * The flight's sound, out of recordings of real things (mobile/scripts/recordings): a soft wind under the flight, a
- * plucked string that climbs with the streak, a stopped one for a miss, the rush of air through a cloud and a wood
- * pigeon's coo. Nothing is loaded until the first touch or key, since browsers keep sound shut until then, and nothing
+ * plucked string that climbs with the streak, a stopped one for a miss, the rush of air through a cloud, a pigeon's
+ * wings as it sets off, and a wood pigeon's coo. Nothing is loaded until the first touch or key, since browsers keep sound shut until then, and nothing
  * is heard while muted.
  */
 
 type AudioContextClass = typeof AudioContext;
 
-const FILES = { wind: WIND, low: STRING_LOW, high: STRING_HIGH, miss: MISS, rush: RUSH, coo: COO };
+const FILES = { wind: WIND, low: STRING_LOW, high: STRING_HIGH, miss: MISS, rush: RUSH, coo: COO, wing: WING };
 type Recording = keyof typeof FILES;
 
 /** The steps a streak's strings climb, as the string plucked and how much faster it plays: D E F♯ A B, twice over. */
@@ -188,11 +189,20 @@ export class FlightSound {
     this.play('rush', vol, 0, rate);
   }
 
-  /** The wind swells as the pigeon dives, and settles again. */
+  /** One beat of the wings, no two quite alike. */
+  wing(vol: number): void {
+    this.play('wing', vol * (0.85 + Math.random() * 0.3), 0, 0.82 + Math.random() * 0.22);
+  }
+
+  /** The wind swells and rises as the pigeon gathers speed, and settles again. */
   swoosh(): void {
     const a = this.ctx;
-    if (!a || !this.wind || this.muted) return;
+    if (!a || !this.wind || !this.windSource || this.muted) return;
     const t = a.currentTime;
+    const { playbackRate } = this.windSource;
+    playbackRate.cancelScheduledValues(t);
+    playbackRate.setTargetAtTime(1.3, t + 0.2, 0.22);
+    playbackRate.setTargetAtTime(1, t + 0.85, 0.35);
     this.wind.gain.cancelScheduledValues(t);
     this.wind.gain.setTargetAtTime(WIND_DIVE, t, 0.08);
     this.wind.gain.setTargetAtTime(this.windLevel, t + 0.6, 0.4);

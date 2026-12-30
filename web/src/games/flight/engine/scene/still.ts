@@ -4,12 +4,12 @@
  * are the engine's own (scripts/flight-art/still.ts), and everything stands where it would stand in the round (places.ts).
  */
 import type { Pose, Tones } from '../pigeon';
-import { TAU, W, clamp, clamp01, hexRgb, mix, mixHex, penOf, sheet, smooth, type Pen } from '../paint';
+import { TAU, W, clamp01, hexRgb, mix, mixHex, penOf, sheet, smooth, type Pen } from '../paint';
 import CAST_PICTURE from '../pictures/cast.webp';
 import VALLEY_PICTURE from '../pictures/valley.webp';
 import type { Vec3 } from './math';
 import type { Name } from './names';
-import { AHEAD, CHASE, LENS, SURGE, across, closer, cloudPlace, risen, swell, unitAt } from './places';
+import { CHASE, DEEP, LENS, cloudStand, hitStand, onTheWay, type Stand } from './places';
 import { FEATHER, MIST, SCRAP, WISP } from './puffs';
 import type { Scene, SceneCloud } from './scene';
 
@@ -89,21 +89,25 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
   let eye: Vec3 = [0, 2, 4.5];
   let pitch = 0;
   let bird: Vec3 = [0, 0, 0];
-  const stand = (dive: number): void => {
-    const raised = risen(CHASE.above * (1 - level * 0.75), dive);
-    const back = closer(away, dive);
-    eye = [follow, Math.sin(raised) * back, Math.cos(raised) * back];
-    pitch = -raised + dive * dive * 0.09 + CHASE.tilt * (1 - level);
+  const stand = (): void => {
+    const raised = CHASE.above * (1 - level * 0.75);
+    eye = [follow, Math.sin(raised) * away, Math.cos(raised) * away];
+    pitch = -raised + CHASE.tilt * (1 - level);
   };
   /** Where something is on the page, and how many of the page's units one unit of the flight is there. */
-  const seen = (p: Vec3): { x: number; y: number; unit: number } | null => {
+  const seen = (p: Vec3): { x: number; y: number; unit: number; deep: number } | null => {
     const [y, z] = [p[1] - eye[1], eye[2] - p[2]];
     const deep = y * Math.sin(pitch) + z * Math.cos(pitch);
     if (deep < 0.5) return null;
     const unit = H / (2 * half * deep);
-    return { x: W / 2 + (p[0] - eye[0]) * unit, y: H / 2 - (y * Math.cos(pitch) - z * Math.sin(pitch)) * unit + shift, unit };
+    return { x: W / 2 + (p[0] - eye[0]) * unit, y: H / 2 - (y * Math.cos(pitch) - z * Math.sin(pitch)) * unit + shift, unit, deep };
   };
-  const placeOf = (c: SceneCloud): Vec3 => cloudPlace(c, aspect, H, clock, eye, bird);
+  /** What stands at a place on the page, that deep in the picture. */
+  const standing = ({ x, y, deep }: Stand): Vec3 => {
+    const unit = H / (2 * half * deep);
+    const up = (H / 2 + shift - y) / unit;
+    return [eye[0] + (x - W / 2) / unit, eye[1] + up * Math.cos(pitch) + deep * Math.sin(pitch), eye[2] - (deep * Math.cos(pitch) - up * Math.sin(pitch))];
+  };
 
   // ── pictures made ready once and then only laid down
   /** A piece of the clouds' picture in a colour: the picture keeps how the light finds its way through. */
@@ -167,7 +171,7 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
       g.drawImage(cast, 0, 0, made.canvas.width, made.canvas.height);
       const dots = g.getImageData(0, 0, made.canvas.width, made.canvas.height);
       const d = dots.data;
-      const [wing, back, dark, head] = [p.wing, p.back, p.white ? p.second : p.prim, p.white ? p.head : mixHex(p.head, NECK, 0.3)].map((x) => hexRgb(x));
+      const [wing, back, dark, head] = [p.wing, p.white ? p.back : mixHex(p.back, INK, 0.16), p.white ? p.second : p.prim, p.white ? p.head : mixHex(p.head, NECK, 0.3)].map((x) => hexRgb(x));
       for (let i = 0; i < d.length; i += 4) {
         if (!d[i + 3]) continue;
         const light = Math.min(1, (d[i]! / 255) ** 1.25 * 1.12);
@@ -230,13 +234,12 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
   }
   const torn = sheet(CLOUD_ROOM.w * KEPT, CLOUD_ROOM.w * KEPT);
   function layCloud(g: Pen, c: SceneCloud, still: boolean): void {
-    const o = placeOf(c);
-    const at = seen(o);
-    if (!at || c.fade <= 0.01) return;
-    const k = unitAt(aspect) * c.grow * swell(c) * at.unit;
+    const at = cloudStand(c, H);
+    if (at.deep < 0.4 || c.fade <= 0.01) return;
+    const k = c.grow * (DEEP / at.deep);
     const wide = c.w * k;
     const open = c.burst >= 0 ? 1 - Math.exp(-c.burst * 3.4) : 0;
-    const there = c.fade * (c.burst >= 0 ? 1 - smooth(clamp01((c.burst - 0.16) / 0.5)) : 1);
+    const there = c.fade * (c.burst >= 0 ? 1 - smooth(clamp01((c.burst - 0.3) / 0.5)) : 1);
     const r = wide * 0.6 * (1 + open * 0.3);
     if (there <= 0.01 || at.x + r < -40 || at.x - r > W + 40) return;
     const look = c.seed % 4;
@@ -263,13 +266,12 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
       t.clearRect(0, 0, side, side);
       paint(t, side / 2, side / 2, side / 2);
       const cut = c.burst >= 0 ? holeOf() : null;
-      const b = seen(bird);
-      if (cut && b) {
+      if (cut) {
         const by = side / 2 / r;
         const size = c.w * k * (0.2 + 0.5 * open) * 1.6 * by;
         t.globalCompositeOperation = 'destination-out';
         t.globalAlpha = 1 - 0.45 * (1 - smooth(clamp01(c.burst / 0.08)));
-        t.drawImage(cut, side / 2 + (b.x - at.x) * by - size, side / 2 + (b.y - at.y) * by - size, size * 2, size * 2);
+        t.drawImage(cut, side / 2 - size, side / 2 - size, size * 2, size * 2);
         // its level foot frays as it parts
         t.globalAlpha = 1;
         const bite = side * 0.34 * Math.min(1, open * 1.6);
@@ -348,16 +350,17 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
       const first = !clock || clock === dt;
       // a round opens with the pigeon coming in from below, past the eye
       const rush = play && state.opening >= 0 ? 1 - smooth(clamp01(state.opening / 1.6)) : 0;
-      const x = mix(((state.lane - W / 2) / W) * 2 * LENS * aspect * CHASE.away * 0.42, across(state.lane, aspect), state.reach);
-      bird = [x, mix(0, -0.35, state.reach) - rush * 0.5 + (state.still ? 0 : Math.sin(clock * 1.7) * 0.05 * (1 - dive)), -SURGE * dive * dive + rush * 2.6];
-      follow = near(follow, play ? mix(x * 0.3, x, state.reach) : x, state.reach > 0.02 ? 6.5 : 2.6, dt);
-      follow = clamp(follow, x - 0.62, x + 0.62);
+      const x = ((state.lane - W / 2) / W) * 2 * LENS * aspect * CHASE.away * 0.42;
+      const home: Vec3 = [x, -rush * 0.5 + (state.still ? 0 : Math.sin(clock * 1.7) * 0.05 * (1 - dive)), rush * 2.6];
+      follow = near(follow, play ? x * 0.3 : x, 2.6, dt);
       half = near(half, LENS * (1 + 0.18 * dive + (state.bound ? 0.05 : 0)), 3.4, dt);
       const back = play ? CHASE.away : state.view === 'intro' ? 5.6 : 8;
       away = first ? back : near(away, back, state.view === 'result' ? 0.9 : 3.2, dt);
       // a flight ends level with the flock, which is all ahead
       level = near(level, state.view === 'result' ? 1 : 0, state.view === 'result' ? 0.9 : 3.2, dt);
-      stand(dive);
+      stand();
+      const from = state.goal && state.out !== 0 ? seen(home) : null;
+      bird = state.goal && from ? standing(onTheWay(from, hitStand(state.goal, H, state.out), state.out, state.turn)) : home;
       // while a panel is open the pigeon stands in what is left of the page
       const plain = seen([bird[0], 0, 0]);
       const wish = play || !plain ? 0 : state.hold * H - (plain.y - shift);
@@ -393,14 +396,14 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
       // from the farthest to the nearest
       const things: Array<readonly [z: number, lay: () => void]> = [];
       for (const c of state.clouds) {
-        things.push([-c.ahead * AHEAD, () => layCloud(pen, c, state.still)]);
+        things.push([eye[2] - cloudStand(c, H).deep, () => layCloud(pen, c, state.still)]);
         if (c.burst >= 0 && !pierced.has(c)) {
           pierced.add(c);
           fogging = moving;
         }
       }
       state.birds.forEach((b, i) => {
-        const at: Vec3 = [bird[0] * (i ? 0.92 : 1) + b.at[0], bird[1] + b.at[1], bird[2] * (i ? 0.7 : 1) + b.at[2]];
+        const at: Vec3 = i ? [home[0] * 0.92 + b.at[0], home[1] + b.at[1], home[2] * 0.7 + b.at[2]] : [bird[0] + b.at[0], bird[1] + b.at[1], bird[2] + b.at[2]];
         things.push([at[2], () => layBird(pen, at, b.pose, b.tones, b.size, i > 0)]);
       });
       for (const b of bits) {
@@ -448,8 +451,8 @@ export function makeStill(canvas: HTMLCanvasElement): Scene {
       pen.globalAlpha = 1;
     },
     cloudAt(c) {
-      const p = seen(placeOf(c));
-      return p && { x: p.x, y: p.y, scale: unitAt(aspect) * p.unit * swell(c) };
+      const at = cloudStand(c, H);
+      return at.deep < 0.4 ? null : { x: at.x, y: at.y, scale: DEEP / at.deep };
     },
     birdAt() {
       const p = seen(bird);

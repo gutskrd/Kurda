@@ -1,18 +1,18 @@
 /**
  * Where things stand round the pigeon, in the flight's own space: it flies at the middle, with `x` to its right, `y` up and `z`
- * behind it. Shared by the valley drawn in the round (scene.ts) and by the pictures that stand in for it (still.ts).
+ * behind it. The clouds of a question have their places on the page and keep them, whatever the eye does; it is the pigeon that
+ * flies out to one, through it and on. Shared by the valley drawn in the round (scene.ts) and by the pictures that stand in for it (still.ts).
  */
-import { W, clamp01, mix, smooth } from '../paint';
+import { clamp01, mix } from '../paint';
 import type { Vec3 } from './math';
 import type { SceneCloud } from './scene';
 
 /** Half the height of the picture, one unit away: wider at speed. */
 export const LENS = 0.6;
-/** How far ahead of the pigeon the clouds wait. */
-export const AHEAD = 34;
-/** How far the pigeon shoots ahead of the eye in a dive, and so how far ahead a cloud is when it is hit. */
-export const SURGE = 3.2;
-export const CONTACT = (SURGE + 0.3) / AHEAD;
+/** How far from the eye the clouds stand. */
+export const DEEP = 7;
+/** The height on the page at which they stand, of the whole. */
+export const ROW = 0.37;
 
 /** Where the eye stands round the pigeon, and how it looks. */
 export interface Eye {
@@ -25,34 +25,35 @@ export interface Eye {
   lift: number;
 }
 export const CHASE: Eye = { around: 0, above: 0.43, away: 5, tilt: 0.262, lift: 0 };
-/** In a dive the eye closes up and rises, to look down on the pigeon's back: from straight behind, a folded bird is only a ball. */
-export const risen = (above: number, dive: number): number => above + dive * dive * 0.42;
-export const closer = (away: number, dive: number): number => away * (1 - 0.42 * dive);
 
-/** From the page's units across to the flight's, for something as far ahead of the pigeon as the clouds wait. */
-export const across = (px: number, aspect: number): number => ((px - W / 2) / W) * 2 * LENS * aspect * (AHEAD + CHASE.away * Math.cos(CHASE.above));
-/** How much of the flight one unit of the page is there. */
-export const unitAt = (aspect: number): number => (2 * LENS * aspect * (AHEAD + CHASE.away)) / W;
-/** The height at which a waiting cloud stands in the middle of its place on the page. */
-const CLOUD_Y = Math.sin(CHASE.above) * CHASE.away + (AHEAD + CHASE.away) * Math.tan(Math.atan(0.26 * LENS) - (CHASE.above - CHASE.tilt));
+/** How far a pigeon holds its head up as it flies along, in radians: its back and its wings are seen from behind. */
+export const REARED = 0.2;
 
-/** How far a cloud still has to come before it is hit, from 1 to 0. */
-const toCome = (c: SceneCloud): number => clamp01((c.ahead - CONTACT) / (1 - CONTACT));
-/** A cloud draws together as it nears, so that it is seen whole when the pigeon goes through it. */
-export const swell = (c: SceneCloud): number => mix(0.5, 1, smooth(toCome(c)));
-
-/** Where the pigeon, at `to`, is seen from the eye, at `from`, through something that lies `z` along the flight; null once that is behind the eye. */
-export function through(from: Vec3, to: Vec3, z: number): Vec3 | null {
-  const k = (from[2] - z) / (from[2] - to[2]);
-  return k > 0.05 ? [mix(from[0], to[0], k), mix(from[1], to[1], k), z] : null;
+/** A place on the page, in the page's units, and how deep in the picture something stands there. */
+export interface Stand {
+  x: number;
+  y: number;
+  deep: number;
 }
 
-/** Where a cloud is on a page `tall` units high: the one the pigeon has chosen comes round before its eye, to be hit in the middle. */
-export function cloudPlace(c: SceneCloud, aspect: number, tall: number, clock: number, eye: Vec3, bird: Vec3): Vec3 {
-  const waits = mix(-0.35, CLOUD_Y + (c.high / tall) * 2 * LENS * (AHEAD + CHASE.away), toCome(c)) + Math.sin(clock * 1.1 + c.seed) * 0.1 * smooth(clamp01(c.ahead * 3 - 1));
-  const o: Vec3 = [across(c.x, aspect), waits, -c.ahead * AHEAD];
-  const met = c.sought ? through(eye, bird, o[2]) : null;
-  if (!met) return o;
-  const k = smooth(clamp01((0.6 - c.ahead) / (0.6 - CONTACT)));
-  return [mix(o[0], met[0], k), mix(o[1], met[1], k), o[2]];
+/** Where a cloud stands on a page `tall` units high. The eye goes on through one that was hit, but its middle never leaves its place. */
+export const cloudStand = (c: SceneCloud, tall: number): Stand => ({ x: c.x, y: tall * ROW - c.high, deep: DEEP * (1 - c.passed) });
+
+/** Where the pigeon hits it, and, as it flies on, how far behind that it is. */
+export const hitStand = (c: { x: number; high: number }, tall: number, out: number): Stand => ({ x: c.x, y: tall * ROW - c.high, deep: DEEP + Math.max(0, out - 1) * 8 });
+
+/**
+ * Where the pigeon is seen on its way from its own place (`out` 0) to there (1), told on the page, so that it gathers speed to
+ * the eye all the way up to the hit: it swings over to the side first, and then climbs in a curve into the cloud.
+ */
+export function onTheWay(home: Stand, goal: Stand, out: number, swings: number): Stand {
+  const k = Math.min(1, out);
+  const aside = k > 0 ? mix(k, 1 - (1 - k) ** 1.5, swings) : k;
+  return { x: mix(home.x, goal.x, aside), y: mix(home.y, goal.y, k), deep: 1 / mix(1 / home.deep, 1 / goal.deep, k) };
+}
+
+/** How it heads there: to the side, and up, in radians. */
+export function headingTo(home: Vec3, goal: Vec3, out: number): { aside: number; up: number } {
+  const far = Math.max(0.5, home[2] - goal[2]);
+  return { aside: Math.atan((goal[0] - home[0]) / far), up: Math.atan(((goal[1] - home[1]) / far) * 1.35 * (1 - clamp01(out)) ** 0.5) };
 }

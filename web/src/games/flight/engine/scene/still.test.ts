@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mix } from '../paint';
 import { newPose, plumageOf } from '../pigeon';
 import type { SceneCloud, SceneState } from './scene';
 import { CAST, FLAPS, FOLDED, makeStill } from './still';
 
 const cloud = (more: Partial<SceneCloud> = {}): SceneCloud => ({
-  x: 65, w: 122, high: 0, ahead: 1, grow: 1, fade: 1, golden: false, state: 'idle', tint: 0, seed: 100, burst: -1, said: { lines: ['bird'], size: 17, family: 'Inter', rtl: false }, label: 1, sought: false, ...more,
+  x: 65, w: 122, high: 0, passed: 0, grow: 1, fade: 1, golden: false, state: 'idle', tint: 0, seed: 100, burst: -1, said: { lines: ['bird'], size: 17, family: 'Inter', rtl: false }, label: 1, ...more,
 });
 const state = (more: Partial<SceneState> = {}): SceneState => ({
-  view: 'play', opening: -1, hold: 0.4, lane: 195, reach: 0, birds: [{ at: [0, 0, 0], pose: newPose(), size: 1, tones: plumageOf('grey') }], clouds: [], dash: 0, bound: false, day: 0, shake: 0, still: false, ...more,
+  view: 'play', opening: -1, hold: 0.4, lane: 195, goal: null, out: 0, turn: 0, birds: [{ at: [0, 0, 0], pose: newPose(), size: 1, tones: plumageOf('grey') }], clouds: [], dash: 0, bound: false, day: 0, shake: 0, still: false, ...more,
 });
 
 /** A canvas whose pen only notes what is laid on it. */
@@ -45,12 +46,23 @@ describe('the flight laid together from pictures', () => {
     expect(Math.abs(scene.birdAt().y / tall - 0.72)).toBeLessThan(0.03);
   });
 
-  it('brings the chosen cloud round before the pigeon, to be hit in the middle', () => {
+  it('leaves every cloud in its place while the pigeon flies out to one, and lets it hit that in the middle', () => {
     const { scene } = still(844);
-    const chosen = cloud({ sought: true, ahead: 0.103 });
-    for (let i = 0; i < 40; i++) scene.draw(0.05, state({ clouds: [chosen], lane: 65, reach: 1, dash: 1, bound: true }));
-    const [at, bird] = [scene.cloudAt(chosen)!, scene.birdAt()];
-    expect(Math.hypot(at.x - bird.x, at.y - bird.y)).toBeLessThan(6);
+    const [chosen, beside] = [cloud(), cloud({ x: 325, high: 34 })];
+    const clouds = [chosen, beside];
+    scene.draw(0.05, state({ clouds }));
+    const before = clouds.map((c) => scene.cloudAt(c));
+    const heights: number[] = [];
+    for (let i = 0; i <= 20; i++) {
+      scene.draw(0.05, state({ clouds, lane: mix(195, 65, i / 20), goal: chosen, out: i / 20, turn: 1, dash: i / 20, bound: true, shake: i / 20 }));
+      expect(clouds.map((c) => scene.cloudAt(c))).toEqual(before);
+      heights.push(scene.birdAt().y);
+    }
+    for (let i = 1; i < heights.length; i++) expect(heights[i]).toBeLessThan(heights[i - 1]!);
+    expect(Math.hypot(before[0]!.x - scene.birdAt().x, before[0]!.y - scene.birdAt().y)).toBeLessThan(1);
+    // and as the eye goes on through it, its middle stays where it was
+    chosen.passed = 0.5;
+    expect(scene.cloudAt(chosen)).toEqual({ ...before[0]!, scale: 2 });
   });
 
   it('shows the pigeon as it holds its wings: through a beat, and shut in a dive', async () => {

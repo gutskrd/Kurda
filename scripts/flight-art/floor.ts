@@ -204,7 +204,15 @@ export function buildFloor(S: number): HTMLCanvasElement | null {
     if (r() < 0.55) for (let s = f.s0; s < f.s1; s += 1.6 + r() * 2.2) wrap(s, 8, (at) => bush(edge(f.b, s) + (r() - 0.5) * 1.2, at, 0.8 + r() * 0.9, leaf()));
     if (r() < 0.5) for (let t = f.a; t < f.b; t += 1.6 + r() * 2.4) wrap(f.s1, 8, (at) => bush(edge(t, f.s1), at + (r() - 0.5), 0.8 + r() * 0.8, leaf()));
     if (f.orchard) {
-      for (let s = f.s0 + 4; s < f.s1 - 2; s += 6.4) for (let t = f.a + 4; t < f.b - 2; t += 6.4) wrap(s, 8, (at) => bush(edge(t, s) + (r() - 0.5), at + (r() - 0.5), 2 + r() * 0.5, leaf()));
+      // vines, trained along their rows: leaves close together, each row beside its own shade, with a gap where one has died
+      for (let t = f.a + 2.6; t < f.b - 1.6; t += 3.3) {
+        let gap = 0;
+        for (let s = f.s0 + 2.4; s < f.s1 - 1.8; s += 0.62) {
+          if (gap > 0) gap -= 1;
+          else if (r() < 0.02) gap = 2 + Math.floor(r() * 3);
+          else wrap(s, 4, (at) => bush(edge(t, s) + (r() - 0.5) * 0.35, at, 0.5 + r() * 0.34, leaf()));
+        }
+      }
     } else if (!f.crop.rows) {
       const red = r() < 0.5;
       const cs = f.s0 + r() * (f.s1 - f.s0);

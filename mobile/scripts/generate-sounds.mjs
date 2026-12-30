@@ -154,7 +154,7 @@ function take(name) {
  * Plays a recording into `buffer` from `at` seconds: `from` and `seconds` choose the part, `rise` and `fall` fade it,
  * `low` muffles what lies above it, and `speed` plays it slower and deeper, or faster and higher.
  */
-function play(buffer, name, at, gain, { from = 0, seconds = 9, rise = 0.002, fall = 0.06, low = 0, speed = 1 } = {}) {
+function play(buffer, name, at, gain, { from = 0, seconds = 9, rise = 0.002, fall = 0.06, low = 0, high = 0, speed = 1 } = {}) {
   let sound = take(name);
   if (speed !== 1) {
     const whole = sound;
@@ -166,6 +166,7 @@ function play(buffer, name, at, gain, { from = 0, seconds = 9, rise = 0.002, fal
   }
   let part = cut(sound, from, Math.min(seconds, sound.length / RATE - from), rise, fall);
   if (low) part = filter(part, 'low', low);
+  if (high) part = filter(part, 'high', high);
   add(buffer, part, at, gain);
 }
 
@@ -389,6 +390,8 @@ const FLIGHT = {
   'string-high': make(1.1, 0.2, (to) => pluck(to, 'a5', 0, 1, 1.1)),
   miss: make(0.45, 0.12, (to) => pluck(to, 'g4', 0, 1, 0.4, 900)),
   rush: make(0.6, 0.2, (to) => play(to, 'whoosh', 0, 1, { low: 3400, speed: 0.75, fall: 0.25 })),
+  // one beat out of the many a pigeon sets off with, without the wind in the recording
+  wing: make(0.2, 0.12, (to) => play(to, 'wings', 0, 1, { from: 0.645, seconds: 0.17, rise: 0.035, fall: 0.1, high: 280, low: 5200 })),
   coo: make(1.9, 0.2, (to) => play(to, 'wood-pigeon', 0, 1, { seconds: 1.85, fall: 0.3 })),
 };
 

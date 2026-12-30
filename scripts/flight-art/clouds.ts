@@ -41,6 +41,8 @@ const heaps = (x: number, y: number, z: number, seed: number, n: number): number
   return v;
 };
 
+/** How quickly the air grows dense from the rim inward: slowly, so that the light shows through the edge. */
+const SOFT = 1.15;
 const NX = 88;
 const NY = 56;
 const NZ = 44;
@@ -54,10 +56,10 @@ function paint(out: Picture, left: number, top: number, wide: number, tall: numb
   // how deep within the nearest ball a place lies, and from there how dense the air is: eaten into the more the nearer the rim
   const within = new Float32Array(NX * NY * NZ);
   const grid = new Float32Array(NX * NY * NZ);
-  const density = (near: number, x: number, y: number, z: number, fine: number): number => clamp01((near * 1.7 + (0.36 - heaps(x * 6, y * 6, z * 6, seed, fine)) * fray - smoothstep(foot + 0.07, foot - 0.03, y) * 1.2) * 5);
+  const density = (near: number, x: number, y: number, z: number, fine: number): number => clamp01((near * SOFT + (0.36 - heaps(x * 6, y * 6, z * 6, seed, fine)) * fray - smoothstep(foot + 0.07, foot - 0.03, y) * 1.2) * 5);
   /** Beyond these the air is clear, or solid cloud, whatever the grain. */
-  const empty = (-0.36 * fray) / 1.7;
-  const solid = (1.4 + 0.8 * fray) / 1.7;
+  const empty = (-0.36 * fray) / SOFT;
+  const solid = (1.4 + 0.8 * fray) / SOFT;
   for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     let near = -9;
     for (const b of balls) near = Math.max(near, 1 - Math.hypot(X(i) - b.x, Y(j) - b.y, Z(k) - b.z) / b.r);
