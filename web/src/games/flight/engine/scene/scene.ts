@@ -6,25 +6,23 @@
  */
 import type { Tones, Pose } from '../pigeon';
 import { TAU, W, clamp, clamp01, hexRgb, mix, rng, smooth } from '../paint';
-import { makeBirds, tipOf, type Bird } from './bird';
+import { makeBirds, type Bird } from './bird';
 import { makeFinish } from './finish';
 import type { GL } from './gl';
 import { lightAt, makeAir } from './light';
-import { lens, place, times, turned, viewOf, type Frame, type Vec3 } from './math';
+import { dot, lens, place, times, turned, viewOf, type Frame, type Vec3 } from './math';
+import { AHEAD, CHASE, LENS, SURGE, across, closer, cloudPlace, risen, swell, through, unitAt, type Eye } from './places';
 import { makeProps } from './props';
 import { makePictures, type PictureName } from './pictures';
-import { CLOUD, FEATHER, MIST, SCRAP, WISP, makePuffs, type Puff, type Rgb } from './puffs';
+import { makeNames, type Laid, type Name } from './names';
+import { CLOUD, FEATHER, MIST, SCRAP, WISP, makePuffs, type Hole, type Puff, type Rgb } from './puffs';
 import { makeSky } from './sky';
 import { inSight, makeTerrain } from './terrain';
 import { LAND, groundAt, riverTurn, riverX } from './valley';
 
-/** Half the height of the picture, one unit away: wider at speed. */
-const LENS = 0.6;
-/** How far ahead of the pigeon the clouds wait. */
-const AHEAD = 34;
-/** How far the land is drawn, and its trees, and their shadows: on the strongest phone, and on the weakest. */
 /** Below this much of itself, the land is drawn with fewer steps and every other tree. */
 const PLAIN = 0.6;
+/** How far the land is drawn, and its trees, and their shadows: on the strongest phone, and on the weakest. */
 const SIGHT = [1450, 860] as const;
 const TREES = [900, 480] as const;
 const SHADOWS = [560, 240] as const;
@@ -48,6 +46,11 @@ export interface SceneCloud {
   seed: number;
   /** seconds since the pigeon shot into it, or below 0 */
   burst: number;
+  /** the word it holds, and how plainly that is to be read */
+  said: Name;
+  label: number;
+  /** the pigeon is on its way into it */
+  sought: boolean;
 }
 
 export interface SceneBird {
@@ -75,8 +78,6 @@ export interface SceneState {
   /** a cloud is chosen and the pigeon is on its way */
   bound: boolean;
   day: number;
-  /** the wing tips draw trails */
-  trails: number;
   shake: number;
   still: boolean;
 }
@@ -94,6 +95,8 @@ export interface Look {
   film: boolean;
   /** from 1, all of the land as far as the eye reaches, to 0 */
   rich: number;
+  /** the words are painted into their clouds, rather than laid over them by the page */
+  words?: boolean;
 }
 
 export interface Scene {
@@ -115,6 +118,8 @@ const SHADES: Readonly<Record<'idle' | 'golden' | 'right' | 'wrong', readonly [l
   right: [hexRgb('#c9f5c9'), hexRgb('#a5e6b4')],
   wrong: [hexRgb('#a9a9b4'), hexRgb('#8f929e')],
 };
+const INK = hexRgb('#17242b');
+const INK_RIGHT = hexRgb('#0a5a2c');
 const blend = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 /** Clouds that stand over the hills and along the far end of the valley. */
@@ -152,18 +157,6 @@ interface Bit {
   wind: number;
 }
 
-/** Where the eye stands round the pigeon, and how it looks. */
-interface Eye {
-  around: number;
-  above: number;
-  away: number;
-  /** looks this far over the pigeon */
-  tilt: number;
-  /** the picture's middle moved up the page, in half heights */
-  lift: number;
-}
-const CHASE: Eye = { around: 0, above: 0.43, away: 5, tilt: 0.262, lift: 0 };
-
 /** A flight opens low over the water: the pigeon rushes past the eye, which catches it up, looks at it from the side and falls in behind. */
 export const OPENING = 3.6;
 const SHOTS: ReadonlyArray<readonly [at: number, eye: Eye]> = [
@@ -190,10 +183,12 @@ export function makeScene(gl: GL): Scene {
   const sky = makeSky(gl);
   const birds = makeBirds(gl);
   const puffs = makePuffs(gl);
+  const names = makeNames(gl);
   const finish = makeFinish(gl);
 
   let H = 780;
   let film = false;
+  let words = false;
   let rich = 1;
   let aspect = 0.5;
   let clock = 0;
@@ -208,13 +203,11 @@ export function makeScene(gl: GL): Scene {
   let streaks = 0;
   let eye: Eye | null = null;
   let view: SceneState['view'] = 'intro';
-  const trail: Array<readonly [Vec3, Vec3]> = [];
+  /** The line of fog behind the pigeon, from its tail backwards, and how much more of it is still to come. */
+  const fog: Array<{ at: [number, number, number]; age: number; dense: number }> = [];
+  let fogging = 0;
+  const pierced = new WeakSet<SceneCloud>();
   let last: { cam: Frame; flight: Frame; lift: number; half: number; bird: Vec3 } | null = null;
-
-  /** From the page's units across to the flight's, for something `ahead` of the pigeon by that many units. */
-  const across = (px: number): number => ((px - W / 2) / W) * 2 * LENS * aspect * (AHEAD + CHASE.away * Math.cos(CHASE.above));
-  /** The height at which a waiting cloud stands in the middle of its place on the page. */
-  const cloudY = Math.sin(CHASE.above) * CHASE.away + (AHEAD + CHASE.away) * Math.tan(Math.atan(0.26 * LENS) - (CHASE.above - CHASE.tilt));
 
   const project = (p: Vec3): { x: number; y: number; deep: number } | null => {
     if (!last) return null;
@@ -226,7 +219,15 @@ export function makeScene(gl: GL): Scene {
     const y = (d[0] * cam.up[0] + d[1] * cam.up[1] + d[2] * cam.up[2]) / (deep * last.half) + last.lift;
     return { x: (x * 0.5 + 0.5) * W, y: (0.5 - y * 0.5) * H, deep };
   };
-  const cloudPlace = (c: SceneCloud): Vec3 => [across(c.x), mix(-0.35, cloudY + (c.high / H) * 2 * LENS * (AHEAD + CHASE.away), clamp01(c.ahead)) + (c.ahead > 0.5 ? Math.sin(clock * 1.1 + c.seed) * 0.1 : 0), -c.ahead * AHEAD];
+  /** A place in the land, as the flight has it: across, up, and back from the pigeon. */
+  const own = (p: Vec3): Vec3 => {
+    const f = last!.flight;
+    const d: Vec3 = [p[0] - f.at[0], p[1] - f.at[1], p[2] - f.at[2]];
+    return [dot(d, f.right), dot(d, f.up), dot(d, f.back)];
+  };
+  /** Where the pigeon is seen through something that lies `z` along the flight. */
+  const seenThrough = (z: number): Vec3 | null => through(own(last!.cam.at), own(last!.bird), z);
+  const placeOf = (c: SceneCloud): Vec3 => cloudPlace(c, aspect, H, clock, own(last!.cam.at), own(last!.bird));
 
   const loose = (b: Partial<Bit> & Pick<Bit, 'at' | 'v'>): void => {
     if (bits.length > 220) bits.shift();
@@ -236,6 +237,7 @@ export function makeScene(gl: GL): Scene {
   return {
     resize(width, tall, pageH, look) {
       rich = look.rich;
+      words = Boolean(look.words);
       pictures.fine(rich < PLAIN ? 1 : 8);
       film = look.film && Boolean(finish);
       if (film) finish?.resize(width, tall);
@@ -247,7 +249,7 @@ export function makeScene(gl: GL): Scene {
     feathers(colour, count) {
       const lit = hexRgb(colour);
       for (let i = 0; i < count; i++) {
-        loose({ at: [(Math.random() - 0.5) * 1.2, Math.random() * 0.3, 0.2], v: [(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.2, 1.2 + Math.random() * 1.6], r: 0.13 + Math.random() * 0.05, look: FEATHER, turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 7, alpha: 1, span: 1.5, lit, shade: blend(lit, [40, 44, 60], 0.35), wind: 0 });
+        loose({ at: [(Math.random() - 0.5) * 1.2, Math.random() * 0.3, 0.2], v: [(Math.random() - 0.5) * 2.4, 0.4 + Math.random(), 1 + Math.random() * 1.4], r: 0.08 + Math.random() * 0.05, look: FEATHER, turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 4, alpha: 1, span: 1.7, lit, shade: blend(lit, [40, 44, 60], 0.35), wind: 0.05 });
       }
     },
     scraps(colours, count) {
@@ -288,22 +290,22 @@ export function makeScene(gl: GL): Scene {
 
       // ── the pigeon: a little to the side while it waits, over to the cloud's own lane as it dives into it
       const beside = ((state.lane - W / 2) / W) * 2 * LENS * aspect * CHASE.away * 0.42;
-      const x = mix(beside, across(state.lane), state.reach);
+      const x = mix(beside, across(state.lane, aspect), state.reach);
       // at the opening it comes from behind the eye, close by its shoulder
       const rush = opening >= 0 ? 1 - smooth(clamp01(opening / 1.05)) : 0;
       const y = mix(0, -0.35, state.reach) + rush * 0.7 + (state.still ? 0 : Math.sin(clock * 1.7) * 0.05 * (1 - dive));
-      const z = -0.9 * dive + rush * 6.4;
+      const z = -SURGE * dive * dive + rush * 6.4;
       // the eye trails behind a turn, but never lets the pigeon out of the picture
       follow = near(follow, state.view === 'play' ? mix(x * 0.3, x, state.reach) : x, state.reach > 0.02 ? 6.5 : 2.6, dt);
       follow = clamp(follow, x - 0.62, x + 0.62);
       const slope = clamp(climb * 0.016, -0.24, 0.3);
       const list: Bird[] = state.birds.map((b, i) => {
         const o = b.pose;
-        const pitch = slope * 0.7 + 0.07 + o.pitch - dive * 0.14;
+        const pitch = slope * 0.7 + 0.07 + o.pitch - dive * 0.06;
         const roll = -o.bank * 0.58 + o.roll - riverTurn(s + 40) * 0.5;
         const at = place(flight, x * (i ? 0.92 : 1) + b.at[0], y + b.at[1], z * (i ? 0.7 : 1) + b.at[2]);
         const frame = turned({ ...flight, at }, -o.bank * 0.2, pitch, roll);
-        return { frame, size: b.size, pose: o, level: Math.abs(o.roll) > 0.02 ? 0 : -roll * 0.85, fan: clamp01(0.3 + Math.abs(o.bank) * 0.5 + slope * 1.2) * (1 - o.fold * 0.9), tones: b.tones };
+        return { frame, size: b.size, pose: o, level: Math.abs(o.roll) > 0.02 ? 0 : -roll * 0.85, fan: clamp01(0.3 + Math.abs(o.bank) * 0.5 + slope * 1.2) * (1 - o.fold * 0.45), tones: b.tones };
       });
 
       // ── the eye
@@ -327,11 +329,11 @@ export function makeScene(gl: GL): Scene {
       lean = near(lean, -lead.pose.bank * 0.1 - riverTurn(s + 60) * 0.12, 3, dt);
       const jolt = state.still ? 0 : state.shake * state.shake * 0.11 + dive * 0.012;
       const middle = place(flight, opening >= 0 ? x : follow, 0, 0);
-      const ca = Math.cos(eye.above);
-      // it closes up on the pigeon as that shuts its wings, so a small folded bird still fills the picture
-      const away = eye.away * (1 - 0.5 * dive);
-      const at = place({ ...flight, at: middle }, Math.sin(eye.around) * ca * away + Math.sin(clock * 83) * jolt, Math.sin(eye.above + dive * 0.14) * away + Math.cos(clock * 71) * jolt, Math.cos(eye.around) * ca * away);
-      const cam = turned({ ...flight, at }, eye.around, -eye.above - dive * 0.1 + eye.tilt + slope * 0.35, lean);
+      const raised = risen(eye.above, dive);
+      const ca = Math.cos(raised);
+      const away = closer(eye.away, dive);
+      const at = place({ ...flight, at: middle }, Math.sin(eye.around) * ca * away + Math.sin(clock * 83) * jolt, Math.sin(raised) * away + Math.cos(clock * 71) * jolt, Math.cos(eye.around) * ca * away);
+      const cam = turned({ ...flight, at }, eye.around, -raised + dive * dive * 0.09 + eye.tilt + slope * 0.35, lean);
       last = { cam, flight, lift: eye.lift, half, bird: list[0]!.frame.at };
       const lensView = times(lens(half, aspect, eye.lift, 0.2, 2600, new Float32Array(16)), viewOf(cam, new Float32Array(16)), new Float32Array(16));
       const light = lightAt(state.day);
@@ -357,7 +359,7 @@ export function makeScene(gl: GL): Scene {
         if (gap < (back ? -1300 : -60) || gap > 1500) continue;
         over.push({ at: [riverX(d.s) + d.u, d.y, -(s + gap)], r: d.r, look: d.look, turn: 0, alpha: smooth(clamp01((1500 - Math.abs(gap)) / 260)), lit: SHADES.idle[0], shade: SHADES.idle[1], far: 1 });
       }
-      puffs(lensView, light, cam, forward, over, pictures.of('clouds'));
+      puffs(lensView, light, cam, over, pictures.of('clouds'));
       if (film && finish) {
         const ahead = project(place(flight, follow, 0, -600));
         const sun = project([cam.at[0] + light.sun[0] * 2000, cam.at[1] + light.sun[1] * 2000, cam.at[2] + light.sun[2] * 2000]);
@@ -369,33 +371,52 @@ export function makeScene(gl: GL): Scene {
 
       // ── the air
       const soft: Puff[] = [];
+      const said: Laid[] = [];
+      const hole: Hole = { at: [0, 0, 0], r: 0, veil: 0 };
       for (const c of state.clouds) {
         if (c.fade <= 0.01) continue;
         const from = SHADES[c.golden ? 'golden' : 'idle'];
         const to = c.state === 'idle' ? from : SHADES[c.state];
         const lit = blend(from[0], to[0], c.tint);
         const shade = blend(from[1], to[1], c.tint);
-        const o = cloudPlace(c);
-        const wide = ((c.w / W) * 2 * LENS * aspect * (AHEAD + CHASE.away)) * c.grow;
-        const open = c.burst < 0 ? 0 : 1 - Math.exp(-c.burst * 4.2);
-        const r = wide * 0.6 * (1 + open * 0.7);
-        const torn = c.burst < 0 ? 1 : 1 - smooth(clamp01(c.burst / 0.34));
-        soft.push({ at: place(flight, o[0], o[1] - r * 0.09, o[2] - open * 1.2), r, look: CLOUD + (c.seed % 4), turn: 0, alpha: c.fade * torn, lit, shade, open: open * 0.6 });
+        const o = placeOf(c);
+        const unit = unitAt(aspect) * c.grow * swell(c);
+        const wide = c.w * unit;
+        const holed = c.burst >= 0;
+        const open = holed ? 1 - Math.exp(-c.burst * 3.4) : 0;
+        const r = wide * 0.6 * (1 + open * 0.3);
+        const torn = holed ? 1 - smooth(clamp01((c.burst - 0.16) / 0.5)) : 1;
+        const middle = place(flight, o[0], o[1] - wide * 0.054, o[2]);
+        soft.push({ at: middle, r, look: CLOUD + (c.seed % 4), turn: 0, alpha: c.fade * torn, lit, shade, open: open * 0.5, holed });
+        if (words) said.push({ of: c, name: c.said, at: place(flight, o[0], o[1] - wide * 0.035, o[2]), unit, ink: blend(INK, c.state === 'right' ? INK_RIGHT : INK, c.tint), alpha: c.fade * c.label, open: open * 0.7 });
+        if (holed) {
+          const met = seenThrough(o[2]);
+          if (met) {
+            hole.at = place(flight, met[0], met[1], met[2]);
+            hole.r = wide * (0.13 + 0.46 * open);
+            hole.veil = 0.45 * (1 - smooth(clamp01(c.burst / 0.08)));
+          }
+          if (!pierced.has(c)) {
+            pierced.add(c);
+            fogging = moving;
+          }
+        }
         // wisps hang about its rim, and are torn off and carried away when the pigeon goes through
         for (let i = 0; i < 5; i++) {
           const ph = c.seed * 1.7 + i * 1.9;
           const a = (i / 5) * TAU + (c.seed % 7);
           const sway = state.still ? 0 : Math.sin(clock * 0.7 + ph) * 0.02;
-          const out = 0.36 + open * (0.5 + 0.4 * Math.abs(Math.sin(ph)));
+          const out = 0.36 + open * (0.16 + 0.2 * Math.abs(Math.sin(ph)));
           soft.push({
-            at: place(flight, o[0] + Math.cos(a) * wide * (out + sway), o[1] + Math.sin(a) * wide * (out * 0.36) - wide * 0.04, o[2] + (i % 2 && open > 0 ? 0.5 : -0.5) * (1 + open * 3)),
-            r: wide * (0.15 + 0.05 * Math.sin(ph * 3)) * (1 + open * 1.4),
-            look: i % 2 && open > 0 ? MIST : WISP + (i % 4),
-            turn: Math.sin(ph) * 0.5 + open * (i % 2 ? 1 : -1) * 0.8,
-            alpha: c.fade * (0.4 + 0.5 * Math.min(1, open * 4)),
+            at: place(flight, o[0] + Math.cos(a) * wide * (out + sway), o[1] + Math.sin(a) * wide * (out * 0.36) - wide * 0.04, o[2] - 0.5 * (1 + open * 1.6)),
+            r: wide * (0.15 + 0.05 * Math.sin(ph * 3)) * (1 + open * 0.8),
+            look: WISP + (i % 4),
+            turn: Math.sin(ph) * 0.5 + open * (i % 2 ? 1 : -1) * 0.5,
+            alpha: c.fade * torn * (0.4 + 0.3 * open),
             lit,
             shade,
-            open: open * open * 0.8,
+            open: open * open * 0.6,
+            holed,
           });
         }
       }
@@ -418,42 +439,44 @@ export function makeScene(gl: GL): Scene {
         }
         b.at[2] += b.wind * flow * dt;
         const solid = b.look >= FEATHER;
-        if (solid) b.v[1] -= 2.2 * dt;
+        if (solid) b.v[1] -= (b.look === FEATHER ? 1.1 : 2.2) * dt;
         b.turn += b.spin * dt;
         b.r += b.grow * dt;
-        const flat = solid ? 0.35 + 0.65 * Math.abs(Math.cos(b.turn * 1.3)) : 1;
-        soft.push({ at: place(flight, b.at[0], b.at[1], b.at[2]), r: b.r * flat, look: b.look, turn: b.turn, alpha: b.alpha * (solid ? clamp01(b.life * 3) : Math.sin(clamp01(1 - b.life) * Math.PI) ** 0.7), lit: b.lit, shade: b.shade, long: b.long });
+        // a feather or a scrap turns over as it falls: it keeps its length and is seen narrower
+        const narrow = solid ? 0.2 + 0.8 * Math.abs(Math.cos(b.turn * 1.3)) : 1;
+        const c = Math.cos(b.turn) * b.r;
+        const s = Math.sin(b.turn) * b.r;
+        soft.push({ at: place(flight, b.at[0], b.at[1], b.at[2]), r: b.r * narrow, look: b.look, turn: b.turn, alpha: b.alpha * (solid ? clamp01(b.life * 3) : Math.sin(clamp01(1 - b.life) * Math.PI) ** 0.7), lit: b.lit, shade: b.shade, long: solid ? [cam.right[0] * c + cam.up[0] * s, cam.right[1] * c + cam.up[1] * s, cam.right[2] * c + cam.up[2] * s] : b.long ? [forward[0] * b.long, forward[1] * b.long, forward[2] * b.long] : undefined });
       }
       bits = bits.filter((b) => b.life > 0 && b.at[2] < 9);
 
-      // two trails of thin cloud from the wing tips
-      const o = lead.pose;
-      const lf = list[0]!.frame;
-      const tips = [-1, 1].map((side) => {
-        const t = tipOf(o, side);
-        return place(lf, t[0] * lead.size, t[1] * lead.size, t[2] * lead.size);
-      });
-      const own = (p: Vec3): Vec3 => {
-        const d: Vec3 = [p[0] - flight.at[0], p[1] - flight.at[1], p[2] - flight.at[2]];
-        return [d[0] * flight.right[0] + d[1] * flight.right[1] + d[2] * flight.right[2], d[1], d[0] * flight.back[0] + d[1] * flight.back[1] + d[2] * flight.back[2]];
-      };
-      trail.unshift([own(tips[0]!), own(tips[1]!)]);
-      if (trail.length > 26) trail.pop();
-      for (const pair of trail) for (const p of pair) (p as [number, number, number])[2] += flow * 0.5 * dt;
-      const show = Math.max(state.trails, dive * 0.8) * moving;
-      if (show > 0.02) {
-        trail.forEach((pair, i) => {
-          if (!i) return;
-          for (const p of pair) if (p[2] < 5) soft.push({ at: place(flight, p[0], p[1], p[2]), r: 0.035 + i * 0.006, look: MIST, turn: 0, alpha: show * 0.5 * (1 - i / 26) ** 1.4, lit: SHADES.idle[0], shade: SHADES.idle[0] });
-        });
+      // a thin breath of cloud is drawn out behind the pigeon as it comes through one, and is gone within a second
+      fogging = Math.max(0, fogging - dt / 0.5);
+      for (const p of fog) {
+        p.age += dt / 0.85;
+        p.at[2] += flow * 0.36 * dt;
       }
-      puffs(lensView, light, cam, forward, soft, pictures.of('clouds'));
+      while (fog.length && (fog[fog.length - 1]!.age >= 1 || fog[fog.length - 1]!.at[2] > 6)) fog.pop();
+      if (fogging > 0.02) {
+        const from = own(place(list[0]!.frame, 0, 0.02 * lead.size, 0.42 * lead.size));
+        fog.unshift({ at: [from[0], from[1], from[2]], age: 0, dense: smooth(fogging) });
+      }
+      for (let k = 1; k < fog.length; k++) {
+        const p = fog[k - 1]!;
+        const a = place(flight, ...p.at);
+        const b = place(flight, ...fog[k]!.at);
+        // each piece runs on under the next, so that the line has no joints
+        const long: Vec3 = [(b[0] - a[0]) * 1.4, (b[1] - a[1]) * 1.4, (b[2] - a[2]) * 1.4];
+        soft.push({ at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r: 0.07 + p.age * 0.17, look: MIST, turn: 0, alpha: 0.52 * p.dense * smooth(clamp01(p.age * 20)) * (1 - p.age) ** 1.1, lit: SHADES.idle[0], shade: SHADES.idle[0], long });
+      }
+      puffs(lensView, light, cam, soft, pictures.of('clouds'), hole);
+      names(lensView, cam, said, hole, pictures.of('clouds'));
       gl.bindVertexArray(null);
     },
     cloudAt(c) {
       if (!last) return null;
-      const p = project(place(last.flight, ...cloudPlace(c)));
-      return p && { x: p.x, y: p.y, scale: ((AHEAD + CHASE.away) / p.deep) * (LENS / last.half) };
+      const p = project(place(last.flight, ...placeOf(c)));
+      return p && { x: p.x, y: p.y, scale: ((AHEAD + CHASE.away) / p.deep) * (LENS / last.half) * swell(c) };
     },
     birdAt() {
       const p = last && project(last.bird);

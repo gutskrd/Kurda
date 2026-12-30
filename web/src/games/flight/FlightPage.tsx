@@ -124,6 +124,7 @@ export function FlightPage(): React.JSX.Element {
       ...rounds,
       save: keep,
       haptic: (kind) => haptic(HAPTICS[kind]),
+      undrawn: () => undefined,
       exit: () => navigate('/app/games'),
     };
     let mount: FlightMount | null = null;

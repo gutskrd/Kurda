@@ -24,6 +24,7 @@ describe('readFlightToHost', () => {
     expect(readFlightToHost(send({ type: 'answer', id: 2, index: 9, choice: 3 }))).toEqual({ type: 'answer', id: 2, index: 9, choice: 3 });
     expect(readFlightToHost(send({ type: 'finish', id: 3 }))).toEqual({ type: 'finish', id: 3 });
     expect(readFlightToHost(send({ type: 'haptic', kind: 'golden' }))).toEqual({ type: 'haptic', kind: 'golden' });
+    expect(readFlightToHost(send({ type: 'undrawn', why: 'x'.repeat(400) }))).toEqual({ type: 'undrawn', why: 'x'.repeat(300) });
     expect(readFlightToHost(send({ type: 'exit' }))).toEqual({ type: 'exit' });
   });
 
@@ -46,6 +47,7 @@ describe('readFlightToHost', () => {
       send({ type: 'finish', id: '1' }),
       send({ type: 'save', saved: 'all' }),
       send({ type: 'haptic', kind: 'buzz' }),
+      send({ type: 'undrawn' }),
       42,
       'x'.repeat(300_000),
     ]) {

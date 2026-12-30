@@ -1,7 +1,7 @@
 /**
  * The flight: a pigeon follows a river between the mountains and dives into the cloud that holds the answer. This runs the
  * frame loop, the flock, the clouds, and the round as the host deals and grades it; the world it flies through is drawn
- * by scene/scene.ts, and the page around it is dom.ts.
+ * by scene/scene.ts, or laid together from pictures by scene/still.ts, and the page around it is dom.ts.
  */
 import {
   figureDigits,
@@ -23,9 +23,11 @@ import {
 import { DIFFICULTIES, ICONS, buildDom, fill, h, icon, showPanel, sunIcon } from './dom';
 import { GOAL_TEXT, bestAfter, dayOf, doneToday, goalMet, goalsOf, type GoalId } from './goals';
 import { TAU, W, clamp, clamp01, mix, penOf, sheet, shuffle, smooth } from './paint';
-import { birdKind, drawPigeon, newPose, plumageOf, type Pose, type Tones } from './pigeon';
+import { birdKind, newPose, plumageOf, type Pose, type Tones } from './pigeon';
 import { type PictureName } from './scene/pictures';
+import { CONTACT } from './scene/places';
 import { OPENING, makeScene, type Look, type Scene, type SceneCloud, type SceneState } from './scene/scene';
+import { makeStill } from './scene/still';
 import CLOUDS_PICTURE from './pictures/clouds.webp';
 import DETAIL_PICTURE from './pictures/detail.webp';
 import LAND_PICTURE from './pictures/land.webp';
@@ -60,7 +62,6 @@ interface Entry {
 interface Spot extends SceneCloud {
   option: number;
   text: string;
-  label: number;
   aim: number;
   pulse: number;
   button: HTMLButtonElement;
@@ -146,12 +147,15 @@ const PRAISE: Readonly<Partial<Record<number, FlightTextKey>>> = { 2: 'praise2',
 const PICTURES: ReadonlyArray<readonly [PictureName, string]> = [['land', LAND_PICTURE], ['ranges', RANGES_PICTURE], ['detail', DETAIL_PICTURE], ['trees', TREES_PICTURE], ['clouds', CLOUDS_PICTURE]];
 /** The ways the flight can be drawn, the finest first: a phone that cannot keep up takes the next. `halves` draws every other picture, evenly. */
 const LOOKS: ReadonlyArray<Look & { dots: number; halves?: boolean }> = [
-  { dots: 1.75, film: true, rich: 1 },
-  { dots: 1.4, film: true, rich: 1 },
-  { dots: 1.25, film: false, rich: 0.8 },
+  { dots: 1.75, film: true, rich: 1, words: true },
+  { dots: 1.4, film: true, rich: 1, words: true },
+  { dots: 1.25, film: false, rich: 0.8, words: true },
   { dots: 1, film: false, rich: 0.5 },
   { dots: 0.75, film: false, rich: 0, halves: true },
+  { dots: 1.5, film: false, rich: 0, words: true },
 ];
+/** The last of them needs no drawing in the round: it is laid together from pictures. */
+const STILL = LOOKS.length - 1;
 /** A picture that takes longer than this is late, in seconds; between this and the next, only if the pictures come unevenly. */
 const LATE = 0.04;
 const SMOOTH = 0.021;
@@ -174,18 +178,18 @@ const LESSON = 1.5;
 const GREEN = '#32d46b';
 const easeInOut = (u: number): number => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 
-/** The look this phone kept up with last time, or a guess from what it is made of; one past the last look is the plain sky. */
+/** The look this phone kept up with last time, or a guess from what it is made of. */
 function firstLook(): number {
   try {
     const tried = localStorage.getItem(TRIED_KEY);
     if (tried !== null) {
-      const look = Math.min(LOOKS.length, Number(tried) + 2);
+      const look = Math.min(STILL, Number(tried) + 2);
       tryLook(null);
       keepLook(look);
       return look;
     }
     const [kept, at] = (localStorage.getItem(LOOK_KEY) ?? '').split('|').map(Number);
-    if (kept && at && kept <= LOOKS.length) return Date.now() - at > LOOK_DAYS * 86_400_000 ? kept - 1 : kept;
+    if (kept && at && kept <= STILL) return Date.now() - at > LOOK_DAYS * 86_400_000 ? kept - 1 : kept;
   } catch {
     // nothing is kept here: it is found out anew each time
   }
@@ -307,7 +311,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   let cssH = H;
   const fxPen = penOf(dom.fx);
   const measure = sheet(8, 8).pen;
-  /** The world, once it is built; null on a phone that cannot draw it, where the clouds stand on a plain sky. */
+  /** The world, once it is built: drawn in the round, or laid together from pictures. */
   let scene: Scene | null = null;
 
   // ── state
@@ -332,7 +336,6 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   let slowmo = 0;
   let praise: { text: string; t: number } | null = null;
   let floaters: Floater[] = [];
-  let trailOn = 0;
   let count: { to: number; t: number } | null = null;
   let starIds: number[] = [];
   let lastInput: 'key' | 'pointer' = 'pointer';
@@ -621,7 +624,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     sound.setWind(WIND_FLYING);
     bird.x = bird.tx = W / 2;
     drawStones();
-    if (fromIntro && !reduce && scene) {
+    if (fromIntro && !reduce) {
       // the flight opens on the pigeon rushing past; the first word is called as the eye falls in behind it
       hudShown(false);
       opening.t = 0;
@@ -671,6 +674,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const whole = one >= 15 * grown || !halves.length;
     const half = Math.min(...halves);
     const size = clamp(whole ? one : wide / half, 13, 19 * grown);
+    const first = halves.indexOf(half) + 1;
+    c.said = { lines: whole ? [c.text] : [words.slice(0, first).join(' '), words.slice(first).join(' ')], size: (size * W) / cssW, family, rtl: c.said.rtl };
     c.name.style.fontSize = `${size.toFixed(1)}px`;
     c.name.style.whiteSpace = whole ? 'nowrap' : '';
     c.name.style.width = whole ? '' : `${Math.ceil(half * size) + 22}px`;
@@ -704,6 +709,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       grow: 0.5,
       fade: 0,
       label: 1,
+      said: { lines: [text], size: 15, family, rtl: (e.q.optionsKurdish ? config.kurdishDir : config.dir) === 'rtl' },
+      sought: false,
       aim: 0,
       pulse: 0,
       button,
@@ -872,9 +879,12 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       host.haptic(c.golden || finale ? 'golden' : 'right');
       // a word of praise at each step of the streak, and the golden cloud's tailwind
       const word: FlightTextKey | undefined = c.golden ? 'praiseGolden' : finale ? (combo >= order.length ? 'perfect' : 'praiseFinish') : PRAISE[combo];
-      if (word) praise = { text: t[word], t: 0 };
+      // it waits until the pigeon has come down out of its way
+      if (word) praise = { text: t[word], t: -0.24 };
       const from = pigeonAt();
-      floaters.push({ x: from.x, y: word ? BIRD_Y - 200 : from.y - 46, t: 0, value });
+      // half a screen has room for one of the two, and that beside the pigeon, since the card is just above
+      if (cssH >= 560) floaters.push({ x: from.x, y: word ? BIRD_Y - 200 : from.y - 78, t: 0, value });
+      else if (!word) floaters.push({ x: from.x + 58, y: Math.max(from.y, 236), t: 0, value });
       if (c.golden) {
         stats.golden += 1;
         tailwind = 3.2;
@@ -1089,11 +1099,13 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       if (!reduce) {
         if (waiting) r.ahead += (1 - r.ahead) * Math.min(1, dt * 2.6);
         else {
-          const rate = r.judged ? 1.9 : mix(0.95, 1.9, bird.dash);
+          // it comes on fast, and slows for the moment in which the pigeon is seen to go through it
+          const hit = r.choice && r.choice.burst >= 0 ? r.choice.burst : -1;
+          const rate = hit >= 0 ? (hit < 0.3 ? 0.5 : 1.9) : r.judged ? 1.9 : mix(0.95, 1.9, bird.dash) * mix(0.42, 1, clamp01((r.ahead - CONTACT) / 0.3));
           r.rush += (rate - r.rush) * Math.min(1, dt * (bird.dash > 0.5 ? 8 : 3.2));
           r.ahead -= r.rush * dt;
           // the host's word on a try is waited for just short of the cloud
-          if (!r.judged && !r.outcome) r.ahead = Math.max(r.ahead, 0.16);
+          if (!r.judged && !r.outcome) r.ahead = Math.max(r.ahead, CONTACT + 0.08);
         }
       }
       if (waiting) r.aimed = laneAt(r, bird.x);
@@ -1102,24 +1114,27 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       for (const c of r.clouds) {
         if (c !== r.lesson) c.ahead = r.ahead;
         if (c.burst >= 0) c.burst += dt;
+        c.sought = !reduce && (c === r.lesson ? r.shown > LESSON : !r.lesson && c === r.choice);
         const aimed = waiting && steering && r.aimed === c;
         if (waiting) c.fade = Math.min(1, c.fade + dt * 2);
         else if (r.leaving) c.fade = Math.max(0, c.fade - dt * 2.5);
         c.aim += ((aimed ? 1 : 0) - c.aim) * Math.min(1, dt * 8);
-        const growTo = c.state === 'wrong' ? 0.96 : c.state === 'right' ? 1.08 + c.pulse * 0.08 : 1 + c.aim * 0.06;
+        const growTo = c.state === 'wrong' ? 0.96 : c.state === 'right' ? 1.08 + c.pulse * 0.08 : 1 + c.aim * 0.12;
         c.grow += (growTo * (waiting ? mix(0.6, 1, c.fade) : 1) - c.grow) * Math.min(1, dt * 4);
         c.pulse = Math.max(0, c.pulse - dt * 0.7);
         if (c.state !== 'idle') c.tint = Math.min(1, c.tint + dt * 3.4);
-        const gone = c.burst >= 0 || (!reduce && c === r.choice && c.ahead < 0.24);
-        const labelTo = gone ? 0 : r.judged && c.state !== 'right' && c !== r.choice ? 0.4 : 1;
-        c.label += (labelTo - c.label) * Math.min(1, dt * (gone ? 24 : 10));
+        // a word laid over its cloud by the page goes just before the pigeon would fly beneath it
+        const laid = !LOOKS[look]!.words;
+        const gone = c.burst >= 0 || (laid && !reduce && c === r.choice && c.ahead < CONTACT + 0.1);
+        const labelTo = gone ? 0 : (r.judged && c.state !== 'right' && c !== r.choice) || (waiting && steering && !aimed) ? 0.45 : 1;
+        c.label += (labelTo - c.label) * Math.min(1, dt * (gone ? (laid ? 24 : 9) : 10));
       }
     }
     if (mode === 'play' && row?.picked && !row.judged) {
       const c = row.choice;
       if (reduce) {
         if (row.outcome && clock - row.pickedAt > 0.35) judge(row, row.outcome);
-      } else if (c && row.outcome && row.ahead <= 0.02) {
+      } else if (c && row.outcome && row.ahead <= CONTACT) {
         judge(row, row.outcome);
         shootInto(c);
       }
@@ -1141,11 +1156,12 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
           l.ahead += (0.56 - l.ahead) * k;
           row.rush = 0.6;
         } else {
-          row.rush += (1.9 - row.rush) * Math.min(1, dt * 5);
+          const rate = l.burst >= 0 ? 0.5 : 1.9 * mix(0.42, 1, clamp01((l.ahead - CONTACT) / 0.3));
+          row.rush += (rate - row.rush) * Math.min(1, dt * 7);
           l.ahead -= row.rush * dt;
         }
-        if (l.burst < 0 && l.ahead <= 0.02 && row.shown > LESSON) shootInto(l);
-        if (l.burst > 0.36) next();
+        if (l.burst < 0 && l.ahead <= CONTACT && row.shown > LESSON) shootInto(l);
+        if (l.burst > 0.5) next();
       } else if (row.ahead < -0.42) next();
     }
     rows = rows.filter((r) => (reduce ? !(r.leaving && (r.clouds[0]?.fade ?? 0) <= 0) : r === row || r.clouds.some((c) => (c.burst >= 0 ? c.burst < 1 : c.ahead > -0.2))));
@@ -1156,11 +1172,13 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     if (mode !== 'play') bird.tx = W / 2;
     bird.x += (bird.tx - bird.x) * Math.min(1, dt * (row?.picked ? 4.4 : mode === 'play' ? 3.4 : 2));
     const reachTo = bound ? smooth(clamp01((1 - (row?.ahead ?? 1)) * 1.12)) : 0;
-    bird.reach = bound ? Math.max(bird.reach, reachTo) : bird.reach * Math.max(0, 1 - dt * 1.7);
+    // straight on out of the cloud first, and then gently back to the middle
+    const out = row?.picked && row.choice && row.choice.burst >= 0 ? row.choice.burst : 1;
+    bird.reach = bound ? Math.max(bird.reach, reachTo) : bird.reach * Math.max(0, 1 - dt * 1.9 * smooth(clamp01((out - 0.12) / 0.6)));
     bird.wobble = Math.max(0, bird.wobble - dt * 1.4);
     const bankTo = clamp((bird.tx - bird.x) / 42, -1, 1) + bird.wobble * Math.sin(clock * 17) * 0.7;
     bird.o.bank += (bankTo - bird.o.bank) * Math.min(1, dt * 6);
-    bird.o.fold += ((diving ? 1 : 0) - bird.o.fold) * Math.min(1, dt * (diving ? 11 : 7));
+    bird.o.fold += ((diving ? 0.86 : 0) - bird.o.fold) * Math.min(1, dt * (diving ? 11 : 7));
     shake = Math.max(0, shake - dt * 2.4);
     // the last word's cloud comes on slowly, so the finish can be savoured
     const savour = finale && bound && !!row && row.ahead < DIVE && !reduce;
@@ -1218,8 +1236,6 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     }
     flock = flock.filter((c) => !(c.state === 'leave' && (Math.abs(c.at[0]) > 9 || c.at[1] > 8)));
 
-    // a streak of three or more leaves trails from the wing tips
-    trailOn += ((mode === 'play' && !reduce && (combo >= 3 || tailwind > 0) ? 1 : 0) - trailOn) * Math.min(1, dt * 3);
     for (const f of floaters) f.t += dt / 0.9;
     floaters = floaters.filter((f) => f.t < 1);
     if (count) {
@@ -1284,7 +1300,6 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       opening: opening.t,
       bound: mode === 'play' && !!row && row.picked && (!row.judged || (row.lesson !== null && row.shown > LESSON)),
       day: dusk,
-      trails: trailOn,
       shake,
       still: reduce,
     };
@@ -1296,24 +1311,21 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   function renderOver(): void {
     const g = fxPen;
     if (!g) return;
-    // where the valley cannot be drawn, the pigeon itself is, over a plain sky
-    const alone = !scene && (mode === 'play' || mode === 'intro');
-    const nothing = !praise && !floaters.length && !alone;
+    const nothing = !praise && !floaters.length;
     if (nothing && overBare) return;
     overBare = nothing;
     g.setTransform(S, 0, 0, S, 0, 0);
     g.clearRect(0, 0, W, H);
-    if (alone) drawPigeon(g, bird.x, mode === 'intro' ? holdY() : mix(BIRD_Y, WAIT_Y + 40, bird.dash * bird.reach), bird.o, plume, 0.62);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     g.direction = config.dir;
-    if (praise) {
+    if (praise && praise.t > 0) {
       const pt = praise.t;
       const pop = reduce ? 1 : pt < 0.25 ? 0.6 + 0.55 * Math.sin((pt / 0.25) * Math.PI * 0.75) : 1;
       const a = pt < 1 ? 1 : 1 - (pt - 1) / 0.3;
       g.save();
-      g.translate(W / 2, BIRD_Y - 150 - (reduce ? 0 : pt * 16));
+      g.translate(W / 2, BIRD_Y - (cssH < 560 ? 54 : 150 + (reduce ? 0 : pt * 16)));
       g.scale(pop, pop);
       g.globalAlpha = clamp01(a);
       g.font = `850 34px ${family}`;
@@ -1366,17 +1378,15 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const late = each > LATE || (each > SMOOTH && slowest - quickest > 0.012);
     if (!settling) {
       steady = !late;
-      if (late && look === LOOKS.length - 1 && each > 0.09) {
-        // not even the simplest look can be kept up with: the plain sky can
-        look = LOOKS.length;
+      // the last look in the round draws every other picture, so it is late a little later
+      if (late && look < STILL && (look < STILL - 1 || each > LATE * 1.3)) {
+        look = Math.min(STILL, look + (each > LATE * 1.8 ? 2 : 1));
         keepLook(look);
-        letGo();
-        dom.wrap.classList.add('kv-plain');
-        if (opening.t >= 0 && !opening.cued) skipOpening();
-      } else if (late && look < LOOKS.length - 1) {
-        look = Math.min(LOOKS.length - 1, look + (each > LATE * 1.8 ? 2 : 1));
-        keepLook(look);
-        fit();
+        if (look === STILL) {
+          host.undrawn(`too slow: ${Math.round(each * 1000)} ms a picture`);
+          letGo();
+          raise();
+        } else fit();
         settling = true;
       }
     } else settling = false;
@@ -1389,7 +1399,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     raf = 0;
     if (dead) return;
     // no more than sixty pictures a second, whatever the screen can show, and half of that while a panel is open: it saves the battery
-    const least = LOOKS[look]?.halves || (steady && mode !== 'play') ? 0.03 : 0.0105;
+    const least = LOOKS[look]!.halves || (steady && mode !== 'play') ? 0.03 : 0.0105;
     if (last !== null && (now - last) / 1000 < least) {
       raf = requestAnimationFrame(frame);
       return;
@@ -1401,8 +1411,8 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     hitStop = Math.max(0, hitStop - real);
     const dt = real * (reduce ? 1 : (1 - 0.7 * Math.sin(Math.PI * clamp01(hitStop / 0.12))) * (1 - 0.55 * slowmo));
     update(dt);
-    placeButtons();
     render(dt);
+    placeButtons();
     renderOver();
     raf = requestAnimationFrame(frame);
   };
@@ -1426,8 +1436,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     dom.wrap.classList.toggle('kv-short', cssH < 560);
     BIRD_Y = Math.round(H * 0.72);
     WAIT_Y = Math.round(H * 0.37);
-    const drawnAs = LOOKS[Math.min(look, LOOKS.length - 1)]!;
+    const drawnAs = LOOKS[look]!;
     dom.wrap.classList.toggle('kv-simple', !drawnAs.film);
+    // drawn coarsely, a word in the picture would blur: the page lays it over the cloud instead
+    dom.wrap.classList.toggle('kv-painted', Boolean(drawnAs.words));
     // words stay sharp however softly the land is drawn
     S = Math.min(look < 3 ? 2 : 1.5, window.devicePixelRatio || 1);
     for (const [c, dots] of [[dom.canvas, Math.min(drawnAs.dots, window.devicePixelRatio || 1)], [dom.fx, S]] as const) {
@@ -1606,22 +1618,37 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     if (scene) dom.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     scene = null;
   }
-  /** Builds the world, or leaves the plain sky where a phone cannot draw it. */
+  /** Builds the world in the round, or lays it together from pictures where a phone cannot draw it. */
   const arrived = new Map<PictureName, HTMLImageElement>();
   function raise(): void {
     scene = null;
-    try {
-      const gl = look < LOOKS.length ? dom.canvas.getContext('webgl2', { antialias: true, alpha: false }) : null;
-      if (gl) {
-        tryLook(look);
-        trying = true;
-        scene = makeScene(gl);
+    if (look < STILL) {
+      let why = 'no drawing in the round';
+      try {
+        const gl = dom.canvas.getContext('webgl2', { antialias: true, alpha: false });
+        if (gl) {
+          tryLook(look);
+          trying = true;
+          scene = makeScene(gl);
+        }
+      } catch (e) {
+        why = e instanceof Error ? e.message : String(e);
       }
-    } catch {
-      // the plain sky stands in for it
+      if (!scene) {
+        host.undrawn(why);
+        look = STILL;
+        keepLook(look);
+      }
     }
-    dom.wrap.classList.toggle('kv-plain', !scene);
-    for (const [name, picture] of arrived) scene?.picture(name, picture);
+    if (!scene) {
+      // a canvas once asked for the round will not be drawn on in any other way
+      const plain = dom.canvas.cloneNode() as HTMLCanvasElement;
+      dom.canvas.replaceWith(plain);
+      dom.canvas = plain;
+      scene = makeStill(plain);
+    }
+    dom.wrap.classList.toggle('kv-plain', look === STILL);
+    for (const [name, picture] of arrived) scene.picture(name, picture);
     fit();
   }
   // a phone may take the drawing away while the app is out of sight, and give it back
@@ -1629,16 +1656,18 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     'webglcontextlost',
     (e) => {
       e.preventDefault();
+      if (look === STILL) return;
       scene = null;
       // lost before the player's eyes, it was too much for the phone: it comes back simpler
       if (!document.hidden) {
-        look = Math.min(LOOKS.length, look + 1);
+        look = Math.min(STILL, look + 1);
         keepLook(look);
+        if (look === STILL) raise();
       }
     },
     { signal },
   );
-  dom.canvas.addEventListener('webglcontextrestored', raise, { signal });
+  dom.canvas.addEventListener('webglcontextrestored', () => look < STILL && raise(), { signal });
   let underWay = false;
   const setOff = (): void => {
     if (underWay || dead) return;
@@ -1651,9 +1680,10 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     showIntro();
     bird.x = bird.tx = W / 2;
   };
-  // the pictures the land is laid with; until one is there, something plain stands in for it
-  let awaited = PICTURES.length;
-  for (const [name, source] of PICTURES) {
+  // the pictures the land is laid with, or only what the simplest look needs; until one is there, something plain stands in for it
+  const wanted = look === STILL ? PICTURES.filter(([name]) => name === 'clouds') : PICTURES;
+  let awaited = wanted.length;
+  for (const [name, source] of wanted) {
     const picture = new Image();
     const done = (): void => {
       awaited -= 1;

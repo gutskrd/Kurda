@@ -57,3 +57,11 @@ export function noteScreen(name: string | undefined): void {
 export function reportRenderError(error: unknown, componentStack: string | null | undefined): void {
   crashReporter.capture(error, { kind: 'render', fatal: false, componentStack: componentStack ?? undefined });
 }
+
+/** Kevok's page could not draw its valley: nothing threw, but which phones that happens on, and why, is known only from them. */
+export function reportUndrawnFlight(why: string): void {
+  const error = new Error(why);
+  error.name = 'UndrawnFlight';
+  error.stack = undefined;
+  crashReporter.capture(error, { kind: 'uncaught', fatal: false });
+}

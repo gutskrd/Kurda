@@ -71,6 +71,7 @@ function makeHost(): Mocked {
     finish: vi.fn<FlightHost['finish']>(async (): Promise<FlightReply<FlightFinish>> => ({ ok: true, data: { counted: true, streak: 4, firstTry: 3, needed: 2 } })),
     save: vi.fn<FlightHost['save']>(),
     haptic: vi.fn<FlightHost['haptic']>(),
+    undrawn: vi.fn<FlightHost['undrawn']>(),
     exit: vi.fn<FlightHost['exit']>(),
   };
 }
@@ -378,13 +379,25 @@ describe('flight page', () => {
     expect($('.kv-word').textContent).toBe('bird');
   });
 
-  it('goes straight to the first word where the valley cannot be drawn', async () => {
-    await open(makeConfig({ reduceMotion: false }));
+  it('is laid together from pictures where the valley cannot be drawn in the round, and flown just the same', async () => {
+    const host = await open(makeConfig({ reduceMotion: false }));
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(document.querySelectorAll('.kv-far img')).toHaveLength(1);
+    expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('no drawing in the round');
     $<HTMLButtonElement>('.kv-go').click();
     await fly(1.2);
-    expect($('.kv').classList.contains('is-opening')).toBe(false);
+    expect($('.kv').classList.contains('is-opening')).toBe(true);
+    await fly(5);
     expect($('.kv-word').textContent).toBe('ezman');
+    clouds()[0]?.click();
+    expect(host.answer).toHaveBeenLastCalledWith(0, 0);
+    await fly(4);
+    expect($('.kv-word').textContent).toBe('bird');
+    close();
+    // it is not tried again in every flight
+    const next = await open();
+    expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(next.undrawn).not.toHaveBeenCalled();
   });
 
   it('leaves through the host from the flight', async () => {
@@ -411,7 +424,7 @@ describe('flight page', () => {
     const fine = $<HTMLCanvasElement>('canvas').width;
     await fly(6, 16);
     expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
-    await fly(12, 60);
+    await fly(12, 45);
     const simple = $<HTMLCanvasElement>('canvas').width;
     expect(simple).toBeLessThan(fine / 2);
     // the words over the land stay sharp
@@ -420,6 +433,30 @@ describe('flight page', () => {
     mounted = null;
     await open();
     expect($<HTMLCanvasElement>('canvas').width).toBe(simple);
+  });
+
+  it('lays every word where its cloud has just been drawn, and paints it into the cloud unless the drawing is coarse', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    const drawn = withValley();
+    const asked: number[] = [];
+    vi.mocked(world.makeScene).mockReturnValue({
+      ...world.makeScene(null as never),
+      cloudAt: (c) => {
+        asked.push(drawn.length);
+        return { x: c.x, y: 280 + drawn.length, scale: 1 };
+      },
+    });
+    await open(makeConfig({ kurdishDir: 'rtl' }));
+    await startRound();
+    await fly(6, 16);
+    expect(asked.at(-1)).toBe(drawn.length);
+    expect($('.kv').classList.contains('kv-painted')).toBe(true);
+    expect(drawn.at(-1)!.clouds.map((c) => [c.said.lines.join(' '), c.said.rtl])).toEqual([['sky', false], ['sea', false]]);
+    // painted or not, the word is there to be read aloud
+    expect(clouds().map((b) => b.textContent)).toEqual(['sky', 'sea']);
+    await fly(12, 45);
+    expect($('.kv').classList.contains('kv-painted')).toBe(false);
   });
 
   it('opens in a simpler look after a page that the phone ended before its look had proved itself, and only then', async () => {
@@ -461,11 +498,15 @@ describe('flight page', () => {
     expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
   });
 
-  it('takes the plain sky on a phone that cannot keep up with the simplest look', async () => {
+  it('is laid together from pictures on a phone that cannot keep up with the simplest drawing, on a canvas of its own', async () => {
     withValley();
     const host = await open();
+    const round = $('canvas');
     await fly(16, 130);
     expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    expect(host.undrawn).toHaveBeenCalledExactlyOnceWith('too slow: 130 ms a picture');
+    expect($('canvas')).not.toBe(round);
+    expect(round.isConnected).toBe(false);
     await startRound();
     clouds()[0]?.click();
     expect(host.answer).toHaveBeenLastCalledWith(0, 0);

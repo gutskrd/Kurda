@@ -21,6 +21,7 @@ import {
 } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useAuth } from '../../auth/AuthContext';
+import { reportUndrawnFlight } from '../../errors/crashReporting';
 import { haptic } from '../../feedback/haptics';
 import { soundsOn } from '../../feedback/soundPref';
 import { useI18n } from '../../i18n/I18nContext';
@@ -152,6 +153,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       // What the page says about sound is kept only when it was the page's own switch and not Settings that opened it silent.
       save: (next) => void deviceStore.set(FLIGHT_KEPT, JSON.stringify(soundsOn() || !saved ? next : { ...next, muted: saved.muted })),
       haptic: (kind) => haptic(FLIGHT_HAPTICS[kind]),
+      undrawn: reportUndrawnFlight,
       exit: onExit,
     };
   });
@@ -176,6 +178,11 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     setBroken(false);
     setLoads((n) => n + 1);
     if (!availability) reload();
+  };
+
+  const ended = (): void => {
+    reportUndrawnFlight('the page was ended');
+    setBroken(true);
   };
 
   // The same object while nothing in it changes, since a new one would load the page afresh.
@@ -218,8 +225,8 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           }}
           onError={() => setBroken(true)}
           // A phone short of room can end the page while it runs: it is offered again, and opens in a simpler look.
-          onRenderProcessGone={() => setBroken(true)}
-          onContentProcessDidTerminate={() => setBroken(true)}
+          onRenderProcessGone={ended}
+          onContentProcessDidTerminate={ended}
           style={[styles.page, { backgroundColor: colors.background }, flying ? null : styles.waiting]}
         />
       )}

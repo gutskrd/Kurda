@@ -73,8 +73,6 @@ for number in "$@"; do
         cat "$name-gone.txt"
       fi
       tail -n 400 "$RUNNER_TEMP/look-api.log" >"$name-server.log" 2>/dev/null
-      # What went wrong inside the app, which it tells its server.
-      grep -a 'client error reported' "$RUNNER_TEMP/look-api.log" | tail -3 | cut -c1-8000 | tee "$name-told.txt" | cut -c1-1500
     }
     # A walk that ended well may still have shown that something was refused.
     refused "$before" >"$name-refused.txt"

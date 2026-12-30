@@ -64,6 +64,8 @@ export function readFlightToHost(data: unknown): FlightToHost | null {
       return fields(m.saved) ? { type: 'save', saved: readFlightSaved(m.saved) } : null;
     case 'haptic':
       return HAPTICS.includes(m.kind as FlightHaptic) ? { type: 'haptic', kind: m.kind as FlightHaptic } : null;
+    case 'undrawn':
+      return typeof m.why === 'string' ? { type: 'undrawn', why: m.why.slice(0, 300) } : null;
     default:
       return null;
   }

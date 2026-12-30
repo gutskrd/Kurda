@@ -143,6 +143,11 @@ void main() {
   float k = cell - 8.;
   vUv = slim ? vec2((cell + .5 + corner.x * .97) / 8., (1. - corner.y * .985 - .008) * .5) : vec2((mod(k, 4.) + .5 + corner.x * .98) * .25, .5 + (floor(k / 4.) + 1. - corner.y * .98 - .012) * .25);
   gl_Position = uLens * vec4(p, 1.);
+#ifdef SHADOW
+  // judged a little nearer than it is: ground that rises through a level shadow would cut it off along a hard line
+  vec4 near = uLens * vec4(p - normalize(vRel) * min(6., length(vRel) * .5), 1.);
+  gl_Position.z = near.z / near.w * gl_Position.w;
+#endif
 }`;
 const TREE_FRAGMENT = `
 ${LIGHT}
@@ -397,8 +402,6 @@ export function makeProps(gl: GL, shadeAt: (u: number, s: number) => number): Pr
         if (shadow) {
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           gl.depthMask(false);
-          gl.enable(gl.POLYGON_OFFSET_FILL);
-          gl.polygonOffset(-1.5, -6);
         } else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         for (const i of [...(shadow ? shaded : chunks)].reverse()) {
           const [c, shift] = chunkOf(i);
@@ -408,10 +411,7 @@ export function makeProps(gl: GL, shadeAt: (u: number, s: number) => number): Pr
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, trees.from[k + 1]! - trees.from[k]!);
           }
         }
-        if (shadow) {
-          gl.depthMask(true);
-          gl.disable(gl.POLYGON_OFFSET_FILL);
-        }
+        if (shadow) gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
     },

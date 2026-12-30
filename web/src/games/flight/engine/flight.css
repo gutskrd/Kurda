@@ -119,19 +119,34 @@
 .kv [data-state='right'] .kv-name {
   color: #0a5a2c;
 }
-/* a phone that cannot draw the valley: a plain sky, with each word on a cloud of its own */
-.kv.kv-plain .kv-stage {
-  background: linear-gradient(#9ccbe6, #e4eef0 46%, #b5cc93 46.2%, #9dba7c);
+/* the word is painted into its cloud; here it stays for whoever has it read aloud */
+.kv.kv-painted .kv-name {
+  background: none;
+  color: transparent;
 }
-.kv.kv-plain .kv-canvas {
-  visibility: hidden;
+/* for a phone that cannot draw the valley: its picture, wider than the page so that it can move behind it, and the evening over it */
+.kv .kv-far {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#9ccbe6, #e4eef0 36%, #b5cc93 36.2%, #7d9a62);
 }
-.kv.kv-plain .kv-name {
-  padding: 14px 16px;
-  background: #ffffff;
+.kv .kv-far img {
+  position: absolute;
+  left: -11.5%;
+  top: 0;
+  width: 123%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 36%;
+  transform-origin: 50% 36%;
+  will-change: transform;
 }
-.kv.kv-plain [data-state='right'] .kv-name {
-  background: #d5f2d9;
+.kv .kv-far i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(rgba(244, 170, 110, 0.42), rgba(236, 150, 96, 0.4) 40%, rgba(78, 54, 42, 0.46));
 }
 
 /* frosting has to look at the whole flight again for every picture of it: a slower phone gets the same pills without */
@@ -171,6 +186,7 @@
   padding: 6px 16px 8px;
 }
 .kv.kv-short .kv-stones,
+.kv.kv-short .kv-combo,
 .kv.kv-short .kv-help {
   display: none;
 }

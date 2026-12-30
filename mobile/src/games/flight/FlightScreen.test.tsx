@@ -10,6 +10,8 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 const felt: string[] = [];
+const undrawn: string[] = [];
+vi.mock('../../errors/crashReporting', () => ({ reportUndrawnFlight: (why: string) => undrawn.push(why) }));
 vi.mock('../../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { FlightConfig, FlightQuestionView, SoloSessionView } from '@kurda/shared';
@@ -112,6 +114,8 @@ describe('FlightScreen', () => {
 
     act(() => pageSays({ type: 'haptic', kind: 'golden' }));
     expect(felt).toEqual(['celebrate']);
+    act(() => pageSays({ type: 'undrawn', why: 'too slow: 210 ms a picture' }));
+    expect(undrawn).toEqual(['too slow: 210 ms a picture']);
     act(() => pageSays({ type: 'save', saved: { best: { streak: 9, stars: 3, score: 1200 }, goals: { day: 20261217, done: ['loop'] }, muted: false } }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(FLIGHT_KEPT) ?? 'null')?.best.streak).toBe(9));
     act(() => pageSays({ type: 'exit' }));
@@ -173,6 +177,7 @@ describe('FlightScreen', () => {
     renderWithProviders(<FlightScreen onExit={() => undefined} />);
     await flying();
     act(() => pageEnds(on));
+    expect(undrawn.at(-1)).toBe('the page was ended');
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByTestId('flight-waiting')).toBeTruthy());
     act(() => pageSays({ type: 'ready' }));

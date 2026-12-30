@@ -175,6 +175,8 @@ export interface FlightHost {
   finish(): Promise<FlightReply<FlightFinish>>;
   save(saved: FlightSaved): void;
   haptic(kind: FlightHaptic): void;
+  /** This device does not draw the valley, and why; the flight goes on over a picture of it. */
+  undrawn(why: string): void;
   exit(): void;
 }
 
@@ -186,6 +188,7 @@ export type FlightToHost =
   | { type: 'finish'; id: number }
   | { type: 'save'; saved: FlightSaved }
   | { type: 'haptic'; kind: FlightHaptic }
+  | { type: 'undrawn'; why: string }
   | { type: 'exit' };
 
 /** From the phone to the page. */
