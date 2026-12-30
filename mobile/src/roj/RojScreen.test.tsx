@@ -135,6 +135,16 @@ describe('a day opened from a face', () => {
     expect(await said()).toMatch(/rojda.*2.*3/);
   });
 
+  it('keeps the page a tap has just left: a phone tells it a moment later that the finger is gone', async () => {
+    open({ userId: 'u2' });
+    const page = await screen.findByTestId('roj-stage');
+    await forward();
+    fireEvent.click(page);
+    expect(await said()).toMatch(/bawer/);
+    expect(page.isConnected).toBe(true);
+    expect(screen.getByTestId('roj-stage')).not.toBe(page);
+  });
+
   it('has each person’s name on their own page, so it comes in with their picture', async () => {
     open({ userId: 'u2' });
     await said();

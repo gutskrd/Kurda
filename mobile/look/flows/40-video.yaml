@@ -25,6 +25,10 @@ appId: app.hevalo.mobile
       - takeScreenshot: 40-video
       - tapOn: { point: "91%,16%", waitToSettleTimeoutMs: 300 }
       - takeScreenshot: 40-quiet
+# A tap goes on to the next friend, whose day then goes on by itself, to its end.
+- tapOn: { point: "80%,45%", waitToSettleTimeoutMs: 300 }
+- takeScreenshot: 40-next
+- extendedWaitUntil: { visible: { id: roj-row }, timeout: 120000 }
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
 - extendedWaitUntil: { visible: { id: today-page }, timeout: 30000 }
