@@ -184,6 +184,12 @@ describe('the practice hub', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
+  it('opens before the phone has said whether the microphone may be used', async () => {
+    mic.later = new Promise(() => undefined);
+    open(learned);
+    expect(await screen.findByRole('button', { name: /^Speak/ })).toBeTruthy();
+  });
+
   it('shows no placeholder for an answer that comes quickly', async () => {
     vi.useFakeTimers();
     try {
