@@ -58,15 +58,22 @@ function dawn(): string {
   ].join('');
 }
 
-/** A band of a kilim: stepped diamonds with an eye, between two lines of teeth. */
+/** The kilim's cream, for what faces the words, and its copper, which a name in white is read on. */
+const CREAM = '#E9C58B';
+const COPPER = '#B5563A';
+
+/**
+ * A band of a kilim: stepped diamonds with an eye, between two lines of teeth. The writer's name and the time stand on the
+ * upper one, so nothing in it is light but the teeth under them.
+ */
 function band(y: number, up: boolean): string {
   const out = [rect(0, y, ROJ_W, 210, '#6F211F')];
-  const teeth = (at: number, dir: number): string => {
+  const teeth = (at: number, dir: number, fill: string): string => {
     let d = `M0 ${at}`;
     for (let x = 0; x < ROJ_W; x += 40) d += `L${x + 20} ${at + 22 * dir}L${x + 40} ${at}`;
-    return path(`${d}Z`, '#E9C58B');
+    return path(`${d}Z`, fill);
   };
-  out.push(teeth(y + 12, 1), teeth(y + 198, -1));
+  out.push(teeth(y + 12, 1, up ? COPPER : CREAM), teeth(y + 198, -1, up ? CREAM : COPPER));
   const diamond = (x: number, rx: number, fill: string): string => {
     const cy = y + 105;
     const s = rx / 3;
@@ -77,13 +84,13 @@ function band(y: number, up: boolean): string {
   };
   for (let i = 0; i <= 5; i += 1) {
     const x = i * 200 + (up ? 0 : 100);
-    out.push(diamond(x, 66, i % 2 === 0 ? '#E9C58B' : '#3F7A6B'), diamond(x, 38, '#8E2F2A'), diamond(x, 15, '#F4E3C2'));
+    out.push(diamond(x, 66, i % 2 === 0 ? COPPER : '#3F7A6B'), diamond(x, 38, '#6F211F'), diamond(x, 15, i % 2 === 0 ? '#3F7A6B' : COPPER));
   }
   return out.join('');
 }
 
 function tea(): string {
-  return [sky('#8E2F2A'), rect(0, 0, ROJ_W, 40, '#3F7A6B'), band(40, true), rect(0, 250, ROJ_W, 16, '#E9C58B'), rect(0, 1512, ROJ_W, 16, '#E9C58B'), band(1528, false), rect(0, 1738, ROJ_W, 40, '#3F7A6B')].join('');
+  return [sky('#8E2F2A'), rect(0, 0, ROJ_W, 40, '#3F7A6B'), band(40, true), rect(0, 250, ROJ_W, 16, CREAM), rect(0, 1512, ROJ_W, 16, CREAM), band(1528, false), rect(0, 1738, ROJ_W, 40, '#3F7A6B')].join('');
 }
 
 function clay(): string {

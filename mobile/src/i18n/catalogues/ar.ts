@@ -1268,7 +1268,6 @@ export const ar: Catalog = {
   'streak.repair.gone': 'لم يعد ممكنًا استعادة هذه السلسلة.',
   'username.rules': '3–{max} حرفًا · أحرف صغيرة و ç ê î ş û وأرقام و. و_',
   'coursemap.strength': 'القوة {percent}%',
-  'lesson.speak.saved': 'تم حفظ التسجيل',
   'lesson.syncing': 'جارٍ المزامنة…',
   'recorder.startNote': 'سجّل ملاحظة صوتية',
   'recorder.recording': 'جارٍ التسجيل {time} · اضغط للإيقاف',
@@ -6227,4 +6226,5 @@ export const ar: Catalog = {
   'lesson.ask.sayKurmanci': 'قُل هذا بالكرمانجية',
   'lesson.ask.saySorani': 'قُل هذا بالسورانية',
   'lesson.speak.show': 'أرِني',
+  'lesson.speak.wellSaid': 'أحسنت القول!',
 };

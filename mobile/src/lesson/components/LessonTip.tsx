@@ -56,7 +56,8 @@ export interface LessonTips {
   close: () => void;
 }
 
-function boxOf(view: View | null | undefined): Promise<Box | null> {
+/** Where a view stands in the window; null for one that is gone or has no size yet. */
+export function boxOf(view: View | null | undefined): Promise<Box | null> {
   return new Promise((then) => {
     if (!view) then(null);
     else view.measureInWindow((x, y, w, h) => then(w > 0 && h > 0 ? { x, y, w, h } : null));

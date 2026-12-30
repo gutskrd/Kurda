@@ -7,7 +7,7 @@ import { useListening } from '../recording/audioSession';
 import { fetchRecordings } from '../recording/kept';
 import { SubmitAnswerContext } from './components/submitAnswer';
 import { AnswerSaid } from './components/AnswerSaid';
-import { LessonTip, useLessonTip } from './components/LessonTip';
+import { LessonTip, boxOf, useLessonTip } from './components/LessonTip';
 import { TipSpots } from './components/TipSpot';
 import { MeltsUnderBar, PageEdge, PageSlid } from './components/UnderBar';
 import {
@@ -74,7 +74,7 @@ import {
   type PutAwayType,
 } from './player';
 import { leaveWindowLesson } from '../widget/windowDay';
-import { lineSpeaker } from './asks';
+import { lineSpeaker, saidFromMemory } from './asks';
 import { NO_MOMENTS, lessonMoments, type LessonMoments, type Standing, type StreakMark } from './moments';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -702,10 +702,17 @@ function SessionPlayerBody({
   const slide = useCallback((by: number) => scroller.current?.scrollTo({ y: slidTo.current + by, animated: !reduceMotion }), [reduceMotion]);
   const tip = useLessonTip(asking ? ex : null, { page, window: seen, slide });
   const grading = state.status === 'feedback';
-  // The verdict makes the page shorter, and a take brings its questions under it.
+  // The verdict makes the page shorter, and a take brings its questions under it. A line said from memory appears with
+  // them, to compare with: on a small phone the page then moves no further than leaves it in sight.
+  const compares = !!ex && saidFromMemory(ex);
+  const { spots } = tip;
   const keepAnswerInView = useCallback(() => {
-    if (grading || recorded) scroller.current?.scrollToEnd({ animated: !reduceMotion });
-  }, [grading, recorded, reduceMotion]);
+    if (grading || (recorded && !compares)) scroller.current?.scrollToEnd({ animated: !reduceMotion });
+    else if (recorded)
+      void Promise.all([boxOf(seen.current), boxOf(spots.get('line'))]).then(([window, line]) => {
+        if (window && line) slide(line.y - window.y - spacing.sm);
+      });
+  }, [grading, recorded, compares, spots, slide, reduceMotion]);
   useEffect(() => scroller.current?.scrollTo({ y: 0, animated: !reduceMotion }), [state.index, reduceMotion]);
 
   // A verdict arriving: haptic and sound (`feelAnswer`), the run updated, and its reaction chosen: a run milestone,

@@ -26,6 +26,27 @@ describe('a hard one', () => {
   });
 });
 
+describe('a spoken answer', () => {
+  const said = { exerciseType: 'speaking', correction: 'Ez çayê vedixwim.' } as const;
+  const marks = (root: HTMLElement): number => root.querySelectorAll('[data-testid="lesson-mark"]').length;
+
+  it('that the learner found not right yet is no mistake: no cross, and the line is left to the page', async () => {
+    const view = renderWithProviders(<FeedbackFooter feedback={{ ...said, verdict: 'wrong', accepted: false, comesBack: true }} {...props} />);
+    await act(async () => undefined);
+    expect(view.getByText('Not yet')).toBeTruthy();
+    expect(view.getByText('This one will come back in a moment.')).toBeTruthy();
+    expect(view.queryByText(said.correction)).toBeNull();
+    expect(marks(view.container)).toBe(0);
+  });
+
+  it('that they were pleased with is well said', async () => {
+    const view = renderWithProviders(<FeedbackFooter feedback={{ ...said, verdict: 'correct', accepted: true }} {...props} />);
+    await act(async () => undefined);
+    expect(view.getByText('Well said!')).toBeTruthy();
+    expect(marks(view.container)).toBe(1);
+  });
+});
+
 describe('the verdict over the page', () => {
   type Measured = Element & { __reactLayoutHandler?: (event: unknown) => void };
   const measure = (el: Element, height: number): void => {

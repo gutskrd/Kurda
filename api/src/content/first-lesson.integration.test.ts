@@ -33,8 +33,8 @@ describe.skipIf(!DATABASE_URL)('first lesson (integration)', () => {
   const ids: string[] = [];
   const players: Player[] = [];
   const suffix = Date.now().toString(36);
-  // ten exercises: translations, with a spoken one just past the short lesson's end
-  const words = ['sêv', 'nan', 'av', 'şîr', 'çay', 'mast', 'goşt', 'penîr', null, 'hêk'];
+  // eleven exercises: translations, with a spoken one just past the short lesson's end
+  const words = ['sêv', 'nan', 'av', 'şîr', 'çay', 'mast', 'goşt', 'penîr', 'hêk', null, 'gûz'];
 
   const authed = (player: Player, method: 'GET' | 'POST', url: string, payload?: unknown) =>
     app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${player.token}` }, remoteAddress: '10.34.0.1' });

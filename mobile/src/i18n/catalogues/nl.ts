@@ -1268,7 +1268,6 @@ export const nl: Catalog = {
   'streak.repair.gone': 'Deze reeks kan niet meer worden teruggehaald.',
   'username.rules': '3–{max} tekens · kleine letters, ç ê î ş û, cijfers, . en _',
   'coursemap.strength': 'Sterkte {percent}%',
-  'lesson.speak.saved': 'Opname opgeslagen',
   'lesson.syncing': 'Synchroniseren…',
   'recorder.startNote': 'Spraaknotitie opnemen',
   'recorder.recording': 'Opnemen {time} · tik om te stoppen',
@@ -6238,4 +6237,5 @@ export const nl: Catalog = {
   'lesson.ask.sayKurmanci': 'Zeg dit in het Kurmancî',
   'lesson.ask.saySorani': 'Zeg dit in het Soranî',
   'lesson.speak.show': 'Laat zien',
+  'lesson.speak.wellSaid': 'Mooi gezegd!',
 };

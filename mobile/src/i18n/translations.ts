@@ -2812,7 +2812,6 @@ export type TranslationKey =
   | 'edit.sections.help'
   | 'edit.sections.posts'
   | 'edit.sections.likes'
-  | 'lesson.speak.saved'
   | 'lesson.syncing'
   | 'recorder.startNote'
   | 'recorder.recording'
@@ -6255,7 +6254,8 @@ export type TranslationKey =
   | 'roj.film.closed'
   | 'lesson.ask.sayKurmanci'
   | 'lesson.ask.saySorani'
-  | 'lesson.speak.show';
+  | 'lesson.speak.show'
+  | 'lesson.speak.wellSaid';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

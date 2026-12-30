@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -33,6 +33,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { onPagePictures } from '../composer/pagePicture';
 import { RojMakeScreen } from './RojMakeScreen';
+import { FakeVideo } from './film/testing/video';
 import type { DayWords } from '../navigation/rootStack';
 import type { Made, MadeCard } from './sending';
 import { readRoj, resetRoj } from './store';
@@ -306,6 +307,17 @@ describe('a video for the day', () => {
     fireEvent.click(screen.getByTestId('roj-make-share'));
     expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'video', film: FILM, view: null, face: null });
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows that it is on its way while a slow phone opens it', async () => {
+    who({ premium: true, premiumUntil: '2099-01-01T00:00:00Z' }, 'plus');
+    await opened();
+    const opening = vi.spyOn(FakeVideo.prototype, 'play').mockImplementation(() => undefined);
+    onTestFinished(() => opening.mockRestore());
+    act(() => camera.now!.onWay('video'));
+    act(() => camera.now!.onFilm!(FILM));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(await screen.findByRole('progressbar')).toBeTruthy();
   });
 
   it('leads to Hevalo+ while only its members may, and stays with the photo', async () => {

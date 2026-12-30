@@ -1268,7 +1268,6 @@ export const tr: Catalog = {
   'streak.repair.gone': 'Bu seri artık geri getirilemez.',
   'username.rules': '3–{max} karakter · küçük harf, ç ê î ş û, rakam, . ve _',
   'coursemap.strength': 'Güç %{percent}',
-  'lesson.speak.saved': 'Ses kaydın alındı',
   'lesson.syncing': 'Eşitleniyor…',
   'recorder.startNote': 'Sesli not kaydet',
   'recorder.recording': 'Kaydediliyor {time} · durdurmak için dokun',
@@ -6230,4 +6229,5 @@ export const tr: Catalog = {
   'lesson.ask.sayKurmanci': 'Bunu Kurmancî söyle',
   'lesson.ask.saySorani': 'Bunu Soranî söyle',
   'lesson.speak.show': 'Göster',
+  'lesson.speak.wellSaid': 'Güzel söyledin!',
 };

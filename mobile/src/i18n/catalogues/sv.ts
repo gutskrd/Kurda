@@ -1268,7 +1268,6 @@ export const sv: Catalog = {
   'streak.repair.gone': 'Den här sviten kan inte längre räddas.',
   'username.rules': '3–{max} tecken · små bokstäver, ç ê î ş û, siffror, . och _',
   'coursemap.strength': 'Styrka {percent} %',
-  'lesson.speak.saved': 'Inspelningen sparad',
   'lesson.syncing': 'Sparar…',
   'recorder.startNote': 'Spela in ett röstmeddelande',
   'recorder.recording': 'Spelar in {time} · tryck för att stoppa',
@@ -6238,4 +6237,5 @@ export const sv: Catalog = {
   'lesson.ask.sayKurmanci': 'Säg det här på Kurmancî',
   'lesson.ask.saySorani': 'Säg det här på Soranî',
   'lesson.speak.show': 'Visa mig',
+  'lesson.speak.wellSaid': 'Bra sagt!',
 };

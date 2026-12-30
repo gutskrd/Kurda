@@ -1269,7 +1269,6 @@ export const ckb: Catalog = {
   'streak.repair.gone': 'ئەم زنجیرەیە ئیتر ناگەڕێتەوە.',
   'username.rules': '٣–{max} پیت · پیتی بچووک، ç ê î ş û، ژمارە، . و _',
   'coursemap.strength': 'هێز {percent}%',
-  'lesson.speak.saved': 'دەنگەکەت تۆمارکرا',
   'lesson.syncing': 'هاوکاتکردن…',
   'recorder.startNote': 'تێبینییەکی دەنگی تۆمار بکە',
   'recorder.recording': 'تۆمارکردن {time}، بۆ وەستاندن دەستی لێبدە',
@@ -6242,4 +6241,5 @@ export const ckb: Catalog = {
   'lesson.ask.sayKurmanci': 'ئەمە بە کورمانجی بڵێ',
   'lesson.ask.saySorani': 'ئەمە بە سۆرانی بڵێ',
   'lesson.speak.show': 'نیشانم بدە',
+  'lesson.speak.wellSaid': 'جوانت وت!',
 };
