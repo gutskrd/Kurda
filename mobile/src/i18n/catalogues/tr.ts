@@ -6231,4 +6231,8 @@ export const tr: Catalog = {
   'lesson.speak.show': 'Göster',
   'lesson.speak.wellSaid': 'Güzel söyledin!',
   'composer.picture.othersWait': 'Diğer resimlerin hâlâ kontrol ediliyor. Sonra tekrar dene.',
+  'search.young': '18 yaşından küçükler aramada görünmez.',
+  'search.youngScan': 'Kodunu taramalarını iste.',
+  'search.youngLink': 'Profillerinizi birbirinizle paylaşın.',
+  'play.lobby.names': 'Burada adları yalnızca arkadaşlar görür.',
 };

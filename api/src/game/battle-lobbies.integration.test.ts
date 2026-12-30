@@ -132,10 +132,10 @@ describe.skipIf(!DATABASE_URL)('battle lobbies (integration)', () => {
       expect(await wordle.isMember(id, friend)).toBe(true);
     });
 
-    it("players are seats to each other: a name only for a friend, and never another player's account id", async () => {
+    it("players are seats to each other: with a teen there a name only for a friend, and never another player's account id", async () => {
       const host = await makeUser();
       const a = await makeUser();
-      const b = await makeUser();
+      const b = await makeUser('minor');
       const id = await battleWith(host, a, b); // a and b are the host's friends, not each other's
       expect((await wordle.start(id, host)).ok).toBe(true);
       const target = await targetOf(id);
@@ -157,6 +157,9 @@ describe.skipIf(!DATABASE_URL)('battle lobbies (integration)', () => {
         expect(shown).toContain(a);
       }
       expect((await wordle.state(id, host)).createdBy).toBe(host);
+      // among adults alone, the host's friends read each other's names
+      await pool.query(`UPDATE users SET birth_year = 1990 WHERE id = $1`, [b]);
+      expect((await wordle.state(id, a)).players.map((p) => p.name !== null)).toEqual([true, false, true]);
     });
 
     it('an open battle takes anyone with the code, a teen too; strangers are named only while every player is an adult, never across a block', async () => {

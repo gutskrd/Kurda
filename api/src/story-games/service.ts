@@ -69,7 +69,7 @@ import {
   type PhasePlayer,
 } from './logic.js';
 import { canJoin, joinFacts } from './join-rule.js';
-import { mayHostOpen } from '../play/access.js';
+import { mayHostOpen, shareGroupSql } from '../play/access.js';
 import { LocalStoryCatalog, type GameStory, type StoryCatalog } from './stories-source.js';
 import { payRewards, type Reward } from './rewards.js';
 import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
@@ -469,14 +469,14 @@ export class StoryGamesService {
         profile_photo_key: string | null;
         selected_avatar_key: string | null;
         deleted: boolean;
-        friend: boolean;
+        known: boolean;
         blocked: boolean;
         adult: boolean;
       }
     >(
       `SELECT p.*, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
               u.deleted_at IS NOT NULL AS deleted,
-              (p.user_id <> $2 AND ${areFriendsSql('p.user_id', '$2::uuid')}) AS friend,
+              (p.user_id <> $2 AND (${areFriendsSql('p.user_id', '$2::uuid')} OR ${shareGroupSql('p.user_id', '$2::uuid')})) AS known,
               COALESCE(${playBandSql('u')} = '${ADULT_PLAY_BAND}', false) AS adult,
               EXISTS (SELECT 1 FROM blocks b
                        WHERE (b.blocker_id = p.user_id AND b.blocked_id = $2)

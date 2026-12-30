@@ -147,6 +147,8 @@ export function LobbyPeople({
             })}
         </View>
       ) : null}
+      {/* A number in place of a name looks like a fault until it is said why. */}
+      {players.some((p) => !p.isMe && !p.gone && !p.name) ? <Text style={[styles.out, { color: colors.textSecondary }]}>{t('play.lobby.names')}</Text> : null}
       {isHost ? <LobbyInvites game={game} lobbyId={lobbyId} /> : null}
     </View>
   );

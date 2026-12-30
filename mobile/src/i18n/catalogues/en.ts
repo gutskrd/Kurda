@@ -6231,4 +6231,8 @@ export const en: Catalog = {
   'lesson.speak.show': 'Show me',
   'lesson.speak.wellSaid': 'Well said!',
   'composer.picture.othersWait': 'Your other pictures are still being checked. Try again later.',
+  'search.young': 'People under 18 don’t show up in search.',
+  'search.youngScan': 'Let them scan your code.',
+  'search.youngLink': 'Share your profiles with each other.',
+  'play.lobby.names': 'Only friends see each other’s names here.',
 };

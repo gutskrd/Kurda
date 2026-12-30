@@ -25,6 +25,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { EmptyState } from '../theme/EmptyState';
 import { PICTURE_BUTTON, PictureButton } from '../theme/PictureButton';
 import { useReport } from '../reports/ask';
+import { MissingNote, NobodyFound } from '../search/NobodyFound';
 import { AddFriendWays } from './AddFriendWays';
 import { FriendMenu } from './FriendMenu';
 import { PeopleSkeleton } from './PeopleSkeleton';
@@ -249,9 +250,10 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
               ) : searchError ? (
                 <ErrorRetry message={describeError(searchError, t)} onRetry={() => void runSearch(query.trim())} />
               ) : (
-                <EmptyState scene="duck" title={t('friends.noResults')} />
+                <NobodyFound title={t('friends.noResults')} />
               )
             }
+            ListFooterComponent={without(results ?? []).length > 0 ? <MissingNote /> : null}
           />
         ) : failed && friends.length === 0 ? (
           <ErrorRetry onRetry={() => void loadLists()} />

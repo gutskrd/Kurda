@@ -355,7 +355,10 @@ describe.skipIf(!DATABASE_URL)('story games (integration)', () => {
       for (const m of members) await call(m, 'POST', `/story-games/${view.id}/continue`, { index: 2 });
       await check('finished');
 
-      // and names: the friend and the stranger are not friends with each other
+      // and names: at a table of adults everyone's; the friend and the stranger are not friends with each other
+      expect((await getView(friend, view.id)).players.map((p) => p.name !== null)).toEqual([true, true, true]);
+      // with somebody of 15 there, only a friend's
+      await pool.query(`UPDATE users SET birth_year = extract(year FROM now())::int - 16, birth_month = 12 WHERE id = $1`, [stranger.id]);
       const fv = await getView(friend, view.id);
       expect(fv.players.find((p) => p.seat === 1)!.name).not.toBeNull();
       expect(fv.players.find((p) => p.seat === 3)!.name).toBeNull();

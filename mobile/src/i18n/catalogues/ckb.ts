@@ -6243,4 +6243,8 @@ export const ckb: Catalog = {
   'lesson.speak.show': 'نیشانم بدە',
   'lesson.speak.wellSaid': 'جوانت وت!',
   'composer.picture.othersWait': 'وێنەکانی ترت هێشتا لە پشکنیندان. دواتر هەوڵ بدەرەوە.',
+  'search.young': 'ئەوانەی خوار ١٨ ساڵن لە گەڕاندا دەرناکەون.',
+  'search.youngScan': 'با کۆدەکەت سکان بکەن.',
+  'search.youngLink': 'پرۆفایلەکانتان لەگەڵ یەکتر هاوبەش بکەن.',
+  'play.lobby.names': 'لێرەدا تەنیا هاوڕێیان ناوی یەکتر دەبینن.',
 };

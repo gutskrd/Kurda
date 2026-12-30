@@ -151,18 +151,22 @@ export interface Identity {
   avatarUrl: string | null;
 }
 
+/** Whether two people sit in one private group chat, where each reads the other's name already. Formerly open groups hold strangers. */
+export const shareGroupSql = (a: string, b: string): string =>
+  `EXISTS (SELECT 1 FROM group_members ga JOIN group_members gb ON gb.group_id = ga.group_id JOIN groups g ON g.id = ga.group_id
+            WHERE ga.user_id = ${a} AND gb.user_id = ${b} AND g.archived_at IS NULL AND g.privacy <> 'open')`;
+
 /**
- * The identity rule: the players whose name and picture `viewerId` may see, friends, their own family and, in an 'open'
- * game where every player is an adult, any other player without a block either way. Everyone else is "Player N" with
- * the default picture, so a missing name means only "not my friend"; a young player's name never reaches a stranger,
- * and with a young player at the table adults go nameless too, so no stranger can tell who the young one is. `userIds`
- * is everyone at the table; the viewer's own entry is the caller's to fill.
+ * The identity rule: the players whose name and picture `viewerId` may see. Always friends; and without a block either
+ * way their own family, the people of a private group they share and, where every player is a known adult, the whole
+ * table. Everyone else is "Player N" with the default picture: a young player's name never reaches a stranger, and with
+ * a young player at the table adults go nameless too, so no stranger can tell who the young one is. `userIds` is
+ * everyone at the table; the viewer's own entry is the caller's to fill.
  */
 export async function identities(
   executor: Executor,
   viewerId: string,
   userIds: readonly string[],
-  access: GameAccess,
   publicUrl: PublicUrl = () => null,
 ): Promise<Map<string, Identity>> {
   const others = [...new Set(userIds)].filter((id) => id !== viewerId);
@@ -179,10 +183,10 @@ export async function identities(
        FROM users u
       WHERE u.id = ANY($2::uuid[]) AND u.deleted_at IS NULL
         AND (${areFriendsSql('u.id', '$1::uuid')}
-             OR ((($3 = 'open'
-                   AND NOT EXISTS (SELECT 1 FROM users w
-                                    WHERE (w.id = ANY($2::uuid[]) OR w.id = $1::uuid) AND w.deleted_at IS NULL
-                                      AND ${playBandSql('w')} IS DISTINCT FROM '${ADULT_PLAY_BAND}'))
+             OR ((NOT EXISTS (SELECT 1 FROM users w
+                                WHERE (w.id = ANY($2::uuid[]) OR w.id = $1::uuid) AND w.deleted_at IS NULL
+                                  AND ${playBandSql('w')} IS DISTINCT FROM '${ADULT_PLAY_BAND}')
+                  OR ${shareGroupSql('u.id', '$1::uuid')}
                   OR EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id
                               WHERE fa.user_id = u.id AND fb.user_id = $1)
                   OR EXISTS (SELECT 1 FROM child_profiles cp
@@ -190,7 +194,7 @@ export async function identities(
                  AND NOT EXISTS (
                    SELECT 1 FROM blocks b
                     WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))))`,
-    [viewerId, others, access],
+    [viewerId, others],
   );
   for (const r of res.rows) {
     shown.set(r.id, {

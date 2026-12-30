@@ -6239,4 +6239,8 @@ export const nl: Catalog = {
   'lesson.speak.show': 'Laat zien',
   'lesson.speak.wellSaid': 'Mooi gezegd!',
   'composer.picture.othersWait': 'Je andere afbeeldingen worden nog gecontroleerd. Probeer het later opnieuw.',
+  'search.young': 'Wie jonger is dan 18, staat niet in de zoekresultaten.',
+  'search.youngScan': 'Laat ze jouw code scannen.',
+  'search.youngLink': 'Deel jullie profielen met elkaar.',
+  'play.lobby.names': 'Hier zien alleen vrienden elkaars naam.',
 };

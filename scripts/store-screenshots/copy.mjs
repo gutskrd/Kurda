@@ -7,6 +7,7 @@ export const COPY = {
     headlines: {
       lesson: 'Speak Kurdish with your family',
       chat: 'Chat with friends, in Kurdish',
+      flight: 'Fly into the right word',
       road: 'A few minutes a day',
       games: 'Word games with friends',
       garden: 'Grow a garden as you learn',

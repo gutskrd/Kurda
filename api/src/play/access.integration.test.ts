@@ -365,25 +365,23 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
   });
 
   describe('the identity rule', () => {
-    it("names a friend; in a 'friends' game, nobody else — so a missing name says nothing about age", async () => {
-      const viewer = await makeUser();
-      const friend = await makeUser();
-      const adultStranger = await makeUser();
-      const minorStranger = await makeUser('minor');
+    it('names everyone at a table of adults, but nobody across a block', async () => {
+      const [viewer, friend, stranger, blocked] = [await makeUser(), await makeUser(), await makeUser(), await makeUser()];
       await befriend(pool, viewer, friend);
-      const shown = await identities(pool, viewer, [viewer, friend, adultStranger, minorStranger], 'friends');
-      expect([...shown.keys()]).toEqual([friend]);
-      expect(shown.get(friend)!.name).toMatch(/^Player \d+$/);
-      expect(shown.get(friend)!.avatarUrl).toBeTruthy();
+      await block(pool, blocked, viewer);
+      const shown = await identities(pool, viewer, [viewer, friend, stranger, blocked]);
+      expect([...shown.keys()].sort()).toEqual([friend, stranger].sort());
+      expect(shown.get(stranger)!.name).toMatch(/^Player \d+$/);
+      expect(shown.get(stranger)!.avatarUrl).toBeTruthy();
     });
 
-    it("names every adult to an adult in an 'open' game, but nobody across a block", async () => {
-      const viewer = await makeUser();
-      const a = await makeUser();
-      const b = await makeUser();
-      await block(pool, b, viewer);
-      const shown = await identities(pool, viewer, [viewer, a, b], 'open');
-      expect([...shown.keys()]).toEqual([a]);
+    it('names the people of a private group they share, whoever else is at the table, and not across a block', async () => {
+      const [viewer, member, enemy, teen] = [await makeUser(), await makeUser(), await makeUser(), await makeUser('minor')];
+      const table = [viewer, member, enemy, teen];
+      expect([...(await identities(pool, viewer, table)).keys()]).toEqual([]);
+      await makeGroup([viewer, member, enemy]);
+      await block(pool, enemy, viewer);
+      expect([...(await identities(pool, viewer, table)).keys()]).toEqual([member]);
     });
 
     it('keeps every stranger nameless, adults to adults too, once a young player is at the table', async () => {
@@ -391,24 +389,24 @@ describe.skipIf(!DATABASE_URL)('play join rule (integration)', () => {
       const adult2 = await makeUser();
       const child = await makeUser('child');
       const teen = await makeUser('minor');
-      expect([...(await identities(pool, adult, [adult, adult2], 'open')).keys()]).toEqual([adult2]);
+      expect([...(await identities(pool, adult, [adult, adult2])).keys()]).toEqual([adult2]);
       for (const young of [child, teen]) {
         const table = [adult, adult2, young];
-        expect([...(await identities(pool, adult, table, 'open')).keys()]).toEqual([]);
-        expect([...(await identities(pool, young, table, 'open')).keys()]).toEqual([]);
+        expect([...(await identities(pool, adult, table)).keys()]).toEqual([]);
+        expect([...(await identities(pool, young, table)).keys()]).toEqual([]);
       }
       // a friend at the table is still named
       await befriend(pool, adult, adult2);
-      expect([...(await identities(pool, adult, [adult, adult2, child], 'open')).keys()]).toEqual([adult2]);
+      expect([...(await identities(pool, adult, [adult, adult2, child])).keys()]).toEqual([adult2]);
     });
 
-    it("keeps teens nameless to each other in a teens' 'open' game, unless they are friends", async () => {
+    it('keeps teens nameless to each other unless they are friends', async () => {
       const viewer = await makeUser('minor');
       const stranger = await makeUser('minor');
       const friend = await makeUser('minor');
       await befriend(pool, viewer, friend);
-      expect([...(await identities(pool, viewer, [viewer, stranger, friend], 'open')).keys()]).toEqual([friend]);
-      expect([...(await identities(pool, stranger, [stranger, viewer], 'open')).keys()]).toEqual([]);
+      expect([...(await identities(pool, viewer, [viewer, stranger, friend])).keys()]).toEqual([friend]);
+      expect([...(await identities(pool, stranger, [stranger, viewer])).keys()]).toEqual([]);
     });
   });
 });

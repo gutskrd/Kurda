@@ -6228,4 +6228,8 @@ export const fa: Catalog = {
   'lesson.speak.show': 'دیدن پاسخ',
   'lesson.speak.wellSaid': 'خوب گفتید!',
   'composer.picture.othersWait': 'تصویرهای دیگرتان هنوز در حال بررسی است. بعداً دوباره امتحان کنید.',
+  'search.young': 'افراد زیر ۱۸ سال در جستجو نشان داده نمی‌شوند.',
+  'search.youngScan': 'بگذارید کد شما را اسکن کنند.',
+  'search.youngLink': 'پروفایل‌هایتان را با هم به اشتراک بگذارید.',
+  'play.lobby.names': 'اینجا فقط دوستان نام یکدیگر را می‌بینند.',
 };
