@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, VISITORS_SHOWN, knownGarden, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import { decorative } from '../a11y/a11y';
@@ -13,6 +12,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { Text } from '../theme/Text';
 import { typography } from '../theme/tokens';
 import { faceStyle } from '../writing/faces';
+import { FramePainting } from './RojGround';
 
 /**
  * The painted card of something finished or grown: a lesson, a chapter, the whole road, or a garden as it stood. Its
@@ -91,7 +91,7 @@ export const RojCardArt = memo(function RojCardArt({
   const sky = GARDEN_THEME_KINDS[card.garden?.theme ?? 'default'].sky;
   const painting = (
     <View style={[styles.card, { width, height }]} pointerEvents="none" {...decorative()}>
-      <SvgXml xml={paintingOf(card)} width={width} height={height} />
+      <FramePainting xml={paintingOf(card)} width={width} />
       {card.garden ? (
         <View style={[styles.garden, { top: ROJ_CARD_GARDEN.y * scale }]}>
           <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} visitors={animals} width={width} label="" />
