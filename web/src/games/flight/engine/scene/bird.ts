@@ -276,13 +276,6 @@ export function wingOf(o: Pose, side: number): Wing {
 const SHOULDER: Vec3 = [0.088, 0.07, -0.13];
 const BONE = [0.2, 0.28, 0.23] as const;
 
-/** Where the wing tip is, in the bird's own space: the trails of a fast flight hang from it. */
-export function tipOf(o: Pose, side: number): Vec3 {
-  const w = wingOf(o, side);
-  const reach = 0.12 + 0.86 * w.open;
-  return [side * (SHOULDER[0] + reach * Math.cos((w.arm + w.hand) / 2)), SHOULDER[1] + reach * Math.sin((w.arm * 0.6 + w.hand) / 1.6), mix(0.52, 0.02, w.open)];
-}
-
 let head = 0;
 function vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c: Rgb, kind: number, seed = 0): void {
   const o = head * STRIDE;
@@ -530,7 +523,7 @@ void main() {
       ao = mix(1., mix(.3, 1., smoothstep(.12, .62, t)), apart);
       c = mix(c, c * 1.3, smoothstep(.3, .02, edge) * .55 * apart);
       c *= mix(.8, 1., smoothstep(.0, .22, ax + (1. - t) * .1));
-      sheen = .09;
+      sheen = .05;
     } else {
       // the vane on the leading side is pale and narrow, the other runs in under the next quill
       float hid = smoothstep(.95, .1, -x);
@@ -539,16 +532,16 @@ void main() {
       c = mix(c, c * 1.22, smoothstep(.16, .0, edge) * .6);
       if (vKind == ${PRIMARY}) {
         c = mix(c, linear(uPrimEdge), smoothstep(.12, .0, edge) * .4 * step(0., x) * step(t, .9));
-        c *= mix(1.3, .72, smoothstep(.15, .95, t));
+        c *= mix(1.1, .5, smoothstep(.15, .95, t));
       }
-      if (vKind == ${SECOND}) c = mix(c, linear(uBar) * (.8 + .4 * vSeed), uMarks.x * (1. - under) * smoothstep(.6, .66, t + barb * .03) * smoothstep(.87, .82, t + barb * .03));
+      if (vKind == ${SECOND}) c = mix(c, linear(uBar) * (.4 + .3 * vSeed), uMarks.x * (1. - under) * smoothstep(.6, .66, t + barb * .03) * smoothstep(.87, .82, t + barb * .03));
       if (vKind == ${TAIL}) {
-        c = mix(c, linear(uBand), uMarks.y * smoothstep(.7, .75, t + barb * .03) * smoothstep(.97, .93, t));
+        c = mix(c, linear(uBand) * .55, uMarks.y * smoothstep(.7, .75, t + barb * .03) * smoothstep(.97, .93, t));
         ao = mix(.6, 1., smoothstep(1., .3, ax));
       }
       if (under > .5) c = mix(c, uLifted * uLifted, vKind == ${PRIMARY} ? .42 : .6);
-      glow = .5;
-      sheen = .1;
+      glow = .4;
+      sheen = .03;
     }
   }
   float d = dot(n, uSun);
@@ -559,7 +552,7 @@ void main() {
   vec3 h = normalize(eye + uSun);
   float shine = pow(max(dot(n, h), 0.), 18.) * sheen * step(0., d);
   float rim = pow(1. - max(dot(n, eye), 0.), 3.5);
-  c = c * light + uSunColour * shine + rim * (uSky * .1 + uSunColour * .22 * max(dot(-eye, uSun) + .3, 0.)) * ao * (vKind < ${SECOND} ? 1. : .4);
+  c = c * light + uSunColour * shine + rim * (uSky * .1 + uSunColour * .12 * max(dot(-eye, uSun) + .3, 0.)) * ao * (vKind < ${SECOND} ? 1. : .4);
   // the play of green and rose on the neck
   if (vKind == ${FLUFF}) {
     float neck = smoothstep(-.34, -.28, vAlong) * smoothstep(-.14, -.2, vAlong) * uMarks.z;

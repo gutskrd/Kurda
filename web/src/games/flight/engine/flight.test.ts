@@ -422,6 +422,30 @@ describe('flight page', () => {
     expect($<HTMLCanvasElement>('canvas').width).toBe(simple);
   });
 
+  it('lays every word where its cloud has just been drawn, and paints it into the cloud unless the drawing is coarse', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    const drawn = withValley();
+    const asked: number[] = [];
+    vi.mocked(world.makeScene).mockReturnValue({
+      ...world.makeScene(null as never),
+      cloudAt: (c) => {
+        asked.push(drawn.length);
+        return { x: c.x, y: 280 + drawn.length, scale: 1 };
+      },
+    });
+    await open(makeConfig({ kurdishDir: 'rtl' }));
+    await startRound();
+    await fly(6, 16);
+    expect(asked.at(-1)).toBe(drawn.length);
+    expect($('.kv').classList.contains('kv-painted')).toBe(true);
+    expect(drawn.at(-1)!.clouds.map((c) => [c.said.lines.join(' '), c.said.rtl])).toEqual([['sky', false], ['sea', false]]);
+    // painted or not, the word is there to be read aloud
+    expect(clouds().map((b) => b.textContent)).toEqual(['sky', 'sea']);
+    await fly(12, 60);
+    expect($('.kv').classList.contains('kv-painted')).toBe(false);
+  });
+
   it('opens in a simpler look after a page that the phone ended before its look had proved itself, and only then', async () => {
     vi.stubGlobal('devicePixelRatio', 3);
     vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);

@@ -158,7 +158,33 @@ export function paintClouds(): Picture {
   return out;
 }
 
-/** The last row: a soft breath of mist, a small body feather with its quill to the left, and a scrap of cloth. */
+const along = (t: number, seed: number): number => {
+  const i = Math.floor(t);
+  const f = t - i;
+  const at = (k: number): number => Math.abs(Math.sin((k + seed) * 127.1) * 43758.5453) % 1;
+  return at(i) + (at(i + 1) - at(i)) * f * f * (3 - 2 * f);
+};
+
+/** A feather at a place across it and along it, from its quill at 0 to its tip at 1: how light it is and how much of it is there. */
+function plume(u: number, t: number): [number, number] {
+  if (t < 0 || t > 1) return [0.8, 0];
+  const off = u - (0.2 * Math.sin(t * 2.1) - 0.13);
+  const side = off < 0 ? 0 : 41;
+  const far = Math.abs(off);
+  const full = (off < 0 ? 0.36 : 0.29) * Math.sqrt(smoothstep(0.08, 0.42, t)) * Math.sqrt(Math.max(0, 1 - clamp01((t - 0.55) / 0.42) ** 2.6));
+  // the barbs run out and up from the shaft, lie close in the vane and part in the down at its foot
+  const barb = t - far * 0.9;
+  const strand = along(barb * 34, side + 19);
+  const down = smoothstep(0.5, 0.24, t);
+  const split = smoothstep(0.8, 0.95, along(barb * 13, side + 3)) * smoothstep(0.25, 1, far / Math.max(full, 0.01)) * smoothstep(0.9, 0.7, t);
+  const wide = full * (1 + down * (0.5 * along(barb * 22, side + 7) - 0.3));
+  const there = smoothstep(0, 0.05, full) * clamp01((wide - far) * (30 - 22 * down) + 0.5) * (1 - split) * (1 - down * smoothstep(0, 0.12, far) * smoothstep(0.35, 0.75, strand) * 0.85);
+  const shaft = t < 0.93 ? clamp01((0.022 - 0.014 * t - far) * 70 + 0.5) : 0;
+  const light = (0.95 - 0.24 * smoothstep(0.35, 0.9, t) - (off < 0 ? 0.02 : 0.13) - 0.12 * smoothstep(0.02, 0.07, far) * smoothstep(0.16, 0.07, far)) * (0.88 + 0.2 * strand);
+  return [light + (0.97 - light) * shaft * 0.8, Math.max(there, shaft)];
+}
+
+/** The last row: a soft breath of mist, a small body feather with its quill below, and a scrap of cloth. */
 function small(out: Picture): void {
   const S = CLOUDS.small;
   const top = CLOUDS.tall * 2 + CLOUDS.wisp;
@@ -174,10 +200,8 @@ function small(out: Picture): void {
         out.data[o + 3] = clamp01(a) * 255;
       };
       put(0, 1, smoothstep(1, 0, Math.hypot(u, v)) ** 1.6);
-      const t = (u + 0.8) / 1.62;
-      const w = t > 0 && t < 1 ? 0.46 * Math.sin(Math.PI * t ** 0.72) ** 0.8 : 0;
-      const quill = u > -0.94 && u < 0.7 && Math.abs(v + 0.05 * Math.sin(t * 3)) < 0.022;
-      put(1, quill ? 0.6 : 0.9 + 0.1 * Math.sin((u + Math.abs(v) * 1.2) * 70), quill ? 1 : (w - Math.abs(v)) * 26 + 0.5);
+      const [light, a] = plume(u, (0.96 - v) / 1.9);
+      put(1, light, a);
       put(2, 0.95, Math.min(0.7 - Math.abs(u + v * 0.12), 0.8 - Math.abs(v - u * 0.14)) * 40 + 0.5);
     }
   }

@@ -119,6 +119,11 @@
 .kv [data-state='right'] .kv-name {
   color: #0a5a2c;
 }
+/* the word is painted into its cloud; here it stays for whoever has it read aloud */
+.kv.kv-painted .kv-name {
+  background: none;
+  color: transparent;
+}
 /* a phone that cannot draw the valley: a plain sky, with each word on a cloud of its own */
 .kv.kv-plain .kv-stage {
   background: linear-gradient(#9ccbe6, #e4eef0 46%, #b5cc93 46.2%, #9dba7c);
@@ -171,6 +176,7 @@
   padding: 6px 16px 8px;
 }
 .kv.kv-short .kv-stones,
+.kv.kv-short .kv-combo,
 .kv.kv-short .kv-help {
   display: none;
 }
