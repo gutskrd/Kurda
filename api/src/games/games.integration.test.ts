@@ -394,6 +394,87 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('learning games (integration)', () 
     });
   });
 
+  describe('a round whose tries the app judges itself (Kevok)', () => {
+    interface Question {
+      ask: string;
+      answer: number;
+      options: unknown[];
+    }
+    const start = async (token: string): Promise<{ id: string; items: Question[] }> => {
+      const res = await call('POST', '/games/solo/sessions', token, { game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner', locale: 'de' });
+      expect(res.statusCode, res.body).toBe(201);
+      return res.json();
+    };
+    const finish = (token: string, id: string, tries?: unknown) => call('POST', `/games/solo/sessions/${id}/finish`, token, tries === undefined ? undefined : { tries });
+    const tried = (index: number, choice: number) => ({ index, answer: { choice } });
+    /** Every word found at once, but the first `missed`, each found the second time. */
+    const flown = (items: Question[], missed: number) =>
+      items.flatMap((q, i) => (i < missed ? [tried(i, (q.answer + 1) % q.options.length), tried(i, q.answer)] : [tried(i, q.answer)]));
+
+    beforeAll(async () => {
+      for (let i = 0; i < 90; i++) {
+        const payload = { word: `${tag}${letters(i)}kv`, category: 'animals', meanings: { en: `${letters(i)}en`, de: `${letters(i)}de`, fr: `${letters(i)}fr` }, hint: { ku: 'tişt', meanings: { en: 'a thing' } }, forms: [] };
+        await pool.query(
+          `INSERT INTO game_content (kind, dialect, level, payload, status, review_status, reviewed_at, published_at) VALUES ('word_card', 'kmr', 1, $1, 'published', 'approved', now(), now())`,
+          [JSON.stringify(payload)],
+        );
+      }
+      await bustGamePools(app.cache);
+      await bustAvailability(app.cache);
+    });
+
+    it('comes with its answers, in the reader’s language and English alone, and takes every try with the finish', async () => {
+      const { id, items } = await start(learner);
+      expect(items).toHaveLength(10);
+      expect(items.every((q) => q.answer >= 0 && q.answer < q.options.length)).toBe(true);
+      const kept = (await pool.query<{ items: unknown }>(`SELECT items FROM game_sessions WHERE id = $1`, [id])).rows[0]!.items;
+      expect(JSON.stringify(kept)).toContain('"de"');
+      expect(JSON.stringify(kept)).not.toContain('"fr"');
+
+      await poolQuiet(app.db);
+      const done = await queriesDuring(app.db, () => finish(learner, id, flown(items, 3)));
+      expect(done.statements.filter((sql) => /INSERT INTO game_session_answers/.test(sql))).toHaveLength(1);
+      expect(done.result.statusCode, done.result.body).toBe(200);
+      const results = done.result.json();
+      expect(results).toMatchObject({ correct: 10, total: 10, firstTry: 7, xp: 0, learningCounted: true });
+      const rows = await pool.query(`SELECT count(*)::int AS tries, count(*) FILTER (WHERE correct)::int AS correct FROM game_session_answers WHERE session_id = $1`, [id]);
+      expect(rows.rows[0]).toEqual({ tries: 13, correct: 10 });
+      const row = await pool.query(`SELECT correct_count, first_try_count FROM game_sessions WHERE id = $1`, [id]);
+      expect(row.rows[0]).toEqual({ correct_count: 10, first_try_count: 7 });
+
+      // a finish whose answer never arrived is sent again: the same results, and nothing is written twice
+      expect((await finish(learner, id, flown(items, 0))).json()).toEqual(results);
+      expect((await pool.query(`SELECT 1 FROM game_session_answers WHERE session_id = $1`, [id])).rowCount).toBe(13);
+    });
+
+    it('is graded here whatever the app made of it: no third try, no item it does not have, no answer it does not take', async () => {
+      const { id, items } = await start(learner);
+      const [a, b] = [items[0]!, items[1]!];
+      const wrong = (q: Question) => (q.answer + 1) % q.options.length;
+      expect((await finish(learner, id, [tried(10, 0)])).statusCode).toBe(404);
+      expect((await finish(learner, id, [{ index: 0, answer: { choice: 9 } }])).statusCode).toBe(400);
+      expect((await finish(learner, id, [{ index: 0 }])).statusCode).toBe(400);
+      expect((await pool.query(`SELECT 1 FROM game_session_answers WHERE session_id = $1`, [id])).rowCount).toBe(0);
+      const results = (await finish(learner, id, [tried(0, wrong(a)), tried(0, wrong(a)), tried(0, a.answer), tried(1, b.answer), tried(1, wrong(b))])).json();
+      expect(results).toMatchObject({ correct: 1, firstTry: 1, total: 10, learningCounted: false });
+      expect((await pool.query(`SELECT 1 FROM game_session_answers WHERE session_id = $1`, [id])).rowCount).toBe(3);
+    });
+
+    it('still takes each try by itself from an older app, and a finish with nothing in it', async () => {
+      const { id, items } = await start(other);
+      for (const [index, q] of items.entries()) {
+        const res = await call('POST', `/games/solo/sessions/${id}/answers`, other, { ...tried(index, q.answer), attempt: 1 });
+        expect(res.json()).toMatchObject({ correct: true, firstTry: true, done: true, correction: { answer: q.answer } });
+      }
+      expect((await finish(other, id)).json()).toMatchObject({ correct: 10, firstTry: 10 });
+    });
+
+    it('is Kevok’s alone: another game’s tries are not taken with the finish', async () => {
+      const { id } = (await play(other, 'kmr')).json();
+      expect((await finish(other, id, [{ index: 0, answer: { order: [0] } }])).statusCode).toBe(400);
+    });
+  });
+
   describe('game content in the admin panel', () => {
     const sentence = (ku: string) => ({ kind: 'sentence', dialect: 'kmr', level: 1, payload: { ku, meanings: { en: 'This is the test.' } } });
 

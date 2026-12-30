@@ -9,7 +9,7 @@
  *   POST /games/solo/sessions                          { game, dialect, difficulty }: a new round, without its answers, in place of the one left open (20 a minute)
  *   GET  /games/solo/sessions/:id                      a round as it stands
  *   POST /games/solo/sessions/:id/answers              { index, answer, attempt? }: one try, checked here
- *   POST /games/solo/sessions/:id/finish               pay it once and say how it went
+ *   POST /games/solo/sessions/:id/finish               { tries? }: pay it once and say how it went; Kevok's tries all come here
  *   POST /games/solo/sessions/:id/hints                { evidence? }: spend a hint (Detective), answered with the board
  *   POST /games/solo/sessions/:id/begin                { index }: an item's study gives way to its gaps (The Memory Thief), answered with the item
  *   GET  /games/solo/sessions/:id/clips/:clip          a round's recording by its opaque handle (no token: the address is the permission)
@@ -112,6 +112,11 @@ const answerBody = z.object({
   answer: z.unknown(),
   attempt: z.number().int().min(1).max(SOLO_MAX_ATTEMPTS).optional(),
 });
+
+// nothing is sent with it but the tries of a round the app judged itself
+const finishBody = z
+  .object({ tries: z.array(answerBody.pick({ index: true, answer: true })).max(SOLO_ROUND_ITEMS * 4 * SOLO_MAX_ATTEMPTS).optional() })
+  .nullish();
 
 const listQuery = z.object({
   game: z.preprocess(absentIfEmpty, z.enum(LEARN_GAME_IDS).optional()),
@@ -289,8 +294,8 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
 
   app.post(
     '/games/solo/sessions/:id/finish',
-    { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAuth },
-    async (req) => solo.finish(req.params.id, req.user!.id),
+    { schema: { params: idParam, body: finishBody }, preHandler: requireAuth },
+    async (req) => solo.finish(req.params.id, req.user!.id, req.body?.tries),
   );
 
   const canEdit = [requireAuth, requirePermission('content.edit')];

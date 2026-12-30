@@ -56,12 +56,12 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
   const [picking, setPicking] = useState(false);
 
   const load = useCallback(async () => {
-    const [res, mic, games] = await Promise.all([
+    // The phone can be slow to say whether the microphone may be used, and only one row's words hang on it.
+    void micRefused().then(setRefused);
+    const [res, games] = await Promise.all([
       client.get<PracticeHub>('/practice/hub'),
-      micRefused(),
       client.get<GamesAvailability>(`/games/availability?dialect=${dialect}`),
     ]);
-    setRefused(mic);
     setExercises(games.ok ? exercisesOf(games.data) : NO_GAMES);
     if (res.ok) {
       setHub(res.data);

@@ -81,7 +81,7 @@ export const mic = {
   /** What a request for the microphone is answered with. */
   answer: GRANTED,
   /** What asking again later finds (Settings visited in the meantime); `answer` when unset. */
-  later: null as Permission | null,
+  later: null as Permission | Promise<Permission> | null,
   /** Every audio mode set, in order. */
   modes: [] as Array<Record<string, unknown>>,
   /** What the recorder was asked, in order: ask, prepare, record, stop. */

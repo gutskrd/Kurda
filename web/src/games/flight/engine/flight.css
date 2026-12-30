@@ -366,6 +366,31 @@
 .kv .kv-help.is-on {
   opacity: 1;
 }
+/* its fingertip is the point it is laid by */
+.kv .kv-hand {
+  position: absolute;
+  left: -23px;
+  top: -4px;
+  width: 54px;
+  height: 54px;
+  transform-origin: 23px 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.kv .kv-hand.is-on {
+  opacity: 1;
+}
+.kv .kv-hand svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: #ffffff;
+  stroke: var(--kv-ink);
+  stroke-width: 16;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
 .kv .kv-sound {
   position: absolute;
   inset-inline-end: 12px;

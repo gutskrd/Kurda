@@ -172,6 +172,11 @@ const OPENING_CUE = 2.3;
 const LAND_WAIT_MS = 4000;
 /** How near a chosen cloud is, in the measure of its row, when the wings shut for the dive. */
 const DIVE = 0.62;
+/** How long nobody touches the flight before it is drawn half as often, in seconds: a phone laid down, or somebody thinking. */
+const QUIET = 12;
+/** In the first question ever asked here a hand shows how it is played: when it comes, and how long it stays at each cloud, in seconds. */
+const HAND_AFTER = 0.8;
+const HAND_STEP = 1.5;
 /** How long the right cloud stands in front after a miss before the pigeon flies on through it, in seconds. */
 const LESSON = 1.5;
 /** The app's green, thrown with the flock's feathers when a flight ends in a right answer. */
@@ -339,6 +344,14 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   let count: { to: number; t: number } | null = null;
   let starIds: number[] = [];
   let lastInput: 'key' | 'pointer' = 'pointer';
+  /** When the flight was last touched, or a question could first be answered. */
+  let touchedAt = 0;
+  const touched = (how: 'key' | 'pointer'): void => {
+    lastInput = how;
+    touchedAt = clock;
+  };
+  /** Nothing was ever flown here, and nothing chosen yet. */
+  let first = config.saved.best.score === 0;
   let starting = false;
   let troubleKind: FlightTrouble | null = null;
   let troubleRetry: (() => void) | null = null;
@@ -803,6 +816,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     row.picked = true;
     row.choice = c;
     row.pickedAt = clock;
+    first = false;
     bird.tx = c.x;
     bird.burst = 0.45;
     finale = qi === order.length - 1;
@@ -1256,6 +1270,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
     const ready = mode === 'play' && !r.picked && (r.clouds[0]?.fade ?? 0) >= 0.5;
     if (ready !== r.ready) {
       r.ready = ready;
+      touchedAt = clock;
       for (const c of r.clouds) c.button.disabled = !ready;
     }
     const sx = cssW / W;
@@ -1277,10 +1292,31 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       c.button.style.height = `${Math.round(c.w * 0.72 * sy)}px`;
       c.button.style.transform = place;
     }
+    moveHand(r, sx, sy);
     if (ready && r.focusWanted) {
       r.focusWanted = false;
       laneAt(r, bird.tx)?.button.focus({ preventScroll: true });
     }
+  }
+
+  /** Goes from cloud to cloud and taps at each, so that nobody has to read how it is played; it favours none of them. */
+  function moveHand(r: Row, sx: number, sy: number): void {
+    const u = (clock - touchedAt - HAND_AFTER) / HAND_STEP;
+    const on = first && r.ready && !drag && lastInput === 'pointer' && u >= 0;
+    dom.hand.classList.toggle('is-on', on);
+    if (!on) return;
+    const n = r.clouds.length;
+    const step = Math.floor(u);
+    const spot = (i: number): { x: number; y: number } => {
+      const c = r.clouds[((i % n) + n) % n]!;
+      const at = scene?.cloudAt(c) ?? { x: c.x, y: WAIT_Y - c.high, scale: 1 };
+      return { x: at.x, y: at.y + c.w * 0.17 * at.scale };
+    };
+    const to = spot(step);
+    const from = reduce || step === 0 ? to : spot(step - 1);
+    const go = easeInOut(clamp01((u - step) / 0.35));
+    const tap = reduce ? 0 : Math.max(0, 1 - Math.abs(u - step - 0.56) / 0.12);
+    dom.hand.style.transform = `translate(${(mix(from.x, to.x, go) * sx).toFixed(1)}px, ${((mix(from.y, to.y, go) - 9 * tap) * sy).toFixed(1)}px) scale(${(1 - 0.12 * tap).toFixed(3)})`;
   }
 
   // ── painting
@@ -1364,6 +1400,14 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   let steady = false;
   let quickest = 1;
   let slowest = 0;
+  /** The least time asked for between two pictures, in seconds. */
+  let least = 0;
+  const freshTimes = (): void => {
+    timed = 0;
+    drawn = 0;
+    quickest = 1;
+    slowest = 0;
+  };
   /** Times the pictures, and takes a simpler look once they keep coming late. */
   function pace(took: number): void {
     timed += took;
@@ -1390,16 +1434,16 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
         settling = true;
       }
     } else settling = false;
-    timed = 0;
-    drawn = 0;
-    quickest = 1;
-    slowest = 0;
+    freshTimes();
   }
   const frame = (now: number): void => {
     raf = 0;
     if (dead) return;
-    // no more than sixty pictures a second, whatever the screen can show, and half of that while a panel is open: it saves the battery
-    const least = LOOKS[look]!.halves || (steady && mode !== 'play') ? 0.03 : 0.0105;
+    // no more than sixty pictures a second, whatever the screen can show, and half of that while a panel is open or nobody touches it: it saves the battery
+    const asked = LOOKS[look]!.halves || (steady && (mode !== 'play' || clock - touchedAt > QUIET)) ? 0.03 : 0.0105;
+    // pictures asked for at two paces come unevenly without one of them being late, so they are never judged together
+    if (asked !== least) freshTimes();
+    least = asked;
     if (last !== null && (now - last) / 1000 < least) {
       raf = requestAnimationFrame(frame);
       return;
@@ -1465,7 +1509,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   dom.stage.addEventListener(
     'pointerdown',
     (e) => {
-      lastInput = 'pointer';
+      touched('pointer');
       sound.wake();
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest('button, .kv-sheet, .kv-today')) return;
@@ -1516,7 +1560,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
       const el = e.target instanceof Element ? e.target : null;
       // keys typed elsewhere on the page around the flight are not the flight's
       if (el && el !== document.body && !dom.wrap.contains(el)) return;
-      lastInput = 'key';
+      touched('key');
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (opening.t >= 0 && !opening.cued && e.key === 'Escape') {
         skipOpening();
