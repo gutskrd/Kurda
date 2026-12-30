@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { Text } from '../theme/Text';
 import { LETTER_BIRD_GEWHER, LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';

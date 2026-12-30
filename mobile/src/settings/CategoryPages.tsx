@@ -1,5 +1,4 @@
 import { useNavigation } from '@react-navigation/native';
-import { Alert } from 'react-native';
 import { PROVIDER, lessonLangName } from '@kurda/shared';
 import { appIcon } from '../../modules/hevalo-icon';
 import { describeError, isMaintenance } from '../api/errors';
@@ -16,6 +15,7 @@ import { useKeyboardPrefs } from '../keyboard/prefs';
 import { SUPPORT_EMAIL, contactSupport, useOpenLegal } from '../legal/links';
 import type { RootNavigation } from '../navigation/rootStack';
 import { MENTION_LABEL, visibilityWord } from '../social/format';
+import { Alert } from '../theme/Alert';
 import { PREFERENCE_LABEL } from '../theme/appearance';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMyAccount } from './account';

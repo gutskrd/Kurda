@@ -47,6 +47,15 @@ appId: app.hevalo.mobile
 - tapOn: Move later
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-moved
+- tapOn: { id: composer-page-menu }
+- extendedWaitUntil: { visible: Delete page, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: Delete page
+- extendedWaitUntil: { visible: Cancel, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-asks
+- tapOn: Cancel
+- waitForAnimationToEnd: { timeout: 4000 }
 - runFlow: leave-typed-post.yaml
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft

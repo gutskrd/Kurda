@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { MadeSticker, OwnSticker } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -10,6 +10,7 @@ import { allowsPictureCheck } from '../legal/pictureCheck';
 import { StickerArt, stickerName } from '../letters/StickerArt';
 import type { FavouriteStickers } from '../letters/favouriteStickers';
 import { useDirection } from '../reports/direction';
+import { Alert } from '../theme/Alert';
 import { ErrorRetry } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale, Rise } from '../theme/MotionParts';

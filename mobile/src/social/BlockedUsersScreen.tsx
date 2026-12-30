@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 import { dateText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -8,6 +7,7 @@ import { atHandle } from '../profile/handle';
 import { blockedUsers, hideBlocked, unblockUser, unhideBlocked, type BlockedUser } from './blocks';
 import { shownName } from './format';
 import { PeopleToUndo } from './PeopleToUndo';
+import { Alert } from '../theme/Alert';
 
 /** "3 Sep" or "3 Sep 2024" (the year only when it is not this one), in the app's language, not the phone's. */
 function when(iso: string, locale: string): string {

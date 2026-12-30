@@ -16,8 +16,9 @@ export interface ActionMenuProps {
 }
 
 /**
- * A "⋯" and its actions. A phone shows the system's own menu, hanging from the button (ActionMenu.native.tsx); the web
- * build lists them from the bottom (`showActions`).
+ * A "⋯" and its actions. An iPhone shows the system's own menu, hanging from the button (ActionMenu.ios.tsx); Android
+ * and the web build list them from the bottom (`showActions`): Android's popup draws no pictures, and is white over a
+ * dark app.
  */
 export function ActionMenu({ title, actions, cancel, children }: ActionMenuProps): React.JSX.Element {
   return <>{children(() => showActions({ title, actions: [...actions], cancel }))}</>;

@@ -1,6 +1,6 @@
-import { Alert } from 'react-native';
 import { asksForProof } from '@kurda/shared';
 import type { Translate } from '../api/errors';
+import { Alert } from '../theme/Alert';
 
 /**
  * Asks once before a comment or a group message that tells somebody they are not Kurdish, or mocks how they speak it.

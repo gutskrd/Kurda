@@ -12,15 +12,11 @@ describe('a ⋯ in the system’s own menu', () => {
   const ordered = orderActions(actions);
 
   it('lists the actions in the order the sheet does, destructive ones last and in red', () => {
-    expect(menuActions(ordered, 'ios')).toEqual([
+    expect(menuActions(ordered)).toEqual([
       { id: '0', title: 'Share profile', image: 'square.and.arrow.up' },
       { id: '1', title: 'Report' },
       { id: '2', title: 'Block', attributes: { destructive: true }, image: 'nosign' },
     ]);
-  });
-
-  it('draws pictures on iOS only, since Android’s menus show none', () => {
-    expect(menuActions(ordered, 'android').some((a) => 'image' in a)).toBe(false);
   });
 
   it('runs the action the menu says was chosen, and nothing for a name it never gave', () => {
@@ -44,8 +40,8 @@ describe('a ⋯ with its actions in groups', () => {
     expect(grouped.map((a) => a.label)).toEqual(['Copy link', 'Not interested', 'Report', 'Block']);
   });
 
-  it('draws each group as its own inline section on iOS, still naming each action by its place', () => {
-    expect(menuActions(grouped, 'ios')).toEqual([
+  it('draws each group as its own inline section, still naming each action by its place', () => {
+    expect(menuActions(grouped)).toEqual([
       { id: 'group-0', title: '', displayInline: true, subactions: [{ id: '0', title: 'Copy link', image: 'link' }] },
       { id: 'group-1', title: '', displayInline: true, subactions: [{ id: '1', title: 'Not interested' }] },
       {
@@ -59,9 +55,5 @@ describe('a ⋯ with its actions in groups', () => {
       },
     ]);
     expect(chosenAction(grouped, '3')?.label).toBe('Block');
-  });
-
-  it('keeps one plain list on Android, whose menus have no sections', () => {
-    expect(menuActions(grouped, 'android').map((a) => a.id)).toEqual(['0', '1', '2', '3']);
   });
 });

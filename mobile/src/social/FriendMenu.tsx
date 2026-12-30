@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { doesFollow, isFollowedBy } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
+import { Alert } from '../theme/Alert';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
 import { Icon } from '../theme/Icon';

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Keyboard, Linking, StyleSheet, View } from 'react-native';
+import { Keyboard, Linking, StyleSheet, View } from 'react-native';
 import { VOICE_MAX_SECONDS, type VoiceDraft } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
@@ -9,6 +9,7 @@ import { clock } from '../library/types';
 import { LiveBars } from '../recording/LiveBars';
 import { discardRecording, useMicRecorder, type MicTake } from '../recording/useMicRecorder';
 import { useDirection } from '../reports/direction';
+import { Alert } from '../theme/Alert';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { showNotice } from '../theme/notice';

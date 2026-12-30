@@ -12,13 +12,13 @@ import { useIsOnline } from './useNetworkStatus';
 import { useI18n } from '../i18n/I18nContext';
 
 /**
- * A slim pill that rises in at the foot of the screen while the device is offline, lowest in the column every notice
+ * A slim pill that rises in at the foot of the screen once the device has been offline a moment, lowest in the column every notice
  * shares (navigation/footStack.ts), so notices raised meanwhile stand above it. Mounted once over the whole app and
  * informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and fades
  * in place under Reduce Motion. Being offline is not a failure, so it looks as the notices do rather than an error's red.
  */
 export function OfflineBanner(): React.JSX.Element {
-  const online = useIsOnline();
+  const online = !useGone();
   const { colors } = useTheme();
   const { t } = useI18n();
   const reduce = useReducedMotion();
@@ -45,6 +45,24 @@ export function OfflineBanner(): React.JSX.Element {
       </Animated.View>
     </Animated.View>
   );
+}
+
+/** How long the connection has to be gone before it is said: a phone going from Wi-Fi to mobile data loses it briefly. */
+export const GONE_MS = 2000;
+
+/** Whether the connection has been gone for `GONE_MS`; back at once when it is. */
+function useGone(): boolean {
+  const online = useIsOnline();
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (online) {
+      setGone(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setGone(true), GONE_MS);
+    return () => clearTimeout(timer);
+  }, [online]);
+  return gone && !online;
 }
 
 /** How far below its place the pill starts, in points. */

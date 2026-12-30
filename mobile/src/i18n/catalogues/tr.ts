@@ -1428,7 +1428,7 @@ export const tr: Catalog = {
   'settings.copyright.hint': 'Buradaki bir şey eserini mi kopyalıyor?',
   'settings.support': 'Destekle iletişime geç',
   'pictures.check.title': 'Resimler önce kontrol edilir',
-  'pictures.check.body': 'Paylaştığın bir resmi başka biri görmeden önce bir yapay zekâ hizmeti kurallara göre kontrol eder. Hizmete yalnızca resim gönderilir, kim olduğun asla.',
+  'pictures.check.body': 'Paylaştığın bir resmi ya da videoyu başka biri görmeden önce bir yapay zekâ hizmeti kurallara göre kontrol eder. Hizmete yalnızca resim ya da videodan birkaç kare gönderilir, kim olduğun asla.',
   'pictures.check.allow': 'İzin ver',
   'pictures.check.notNow': 'Şimdi değil',
   'pictures.check.read': 'Daha fazla bilgi',

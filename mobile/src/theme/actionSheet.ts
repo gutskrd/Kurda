@@ -1,5 +1,6 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { ActionSheetIOS, Platform } from 'react-native';
 import type { MenuAction } from '@react-native-menu/menu';
+import { Alert } from './Alert';
 
 export interface SheetAction {
   label: string;
@@ -23,7 +24,7 @@ export interface ActionRequest {
 
 /**
  * A short list of actions on something (a person, a post) rising from the bottom: what a long press asks, and what a
- * screen reader opens by name (a "⋯" button itself hangs the system's menu, ActionMenu). On iOS it is the system
+ * screen reader opens by name (on iOS a "⋯" button itself hangs the system's menu, ActionMenu). On iOS it is the system
  * action sheet; elsewhere the app's own (ActionSheetHost, mounted once at the root), since Android's system dialog
  * shows at most three buttons. The system dialog is only a fallback while no sheet is mounted. Destructive actions go
  * last, in red, as the platform orders them.
@@ -76,19 +77,19 @@ export function startsGroup(ordered: readonly SheetAction[], i: number): boolean
 }
 
 /**
- * Actions as the system menu takes them (theme/ActionMenu.native.tsx), already ordered: each is named by its place, so
- * the one chosen is found again by `chosenAction`. Pictures are iOS's alone, since Android's menus show none.
+ * Actions as iOS's menu takes them (theme/ActionMenu.ios.tsx), already ordered: each is named by its place, so the one
+ * chosen is found again by `chosenAction`.
  */
-export function menuActions(ordered: readonly SheetAction[], os: string): MenuAction[] {
+export function menuActions(ordered: readonly SheetAction[]): MenuAction[] {
   const items: MenuAction[] = ordered.map((a, i) => ({
     id: String(i),
     title: a.label,
     ...(a.destructive ? { attributes: { destructive: true } } : {}),
     ...(a.checked ? { state: 'on' as const } : {}),
-    ...(a.symbol && os === 'ios' ? { image: a.symbol } : {}),
+    ...(a.symbol ? { image: a.symbol } : {}),
   }));
-  // iOS draws each group as an inline section with a divider between; Android's menu keeps one plain list.
-  if (os !== 'ios' || !ordered.some((_, i) => startsGroup(ordered, i))) return items;
+  // Each group is an inline section, with a divider between.
+  if (!ordered.some((_, i) => startsGroup(ordered, i))) return items;
   const sections: MenuAction[] = [];
   items.forEach((item, i) => {
     if (i === 0 || startsGroup(ordered, i)) sections.push({ id: `group-${sections.length}`, title: '', displayInline: true, subactions: [] });

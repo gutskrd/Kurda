@@ -92,6 +92,7 @@ import { ShopScreen } from './src/shop/ShopScreen';
 import { GameFeedbackHost } from './src/feedback/GameFeedbackHost';
 import { ReactionVoices } from './src/characters/ReactionCaption';
 import { ActionSheetHost } from './src/theme/ActionSheetHost';
+import { QuestionHost } from './src/theme/QuestionHost';
 import { ClearHost } from './src/feed/page/ClearView';
 import { BehindWheel, WheelHost } from './src/theme/Wheel';
 import { pagesOpen } from './src/navigation/frontPage';
@@ -1334,6 +1335,8 @@ function ThemedNavigation() {
         <ReactionVoices />
         {/* What every "⋯" opens on Android and the web (theme/actionSheet.ts). */}
         <ActionSheetHost />
+        {/* What the app stops to ask on Android and the web (theme/Alert.ts). */}
+        <QuestionHost />
       </View>
       </View>
     </NavigationContainer>

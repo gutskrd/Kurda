@@ -5,21 +5,22 @@
  * draws and names are Gregorian. The other languages keep their own region's way.
  */
 
-let deviceTag: string | undefined;
+let englishTag: string | undefined;
 
 export function dateTag(locale: string): string;
 export function dateTag(locale: string | undefined): string | undefined;
 export function dateTag(locale: string | undefined): string | undefined {
   if (locale === 'fa') return 'fa-u-ca-gregory';
   if (locale !== 'en') return locale;
-  if (deviceTag === undefined) {
-    try {
-      deviceTag = new Intl.DateTimeFormat().resolvedOptions().locale;
-    } catch {
-      deviceTag = '';
-    }
+  return (englishTag ??= englishFor(deviceTag()));
+}
+
+function deviceTag(): string {
+  try {
+    return new Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {
+    return '';
   }
-  return englishFor(deviceTag);
 }
 
 /** English in a device's region ("en-NL" from "nl-NL"), read from the tag itself: a phone's engine may have no Intl.Locale. */

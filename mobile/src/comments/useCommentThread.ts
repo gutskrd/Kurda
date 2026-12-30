@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import type { AnySticker, PostVoice } from '@kurda/shared';
+import { Alert } from '../theme/Alert';
 import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, notReached } from '../api/errors';

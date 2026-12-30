@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Alert } from '../../theme/Alert';
 import { Text } from '../../theme/Text';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useAuth } from '../../auth/AuthContext';

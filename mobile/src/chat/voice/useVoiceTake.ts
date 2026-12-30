@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { VOICE_MAX_SECONDS } from '@kurda/shared';
 import { useScreenAwake } from '../../a11y/useMotionAlive';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { CHAT_SPEECH } from '../../recording/speech';
 import { discardRecording, useMicRecorder } from '../../recording/useMicRecorder';
+import { Alert } from '../../theme/Alert';
 import { showNotice } from '../../theme/notice';
 import { useSteady } from '../../theme/useSteady';
 import type { VoiceTake } from './send';

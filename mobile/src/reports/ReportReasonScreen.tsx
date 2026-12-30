@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Linking, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { HELPLINE_URL, MAX_REPORT_NOTE_LEN, REPORT_CATEGORIES, type ReportCategory, type ReportReceipt } from '@kurda/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { describeError } from '../api/errors';
@@ -16,6 +16,7 @@ import { useGameBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { SettingsRow, SettingsSection, SettingsSwitch } from '../settings/list';
 import { useBlocking } from '../social/blocks';
+import { Alert } from '../theme/Alert';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';

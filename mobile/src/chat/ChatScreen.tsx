@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { Pressable } from '../theme/Pressable';
 import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type AnySticker, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';

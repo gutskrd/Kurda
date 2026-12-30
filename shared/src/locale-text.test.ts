@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DAY_NAMES, dateText, listText, MONTH_NAMES } from './locale-text.js';
 import { CALENDAR_MONTHS, DAYS } from './word-sets/words.js';
 
@@ -75,6 +75,31 @@ describe('dateText', () => {
     const january = Date.UTC(2026, 0, 2);
     expect(dateText(january, 'fa', utc({ dateStyle: 'long' }))).toBe('۲ ژانویهٔ ۲۰۲۶');
     expect(dateText(january, 'fa', utc({ day: 'numeric', month: 'long' }))).toBe('۲ ژانویه');
+  });
+
+  it('makes the platform’s writer once, however many dates a page has', () => {
+    const { DateTimeFormat } = Intl;
+    const made = vi.fn();
+    onTestFinished(() => void vi.unstubAllGlobals());
+    vi.stubGlobal('Intl', {
+      DateTimeFormat: class extends DateTimeFormat {
+        constructor(...asked: ConstructorParameters<typeof DateTimeFormat>) {
+          super(...asked);
+          made();
+        }
+      },
+    });
+    for (let day = 0; day < 50; day++) dateText(at.getTime() + day * 86_400_000, 'nl', utc({ weekday: 'long', minute: 'numeric' }));
+    expect(made).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes by the clock of where the device is now, after a journey too', () => {
+    const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+    onTestFinished(() => void vi.unstubAllEnvs());
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    expect([dateText(at, 'de', time), dateText(at, 'ku', time)]).toEqual(['19:05', '19:05']);
+    vi.stubEnv('TZ', 'Asia/Baghdad');
+    expect([dateText(at, 'de', time), dateText(at, 'ku', time)]).toEqual(['21:05', '21:05']);
   });
 
   it('leaves every other language to the platform', () => {

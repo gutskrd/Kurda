@@ -64,6 +64,8 @@ appId: app.hevalo.mobile
     when: { platform: Android }
     commands:
       - tapOn: { id: roj-camera-rest, optional: true }
+      # The first picture or video of an account asks whether it may be checked.
+      - tapOn: { text: Allow, optional: true }
       - tapOn: { text: While using the app, optional: true }
       - extendedWaitUntil: { visible: { id: roj-camera-film, enabled: true }, timeout: 20000 }
       - takeScreenshot: 40-camera

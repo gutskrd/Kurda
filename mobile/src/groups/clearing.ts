@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import type { GroupChatCleared } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { clearGroupChat } from './api';
 import { groupError } from './groupError';
+import { Alert } from '../theme/Alert';
 
 /**
  * Clearing a group chat as the reader sees it. An admin's clear for everyone and the reader's own can both stand; the

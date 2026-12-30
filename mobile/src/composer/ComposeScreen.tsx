@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';

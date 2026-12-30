@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Alert } from 'react-native';
 import { doesFollow, hasAsked, isFollowedBy, whenFollowed, whenRemoved, whenUnfollowed, type FriendStatus } from '@kurda/shared';
 import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
@@ -7,6 +6,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
+import { Alert } from '../theme/Alert';
 
 /** Whom a tap is about, with where the reader stands with them as the server last said. */
 export interface Followed {

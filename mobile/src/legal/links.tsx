@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { Alert, Linking, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { Linking, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { Alert } from '../theme/Alert';
 import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceLocale, getSavedLocale } from '../i18n/localePref';

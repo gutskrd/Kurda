@@ -1,7 +1,8 @@
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import type { TranslationKey } from '../i18n/translations';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 import { openLegal } from './links';
+import { Alert } from '../theme/Alert';
 
 /**
  * Before the first picture leaves the phone, the person is told that an AI service checks every picture and asked
