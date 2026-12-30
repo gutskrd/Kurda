@@ -118,7 +118,7 @@ export function useFilmsByThemselves(): boolean {
 }
 
 /** The sound of videos, on or off for all of them and for the voices of posts, as one choice. */
-export function FilmSound({ style }: { style: StyleProp<ViewStyle> }): React.JSX.Element {
+export function FilmSound({ style, still = false }: { style: StyleProp<ViewStyle>; still?: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const off = usePostSound() === 'off';
   return (
@@ -131,7 +131,7 @@ export function FilmSound({ style }: { style: StyleProp<ViewStyle> }): React.JSX
           haptic('select');
           setPostSound(off ? 'on' : 'off');
         }}
-        testID="roj-film-sound"
+        testID={still ? undefined : 'roj-film-sound'}
       />
     </View>
   );

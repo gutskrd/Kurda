@@ -60,6 +60,21 @@ describe.skipIf(!here)('a video’s file', { timeout: 30_000 }, () => {
     expect(checked[0]!.equals(checked[9]!)).toBe(false);
   });
 
+  it('gives pictures in the very colours it is played in, whether or not it says how they are written', async () => {
+    for (const said of [[], ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']]) {
+      const file = join(folder, `${++made}.mov`);
+      execFileSync('ffmpeg', [
+        '-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x7CC46B:size=360x640:rate=15:duration=1,format=rgb24', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+        '-c:v', 'libx264', '-qp', '4', ...said, '-y', file,
+      ]);
+      const { first, checked } = await videoTool.frames(readFileSync(file), 1_000, 2);
+      for (const picture of [first, checked[0]!]) {
+        const { channels } = await sharp(picture).stats();
+        [0x7c, 0xc4, 0x6b].forEach((want, i) => expect(Math.abs(channels[i]!.mean - want)).toBeLessThan(4));
+      }
+    }
+  });
+
   it('is refused when it is too long, too large, or no video a phone plays', async () => {
     const problem = async (raw: Buffer) => { const out = await videoTool.clean(raw, 1); return out.ok ? null : out.problem; };
     expect(await problem(record({ seconds: 3 }))).toBe('too-long');

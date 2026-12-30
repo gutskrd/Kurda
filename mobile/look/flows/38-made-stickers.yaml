@@ -40,6 +40,8 @@ appId: app.hevalo.mobile
     when: { platform: iOS }
     commands:
       - tapOn: { id: chat-sticker-tray-make-photo }
+      # The picker comes from another program, which a slow machine starts long after our own page is there.
+      - extendedWaitUntil: { visible: Collections, timeout: 60000 }
       - waitForAnimationToEnd: { timeout: 8000 }
       - takeScreenshot: 38-library
       # The phone's own picker names no photo, so one is tapped by its place.

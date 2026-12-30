@@ -24,7 +24,7 @@ vi.mock('./clock', async () => {
   };
 });
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -109,6 +109,56 @@ describe('a day opened from a face', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
+  it('is found again where it was left, by whoever turns back to it', async () => {
+    open({ userId: 'u2' });
+    expect(await said()).toMatch(/rojda.*2.*3/);
+    await forward();
+    await forward();
+    expect(await said()).toMatch(/bawer/);
+    // A tap near where reading starts goes back; the screen of a test has no width of its own.
+    const tap = createEvent.click(screen.getByTestId('roj-stage'));
+    Object.defineProperty(tap, 'locationX', { value: -1 });
+    fireEvent(screen.getByTestId('roj-stage'), tap);
+    expect(await said()).toMatch(/rojda.*3.*3/);
+  });
+
+  it('goes on after a finger pulled sideways where there is nobody more', async () => {
+    open({ userId: 'u2' });
+    await waitFor(() => expect(clock.running).toBe(true));
+    const { onScrollBeginDrag, onScrollEndDrag } = phoneProps(await screen.findByTestId('roj-stage'), 'onScrollEndDrag') as Record<string, (e: object) => void>;
+    const at = { nativeEvent: { contentOffset: { x: 0, y: 0 } } };
+    act(() => onScrollBeginDrag!(at));
+    expect(clock.running).toBe(false);
+    // Nothing moved, so no word of a page coming to rest follows.
+    act(() => onScrollEndDrag!(at));
+    expect(clock.running).toBe(true);
+    expect(await said()).toMatch(/rojda.*2.*3/);
+  });
+
+  it('keeps the page a tap has just left: a phone tells it a moment later that the finger is gone', async () => {
+    open({ userId: 'u2' });
+    const page = await screen.findByTestId('roj-stage');
+    await forward();
+    fireEvent.click(page);
+    expect(await said()).toMatch(/bawer/);
+    expect(page.isConnected).toBe(true);
+    expect(screen.getByTestId('roj-stage')).not.toBe(page);
+  });
+
+  it('has each person’s name on their own page, so it comes in with their picture', async () => {
+    open({ userId: 'u2' });
+    await said();
+    // The next one’s is there before the turn, and only the one looked at answers a finger.
+    const answers = (): string | null => screen.getByTestId('roj-person').textContent;
+    expect(screen.getByText('bawer')).toBeTruthy();
+    expect(answers()).toContain('rojda');
+    await forward();
+    await forward();
+    expect(screen.getByText('rojda')).toBeTruthy();
+    expect(answers()).toContain('bawer');
+    expect(screen.getAllByTestId('roj-close')).toHaveLength(1);
+  });
+
   it('opens your own day at the first, with who saw it', async () => {
     open({});
     expect(await said()).toMatch(/1.*2/);
@@ -147,7 +197,7 @@ describe('a Roj with two sides', () => {
     return said();
   };
   const small = () => screen.getByTestId('roj-swap');
-  const over = () => screen.getByTestId('roj-over').style.opacity;
+  const over = () => within(screen.getByTestId('roj-stage')).getByTestId('roj-over').style.opacity;
 
   it('names both sides and reads the words, and a tap on the small one trades them for whoever looks', async () => {
     expect(await show(two())).toBe('rojda: a photo and words. Roj baş, hevalno!. 1 of 1');
