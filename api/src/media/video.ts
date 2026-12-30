@@ -102,12 +102,22 @@ interface Stream {
   codec_name?: string;
   width?: number;
   height?: number;
+  color_space?: string;
   side_data_list?: { rotation?: number }[];
 }
 
+interface Probed {
+  ms: number;
+  width: number;
+  height: number;
+  pixels: number;
+  /** It says how its colours are written; a player takes those of one that does not for a television's. */
+  coloured: boolean;
+}
+
 /** What is in a file; null when it is no video a phone plays. */
-async function probe(file: string): Promise<{ ms: number; width: number; height: number; pixels: number } | null> {
-  const { code, out } = await run('ffprobe', [...READ, '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height:stream_side_data=rotation', '-of', 'json', file]);
+async function probe(file: string): Promise<Probed | null> {
+  const { code, out } = await run('ffprobe', [...READ, '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,color_space:stream_side_data=rotation', '-of', 'json', file]);
   if (code !== 0) return null;
   const found = JSON.parse(out) as { format?: { duration?: string }; streams?: Stream[] };
   const pictures = (found.streams ?? []).filter((s) => s.codec_type === 'video');
@@ -118,7 +128,7 @@ async function probe(file: string): Promise<{ ms: number; width: number; height:
   if (!video.width || !video.height || !Number.isFinite(seconds) || seconds <= 0) return null;
   const lying = Math.abs(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0) % 180 === 90;
   const [width, height] = lying ? [video.height, video.width] : [video.width, video.height];
-  return { ms: Math.round(seconds * 1000), width, height, pixels: width * height };
+  return { ms: Math.round(seconds * 1000), width, height, pixels: width * height, coloured: (video.color_space ?? 'unknown') !== 'unknown' };
 }
 
 export const videoTool: VideoTool = {
@@ -143,7 +153,9 @@ export const videoTool: VideoTool = {
   frames: (video, ms, count) =>
     inTurn(later, () =>
       inFolder(video, async (file, folder) => {
-        const fit = (side: number): string => `scale='if(gt(iw,ih),min(${side},iw),-2)':'if(gt(iw,ih),-2,min(${side},ih))'`;
+        // A picture file writes its colours another way than a video does, so without this they would jump as the video starts.
+        const colours = `${(await probe(file))?.coloured ? '' : ':in_color_matrix=bt709'}:out_color_matrix=bt601:out_range=pc`;
+        const fit = (side: number): string => `scale='if(gt(iw,ih),min(${side},iw),-2)':'if(gt(iw,ih),-2,min(${side},ih))'${colours}`;
         // every picture is decoded, not only the ones a player can start from, so nothing hides between two of them
         const { code } = await run('ffmpeg', [
           ...READ, '-threads', '1', '-i', file, '-an', '-filter_complex', `[0:v]split[a][b];[a]${fit(POSTER_SIDE)}[first];[b]fps=${count}/${ms / 1000},${fit(FRAME_SIDE)}[some]`,

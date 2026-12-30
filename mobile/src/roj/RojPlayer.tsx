@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -29,7 +29,6 @@ import { useFilms } from './film/films';
 import { FilmSound, useFilmsByThemselves } from './film/RojFilm';
 import { rojLabel } from './RojCard';
 import { isPainted } from './make';
-import { RojStill } from './RojPicture';
 import { RojScene, opensOnWords, swapLabel } from './RojScene';
 import { sidesOf } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
@@ -71,7 +70,8 @@ export function RojPlayer({
   /** A video was left: how much of it was watched, and whether its end was. */
   onWatched?: (id: string, ms: number, ended: boolean) => void;
   onClose: () => void;
-  head: (shown: Shown) => ReactNode;
+  /** `still` for somebody beside the one looked at, whose page is only seen on its way in or out. */
+  head: (shown: Shown, still: boolean) => ReactNode;
   foot: (shown: Shown, stage: Stage) => ReactNode;
 }): React.JSX.Element | null {
   const { t } = useI18n();
@@ -89,8 +89,11 @@ export function RojPlayer({
   const [cleared, setCleared] = useState(false);
   const [turning, setTurning] = useState(false);
   const [pulling, setPulling] = useState(false);
-  // Which Roj has its picture there, or could not get it.
-  const [ready, setReady] = useState<{ id: string; ok: boolean } | null>(null);
+  // Which of those drawn have their picture there, or could not get it.
+  const [ready, setReady] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  // The one just left, for as long as it may still be seen, and where each person's day was left, to come back to.
+  const [gone, setGone] = useState<{ userId: string; item: RojItem } | null>(null);
+  const [left, setLeft] = useState<ReadonlyMap<string, string>>(() => new Map());
   // Which Roj has its sides the other way round than they were shared, and which has a finger on its small side.
   const [traded, setTraded] = useState<string | null>(null);
   const [held, setHeld] = useState<string | null>(null);
@@ -106,7 +109,7 @@ export function RojPlayer({
   const readable = item !== undefined && (isPainted(item.kind) || opensOnWords(item));
   /** Which video moves, as its player says. */
   const [going, setGoing] = useState<string | null>(null);
-  const settled = item ? readable || ready?.id === id || going === id : false;
+  const settled = item ? readable || ready.has(id) || going === id : false;
   const holding = id !== '' && held === id;
 
   const url = item?.video?.url ?? null;
@@ -116,9 +119,9 @@ export function RojPlayer({
   const [lost, setLost] = useState<string | null>(null);
   const film = url !== null && lost !== id;
   const plays = film && (itself || asked === id);
-  const trade = (): void => {
+  const trade = (of: string): void => {
     haptic('select');
-    setTraded(traded === id ? null : id);
+    setTraded(traded === of ? null : of);
   };
 
   const scroller = useRef<ScrollView>(null);
@@ -129,14 +132,32 @@ export function RojPlayer({
   const stay = useEffectEvent(() => scroller.current?.scrollTo({ x: pageAt(dayAt) * screen.width, animated: false }));
   useEffect(() => stay(), [screen.width]);
 
+  /** Where somebody's day opens: where it was left, or at the first not seen. */
+  const opensAt = (of: RojDay | undefined): number => {
+    const was = of ? of.items.findIndex((one) => one.id === left.get(of.user.id)) : -1;
+    return was >= 0 ? was : firstUnseen(of?.items ?? []);
+  };
+  const turnTo = (next: Place): void => {
+    if (day && item) {
+      setGone({ userId: day.user.id, item });
+      if (next.day !== dayAt) setLeft(new Map(left).set(day.user.id, item.id));
+    }
+    setAt(next);
+  };
+  useEffect(() => {
+    if (!gone) return undefined;
+    const timer = setTimeout(() => setGone(null), GONE_MS);
+    return () => clearTimeout(timer);
+  }, [gone]);
+
   const go = (step: 1 | -1): void => {
-    const next = stepped(days, { day: dayAt, item: itemAt }, step, (d) => firstUnseen(days[d]?.items ?? []));
+    const next = stepped(days, { day: dayAt, item: itemAt }, step, (d) => opensAt(days[d]));
     if (!next) {
       onClose();
       return;
     }
     if (next.day !== dayAt) scroller.current?.scrollTo({ x: pageAt(next.day) * screen.width, animated: !reduce });
-    setAt(next);
+    turnTo(next);
   };
 
   const watching = awake && !waiting && !pressing && !turning && !pulling && !holding;
@@ -152,13 +173,14 @@ export function RojPlayer({
   }, [settled, id]);
 
   // The next picture is fetched while this one is looked at.
-  const ahead = day?.items[itemAt + 1] ?? days[dayAt + 1]?.items[firstUnseen(days[dayAt + 1]?.items ?? [])];
+  const ahead = day?.items[itemAt + 1] ?? days[dayAt + 1]?.items[opensAt(days[dayAt + 1])];
   useEffect(() => {
     fetchAhead([ahead?.picture, ahead?.face]);
   }, [ahead?.picture, ahead?.face]);
   const films = useFilms([
     { id, url },
     { id: ahead?.id ?? '', url: itself ? ahead?.video?.url : null },
+    { id: gone?.item.id ?? '', url: gone?.item.video?.url },
   ]);
 
   // Nothing left to show: the last one ended, or was deleted.
@@ -192,7 +214,53 @@ export function RojPlayer({
     setTurning(false);
     const page = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, screen.width));
     const to = Math.max(0, Math.min(days.length - 1, pageAt(page)));
-    if (to !== dayAt) setAt({ day: to, item: firstUnseen(days[to]!.items) });
+    if (to !== dayAt) turnTo({ day: to, item: opensAt(days[to]) });
+  };
+
+  /** One as it stands on its page: the one looked at, the one just left under it, or somebody's beside it. */
+  const scene = (one: RojItem, of: RojDay): React.JSX.Element => {
+    const live = one.id === id;
+    const moves = one.video?.url && lost !== one.id && (live || one.id === gone?.item.id);
+    return (
+      // Not seen before its picture is there while the one before it still is, so nothing dark comes between the two.
+      <View key={one.id} style={[StyleSheet.absoluteFill, live && !settled && gone?.userId === of.user.id && styles.unseen]} pointerEvents={live ? 'box-none' : 'none'}>
+        <Scene
+          item={one}
+          owner={whose(of)}
+          stage={stage}
+          swapped={opensOnWords(one) !== (traded === one.id)}
+          onSwap={() => trade(one.id)}
+          onHold={(on) => setHeld(on ? one.id : null)}
+          failed={ready.get(one.id) === false}
+          onReady={(ok) =>
+            setReady((was) => {
+              const now = new Map(was);
+              if (ok === null) now.delete(one.id);
+              else now.set(one.id, ok);
+              return now;
+            })
+          }
+          film={
+            moves
+              ? {
+                  player: films.get(one.id),
+                  asked: itself || asked === one.id,
+                  onAsk: () => setAsked(one.id),
+                  running: live && plays && watching,
+                  onGoing: (now) => setGoing((was) => (now ? one.id : was === one.id ? null : was)),
+                  onEnd: () => {
+                    if (!live) return;
+                    if (reader) setAsked(null);
+                    else go(1);
+                  },
+                  onLost: () => setLost(one.id),
+                  onLeft: onWatched && ((ms, ended) => onWatched(one.id, ms, ended)),
+                }
+              : null
+          }
+        />
+      </View>
+    );
   };
 
   return (
@@ -218,90 +286,75 @@ export function RojPlayer({
         >
           {(rtl ? [...days].reverse() : days).map((d) => {
             const i = days.indexOf(d);
-            const near = Math.abs(i - dayAt) <= 1;
+            if (Math.abs(i - dayAt) > 1) return <View key={d.user.id} style={{ width: screen.width, height: screen.height }} />;
+            const live = i === dayAt;
+            const n = live ? itemAt : opensAt(d);
+            const one = d.items[n]!;
+            const under = gone?.userId === d.user.id && gone.item.id !== one.id ? gone.item : null;
             return (
-              <View key={d.user.id} style={{ width: screen.width, height: screen.height }}>
-                {i === dayAt ? (
-                  <Pressable
-                    onPressIn={() => setPressing(true)}
-                    onPressOut={() => {
-                      setPressing(false);
-                      setCleared(false);
-                    }}
-                    onLongPress={() => {
-                      // Held only to stay a while, so nothing is felt.
-                      stayStill();
-                      setCleared(true);
-                    }}
-                    delayLongPress={HOLD_MS}
-                    onPress={(e) => go(tapStep(e.nativeEvent.locationX, stage.width, rtl))}
-                    accessibilityRole="image"
-                    accessibilityLabel={spoken}
-                    accessibilityActions={[
-                      { name: 'increment', label: t('roj.next') },
-                      { name: 'decrement', label: t('roj.back') },
-                      // The small side and a video's button lie inside this one element, where an iPhone's reader does not go.
-                      ...(twoSided ? [{ name: 'trade', label: swapLabel(t, item) }] : []),
-                      ...(film && !plays ? [{ name: 'play', label: t('roj.film.play') }] : []),
-                    ]}
-                    onAccessibilityAction={({ nativeEvent: { actionName } }) => {
-                      if (actionName === 'trade') trade();
-                      else if (actionName === 'play') setAsked(id);
-                      else go(actionName === 'decrement' ? -1 : 1);
-                    }}
-                    testID="roj-stage"
-                    style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]}
-                  >
-                    <RojScene
-                      key={item.id}
-                      item={item}
-                      owner={whose(day)}
-                      stage={stage}
-                      swapped={opensOnWords(item) !== (traded === id)}
-                      onSwap={trade}
-                      onHold={(on) => setHeld(on ? id : null)}
-                      failed={ready?.id === id && !ready.ok}
-                      onReady={(ok) => setReady({ id, ok })}
-                      film={
-                        film
-                          ? {
-                              player: films.get(id),
-                              asked: plays,
-                              onAsk: () => setAsked(id),
-                              running: plays && watching,
-                              onGoing: (now) => setGoing((was) => (now ? id : was === id ? null : was)),
-                              onEnd: () => (reader ? setAsked(null) : go(1)),
-                              onLost: () => setLost(id),
-                              onLeft: onWatched && ((ms, ended) => onWatched(item.id, ms, ended)),
-                            }
-                          : null
-                      }
-                    />
-                  </Pressable>
-                ) : near ? (
-                  <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} {...decorative()}>
-                    <RojStill item={d.items[firstUnseen(d.items)]!} width={stage.width} owner={whose(d)} />
-                  </View>
-                ) : null}
+              <View key={d.user.id} style={{ width: screen.width, height: screen.height }} {...(live ? undefined : { ...decorative(), pointerEvents: 'none' })}>
+                <Pressable
+                  disabled={!live}
+                  onPressIn={() => setPressing(true)}
+                  onPressOut={() => {
+                    setPressing(false);
+                    setCleared(false);
+                  }}
+                  onLongPress={() => {
+                    // Held only to stay a while, so nothing is felt.
+                    stayStill();
+                    setCleared(true);
+                  }}
+                  delayLongPress={HOLD_MS}
+                  onPress={(e) => go(tapStep(e.nativeEvent.locationX, stage.width, rtl))}
+                  accessibilityRole="image"
+                  accessibilityLabel={live ? spoken : undefined}
+                  accessibilityActions={[
+                    { name: 'increment', label: t('roj.next') },
+                    { name: 'decrement', label: t('roj.back') },
+                    // The small side and a video's button lie inside this one element, where an iPhone's reader does not go.
+                    ...(twoSided ? [{ name: 'trade', label: swapLabel(t, item) }] : []),
+                    ...(film && !plays ? [{ name: 'play', label: t('roj.film.play') }] : []),
+                  ]}
+                  onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+                    if (actionName === 'trade') trade(id);
+                    else if (actionName === 'play') setAsked(id);
+                    else go(actionName === 'decrement' ? -1 : 1);
+                  }}
+                  testID={live ? 'roj-stage' : undefined}
+                  style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]}
+                >
+                  {under ? scene(under, d) : null}
+                  {scene(one, d)}
+                </Pressable>
+                {live && cleared ? null : (
+                  <>
+                    <View style={[styles.head, { top: stage.top, left: stage.left, width: stage.width }]} pointerEvents="box-none">
+                      <LinearGradient colors={HEAD_SHADE} locations={[0, 0.6, 1]} style={styles.shade} pointerEvents="none" {...decorative()} />
+                      <Bars total={d.items.length} at={n} progress={live ? progress : null} rtl={rtl} />
+                      {head({ day: d, item: one, n: n + 1 }, !live)}
+                    </View>
+                    {one.video?.url && lost !== one.id ? (
+                      <FilmSound still={!live} style={{ top: stage.top + SOUND_TOP, [rtl ? 'left' : 'right']: stage.left + spacing.ms }} />
+                    ) : null}
+                  </>
+                )}
               </View>
             );
           })}
         </ScrollView>
-        {!cleared ? (
-          <>
-            <View style={[styles.head, { top: stage.top, left: stage.left, width: stage.width }]} pointerEvents="box-none">
-              <LinearGradient colors={HEAD_SHADE} locations={[0, 0.6, 1]} style={styles.shade} pointerEvents="none" {...decorative()} />
-              <Bars total={day.items.length} at={itemAt} progress={progress} rtl={rtl} />
-              {head(shown)}
-            </View>
-            {film ? <FilmSound style={{ top: stage.top + SOUND_TOP, [rtl ? 'left' : 'right']: stage.left + spacing.ms }} /> : null}
-            {foot(shown, stage)}
-          </>
-        ) : null}
+        {cleared ? null : foot(shown, stage)}
       </Moving.View>
       </GestureDetector>
     </ReachReset>
   );
+}
+
+/** Says, with its picture, that it is there, and as it goes that it is no longer. */
+function Scene({ onReady, ...rest }: Omit<ComponentProps<typeof RojScene>, 'onReady'> & { onReady: (ok: boolean | null) => void }): React.JSX.Element {
+  const went = useSteady(() => onReady(null));
+  useEffect(() => () => went(), [went]);
+  return <RojScene {...rest} onReady={onReady} />;
 }
 
 const whose = ({ user }: RojDay): string => user.displayName || user.username;
@@ -311,9 +364,11 @@ const PAGE_ROOM = reachRoom(0);
 const SOUND_TOP = 76;
 /** How long a finger rests before the screen clears for the picture. */
 const HOLD_MS = 220;
+/** How long the one just left stays drawn: until its page has slid away, or the next picture in its place has come. */
+const GONE_MS = 400;
 
 /** A bar for each Roj of the day: full behind, empty ahead, and the one now filling as its time passes. */
-function Bars({ total, at, progress, rtl }: { total: number; at: number; progress: Animated.Value; rtl: boolean }): React.JSX.Element {
+function Bars({ total, at, progress, rtl }: { total: number; at: number; progress: Animated.Value | null; rtl: boolean }): React.JSX.Element {
   const [wide, setWide] = useState(0);
   const from = rtl ? wide : -wide;
   return (
@@ -322,7 +377,7 @@ function Bars({ total, at, progress, rtl }: { total: number; at: number; progres
       {Array.from({ length: total }, (_, i) => (
         <View key={i} style={styles.bar} onLayout={i === at ? (e) => setWide(e.nativeEvent.layout.width) : undefined}>
           {i < at ? <View style={[StyleSheet.absoluteFill, styles.full]} /> : null}
-          {i === at && wide > 0 ? (
+          {i === at && progress && wide > 0 ? (
             <Animated.View style={[StyleSheet.absoluteFill, styles.full, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]} />
           ) : null}
         </View>
@@ -377,6 +432,7 @@ const HEAD_SHADE = ['rgba(23,36,43,0.46)', 'rgba(23,36,43,0.24)', 'rgba(23,36,43
 const styles = StyleSheet.create({
   black: { backgroundColor: BLACK },
   sheet: { flex: 1, overflow: 'hidden', borderRadius: radii.lg },
+  unseen: { opacity: 0 },
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.lg, backgroundColor: '#17242B' },
   head: { position: 'absolute', paddingHorizontal: spacing.ms, paddingTop: spacing.sm, gap: spacing.sm },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -spacing.xxl, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },

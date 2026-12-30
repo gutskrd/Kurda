@@ -178,8 +178,9 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         onSeen={(shown) => noteSeen(client, shown.item.id)}
         onWatched={(id, ms, ended) => noteWatched(client, id, ms, ended)}
         onClose={onExit}
-        head={(shown) => (
+        head={(shown, still) => (
           <Head
+            still={still}
             person={shown.day.user}
             line={elapsed(shown.item.createdAt, t)}
             onPerson={() => navigation.navigate('UserProfile', { userId: shown.day.user.id })}
@@ -535,6 +536,7 @@ const aboutDay = ({ item, day }: Shown): ReportAsk => ({ target: { type: 'roj', 
 
 /** Whose it is and how long ago, under the bars: the face and name open the person. */
 function Head({
+  still = false,
   person,
   title,
   line,
@@ -545,6 +547,8 @@ function Head({
   onMore,
   onClose,
 }: {
+  /** only passing by, so nothing in it is found */
+  still?: boolean;
   person: RojPerson;
   /** over the line in the name's place */
   title?: string;
@@ -582,7 +586,7 @@ function Head({
           onPress={onPerson}
           accessibilityRole="button"
           accessibilityLabel={t('friends.openProfile', { username: nameOf(person) })}
-          testID="roj-person"
+          testID={still ? undefined : 'roj-person'}
           style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && { opacity: pressedDim }]}
         >
           {words}
@@ -591,8 +595,8 @@ function Head({
         <View style={[styles.person, { flexDirection: dir.row }]}>{words}</View>
       )}
       {who && onWho ? <MediaGlassButton icon={whoGlyph(who, closed)} label={whoSaid(who, t, closed)} onPress={onWho} testID="roj-who" /> : null}
-      {onMore ? <MediaGlassButton icon="more" label={t('composer.menu')} onPress={onMore} testID="roj-options" /> : null}
-      <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID="roj-close" />
+      {onMore ? <MediaGlassButton icon="more" label={t('composer.menu')} onPress={onMore} testID={still ? undefined : 'roj-options'} /> : null}
+      <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID={still ? undefined : 'roj-close'} />
     </View>
   );
 }
