@@ -16,8 +16,9 @@ One person shares up to five a day, within the day's twenty.
 
 1. `POST /roj/videos` answers with a signed link, and the phone puts its file (12 MB at most) straight into private storage.
    `PUT /roj/videos/:id` takes it by way of the server where the link cannot be reached.
-2. `POST /roj` with the video's id shares it. ffmpeg (`api/src/media/video.ts`) reads it, refuses what is too long or no H.264
-   video, and writes the file anew without the place and the phone it was recorded on. Picture and sound stay as they were.
+2. `POST /roj` with the video's id shares it. ffmpeg (`api/src/media/video.ts`) reads it, refuses what is too long or no video
+   a phone records, and writes the file anew without the place and the phone it was recorded on. The pictures (H.264, or HEVC
+   where a phone's maker prefers it) stay as they were; a sound other than AAC, which some Android phones record, becomes AAC.
 3. Ten pictures spread over it go through the same check as any picture (`docs/security/image-scanning.md`). Its writer sees
    "being checked" meanwhile. One video is worked on at a time, and a sweep every minute takes up what a restart left behind.
 4. When it is fine it moves to the public bucket, and its 24 hours begin then.

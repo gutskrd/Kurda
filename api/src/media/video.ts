@@ -1,8 +1,8 @@
 /**
  * What the server does with a video's file: reads what is in it, copies it clean, and takes pictures out of it to be checked.
- * All of it is done by ffmpeg in a process of its own, one file at a time, since the server is small. Nothing is encoded again:
- * the phone recorded it as it is played. The file comes from outside, so it is read as MP4 alone, from the disk alone, within
- * a size, a length and a time.
+ * All of it is done by ffmpeg in a process of its own, one file at a time, since the server is small. The pictures are never
+ * encoded again: the phone recorded them as they are played. The file comes from outside, so it is read as MP4 alone, from the
+ * disk alone, within a size, a length and a time.
  */
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -19,6 +19,11 @@ const POSTER_SIDE = 1280;
 const PIXELS_MAX = 1920 * 1088;
 /** A recording ends a frame or two after its limit. */
 const SPARE_MS = 700;
+/** How phones write pictures, which every phone plays. An Android phone's maker chooses between them, not the app. */
+const PICTURES = ['h264', 'hevc'];
+/** The sound every phone plays, and what some Android phones record instead, which is turned into it. */
+const SOUND = 'aac';
+const SOUNDS = [SOUND, 'amr_nb', 'amr_wb', 'opus'];
 
 export interface CleanVideo {
   bytes: Buffer;
@@ -28,7 +33,8 @@ export interface CleanVideo {
 }
 
 export type VideoProblem = 'unreadable' | 'too-long' | 'too-large';
-export type VideoCheck = ({ ok: true } & CleanVideo) | { ok: false; problem: VideoProblem };
+/** `found` names what was in a refused file, for the log. */
+export type VideoCheck = ({ ok: true } & CleanVideo) | { ok: false; problem: VideoProblem; found?: string };
 
 /** The steps a video goes through, so a test can stand in for them. */
 export interface VideoTool {
@@ -111,42 +117,49 @@ interface Probed {
   width: number;
   height: number;
   pixels: number;
+  codec: string;
+  sound: string | null;
   /** It says how its colours are written; a player takes those of one that does not for a television's. */
   coloured: boolean;
 }
 
-/** What is in a file; null when it is no video a phone plays. */
-async function probe(file: string): Promise<Probed | null> {
+/** What is in a file: `video` is null when it is none a phone plays. */
+async function probe(file: string): Promise<{ video: Probed | null; found: string }> {
   const { code, out } = await run('ffprobe', [...READ, '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,color_space:stream_side_data=rotation', '-of', 'json', file]);
-  if (code !== 0) return null;
-  const found = JSON.parse(out) as { format?: { duration?: string }; streams?: Stream[] };
-  const pictures = (found.streams ?? []).filter((s) => s.codec_type === 'video');
-  const sounds = (found.streams ?? []).filter((s) => s.codec_type === 'audio');
-  const video = pictures[0];
-  const seconds = Number(found.format?.duration);
-  if (pictures.length !== 1 || video?.codec_name !== 'h264' || sounds.length > 1 || sounds.some((s) => s.codec_name !== 'aac')) return null;
-  if (!video.width || !video.height || !Number.isFinite(seconds) || seconds <= 0) return null;
-  const lying = Math.abs(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0) % 180 === 90;
-  const [width, height] = lying ? [video.height, video.width] : [video.width, video.height];
-  return { ms: Math.round(seconds * 1000), width, height, pixels: width * height, coloured: (video.color_space ?? 'unknown') !== 'unknown' };
+  if (code !== 0) return { video: null, found: 'nothing' };
+  const { format, streams = [] } = JSON.parse(out) as { format?: { duration?: string }; streams?: Stream[] };
+  const pictures = streams.filter((s) => s.codec_type === 'video');
+  const sounds = streams.filter((s) => s.codec_type === 'audio');
+  const seconds = Number(format?.duration);
+  const found = `${streams.map((s) => s.codec_name ?? '?').join(' + ')}, ${pictures[0]?.width}x${pictures[0]?.height}, ${seconds} s`;
+  const { codec_name: codec = '', width: across, height: down, side_data_list: sides, color_space: colours = 'unknown' } = pictures[0] ?? {};
+  const sound = sounds[0]?.codec_name ?? null;
+  if (pictures.length !== 1 || !PICTURES.includes(codec) || sounds.length > 1 || (sounds.length === 1 && !SOUNDS.includes(sound ?? ''))) return { video: null, found };
+  if (!across || !down || !Number.isFinite(seconds) || seconds <= 0) return { video: null, found };
+  const lying = Math.abs(sides?.find((d) => d.rotation !== undefined)?.rotation ?? 0) % 180 === 90;
+  const [width, height] = lying ? [down, across] : [across, down];
+  return { video: { ms: Math.round(seconds * 1000), width, height, pixels: width * height, codec, sound, coloured: colours !== 'unknown' }, found };
 }
 
 export const videoTool: VideoTool = {
   clean: (raw, maxSeconds) =>
     inTurn(soon, () =>
       inFolder(raw, async (file, folder): Promise<VideoCheck> => {
-        const before = await probe(file);
-        if (!before) return { ok: false, problem: 'unreadable' };
-        if (before.pixels > PIXELS_MAX) return { ok: false, problem: 'too-large' };
-        if (before.ms > maxSeconds * 1000 + SPARE_MS) return { ok: false, problem: 'too-long' };
+        const { video: before, found } = await probe(file);
+        if (!before) return { ok: false, problem: 'unreadable', found };
+        if (before.pixels > PIXELS_MAX) return { ok: false, problem: 'too-large', found };
+        if (before.ms > maxSeconds * 1000 + SPARE_MS) return { ok: false, problem: 'too-long', found };
+        const sound = before.sound === null || before.sound === SOUND ? [] : ['-c:a', SOUND, '-b:a', '96k', '-flags:a', '+bitexact'];
+        // an iPhone plays these pictures only under this name
+        const name = before.codec === 'hevc' ? ['-tag:v', 'hvc1'] : [];
         const out = join(folder, 'out.mp4');
         const { code } = await run('ffmpeg', [
-          ...READ, '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1',
+          ...READ, '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', ...sound, ...name, '-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1',
           '-fflags', '+bitexact', '-flags:v', '+bitexact', '-movflags', '+faststart', '-f', 'mp4', '-y', out,
         ]);
-        if (code !== 0) return { ok: false, problem: 'unreadable' };
-        const after = await probe(out);
-        return after ? { ok: true, bytes: await readFile(out), ms: after.ms, width: after.width, height: after.height } : { ok: false, problem: 'unreadable' };
+        if (code !== 0) return { ok: false, problem: 'unreadable', found };
+        const { video: after } = await probe(out);
+        return after ? { ok: true, bytes: await readFile(out), ms: after.ms, width: after.width, height: after.height } : { ok: false, problem: 'unreadable', found };
       }),
     ),
 
@@ -154,7 +167,7 @@ export const videoTool: VideoTool = {
     inTurn(later, () =>
       inFolder(video, async (file, folder) => {
         // A picture file writes its colours another way than a video does, so without this they would jump as the video starts.
-        const colours = `${(await probe(file))?.coloured ? '' : ':in_color_matrix=bt709'}:out_color_matrix=bt601:out_range=pc`;
+        const colours = `${(await probe(file)).video?.coloured ? '' : ':in_color_matrix=bt709'}:out_color_matrix=bt601:out_range=pc`;
         const fit = (side: number): string => `scale='if(gt(iw,ih),min(${side},iw),-2)':'if(gt(iw,ih),-2,min(${side},ih))'${colours}`;
         // every picture is decoded, not only the ones a player can start from, so nothing hides between two of them
         const { code } = await run('ffmpeg', [
