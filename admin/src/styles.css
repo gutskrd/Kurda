@@ -1,8 +1,8 @@
 /**
  * The console's base styles: a calm working tool on solid surfaces, neutral sage greys for structure, Hevalo's meadow
  * green only where something can be pressed or is chosen, and status colours only where they mean something. Dark by
- * default and light when the person or their system asks (theme.ts sets data-theme); the sign-in keeps its own night
- * scene. The kit's own pieces (tables, dialogs, drawers, toasts, fields) are in ui/kit.css.
+ * default and light when the person or their system asks (theme.ts sets data-theme); the sign-in is always dark, over
+ * one of Hevalo's backgrounds. The kit's own pieces (tables, dialogs, drawers, toasts, fields) are in ui/kit.css.
  */
 :root {
   /* Text. */
@@ -148,7 +148,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: #02080a; }
-/* Signed in: a still canvas in the chosen theme, no ribbons behind it (theme.ts). */
+/* Signed in: the canvas of the chosen theme, with the picture faint over it in the dark one (backdrop.css). */
 :root[data-theme] { background: var(--canvas); }
 :root[data-theme] body::before { display: none; }
 body {
@@ -162,20 +162,23 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /*
-   * The ribbons (backdrop/Backdrop.tsx) are fixed and sit under a scrim (::before), since moving light straight behind
-   * dense tables is unreadable. The base colour belongs on the root: a body background would paint over the ribbons.
+   * The picture (backdrop/Backdrop.tsx) is fixed behind the page. The base colour belongs on the root: a body
+   * background would paint over it.
    */
   background: transparent;
 }
 body::before {
   content: '';
   position: fixed;
-  /* The screen's largest height, as the ribbons under it: a keyboard opening does not pull it up off them. */
+  /* The screen's largest height, as the picture under it: a keyboard opening does not pull it up off it. */
   top: 0; left: 0; right: 0;
   height: 100dvh;
   height: 100lvh;
   z-index: -1;
-  background: linear-gradient(rgba(4, 10, 12, 0.5), rgba(4, 10, 12, 0.66));
+  /* Dark behind the middle, where the sign-in is read, and none at the sides, where the picture is seen. It thins out
+     in steps, slowly at both ends, so no edge of it shows. */
+  background: radial-gradient(ellipse max(36rem, 48vw) 140% at 50% 50%,
+    rgba(4, 10, 12, 0.67), rgba(4, 10, 12, 0.65) 38%, rgba(4, 10, 12, 0.5) 56%, rgba(4, 10, 12, 0.24) 76%, rgba(4, 10, 12, 0.07) 90%, rgba(4, 10, 12, 0));
   pointer-events: none;
 }
 /* A layer is open: the page behind it stays where it is. */
@@ -397,14 +400,10 @@ td strong, td .name { color: var(--text); font-weight: 600; }
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 
-/* Only the card is read on the sign-in, so it has next to no scrim; focus rings follow the white type. */
+/* Focus rings follow the white type. */
 .login :focus-visible { outline-color: #fff; }
-:root:has(.login) {
-  --scrim-top: rgba(2, 8, 10, 0);
-  --scrim-bottom: rgba(2, 8, 10, 0.2);
-}
 
-/* Dark frosted glass, so the white type reads over the brightest fold of the ribbons. */
+/* Dark frosted glass, so the white type reads over the bright mist of the picture. */
 .login-card {
   position: relative; z-index: 1;
   width: 452px; max-width: 100%; min-width: 0;
@@ -571,13 +570,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 
 @media (max-width: 520px) {
   .login-stage { width: 100%; }
-  /* A phone shows the ribbons small, right behind the card: less frost, so they still show through it. */
-  .login-card {
-    width: 100%; padding: 30px 24px 32px; border-radius: 24px;
-    background: rgba(6, 14, 18, 0.3);
-    -webkit-backdrop-filter: blur(5px) saturate(1.25);
-    backdrop-filter: blur(5px) saturate(1.25);
-  }
+  .login-card { width: 100%; padding: 30px 24px 32px; border-radius: 24px; }
   .login-title { font-size: var(--fs-display-sm); }
   .login-submit, .login-alt { width: 100%; }
 }

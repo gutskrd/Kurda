@@ -1,10 +1,10 @@
 /**
  * The console's light or dark look: the person's choice, kept on this device, or by default their system's. It is set
- * on <html> as data-theme only while the console is open, so the sign-in keeps its own night scene; the console also
- * puts the sign-in's moving ribbons away, as a working screen stands still.
+ * on <html> as data-theme only while the console is open, so the sign-in is always dark. Behind the console the sign-in's
+ * picture is faint, and in the light look it is away: no veil leaves both a picture and dark text easy to see.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import { showRibbons } from './backdrop/Backdrop';
+import { setBackdrop } from './backdrop/Backdrop';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
@@ -61,11 +61,10 @@ export function useConsoleTheme(): void {
   const current = useThemeChoice();
 
   useEffect(() => {
-    showRibbons(false);
     return () => {
       document.documentElement.removeAttribute('data-theme');
       setBarColour(SIGN_IN_BAR);
-      showRibbons(true);
+      setBackdrop('sign-in');
     };
   }, []);
 
@@ -75,6 +74,7 @@ export function useConsoleTheme(): void {
       const theme = current === 'system' ? systemTheme() : current;
       document.documentElement.setAttribute('data-theme', theme);
       setBarColour(BAR_COLOUR[theme]);
+      setBackdrop(theme === 'dark' ? 'console' : 'away');
     };
     apply();
     if (current !== 'system') return;

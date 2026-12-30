@@ -14,7 +14,7 @@ import './pages/progress.css';
 
 installTrustedTypes();
 
-// The sign-in's ribbons, in a root of their own so nothing the pages do redraws them; the console puts them away.
+// The picture behind the page, in a root of its own so nothing the pages do redraws it.
 createRoot(document.getElementById('backdrop')!).render(<Backdrop />);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
