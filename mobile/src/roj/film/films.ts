@@ -36,13 +36,8 @@ export function useFilms(wanted: readonly { id: string; url: string | null | und
   const there = wanted.filter((one) => one.url);
   const key = there.map((one) => one.id).join('\n');
 
-  const choose = useSteady(() => {
-    for (const { id, url } of there) if (url && !held.current.has(id)) held.current.set(id, begin(url));
-    setFilms(there.length === 0 ? NONE : new Map(there.map(({ id }) => [id, held.current.get(id)!])));
-  });
-  useEffect(() => choose(), [key, choose]);
-
-  // Let go of only once nothing on the screen shows it any more.
+  // Let go of only once nothing on the screen shows it any more. This stands before the choosing below: after it, it
+  // would let go of players just made, which nothing shows yet, and a phone closes the app over one used after that.
   useEffect(() => {
     for (const [id, player] of held.current) {
       if (films.get(id) === player) continue;
@@ -50,6 +45,12 @@ export function useFilms(wanted: readonly { id: string; url: string | null | und
       player.release();
     }
   }, [films]);
+
+  const choose = useSteady(() => {
+    for (const { id, url } of there) if (url && !held.current.has(id)) held.current.set(id, begin(url));
+    setFilms(there.length === 0 ? NONE : new Map(there.map(({ id }) => [id, held.current.get(id)!])));
+  });
+  useEffect(() => choose(), [key, choose]);
 
   useEffect(() => {
     const all = held.current;
