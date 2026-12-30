@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { PracticeMode, RecordedAnswer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { SessionLoading, SessionPlayer, type SessionPaths } from '../lesson/LessonPlayerScreen';
+import { withUnsent } from '../lesson/judged';
 import type { Exercise, SessionView } from '../lesson/types';
 import type { RootNavigation } from '../navigation/rootStack';
 import type { ApiError } from '../api/types';
@@ -26,6 +27,19 @@ interface PracticeStart {
   completed?: boolean;
   empty?: boolean;
   suggestion?: { lessonId: string; title: string; courseId?: string | null } | null;
+}
+
+/** A practice session, or a test to jump ahead, in the shared player's shape, with what was answered on this phone and not sent yet. */
+export function practiceView(session: { sessionId: string; exercises: Exercise[]; answered?: Record<string, RecordedAnswer>; completed?: boolean }): Promise<SessionView> {
+  return withUnsent({
+    sessionId: session.sessionId,
+    lessonId: '',
+    expiresAt: '2999-01-01T00:00:00Z',
+    completed: session.completed === true,
+    exercises: session.exercises.map((ex, i) => ({ ...ex, position: i + 1 })),
+    // A resumed review carries what was answered, and the player continues from there.
+    answered: session.answered ?? {},
+  });
 }
 
 /**
@@ -57,7 +71,7 @@ export function PracticeScreen({
 }) {
   const { client } = useAuth();
   const { t } = useI18n();
-  const [start, setStart] = useState<PracticeStart | null>(null);
+  const [start, setStart] = useState<{ view: SessionView | null; empty: PracticeStart } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -69,12 +83,16 @@ export function PracticeScreen({
     setStart(null);
     const body = chosen ? { exerciseIds: chosen.split(',') } : mode ? { mode, ...(unitId ? { unitId } : {}) } : undefined;
     const opened = sessionId
-      ? client.get<PracticeStart>(`/practice/sessions/${encodeURIComponent(sessionId)}`)
-      : client.post<PracticeStart>('/practice/session', body);
-    void opened.then((res) => {
-      if (!active) return;
-      if (res.ok) setStart(res.data);
-      else setError(res.error);
+      ? client.get<PracticeStart>(`/practice/sessions/${encodeURIComponent(sessionId)}?checks=1`)
+      : client.post<PracticeStart>('/practice/session?checks=1', body);
+    void opened.then(async (res) => {
+      if (!res.ok) {
+        if (active) setError(res.error);
+        return;
+      }
+      const { sessionId: id, exercises } = res.data;
+      const view = !res.data.empty && id && exercises?.length ? await practiceView({ ...res.data, sessionId: id, exercises }) : null;
+      if (active) setStart({ view, empty: res.data });
     });
     return () => {
       active = false;
@@ -94,9 +112,10 @@ export function PracticeScreen({
   if (!start) return <SessionLoading onExit={onExit} />;
 
   // Nothing due: point to the next new lesson; nothing of another kind: back to the hub's other kinds.
-  if (start.empty || !start.sessionId || !start.exercises?.length) {
+  const { view, empty } = start;
+  if (!view) {
     const kind = !chosen && mode && mode !== 'review';
-    const suggestion = !kind ? start.suggestion : null;
+    const suggestion = !kind ? empty.suggestion : null;
     const next = suggestion
       ? {
           label: t('practice.startLabel', { title: suggestion.title }),
@@ -116,16 +135,6 @@ export function PracticeScreen({
     );
   }
 
-  // Adapt the practice payload to the shared player's SessionView shape.
-  const view: SessionView = {
-    sessionId: start.sessionId,
-    lessonId: '',
-    expiresAt: '2999-01-01T00:00:00Z',
-    completed: start.completed === true,
-    exercises: start.exercises.map((ex, i) => ({ ...ex, position: i + 1 })),
-    // A resumed review carries what was answered, and the player continues from there.
-    answered: start.answered ?? {},
-  };
   return (
     <SessionPlayer
       view={view}

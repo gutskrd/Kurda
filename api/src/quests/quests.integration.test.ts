@@ -82,7 +82,7 @@ describe.skipIf(!DATABASE_URL)('daily quests (integration)', () => {
   /** A finished practice session over `ids` (a jump-ahead test with `jump`), every item answered right. */
   async function playPractice(who: Learner, ids: string[], jump = false) {
     const practice = new PracticeService(pool);
-    const session = await practice.begin(who.id, ids, jump ? { courseId, unitId, position: 1 } : undefined);
+    const session = await practice.begin(who.id, ids, jump ? { jump: { courseId, unitId, position: 1 } } : {});
     for (const exerciseId of ids) {
       const res = await call(who, 'POST', `/practice/sessions/${session!.sessionId}/answers`, { exerciseId, answer: { text: 'sêv' } });
       expect(res.statusCode, res.body).toBe(200);

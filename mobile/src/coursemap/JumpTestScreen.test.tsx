@@ -42,7 +42,7 @@ const finished = (passed: boolean, correct: number) =>
 
 function serve(start: ReturnType<typeof test> | ReturnType<typeof fail>, complete = finished(true, 9)) {
   const client = fakeClient({
-    'POST /courses/c1/jump': start,
+    'POST /courses/c1/jump?checks=1': start,
     'POST /practice/sessions/p1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
     'POST /practice/sessions/p1/complete': complete,
     'GET /me': ok({ user: { skipSpeaking: false } }),
@@ -95,7 +95,7 @@ describe('the test that jumps ahead', { timeout: 15_000 }, () => {
     expect(heard).toContain('complete');
     stop();
     stopHearing();
-    expect(client.calls.find((c) => c.path === '/courses/c1/jump')?.body).toEqual({ unitId: 'u3' });
+    expect(client.calls.find((c) => c.path === '/courses/c1/jump?checks=1')?.body).toEqual({ unitId: 'u3' });
     expect(client.calls.some((c) => c.path === '/practice/sessions/p1/answers')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Go to Chapter 3' }));
     expect(onPath).toHaveBeenCalled();

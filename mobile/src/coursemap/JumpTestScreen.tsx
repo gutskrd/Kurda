@@ -8,7 +8,7 @@ import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { SessionLoading, SessionPlayer } from '../lesson/LessonPlayerScreen';
 import type { Exercise, SessionView } from '../lesson/types';
-import { PRACTICE_PATHS } from '../practice/PracticeScreen';
+import { PRACTICE_PATHS, practiceView } from '../practice/PracticeScreen';
 import { GradientBackground } from '../theme/glass';
 import { JumpResults } from './JumpResults';
 import { EmptyState } from '../theme/EmptyState';
@@ -42,17 +42,20 @@ export function JumpTestScreen({
 }): React.JSX.Element {
   const { client } = useAuth();
   const { t, locale } = useI18n();
-  const [start, setStart] = useState<JumpTestStart | null>(null);
+  const [start, setStart] = useState<{ view: SessionView; jump: JumpTestStart['jump'] } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     setError(null);
-    void client.post<JumpTestStart>(`/courses/${courseId}/jump`, { unitId }).then((res) => {
-      if (!active) return;
-      if (res.ok) setStart(res.data);
-      else setError(res.error);
+    void client.post<JumpTestStart>(`/courses/${courseId}/jump?checks=1`, { unitId }).then(async (res) => {
+      if (!res.ok) {
+        if (active) setError(res.error);
+        return;
+      }
+      const view = await practiceView(res.data);
+      if (active) setStart({ view, jump: res.data.jump });
     });
     return () => {
       active = false;
@@ -89,17 +92,9 @@ export function JumpTestScreen({
   // The lesson's frame with its ✕, the only way out of a full-screen modal while the test starts.
   if (!start) return <SessionLoading onExit={onExit} />;
 
-  const view: SessionView = {
-    sessionId: start.sessionId,
-    lessonId: '',
-    expiresAt: '2999-01-01T00:00:00Z',
-    completed: false,
-    exercises: start.exercises.map((ex, i) => ({ ...ex, position: i + 1 })),
-    answered: start.answered,
-  };
   return (
     <SessionPlayer
-      view={view}
+      view={start.view}
       paths={PRACTICE_PATHS}
       kind="practice"
       onExit={onExit}

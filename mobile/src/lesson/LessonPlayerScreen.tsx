@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, AppState, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
@@ -98,7 +98,9 @@ import { Hills } from './components/Hills';
 import { lessonTitle } from './lessonTitle';
 import { CARD } from './valley';
 import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
-import { serverTransport, type SessionPaths, type SessionTransport } from './transport';
+import { isJudged, judgedTransport, withUnsent } from './judged';
+import { isClosed, serverTransport, type SessionPaths, type SessionTransport } from './transport';
+import { useIsOnline } from '../net/useNetworkStatus';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
@@ -125,9 +127,6 @@ const LESSON_PATHS: SessionPaths = {
  */
 const reaskedKey = (sessionId: string): string => `hevalo:reasked:${sessionId}`;
 
-/** The server's word that a session is over, expired or finished on another device: no answer to it will ever be taken. */
-const CLOSED_CODES: ReadonlySet<string | undefined> = new Set(['SESSION_EXPIRED', 'SESSION_COMPLETED', 'PRACTICE_SESSION_COMPLETED']);
-const isClosed = (error: ApiError): boolean => error.kind === 'client' && CLOSED_CODES.has(error.code);
 /** The server's word that the lesson has no hearts left, as when they ran out on another device: it waits as the player's own `out` does. */
 const isOutOfHearts = (error: ApiError): boolean => error.kind === 'client' && error.code === 'OUT_OF_HEARTS';
 
@@ -227,14 +226,14 @@ function LessonSession({
     let active = true;
     setLoadError(null);
     // A lesson is played with hearts; practice, reviews and jump tests load elsewhere and have none.
-    void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session?hearts=1`).then(async (res) => {
+    void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session?hearts=1&checks=1`).then(async (res) => {
       if (!active) return;
       if (!res.ok) {
         loadFailed(res.error);
         return;
       }
-      const reasked = await readReasked(res.data.sessionId);
-      if (active) setLoaded({ view: res.data, memory: { reasked } });
+      const [reasked, view] = await Promise.all([readReasked(res.data.sessionId), withUnsent(res.data)]);
+      if (active) setLoaded({ view, memory: { reasked } });
     });
     return () => {
       active = false;
@@ -293,7 +292,7 @@ function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Eleme
 
 /** Every recording a session's exercises play, in the order they come. */
 const recordingsOf = (exercises: readonly Exercise[]): string[] =>
-  exercises.flatMap((e) => [e.audioUrl, e.modelAudioUrl, ...Object.values(e.audio ?? {}), ...(e.lineAudio ?? [])]).filter((url): url is string => !!url);
+  exercises.flatMap((e) => [e.audioUrl, e.modelAudioUrl, e.afterAnswer?.modelAudioUrl, ...Object.values(e.audio ?? {}), ...(e.lineAudio ?? [])]).filter((url): url is string => !!url);
 
 /** A first answer to this exercise that was wrong where a miss costs a heart, with or without hearts in play. */
 function costlyMiss(exercises: readonly Exercise[], id: string, accepted: boolean): boolean {
@@ -381,7 +380,7 @@ type SessionPlayerProps = {
   title?: string | null;
   /** What a finished session shows instead of a lesson's results (a jump test says whether it passed). */
   renderResults?: (results: SessionResults) => React.ReactNode;
-  /** Who grades the answers: the server through `paths` unless given, as for a downloaded lesson played offline. */
+  /** Who grades the answers, given for a downloaded lesson played offline; otherwise this phone, or the server for a session without checks. */
   transport?: SessionTransport;
   /** Starts the session afresh once the server has closed this one; without it, a closed session offers only the way out. */
   onRestart?: () => void;
@@ -410,7 +409,19 @@ function SessionPlayerBody({
   const { client, isGuest, isChild } = useAuth();
   // Guests and children's profiles race in no league, and the server refuses them its read.
   const leagueless = isGuest || isChild;
-  const send = useMemo(() => transport ?? serverTransport(client, paths), [transport, client, paths]);
+  // Made once: it holds the answers not sent yet.
+  const [judge] = useState(() => (!transport && isJudged(view) ? judgedTransport(client, paths, view) : null));
+  const send = useMemo(() => transport ?? judge ?? serverTransport(client, paths), [transport, judge, client, paths]);
+  // What is kept on this phone is sent as the learner leaves, or puts the app away.
+  useEffect(() => {
+    const put = AppState.addEventListener('change', (now) => {
+      if (now === 'background') void send.leave?.();
+    });
+    return () => {
+      put.remove();
+      void send.leave?.();
+    };
+  }, [send]);
   const { colors } = useTheme();
   const valley = useValley();
   const { t, locale } = useI18n();
@@ -616,9 +627,16 @@ function SessionPlayerBody({
     void send.complete(view.sessionId).then((res) => {
       if (res.ok) completed(res.data);
       else if (isOutOfHearts(res.error)) emptied();
+      else if (isClosed(res.error)) setClosed(true);
       else setCompleteFailed(true);
     });
   }, [state.status, results, outOfHearts, view.sessionId, send, completeAttempt, emptied]);
+  // A finish that failed without a connection is tried again as soon as there is one.
+  const online = useIsOnline();
+  const connected = useEffectEvent(() => {
+    if (completeFailed) setCompleteAttempt((n) => n + 1);
+  });
+  useEffect(() => (online ? undefined : () => connected()), [online]);
 
   // The potions are read when the hearts ask for them, unless the session brought them.
   const potionsWanted = state.hearts !== null && potions === null && !!send.potion && (outOfHearts || heartsOpen);
@@ -868,6 +886,8 @@ function SessionPlayerBody({
       onExit();
       return;
     }
+    // Sent while they decide, so the road already knows how far the lesson came.
+    void send.leave?.();
     setLeaving(true);
   };
   // Android's back acts as the ✕, asking the same once something is answered; a finished or closed session leaves freely,

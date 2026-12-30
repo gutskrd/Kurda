@@ -6,6 +6,7 @@ import {
   unitTone,
   saysOfGarden,
   type GardenLesson,
+  type GivenAnswer,
   type LessonLang,
   type PracticeHub,
   type PracticeMode,
@@ -15,16 +16,17 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
+import { checksFor, type Checks } from '../content/checks.js';
 import { deliverExercises, type DeliveredFields } from '../content/deliver.js';
+import { keepAnswers, type GradedAnswer } from '../content/given.js';
 import { checkAnswerIn, learnerLang, learnerLangOf, lessonLangColumns, revealExerciseIn, sessionLang, titleIn, titleLang, titleLangOf, type StoredTitle, type TitleLang } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import { XpService, lessonCompletionXp } from '../xp/service.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
-import { exerciseForRating, rateFirstAnswer } from '../review/difficulty.js';
-import { ReviewService, feedsReview } from '../review/service.js';
-import { qualityFromVerdict } from '../review/sm2.js';
+import { exercisesForRating } from '../review/difficulty.js';
+import { ReviewService } from '../review/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { PRACTICE_TARGET, PRACTICE_MIN, selectPracticeItems, warmupItems, warmupKnownCount } from './practice-select.js';
 import { daysMissedFor } from '../streaks/welcome-back.js';
@@ -48,8 +50,8 @@ interface ExerciseRow {
   dialect?: string;
 }
 
-/** An item as a client sees it: answer fields stripped, with what it shows beside them (`deliverExercises`). */
-export type PracticeExercise = DeliveredFields & {
+/** An item as a client sees it: answer fields stripped, with what it shows beside them (`deliverExercises`), and what an app needs to judge it itself, if it asked. */
+export type PracticeExercise = DeliveredFields & Partial<Checks> & {
   id: string;
   type: ExerciseType;
   /** The Kurdish variety of the item's course; a review mixes courses, so a client offers the right letters per item. */
@@ -211,16 +213,21 @@ export class PracticeService {
    * out, as are speaking items, whose answers cannot move the schedule (`feedsReview`). `exerciseIds` narrows the
    * session to those exercises, taken only from the learner's own review items under the same rules. `mode` picks
    * another kind (`choose`), drawing only on what the learner has met and returning empty when there is nothing.
-   * Every kind is answered, paid and counted for the streak by the same rules.
+   * Every kind is answered, paid and counted for the streak by the same rules. `checks` adds what an app needs to judge
+   * the answers itself.
    */
-  async start(userId: string, ask: PracticeAsk = {}): Promise<PracticeSession | EmptyPractice> {
+  async start(userId: string, ask: PracticeAsk = {}, checks = false): Promise<PracticeSession | EmptyPractice> {
     const chosen = ask.exerciseIds ? await this.ownItems(userId, ask.exerciseIds) : await this.choose(userId, ask.mode ?? 'review', ask.unitId);
-    const session = chosen.length > 0 ? await this.begin(userId, chosen) : null;
+    const session = chosen.length > 0 ? await this.begin(userId, chosen, { checks }) : null;
     return session ?? { empty: true, suggestion: await this.nextLesson(userId, await titleLangOf(this.pool, userId)) };
   }
 
   /** A session over these exercises in this order, or null when none exists any more; a jump-ahead test is marked in the same statement. */
-  async begin(userId: string, ids: string[], jump?: JumpTarget, known?: LessonLang): Promise<PracticeSession | null> {
+  async begin(
+    userId: string,
+    ids: string[],
+    { jump, lang: known, checks = false }: { jump?: JumpTarget; lang?: LessonLang; checks?: boolean } = {},
+  ): Promise<PracticeSession | null> {
     // a caller that has read the learner already passes their lesson language, saving a statement
     const [exercises, lang] = await Promise.all([this.loadExercises(ids), known ?? learnerLangOf(this.pool, userId)]);
     if (exercises.length === 0) return null;
@@ -238,7 +245,7 @@ export class PracticeService {
           items,
         );
     const sessionId = created.rows[0]!.id;
-    return { sessionId, exercises: await this.deliver(sessionId, exercises, lang) };
+    return { sessionId, exercises: await this.deliver(sessionId, exercises, lang, checks) };
   }
 
   /**
@@ -246,12 +253,16 @@ export class PracticeService {
    * recordings, tiles and meanings attached. Practice asks only what was met in a lesson, so its spoken lines are said
    * from memory.
    */
-  private async deliver(sessionId: string, exercises: ExerciseRow[], lang: LessonLang): Promise<PracticeExercise[]> {
-    const delivered = await deliverExercises(this.pool, sessionId, exercises.map((ex) => ({ ...ex, met: true })), lang);
+  private async deliver(sessionId: string, exercises: ExerciseRow[], lang: LessonLang, checks: boolean): Promise<PracticeExercise[]> {
+    const [delivered, judged] = await Promise.all([
+      deliverExercises(this.pool, sessionId, exercises.map((ex) => ({ ...ex, met: true })), lang),
+      checks ? checksFor(this.pool, sessionId, exercises, lang) : undefined,
+    ]);
     return exercises.map((ex, i) => ({
       id: ex.id,
       type: ex.type,
       ...delivered[i],
+      ...judged?.[i],
       ...(ex.dialect ? { dialect: ex.dialect } : {}),
     }));
   }
@@ -260,7 +271,7 @@ export class PracticeService {
    * The learner's practice session as it stands, so returning resumes it: the same items and order, options shuffled
    * with the same seed, and the answers given. Otherwise a reload would start a new session and strand the old one.
    */
-  async view(sessionId: string, userId: string): Promise<PracticeSessionView> {
+  async view(sessionId: string, userId: string, checks = false): Promise<PracticeSessionView> {
     const session = await this.loadSession(sessionId, userId);
     // shown, and from now graded, in the language the learner has now (lesson-i18n.ts `sessionLang`)
     const lang = learnerLang(session);
@@ -277,7 +288,7 @@ export class PracticeService {
     return {
       sessionId: session.id,
       completed: session.completed_at !== null,
-      exercises: await this.deliver(session.id, exercises, lang),
+      exercises: await this.deliver(session.id, exercises, lang, checks),
       answered,
     };
   }
@@ -508,21 +519,6 @@ export class PracticeService {
     };
   }
 
-  /** One exercise as grading reads it, with the variety of its course (a Soranî course's items stay English). */
-  private async loadExercise(id: string): Promise<ExerciseRow | undefined> {
-    const rows = await this.pool.query<ExerciseRow>(
-      `SELECT e.id, e.type, e.payload, c.dialect
-       FROM exercises e
-       LEFT JOIN lessons l ON l.id = e.lesson_id
-       LEFT JOIN skills s ON s.id = l.skill_id
-       LEFT JOIN units u ON u.id = s.unit_id
-       LEFT JOIN courses c ON c.id = u.course_id
-       WHERE e.id = $1`,
-      [id],
-    );
-    return rows.rows[0];
-  }
-
   private async loadExercises(ids: string[]): Promise<ExerciseRow[]> {
     const rows = await this.pool.query<ExerciseRow>(
       `SELECT e.id, e.type, e.payload, c.dialect
@@ -586,68 +582,77 @@ export class PracticeService {
   }
 
   /**
-   * Grades one answer, updates SM-2 and records it, idempotent per exercise. Everything keys on the stored session id,
-   * never the URL's: Postgres matches the id in capitals too, but the shuffle seed is text, and grading under the wrong
-   * seed maps a choice to the wrong option.
+   * The learner's session while it still takes answers, with the named exercises of it. Everything after keys on the
+   * stored session id, never the URL's: Postgres matches the id in capitals too, but the shuffle seed is text, and grading
+   * under the wrong seed maps a choice to the wrong option.
    */
-  async submitAnswer(
-    sessionId: string,
-    userId: string,
-    exerciseId: string,
-    answer: unknown,
-  ): Promise<PracticeAnswerResult> {
+  private async openSessionWith(sessionId: string, userId: string, exerciseIds: readonly string[]) {
     const session = await this.loadSession(sessionId, userId);
     if (session.completed_at) throw new AppError('PRACTICE_SESSION_COMPLETED', 409, 'session already completed');
-    if (!session.item_ids.includes(exerciseId)) {
+    if (exerciseIds.some((id) => !session.item_ids.includes(id))) {
       throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise is not in this practice session');
     }
+    const items = new Map((await this.loadExercises([...exerciseIds])).map((ex) => [ex.id, ex]));
+    if (exerciseIds.some((id) => !items.has(id))) throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise no longer exists');
+    return { session, items };
+  }
 
-    const ex = await this.loadExercise(exerciseId);
-    if (!ex) throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise no longer exists');
+  /** An answer to one of a session's items, graded in the language and option order it was asked in. */
+  private grade(session: { id: string; lesson_lang: string | null }, ex: ExerciseRow, answer: unknown) {
+    return checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), ex.dialect);
+  }
 
-    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), ex.dialect);
+  /**
+   * Records graded answers (`keepAnswers`), so practice strengthens the items; one padded in before it was due cannot
+   * stretch its own interval (`ReviewService.recordMany`). A jump-ahead test asks about unlearned things and schedules
+   * nothing, though its answers still say how able the learner is and how hard the item.
+   */
+  private async keep(
+    session: { id: string; jump_unit_id: string | null },
+    userId: string,
+    answered: ReadonlyArray<Omit<GradedAnswer, 'rating'>>,
+  ): Promise<ReadonlySet<string>> {
+    const ratings = await exercisesForRating(this.pool, answered.map((a) => a.exerciseId));
+    return keepAnswers(
+      this.pool,
+      this.reviews,
+      { kind: 'practice', sessionId: session.id, userId, schedules: session.jump_unit_id === null },
+      answered.map((a) => ({ ...a, rating: ratings.get(a.exerciseId) ?? null })),
+    );
+  }
+
+  /** How an exercise was first answered in this session, or null. */
+  private async firstAnswer(sessionId: string, exerciseId: string): Promise<{ verdict: Verdict; accepted: boolean } | null> {
+    const res = await this.pool.query<{ verdict: Verdict; accepted: boolean }>(
+      `SELECT verdict, accepted FROM practice_answers WHERE session_id = $1 AND exercise_id = $2`,
+      [sessionId, exerciseId],
+    );
+    return res.rows[0] ?? null;
+  }
+
+  /** Grades and records one answer the moment it is given; one sent again gets its first grading back. */
+  async submitAnswer(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<PracticeAnswerResult> {
+    const { session, items } = await this.openSessionWith(sessionId, userId, [exerciseId]);
+    const ex = items.get(exerciseId)!;
+    const result = this.grade(session, ex, answer);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
+    const kept = await this.keep(session, userId, [{ exerciseId, type: ex.type, verdict: result.verdict, accepted: result.accepted, ago: 0 }]);
+    const graded = kept.has(exerciseId) ? { verdict: result.verdict, accepted: result.accepted } : (await this.firstAnswer(session.id, exerciseId))!;
+    return { ...graded, correction: result.correction, ...heard, duplicate: !kept.has(exerciseId) };
+  }
 
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const inserted = await client.query(
-        `INSERT INTO practice_answers (session_id, exercise_id, verdict, accepted)
-         VALUES ($1, $2, $3, $4) ON CONFLICT (session_id, exercise_id) DO NOTHING`,
-        [session.id, exerciseId, result.verdict, result.accepted],
-      );
-      if ((inserted.rowCount ?? 0) === 0) {
-        const existing = await client.query<{ verdict: Verdict; accepted: boolean }>(
-          `SELECT verdict, accepted FROM practice_answers WHERE session_id = $1 AND exercise_id = $2`,
-          [session.id, exerciseId],
-        );
-        await client.query('COMMIT');
-        const row = existing.rows[0]!;
-        return { verdict: row.verdict, accepted: row.accepted, correction: result.correction, ...heard, duplicate: true };
-      }
-      if (result.accepted) {
-        await client.query(`UPDATE practice_sessions SET correct_count = correct_count + 1 WHERE id = $1`, [session.id]);
-      }
-      // Feed SM-2 so practice strengthens the item; an item padded in before it was due cannot stretch its own interval
-      // (`ReviewService.record`). Jump-ahead tests ask about unlearned material, so they schedule nothing.
-      if (feedsReview(ex.type) && session.jump_unit_id === null) {
-        const quality = qualityFromVerdict(result.verdict, result.accepted);
-        await this.reviews.record(userId, exerciseId, quality, new Date(), client);
-      }
-      // A jump test's answers still say how able the learner is and how hard the item is.
-      if (feedsReview(ex.type)) {
-        const rating = await exerciseForRating(client, exerciseId);
-        if (rating) await rateFirstAnswer(client, userId, rating, result.accepted);
-      }
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
+  /** Grades and records the answers an app judged itself, sent together, as `LessonSessionService.submitAnswers`. */
+  async submitAnswers(sessionId: string, userId: string, given: readonly GivenAnswer[]): Promise<{ kept: number }> {
+    if (given.length === 0) return { kept: 0 };
+    const { session, items } = await this.openSessionWith(sessionId, userId, [...new Set(given.map((g) => g.exerciseId))]);
+    const graded = new Map<string, Omit<GradedAnswer, 'rating'>>();
+    for (const { exerciseId, answer, ago } of given) {
+      if (graded.has(exerciseId)) continue;
+      const ex = items.get(exerciseId)!;
+      const { verdict, accepted } = this.grade(session, ex, answer);
+      graded.set(exerciseId, { exerciseId, type: ex.type, verdict, accepted, ago });
     }
-
-    return { verdict: result.verdict, accepted: result.accepted, correction: result.correction, ...heard, duplicate: false };
+    return { kept: (await this.keep(session, userId, [...graded.values()])).size };
   }
 
   /**
@@ -656,22 +661,12 @@ export class PracticeService {
    * answer that counts.
    */
   async retry(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<PracticeRetryResult> {
-    const session = await this.loadSession(sessionId, userId);
-    if (session.completed_at) throw new AppError('PRACTICE_SESSION_COMPLETED', 409, 'session already completed');
-    if (!session.item_ids.includes(exerciseId)) {
-      throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise is not in this practice session');
-    }
-    const answered = await this.pool.query(
-      `SELECT 1 FROM practice_answers WHERE session_id = $1 AND exercise_id = $2`,
-      [session.id, exerciseId],
-    );
-    if ((answered.rowCount ?? 0) === 0) {
+    const { session, items } = await this.openSessionWith(sessionId, userId, [exerciseId]);
+    if (!(await this.firstAnswer(session.id, exerciseId))) {
       throw new AppError('EXERCISE_NOT_ANSWERED', 409, 'answer this exercise before trying it again');
     }
-    const ex = await this.loadExercise(exerciseId);
-    if (!ex) throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise no longer exists');
-
-    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), ex.dialect);
+    const ex = items.get(exerciseId)!;
+    const result = this.grade(session, ex, answer);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
     return {
       verdict: result.verdict,
@@ -685,9 +680,13 @@ export class PracticeService {
    * Finalizes once: reduced XP, the daily goal, and the streak when enough was answered to count as learning. A
    * listening item put off and never answered is left out of the score, as in a lesson (`SKIPPABLE_TYPES`). A
    * jump-ahead test pays nothing (no XP, streak day or goal); the server decides it from every item asked, unanswered
-   * ones counting as missed, and a pass opens the course further (`settleJump`).
+   * ones counting as missed, and a pass opens the course further (`settleJump`). `given` is what an app that judged the
+   * answers itself has not sent yet, recorded first; on a session already completed the finish that got through did it.
    */
-  async complete(sessionId: string, userId: string): Promise<PracticeResults> {
+  async complete(sessionId: string, userId: string, given: readonly GivenAnswer[] = []): Promise<PracticeResults> {
+    await this.submitAnswers(sessionId, userId, given).catch((err: unknown) => {
+      if (!(err instanceof AppError && err.code === 'PRACTICE_SESSION_COMPLETED')) throw err;
+    });
     const session = await this.loadSession(sessionId, userId);
     const correct = session.correct_count;
     // Items put off and never answered, and listening items answered right (for the quests), in one read.

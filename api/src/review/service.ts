@@ -38,7 +38,7 @@ interface ItemRow {
   due_at: Date;
 }
 
-/** The item as `record` reads it, with what spacing is judged by. */
+/** The item as `recordMany` reads it, with what spacing is judged by. */
 interface RecordRow extends ItemRow {
   last_reviewed_at: Date | null;
   timezone: string;
@@ -61,55 +61,79 @@ function toItem(row: ItemRow): ReviewItem {
 export class ReviewService {
   constructor(private readonly pool: pg.Pool) {}
 
+  /** Records one review outcome (`recordMany`). */
+  async record(userId: string, itemId: string, quality: Quality, now: Date = new Date(), executor: Executor = this.pool): Promise<ReviewItem> {
+    return (await this.recordMany(userId, [{ itemId, quality }], now, executor))[0]!;
+  }
+
   /**
-   * Records a review outcome and reschedules the item, upserting its SM-2 state, inside the caller's transaction when
-   * given an executor. Only a spaced review moves the schedule (`scheduleAnswer`): a right answer to an item not yet due
-   * (a same-day replay, early practice) leaves it unchanged; a wrong answer always counts as a lapse. "Same day" is the
-   * learner's, so their time zone is read with the item.
+   * Records review outcomes, one an item, and reschedules the items: one read and one write however many there are, inside
+   * the caller's transaction when given an executor. Only a spaced review moves the schedule (`scheduleAnswer`): a right
+   * answer to an item not yet due (a same-day replay, early practice) leaves it unchanged; a wrong answer always counts
+   * as a lapse. "Same day" is the learner's, so their time zone is read with the items.
    */
-  async record(
+  async recordMany(
     userId: string,
-    itemId: string,
-    quality: Quality,
+    outcomes: ReadonlyArray<{ itemId: string; quality: Quality }>,
     now: Date = new Date(),
     executor: Executor = this.pool,
-  ): Promise<ReviewItem> {
+  ): Promise<ReviewItem[]> {
+    if (outcomes.length === 0) return [];
     const existing = await executor.query<RecordRow>(
       `SELECT u.timezone, r.item_id, r.repetitions, r.interval_days, r.easiness, r.due_at, r.last_reviewed_at
        FROM users u
-       LEFT JOIN review_items r ON r.user_id = u.id AND r.item_id = $2
+       LEFT JOIN review_items r ON r.user_id = u.id AND r.item_id = ANY($2::text[])
        WHERE u.id = $1`,
-      [userId, itemId],
+      [userId, outcomes.map((o) => o.itemId)],
     );
-    const found = existing.rows[0];
-    const row = found?.item_id ? found : undefined;
-    const next = scheduleAnswer(
-      row
-        ? {
-            state: { repetitions: row.repetitions, interval: row.interval_days, easiness: row.easiness },
-            dueAt: new Date(row.due_at),
-            lastReviewedAt: row.last_reviewed_at ? new Date(row.last_reviewed_at) : null,
-          }
-        : null,
-      quality,
-      now,
-      found?.timezone ?? 'UTC',
-    );
-    if (!next) return toItem(row!);
+    const timeZone = existing.rows[0]?.timezone ?? 'UTC';
+    const rows = new Map(existing.rows.map((r) => [r.item_id, r]));
+    const items = new Map<string, ReviewItem>();
+    const moved: ItemRow[] = [];
+    for (const { itemId, quality } of outcomes) {
+      const row = rows.get(itemId);
+      const next = scheduleAnswer(
+        row
+          ? {
+              state: { repetitions: row.repetitions, interval: row.interval_days, easiness: row.easiness },
+              dueAt: new Date(row.due_at),
+              lastReviewedAt: row.last_reviewed_at ? new Date(row.last_reviewed_at) : null,
+            }
+          : null,
+        quality,
+        now,
+        timeZone,
+      );
+      if (next) moved.push({ item_id: itemId, repetitions: next.state.repetitions, interval_days: next.state.interval, easiness: next.state.easiness, due_at: next.dueAt });
+      else items.set(itemId, toItem(row!));
+    }
 
-    const saved = await executor.query<ItemRow>(
-      `INSERT INTO review_items (user_id, item_id, repetitions, interval_days, easiness, due_at, last_reviewed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (user_id, item_id) DO UPDATE SET
-         repetitions = EXCLUDED.repetitions,
-         interval_days = EXCLUDED.interval_days,
-         easiness = EXCLUDED.easiness,
-         due_at = EXCLUDED.due_at,
-         last_reviewed_at = EXCLUDED.last_reviewed_at
-       RETURNING item_id, repetitions, interval_days, easiness, due_at`,
-      [userId, itemId, next.state.repetitions, next.state.interval, next.state.easiness, next.dueAt, now],
-    );
-    return toItem(saved.rows[0]!);
+    if (moved.length > 0) {
+      // written in item order, so two sendings of one learner never wait on each other's items
+      const saved = await executor.query<ItemRow>(
+        `INSERT INTO review_items (user_id, item_id, repetitions, interval_days, easiness, due_at, last_reviewed_at)
+         SELECT $1, m.*, $7 FROM unnest($2::text[], $3::int[], $4::int[], $5::real[], $6::timestamptz[]) AS m(item_id, repetitions, interval_days, easiness, due_at)
+          ORDER BY m.item_id
+         ON CONFLICT (user_id, item_id) DO UPDATE SET
+           repetitions = EXCLUDED.repetitions,
+           interval_days = EXCLUDED.interval_days,
+           easiness = EXCLUDED.easiness,
+           due_at = EXCLUDED.due_at,
+           last_reviewed_at = EXCLUDED.last_reviewed_at
+         RETURNING item_id, repetitions, interval_days, easiness, due_at`,
+        [
+          userId,
+          moved.map((m) => m.item_id),
+          moved.map((m) => m.repetitions),
+          moved.map((m) => m.interval_days),
+          moved.map((m) => m.easiness),
+          moved.map((m) => m.due_at),
+          now,
+        ],
+      );
+      for (const row of saved.rows) items.set(row.item_id, toItem(row));
+    }
+    return outcomes.map((o) => items.get(o.itemId)!);
   }
 
   /** Schedules a new review item, due now. Idempotent: an existing item, such as a re-saved word, keeps its history. Returns whether one was created. */

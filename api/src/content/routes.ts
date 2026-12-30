@@ -5,6 +5,8 @@ import { LESSON_HEARTS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
+import { checksQuery } from './checks.js';
+import { finishBody, givenAnswers } from './given.js';
 import { ContentRepository } from './repository.js';
 import { LessonSessionService, type EarnGranter } from './sessions.js';
 import { learnerLangOf, lessonText, newWordsIn } from './lesson-i18n.js';
@@ -49,18 +51,18 @@ export function registerLessonRoutes(
     },
   );
 
-  /** Start (or resume) a session for a published lesson; `hearts=1` from an app that shows hearts gives a new one hearts. */
+  /** Start (or resume) a session for a published lesson; `hearts=1` from an app that shows hearts gives a new one hearts, `checks=1` from one that judges the answers itself brings what it needs. */
   app.get(
     '/lessons/:id/session',
-    { schema: { params: z.object({ id: lowerUuid() }), querystring: z.object({ hearts: z.literal('1').optional() }) }, preHandler: [requireAuth, checked] },
-    async (req) => sessions.startOrResume(req.user!.id, req.params.id, { hearts: req.query.hearts === '1' }),
+    { schema: { params: z.object({ id: lowerUuid() }), querystring: checksQuery.extend({ hearts: z.literal('1').optional() }) }, preHandler: [requireAuth, checked] },
+    async (req) => sessions.startOrResume(req.user!.id, req.params.id, { hearts: req.query.hearts === '1', checks: req.query.checks === '1' }),
   );
 
   /** Start the lesson again, fresh and with all its hearts: always free, so running out never locks a lesson. */
   app.post(
     '/sessions/:id/restart',
-    { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: [requireAuth, checked] },
-    async (req) => sessions.restart(req.params.id, req.user!.id),
+    { schema: { params: z.object({ id: lowerUuid() }), querystring: checksQuery }, config: { skipValidation: true }, preHandler: [requireAuth, checked] },
+    async (req) => sessions.restart(req.params.id, req.user!.id, req.query.checks === '1'),
   );
 
   /**
@@ -101,6 +103,13 @@ export function registerLessonRoutes(
     },
   );
 
+  /** The answers an app judged itself, sent before the finish (the lesson left part way, a potion): graded and recorded together. */
+  app.put(
+    '/sessions/:id/answers',
+    { schema: { params: z.object({ id: lowerUuid() }), body: z.object({ answers: givenAnswers }) }, preHandler: requireAuth },
+    async (req) => sessions.submitAnswers(req.params.id, req.user!.id, req.body.answers),
+  );
+
   /**
    * A second try at an item already answered in this session (the re-ask a client makes a few exercises after a miss).
    * Graded like an answer but records nothing, so no score, XP, review or Zêr move (see `retry`).
@@ -119,16 +128,15 @@ export function registerLessonRoutes(
   );
 
   /**
-   * Finish the session and get the results summary. A perfect first completion pays Zêr while its rule is on; a replay never does (see
+   * Finish the session, with the answers not sent yet if the app judged them, and get the results summary. A perfect first completion pays Zêr while its rule is on; a replay never does (see
    * `complete`).
    */
   app.post(
     '/sessions/:id/complete',
     {
-      schema: { params: z.object({ id: lowerUuid() }) },
-      config: { skipValidation: true },
+      schema: { params: z.object({ id: lowerUuid() }), body: finishBody },
       preHandler: requireAuth,
     },
-    async (req) => sessions.complete(req.params.id, req.user!.id),
+    async (req) => sessions.complete(req.params.id, req.user!.id, req.body?.answers),
   );
 }

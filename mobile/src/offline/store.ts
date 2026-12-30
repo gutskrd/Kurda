@@ -6,7 +6,7 @@
  */
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import type { OfflineAudio, OfflineExercise, OfflineUnit } from '@kurda/shared';
+import type { JudgedExercise, OfflineAudio, OfflineUnit } from '@kurda/shared';
 import { deviceStore } from '../keyboard/deviceStore';
 import { recordingName } from '../recording/kept';
 
@@ -186,7 +186,7 @@ async function readPack(unit: KeptUnit): Promise<OfflineUnit | null> {
 }
 
 /** The recordings an exercise plays, each swapped for this phone's copy. */
-function onThisPhone(ex: OfflineExercise, local: (url: string) => string): OfflineExercise {
+function onThisPhone(ex: JudgedExercise, local: (url: string) => string): JudgedExercise {
   const swap = (url: string | undefined): string | undefined => (url ? local(url) : url);
   return {
     ...ex,

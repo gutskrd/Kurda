@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { HEART_FREE_DAYS, gradeAnswer, localDay, type OfflineAttempt, type OfflineExercise, type OfflineUnit } from '@kurda/shared';
+import { HEART_FREE_DAYS, gradeAnswer, localDay, type JudgedExercise, type OfflineAttempt, type OfflineUnit } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -58,7 +58,7 @@ describe.skipIf(!DATABASE_URL)('offline lessons (integration)', () => {
     Number((await pool.query<{ n: string }>(`SELECT COALESCE(SUM(amount), 0)::text n FROM xp_ledger WHERE user_id = $1`, [userId])).rows[0]!.n);
 
   /** Answers to every exercise of a downloaded lesson, right or wrong by the download's own checks. */
-  function answersFor(exercises: OfflineExercise[], right: boolean, at: string): OfflineAttempt['answers'] {
+  function answersFor(exercises: JudgedExercise[], right: boolean, at: string): OfflineAttempt['answers'] {
     return exercises.map((ex) => {
       const check = ex.check;
       let answer: unknown;

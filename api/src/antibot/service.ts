@@ -24,9 +24,9 @@ interface GatheredRow {
 
 /**
  * SQL for the raw signal inputs over the last week. Each lesson and review answer is timed against the one before it
- * in the same session, as the server received them, and counted per account; then come the distinct hours the account
- * earned XP in and the most accounts any of its devices was seen with. Lessons done offline are left out, since their
- * answers all arrive in one sending. `one` reads the account in `$1`, even with no answers; `active` reads every
+ * in the same session, by when it was given, which an app that sends them together tells with each, and counted per
+ * account; then come the distinct hours the account earned XP in and the most accounts any of its devices was seen
+ * with. Lessons done offline are left out, since they do not tell the moment of each answer. `one` reads the account in `$1`, even with no answers; `active` reads every
  * account with at least `$1` answers.
  */
 function gatherSql(scope: 'one' | 'active'): string {

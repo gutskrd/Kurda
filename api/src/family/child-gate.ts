@@ -47,6 +47,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'GET /lessons/:id/session',
   'GET /sessions/:id',
   'POST /sessions/:id/answers',
+  'PUT /sessions/:id/answers',
   'POST /sessions/:id/complete',
   'POST /sessions/:id/retry',
   'GET /skills/:id/grammar',
@@ -60,6 +61,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /practice/session',
   'GET /practice/sessions/:id',
   'POST /practice/sessions/:id/answers',
+  'PUT /practice/sessions/:id/answers',
   'POST /practice/sessions/:id/complete',
   'POST /practice/sessions/:id/retry',
   // stories read aloud

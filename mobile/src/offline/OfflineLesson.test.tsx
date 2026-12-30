@@ -20,7 +20,7 @@ vi.mock('@react-navigation/native', () => ({
   },
 }));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import type { OfflineExercise, OfflineUnit } from '@kurda/shared';
+import type { JudgedExercise, OfflineUnit } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -34,9 +34,9 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const noNetwork: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
-const away = { 'GET /me': noNetwork, 'GET /me/daily-goal': noNetwork, 'GET /lessons/l1/session?hearts=1': noNetwork };
+const away = { 'GET /me': noNetwork, 'GET /me/daily-goal': noNetwork, 'GET /lessons/l1/session?hearts=1&checks=1': noNetwork };
 
-const water: OfflineExercise = {
+const water: JudgedExercise = {
   id: 'mc',
   type: 'multiple_choice',
   prompt: 'Water?',
@@ -44,7 +44,7 @@ const water: OfflineExercise = {
   position: 1,
   check: { type: 'multiple_choice', correct: 0, correction: 'av' },
 };
-const bread: OfflineExercise = {
+const bread: JudgedExercise = {
   id: 'mc2',
   type: 'multiple_choice',
   prompt: 'Bread?',
@@ -53,7 +53,7 @@ const bread: OfflineExercise = {
   check: { type: 'multiple_choice', correct: 1, correction: 'nan' },
 };
 
-const pack = (exercises: OfflineExercise[]): OfflineUnit => ({
+const pack = (exercises: JudgedExercise[]): OfflineUnit => ({
   downloadId: 'd1',
   unitId: 'u1',
   courseId: 'c1',
@@ -168,13 +168,13 @@ describe('a downloaded lesson with no connection', () => {
     testAuth.client = client;
     play(offline({ online: true }));
     expect(await screen.findByText('Water?')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === '/lessons/l1/session?hearts=1')).toBe(true);
+    expect(client.calls.some((c) => c.path === '/lessons/l1/session?hearts=1&checks=1')).toBe(true);
   });
 });
 
 describe('hearts in a downloaded lesson', () => {
   const four = ['a', 'b', 'c', 'd'].map(
-    (id, i): OfflineExercise => ({
+    (id, i): JudgedExercise => ({
       id,
       type: 'multiple_choice',
       prompt: `Water ${id}?`,
@@ -264,7 +264,7 @@ describe('a downloaded lesson while online', () => {
       'GET /me': ok({ user: { skipSpeaking: false } }),
       'GET /me/daily-goal': ok({ completed: false }),
       'GET /courses/c1/map': noNetwork,
-      'GET /lessons/l1/session?hearts=1': ok({
+      'GET /lessons/l1/session?hearts=1&checks=1': ok({
         sessionId: 's1',
         lessonId: 'l1',
         expiresAt: '2999-01-01T00:00:00Z',

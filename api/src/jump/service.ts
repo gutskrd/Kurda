@@ -59,7 +59,8 @@ export class PathJumpService {
     this.now = deps.now ?? (() => new Date());
   }
 
-  async start(userId: string, courseId: string, unitId: string): Promise<JumpTest> {
+  /** Starts today's test at a unit, or opens the one left unfinished; `checks` adds what an app needs to judge the answers itself. */
+  async start(userId: string, courseId: string, unitId: string, checks = false): Promise<JumpTest> {
     const map = await this.maps.forUser(userId, courseId);
     if (!map) throw new AppError('COURSE_NOT_FOUND', 404, 'course not found');
     const plan = jumpPlan(map, unitId);
@@ -86,7 +87,7 @@ export class PathJumpService {
     // one left unfinished today is the same test, not another try
     const open = todays.find((r) => r.completed_at === null);
     if (open) {
-      const view = await this.practice.view(open.session_id!, userId);
+      const view = await this.practice.view(open.session_id!, userId, checks);
       return { ...view, jump: { ...unit, mistakesAllowed: jumpMistakesAllowed(view.exercises.length), triesLeft: left(todays.length) } };
     }
     if (todays.length >= PATH_JUMP.triesPerDay) {
@@ -106,7 +107,7 @@ export class PathJumpService {
     for (const row of exercises.rows) bySkill[skillOf.get(row.lesson_id)!]!.push(row.id);
     const ids = pickJumpItems(bySkill, PATH_JUMP.questions);
     const lang = learnerLang(lately.rows[0]);
-    const session = ids.length > 0 ? await this.practice.begin(userId, ids, { courseId, unitId, position: plan.position }, lang) : null;
+    const session = ids.length > 0 ? await this.practice.begin(userId, ids, { jump: { courseId, unitId, position: plan.position }, lang, checks }) : null;
     if (!session) throw new AppError('JUMP_EMPTY', 409, 'there is nothing to test in the units this skips');
     return {
       ...session,

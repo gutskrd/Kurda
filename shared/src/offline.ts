@@ -3,10 +3,9 @@
  * unit's download holds, what a lesson played offline sends once the phone is online again, and the limits the phone
  * and the server both keep. The server grades every sent answer again and alone decides what it earns.
  */
-import type { AnswerCheck } from './lesson-grading.js';
+import type { JudgedExercise } from './lesson-grading.js';
 import type { LessonLang } from './lesson-langs.js';
-import type { DeliveredExercise, RecordedAnswer, Verdict } from './lesson-player.js';
-import type { RecordingVoice } from './lipsync/speakers.js';
+import type { RecordedAnswer, Verdict } from './lesson-player.js';
 
 /** Units a phone keeps downloaded at once, so downloads never fill a phone. */
 export const OFFLINE_MAX_UNITS = 5;
@@ -20,19 +19,12 @@ export const OFFLINE_CLOCK_SLACK_MS = 5 * 60_000;
 /** The most minutes one offline lesson adds to a supervised learner's day, whatever its times say. */
 export const OFFLINE_MINUTES_MAX = 30;
 
-/** An exercise as a download carries it: as a session shows it, with what grading needs and what plays once answered. */
-export interface OfflineExercise extends DeliveredExercise {
-  check: AnswerCheck;
-  /** the native recording to hear once it is answered, as an online answer brings it */
-  afterAnswer?: { modelAudioUrl: string; modelAudioVoice?: RecordingVoice };
-}
-
 export interface OfflineLesson {
   lessonId: string;
   title: string;
   /** the grammar note of its skill, if any, in the lesson language */
   grammarMd: string | null;
-  exercises: OfflineExercise[];
+  exercises: JudgedExercise[];
 }
 
 /** A recording the unit's lessons play, and its size in bytes when known, to show and to check the saved file by. */
@@ -114,7 +106,7 @@ export interface OfflineScore {
 
 /** The score of answers given offline, the first answer to each exercise counting, as on the server. */
 export function offlineScore(
-  exercises: ReadonlyArray<Pick<OfflineExercise, 'id' | 'type'>>,
+  exercises: ReadonlyArray<Pick<JudgedExercise, 'id' | 'type'>>,
   answered: Readonly<Record<string, RecordedAnswer & { correction?: string }>>,
 ): OfflineScore {
   const putOff = exercises.filter((ex) => (ex.type === 'listening' || ex.type === 'speaking') && !answered[ex.id]).length;
