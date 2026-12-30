@@ -22,6 +22,7 @@ import {
   NOTES_MAX,
   NOTE_TURN_MAX,
   PAPER_H,
+  PAPER_TEXT,
   PAPER_W,
   TYPED_TEXT,
   letterThreadPath,
@@ -55,6 +56,7 @@ import { drag } from '../testing/finger';
 import { doneDrawing, drawLine, drawOn, openDrawing } from '../draw/testing/hand';
 import { DarkScheme } from '../theme/ThemeProvider';
 import { resetLightsOut } from '../writing/lightsOut';
+import { typography } from '../theme/tokens';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -508,6 +510,19 @@ describe('a letter as it is read', () => {
     renderWithProviders(<LetterSheet letter={letter()} from="Baran" />);
     expect(screen.getByTestId('letter-l2').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(DEFAULT_PAPER).sheet);
     expect(screen.getByLabelText(/Paper: Cream, Lined\.$/)).toBeTruthy();
+  });
+
+  it('has its words as large as the app’s own text, and at the size they were written in beside a drawing', () => {
+    const sizeOf = (decor: LetterDecor | null): number => {
+      const { unmount } = renderWithProviders(<LetterSheet letter={letter({ decor })} from="Baran" />);
+      const size = parseFloat(screen.getByText('Silav Rojda! Ez Baran im, ji Hewlêrê.').style.fontSize);
+      unmount();
+      return size;
+    };
+    // Before it is laid out a sheet is taken to be 340 points wide.
+    expect(sizeOf(null)).toBe(typography.sizes.text);
+    expect(sizeOf({ paper: DEFAULT_PAPER, strokes: [], notes: [] })).toBe(typography.sizes.text);
+    expect(sizeOf({ paper: DEFAULT_PAPER, strokes: [], notes: [note()] })).toBeCloseTo((PAPER_TEXT / PAPER_W) * 340, 1);
   });
 
   it('keeps the words of a typed letter as they were written, over their ink, to be read aloud and copied', () => {

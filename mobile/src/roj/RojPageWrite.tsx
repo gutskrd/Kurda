@@ -17,7 +17,7 @@ import { DarkScheme } from '../theme/ThemeProvider';
 import { blend } from '../theme/tileTones';
 import { layout, radii, spacing } from '../theme/tokens';
 import { FontChips } from '../writing/FontChips';
-import { hasArabic, useWritingFaces } from '../writing/faces';
+import { hasArabic, underLastLine, useWritingFaces } from '../writing/faces';
 import { GroundDots, INK, RojGroundArt, inkFor } from './RojGround';
 import { Beyond, pageLetters } from './RojPage';
 import { beyond, setWriting, whileWriting } from './page';
@@ -58,6 +58,8 @@ export function RojPageWrite({ start, scale, arabic, onDone }: { start: RojPage;
   const hint = t('roj.make.write');
   const words = { text: draft.text || hint, ground, font };
   const set = setWriting(words, { width: room.width, height: room.height - 2 * PAD }, scale, LEAST_POINTS);
+  // The field cuts what leaves it: this much more of it, which takes no place, for letters that reach past their line.
+  const past = underLastLine(set.size);
   const { ink } = INK[inkFor(ground)];
   // The painting covers the screen, whatever its shape, with its quiet part behind the words.
   const wide = Math.max(screen.width, (screen.height * ROJ_W) / ROJ_H);
@@ -107,7 +109,7 @@ export function RojPageWrite({ start, scale, arabic, onDone }: { start: RojPage;
               selectionColor={ink}
               accessibilityLabel={hint}
               allowFontScaling={false}
-              style={[styles.input, pageLetters(words, set.size, set.leading), { width: set.width, minHeight: Math.min(room.height, set.lines * set.leading + 2 * PAD), maxHeight: room.height }]}
+              style={[styles.input, pageLetters(words, set.size, set.leading), { width: set.width, minHeight: Math.min(room.height, set.lines * set.leading + 2 * PAD) + 2 * past, maxHeight: room.height + 2 * past, paddingVertical: PAD + past, marginVertical: -past }]}
               testID="roj-page-field"
             />
           </ArabicScript.Provider>
@@ -131,7 +133,7 @@ const styles = StyleSheet.create({
   top: { justifyContent: 'flex-end', paddingHorizontal: spacing.ms },
   done: { width: DONE, height: DONE, borderRadius: radii.pill, backgroundColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
   middle: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  input: { paddingVertical: PAD, paddingHorizontal: 0 },
+  input: { paddingHorizontal: 0 },
   // Dark under every ground, so each ground's dot and each face's sample is told from what is behind it.
   tools: { gap: spacing.ms, paddingTop: spacing.ms, paddingHorizontal: layout.gutter, backgroundColor: 'rgba(11,16,19,0.72)', borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
 });

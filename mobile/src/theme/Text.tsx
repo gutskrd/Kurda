@@ -107,7 +107,8 @@ const MARKED = 0.3;
 /**
  * What a phone would otherwise do its own way. The caret, the marked words and their handles share one colour: the
  * app's green, or the one a page gives as `selectionColor` because its words stand on a ground of their own. The words in
- * an empty field are the page's quiet ink. An iPhone's dictionaries have no Kurdish: it would mark right words as mistakes.
+ * an empty field are the page's quiet ink. No phone's dictionaries have Kurdish, so right words would be marked as
+ * mistakes: an iPhone is told here not to look, Android by the app's window (plugins/withUnmarkedWords.cjs).
  */
 function fieldLook({ selectionColor, cursorColor, selectionHandleColor, placeholderTextColor, spellCheck }: TextInputProps, colors: Palette): Partial<TextInputProps> {
   const ink = selectionColor ?? colors.accent;

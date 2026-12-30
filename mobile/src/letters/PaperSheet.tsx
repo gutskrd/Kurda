@@ -19,6 +19,7 @@ import {
   paperColors,
   paperInsets,
   paperLay,
+  paperOfLetter,
   type Ink,
   type LetterDecor,
   type LetterPaper,
@@ -42,7 +43,7 @@ import { Icon } from '../theme/Icon';
 import { InkPicture } from '../draw/InkPicture';
 import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor } from './paperKit';
 import { usePageWidth } from '../theme/pageWidth';
-import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { FONT_NAME, faceStyle, fontOf, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
 import { TypedInk } from '../writing/TypedInk';
 import { PaperLayers } from './PaperLayers';
@@ -358,7 +359,7 @@ export function LetterOnPaper({
 }): React.JSX.Element {
   const { t, rtl } = useI18n();
   useWritingFaces();
-  const paper = decor?.paper ?? DEFAULT_PAPER;
+  const paper = useMemo(() => paperOfLetter(decor), [decor]);
   const strokes = decor?.strokes ?? NONE;
   const notes = decor?.notes ?? NONE_NOTES;
   const stickers = useMemo(() => paperStickers(decor?.stickers), [decor?.stickers]);
@@ -372,7 +373,8 @@ export function LetterOnPaper({
   const headTop = 34 + (PAPER_PRINT[paper.style]?.head ?? 0) * 0.86 + (paper.edge ? PAPER_EDGE[paper.edge].head : 0);
   const inset = paperInsets(paper);
   const typed = fontOf(paper) === 'typewriter';
-  const type = [writingType(scale, paper, body), writingDirection(body, rtl)];
+  const size = lay.text * scale;
+  const type = [writingType(scale, paper, body), pastLines(size), writingDirection(body, rtl)];
   const head = `${t('letters.fromWhom', { name: from })}, ${when}. ${describePaper(t, { paper, strokes, notes })}${pinned ? ` ${t('letters.pin.mark')}.` : ''}`;
   return (
     <View
@@ -405,7 +407,7 @@ export function LetterOnPaper({
                 <TypedInk text={body} ink={colors.ink} />
               </Text>
             ) : null}
-            <Text allowFontScaling={false} selectable onLayout={(e) => setWritten(e.nativeEvent.layout.height)} style={[type, { color: typed ? 'transparent' : colors.ink }]}>
+            <Text allowFontScaling={false} selectable onLayout={(e) => setWritten(e.nativeEvent.layout.height - overFirstLine(size) - underLastLine(size))} style={[type, { color: typed ? 'transparent' : colors.ink }]}>
               {body}
             </Text>
           </View>

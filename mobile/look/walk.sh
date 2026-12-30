@@ -34,6 +34,8 @@ for number in "$@"; do
     case "$name" in 19-*) limit 30 node "$look/asks.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A chapter is put online and the learner made a member behind the app's back, so it reads who they are anew.
     case "$name" in 30-* | 33-*) limit 30 node "$look/book.mjs" && close_app >/dev/null 2>&1 ;; esac
+    # Somebody else's bird, out with a letter and waiting to be called.
+    case "$name" in 26-*) limit 30 node "$look/letter.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A lesson finished yesterday, for its line to be said from memory.
     case "$name" in 42-*) limit 30 node "$look/said.mjs" && close_app >/dev/null 2>&1 ;; esac
     # A friend's video, and the learner's right to record one, are put there behind the app's back too.

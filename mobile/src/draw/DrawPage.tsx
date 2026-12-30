@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { LetterDecor } from '@kurda/shared';
+import { paperLay, type LetterDecor } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -22,7 +22,7 @@ import { ArabicScript, Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { TypedInk } from '../writing/TypedInk';
-import { fontOf } from '../writing/faces';
+import { fontOf, pastLines } from '../writing/faces';
 import { Glyph } from '../letters/PaperTools';
 import { DrawSheet } from './DrawSheet';
 import { DrawTray } from './DrawTray';
@@ -207,7 +207,7 @@ export function DrawPage({ decor, body, length, label, drawing, onDrawing, room,
                 {body ? (
                   <ArabicScript.Provider value={false}>
                     <View style={writingFrame(paper, scale)}>
-                      <Text allowFontScaling={false} textBreakStrategy="simple" style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: sheet.ink }]}>
+                      <Text allowFontScaling={false} textBreakStrategy="simple" style={[writingType(scale, paper, body), pastLines(paperLay(paper).text * scale), writingDirection(body, rtl), { color: sheet.ink }]}>
                         {typewriter ? <TypedInk text={body} ink={sheet.ink} /> : body}
                       </Text>
                     </View>

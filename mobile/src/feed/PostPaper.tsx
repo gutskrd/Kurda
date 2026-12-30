@@ -1,5 +1,5 @@
 import { memo, useContext, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, drawnOn, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
 import { PictureViewer, type PictureOwner } from '../composer/PictureViewer';
@@ -197,7 +197,7 @@ export const PostOnPaper = memo(function PostOnPaper({
                 look={names}
                 typed={typed}
                 allowFontScaling={false}
-                style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
+                style={[writingType(scale, paper, body), pastLines(lay.text * scale), writingDirection(body, rtl), { color: colors.ink }]}
                 testID={testID ? `${testID}-words` : undefined}
               />
             ) : null}
@@ -229,7 +229,8 @@ export const PostOnPaper = memo(function PostOnPaper({
 export function useStripType(decor: LetterDecor, text: string, size: number = typography.sizes.text, lineHeight?: number): TextStyle {
   useWritingFaces();
   const colors = useSheetColors(decor.paper);
-  return useMemo(() => ({ ...faceStyle(fontOf(decor.paper), text, size, lineHeight), color: colors.ink }), [decor.paper, text, size, lineHeight, colors.ink]);
+  const seen = size * PixelRatio.getFontScale();
+  return useMemo(() => ({ ...faceStyle(fontOf(decor.paper), text, size, lineHeight), ...pastLines(seen), color: colors.ink }), [decor.paper, text, size, lineHeight, seen, colors.ink]);
 }
 
 /** A post's words over its pictures, on a strip of its paper's colour; the words inside take `useStripType`. */

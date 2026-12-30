@@ -7,15 +7,15 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { ARABIC } from '../theme/Text';
 import { typography } from '../theme/tokens';
 import { caretPlace, caretSpan, caretX, carriageMove, linesIn, mirrorText } from './caret';
-import { faceFamily, faceStyle, fontOf, hasArabic, pastLines, withFont } from './faces';
+import { faceFamily, faceStyle, fontOf, hasArabic, pastLines, stripRoom, withFont } from './faces';
 import { FIRST_LINES, typingPace } from './firstLines';
 
 describe('the faces writing is set in', () => {
   it('leaves room for a handwritten Ê over its first line and a tail under its last, which takes no place', () => {
     const { paddingTop, marginTop, paddingBottom, marginBottom } = pastLines(45) as Record<string, number>;
-    // At a title's line height the hat stands 0.3 of the size over the line, and a tail 0.2 of it under.
+    // At a title's line height the hat stands 0.3 of the size over the line, and the tail of a handwritten ع 0.35 of it under.
     expect(paddingTop).toBeGreaterThanOrEqual(45 * 0.3);
-    expect(paddingBottom).toBeGreaterThanOrEqual(45 * 0.2);
+    expect(paddingBottom).toBeGreaterThanOrEqual(45 * 0.35);
     expect([paddingTop! + marginTop!, paddingBottom! + marginBottom!]).toEqual([0, 0]);
   });
 
@@ -34,6 +34,13 @@ describe('the faces writing is set in', () => {
       }
     }
     vi.restoreAllMocks();
+  });
+
+  it('keeps the tail of a handwritten ج on the strip behind it', () => {
+    // On a strip a line is 1.3 of the size: the tail hangs 0.29 of it under the line, and a گ stands 0.2 over.
+    expect(stripRoom('hand', 'پێنج', 40).paddingBottom).toBeGreaterThan(40 * 0.35);
+    expect(stripRoom('hand', 'گەرم', 40).paddingTop).toBeGreaterThan(40 * 0.22);
+    expect(stripRoom('hand', 'Çay', 40)).toEqual(stripRoom('clean', 'پێنج', 40));
   });
 
   it('sets each face at its own measure on the same line height, in the half for the words’ script', () => {

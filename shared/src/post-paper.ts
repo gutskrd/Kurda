@@ -5,7 +5,7 @@
 import { edgeGround } from './art/paper-edge.js';
 import { mix } from './art/svg.js';
 import {
-  PAPER_H, PAPER_SIDE, PAPER_TEXTS, PAPER_W, TYPED_TEXT, isDarkTone, isTypedText, paperColors, paperLay, type LetterDecor, type LetterPaper,
+  PAPER_H, PAPER_SIDE, PAPER_TEXTS, PAPER_W, TYPED_TEXT, isDarkTone, isTypedText, paperColors, paperLay, paperOf, type LetterDecor, type LetterPaper,
 } from './letter-paper.js';
 import { linesOf } from './post-page.js';
 import { writtenInArabic } from './writing-fonts.js';
@@ -65,6 +65,22 @@ export const underSheet = (paper: LetterPaper): string => (paper.edge ? edgeGrou
 /** Whether something is drawn, written or stuck on a post's sheet, which then keeps the measure it was written in. */
 export const drawnOn = (decor: LetterDecor | null | undefined): decor is LetterDecor =>
   Boolean(decor?.paper) && (decor!.strokes.length > 0 || decor!.notes.length > 0 || Boolean(decor!.photos?.length) || (decor!.stickers ?? []).some((s) => s.on === undefined));
+
+/** The size a letter's words are written in, as large on a phone as the app's own text. */
+export const LETTER_TEXT = 50;
+
+/** The paper a letter is read on. Where something is drawn on it the words keep the size they were written in, so the two stay together. */
+export function paperOfLetter(decor: LetterDecor | null | undefined): LetterPaper {
+  const paper = paperOf(decor);
+  return paper.text !== undefined || drawnOn(decor) ? paper : { ...paper, text: LETTER_TEXT };
+}
+
+/** A letter's paper as it is sent: with the size only where something is drawn beside the words, since every other letter is read in it anyway. */
+export function letterToSend(decor: LetterDecor): LetterDecor {
+  const { text, ...paper } = decor.paper;
+  const bare = { ...decor, paper };
+  return text === LETTER_TEXT && !drawnOn(decor) ? bare : decor;
+}
 
 /** The sheet a post is read on: as it was written where something is drawn on it, else with its words as large as suits them. */
 export function sheetOfPost(post: { id: string; decor?: LetterDecor | null }, words: string, wide = 1): LetterDecor {

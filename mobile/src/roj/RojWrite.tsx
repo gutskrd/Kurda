@@ -17,7 +17,7 @@ import { TextInput } from '../theme/Text';
 import { DarkScheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing } from '../theme/tokens';
 import { FontChips } from '../writing/FontChips';
-import { faceStyle, hasArabic, useWritingFaces } from '../writing/faces';
+import { faceStyle, hasArabic, overFirstLine, underLastLine, useWritingFaces } from '../writing/faces';
 import { startSize, type NewText } from './make';
 import { INK } from './RojGround';
 
@@ -55,7 +55,8 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
   const { ink, on } = INK[draft.ink];
   const hint = t('roj.make.write');
   const size = Math.round(startSize(draft.text) * 0.32);
-  const letters = faceStyle(draft.font, draft.text || hint, size);
+  // The field cuts what leaves it, so its own room takes in how far a handwritten letter reaches past its line.
+  const letters = { ...faceStyle(draft.font, draft.text || hint, size), paddingTop: Math.max(spacing.sm, overFirstLine(size)), paddingBottom: Math.max(spacing.sm, underLastLine(size)) };
   return (
     <View style={[StyleSheet.absoluteFill, styles.dim]} testID="roj-writing">
       <KeyboardFollow behind={behind}>
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   top: { justifyContent: 'flex-end', paddingHorizontal: spacing.ms },
   done: { width: 52, height: 52, borderRadius: radii.pill, backgroundColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
   middle: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: layout.gutter },
-  input: { minHeight: MIN_TOUCH_TARGET, maxWidth: '100%', minWidth: 160, textAlign: 'center', fontWeight: '600', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg },
+  input: { minHeight: MIN_TOUCH_TARGET, maxWidth: '100%', minWidth: 160, textAlign: 'center', fontWeight: '600', paddingHorizontal: spacing.md, borderRadius: radii.lg },
   tools: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   // All in sight at once: each takes an equal share of the row, and the whole of it answers a finger.
   row: { alignItems: 'center' },
