@@ -1,4 +1,5 @@
 # The letters page: a first bird chosen, a letter written with the keyboard up and sent, the bird flying out, and called back.
+# Then another's bird is called, and the letter it brought read (letter.mjs has sent it).
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/letters
@@ -23,3 +24,10 @@ appId: app.hevalo.mobile
 - tapOn: { id: letters-recall }
 - extendedWaitUntil: { visible: { id: letters-write }, timeout: 20000 }
 - takeScreenshot: 26-home
+- tapOn: { id: letters-call }
+- extendedWaitUntil: { visible: { id: letters-visitor }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 26-visitor
+- swipe: { start: "50%,80%", end: "50%,40%", duration: 600 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 26-letter

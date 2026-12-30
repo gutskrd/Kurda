@@ -58,14 +58,20 @@ function pixels(size: number, share: number): number {
   return room;
 }
 
-/** How far a face's letters may reach over their first line, as the hat of a handwritten Ê does, and under their last, as a j's tail does. */
+/** How far a face's letters may reach over their first line, as the hat of a handwritten Ê does, and under their last, as a j's tail and most of all a handwritten ع does. */
 export const overFirstLine = (size: number): number => pixels(size, 0.34);
-export const underLastLine = (size: number): number => pixels(size, 0.2);
+export const underLastLine = (size: number): number => pixels(size, 0.36);
 
 /** Room for both round words of this size, which a phone would otherwise cut at the words' own box. It takes no place. */
 export function pastLines(size: number): Pick<TextStyle, 'paddingTop' | 'marginTop' | 'paddingBottom' | 'marginBottom'> {
   const [over, under] = [overFirstLine(size), underLastLine(size)];
   return { paddingTop: over, marginTop: -over, paddingBottom: under, marginBottom: -under };
+}
+
+/** What a strip behind words of this size keeps over and under them: a hand's Arabic-script letters hang furthest past their line, and must not leave it. */
+export function stripRoom(font: WritingFont | null | undefined, text: string, size: number): Pick<TextStyle, 'paddingTop' | 'paddingBottom'> {
+  const [over, under] = font === 'hand' && hasArabic(text) ? [0.26, 0.42] : [0.16, 0.16];
+  return { paddingTop: size * over, paddingBottom: size * under };
 }
 
 /** Only the family, for a surface with its own sizes (the home-screen widget); none for the app's face. */

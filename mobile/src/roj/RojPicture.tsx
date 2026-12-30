@@ -7,7 +7,7 @@ import { useCourseDialect } from '../learn/courseDialect';
 import { StickerLayer } from '../letters/StickerArt';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
-import { faceStyle, pastLines, useWritingFaces } from '../writing/faces';
+import { faceStyle, pastLines, stripRoom, useWritingFaces } from '../writing/faces';
 import { isPainted, textWidth } from './make';
 import { RojCardArt } from './RojCard';
 import { INK, RojGroundArt } from './RojGround';
@@ -23,7 +23,7 @@ import { RojShots, sidesOf } from './RojShots';
 export function RojWords({ text, scale, children }: { text: Omit<RojText, 'x' | 'y' | 'turn'>; scale: number; children?: ReactNode }): React.JSX.Element {
   const size = text.size * scale;
   const { ink, on } = INK[text.ink];
-  const plate = text.plate ? { backgroundColor: ink, paddingHorizontal: size * 0.36, paddingVertical: size * 0.16, borderRadius: Math.min(radii.lg, size * 0.4) } : null;
+  const plate = text.plate ? { backgroundColor: ink, paddingHorizontal: size * 0.36, ...stripRoom(text.font, text.text, size), borderRadius: Math.min(radii.lg, size * 0.4) } : null;
   // Letters without a plate stand on a photo of any brightness, so they carry a soft edge of their opposite.
   const edge = text.plate ? null : { textShadowColor: text.ink === 'white' || text.ink === 'sun' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.55)', textShadowRadius: size * 0.12, textShadowOffset: { width: 0, height: 0 } };
   return (

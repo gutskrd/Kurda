@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { type ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
@@ -34,7 +34,7 @@ import { drawnSheets, useDrawnAgain } from '../feed/DrawnSheet';
 import { PostStrip, decorated, madeWhole, useStripType } from '../feed/PostPaper';
 import { PostSheets, sheetsFor } from '../feed/PostSheets';
 import { PostTags } from '../feed/postTags';
-import { faceFamily, fontOf } from '../writing/faces';
+import { faceFamily, fontOf, pastLines } from '../writing/faces';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
@@ -314,7 +314,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                     text={post.title}
                     {...called}
                     look={look}
-                    style={[styles.title, dir.own, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}
+                    style={[styles.title, dir.own, decor || sheet ? [faceFamily(fontOf((decor ?? sheet)!.paper), post.title), pastLines(typography.sizes.title * PixelRatio.getFontScale())] : null, { color: colors.textPrimary }]}
                   />
                 ) : null}
                 {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}

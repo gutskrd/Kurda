@@ -353,7 +353,8 @@
       "./plugins/withLetterWidgetStrings.cjs",
       "./plugins/withLogoIcons.cjs",
       "./plugins/withPictureGuard.cjs",
-      "./plugins/withSystemColours.cjs"
+      "./plugins/withSystemColours.cjs",
+      "./plugins/withUnmarkedWords.cjs"
     ],
     "locales": {
       "ku": "./locales/ku.json",

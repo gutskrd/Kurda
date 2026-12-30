@@ -24,7 +24,9 @@ import {
   type LetterPaper,
 } from './letter-paper.js';
 import { linesOf } from './post-page.js';
-import { READY_PAPERS, albumPaper, drawnOn, heldText, paperOfPost, paperText, samePaper, sheetOfPost, underSheet } from './post-paper.js';
+import {
+  LETTER_TEXT, READY_PAPERS, albumPaper, drawnOn, heldText, letterToSend, paperOfLetter, paperOfPost, paperText, samePaper, sheetOfPost, underSheet,
+} from './post-paper.js';
 
 const ids = Array.from({ length: 1200 }, (_, i) => `post-${i}-${(i * 7919) % 997}`);
 const [typed, , kilim] = READY_PAPERS as [LetterPaper, LetterPaper, LetterPaper];
@@ -147,5 +149,31 @@ describe('the sheet a post is read on', () => {
     // What was typed before beside a drawing stays where the drawing was made for it.
     const drawn: LetterDecor = { ...plain, paper, strokes: [{ ...stroke, points: [...stroke.points] }] };
     expect(sheetOfPost({ id: 'a', decor: drawn }, short)).toBe(drawn);
+  });
+});
+
+describe('the paper a letter is read on', () => {
+  const paper = { ...kilim, text: LETTER_TEXT };
+  const drawn: LetterDecor = { paper: kilim, strokes: [{ ...stroke, points: [...stroke.points] }], notes: [] };
+
+  it('has its words as large as the app’s own text on a phone, the letters sent before too', () => {
+    // A sheet on the narrowest common phone is about 330 points wide.
+    expect((LETTER_TEXT / PAPER_W) * 330).toBeGreaterThan(16);
+    expect(isPaperText(LETTER_TEXT)).toBe(true);
+    expect(paperOfLetter(null).text).toBe(LETTER_TEXT);
+    expect(paperOfLetter({ paper: kilim, strokes: [], notes: [] })).toEqual(paper);
+    expect(paperOfLetter({ paper: typed, strokes: [], notes: [] }).text).toBe(LETTER_TEXT);
+    expect(paperOfLetter({ paper: { ...typed, text: TYPED_TEXT.latin }, strokes: [], notes: [] }).text).toBe(TYPED_TEXT.latin);
+  });
+
+  it('keeps the words at the size a drawing was made beside', () => {
+    expect(paperOfLetter(drawn)).toBe(kilim);
+    expect(paperOfLetter({ ...drawn, paper })).toBe(paper);
+  });
+
+  it('is sent with the size only where something is drawn beside the words', () => {
+    expect(letterToSend({ paper, strokes: [], notes: [] }).paper).toEqual(kilim);
+    expect(letterToSend({ ...drawn, paper }).paper).toBe(paper);
+    expect(letterToSend(drawn)).toBe(drawn);
   });
 });

@@ -4,11 +4,15 @@ import { Text } from '../theme/Text';
 import {
   DEFAULT_PAPER,
   LETTER_MAX,
+  LETTER_TEXT,
   NOTES_MAX,
   NOTE_MAX,
   STICKERS_MAX,
   checkLetterDecor,
+  drawnOn,
+  isTypedText,
   letterProblem,
+  letterToSend,
   typedText,
   type DecorProblem,
   type LetterDecor,
@@ -134,8 +138,9 @@ function LetterPaperComposer({
   const [tried, setTried] = useState(false);
   const [look, setLook] = useState<LetterPaper>(() => unsized(left?.paper ?? firstPaper ?? DEFAULT_PAPER));
   const setPaper = useCallback((next: LetterPaper): void => setLook(unsized(next)), []);
-  // A typewriter writes in its own size, in a letter as in a post; every other face in a letter's.
-  const text = look.font === 'typewriter' ? typedText(body) : undefined;
+  // A typewriter writes in its own size, in a letter as in a post; every other face in a letter's. What was drawn on before letters had one stays beside its words.
+  const [sized] = useState(() => (drawnOn(left) && !isTypedText(left.paper.text) ? left.paper.text : LETTER_TEXT));
+  const text = look.font === 'typewriter' ? typedText(body) : sized;
   const paper = useMemo<LetterPaper>(() => (text === undefined ? look : { ...look, text }), [look, text]);
   const [drawing, setDrawing] = useState<Drawing>(() => (left && canDraw ? drawingFrom(left.strokes) : EMPTY_DRAWING));
   const [placed, setPlaced] = useState<Placed[]>(() => (left ? placedFrom(left.notes) : []));
@@ -168,7 +173,7 @@ function LetterPaperComposer({
     }
     const go = (): void => {
       rememberPaper(look);
-      onSend({ body, decor: check.value });
+      onSend({ body, decor: letterToSend(check.value) });
     };
     // A drawing is checked as a picture is, so the first one asks for the same yes.
     if (drawing.strokes.length === 0 || !canDraw || pictureCheckAllowed()) return go();

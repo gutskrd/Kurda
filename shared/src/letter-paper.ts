@@ -35,7 +35,7 @@ export const PAPER_TOP = 150;
 export const PAPER_SIDE = 90;
 /** Where the 'margin' style draws its red line; the writing starts a little after it. */
 export const PAPER_MARGIN_X = 140;
-/** The body's type size in page units, on a letter. */
+/** The body's type size in page units where a paper names none. */
 export const PAPER_TEXT = 34;
 /** The sizes a post's words are written in: a few words fill the sheet, a long text is set as small as is easily read. */
 export const PAPER_TEXTS = [104, 86, 72, 60, 50, 44] as const;
