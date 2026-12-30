@@ -75,6 +75,7 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
           <TextInput
             autoFocus
             multiline
+            selectionColor={draft.plate ? on : ink}
             value={draft.text}
             onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
             maxLength={ROJ_TEXT_MAX}

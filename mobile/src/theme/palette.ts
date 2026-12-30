@@ -339,10 +339,16 @@ export const PALETTES: Record<ColorScheme, Palette> = { light: LIGHT, dark: DARK
  * keeps the middle of the fade from greying.
  */
 export function clearOf(color: string): string {
+  return seeThrough(color, 0);
+}
+
+/** A colour with only so much of it showing, from 0 to 1. */
+export function seeThrough(color: string, shown: number): string {
   const hex = /^#([0-9a-f]{3,8})$/i.exec(color)?.[1];
-  if (hex && (hex.length === 3 || hex.length === 4)) return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}00`;
-  if (hex && (hex.length === 6 || hex.length === 8)) return `#${hex.slice(0, 6)}00`;
+  const end = Math.round(shown * 255).toString(16).padStart(2, '0');
+  if (hex && (hex.length === 3 || hex.length === 4)) return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}${end}`;
+  if (hex && (hex.length === 6 || hex.length === 8)) return `#${hex.slice(0, 6)}${end}`;
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(color);
-  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, 0)`;
+  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${shown})`;
   return 'transparent';
 }

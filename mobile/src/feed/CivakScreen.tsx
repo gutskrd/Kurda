@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { Animated, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope, type PostTag } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -26,6 +26,7 @@ import { EmptyState } from '../theme/EmptyState';
 import { duration } from '../theme/motion';
 import { PageFoot } from '../theme/PageFoot';
 import { fetchAhead } from '../theme/Picture';
+import { RefreshControl } from '../theme/RefreshControl';
 import { SheetSlot } from '../theme/SheetSlot';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -389,7 +390,7 @@ export function CivakScreen({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
-          refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} progressViewOffset={room.top} />}
+          refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={refreshFelt(onPull)} progressViewOffset={room.top} />}
           onScroll={tabScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}

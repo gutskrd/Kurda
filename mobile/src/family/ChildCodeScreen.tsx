@@ -55,7 +55,6 @@ export function ChildCodeScreen({ onBack }: { onBack: () => void }): React.JSX.E
             maxLength={PAIRING_CODE_LENGTH * 2}
             accessibilityLabel={t('child.code.label')}
             selectionColor={SKY_GREEN}
-            cursorColor={SKY_GREEN}
             testID="child-code-input"
             style={[styles.field, tools.error ? styles.fieldWrong : null]}
           />

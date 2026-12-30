@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type IncomingInvite, type NoticeFilter } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
@@ -9,7 +9,6 @@ import { AsyncBoundary } from '../net/AsyncBoundary';
 import type { RootNavigation } from '../navigation/rootStack';
 import { SectionList } from '../theme/Scroll';
 import { layout, spacing } from '../theme/tokens';
-import { useTheme } from '../theme/ThemeProvider';
 import { Chips } from '../theme/Chips';
 import { useListEntrance } from '../theme/animate';
 import { groupNotices, noticeActor, noticeKind, noticeWhen, resolveDeepLink, type InboxItem, type NoticeActor, type NoticeFriend, type NoticeGroup } from './inbox.js';
@@ -21,6 +20,7 @@ import type { Translate } from '../api/errors';
 import { noticeGiftCount } from '../gifts/quantity';
 import { PLUS_LENGTH, plusTermOf, plusTimeLine } from '../gifts/plusGift';
 import { EmptyState } from '../theme/EmptyState';
+import { RefreshControl } from '../theme/RefreshControl';
 import { CaringMessageDialog, type CaringMessage } from '../reports/CaringMessage';
 import { useUnread } from '../messages/unread';
 import { haptic, refreshFelt } from '../feedback/haptics';
@@ -110,7 +110,6 @@ export function NotificationList({
 } = {}): React.JSX.Element {
   const { client, isGuest } = useAuth();
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -359,7 +358,7 @@ export function NotificationList({
             onScrollBeginDrag={() => setOpenId(null)}
             style={styles.list}
             contentContainerStyle={[styles.column, { paddingBottom: bottom + spacing.lg }]}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
             onScroll={onScroll}
             scrollEventThrottle={64}
             showsVerticalScrollIndicator={false}

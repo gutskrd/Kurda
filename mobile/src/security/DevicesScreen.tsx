@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Alert } from '../theme/Alert';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -33,6 +33,7 @@ import {
 } from './api';
 import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
+import { RefreshControl } from '../theme/RefreshControl';
 
 /** Measurements a device row and its placeholder share: the 44 pt sign-out button is the tallest thing, beside lines of 22 and 20. */
 const ROW = {
@@ -152,7 +153,7 @@ export function DevicesScreen({ onExit }: { onExit: () => void }): React.JSX.Ele
         <ScrollView
           style={styles.screen}
           contentContainerStyle={[styles.column, { paddingBottom: bottom }]}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.intro, dir.text, { color: colors.textSecondary }]}>{t('security.devices.intro')}</Text>

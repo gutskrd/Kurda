@@ -45,15 +45,15 @@ export function GardenNewroz({
       <Keeper who="hevalo">
         <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t(STAGE_WORDS[festival.stage])}</Text>
       </Keeper>
-      <Text style={[styles.line, dir.text]}>{t('garden.newroz.about')}</Text>
+      <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.newroz.about')}</Text>
       <View style={row}>
         <Image source={pictureOf('fireBowl')} style={styles.picture} resizeMode="contain" accessibilityIgnoresInvertColors />
-        <Text style={[styles.words, dir.text]}>{holds ? t('garden.newroz.bowlHeld') : t('garden.newroz.bowl')}</Text>
+        <Text style={[styles.words, dir.text, { color: colors.textPrimary }]}>{holds ? t('garden.newroz.bowlHeld') : t('garden.newroz.bowl')}</Text>
       </View>
       {soldOn('anvil', garden.today) ? (
         <View style={row}>
           <Image source={pictureOf('anvil')} style={styles.picture} resizeMode="contain" accessibilityIgnoresInvertColors />
-          <Text style={[styles.words, dir.text]}>{t('garden.newroz.pieces')}</Text>
+          <Text style={[styles.words, dir.text, { color: colors.textPrimary }]}>{t('garden.newroz.pieces')}</Text>
           <ClayButton label={t('garden.newroz.stall')} size="compact" variant="outline" onPress={onStall} testID="garden-newroz-stall" />
         </View>
       ) : null}

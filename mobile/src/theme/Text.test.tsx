@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 /* A stand-in that records what each text is drawn with, so the sizes are read as the phone receives them. */
 const drawn = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const phone = vi.hoisted(() => ({ OS: 'ios' }));
 vi.mock('react-native', () => {
   const flatten = (style: unknown): unknown =>
     Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : ((style ?? undefined) as Record<string, unknown> | undefined);
@@ -10,8 +11,9 @@ vi.mock('react-native', () => {
     return props.children ?? null;
   };
   const PixelRatio = { getFontScale: () => 1 };
-  return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, PixelRatio, Animated: { createAnimatedComponent: (c: unknown) => c } };
+  return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, PixelRatio, Platform: phone, Animated: { createAnimatedComponent: (c: unknown) => c } };
 });
+vi.mock('./ThemeProvider', () => ({ useTheme: () => ({ colors: { accent: '#32D46B', textSecondary: '#B6C2C8' } }) }));
 import { cleanup, render } from '@testing-library/react';
 import { figureDigits } from '@kurda/shared';
 import { ArabicScript, ARABIC, OwnDigits, Text, TextInput } from './Text';
@@ -19,6 +21,7 @@ import { ArabicScript, ARABIC, OwnDigits, Text, TextInput } from './Text';
 afterEach(() => {
   cleanup();
   drawn.length = 0;
+  phone.OS = 'ios';
 });
 
 const arabic = (node: React.ReactNode) => render(<ArabicScript.Provider value>{node}</ArabicScript.Provider>);
@@ -104,5 +107,31 @@ describe('the app’s text', () => {
   it('sizes what is typed in Arabic script as it sizes what is read', () => {
     arabic(<TextInput style={{ fontSize: 17 }} />);
     expect(drawn[0]).toMatchObject({ kind: 'field', style: { fontSize: Math.round(17 * ARABIC.size) } });
+  });
+});
+
+describe('the colours of a field', () => {
+  it('writes the words of an empty one in the quiet ink, or the page’s own', () => {
+    render(<TextInput placeholder="Nav" />);
+    render(<TextInput placeholder="Nav" placeholderTextColor="#5B4A2F" />);
+    expect(drawn.map((field) => field.placeholderTextColor)).toEqual(['#B6C2C8', '#5B4A2F']);
+  });
+
+  it('has a caret in the app’s green, or the colour of a page whose words stand on their own ground', () => {
+    render(<TextInput />);
+    render(<TextInput selectionColor="#F7F9FA" />);
+    expect(drawn.map((field) => field.selectionColor)).toEqual(['#32D46B', '#F7F9FA']);
+  });
+
+  it('tells Android the caret apart from the marked words, which it would cover', () => {
+    phone.OS = 'android';
+    render(<TextInput />);
+    render(<TextInput selectionColor="transparent" />);
+    arabic(<TextInput selectionColor="#F7F9FA" cursorColor="#32D46B" />);
+    expect(drawn.map(({ cursorColor, selectionHandleColor, selectionColor }) => [cursorColor, selectionHandleColor, selectionColor])).toEqual([
+      ['#32D46B', '#32D46B', '#32D46B4d'],
+      ['transparent', 'transparent', 'transparent'],
+      ['#32D46B', '#F7F9FA', '#F7F9FA4d'],
+    ]);
   });
 });

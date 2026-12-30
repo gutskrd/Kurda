@@ -1,4 +1,5 @@
-# What else a finger drags: the ring of games, a shelf of stories, the keyboard pulled away in a chat, and the side menu.
+# What else a finger drags: the ring of games, a shelf of stories, a page pulled down to refresh, the keyboard pulled away in
+# a chat, and the side menu.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/games
@@ -21,6 +22,10 @@ appId: app.hevalo.mobile
       - takeScreenshot: 14-shelf-next
 - openLink: hevalo://app/messages
 - extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+# Pulled down to refresh: the film of this walk shows the spinner turning.
+- swipe: { start: "50%,35%", end: "50%,80%", duration: 1500 }
+- takeScreenshot: 14-pulled
+- waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: "conversation-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }

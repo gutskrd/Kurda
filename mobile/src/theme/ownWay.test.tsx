@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => import('react-native-web'));
+vi.mock('./ThemeProvider', () => ({ useTheme: () => ({ colors: { accent: '#32D46B' } }) }));
 
 import { StyleSheet } from 'react-native';
 import { OWN_WAY, ownWay, withOwnWay } from './ownWay';

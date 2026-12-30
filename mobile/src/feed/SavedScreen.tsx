@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlatList } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Rise } from '../theme/MotionParts';
@@ -27,6 +27,7 @@ import { shutFaces } from './usePostEngagement';
 import type { FeedItem } from './types';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { PageFoot } from '../theme/PageFoot';
+import { RefreshControl } from '../theme/RefreshControl';
 import { listMoves } from '../theme/wheelFinger';
 
 const PAGE = 20;
@@ -165,7 +166,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
             }}
             onScrollBeginDrag={shutFaces}
             scrollEventThrottle={64}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
             onEndReached={() => void loadMore()}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={

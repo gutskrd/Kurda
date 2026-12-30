@@ -44,7 +44,7 @@ export default tseslint.config(
     // The phone's words come from theme/Text, which sets Arabic-script languages larger; react-native's own would not. A
     // finger is followed on the phone's thread, so what it drags keeps up while the app is busy.
     files: ['mobile/App.tsx', 'mobile/src/**/*.{ts,tsx}', 'mobile/modules/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.ts', '**/*.test.tsx', 'mobile/src/theme/Text.tsx', 'mobile/src/theme/Scroll.tsx', 'mobile/src/theme/Alert.ts'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'mobile/src/theme/Text.tsx', 'mobile/src/theme/Scroll.tsx', 'mobile/src/theme/Alert.ts', 'mobile/src/theme/RefreshControl.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -64,6 +64,11 @@ export default tseslint.config(
               name: 'react-native',
               importNames: ['Alert'],
               message: 'Ask with Alert from theme/Alert: Android’s own box says “OK” in every language and draws no answer in red.',
+            },
+            {
+              name: 'react-native',
+              importNames: ['RefreshControl'],
+              message: 'Pull to refresh with theme/RefreshControl, which gives Android its own two colours.',
             },
             {
               name: 'react-native',

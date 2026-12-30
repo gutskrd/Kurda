@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl } from 'react-native';
 import { refreshFelt } from '../feedback/haptics';
-import { useTheme } from '../theme/ThemeProvider';
+import { RefreshControl } from '../theme/RefreshControl';
 
 /**
  * Pull to refresh with the app's shared control, tint and haptic (`refreshFelt`), for a list's or scroller's
@@ -9,7 +8,6 @@ import { useTheme } from '../theme/ThemeProvider';
  * screen's to show. Nothing is updated after the screen unmounts.
  */
 export function usePullRefresh(reload: () => unknown, tint?: string): React.JSX.Element {
-  const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const latest = useRef(reload);
   latest.current = reload;
@@ -33,5 +31,5 @@ export function usePullRefresh(reload: () => unknown, tint?: string): React.JSX.
       }),
     [],
   );
-  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tint ?? colors.textSecondary} />;
+  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tint} />;
 }

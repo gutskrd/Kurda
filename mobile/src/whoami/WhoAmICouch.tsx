@@ -754,7 +754,7 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
           </Text>
         ) : (
           <>
-            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={judged === 'close' ? styles.stageSay : styles.stageTitle}>
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[judged === 'close' ? styles.stageSay : styles.stageTitle, { color: colors.textPrimary }]}>
               {t(judged === 'close' ? 'games.whoAmI.said.close' : 'games.whoAmI.said.wrong')}
             </Text>
             <Text style={[styles.stageLine, { color: colors.textSecondary }]}>{t('games.whoAmI.guessesLeft', { count: mine.guessesLeft })}</Text>
