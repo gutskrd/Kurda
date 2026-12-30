@@ -6238,4 +6238,5 @@ export const sv: Catalog = {
   'lesson.ask.saySorani': 'Säg det här på Soranî',
   'lesson.speak.show': 'Visa mig',
   'lesson.speak.wellSaid': 'Bra sagt!',
+  'composer.picture.othersWait': 'Dina andra bilder granskas fortfarande. Försök igen senare.',
 };

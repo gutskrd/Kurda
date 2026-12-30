@@ -6238,4 +6238,5 @@ export const fr: Catalog = {
   'lesson.ask.saySorani': 'Dis-le en soranî',
   'lesson.speak.show': 'Montre-moi',
   'lesson.speak.wellSaid': 'Bien dit !',
+  'composer.picture.othersWait': 'Tes autres images sont encore en vérification. Réessaie plus tard.',
 };

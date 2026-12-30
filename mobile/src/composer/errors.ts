@@ -103,6 +103,7 @@ const PICTURE_COPY: Record<string, TranslationKey> = {
   IMAGE_TOO_LARGE: 'composer.picture.tooLarge',
   UPLOAD_TOO_LARGE: 'composer.picture.tooLarge',
   IMAGE_REJECTED: 'composer.picture.rejected',
+  PICTURES_WAITING: 'composer.picture.othersWait',
   MEDIA_UNAVAILABLE: 'picture.storageOff',
   MEDIA_STORAGE_LIMIT_REACHED: 'composer.picture.later',
   MEDIA_OP_LIMIT_REACHED: 'composer.picture.later',

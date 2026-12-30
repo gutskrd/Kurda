@@ -6227,4 +6227,5 @@ export const fa: Catalog = {
   'lesson.ask.saySorani': 'این را به سورانی بگویید',
   'lesson.speak.show': 'دیدن پاسخ',
   'lesson.speak.wellSaid': 'خوب گفتید!',
+  'composer.picture.othersWait': 'تصویرهای دیگرتان هنوز در حال بررسی است. بعداً دوباره امتحان کنید.',
 };

@@ -66,8 +66,8 @@ import { ownStickerKeysOn } from '../stickers/access.js';
 /** An upload as it comes out of `intake`. */
 export type Intake =
   | { state: 'clear'; scanId: string | null }
-  /** this account has had its automatic checks for today; nothing was stored */
-  | { state: 'limited'; retryAfterSec: number }
+  /** nothing was stored: too many of the account's pictures wait for a person (`waiting`), or it has had its checks for today */
+  | { state: 'limited'; retryAfterSec: number; waiting: boolean }
   | { state: 'held'; scanId: string; caseId: string }
   | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null }
   | { state: 'failed' };
@@ -145,6 +145,12 @@ export interface UploadRefusal {
 export function uploadRefusal(reason: PictureRejectReason, reviewId: string | null): UploadRefusal {
   return { reason, reviewId, decidedBy: 'automatic' };
 }
+
+/** Why an account is told to wait before its next picture: the upload's code, message and reason in the log. */
+export const checkLimit = (waiting: boolean): [code: string, message: string, reason: string] =>
+  waiting
+    ? ['PICTURES_WAITING', 'some of your pictures still wait for a person; more can follow once they are checked', 'check-waiting']
+    : ['RATE_LIMITED', 'you have shared as many new pictures as can be checked today', 'check-limit'];
 
 /** A refused picture's English words; the apps say it in their own language from `reason`. */
 export const REFUSAL_MESSAGES: Readonly<Record<PictureRejectReason, string>> = {
@@ -350,7 +356,7 @@ export class PictureReviewService {
       const checked = known
         ? { outcome: decidePicture(known.levels, surface), levels: known.levels, model: `${known.model}${REUSED_SUFFIX}`, checkedBy: 'auto' as const }
         : await this.checks.check(input.bytes, surface, input.uploaderId);
-      if ('limited' in checked) return { state: 'limited', retryAfterSec: checked.retryAfterSec };
+      if ('limited' in checked) return { state: 'limited', retryAfterSec: checked.retryAfterSec, waiting: checked.waiting ?? false };
       check = checked;
     }
     const state = check.outcome.state;
@@ -502,7 +508,7 @@ export class PictureReviewService {
     | { state: 'clear' }
     | { state: 'held'; key: string }
     | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null }
-    | { state: 'limited'; retryAfterSec: number }
+    | { state: 'limited'; retryAfterSec: number; waiting: boolean }
   > {
     const contentHash = createHash('sha256').update(png).digest('hex');
     const key = mediaKey(DRAWING_KINDS[on], contentHash, 'image/png');

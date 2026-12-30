@@ -6230,4 +6230,5 @@ export const tr: Catalog = {
   'lesson.ask.saySorani': 'Bunu Soranî söyle',
   'lesson.speak.show': 'Göster',
   'lesson.speak.wellSaid': 'Güzel söyledin!',
+  'composer.picture.othersWait': 'Diğer resimlerin hâlâ kontrol ediliyor. Sonra tekrar dene.',
 };

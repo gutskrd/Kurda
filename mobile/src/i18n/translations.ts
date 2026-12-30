@@ -6255,7 +6255,8 @@ export type TranslationKey =
   | 'lesson.ask.sayKurmanci'
   | 'lesson.ask.saySorani'
   | 'lesson.speak.show'
-  | 'lesson.speak.wellSaid';
+  | 'lesson.speak.wellSaid'
+  | 'composer.picture.othersWait';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

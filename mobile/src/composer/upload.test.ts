@@ -72,6 +72,7 @@ describe('uploadPicture', () => {
     );
     expect(until).toMatchObject({ ok: false, error: expect.stringMatching(/^restriction\.mediaUntil .*Okt/) });
     expect(await run(429, { code: 'RATE_LIMITED' })).toEqual({ ok: false, error: 'composer.picture.tooMany' });
+    expect(await run(429, { code: 'PICTURES_WAITING' })).toEqual({ ok: false, error: 'composer.picture.othersWait' });
     expect(await run(500, 'oops')).toEqual({ ok: false, error: 'picture.uploadFailed' });
   });
 

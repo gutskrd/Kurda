@@ -16,6 +16,7 @@ import { imagePostLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { claimPostPictures } from '../media/postMedia.js';
 import { MediaService } from '../media/service.js';
+import { MAX_WAITING_PER_UPLOADER, WAITING_RETRY_SEC } from '../moderation/image-moderation-service.js';
 import { StubImageScanner } from '../moderation/image-scanner.js';
 import { activate } from '../test/activate.js';
 import { memoryStorage, testPictures } from '../test/media.js';
@@ -342,6 +343,12 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
         [me.id],
       );
       expect(verdicts.rowCount).toBe(1);
+      // With as many waiting as one person may have, the next is turned away, and the answer says why.
+      for (let i = 1; i < MAX_WAITING_PER_UPLOADER; i++) {
+        scanner.queue('unavailable');
+        expect(await store(await photo(250, 90 + i * 20))).toMatchObject({ ok: true, review: 'held' });
+      }
+      expect(await store(await photo(10))).toMatchObject({ ok: false, status: 429, code: 'PICTURES_WAITING', retryAfterSec: WAITING_RETRY_SEC });
     } finally {
       const mine = await pool.query<{ key: string }>(`SELECT key FROM media_uploads WHERE uploader_id = $1`, [me.id]);
       keys.push(...mine.rows.map((r) => r.key));

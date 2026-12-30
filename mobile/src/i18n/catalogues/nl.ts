@@ -6238,4 +6238,5 @@ export const nl: Catalog = {
   'lesson.ask.saySorani': 'Zeg dit in het Soranî',
   'lesson.speak.show': 'Laat zien',
   'lesson.speak.wellSaid': 'Mooi gezegd!',
+  'composer.picture.othersWait': 'Je andere afbeeldingen worden nog gecontroleerd. Probeer het later opnieuw.',
 };

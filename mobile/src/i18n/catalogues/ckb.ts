@@ -6242,4 +6242,5 @@ export const ckb: Catalog = {
   'lesson.ask.saySorani': 'ئەمە بە سۆرانی بڵێ',
   'lesson.speak.show': 'نیشانم بدە',
   'lesson.speak.wellSaid': 'جوانت وت!',
+  'composer.picture.othersWait': 'وێنەکانی ترت هێشتا لە پشکنیندان. دواتر هەوڵ بدەرەوە.',
 };

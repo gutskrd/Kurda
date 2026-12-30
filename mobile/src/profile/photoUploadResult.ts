@@ -95,6 +95,8 @@ export function describeUploadFailure(status: number, body: string, t: Translate
     case 'PHOTO_REJECTED':
       // An older server's refusal, without a reason: a group's picture is not a profile photo.
       return kind === 'group' ? t(REFUSAL_KEY.other) : t('upload.photoRejected');
+    case 'PICTURES_WAITING':
+      return t('composer.picture.othersWait');
     case 'MEDIA_STORAGE_LIMIT_REACHED':
     case 'MEDIA_OP_LIMIT_REACHED':
     case 'MEDIA_UNAVAILABLE':
