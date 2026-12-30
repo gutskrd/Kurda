@@ -45,6 +45,13 @@ export function pageFails(): void {
   [...open].at(-1)?.onError?.({ nativeEvent: {} } as never);
 }
 
+/** The phone ended the newest view's page while it ran, as Android or an iPhone tells it. */
+export function pageEnds(on: 'android' | 'ios'): void {
+  const last = [...open].at(-1);
+  if (on === 'android') last?.onRenderProcessGone?.({ nativeEvent: { didCrash: false } } as never);
+  else last?.onContentProcessDidTerminate?.({ nativeEvent: {} } as never);
+}
+
 /** Whether the newest view would let its page go to `url`, as the top page or a frame in it. */
 export function mayLoad(url: string, isTopFrame = true): boolean {
   const last = [...open].at(-1);

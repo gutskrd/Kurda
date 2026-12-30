@@ -76,52 +76,7 @@
   white-space: nowrap;
 }
 
-/* light from the upper left: a warm sun, slow shafts of light through the haze, and a soft edge to the view */
-.kv .kv-sun {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(80% 50% at 4% 0%, rgba(255, 232, 206, 0.7), rgba(255, 232, 206, 0) 70%);
-  mix-blend-mode: soft-light;
-  transition: opacity 2s ease;
-}
-.kv[dir='rtl'] .kv-sun {
-  background: radial-gradient(80% 50% at 4% 0%, rgba(255, 232, 206, 0.7), rgba(255, 232, 206, 0) 70%);
-}
-.kv .kv-rays {
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  opacity: 0.55;
-  mix-blend-mode: soft-light;
-  background: repeating-linear-gradient(
-    118deg,
-    rgba(255, 248, 236, 0) 0 70px,
-    rgba(255, 248, 236, 0.5) 70px 100px,
-    rgba(255, 248, 236, 0) 100px 190px,
-    rgba(255, 248, 236, 0.32) 190px 205px,
-    rgba(255, 248, 236, 0) 205px 300px
-  );
-  -webkit-mask-image: radial-gradient(90% 70% at 10% 0%, #000, transparent 75%);
-  mask-image: radial-gradient(90% 70% at 10% 0%, #000, transparent 75%);
-  animation: kv-rays 26s linear infinite;
-}
-@keyframes kv-rays {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 300px 0;
-  }
-}
-.kv .kv-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(130% 95% at 50% 42%, rgba(16, 26, 40, 0) 60%, rgba(16, 26, 40, 0.3) 100%);
-}
-
-/* the clouds as buttons: each laid over its painted cloud, clear but for the ring round the one the keyboard is on */
+/* the clouds as buttons: each laid over its cloud and carrying its word, clear but for the ring round the one the keyboard is on */
 .kv .kv-choices {
   position: absolute;
   inset: 0;
@@ -139,10 +94,51 @@
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
+  display: grid;
+  place-items: center;
+  opacity: 0;
 }
 .kv .kv-choice:disabled {
   cursor: default;
   pointer-events: none;
+}
+.kv .kv-name {
+  box-sizing: border-box;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  color: var(--kv-ink);
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  transition: background 0.16s var(--ease-out);
+}
+.kv .is-aimed .kv-name {
+  background: #ffffff;
+}
+.kv [data-state='right'] .kv-name {
+  color: #0a5a2c;
+}
+/* a phone that cannot draw the valley: a plain sky, with each word on a cloud of its own */
+.kv.kv-plain .kv-stage {
+  background: linear-gradient(#9ccbe6, #e4eef0 46%, #b5cc93 46.2%, #9dba7c);
+}
+.kv.kv-plain .kv-canvas {
+  visibility: hidden;
+}
+.kv.kv-plain .kv-name {
+  padding: 14px 16px;
+  background: #ffffff;
+}
+.kv.kv-plain [data-state='right'] .kv-name {
+  background: #d5f2d9;
+}
+
+/* frosting has to look at the whole flight again for every picture of it: a slower phone gets the same pills without */
+.kv.kv-simple .kv-glass {
+  background: rgba(250, 252, 255, 0.9);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* the flight's controls: light frosted pills, like thin cloud over the land */
@@ -164,6 +160,19 @@
   transition:
     opacity 0.5s var(--ease-out),
     transform 0.5s var(--ease-out);
+}
+.kv.kv-short .kv-hud {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.kv.kv-short .kv-ask {
+  flex: 1;
+  padding: 6px 16px 8px;
+}
+.kv.kv-short .kv-stones,
+.kv.kv-short .kv-help {
+  display: none;
 }
 .kv .kv-hud.is-away {
   opacity: 0;
@@ -875,21 +884,9 @@
   align-items: center;
 }
 
-/* the opening scene covers everything while it plays; a tap anywhere, or Skip, jumps to the cloud */
-.kv .kv-film {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.kv .kv-film.is-on {
-  visibility: visible;
-  pointer-events: auto;
+/* while the flight opens, a tap anywhere, or Skip, goes straight to the first word */
+.kv.is-opening .kv-stage {
   cursor: pointer;
-}
-/* Once the scene clears, the first clouds are already under it, so a tap belongs to them. */
-.kv .kv-film.is-on.is-clearing {
-  pointer-events: none;
-  cursor: auto;
 }
 .kv .kv-skip {
   position: absolute;
@@ -903,22 +900,15 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.3s var(--ease-out),
-    visibility 0s 0.3s;
+    opacity 0.2s var(--ease-out),
+    visibility 0s 0.2s;
 }
-.kv .kv-film.is-on + .kv-skip {
+.kv.is-opening .kv-skip {
   opacity: 1;
   visibility: visible;
   transition:
     opacity 0.3s var(--ease-out) 0.5s,
     visibility 0s;
-}
-.kv .kv-film.is-on.is-clearing + .kv-skip {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.2s var(--ease-out),
-    visibility 0s 0.2s;
 }
 .kv .kv-loading {
   position: absolute;
@@ -936,9 +926,6 @@
 .kv.kv-still *::before,
 .kv.kv-still *::after {
   animation: none !important;
-}
-.kv.kv-still .kv-rays {
-  animation: none;
 }
 .kv.kv-still .kv-sheet {
   transform: none;
@@ -966,9 +953,4 @@
 .kv.kv-still .kv-go:active:not(:disabled),
 .kv.kv-still .kv-ghost:active {
   transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .kv .kv-rays {
-    animation: none;
-  }
 }

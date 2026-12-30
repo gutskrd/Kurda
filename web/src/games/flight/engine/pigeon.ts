@@ -1,5 +1,5 @@
 /**
- * The pigeon seen from straight above: flat planes lit from the upper left, one shade and one highlight a form. It beats,
+ * The birds' colours and how one holds itself; and, for a phone that cannot draw the valley, the pigeon seen from straight above: flat planes lit from the upper left, one shade and one highlight a form. It beats,
  * glides, banks, folds its wings shut to shoot through a cloud, and turns over in a roll or a loop.
  */
 import { LETTER_BIRDS } from '@kurda/shared';
@@ -13,7 +13,7 @@ const PUPIL = '#141a2c';
 const CERE = '#fbf8f2';
 const RING = '#ee8a5f';
 
-export interface Plumage {
+interface Plumage {
   head: string;
   back: string;
   rump: string;
@@ -169,7 +169,7 @@ export interface Pose {
 
 export const newPose = (): Pose => ({ phase: Math.PI, glide: 1, tuck: 0, fold: 0, bank: 0, time: 0, roll: 0, pitch: 0 });
 
-export interface WingPose {
+interface WingPose {
   p: number;
   ext: number;
   sweep: number;
@@ -180,7 +180,7 @@ export interface WingPose {
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Wing pose from the flap phase: up and flexed on the upstroke, flat, long and fingered on the downstroke. */
-export function wingPose(o: Pose, side: number): WingPose {
+function wingPose(o: Pose, side: number): WingPose {
   const s = Math.sin(o.phase);
   const c = Math.cos(o.phase);
   const down = 0.5 - 0.5 * c;
@@ -206,12 +206,6 @@ export function wingPose(o: Pose, side: number): WingPose {
   spread = lerp(spread, 0.012, fd);
   theta -= side * o.bank * 0.55;
   return { p: Math.max(0.22, Math.cos(theta)), ext, sweep, spread, dark: Math.max(0, -Math.sin(theta)) * 0.5 + Math.max(0, Math.sin(theta)) * side * 0.12 };
-}
-
-/** How far a bird's wing tips reach either side of it, at scale `k`. */
-export function wingReach(o: Pose, k: number): number {
-  const w = wingPose(o, 1);
-  return (6 + (27 + 46 * (0.6 + 0.4 * w.ext) * 0.95) * w.p) * k;
 }
 
 type Pt = [number, number];
@@ -243,18 +237,13 @@ function scallopTo(g: Pen, map: (x: number, y: number) => Pt, fn: (t: number) =>
   }
 }
 
-/** The wing of a bird seen from the side: open and fingered at the top and bottom of its beat (`open` 1), flexed as it passes the body. */
-export function sideWingPose(open: number, dark: number): WingPose {
-  return { p: 1, ext: lerp(0.72, 1, open), sweep: lerp(0.5, 0.24, open), spread: lerp(0.05, 0.1, open), dark };
-}
-
 /** One open wing; seen from above, its span shortens as it lifts or drops (x times the cosine of its angle). */
 function drawWing(g: Pen, side: number, w: WingPose, p: Tones, sil: string | null): void {
   paintOpenWing(g, (x, y) => [side * (6 + x * w.p), -8 + y], w, p, sil);
 }
 
-/** One open wing drawn in its own flat frame and placed by `map`, so the bird from above and from the side share it. */
-export function paintOpenWing(g: Pen, map: (x: number, y: number) => Pt, w: WingPose, p: Tones, sil: string | null): void {
+/** One open wing drawn in its own flat frame and placed by `map`. */
+function paintOpenWing(g: Pen, map: (x: number, y: number) => Pt, w: WingPose, p: Tones, sil: string | null): void {
   const P = wingPoints(w);
   const M = (x: number, y: number): void => g.moveTo(...map(x, y));
   const Lt = (x: number, y: number): void => g.lineTo(...map(x, y));
@@ -617,5 +606,3 @@ export function drawPigeon(g: Pen, x: number, y: number, o: Pose, plume: Tones, 
   g.restore();
   g.restore();
 }
-
-export { PUPIL as PIGEON_PUPIL };

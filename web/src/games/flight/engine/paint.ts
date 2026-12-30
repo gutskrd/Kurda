@@ -6,8 +6,6 @@
 export const TAU = Math.PI * 2;
 /** The stage's logical width; its height follows the screen's shape. */
 export const W = 390;
-/** The land's strip, which repeats without a seam as it scrolls. */
-export const TILE = 2340;
 
 export type Pen = CanvasRenderingContext2D;
 
@@ -64,23 +62,4 @@ export function sheet(w: number, h: number): { canvas: HTMLCanvasElement; pen: P
   canvas.width = Math.max(1, Math.ceil(w));
   canvas.height = Math.max(1, Math.ceil(h));
   return { canvas, pen: penOf(canvas) };
-}
-
-/** Coarse paper grain, laid thinly over the birds and the opening shot so they sit in the painting. */
-let grain: { tile: HTMLCanvasElement } | null = null;
-export function grainTile(): HTMLCanvasElement {
-  if (grain) return grain.tile;
-  const { canvas, pen } = sheet(64, 64);
-  if (pen) {
-    const d = pen.createImageData(64, 64);
-    const r = rng(7);
-    for (let i = 0; i < d.data.length; i += 4) {
-      const v = r() < 0.5 ? 0 : 255;
-      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
-      d.data[i + 3] = 90 + r() * 120;
-    }
-    pen.putImageData(d, 0, 0);
-  }
-  grain = { tile: canvas };
-  return canvas;
 }
