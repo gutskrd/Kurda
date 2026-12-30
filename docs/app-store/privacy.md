@@ -269,5 +269,5 @@ whenever a native dependency is added or bumped.
    "Data Not Linked to You" with Crash Data, and no "Data Used to Track You".
    Then **Publish**.
 6. In **App Review Information → Notes**, say that a guest can try the app
-   without an account (the "Try Hevalo first" link), that an account can be
+   without an account (the "Try it first" link), that an account can be
    deleted in Settings → Delete account, and give a demo account.

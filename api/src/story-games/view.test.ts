@@ -76,7 +76,7 @@ function playerRow(seat: number, over: Partial<ViewPlayer> = {}): ViewPlayer {
     learning_counted: false,
     displayName: `name ${seat}`,
     avatarUrl: `https://img/${seat}`,
-    friend: false,
+    known: false,
     blocked: false,
     adult: true,
     deleted: false,
@@ -90,7 +90,7 @@ const STATUSES: StoryGameStatus[] = ['lobby', 'reading', 'question', 'reveal', '
 
 describe('renderView', () => {
   it('never carries another member’s user id, in any phase, to any viewer', () => {
-    const players = [playerRow(1), playerRow(2, { friend: true }), playerRow(3, { left_at: T }), playerRow(4, { removed: true })];
+    const players = [playerRow(1), playerRow(2, { known: true }), playerRow(3, { left_at: T }), playerRow(4, { removed: true })];
     for (const status of STATUSES) {
       for (const access of ['friends', 'open'] as const) {
         const game = gameRow({
@@ -260,21 +260,18 @@ describe('renderView', () => {
 });
 
 describe('mayShowIdentity', () => {
-  const p = (over: Partial<ViewPlayer> = {}) => ({ friend: false, blocked: false, deleted: false, adult: true, ...over });
-  it('self, friends, and in an adults’ open game any adult without a block — and never a closed account', () => {
-    expect(mayShowIdentity('friends', p(), true, true)).toBe(true);
-    expect(mayShowIdentity('friends', p({ friend: true }), false, true)).toBe(true);
-    expect(mayShowIdentity('friends', p(), false, true)).toBe(false);
-    expect(mayShowIdentity('open', p(), false, true)).toBe(true);
-    expect(mayShowIdentity('open', p({ blocked: true }), false, true)).toBe(false);
-    expect(mayShowIdentity('friends', p({ friend: true, blocked: true }), false, true)).toBe(false);
-    expect(mayShowIdentity('open', p({ deleted: true }), false, true)).toBe(false);
+  const p = (over: Partial<ViewPlayer> = {}) => ({ known: false, blocked: false, deleted: false, ...over });
+  it('self, whoever the viewer knows, and at an adults’ table anyone without a block, never a closed account', () => {
+    expect(mayShowIdentity(p(), true, false)).toBe(true);
+    expect(mayShowIdentity(p({ known: true }), false, false)).toBe(true);
+    expect(mayShowIdentity(p(), false, true)).toBe(true);
+    expect(mayShowIdentity(p({ blocked: true }), false, true)).toBe(false);
+    expect(mayShowIdentity(p({ known: true, blocked: true }), false, true)).toBe(false);
+    expect(mayShowIdentity(p({ deleted: true }), false, true)).toBe(false);
   });
 
-  it('keeps every teen in a teens’ open game a nameless seat to strangers, but not to their friends', () => {
-    expect(mayShowIdentity('open', p({ adult: false }), false, false)).toBe(false);
-    expect(mayShowIdentity('open', p(), false, false)).toBe(false);
-    expect(mayShowIdentity('open', p({ adult: false }), false, true)).toBe(false);
-    expect(mayShowIdentity('open', p({ adult: false, friend: true }), false, false)).toBe(true);
+  it('keeps everyone a nameless seat to strangers once a young player sits there, but not to those they know', () => {
+    expect(mayShowIdentity(p(), false, false)).toBe(false);
+    expect(mayShowIdentity(p({ known: true }), false, false)).toBe(true);
   });
 });

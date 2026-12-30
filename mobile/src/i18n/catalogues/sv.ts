@@ -6239,4 +6239,8 @@ export const sv: Catalog = {
   'lesson.speak.show': 'Visa mig',
   'lesson.speak.wellSaid': 'Bra sagt!',
   'composer.picture.othersWait': 'Dina andra bilder granskas fortfarande. Försök igen senare.',
+  'search.young': 'Den som är under 18 syns inte i sökningen.',
+  'search.youngScan': 'Låt dem skanna din kod.',
+  'search.youngLink': 'Dela era profiler med varandra.',
+  'play.lobby.names': 'Här ser bara vänner varandras namn.',
 };

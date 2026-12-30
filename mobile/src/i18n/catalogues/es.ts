@@ -6236,4 +6236,8 @@ export const es: Catalog = {
   'lesson.speak.show': 'Enséñamelo',
   'lesson.speak.wellSaid': '¡Bien dicho!',
   'composer.picture.othersWait': 'Tus otras imágenes siguen en revisión. Inténtalo más tarde.',
+  'search.young': 'Los menores de 18 no aparecen en la búsqueda.',
+  'search.youngScan': 'Que escaneen tu código.',
+  'search.youngLink': 'Compartid vuestros perfiles.',
+  'play.lobby.names': 'Aquí solo ves los nombres de tus amigos.',
 };

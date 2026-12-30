@@ -50,6 +50,7 @@ LEARN
 
 PLAY
 • Word games in Kurdish: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? and more
+• Kevok: fly a pigeon over the mountains, into the cloud with the right word
 • Play alone, with friends online, or on one phone passed round the room
 • A free round of every game each day, and joining a friend’s game is always free
 
@@ -60,6 +61,8 @@ KEEP GOING
 
 TOGETHER
 • Friends, messages and groups
+• Your day in a photo or a few words, gone again after 24 hours
+• Write a letter, and a pigeon carries it to a new pen pal
 • Post stories, poems and pictures in Kurdish
 • Anything anyone posts can be reported, and anyone can be blocked
 
@@ -95,16 +98,19 @@ LEREN
 
 SPELEN
 • Woordspellen in het Koerdisch: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? en meer
+• Kevok: vlieg met een duif over de bergen, de wolk met het juiste woord in
 • Speel alleen, online met vrienden, of op één telefoon die de kamer rondgaat
 • Elke dag van elk spel een gratis ronde, en meedoen met een spel van een vriend is altijd gratis
 
 VOLHOUDEN
 • Een dagelijkse reeks, wekelijkse competities en badges
-• Een boom die je plant en water geeft met wat je lessen opleveren
+• Een tuin die je plant en laat groeien met wat je lessen opleveren
 • Dagelijkse opdrachten en beloningen voor je profiel
 
 SAMEN
 • Vrienden, berichten en groepen
+• Je dag in een foto of een paar woorden, na 24 uur weer weg
+• Schrijf een brief, en een duif brengt hem naar een nieuwe penvriend
 • Plaats verhalen, gedichten en afbeeldingen in het Koerdisch
 • Alles wat iemand plaatst kun je melden, en iedereen kun je blokkeren
 
@@ -140,16 +146,19 @@ LERNEN
 
 SPIELEN
 • Wortspiele auf Kurdisch: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? und mehr
+• Kevok: Flieg mit einer Taube über die Berge, in die Wolke mit dem richtigen Wort
 • Allein, online mit Freunden oder auf einem Handy, das im Raum herumgeht
 • Jeden Tag eine Gratisrunde von jedem Spiel, und bei Freunden mitspielen ist immer kostenlos
 
 DRANBLEIBEN
 • Eine tägliche Serie, wöchentliche Ligen und Abzeichen
-• Ein Baum, den du pflanzt und mit dem gießt, was deine Lektionen einbringen
+• Ein Garten, den du mit dem, was deine Lektionen einbringen, bepflanzt und wachsen lässt
 • Tägliche Aufgaben und Belohnungen für dein Profil
 
 GEMEINSAM
 • Freunde, Nachrichten und Gruppen
+• Dein Tag in einem Foto oder ein paar Worten, nach 24 Stunden wieder weg
+• Schreib einen Brief, und eine Taube bringt ihn zu einem neuen Brieffreund
 • Teile Geschichten, Gedichte und Bilder auf Kurdisch
 • Alles, was jemand postet, kann gemeldet werden, und jeden kannst du blockieren
 
@@ -185,16 +194,19 @@ APPRENDRE
 
 JOUER
 • Des jeux de mots en kurde : Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? et d’autres
+• Kevok : fais voler un pigeon au-dessus des montagnes, jusque dans le nuage qui porte le bon mot
 • Seul, en ligne avec des amis, ou sur un seul téléphone qu’on se passe
 • Chaque jour, une partie gratuite de chaque jeu, et rejoindre la partie d’un ami est toujours gratuit
 
 CONTINUER
 • Une série quotidienne, des ligues chaque semaine et des badges
-• Un arbre que tu plantes et que tu arroses avec ce que tes leçons rapportent
+• Un jardin que tu plantes et fais pousser avec ce que tes leçons rapportent
 • Des quêtes quotidiennes et des récompenses pour ton profil
 
 ENSEMBLE
 • Des amis, des messages et des groupes
+• Ta journée en une photo ou quelques mots, effacée au bout de 24 heures
+• Écris une lettre, et un pigeon la porte à un nouveau correspondant
 • Publie des récits, des poèmes et des images en kurde
 • Tout ce qui est publié peut être signalé, et chacun peut être bloqué
 
@@ -230,16 +242,19 @@ APRENDE
 
 JUEGA
 • Juegos de palabras en kurdo: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? y más
+• Kevok: vuela con una paloma sobre las montañas, hasta la nube con la palabra correcta
 • Solo, en línea con amigos o en un solo teléfono que pasa de mano en mano
 • Cada día, una ronda gratis de cada juego, y unirte a la partida de un amigo siempre es gratis
 
 SIGUE ADELANTE
 • Una racha diaria, ligas semanales e insignias
-• Un árbol que plantas y riegas con lo que te dan tus lecciones
+• Un jardín que plantas y haces crecer con lo que te dan tus lecciones
 • Misiones diarias y recompensas para tu perfil
 
 JUNTOS
 • Amigos, mensajes y grupos
+• Tu día en una foto o unas palabras, que desaparece a las 24 horas
+• Escribe una carta, y una paloma se la lleva a una nueva amistad
 • Publica relatos, poemas e imágenes en kurdo
 • Todo lo que se publica se puede denunciar, y a cualquiera se le puede bloquear
 
@@ -275,16 +290,19 @@ Hevalo sana Kürtçeyi bir arkadaşın öğreteceği gibi öğretir: her seferin
 
 OYNA
 • Kürtçe kelime oyunları: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? ve daha fazlası
+• Kevok: güvercinini dağların üzerinden doğru kelimenin yazdığı buluta uçur
 • Tek başına, arkadaşlarınla çevrim içi ya da elden ele dolaşan tek bir telefonda
 • Her gün her oyundan bir ücretsiz tur; bir arkadaşının oyununa katılmak her zaman ücretsiz
 
 DEVAM ET
 • Günlük seri, haftalık ligler ve rozetler
-• Diktiğin ve derslerinden kazandıklarınla suladığın bir ağaç
+• Derslerinden kazandıklarınla ekip büyüttüğün bir bahçe
 • Günlük görevler ve profilin için ödüller
 
 BİRLİKTE
 • Arkadaşlar, mesajlar ve gruplar
+• Bir fotoğraf ya da birkaç kelimeyle günün; 24 saat sonra kaybolur
+• Bir mektup yaz, güvercin onu yeni bir mektup arkadaşına götürsün
 • Kürtçe hikâyeler, şiirler ve resimler paylaş
 • Paylaşılan her şey şikâyet edilebilir, herkes engellenebilir
 
@@ -320,16 +338,19 @@ Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Alma
 
 العب
 • ألعاب كلمات بالكردية: Peyvok وPeyvên Hevserwa وXapînok وEz kî me? وغيرها
+• Kevok: حلّق مع حمامة فوق الجبال إلى الغيمة التي تحمل الكلمة الصحيحة
 • وحدك، أو مع أصدقائك عبر الإنترنت، أو على هاتف واحد يدور بين الحاضرين
 • كل يوم جولة مجانية من كل لعبة، والانضمام إلى لعبة صديق مجاني دائمًا
 
 استمر
 • سلسلة يومية ودوريات أسبوعية وشارات
-• شجرة تزرعها وتسقيها بما تكسبه من دروسك
+• حديقة تزرعها وتنمّيها بما تكسبه من دروسك
 • مهام يومية ومكافآت لملفك الشخصي
 
 معًا
 • أصدقاء ورسائل ومجموعات
+• يومك في صورة أو بضع كلمات تختفي بعد 24 ساعة
+• اكتب رسالة، فتحملها حمامة إلى صديق مراسلة جديد
 • انشر قصصًا وقصائد وصورًا بالكردية
 • يمكن الإبلاغ عن كل ما يُنشر، ويمكن حظر أي شخص
 
@@ -365,6 +386,7 @@ LÄR DIG
 
 SPELA
 • Ordspel på kurdiska: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? och fler
+• Kevok: flyg med en duva över bergen, in i molnet med rätt ord
 • Spela själv, med vänner på nätet eller på en mobil som går runt i rummet
 • En gratis omgång av varje spel om dagen, och det är alltid gratis att vara med i en väns spel
 
@@ -375,6 +397,8 @@ HÅLL I GÅNG
 
 TILLSAMMANS
 • Vänner, meddelanden och grupper
+• Din dag i ett foto eller några ord, borta igen efter 24 timmar
+• Skriv ett brev, så bär en duva det till en ny brevvän
 • Lägg ut berättelser, dikter och bilder på kurdiska
 • Allt som någon lägger ut kan anmälas, och vem som helst kan blockeras
 
@@ -385,7 +409,7 @@ Att lära sig är gratis. Ingen under 18 ser reklam, och i lektionerna finns ing
 
 ## Screenshots
 
-Six pictures, in this order, one headline each (English; the same pictures
+Seven pictures, in this order, one headline each (English; the same pictures
 serve every language until each has its own). They are in
 `docs/app-store/screenshots/`, a set per store:
 
@@ -393,10 +417,11 @@ serve every language until each has its own). They are in
 |---|---|---|---|---|
 | 1 | Speak Kurdish with your family | a lesson's question answered ("Tu çawa yî?", "How are you?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free to learn" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
 | 2 | Chat with friends, in Kurdish | a chat with a friend in Kurdish, one message lifted out with the friend's ❤️; the road's pigeon comes down on its twig with a letter in its beak | `ios-02-chat.jpg` | `play-02-chat.jpg` |
-| 3 | A few minutes a day | Learn at chapter 3, with the streak, today's goal, the gems and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-03-road.jpg` | `play-03-road.jpg` |
-| 4 | Word games with friends | the games page, opened from the garden: the ring of game stamps turned to Peyvok, with Solo and With friends under it; the Peyvok stamp lifted out, perforated edges and all | `ios-04-games.jpg` | `play-04-games.jpg` |
-| 5 | Grow a garden as you learn | the garden on its hill above the clouds: stone paths round the well, beds of flowers and vegetables, the pomegranate, almond and apple trees, the village cart, and the stamp that opens the games | `ios-05-garden.jpg` | `play-05-garden.jpg` |
-| 6 | Kurmancî and Soranî alphabets | both alphabets, two phones crossed; Xezo peeks up from the corner with a wink and her slate of ê, ç and ş | `ios-06-alphabet.jpg` | `play-06-alphabet.jpg` |
+| 3 | Fly into the right word | the pigeon game: over a stone bridge in a valley of fields and poplars the pigeon turns toward the cloud that says "sêv", asked for by "apple" | `ios-03-flight.jpg` | `play-03-flight.jpg` |
+| 4 | A few minutes a day | Learn at chapter 3, with the streak, today's goal, the gems and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-04-road.jpg` | `play-04-road.jpg` |
+| 5 | Word games with friends | the games page, opened from the garden: the ring of game stamps turned to Peyvok, with Solo and With friends under it; the Peyvok stamp lifted out, perforated edges and all | `ios-05-games.jpg` | `play-05-games.jpg` |
+| 6 | Grow a garden as you learn | the garden on its hill above the clouds: stone paths round the well, beds of flowers and vegetables, the pomegranate, almond and apple trees, the village cart, and the stamp that opens the games | `ios-06-garden.jpg` | `play-06-garden.jpg` |
+| 7 | Kurmancî and Soranî alphabets | both alphabets, two phones crossed; Xezo peeks up from the corner with a wink and her slate of ê, ç and ş | `ios-07-alphabet.jpg` | `play-07-alphabet.jpg` |
 
 Google Play also takes the feature graphic, `play-feature-graphic.jpg`
 (1024 × 500): Hevalo with the apple, "Hevalo" and "Learn Kurdish,

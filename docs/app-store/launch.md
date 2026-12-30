@@ -117,7 +117,7 @@ by the account holder.
       Information and the version page: name, subtitle, promotional text,
       description, keywords, what's new. `node scripts/check-listing.mjs`
       first, so nothing is refused for its length.
-- [ ] Screenshots: the six `ios-*.jpg` in `docs/app-store/screenshots/` into
+- [ ] Screenshots: the seven `ios-*.jpg` in `docs/app-store/screenshots/` into
       the **6.9-inch iPhone** slot, in their numbered order. The store makes every
       smaller iPhone's from them. No iPad set: the build is iPhone-only
       (`supportsTablet: false`), so an iPad runs it in its iPhone window, and
@@ -179,8 +179,8 @@ already through it.
       (`children-and-selling.md`, App Review Information).
 - [ ] Notes for the reviewer, in these words or close to them:
 
-  > Hevalo is a Kurdish-learning app with a community. Guest mode ("Try Hevalo
-  > first, no account needed" on the first screen) opens lessons, the
+  > Hevalo is a Kurdish-learning app with a community. Guest mode ("Try it
+  > first" on the first screen) opens lessons, the
   > dictionary and solo games. Each game has one free round a day, and joining
   > a friend's game is always free. Demo account 2 is a Hevalo+ member, so it
   > can play and host every game as often as you like.
@@ -190,17 +190,17 @@ already through it.
   > - Report: the "…" menu on any post, comment, message or group, and the
   >   "…" at the top of any profile → Report.
   > - Block: the "…" at the top of a profile → Block; the list is in
-  >   Settings → Privacy → Blocked people.
+  >   Settings → Privacy and social → Blocked people.
   > - Messages, letters and group names pass a word filter when they are
   >   sent, posts and comments a spam check, and every picture is checked
   >   before anyone else sees it; reported content is reviewed by a person
   >   within 24 hours and removed, and the account that posted it is
   >   restricted or closed.
-  > - Terms are agreed to at sign-up; they are in Settings → About & legal →
-  >   Terms of Use.
-  > - Contact: support@hevalo.app, also in Settings → Help → Contact support.
+  > - Terms are agreed to at sign-up; they are in Settings → About →
+  >   Terms of use.
+  > - Contact: support@hevalo.app, also in Settings → Help and feedback → Contact support.
   >
-  > Account deletion (Guideline 5.1.1(v)): Settings → Delete account. It is
+  > Account deletion (Guideline 5.1.1(v)): Settings → Account → Delete account. It is
   > also offered on the email-code screen of a new account.
   >
   > Letters (pen pals): a learner can send one letter at a time to another
@@ -386,7 +386,7 @@ much of what the App Store does, in its own words.
       the Google button fails on every phone that installed from Play.
 - [ ] Store listing: name, short description (80), full description (4000),
       in the languages of `listing.md`; the 512 × 512 icon
-      (`play-icon.png`), the 1024 × 500 feature graphic and the six phone
+      (`play-icon.png`), the 1024 × 500 feature graphic and the seven phone
       screenshots, all in `docs/app-store/screenshots/` (`play-*.jpg`, in
       their numbered order).
 - [ ] **Data safety** form, answered from [`privacy.md`](privacy.md) (its

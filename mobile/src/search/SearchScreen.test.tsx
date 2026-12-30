@@ -188,6 +188,50 @@ describe('Search on one letter', () => {
   });
 });
 
+describe('Search that finds nobody', () => {
+  const nobody = {
+    'GET /friends/suggestions': ok({ suggestions: [] }),
+    'GET /users/search?q=azad13': ok({ results: [] }),
+    'GET /dictionary/search?q=azad13': ok({ results: [] }),
+    'GET /home/search?words=azad13': ok({ pages: [], next: null }),
+  };
+  const as = testAuth.user;
+  afterEach(() => {
+    testAuth.user = as;
+  });
+
+  it('says that people under 18 are not in it, and opens an adult’s own code for them to scan', async () => {
+    testAuth.user = { ...as, knownAdult: true };
+    testAuth.client = fakeClient(nobody);
+    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad13' } });
+    expect(await screen.findByText('People under 18 don’t show up in search. Let them scan your code.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Your friend code' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('FriendCode');
+  });
+
+  it('offers no code to somebody under 18, who has none', async () => {
+    testAuth.user = { ...as, knownAdult: false };
+    testAuth.client = fakeClient(nobody);
+    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad13' } });
+    expect(await screen.findByText('People under 18 don’t show up in search. Share your profiles with each other.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Your friend code' })).toBeNull();
+  });
+
+  it('says it under a name only like the one typed, and under others of the name once only people are looked for', async () => {
+    const found = (username: string) => ok({ results: [{ userId: 'u3', username, displayName: null }] });
+    testAuth.client = fakeClient({ ...nobody, 'GET /users/search?q=azad13': found('azad'), 'GET /users/search?q=aza': found('azad'), 'GET /dictionary/search?q=aza': ok({ results: [] }), 'GET /home/search?words=aza': ok({ pages: [], next: null }) });
+    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad13' } });
+    expect(await screen.findByText(/People under 18/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'aza' } });
+    await waitFor(() => expect(screen.queryByText(/People under 18/)).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'People' }));
+    expect(await screen.findByText(/People under 18/)).toBeTruthy();
+  });
+});
+
 describe('Search for a person or a game', () => {
   it('looks for a handle without the "@" the app writes before it', async () => {
     const client = fakeClient({

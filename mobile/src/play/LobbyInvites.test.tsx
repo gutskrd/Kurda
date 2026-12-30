@@ -122,5 +122,13 @@ describe('LobbyPeople', () => {
     expect(screen.getByText('You')).toBeTruthy();
     expect(screen.getByText('Azad')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Invite friends' })).toBeNull();
+    expect(screen.queryByText('Only friends see each other’s names here.')).toBeNull();
+  });
+
+  it('says why somebody is a number, once one is', () => {
+    testAuth.client = fakeClient({ 'GET /play/invites': ok(lists([])) });
+    renderWithProviders(<LobbyPeople game="wordle-battle" lobbyId="g1" players={[host, me, { ...me, seat: 3, name: null, isMe: false }]} isHost={false} />);
+    expect(screen.getByText('Player 3')).toBeTruthy();
+    expect(screen.getByText('Only friends see each other’s names here.')).toBeTruthy();
   });
 });

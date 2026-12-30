@@ -6239,4 +6239,8 @@ export const fr: Catalog = {
   'lesson.speak.show': 'Montre-moi',
   'lesson.speak.wellSaid': 'Bien dit !',
   'composer.picture.othersWait': 'Tes autres images sont encore en vérification. Réessaie plus tard.',
+  'search.young': 'Les moins de 18 ans n’apparaissent pas dans la recherche.',
+  'search.youngScan': 'Fais-leur scanner ton code.',
+  'search.youngLink': 'Partagez vos profils entre vous.',
+  'play.lobby.names': 'Ici, tu ne vois que les noms de tes amis.',
 };

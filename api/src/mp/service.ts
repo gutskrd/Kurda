@@ -1315,7 +1315,6 @@ export class MultiplayerService {
       this.pool,
       viewerId,
       listed.filter((p) => p.user_id !== null).map((p) => p.user_id!),
-      lobby.access,
       this.publicUrl,
     );
     // in a game of free text, what the seats this viewer may not exchange text with wrote is left out of their view

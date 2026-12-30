@@ -28,6 +28,11 @@ their numbers in `api/src/friends/follow-lists.ts`.
 - They follow whom they like, but are never told that somebody follows them, so every friendship of theirs is one they
   began. The follower is not told why: they see what they would see with an adult who has not followed back.
 - Before they follow somebody, the phone asks once more and says what friends can do.
+- Search never shows them, not even their exact username, and says so where nobody is found: an adult holds up their friend
+  code for the younger one to scan, and two people under 18 share their profiles with each other.
+- In a game, friends, family and the people of a private group read each other's names, and so does a whole table of known
+  adults. With somebody under 18 there, everybody else is a number, and the lobby says why (`identities` in
+  `api/src/play/access.ts`).
 
 ## Private accounts
 

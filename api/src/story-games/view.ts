@@ -89,8 +89,8 @@ export function phaseGame(g: GameRow): PhaseGame {
 export interface ViewPlayer extends PlayerRow {
   displayName: string | null;
   avatarUrl: string | null;
-  /** an accepted friend of the viewer */
-  friend: boolean;
+  /** an accepted friend of the viewer, or in a private group with them */
+  known: boolean;
   /** a block between them and the viewer, either way */
   blocked: boolean;
   /** in the adult band (`playBandSql`): known 18+, not a guest or a child's profile */
@@ -122,20 +122,14 @@ export interface ViewInput {
 }
 
 /**
- * Whether the viewer may see this player's name and picture: themselves, an accepted friend, or, in an open game, an
- * adult without a block either way when the viewer is an adult too. Everyone else, every teen in a teens' open game
- * included, is "Player {seat}". In a friends game a hidden name means only "not my friend", never anything about age, so
- * the rule cannot be used to find children in a game.
+ * Whether the viewer may see this player's name and picture, by the one rule for every game (play/access.ts
+ * `identities`): themselves, somebody they know, or anyone without a block either way where the whole table is adults.
+ * Everyone else is "Player {seat}", adults too once a young player sits there, so nobody can tell who the young one is.
  */
-export function mayShowIdentity(
-  access: GameAccess,
-  p: Pick<ViewPlayer, 'friend' | 'blocked' | 'deleted' | 'adult'>,
-  isMe: boolean,
-  viewerAdult: boolean,
-): boolean {
+export function mayShowIdentity(p: Pick<ViewPlayer, 'known' | 'blocked' | 'deleted'>, isMe: boolean, adultTable: boolean): boolean {
   if (isMe) return true;
   if (p.deleted || p.blocked) return false;
-  return p.friend || (access === 'open' && p.adult && viewerAdult);
+  return p.known || adultTable;
 }
 
 function phasePlayer(p: ViewPlayer, answeredNow: boolean): PhasePlayer {
@@ -179,7 +173,7 @@ export function renderView(input: ViewInput): StoryGameView {
   const plan = game.plan ?? [];
   const inGame = input.players.filter((p) => !p.removed);
   const me = inGame.find((p) => p.user_id === viewerId) ?? null;
-  const viewerAdult = input.players.some((p) => p.user_id === viewerId && p.adult);
+  const adultTable = inGame.every((p) => p.adult || p.deleted);
   const currentAnswers = input.answers.filter((a) => a.question_index === game.current_index);
   const answeredIds = new Set(currentAnswers.map((a) => a.user_id));
   const phasePlayers = inGame.map((p) => phasePlayer(p, answeredIds.has(p.user_id)));
@@ -196,7 +190,7 @@ export function renderView(input: ViewInput): StoryGameView {
 
   const players: StoryGamePlayer[] = inGame.map((p) => {
     const isMe = p.user_id === viewerId;
-    const shown = mayShowIdentity(game.access, p, isMe, viewerAdult);
+    const shown = mayShowIdentity(p, isMe, adultTable);
     return {
       seat: p.seat,
       name: shown ? p.displayName : null,
@@ -241,7 +235,7 @@ export function renderView(input: ViewInput): StoryGameView {
     const standings = inGame
       .map((p) => {
         const isMe = p.user_id === viewerId;
-        const shown = mayShowIdentity(game.access, p, isMe, viewerAdult);
+        const shown = mayShowIdentity(p, isMe, adultTable);
         return {
           seat: p.seat,
           name: shown ? p.displayName : null,

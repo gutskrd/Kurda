@@ -41,6 +41,7 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { DiscoverGrid } from './DiscoverGrid';
 import { FoundCards, FoundGrid } from './FoundPosts';
+import { MissingNote, NobodyFound } from './NobodyFound';
 import { useHomePages, type HomePageItem, type HomeQuery } from '../feed/page/useHomePages';
 import { tagIcon, tagLabel, useOpenTag } from '../feed/postTags';
 import { useNewPost } from '../composer/newPost';
@@ -297,6 +298,10 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const failed = failure ?? (asksPosts && !findingPosts ? wall.error : null);
   const nothing =
     typed && !care && !looking && !failed && peopleShown.length === 0 && !anyPost && !namedTag && wordsShown.length === 0 && lessons.length === 0 && games.length === 0;
+  // Somebody real can be missing beside what was found: said where only people are looked for, and where a name was typed
+  // that nobody here has, only one like it.
+  const named = peopleShown.some((u) => matches(u.username, person) || matches(u.displayName ?? '', person));
+  const sayMissing = asksPeople && !looking && !failed && !nothing && (scope === 'people' || (!named && (peopleShown.length > 0 || HANDLE_LIKE.test(term))));
   // People, posts or words were wanted but not yet asked for, so nothing found means nothing searched yet.
   const tooShort = (wanted.includes('people') && !asksPeople) || (wanted.includes('posts') && !asksPosts) || (wanted.includes('words') && !asksWords);
 
@@ -526,6 +531,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           'search.scope.people',
           peopleShown.map((u) => personRow('p-' + u.userId, u, under(u), person)),
         )}
+        {sayMissing ? <MissingNote /> : null}
 
         {scope === 'all' && asksPosts && (tagRow || anyPost) ? (
           <View style={styles.section}>
@@ -600,7 +606,15 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         {/* Still waiting on the server: its rows in grey, where they will be. */}
         {looking && peopleShown.length === 0 && !anyPost && wordsShown.length === 0 ? <ResultsSkeleton /> : null}
 
-        {nothing && !postsAlone ? <EmptyState scene={tooShort ? 'hoopoe' : 'duck'} title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
+        {nothing && !postsAlone ? (
+          tooShort ? (
+            <EmptyState scene="hoopoe" title={t('search.keepTyping')} />
+          ) : asksPeople ? (
+            <NobodyFound title={t('search.empty', { query: term })} />
+          ) : (
+            <EmptyState scene="duck" title={t('search.empty', { query: term })} />
+          )
+        ) : null}
 
         {typed && !looking && failed && !postsAlone ? (
           <ErrorRetry
@@ -615,6 +629,9 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     </GradientBackground>
   );
 }
+
+/** What only a username holds, never a word looked up. */
+const HANDLE_LIKE = /[@\d._]/;
 
 /** No answer from the server, or none wanted: a stable empty list, so nothing re-renders for it. */
 const NOBODY: UserRow[] = [];

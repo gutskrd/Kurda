@@ -6228,4 +6228,8 @@ export const ar: Catalog = {
   'lesson.speak.show': 'أرِني',
   'lesson.speak.wellSaid': 'أحسنت القول!',
   'composer.picture.othersWait': 'صورك الأخرى ما زالت قيد المراجعة. حاول لاحقًا.',
+  'search.young': 'لا يظهر في البحث من هم دون 18 عامًا.',
+  'search.youngScan': 'دعهم يمسحون رمزك.',
+  'search.youngLink': 'شاركوا ملفاتكم الشخصية مع بعضكم.',
+  'play.lobby.names': 'هنا لا يرى الأسماء إلا الأصدقاء.',
 };

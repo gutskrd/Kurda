@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { DynamicColorIOS, I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
+import { PALETTES } from '../theme/palette';
 import { useTheme } from '../theme/ThemeProvider';
 import type { TabParamList } from './rootStack';
 import { nativeTabOptions, tabOrder, type TabScreens } from './nativeTabs';
@@ -16,6 +17,12 @@ import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
 const ANDROID = Platform.OS === 'android';
+
+/**
+ * The open tab's green on an iPhone. The glass turns dark over a dark post and light over a light one, whatever the app's
+ * own look, and only a colour that holds both turns with it.
+ */
+const CHOSEN_ON_GLASS = Platform.OS === 'ios' ? DynamicColorIOS({ light: PALETTES.light.tabChosen, dark: PALETTES.dark.tabChosen }) : null;
 
 /**
  * The tabs on the system's own tab bar: glass on iOS, which shrinks as a page scrolls down, and the platform's navigation
@@ -47,7 +54,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
       initialRouteName="Home"
       screenOptions={{
         lazy: true,
-        tabBarActiveTintColor: colors.tabChosen,
+        tabBarActiveTintColor: CHOSEN_ON_GLASS ?? colors.tabChosen,
         tabBarBadgeStyle: { backgroundColor: colors.notice },
         tabBarMinimizeBehavior: 'onScrollDown',
         // Every page already pads its foot past the bar (useTabBarInset), so a list is not moved up a second time.

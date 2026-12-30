@@ -6237,4 +6237,8 @@ export const ku: Catalog = {
   'lesson.speak.show': 'Nîşanî min bide',
   'lesson.speak.wellSaid': 'Te xweş got!',
   'composer.picture.othersWait': 'Wêneyên te yên din hîn tên kontrolkirin. Paşê dîsa biceribîne.',
+  'search.young': 'Kesên di bin 18 saliyê de di lêgerînê de nayên dîtin.',
+  'search.youngScan': 'Bila ew koda te skan bikin.',
+  'search.youngLink': 'Profîlên xwe bi hev re parve bikin.',
+  'play.lobby.names': 'Li vir tenê heval navên hev dibînin.',
 };

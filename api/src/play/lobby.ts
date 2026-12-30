@@ -197,7 +197,6 @@ export async function seatPlayers(
     executor,
     viewerId,
     listed.map((s) => s.user_id),
-    row.access,
     publicUrl,
   );
   return listed.map((s) => {
