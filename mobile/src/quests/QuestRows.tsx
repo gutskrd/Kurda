@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { holdsAmount, justDone, type ChestHolds, type QuestRow } from '@kurda/shared';
+import { holdsAmount, justDone, listText, type ChestHolds, type QuestRow } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { PotionArt } from '../hearts/art';
 import { haptic } from '../feedback/haptics';
@@ -52,17 +52,6 @@ export function QuestRows({ rows, play = false, arrive = false }: { rows: readon
   );
 }
 
-/** Items joined as a list without a joining word, or with commas where the engine has no list format. */
-function unitList(items: readonly string[], locale: string): string {
-  try {
-    const formats = Intl as unknown as { ListFormat?: new (locale: string, options: { type: 'unit' }) => { format(items: readonly string[]): string } };
-    if (formats.ListFormat) return new formats.ListFormat(locale, { type: 'unit' }).format(items);
-  } catch {
-    // An older engine has no list format; the commas below are enough.
-  }
-  return items.join(', ');
-}
-
 /** What a chest holds as a sentence for the row's label: gems, Zêr for a member, a potion in the better chests. */
 function useHoldsSaid(): (holds: ChestHolds) => string {
   const { t, locale } = useI18n();
@@ -70,13 +59,14 @@ function useHoldsSaid(): (holds: ChestHolds) => string {
   const spoken = ([low, high]: readonly [number, number]) => (low === high ? number(low) : t('quests.holds.range', { low: number(low), high: number(high) }));
   return (holds) =>
     t('quests.holds.say', {
-      items: unitList(
+      items: listText(
         [
           t('quests.holds.gems', { amount: spoken(holds.gems) }),
           ...(holds.zer ? [t('quests.holds.zer', { amount: spoken(holds.zer) })] : []),
           ...(holds.potion ? [t('quests.holds.potion')] : []),
         ],
         locale,
+        'unit',
       ),
     });
 }

@@ -124,6 +124,7 @@ function withGifts(sections: ShopSection[]): ShopSection[] {
 export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () => void; onEarnMore: () => void; getZer?: boolean }) {
   const { client, user } = useAuth();
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   // A folded phone's cover screen leaves the title little room beside the purse.
   const small = useNarrowPage();
@@ -506,7 +507,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           onBack={onExit}
           right={
             // The purse names its currency; on the narrowest phones and in large letters the coin alone names it, leaving the title room.
-            <View style={styles.balances}>
+            <View style={[styles.balances, { flexDirection: dir.row }]}>
               {/* Where Zêr can be bought here, the purse opens the packs, as a wallet's balance does. */}
               <Pressable
                 onPress={canBuyZer ? () => setPacksOpen(true) : undefined}
@@ -516,7 +517,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                 accessibilityLabel={`${formatNumber(balances.zer, locale)} Zêr`}
                 accessibilityHint={canBuyZer ? t('gift.getZer') : undefined}
                 testID="shop-purse"
-                style={({ pressed }) => [styles.balanceChip, pressed && heldDim]}
+                style={({ pressed }) => [styles.balanceChip, { flexDirection: dir.row }, pressed && heldDim]}
               >
                 <Icon name="coin" size={18} color={colors.gold} />
                 {loading ? (
@@ -532,7 +533,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
               </Pressable>
               {/* The gems beside the Zêr, for the everyday items sold for either; read only, as gems are earned by learning. */}
               {typeof balances.gewher === 'number' ? (
-                <View style={styles.balanceChip} accessible accessibilityLabel={t('gems.balance', { count: formatNumber(balances.gewher, locale) })} testID="shop-gems">
+                <View style={[styles.balanceChip, { flexDirection: dir.row }]} accessible accessibilityLabel={t('gems.balance', { count: formatNumber(balances.gewher, locale) })} testID="shop-gems">
                   <Icon name="gem" size={18} />
                   <Counted value={balances.gewher} cap={fontScaleCap.heading} style={[styles.balance, { color: colors.textPrimary }]} />
                 </View>
@@ -859,7 +860,7 @@ function ItemDetail({
              themselves). Not for a free item: the server refuses a free gift. */}
           {canGift(item) ? (
             <PressableScale
-              style={[styles.gift, { backgroundColor: colors.controlTrack }]}
+              style={[styles.gift, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
               disabled={busy}
               onPress={() => onGift(item)}
               accessibilityRole="button"

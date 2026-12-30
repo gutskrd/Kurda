@@ -11,6 +11,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { Avatar } from '../profile/Avatar';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
+import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -52,6 +53,7 @@ export function TeamPicker({
   onTeam: (seat: number, team: number) => Promise<void>;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const toneOf = useTeamTone();
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,7 @@ export function TeamPicker({
         const others = numbers.filter((n) => n !== team);
         return (
           <View key={team} accessibilityLabel={`${name}, ${members.length}`} style={[styles.team, { borderColor: tone.fill }]}>
-            <View style={styles.teamHead}>
+            <View style={[styles.teamHead, { flexDirection: dir.row }]}>
               <View style={[styles.swatch, { backgroundColor: tone.fill }]} />
               <Text style={[styles.teamName, { color: tone.text }]}>{name}</Text>
               <Text style={[styles.count, { color: colors.textSecondary }]}>{members.length}</Text>
@@ -90,7 +92,7 @@ export function TeamPicker({
             {members.map((p) => {
               const who = multiSeatName(p, t);
               return (
-                <View key={p.seat} style={styles.member}>
+                <View key={p.seat} style={[styles.member, { flexDirection: dir.row }]}>
                   <Avatar name={p.name ?? String(p.seat)} size={30} photoUrl={p.avatarUrl} />
                   <Text style={[styles.memberName, { color: p.isMe ? tone.text : colors.textPrimary }]} numberOfLines={1}>
                     {who}

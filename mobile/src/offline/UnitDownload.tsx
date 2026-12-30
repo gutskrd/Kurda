@@ -81,7 +81,7 @@ export function UnitDownload({
       <View style={styles.going} accessible accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} testID="unit-download-progress">
         <Text style={[styles.words, dir.text, { color: colors.textSecondary }]}>{t('offline.downloading', { percent: formatNumber(percent, locale) })}</Text>
         <View style={[styles.track, { backgroundColor: colors.meterTrack }]}>
-          <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.accent }]} />
+          <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.accent }, dir.rtl && styles.fillEnd]} />
         </View>
       </View>
     );
@@ -159,6 +159,7 @@ const styles = StyleSheet.create({
   going: { alignSelf: 'center', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minWidth: 180 },
   track: { alignSelf: 'stretch', height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radii.pill },
+  fillEnd: { alignSelf: 'flex-end' },
   body: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { gap: spacing.sm, marginTop: spacing.xs },
   sizing: { marginVertical: spacing.lg },

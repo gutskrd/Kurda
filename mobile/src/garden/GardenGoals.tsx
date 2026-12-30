@@ -40,7 +40,7 @@ export function ProgressBar({
       testID={testID}
     >
       <View style={[styles.bar, { backgroundColor: colors.meterTrack }]}>
-        <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }]} />
+        <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }, dir.rtl && styles.barFillEnd]} />
       </View>
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{label}</Text>
     </View>
@@ -116,6 +116,7 @@ const styles = StyleSheet.create({
   measure: { gap: spacing.xs },
   bar: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
+  barFillEnd: { alignSelf: 'flex-end' },
   next: { alignItems: 'center', gap: spacing.ms },
   nextPicture: { width: 56, height: 56 },
   grow: { flex: 1, gap: spacing.xs },

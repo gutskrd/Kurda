@@ -9,6 +9,7 @@ import {
   WHO_AM_I_DECIDE_SECONDS,
   WHO_AM_I_TABLE_MAX_PLAYERS,
   WHO_AM_I_TABLE_MIN_PLAYERS,
+  listText,
   meaningShown,
   whoAmIPoints,
   type GameDifficulty,
@@ -49,7 +50,7 @@ import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { TurnBar, TurnSeconds } from '../games/GameClock';
 import { BottomSheet } from '../theme/BottomSheet';
 import { GamePage } from '../games/GamePage';
-import { Cloth, listed } from '../impostor/parts';
+import { Cloth } from '../impostor/parts';
 import { useAnswerReports, type AnswerReports } from './AnswerReport';
 import { WhoAmICouch, useCouchOffer } from './WhoAmICouch';
 import {
@@ -468,7 +469,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
             <Text style={[styles.panelHeading, { color: colors.textSecondary }]}>{t('games.whoAmI.yourQuestion')}</Text>
             <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} plain={beginner} />
             <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.textPrimary }]}>
-              {pending.answered.length > 0 ? t('games.whoAmI.answeredSoFar', { names: listed(pending.answered.map(name), locale) }) : t('games.whoAmI.nobodyYet')}
+              {pending.answered.length > 0 ? t('games.whoAmI.answeredSoFar', { names: listText(pending.answered.map(name), locale) }) : t('games.whoAmI.nobodyYet')}
             </Text>
           </View>
         ) : (

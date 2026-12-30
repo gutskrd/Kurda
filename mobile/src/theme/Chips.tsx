@@ -117,7 +117,7 @@ export function Chips<T extends string>({
                 reach="open"
                 style={({ pressed }) => [
                   styles.chip,
-                  { backgroundColor: active ? colors.chosenFill : colors.controlTrack, borderColor: active ? colors.chosenEdge : 'transparent', opacity: pressed ? pressedDim : 1 },
+                  { flexDirection: dir.row, backgroundColor: active ? colors.chosenFill : colors.controlTrack, borderColor: active ? colors.chosenEdge : 'transparent', opacity: pressed ? pressedDim : 1 },
                 ]}
               >
                 {icon ? <Icon name={icon} size={18} color={ink} grows /> : null}

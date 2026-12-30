@@ -218,7 +218,7 @@ function Print({
         {picture.status === 'uploading' ? (
           <View style={[styles.shade, { backgroundColor: colors.scrim }]} pointerEvents="none">
             <View style={[styles.track, { backgroundColor: colors.glassFill }]}>
-              <View style={[styles.progress, { width: `${Math.max(4, picture.progress * 100)}%`, backgroundColor: colors.accent }]} />
+              <View style={[styles.progress, { width: `${Math.max(4, picture.progress * 100)}%`, backgroundColor: colors.accent }, dir.rtl && styles.progressEnd]} />
             </View>
             {/* All of it is there; what it still waits for is the check. */}
             {picture.progress >= 1 ? (
@@ -235,7 +235,7 @@ function Print({
         ) : null}
         {held ? (
           <View style={styles.heldPlace} pointerEvents="none" testID="composer-tile-held">
-            <View style={[styles.pill, { backgroundColor: colors.background }]}>
+            <View style={[styles.pill, { flexDirection: dir.row, backgroundColor: colors.background }]}>
               <Icon name="clock" size={12} color={colors.textSecondary} grows />
               <Text style={[styles.pillText, styles.shrink, { color: colors.textPrimary }]} numberOfLines={2}>
                 {t('picture.held.upload')}
@@ -273,7 +273,7 @@ function Print({
             accessibilityLabel={described ? t('composer.alt.edit', n) : t('composer.alt.add', n)}
             style={({ pressed }) => [styles.alt, pressed && heldDim]}
           >
-            <View style={[styles.pill, { backgroundColor: colors.controlTrack }]}>
+            <View style={[styles.pill, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
               {described ? <Icon name="check" size={12} color={colors.success} grows /> : null}
               <Text style={[styles.pillText, styles.altText, { color: PRINT_INK }]}>{t('composer.alt.badge')}</Text>
             </View>
@@ -287,7 +287,7 @@ function Print({
             style={({ pressed }) => [styles.alt, pressed && heldDim]}
             testID={`composer-print-${index}-add-stickers`}
           >
-            <View style={[styles.pill, { backgroundColor: stuckOn ? colors.pickedFill : colors.controlTrack }]}>
+            <View style={[styles.pill, { flexDirection: dir.row, backgroundColor: stuckOn ? colors.pickedFill : colors.controlTrack }]}>
               <Glyph kind="sticker" color={stuckOn ? colors.pickedInk : PRINT_INK} size={14} />
               {stuckOn ? <Text style={[styles.pillText, styles.count, { color: colors.pickedInk }]}>{picture.stickers!.length}</Text> : null}
             </View>
@@ -571,6 +571,7 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
   track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   progress: { height: 6, borderRadius: radii.pill },
+  progressEnd: { alignSelf: 'flex-end' },
   checking: { marginTop: spacing.sm, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   heldPlace: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: MIN_TOUCH_TARGET },
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },

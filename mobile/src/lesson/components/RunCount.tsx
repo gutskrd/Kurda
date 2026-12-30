@@ -8,6 +8,7 @@ import { haptic } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
+import { useDirection } from '../../reports/direction';
 import { springTo, timing } from '../../theme/animate';
 import { Fire } from '../../theme/Fire';
 import { GradientBackground } from '../../theme/glass';
@@ -26,6 +27,7 @@ const LABEL = 22;
  */
 export function RunLabel({ count, end }: { count: number; end: boolean }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
@@ -40,7 +42,7 @@ export function RunLabel({ count, end }: { count: number; end: boolean }): React
     return () => run.stop();
   }, [count, reduce, scale]);
   return (
-    <Animated.View style={[styles.label, end ? styles.labelEnd : styles.labelStart, { transform: [{ scale }] }]} testID="lesson-in-a-row">
+    <Animated.View style={[styles.label, end ? styles.labelEnd : styles.labelStart, { flexDirection: dir.row, transform: [{ scale }] }]} testID="lesson-in-a-row">
       <Fire size={16} level={runFireLevel(count)} />
       <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.labelText, { color: colors.goldText }]}>{t('lesson.inARow', { count: formatNumber(count, locale) })}</Text>
     </Animated.View>

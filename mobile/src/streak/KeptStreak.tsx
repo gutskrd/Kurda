@@ -11,6 +11,7 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import { useDirection } from '../reports/direction';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 import { BottomSheet } from '../theme/BottomSheet';
 import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
@@ -109,6 +110,7 @@ function Kept({ streak, onStart, onClose }: { streak: Streak; onStart: () => voi
   const { held, max } = freezeSlots(streak);
   const count = (n: number) => formatNumber(n, locale);
   const level = fireLevel(streak.current);
+  const dir = useDirection();
   return (
     <View style={styles.body}>
       <View style={[styles.art, { backgroundColor: `${ice.fill}29` }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -121,7 +123,7 @@ function Kept({ streak, onStart, onClose }: { streak: Streak; onStart: () => voi
         {t(title.key, { count: count(title.params?.count ?? 1) })}
       </Text>
       <Text style={[styles.line, { color: colors.textSecondary }]}>{t('learn.kept.body')}</Text>
-      <View style={styles.slots} accessible accessibilityLabel={t('learn.kept.slots', { held: count(held), max: count(max) })} testID="kept-slots">
+      <View style={[styles.slots, { flexDirection: dir.row }]} accessible accessibilityLabel={t('learn.kept.slots', { held: count(held), max: count(max) })} testID="kept-slots">
         {Array.from({ length: max }, (_, i) =>
           i < held ? (
             <View key={i} style={[styles.slot, { backgroundColor: ice.fill }]}>

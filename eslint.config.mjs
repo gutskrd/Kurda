@@ -1,7 +1,7 @@
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
-/** Numbers, dates and lists for a reader come from shared's locale-text, which writes Kurdish where the platform cannot. */
+/** Numbers, dates and lists for a reader come from shared's number-text and locale-text, which write what the platform cannot. */
 const readersText = [
   { selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]', message: 'Use numberText or dateText from @kurda/shared.' },
   {
@@ -9,6 +9,15 @@ const readersText = [
     selector: "NewExpression[callee.object.name='Intl'][callee.property.name=/^(NumberFormat|DateTimeFormat|ListFormat)$/][arguments.0][arguments.0.type!='Literal']",
     message: 'Use numberFormat, dateText or listText from @kurda/shared.',
   },
+];
+
+/** What a phone's engine does not know at all, so that code leaning on it works on this machine and in a browser only. */
+const phonesLack = [
+  {
+    selector: "MemberExpression[object.name='Intl'][property.name=/^(DisplayNames|DurationFormat|ListFormat|Locale|PluralRules|RelativeTimeFormat|Segmenter)$/]",
+    message: 'A phone has no such Intl; write it in shared for every language.',
+  },
+  { selector: "TSAsExpression[expression.name='Intl']", message: 'What the types do not offer here, a phone does not have.' },
 ];
 
 export default tseslint.config(
@@ -63,13 +72,24 @@ export default tseslint.config(
         'error',
         { selector: "MemberExpression[object.name='Animated'][property.name='Text']", message: 'Use AnimatedText from theme/Text.' },
         ...readersText,
+        ...phonesLack,
       ],
     },
   },
   {
-    files: ['web/src/**/*.{ts,tsx}', 'shared/src/**/*.ts'],
-    ignores: ['**/*.test.ts', '**/*.test.tsx', 'shared/src/locale-text.ts', 'shared/src/date-tag.ts'],
+    files: ['web/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
     rules: { 'no-restricted-syntax': ['error', ...readersText] },
+  },
+  {
+    files: ['shared/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...readersText, ...phonesLack] },
+  },
+  {
+    // Where numbers and dates are written.
+    files: ['shared/src/{number-text,locale-text,date-tag}.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...phonesLack] },
   },
   {
     // Config must stay the single source of environment truth.

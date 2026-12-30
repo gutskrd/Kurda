@@ -55,6 +55,7 @@ import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
 import { TABLE } from './table';
 import { useReader } from '../games/reader';
+import { useDirection } from '../reports/direction';
 
 /**
  * Impostor on one phone, passed round a room: the phone's part in the shared rules
@@ -330,6 +331,7 @@ function Round({
 
 function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const reader = useReader();
   // A screen reader's user cannot press and hold, so the card turns on a tap instead.
@@ -371,7 +373,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
             accessibilityRole="button"
             accessibilityLabel={t('games.couch.hold')}
             accessibilityState={{ selected: shown }}
-            style={[styles.hold, { backgroundColor: shown ? TABLE.go : `${TABLE.go}29`, borderColor: TABLE.go }]}
+            style={[styles.hold, { flexDirection: dir.row, backgroundColor: shown ? TABLE.go : `${TABLE.go}29`, borderColor: TABLE.go }]}
           >
             <Icon name="eye" size={22} color={shown ? TABLE.goInk : colors.accentText} />
             <Text style={[styles.holdText, { color: shown ? TABLE.goInk : colors.accentText }]}>{t('games.couch.hold')}</Text>
@@ -394,7 +396,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
           ) : (
             <>
               {hand.hint ? (
-                <View style={styles.cardTop}>
+                <View style={[styles.cardTop, { flexDirection: dir.row }]}>
                   <CategoryArt category={hand.hint.category ?? 'category'} size={40} />
                   <View style={styles.cardTopText}>
                     <Text style={[couchStyles.cardLabel, { color: impostor ? TABLE.nightSoft : TABLE.paperSoft }]}>{t('games.impostor.category')}</Text>

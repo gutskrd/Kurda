@@ -5,7 +5,7 @@ import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
-import { countriesIn, foldDiacritics, type PendingPicture } from '@kurda/shared';
+import { countriesLike, countryName, type PendingPicture } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useUnsaved } from '../navigation/useUnsaved';
@@ -117,18 +117,19 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     void load();
   }, [load]);
 
-  const countries = useMemo(() => countriesIn(locale), [locale]);
   /*
    * The country is found by typing rather than scrolling two hundred chips: the field shows the chosen one and those a
    * few letters match.
    */
   const [countryQuery, setCountryQuery] = useState('');
-  const countryMatches = useMemo(() => {
-    const q = foldDiacritics(countryQuery).toLowerCase().trim();
-    if (!q) return [];
-    return countries.filter((c) => foldDiacritics(c.name).toLowerCase().includes(q) && c.code !== country).slice(0, 12);
-  }, [countries, countryQuery, country]);
-  const chosenCountry = countries.find((c) => c.code === country) ?? null;
+  const countryMatches = useMemo(
+    () =>
+      countriesLike(countryQuery, locale)
+        .filter((c) => c.code !== country)
+        .slice(0, 12),
+    [countryQuery, locale, country],
+  );
+  const chosenCountry = country ? { code: country, name: countryName(country, locale)! } : null;
 
   /*
    * The matches open under the field, near the keyboard; once something is typed the page scrolls the field near the

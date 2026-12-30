@@ -171,7 +171,7 @@ function Growing({ done, of, label, number }: { done: number; of: number; label:
         <>
           <Icon name="water" size={22} />
           <View style={[styles.bar, { backgroundColor: colors.meterTrack, flexDirection: dir.row }]}>
-            <View style={[styles.barFill, { width: `${of > 0 ? Math.min(1, done / of) * 100 : 0}%`, backgroundColor: colors.success }]} />
+            <View style={[styles.barFill, { width: `${of > 0 ? Math.min(1, done / of) * 100 : 0}%`, backgroundColor: colors.success }, dir.rtl && styles.barFillEnd]} />
           </View>
           <Text style={[styles.line, styles.figures, { color: colors.textSecondary }]}>{`${number(done)}/${number(of)}`}</Text>
         </>
@@ -542,6 +542,7 @@ const styles = StyleSheet.create({
   growing: { minHeight: 24, alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   bar: { flex: 1, height: 10, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
+  barFillEnd: { alignSelf: 'flex-end' },
   facts: { gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
   finer: { alignItems: 'center', gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
   change: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },

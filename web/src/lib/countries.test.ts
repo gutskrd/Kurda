@@ -30,7 +30,6 @@ describe('countryName', () => {
     expect(countryName('ku')).toBe('Kurdistan');
   });
 
-  // `Intl.DisplayNames` names CLDR's `ZZ` "Unknown Region", so only offered codes go to `Intl`.
   it('shows the raw code for one it does not, rather than an empty space', () => {
     // A profile saved before a code was retired still shows something.
     expect(countryName('ZZ')).toBe('ZZ');
@@ -42,15 +41,13 @@ describe('countryName', () => {
     expect(countryName('')).toBeNull();
   });
 
-  // Names come from `Intl.DisplayNames`, which every browser ships in every language.
   it('names a country in the reader’s language', () => {
     expect(countryName('DE', 'de')).toBe('Deutschland');
     expect(countryName('DE', 'fr')).toBe('Allemagne');
     expect(countryName('NL', 'nl')).toBe('Nederland');
   });
 
-  // `KU` is not an ISO region, so no `Intl` knows it.
-  it('carries Kurdistan itself, in every language', () => {
+  it('names Kurdistan, in every language', () => {
     expect(countryName('KU', 'ckb')).toBe('کوردستان');
     expect(countryName('KU', 'tr')).toBe('Kürdistan');
     expect(countryName('KU', 'ar')).toBe('كردستان');
@@ -58,8 +55,7 @@ describe('countryName', () => {
     expect(countryName('KU', 'ja')).toBe('Kurdistan');
   });
 
-  it('falls back to English where the platform has no data', () => {
-    // No region data, or a tag Intl will not parse.
+  it('falls back to English for a language it has no names in', () => {
     expect(countryName('DE', 'not-a-locale')).toBe('Germany');
   });
 });

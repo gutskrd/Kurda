@@ -75,6 +75,7 @@ export function SellSheet({
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   const { client } = useAuth();
   const [step, setStep] = useState<Step>('count');
   const [units, setUnits] = useState(1);
@@ -182,7 +183,7 @@ export function SellSheet({
             <>
               <Stepper count={count} max={max} onChange={choose} />
               <Text style={[styles.note, { color: colors.textSecondary }]}>{capped ? counted(t, 'allowance', max, n(max)) : counted(t, 'most', max, n(max))}</Text>
-              <View style={[styles.get, { backgroundColor: colors.controlTrack }]}>
+              <View style={[styles.get, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
                 <Icon name="coin" size={20} color={colors.gold} grows />
                 <Text style={[styles.getText, { color: colors.textPrimary }]}>{t('vault.sell.get', { zer: n(zer) })}</Text>
               </View>

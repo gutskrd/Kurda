@@ -568,6 +568,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
 /** A chip on the Categories shelf: a way into that shelf, with how many stories it holds. */
 function ShelfChip({ label, onPress, count }: { label: string; onPress: () => void; count: number }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { locale } = useI18n();
   return (
     <Pressable
@@ -579,7 +580,7 @@ function ShelfChip({ label, onPress, count }: { label: string; onPress: () => vo
       accessibilityLabel={`${label}, ${formatNumber(count, locale)}`}
       // Drawn 36 tall with a width unknown before layout, so `open` reaches past every edge and the group caps it to the gap.
       reach="open"
-      style={({ pressed }) => [styles.chip, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
+      style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
     >
       <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
         {label}
@@ -811,7 +812,7 @@ function StoryCard({
           <StoryCover slug={story.slug} cover={story.cover} style={styles.cover} radius={radii.lg - 8} />
           {share > 0 ? (
             <View style={[styles.hairline, { backgroundColor: colors.scrim }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <View style={[styles.hairlineFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }]} />
+              <View style={[styles.hairlineFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.hairlineFillEnd]} />
             </View>
           ) : null}
         </View>
@@ -960,6 +961,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hairlineFill: { height: 4 },
+  hairlineFillEnd: { alignSelf: 'flex-end' },
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2), marginTop: 2 },
   summary: { fontSize: typography.sizes.text, lineHeight: 23 },
   titleTranslation: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.semibold, marginTop: -2 },

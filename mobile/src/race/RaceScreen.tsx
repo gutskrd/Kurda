@@ -82,6 +82,7 @@ const API_MAX_TYPED = 4000;
 export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, locale } = useI18n();
   const reduceMotion = useReducedMotion();
   const [prefs, setPrefs, prefsReady] = useKeyboardPrefs();
@@ -354,7 +355,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
           leading="close"
           onBack={onExit}
           right={
-            <View style={styles.bar}>
+            <View style={[styles.bar, { flexDirection: dir.row }]}>
               <HeaderButton icon="keyboard" label={t('keyboard.settings.title')} onPress={() => setSettingsOpen(true)} />
               {over || comparison?.done ? null : <HeaderButton icon="flag" label={t('games.race.giveUp')} onPress={() => void finish(true)} />}
             </View>
@@ -362,14 +363,14 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         />
 
           <View style={styles.flex}>
-            <View style={styles.stats}>
+            <View style={[styles.stats, { flexDirection: dir.row }]}>
               <Stopwatch since={startedAt} />
               <View
                 style={[styles.track, { backgroundColor: colors.meterTrack }]}
                 accessibilityRole="progressbar"
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
               >
-                <View style={[styles.trackFill, { backgroundColor: colors.primary, width: `${progress * 100}%` }]} />
+                <View style={[styles.trackFill, { backgroundColor: colors.primary, width: `${progress * 100}%` }, dir.rtl && styles.trackFillEnd]} />
               </View>
             </View>
             <RaceSource text={game.text} />
@@ -530,6 +531,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   track: { flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: radii.pill },
+  trackFillEnd: { alignSelf: 'flex-end' },
   typeArea: { padding: spacing.md, minHeight: 160 },
   // What was typed, on the page that ends the race, is as tall as it is.
   typedArea: { padding: spacing.md },

@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet } from 'react-native';
+import { useDirection } from '../reports/direction';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -24,6 +25,7 @@ export function Pill({
   accessibilityLabel?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
     <Pressable
       onPress={onPress}
@@ -34,6 +36,7 @@ export function Pill({
       accessibilityState={{ disabled: disabled || busy, busy }}
       style={({ pressed }) => [
         styles.pill,
+        { flexDirection: dir.row },
         filled ? { backgroundColor: colors.primary } : { borderColor: colors.textSecondary, borderWidth: StyleSheet.hairlineWidth * 2 },
         (pressed || (disabled && !busy)) && styles.pillDim,
       ]}

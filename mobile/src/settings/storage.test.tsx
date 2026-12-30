@@ -105,7 +105,7 @@ describe('downloads', () => {
     );
     const row = await screen.findByTestId('storage-downloads');
     expect(row.textContent).toContain('Downloads');
-    expect(row.textContent).toContain('20.4 MB');
+    expect(row.textContent).toContain('20.4\u00a0MB');
     fireEvent.click(row);
     expect(navigation.navigate).toHaveBeenLastCalledWith('Downloads');
   });

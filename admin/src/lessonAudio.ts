@@ -61,6 +61,12 @@ export function recordPath(item: Pick<Item, 'text' | 'line'>): string {
   return `/admin/lesson-audio?text=${encodeURIComponent(item.text)}${line}`;
 }
 
+/** GET /admin/lesson-audio/progress: what still waits for a voice, counted. */
+export interface RecordingProgress {
+  lessons: { needed: number; missing: number };
+  stories: { needed: number; missing: number };
+}
+
 export interface Listing {
   items: Item[];
   summary: { needed: number; recorded: number; missing: number; unused: number };

@@ -13,6 +13,7 @@ import { clock } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { VOICE_MAX_SECONDS, type PostVoice } from '@kurda/shared';
 import { useMicRecorder, type MicTake } from '../recording/useMicRecorder';
+import { useDirection } from '../reports/direction';
 
 /** A voice note beside a written answer: the microphone to press, and what it recorded or is recording. */
 export interface VoiceNote {
@@ -31,6 +32,7 @@ export interface VoiceNote {
  */
 export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onChange: (voice: PostVoice | null) => void }): VoiceNote {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t, digits } = useI18n();
 
   const keep = useCallback(
@@ -67,7 +69,7 @@ export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onC
   );
 
   const note = value ? (
-    <View style={styles.row}>
+    <View style={[styles.row, { flexDirection: dir.row }]}>
       <View style={styles.player}>
         <VoicePlayer voice={value} />
       </View>
@@ -86,7 +88,7 @@ export function useVoiceNote({ value, onChange }: { value: PostVoice | null; onC
   ) : mic.recording ? (
     <PressableScale
       onPress={() => void mic.stop()}
-      style={[styles.running, { backgroundColor: colors.dangerFill }]}
+      style={[styles.running, { flexDirection: dir.row, backgroundColor: colors.dangerFill }]}
       accessibilityRole="button"
       accessibilityLabel={t('lesson.speak.stop')}
     >

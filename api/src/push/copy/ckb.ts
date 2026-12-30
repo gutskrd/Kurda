@@ -1,4 +1,4 @@
-import { KURDISH_MONTHS } from '@kurda/shared';
+import { MONTH_NAMES } from '@kurda/shared';
 import type { PushLanguage } from '../texts.js';
 
 /**
@@ -135,7 +135,7 @@ export const ckb: PushLanguage = {
   games: { stories: 'چیرۆکەکان', 'wordle-battle': 'پێشبڕکێی وشە', 'rhyme-match': 'پێشبڕکێی سەروا', 'last-letter': 'دوا پیت', impostor: 'فێڵباز', 'who-am-i': 'من کێم؟', quiz: 'شەوی پرسیار' },
   banReason: 'هۆکار: «{reason}»',
   askBack: 'دەتوانیت داوای گەڕانەوە بکەیت.',
-  months: KURDISH_MONTHS.ckb,
+  months: MONTH_NAMES.ckb,
   // the badges anyone can still earn and see named, as the apps' Soranî catalogues write them
   badges: {
     ders: 'وانە',

@@ -3,7 +3,7 @@
  * (an end date on the account). The streak benefits live with the streak rules: a free restore a month
  * (`PLUS_FREE_REPAIRS_PER_MONTH`, streak-repair.ts) and room for a second freeze (the server's streak logic).
  */
-import { numberFormat } from './locale-text.js';
+import { numberFormat } from './number-text.js';
 import { ZER_BASE_RATE } from './zer.js';
 
 /**

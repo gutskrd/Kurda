@@ -83,6 +83,16 @@ export interface LessonAudioList {
   summary: { needed: number; recorded: number; missing: number; unused: number };
 }
 
+interface Recorded {
+  needed: number;
+  missing: number;
+}
+/** What still waits for a voice, counted; a text both use counts on both sides. */
+export interface LessonAudioProgress {
+  lessons: Recorded;
+  stories: Recorded;
+}
+
 interface ExerciseRow {
   course_id: string;
   course_slug: string;
@@ -379,6 +389,16 @@ export class LessonAudioService {
       items: [...items.values(), ...unused],
       summary: { needed, recorded, missing: needed - recorded, unused: unused.length },
     };
+  }
+
+  /** The list as the console's first page shows it: four numbers, where the list itself is some megabytes. */
+  async progress(): Promise<LessonAudioProgress> {
+    const { items } = await this.list();
+    const counted = (story: boolean): Recorded => {
+      const needed = items.filter((item) => item.usedIn.some((use) => use.courseId.startsWith('stories:') === story));
+      return { needed: needed.length, missing: needed.filter((item) => !item.recorded).length };
+    };
+    return { lessons: counted(false), stories: counted(true) };
   }
 
   /**

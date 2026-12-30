@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateText, KURDISH_DAYS, KURDISH_MONTHS, listText, numberText } from './locale-text.js';
+import { DAY_NAMES, dateText, listText, MONTH_NAMES } from './locale-text.js';
 import { CALENDAR_MONTHS, DAYS } from './word-sets/words.js';
 
 const at = new Date(Date.UTC(2026, 11, 22, 18, 5, 9));
@@ -40,37 +40,60 @@ describe('dateText', () => {
     for (const month of [0, 6]) expect(dateText(new Date(2026, month, 5, 23, 30), 'ku', { dateStyle: 'short', timeStyle: 'short' })).toBe(`5.${month + 1}.2026, 23:30`);
   });
 
+  it('writes Persian dates as a platform that knows Persian does, whatever is asked for', () => {
+    const asked: Intl.DateTimeFormatOptions[] = [
+      { dateStyle: 'full' },
+      { dateStyle: 'long' },
+      { dateStyle: 'medium' },
+      { dateStyle: 'short' },
+      { dateStyle: 'medium', timeStyle: 'short' },
+      { timeStyle: 'short' },
+      { timeStyle: 'medium' },
+      { day: 'numeric' },
+      { month: 'long' },
+      { year: 'numeric' },
+      { day: 'numeric', month: 'short' },
+      { month: 'long', year: 'numeric' },
+      { day: 'numeric', month: 'short', year: 'numeric' },
+      { day: 'numeric', month: 'numeric' },
+      { day: '2-digit', month: '2-digit', year: 'numeric' },
+      { weekday: 'narrow' },
+      { weekday: 'long', day: 'numeric', month: 'long' },
+      { weekday: 'short', hour: 'numeric', minute: '2-digit' },
+      { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
+    ];
+    // Every month, and every day of the week.
+    for (let month = 0; month < 12; month += 1) {
+      const day = Date.UTC(2026, month, 2 + month, 7 + month, 5, 9);
+      for (const options of asked) {
+        const platform = new Intl.DateTimeFormat('fa-u-ca-gregory', utc(options)).format(day);
+        // It joins a month to a year that is not there, and does not always join it to one that is.
+        const bare = (text: string): string => text.replace(/\u0654/g, '');
+        expect(bare(dateText(day, 'fa', utc(options))), JSON.stringify(options)).toBe(bare(platform));
+      }
+    }
+    const january = Date.UTC(2026, 0, 2);
+    expect(dateText(january, 'fa', utc({ dateStyle: 'long' }))).toBe('۲ ژانویهٔ ۲۰۲۶');
+    expect(dateText(january, 'fa', utc({ day: 'numeric', month: 'long' }))).toBe('۲ ژانویه');
+  });
+
   it('leaves every other language to the platform', () => {
     expect(dateText(at, 'de', utc({ dateStyle: 'long' }))).toBe('22. Dezember 2026');
-    expect(dateText(at, 'fa', utc({ dateStyle: 'long' }))).toBe('۲۲ دسامبر ۲۰۲۶');
+    expect(dateText(at, 'ar', utc({ dateStyle: 'long' }))).toBe('22 ديسمبر 2026');
   });
 
   it('says nothing for a date that is not one', () => expect(dateText('soon', 'ku', { dateStyle: 'long' })).toBe(''));
 
   it('names the days as the course teaches them', () => {
     // The course counts its week from Saturday.
-    expect(KURDISH_DAYS.ku).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.kmr));
-    expect(KURDISH_DAYS.ckb).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.ckb));
+    expect(DAY_NAMES.ku).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.kmr));
+    expect(DAY_NAMES.ckb).toEqual([...DAYS.slice(1), DAYS[0]!].map((d) => d.ckb));
   });
 
   it('names the months as the course teaches them', () => {
     // The course writes a month as a heading, with every word capitalised.
-    expect(KURDISH_MONTHS.ku.map((m) => m.toLowerCase())).toEqual(CALENDAR_MONTHS.map((m) => m.kmr.toLowerCase()));
-    expect(KURDISH_MONTHS.ckb).toEqual(CALENDAR_MONTHS.map((m) => m.ckb));
-  });
-});
-
-describe('numberText', () => {
-  it('writes Kurdish numbers without the platform knowing Kurdish', () => {
-    expect([numberText(1299, 'ku'), numberText(3.4, 'ku'), numberText(0.12, 'ku', { style: 'percent' })]).toEqual(['1.299', '3,4', '%12']);
-    expect([numberText(1299, 'ckb'), numberText(3.4, 'ckb'), numberText(0.12, 'ckb', { style: 'percent' })]).toEqual(['١٬٢٩٩', '٣٫٤', '١٢٪']);
-    expect(numberText(4.99, 'ku', { style: 'currency', currency: 'EUR' })).toBe('4,99\u00a0€');
-    expect(numberText(4.99, 'ckb', { style: 'currency', currency: 'EUR' })).toBe('\u200f٤٫٩٩\u00a0€');
-    expect(numberText(12.3, 'ckb', { style: 'unit', unit: 'megabyte' })).toMatch(/^١٢٫٣\s*MB$/);
-  });
-
-  it('leaves every other language to the platform, and a tag it cannot read to plain figures', () => {
-    expect([numberText(1299, 'en'), numberText(1299, 'fa'), numberText(1299, 'not a language')]).toEqual(['1,299', '۱٬۲۹۹', '1299']);
+    expect(MONTH_NAMES.ku.map((m) => m.toLowerCase())).toEqual(CALENDAR_MONTHS.map((m) => m.kmr.toLowerCase()));
+    expect(MONTH_NAMES.ckb).toEqual(CALENDAR_MONTHS.map((m) => m.ckb));
   });
 });
 
@@ -82,5 +105,14 @@ describe('listText', () => {
     expect(listText(names, 'ckb', 'unit')).toBe('Dara، Rojda، Baran');
     expect(listText(['Dara'], 'ku')).toBe('Dara');
     expect(listText(names, 'nl')).toBe('Dara, Rojda en Baran');
+    expect(listText(names, 'en')).toBe('Dara, Rojda and Baran');
+    expect(listText([], 'en')).toBe('');
+  });
+
+  it('says it as a platform that knows the language does', () => {
+    for (const locale of ['en', 'nl', 'de', 'es', 'fr', 'sv', 'tr', 'ar', 'fa']) {
+      const platform = new Intl.ListFormat(locale);
+      for (const last of ['Baran', 'Iman', 'Hikmet', 'Hiede']) expect(listText(['Dara', last], locale), locale).toBe(platform.format(['Dara', last]));
+    }
   });
 });

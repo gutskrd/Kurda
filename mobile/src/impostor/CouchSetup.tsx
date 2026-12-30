@@ -234,7 +234,7 @@ export function CouchSetup({
           >
             <Icon name="filter" size={18} color={colors.textPrimary} grows />
             <Text style={[styles.rulesTitle, { color: colors.textPrimary }]}>{t('games.couch.rules')}</Text>
-            <View style={styles.rulesNow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={[styles.rulesNow, { flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {[digits(`× ${settings.rounds}`), clueNow, talkNow].map((now, i) => (
                 <View key={i} style={[styles.rulesChip, { backgroundColor: colors.controlTrack }]}>
                   <Text style={[styles.rulesChipText, { color: colors.textSecondary }]} numberOfLines={1}>

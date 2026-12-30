@@ -3,6 +3,8 @@
  * phone has the same roster. All are ISO 3166 alpha-2 except Kurdistan, which has no ISO code as it is not a state, and
  * takes the unassigned `KU`. Flag images are platform-specific, so each app keeps its own.
  */
+import { COUNTRY_NAMES } from './country-names.js';
+
 export interface Country {
   code: string;
   name: string;
@@ -50,59 +52,46 @@ export const COUNTRIES: readonly Country[] = [
   { code: 'YE', name: 'Yemen' }, { code: 'ZM', name: 'Zambia' }, { code: 'ZW', name: 'Zimbabwe' },
 ];
 
+const PLACE = new Map(COUNTRIES.map((c, i) => [c.code, i]));
+
 /**
- * Kurdistan's own translations. The roster's names are English, and every other country's name in the reader's language
- * comes from the platform's `Intl.DisplayNames`, which does not know `KU` because it is not an ISO region. A locale without
- * platform data falls back to the English name.
+ * The roster's names in a language, in its order. The roster's own are English, which a language without any falls back to.
  */
-const KURDISTAN: Record<string, string> = {
-  en: 'Kurdistan',
-  ku: 'Kurdistan',
-  ckb: 'کوردستان',
-  nl: 'Koerdistan',
-  sv: 'Kurdistan',
-  de: 'Kurdistan',
-  es: 'Kurdistán',
-  fr: 'Kurdistan',
-  tr: 'Kürdistan',
-  ar: 'كردستان',
-  fa: 'کردستان',
-};
-
-const NAME_BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c.name]));
-
-/** One `Intl.DisplayNames` per locale, since building one is not cheap. */
-const displayNames = new Map<string, Intl.DisplayNames | null>();
-
-function namesFor(locale: string): Intl.DisplayNames | null {
-  if (!displayNames.has(locale)) {
-    try {
-      displayNames.set(locale, new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' }));
-    } catch {
-      // An environment without the data, or a tag it will not parse.
-      displayNames.set(locale, null);
-    }
-  }
-  return displayNames.get(locale) ?? null;
+function namesIn(locale: string): readonly string[] | null {
+  return COUNTRY_NAMES[locale.split('-')[0]!]?.split('|') ?? null;
 }
 
 /**
- * A code's display name, falling back to English and then to the code. Only roster codes are given to `Intl`: any other
- * code, such as a retired one on an old profile, shows as the code rather than as "Unknown Region", which reads like a
- * real place.
+ * A code's display name, falling back to English and then to the code: a retired one on an old profile shows as it is,
+ * rather than as "Unknown Region", which reads like a real place.
  */
 export function countryName(code?: string | null, locale = 'en'): string | null {
   if (!code) return null;
   const upper = code.toUpperCase();
-  if (upper === 'KU') return KURDISTAN[locale] ?? KURDISTAN.en!;
-  const english = NAME_BY_CODE.get(upper);
-  if (!english) return upper;
-  return namesFor(locale)?.of(upper) ?? english;
+  const place = PLACE.get(upper);
+  if (place === undefined) return upper;
+  return namesIn(locale)?.[place] ?? COUNTRIES[place]!.name;
 }
 
 /** The picker's list, named in one language and sorted as it reads. */
 export function countriesIn(locale: string): Country[] {
-  return COUNTRIES.map((c) => ({ code: c.code, name: countryName(c.code, locale) ?? c.name })).sort((a, b) =>
-    a.name.localeCompare(b.name, locale),
-  );
+  const names = namesIn(locale);
+  return COUNTRIES.map((c, i) => ({ code: c.code, name: names?.[i] ?? c.name })).sort((a, b) => a.name.localeCompare(b.name, locale));
+}
+
+/** Letters as people type them in a hurry or on another keyboard: no accents, and one yeh, kaf and heh for each script. */
+function plainly(text: string): string {
+  const bare = text.normalize('NFD').replace(/[\p{M}\u200c]/gu, '').toLowerCase();
+  return bare.replace(/ı/g, 'i').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه').trim();
+}
+
+/** The countries whose name in `locale`, or in English, holds what was typed; those that begin with it first. */
+export function countriesLike(typed: string, locale: string): Country[] {
+  const asked = plainly(typed);
+  if (!asked) return [];
+  const found = countriesIn(locale).flatMap((country) => {
+    const places = [country.name, countryName(country.code)!].map((name) => plainly(name).indexOf(asked)).filter((at) => at >= 0);
+    return places.length ? [{ country, first: Math.min(...places) === 0 }] : [];
+  });
+  return [...found.filter((f) => f.first), ...found.filter((f) => !f.first)].map((f) => f.country);
 }

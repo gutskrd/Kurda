@@ -53,6 +53,7 @@ export function EventQuestsScreen({ onExit }: { onExit: () => void }) {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   const [events, setEvents] = useState<EventQuestsView[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -140,7 +141,7 @@ export function EventQuestsScreen({ onExit }: { onExit: () => void }) {
             {missing ? <Notice title={t('events.someMissing')} text={describeError(missing, t)} onRetry={() => void load()} /> : null}
             {events.map((event) => (
               <View key={event.eventKey} style={styles.eventBlock}>
-                <View style={styles.eventHeader}>
+                <View style={[styles.eventHeader, { flexDirection: dir.row }]}>
                   <Text style={[styles.eventName, { color: colors.textSecondary }]}>{event.name}</Text>
                   <EndsIn at={event.endsAt} />
                 </View>
@@ -218,17 +219,18 @@ const CLOSE_SIZE = { width: 16, height: 16 };
 function QuestRow({ quest, busy, fresh, onClaim }: { quest: QuestView; busy: boolean; fresh: boolean; onClaim: () => void }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   const state = claimState(quest);
   const parts = rewardParts(quest.reward);
   return (
     <View style={[styles.card, { backgroundColor: colors.controlTrack }]}>
-      <View style={styles.rowTop}>
+      <View style={[styles.rowTop, { flexDirection: dir.row }]}>
         <Text style={[styles.questTitle, { color: colors.textPrimary }]}>{questTitle(quest, t)}</Text>
         {parts.length > 0 ? (
           // The shop's coin, read out as what the quest pays.
-          <View style={styles.reward} accessible accessibilityLabel={rewardSpoken(quest.reward, t, (n) => formatNumber(n, locale))}>
+          <View style={[styles.reward, { flexDirection: dir.row }]} accessible accessibilityLabel={rewardSpoken(quest.reward, t, (n) => formatNumber(n, locale))}>
             {parts.map((p) => (
-              <View key={p.currency} style={styles.rewardPart}>
+              <View key={p.currency} style={[styles.rewardPart, { flexDirection: dir.row }]}>
                 <Icon name="coin" size={16} color={colors.gold} grows />
                 <Text style={[styles.rewardText, { color: colors.textSecondary }]}>{formatCompact(p.amount, locale)}</Text>
               </View>
@@ -237,9 +239,9 @@ function QuestRow({ quest, busy, fresh, onClaim }: { quest: QuestView; busy: boo
         ) : null}
       </View>
       <View style={[styles.track, { backgroundColor: colors.glassBorder }]}>
-        <View style={[styles.fill, { width: `${Math.round(progressPct(quest) * 100)}%`, backgroundColor: colors.primary }]} />
+        <View style={[styles.fill, { width: `${Math.round(progressPct(quest) * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.fillEnd]} />
       </View>
-      <View style={styles.rowBottom}>
+      <View style={[styles.rowBottom, { flexDirection: dir.row }]}>
         <Text style={[styles.count, { color: colors.textSecondary }]}>
           {quest.current} / {quest.target}
         </Text>
@@ -303,6 +305,7 @@ const styles = StyleSheet.create({
   rewardText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radii.pill },
+  fillEnd: { alignSelf: 'flex-end' },
   rowBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   count: { fontSize: typography.sizes.text },
   claimBtn: { minWidth: 96 },

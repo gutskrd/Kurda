@@ -60,7 +60,16 @@ describe('compactCount', () => {
     }
   });
 
-  it('falls back to the plain number for a language the device has no data for', () => {
-    expect(compactCount(5000, 'zz')).toMatch(/^5/);
+  it('says it as a platform that knows the language does', () => {
+    const counts = [1000, 2000, 3000, 3400, 7000, 10_000, 11_000, 12_300, 100_000, 123_000, 1_000_000, 1_200_000, 3_000_000, 45_600_000, 123_000_000];
+    // German is left out: its own short form keeps thousands whole.
+    for (const locale of ['en', 'nl', 'es', 'fr', 'sv', 'tr', 'ar', 'fa']) {
+      const platform = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+      for (const count of counts) expect(compactCount(count, locale), locale).toBe(platform.format(count));
+    }
+  });
+
+  it('writes a language it does not know with the letters', () => {
+    expect(compactCount(5000, 'zz')).toBe('5K');
   });
 });

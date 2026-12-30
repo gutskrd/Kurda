@@ -361,7 +361,7 @@ export function BattleRoom({
             </View>
             <View accessibilityLabel={t('games.battle.opponentProgress')} style={[styles.track, { backgroundColor: colors.meterTrack }]}>
               <View
-                style={[styles.trackFill, { backgroundColor: o.solved ? colors.success : colors.primary, width: `${Math.round((o.progress / battle.targetLength) * 100)}%` }]}
+                style={[styles.trackFill, { backgroundColor: o.solved ? colors.success : colors.primary, width: `${Math.round((o.progress / battle.targetLength) * 100)}%` }, dir.rtl && styles.trackFillEnd]}
               />
             </View>
           </View>
@@ -432,5 +432,6 @@ const styles = StyleSheet.create({
   opponentName: { flex: 1, minWidth: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: radii.pill },
+  trackFillEnd: { alignSelf: 'flex-end' },
   opponentState: { flexShrink: 0, fontSize: typography.sizes.text },
 });

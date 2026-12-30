@@ -26,6 +26,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import type { Translate } from '../api/errors';
+import { useDirection } from '../reports/direction';
 import { createGame, gameOptions } from './api';
 import { ACCESS_KEY, LENGTH_KEY, MODE_KEY, TEXT_DURING_KEY, lengthWithMinutes, timerLabel } from './labels';
 import { useStoryPrefs } from './prefs';
@@ -91,6 +92,7 @@ export function StoryPresetFields({
   noSurprise?: boolean;
 }): React.JSX.Element {
   const { colors, scheme } = useTheme();
+  const dir = useDirection();
   const { t, locale, digits } = useI18n();
   const { user } = useAuth();
   // The chosen story gets the warm wash like every chosen option; green is only for a right answer.
@@ -105,7 +107,7 @@ export function StoryPresetFields({
       {fixedStory ? (
         <View style={styles.field}>
           <SectionLabel>{t('stories.setup.story')}</SectionLabel>
-          <View style={[styles.fixed, { backgroundColor: colors.controlTrack }]}>
+          <View style={[styles.fixed, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
             <Icon name="story" size={20} color={colors.primary} />
             <View style={styles.fixedText}>
               <Text {...storyTextProps(fixedStory.dialect)} style={[styles.fixedTitle, { color: colors.textPrimary }, storyTextStyle(fixedStory.dialect)]} numberOfLines={2}>
@@ -147,7 +149,7 @@ export function StoryPresetFields({
                     {...(s ? storyTextProps(s.dialect) : null)}
                     style={({ pressed }) => [
                       styles.pickRow,
-                      { backgroundColor: on ? chosenFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
+                      { flexDirection: dir.row, backgroundColor: on ? chosenFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
                     ]}
                   >
                     <View style={[styles.radio, { borderColor: on ? colors.primary : colors.textSecondary }]}>

@@ -76,7 +76,7 @@ describe('GiftWall', () => {
     renderApp(<GiftWall items={ITEMS} topGivers={[rojda, azad, berfin, person('u4', 'Dilan')]} giving={{ level: 6, givenTo: 104 }} onPerson={onPerson} />);
     const givers = screen.getByRole('region', { name: 'Most gifts from' });
     expect(within(givers).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Rojda', 'Azad', 'Berfîn']);
-    expect(givers).toHaveTextContent('Rojda, Azad, and Berfîn');
+    expect(givers).toHaveTextContent('Rojda, Azad and Berfîn');
     const seal = screen.getByRole('region', { name: 'Giver’s seal' });
     expect(within(seal).getByText('Ser çavan')).toHaveAttribute('lang', 'ku');
     expect(seal).toHaveTextContent('“On my eyes”: you are most welcome');

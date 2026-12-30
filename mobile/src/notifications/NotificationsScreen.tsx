@@ -20,6 +20,7 @@ import { GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { DevicePushControl } from '../push/DevicePushControl';
+import { useDirection } from '../reports/direction';
 import {
   CATEGORY_ICON,
   CATEGORY_LABEL,
@@ -178,9 +179,10 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
 
 /** The settings while they load: each kind's row with its switch, and quiet hours under them. */
 function PrefsSkeleton(): React.JSX.Element {
+  const dir = useDirection();
   const { t } = useI18n();
   const row = (i: number) => (
-    <View key={i} style={styles.row}>
+    <View key={i} style={[styles.row, { flexDirection: dir.row }]}>
       <SkeletonText size={typography.sizes.text} width={i % 2 ? '38%' : '52%'} raised style={styles.flex} />
       <SwitchSkeleton />
     </View>

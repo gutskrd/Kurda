@@ -136,8 +136,9 @@ export function PassTo({ game = 'impostor', seat, name, title, above, onMine }: 
 /** How far the phone has got round the room, as dots. */
 export function Progress({ done, of }: { done: number; of: number }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.dots, { flexDirection: dir.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {Array.from({ length: of }, (_, i) => (
         // Filled in the progress ink; gold is kept for what is earned.
         <View key={i} style={[styles.dot, { backgroundColor: i < done ? colors.primary : i === done ? colors.textPrimary : colors.controlTrack }]} />
@@ -170,6 +171,7 @@ function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => void }): 
 
 export function Clues({ game, onNext, onVote }: { game: CouchState; onNext: () => void; onVote: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const { t } = useI18n();
   const speaker = couchSpeaker(game)!;
   const at = game.turn % game.order.length;
@@ -190,7 +192,7 @@ export function Clues({ game, onNext, onVote }: { game: CouchState; onNext: () =
         </Text>
         <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{t('games.couch.sayClue')}</Text>
         {game.settings.clueSeconds > 0 ? <Countdown key={game.turn} seconds={game.settings.clueSeconds} onEnd={onNext} /> : null}
-        <View style={styles.order}>
+        <View style={[styles.order, { flexDirection: dir.row }]}>
           {game.order.map((seat, i) => (
             <View
               key={seat}

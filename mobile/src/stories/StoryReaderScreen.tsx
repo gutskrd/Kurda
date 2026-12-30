@@ -48,6 +48,7 @@ import { pressedDim } from '../theme/motion';
 import { SheetSlot } from '../theme/SheetSlot';
 import { dialectNameKey } from '../i18n/dialectName';
 import { sideBySide } from '../i18n/format';
+import { useDirection } from '../reports/direction';
 import { ChapterLine, ChapterList } from './Chapters';
 import { minutesLeft, translationFor, withBookmark } from './reading';
 import { CheckCard, UnfinishedSheet } from './StoryCheck';
@@ -88,6 +89,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const flow = useDirection();
   const reduceMotion = useReducedMotion();
   const { prefs, update } = useStoryPrefs();
   const bottomInset = useScreenBottomInset(spacing.md);
@@ -477,7 +479,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
                   setContinueFrom(null);
                 }}
                 accessibilityRole="button"
-                style={({ pressed }) => [styles.continueChip, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
+                style={({ pressed }) => [styles.continueChip, { flexDirection: flow.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
               >
                 <Icon name="move-down" size={16} color={colors.primary} grows />
                 <Text style={[styles.continueChipText, { color: colors.primary }]}>{t('stories.reader.continueFrom', { n: continueFrom + 1 })}</Text>

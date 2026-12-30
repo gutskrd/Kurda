@@ -12,7 +12,7 @@ import { daysBefore, ymd } from '../days';
 import { canOpen, holds, NAV, type SessionAccess } from '../navigation';
 import { useSession } from '../session';
 import { describeAction } from './Audit';
-import { isStoryUsage, type Listing } from '../lessonAudio';
+import type { RecordingProgress } from '../lessonAudio';
 import { PRIORITY_NAME, slaTarget } from '../moderation';
 import type { AdminStorySummary } from '../stories';
 import { Avatar, Badge, Button, ErrorState, Icon, Loading, PageHeader, Progress, Section, Time, UserLink, VisuallyHidden, duration, relativeTime, useLoad, type Loaded, type IconName } from '../ui';
@@ -336,24 +336,20 @@ function Week(): React.JSX.Element {
 /** What still needs a recording, each line opening the studio on what is missing. */
 function Recordings(): React.JSX.Element {
   const round = useContext(Round);
-  const lessons = useLoad(() => api<Listing>('/admin/lesson-audio'), [round]);
+  const lessons = useLoad(() => api<RecordingProgress>('/admin/lesson-audio/progress'), [round]);
   const letters = useLoad(() => api<{ recordings: Array<{ key: string }>; borrowed?: Array<{ key: string }> }>('/admin/alphabet/audio'), [round]);
 
   // a word playing another take of the same word is as good as recorded (alphabet/routes.ts on the API)
   const lettersDone = letters.data ? new Set([...letters.data.recordings, ...(letters.data.borrowed ?? [])].map((r) => r.key)) : null;
   const missingOf = (clips: readonly AlphabetClip[]) => (lettersDone ? clips.filter((c) => !lettersDone.has(c.key)).length : null);
-  const items = lessons.data?.items ?? null;
-  const storyMissing = items ? items.filter((i) => !i.recorded && i.usedIn.some(isStoryUsage)).length : null;
-  const lessonMissing = items ? items.filter((i) => !i.recorded && i.usedIn.some((u) => !isStoryUsage(u))).length : null;
-  const lessonNeeded = items ? items.filter((i) => i.usedIn.some((u) => !isStoryUsage(u))).length : null;
-  const storyNeeded = items ? items.filter((i) => i.usedIn.some(isStoryUsage)).length : null;
+  const said = (of: 'lessons' | 'stories') => ({ missing: lessons.data?.[of].missing ?? null, total: lessons.data?.[of].needed ?? null });
 
   // The words to know are recorded on the alphabet's side of the studio, and counted on a line of their own.
   const rows = [
     { key: 'letters', side: 'letters', label: 'Alphabet: letters and example words', missing: missingOf(LETTER_CLIPS), total: LETTER_CLIPS.length, error: letters.error },
     { key: 'words', side: 'letters', label: 'Words to know: colours, numbers, days, months', missing: missingOf(WORD_SET_CLIPS), total: WORD_SET_CLIPS.length, error: letters.error },
-    { key: 'lessons', side: 'lessons', label: 'Lesson sentences and words', missing: lessonMissing, total: lessonNeeded, error: lessons.error },
-    { key: 'stories', side: 'stories', label: 'Story sentences', missing: storyMissing, total: storyNeeded, error: lessons.error },
+    { key: 'lessons', side: 'lessons', label: 'Lesson sentences and words', ...said('lessons'), error: lessons.error },
+    { key: 'stories', side: 'stories', label: 'Story sentences', ...said('stories'), error: lessons.error },
   ] as const;
   const firstMissing = rows.find((r) => (r.missing ?? 0) > 0);
   const counted = rows.filter((r) => r.missing !== null && r.total !== null);

@@ -8,6 +8,7 @@ import {
   figureDigits,
   flightStars,
   numberFormat,
+  type NumberWriter,
   readFlightSaved,
   type FlightConfig,
   type FlightFinish,
@@ -319,7 +320,7 @@ export function runFlight(root: HTMLElement, config: FlightConfig, host: FlightH
   const own = birdKind(config.bird);
   const friendsKinds = LETTER_BIRDS.slice(0, LETTER_BIRDS_FOR_ALL).filter((k) => k !== own && k !== 'gold' && !violet(k));
 
-  let numbers: Intl.NumberFormat | null = null;
+  let numbers: NumberWriter | null = null;
   try {
     numbers = numberFormat(config.locale);
   } catch {

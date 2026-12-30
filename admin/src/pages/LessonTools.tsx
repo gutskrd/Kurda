@@ -133,7 +133,7 @@ export function LessonReadiness({
   dirty: boolean;
 }): React.JSX.Element {
   // Read again after every save (its lockVersion moves), which is when the recordings asked for change.
-  const audio = useLoad(() => api<Listing>('/admin/lesson-audio'), [lesson.id, lesson.lockVersion]);
+  const audio = useLoad(() => api<Listing>(`/admin/lesson-audio?skill=${lesson.skillId}&position=${lesson.position}`), [lesson.id, lesson.lockVersion]);
 
   const checks = useMemo((): Check[] => {
     const out: Check[] = [];

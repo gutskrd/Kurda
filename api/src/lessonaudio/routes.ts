@@ -64,7 +64,12 @@ interface Row {
   lipsync: LipsyncData | null;
 }
 
-const listQuery = z.object({ withLipsync: z.enum(['0', '1', 'false', 'true']).optional() });
+const listQuery = z.object({
+  withLipsync: z.enum(['0', '1', 'false', 'true']).optional(),
+  /** only what the lesson at this place needs, whichever of its versions asks for it */
+  skill: lowerUuid().optional(),
+  position: z.coerce.number().int().min(0).optional(),
+});
 const textQuery = z.object({ text: z.string(), line: z.string().max(64).optional(), reaction: z.string().max(64).optional() });
 const conversationParams = z.object({ id: z.string().regex(CONVERSATION_ID) });
 const conversationQuery = z.object({ lesson: lowerUuid().optional() });
@@ -121,9 +126,13 @@ export function registerLessonAudioRoutes(server: FastifyInstance, config: AppCo
   registerAudioParser(server, base.maxUploadBytes);
 
   app.get('/admin/lesson-audio', { schema: { querystring: listQuery }, preHandler: canListen }, async (req) => {
-    const { withLipsync } = req.query;
-    return service.list({ withLipsync: withLipsync === '1' || withLipsync === 'true' });
+    const { withLipsync, skill, position } = req.query;
+    const all = await service.list({ withLipsync: withLipsync === '1' || withLipsync === 'true' });
+    if (skill === undefined) return all;
+    return { ...all, items: all.items.filter((item) => item.usedIn.some((use) => use.skillId === skill && use.lessonPosition === position)) };
   });
+
+  app.get('/admin/lesson-audio/progress', { preHandler: canListen }, async () => service.progress());
 
   app.get(
     '/admin/lesson-audio/conversations/:id',
