@@ -169,7 +169,6 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"
-          spellCheck={false}
           textContentType="none"
           returnKeyType="go"
           caretHidden

@@ -117,6 +117,11 @@ describe('the colours of a field', () => {
     expect(drawn.map((field) => field.placeholderTextColor)).toEqual(['#B6C2C8', '#5B4A2F']);
   });
 
+  it('leaves the words unmarked, since a phone knows no Kurdish', () => {
+    render(<TextInput />);
+    expect(drawn[0]!.spellCheck).toBe(false);
+  });
+
   it('has a caret in the app’s green, or the colour of a page whose words stand on their own ground', () => {
     render(<TextInput />);
     render(<TextInput selectionColor="#F7F9FA" />);

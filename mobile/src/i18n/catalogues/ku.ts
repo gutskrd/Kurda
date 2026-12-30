@@ -6233,4 +6233,7 @@ export const ku: Catalog = {
   'plus.compare.video': 'Vîdyo di roja te de',
   'plus.perk.video': 'Di roja xwe de vîdyoyên heta {count} saniyeyan parve bike.',
   'roj.film.closed': 'Niha tu nikarî vîdyoyan parve bikî.',
+  'lesson.ask.sayKurmanci': 'Vê bi kurmancî bibêje',
+  'lesson.ask.saySorani': 'Vê bi soranî bibêje',
+  'lesson.speak.show': 'Nîşanî min bide',
 };

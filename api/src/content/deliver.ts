@@ -7,6 +7,7 @@ import { wordBanks } from './word-bank.js';
 import { lessonAudioFor } from '../lessonaudio/delivery.js';
 import { englishGlosses } from '../dictionary/glosses.js';
 import { exerciseIn, lessonGlossary } from './lesson-i18n.js';
+import { withMeanings } from './line-meanings.js';
 
 /** What a delivered exercise carries besides who it is: everything a client is shown and played. */
 export type DeliveredFields = Omit<DeliveredExercise, 'id' | 'position' | 'type' | 'dialect'>;
@@ -17,6 +18,8 @@ export interface Deliverable {
   type: ExerciseType;
   payload: unknown;
   dialect?: string | null;
+  /** The learner has met it in a lesson: a spoken line then comes with its meaning, to be said from memory. */
+  met?: boolean;
 }
 
 /**
@@ -25,8 +28,8 @@ export interface Deliverable {
  * (`sanitizeExercise`), studio recordings (`lessonAudioFor`), word tiles for translations and listening items
  * (`wordBanks`), and the words of prompts and conversation lines with their meanings (`promptTokens`). All exercises are
  * passed at once: tiles come from the session's other items, meanings from its pairs and the course's word list in the
- * lesson language, and recordings and dictionary lookups are one statement each. The dictionary's English glosses are a
- * last resort, for words the course's list does not have.
+ * lesson language, and recordings, dictionary lookups and the meanings of spoken lines are one statement each. The
+ * dictionary's English glosses are a last resort, for words the course's list does not have.
  */
 export async function deliverExercises(
   db: Pick<pg.Pool, 'query'>,
@@ -34,8 +37,9 @@ export async function deliverExercises(
   exercises: readonly Deliverable[],
   lang: LessonLang = 'en',
 ): Promise<DeliveredFields[]> {
-  const items = exercises.map((ex) => {
-    const shown = exerciseIn(lang, ex.type, ex.payload, ex.dialect);
+  const payloads = await withMeanings(db, exercises);
+  const items = exercises.map((ex, i) => {
+    const shown = exerciseIn(lang, ex.type, payloads[i], ex.dialect);
     return { type: ex.type, payload: shown.payload, dialect: ex.dialect, seed: exerciseSeed(sessionId, ex.id), meaningLang: shown.meaningLang };
   });
   const tokens = promptTokens(items, lessonGlossary(lang));

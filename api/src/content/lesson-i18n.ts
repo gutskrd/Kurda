@@ -294,6 +294,7 @@ export function englishTexts(type: ExerciseType, payload: unknown): EnglishText[
       }
       break;
     case 'speaking':
+      add(['meaning'], p.meaning);
       break;
   }
   // a missing-word line is Kurdish around its gap, whatever else the item is

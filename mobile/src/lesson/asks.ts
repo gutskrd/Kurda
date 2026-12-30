@@ -1,6 +1,6 @@
 /**
  * What an item asks (`ExerciseAsk`) and how that changes the screen, without React: the headline ("What does this
- * mean?", "Repeat after Hamo"), which lines and options are Kurdish (set in the display face), and the line's words
+ * mean?", "Repeat after Hamo", "Say this in Kurmancî"), which lines and options are Kurdish (set in the display face), and the line's words
  * with their meanings, new words first. An item without an ask gets null from `askHeadline` and keeps its
  * exercise's usual headline.
  */
@@ -30,6 +30,7 @@ const PLAIN: Partial<Record<ExerciseAsk, TranslationKey>> = {
  * language the headline is shown in, which writes the name of whoever to repeat after.
  */
 export function askHeadline(exercise: Exercise, { dialect, tiles = false, lang }: { dialect?: string | null; tiles?: boolean; lang?: string } = {}): Headline | null {
+  if (saidFromMemory(exercise)) return { key: isSoraniDialect(exercise.dialect ?? dialect) ? 'lesson.ask.saySorani' : 'lesson.ask.sayKurmanci' };
   const ask = exercise.ask;
   if (!ask) return null;
   const plain = PLAIN[ask];
@@ -47,6 +48,11 @@ export function askHeadline(exercise: Exercise, { dialect, tiles = false, lang }
     default:
       return null;
   }
+}
+
+/** A spoken line the learner has met before: its meaning is asked, and the line and its voice come once it was said. */
+export function saidFromMemory(exercise: Exercise): boolean {
+  return exercise.type === 'speaking' && !!exercise.meaning && !!exercise.prompt;
 }
 
 /** The bubble's line is English for the learner to put into Kurdish, rather than Kurdish to hear and read. */

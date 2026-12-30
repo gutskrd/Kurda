@@ -6235,4 +6235,7 @@ export const sv: Catalog = {
   'plus.compare.video': 'Videor i din dag',
   'plus.perk.video': 'Dela videor på upp till {count} sekunder i din dag.',
   'roj.film.closed': 'Du kan inte dela videor just nu.',
+  'lesson.ask.sayKurmanci': 'Säg det här på Kurmancî',
+  'lesson.ask.saySorani': 'Säg det här på Soranî',
+  'lesson.speak.show': 'Visa mig',
 };

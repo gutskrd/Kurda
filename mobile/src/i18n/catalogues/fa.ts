@@ -6224,4 +6224,7 @@ export const fa: Catalog = {
   'plus.compare.video': 'ویدیو در روز شما',
   'plus.perk.video': 'در روز خود ویدیوهایی تا {count} ثانیه به اشتراک بگذارید.',
   'roj.film.closed': 'اکنون نمی‌توانید ویدیو به اشتراک بگذارید.',
+  'lesson.ask.sayKurmanci': 'این را به کرمانجی بگویید',
+  'lesson.ask.saySorani': 'این را به سورانی بگویید',
+  'lesson.speak.show': 'دیدن پاسخ',
 };

@@ -17,6 +17,12 @@ export const LESSON_REVIEW_MAX = 4;
  */
 export const LESSON_REVIEW_TYPES: readonly ExerciseType[] = ['multiple_choice', 'translate', 'match_pairs', 'writing'];
 
+/**
+ * How long a spoken line waits, in hours, before a lesson asks for it from memory: the next day, a week on and a month
+ * on, each a little short, so that a lesson at an earlier hour counts too. A line said each time is then left to Practice.
+ */
+export const SAID_AGAIN_HOURS: readonly number[] = [12, 6 * 24, 29 * 24];
+
 /** How many due review items a lesson of `lessonItems` takes: a quarter of it, rounded down, at most `LESSON_REVIEW_MAX`. */
 export function lessonReviewCount(lessonItems: number): number {
   return Math.max(0, Math.min(LESSON_REVIEW_MAX, Math.floor(lessonItems * LESSON_REVIEW_SHARE)));

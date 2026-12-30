@@ -417,7 +417,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                       autoCapitalize="none"
                       autoCorrect={false}
                       autoComplete="off"
-                      spellCheck={false}
                       importantForAutofill="no"
                       textContentType="none"
                       submitBehavior="submit"

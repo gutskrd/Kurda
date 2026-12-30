@@ -134,7 +134,7 @@ export {
   type ItemFeatures,
 } from './difficulty.js';
 /** Due review mixed into lessons: how many, which kinds, and where they fall. */
-export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, lessonReviewCount, mixReview } from './lesson-review.js';
+export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, SAID_AGAIN_HOURS, lessonReviewCount, mixReview } from './lesson-review.js';
 /** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { streakWeek, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 export { addDays, firstDayOfWeek, weekStartsOn } from './week-start.js';

@@ -96,6 +96,11 @@ export interface DeliveredExercise {
   modelAudioVoice?: RecordingVoice;
   /** whose line the item's Kurdish is, told even while its recording waits for the answer */
   saidBy?: SpeakerId;
+  /**
+   * speaking: what the line means, in the lesson language, sent for a line the learner has met before: it is then asked
+   * for by its meaning and said from memory, and `prompt` and its recording are shown and heard after that
+   */
+  meaning?: string;
   /** match pairs: recordings of the Kurdish cards, by the card's exact text */
   audio?: Record<string, string>;
   /** who says the cards' recordings, by the same text, for those with a character */

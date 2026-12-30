@@ -67,7 +67,6 @@ export function KurdishAnswerInput({
           placeholderTextColor={placeholderTextColor}
           autoCapitalize="none"
           autoCorrect={false}
-          spellCheck={false}
           accessibilityLabel={accessibilityLabel}
           accessibilityLanguage={meaningLang}
           style={[

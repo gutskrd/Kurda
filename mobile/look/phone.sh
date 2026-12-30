@@ -12,7 +12,8 @@ phone=$(limit 400 xcrun simctl create Look "iPhone 17" || limit 400 xcrun simctl
 
 # A new phone studies its sample photos, fetches news and fills widgets for as long as it runs, which swamps the machine.
 # The walk needs none of that. The phone reads this list each time it starts and leaves the services on it alone.
-# The photo library's own service (assetsd) is not on it: without it the page to choose a photo stays empty.
+# Two services are not on it: without the photo library's (assetsd) the page to choose a photo stays empty, and without
+# the widgets' (chronod) the phone finds none of the app's.
 off="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$phone"
 mkdir -p "$off"
 {

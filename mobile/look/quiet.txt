@@ -26,7 +26,6 @@ com.apple.businessservicesd
 com.apple.calaccessd
 com.apple.carkitd
 com.apple.cdpd
-com.apple.chronod
 com.apple.ckdiscretionaryd
 com.apple.ClipServices.clipserviced
 com.apple.cloudd

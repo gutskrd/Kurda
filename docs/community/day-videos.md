@@ -37,8 +37,8 @@ three) or when the check is unsure of a picture: no service understands what is 
   one choice the voices of posts have, is over the moment the page is left, and is never on for two at once.
 - **While it is made ready** its writer sees its first picture and "being made ready". The phone asks again after 8, 20 and 60
   seconds, so it is there without a pull.
-- **Practice walk**: `mobile/look/flows/40-video.yaml` plays a friend's video on both phones and records one on the Android phone,
-  whose camera is a pretended one.
+- **Practice walks**: `mobile/look/flows/40-video.yaml` plays a friend's video on both phones, `41-record.yaml` records one on the
+  Android phone, whose camera is a pretended one, and opens it on one's own day.
 
 ## On For You
 
