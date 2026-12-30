@@ -43,6 +43,43 @@ describe.skipIf(!here)('a video’s file', { timeout: 30_000 }, () => {
     expect(out.bytes.indexOf('moov')).toBeLessThan(out.bytes.indexOf('mdat'));
   });
 
+  /** What is in a file, as `codec/name` of each part. */
+  const inside = (bytes: Buffer): string[] => {
+    const file = join(folder, `${++made}.mp4`);
+    writeFileSync(file, bytes);
+    return execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,codec_tag_string', '-of', 'csv=p=0', file]).toString().trim().split('\n').map((line) => line.replace(',', '/'));
+  };
+
+  it('keeps the newer pictures some phones write, under the name an iPhone plays them by', async () => {
+    const out = await clean(record({ seconds: 1, codec: 'libx265', type: 'mp4', args: ['-x265-params', 'log-level=none', '-tag:v', 'hev1'] }));
+    expect(inside(out.bytes)).toEqual(['hevc/hvc1', 'aac/mp4a']);
+    const { checked } = await videoTool.frames(out.bytes, out.ms, 2);
+    expect(checked).toHaveLength(2);
+  });
+
+  it('turns the sounds some Android phones record into the one every phone plays, without touching the pictures', async () => {
+    // a second of a telephone's sound: fifty frames of silence at its highest rate
+    const telephone = join(folder, 'telephone.amr');
+    writeFileSync(telephone, Buffer.concat([Buffer.from('#!AMR\n'), ...Array.from({ length: 50 }, () => Buffer.concat([Buffer.from([0x3c]), Buffer.alloc(31)]))]));
+    const pictures = join(folder, 'pictures.mp4');
+    writeFileSync(pictures, record({ seconds: 1, type: 'mp4', args: ['-an'] }));
+    const android = join(folder, 'android.mp4');
+    execFileSync('ffmpeg', ['-v', 'error', '-i', pictures, '-i', telephone, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-f', '3gp', '-y', android]);
+    expect(inside(readFileSync(android))).toEqual(['h264/avc1', 'amr_nb/samr']);
+
+    for (const raw of [readFileSync(android), record({ seconds: 1, type: 'mp4', args: ['-c:a', 'libopus'] })]) {
+      const out = await clean(raw);
+      expect(inside(out.bytes)).toEqual(['h264/avc1', 'aac/mp4a']);
+      expect(out.ms).toBeGreaterThan(900);
+      expect(out.ms).toBeLessThan(1_200);
+    }
+    expect(inside((await clean(readFileSync(pictures))).bytes)).toEqual(['h264/avc1']);
+  });
+
+  it('says for the log what was in a file it refuses', async () => {
+    expect(await videoTool.clean(record({ seconds: 1, codec: 'mpeg4' }), 15)).toEqual({ ok: false, problem: 'unreadable', found: expect.stringMatching(/^mpeg4 \+ aac, 360x640, 1(\.\d+)? s$/) });
+  });
+
   it('gives its first picture and the ones to check, upright as it is played', async () => {
     const flat = join(folder, 'flat.mov');
     writeFileSync(flat, record({ size: '640x360' }));

@@ -173,7 +173,7 @@ export class RojVideos {
     if (raw.length > ROJ_VIDEO_MAX_BYTES) throw new AppError('UPLOAD_TOO_LARGE', 413, `a video can be up to ${ROJ_VIDEO_MAX_BYTES} bytes`);
     const clean = await this.tool.clean(raw, ROJ_VIDEO_MAX_SECONDS);
     if (!clean.ok) {
-      this.deps.log?.warn({ userId, problem: clean.problem, bytes: raw.length }, 'video rejected');
+      this.deps.log?.warn({ userId, problem: clean.problem, found: clean.found, bytes: raw.length }, 'video rejected');
       throw PROBLEMS[clean.problem]();
     }
     const hash = createHash('sha256').update(clean.bytes).digest('hex');
