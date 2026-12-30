@@ -167,6 +167,15 @@ describe.skipIf(!DATABASE_URL)('friends’ news (integration)', () => {
       expect(pushed).toEqual([]);
     });
 
+    it('reaches the phone when it is a sticker, which has no words to tell', async () => {
+      const made = await post(writer, 'Çaya êvarê.');
+      fresh();
+      const first = await ok(await call(friend, 'POST', `/library/posts/${made.id}/comments`, { sticker: 'tea' }), 201);
+      expect(heard(writer)).toEqual([
+        { kind: 'commented', fromUserId: friend.id, fromName: friend.username, postId: made.id, postType: 'library', commentId: first.id },
+      ]);
+    });
+
     it('is told once where it also mentions them, never past a block, and ten times a day at most', async () => {
       const made = await post(writer, 'Kî tê?');
       fresh();

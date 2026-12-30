@@ -753,12 +753,8 @@ function Composer({
               </>
 
               {deskTools ? (
-                <View
-                  ref={page.host.row?.('tools')}
-                  collapsable={false}
-                  style={[styles.tools, page.stuck && [styles.toolsOver, { backgroundColor: colors.background, borderColor: colors.separator }]]}
-                >
-                  {deskTools}
+                <View ref={page.host.row?.('tools')} collapsable={false} style={styles.tools} testID="composer-page-tools">
+                  <View style={[styles.toolsBand, page.stuck && { backgroundColor: colors.background, borderColor: colors.separator }]}>{deskTools}</View>
                 </View>
               ) : null}
 
@@ -1046,18 +1042,17 @@ const styles = StyleSheet.create({
   // On a tablet or a wide window the composer keeps a reading width.
   column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   who: { alignItems: 'center', gap: spacing.ms },
+  // Margins alone: a phone's scroller takes these styles to a frame of its own round what it keeps at the top, and any
+  // padding here would then be missing from the height the page measures (letters/usePaperScroll.ts).
+  tools: { marginHorizontal: -spacing.md, marginTop: -spacing.xs, marginBottom: -spacing.ms },
   // Edge to edge, so what goes by under them is hidden across the whole page.
-  tools: {
-    marginHorizontal: -spacing.md,
+  toolsBand: {
     paddingHorizontal: spacing.md,
-    marginTop: -spacing.xs,
     paddingTop: spacing.xs,
-    marginBottom: -spacing.ms,
     paddingBottom: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
-  toolsOver: { zIndex: 1 },
   name: { flex: 1, minWidth: 0 },
   banner: {
     flexDirection: 'row',
