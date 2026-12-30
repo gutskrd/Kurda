@@ -63,7 +63,7 @@ import { PaperChoices } from './PaperChoices';
 import { NoteTray } from './NoteTray';
 import { ReadyPapers, ToolBar, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
-import { Carriage, lampOf, machineReach, useCarriage } from '../writing/Carriage';
+import { Carriage, lampOf, machineReach, sightTop, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
@@ -280,8 +280,12 @@ export function PaperDesk({
   // How far down the sheet the writing reaches, in page units, and in points with the room under it.
   const writing = scale > 0 && wordsTall > 0 ? wordsTall / scale + lay.top : 0;
   const written = (writing + lay.foot) * scale;
+  // How far under the top of a line its carriage reaches, in points; the sheet runs on under the whole of a typewriter's
+  // while it is written on.
+  const under = typewriter ? machineReach({ step, size: lay.text * scale }, width) : CARRIAGE_FOOT * step;
+  const carried = typewriter && scale > 0 ? Math.ceil(Math.max(lay.top, writing - lay.rule) + under / scale + lay.rule / 2) : 0;
   // A short sheet has one line's room under the writing where a page has two.
-  const length = sheetLength(writing + lay.foot - (short ? lay.rule : 0), { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
+  const length = Math.max(carried, sheetLength(writing + lay.foot - (short ? lay.rule : 0), { strokes: drawing.strokes, notes, stickers: decor.stickers, short }));
   const room = useMemo(() => pointsLeft(whole ?? decor, page), [whole, decor, page]);
 
   // The keyboard rises a moment after opening, once the paper is in place, unless another tool was picked meanwhile.
@@ -483,13 +487,9 @@ export function PaperDesk({
 
   const described = describePaper(t, decor);
   const sheetLabel = `${label}. ${described}`;
-  // The line being written and its carriage are kept above the keyboard, with the line before it, or on the first line
-  // the head of the sheet, unless something under the sheet is to show too; until the caret is measured, the last
-  // written line and the two under it.
-  const lineBefore = below > 0 ? 0 : 1;
-  const caretTop =
-    caretLine === null ? Math.max(0, written - (lay.foot + lay.rule * 2) * scale) : caretLine < lineBefore ? 0 : lay.top * scale + (caretLine - lineBefore) * step;
-  const under = typewriter ? machineReach({ step, size: lay.text * scale }, width) : CARRIAGE_FOOT * step;
+  // The line being written and its carriage are kept above the keyboard; until the caret is measured, the last written
+  // line and the two under it.
+  const caretTop = caretLine === null ? Math.max(0, written - (lay.foot + lay.rule * 2) * scale) : sightTop(caretLine, { top: lay.top * scale, step }, below > 0);
   const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + caretLine * step + under;
   const underCaret = below > 0 ? length * scale - caretFoot + below : UNDER_CARRIAGE;
   const keepCaretInSight = (): void => {
@@ -768,7 +768,7 @@ export function PaperDesk({
           ) : null}
 
         </View>
-        {curved ? <SheetTop width={width} edge={edge} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
+        {curved ? <SheetTop width={width} tall={length * scale} edge={edge} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
       </Animated.View>
       <StickerSheet
         visible={picking}

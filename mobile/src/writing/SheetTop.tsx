@@ -12,9 +12,9 @@ import { useTheme } from '../theme/ThemeProvider';
  * drawn along it; the screen's gradient spans only a few shades, so its middle one matches. That colour runs a point past
  * the sheet, or a phone whose dots fall between the two leaves a hair of paper beside the curve. It sits at the top of
  * what holds the sheet, beside the sheet itself. `SheetBend` is the paper going pale over the lines there, on the sheet
- * under the room's dark. Decoration only.
+ * under the room's dark. A short sheet may end before the curve does, which goes no further than its foot. Decoration only.
  */
-export const SheetTop = memo(function SheetTop({ width, edge, deep = false, gone }: SheetTopProps): React.JSX.Element | null {
+export const SheetTop = memo(function SheetTop({ width, tall, edge, deep = false, gone }: SheetTopProps): React.JSX.Element | null {
   const { colors } = useTheme();
   const stay = useAnimatedStyle(() => ({ transform: [{ translateY: gone ? gone.get() : 0 }] }));
   const hide = useAnimatedStyle(() => ({ opacity: gone && gone.get() > 0 ? 1 : 0 }));
@@ -27,22 +27,26 @@ export const SheetTop = memo(function SheetTop({ width, edge, deep = false, gone
   const rim = `M${e} ${ry}A${rx - e} ${ry - e} 0 0 1 ${rx} ${e}H${width - rx}A${rx - e} ${ry - e} 0 0 1 ${width - e} ${ry}`;
   // Touches go through to the sheet's corners and whatever is laid over them, on every platform.
   return (
-    <Moving.View pointerEvents="none" aria-hidden style={[styles.top, { width, height: ry + 1 }, stay]} testID="writing-sheet-top">
-      <Svg width={width + 2 * PAST} height={ry + 1 + PAST} viewBox={`${-PAST} ${-PAST} ${width + 2 * PAST} ${ry + 1 + PAST}`} style={styles.past}>
-        <Path d={outside} fill={colors.gradient[1]} />
-        <Path d={rim} stroke={edge} strokeWidth={StyleSheet.hairlineWidth} fill="none" />
-      </Svg>
-      {gone ? (
-        <Moving.View style={[styles.over, hide]}>
-          <View style={[styles.wall, { backgroundColor: colors.gradient[1] }]} />
-        </Moving.View>
-      ) : null}
-    </Moving.View>
+    <View pointerEvents="none" aria-hidden style={[styles.whole, { height: tall + OVER }]} testID="writing-sheet-top">
+      <Moving.View style={[styles.curve, { width, height: ry + 1 }, stay]}>
+        <Svg width={width + 2 * PAST} height={ry + 1 + PAST} viewBox={`${-PAST} ${-PAST} ${width + 2 * PAST} ${ry + 1 + PAST}`} style={styles.past}>
+          <Path d={outside} fill={colors.gradient[1]} />
+          <Path d={rim} stroke={edge} strokeWidth={StyleSheet.hairlineWidth} fill="none" />
+        </Svg>
+        {gone ? (
+          <Moving.View style={[styles.over, hide]}>
+            <View style={[styles.wall, { backgroundColor: colors.gradient[1] }]} />
+          </Moving.View>
+        ) : null}
+      </Moving.View>
+    </View>
   );
 });
 
 interface SheetTopProps {
   width: number;
+  /** The sheet's length, in points. */
+  tall: number;
   /** The colour of the sheet's edge. */
   edge: string;
   deep?: boolean;
@@ -74,13 +78,15 @@ const PAST = 1;
 /** How far over the curve the room is painted once the head has gone, to hide what went round the bend, in points. */
 const OVER = 14;
 /** How far down the bend a line fades, in points. */
-const BEND = 26;
+export const BEND = 26;
 /** How far across and down the curve of each top corner runs, as parts of the sheet's width up to its `widest`, in points. */
 const CURVE = { across: 0.1, down: 0.2, widest: 440 } as const;
 const DEEP = { across: 0.11, down: 0.33, widest: 460 } as const;
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: 0, top: 0 },
+  whole: { position: 'absolute', left: -PAST, right: -PAST, top: -OVER, overflow: 'hidden' },
+  curve: { position: 'absolute', left: PAST, top: OVER },
   past: { position: 'absolute', left: -PAST, top: -PAST },
   over: { position: 'absolute', left: 0, right: 0, top: -OVER, height: OVER + 0.5 },
   wall: { flex: 1 },

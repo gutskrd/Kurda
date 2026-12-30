@@ -21,10 +21,17 @@ function painted(): { left: number; right: number; top: number } {
 
 describe('the curved top of a sheet', () => {
   it.each([360, 372.95, 411.43])('paints the screen’s colour past the edge of a sheet %s points wide, so no hair of paper stands beside the curve', (width) => {
-    renderWithProviders(<SheetTop width={width} edge="#cccccc" />);
+    renderWithProviders(<SheetTop width={width} tall={520} edge="#cccccc" />);
     const { left, right, top } = painted();
     expect(left).toBeLessThanOrEqual(-1);
     expect(top).toBeLessThanOrEqual(-1);
     expect(right).toBeGreaterThanOrEqual(width + 1);
+  });
+
+  it('ends with a sheet shorter than the curve, so no line of it hangs under the paper', () => {
+    renderWithProviders(<SheetTop width={402} tall={90} edge="#cccccc" deep />);
+    const { top, height, overflowY } = getComputedStyle(screen.getByTestId('writing-sheet-top'));
+    expect(Number.parseFloat(top) + Number.parseFloat(height)).toBe(90);
+    expect(overflowY).toBe('hidden');
   });
 });
