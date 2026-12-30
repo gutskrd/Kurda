@@ -19,6 +19,12 @@ const AMBIENT: AudioMode = { allowsRecording: false, playsInSilentMode: false, i
 const LISTENING: AudioMode = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 const RECORDING: AudioMode = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 
+/**
+ * What every player is made with. Without it an iPhone switches the whole session off a moment after any one sound
+ * pauses or ends, which cuts off a take just begun and the sound of a video.
+ */
+export const PLAYER = { keepAudioSessionActive: true } as const;
+
 /** How long the session stays on listening after the last listening screen closes, so moving between two never flickers. */
 export const LINGER_MS = 1500;
 

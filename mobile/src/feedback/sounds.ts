@@ -36,6 +36,7 @@ import BOUGHT from '../../assets/sounds/bought.m4a';
 import MESSAGE_SENT from '../../assets/sounds/message-sent.m4a';
 import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
+import { PLAYER } from '../recording/audioSession';
 
 /**
  * The app's sounds by meaning, the audio half of haptics.ts. A lesson's chimes are the website's soft bells, note for note
@@ -187,7 +188,8 @@ export function playerMaker(): CreatePlayer | null {
   try {
     // Required rather than imported: the web bundle and tests must never evaluate a native module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    create = (require('expo-audio') as { createAudioPlayer: CreatePlayer }).createAudioPlayer;
+    const audio = require('expo-audio') as { createAudioPlayer: (source: number, how: typeof PLAYER) => Player };
+    create = (source) => audio.createAudioPlayer(source, PLAYER);
   } catch {
     create = null;
   }

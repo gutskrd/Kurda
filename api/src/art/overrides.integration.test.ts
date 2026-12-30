@@ -1,5 +1,5 @@
 /** Pictures put in place of the built-in art, against real Postgres. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import sharp from 'sharp';
@@ -131,9 +131,11 @@ describe.skipIf(!DATABASE_URL)('pictures put in place of the built-in art (integ
     expect((await call(member, 'PUT', '/admin/art/rank:zozan', { assetKey: key })).statusCode).toBe(404);
     expect((await call(null, 'PUT', '/admin/art/rank:zozan', { assetKey: key })).statusCode).toBe(401);
     await call(admin, 'PUT', `/admin/art/badge:${badge}`, { assetKey: key });
-    const trail = await pool.query(`SELECT target_type FROM admin_audit_log WHERE admin_id = $1 AND target_id = $2`, [admin.id, `badge:${badge}`]);
-    expect(trail.rows.length).toBeGreaterThan(0);
-    expect(trail.rows[0]!.target_type).toBe('picture');
+    // An entry is written once the reply has gone, so it is waited for rather than read at once.
+    await vi.waitFor(async () => {
+      const trail = await pool.query(`SELECT target_type FROM admin_audit_log WHERE admin_id = $1 AND target_id = $2`, [admin.id, `badge:${badge}`]);
+      expect(trail.rows[0]?.target_type).toBe('picture');
+    });
   });
 
   it('lets any shop item carry a square picture, shown in the shop', async () => {

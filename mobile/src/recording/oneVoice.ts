@@ -7,10 +7,19 @@ export function takeTurn(stop: () => void): void {
   playing = stop;
 }
 
+const hushes = new Set<() => void>();
+
+/** Hears each time somebody is about to speak, for what speaks without taking a turn (characters/reactions.ts). */
+export function onHush(listener: () => void): () => void {
+  hushes.add(listener);
+  return () => hushes.delete(listener);
+}
+
 /** The voice that plays, if any, stops: somebody is about to speak. */
 export function hushVoices(): void {
   playing?.();
   playing = null;
+  for (const l of hushes) l();
 }
 
 /** `stop` is gone with its screen. */

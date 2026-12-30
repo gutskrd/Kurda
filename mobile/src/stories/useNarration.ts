@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createAudioPlayer } from 'expo-audio';
-import { useListening } from '../recording/audioSession';
+import { PLAYER, useListening } from '../recording/audioSession';
 import { IDLE, Narrator, type NarrationState, type PlayerLike, type PlayerStatus } from './narration';
 
 /** How often the seek line updates while playing: four times a second is smooth and cheap. */
@@ -8,7 +8,7 @@ const POSITION_EVERY_MS = 250;
 
 /** expo-audio behind the small interface the narrator uses. */
 function expoPlayer(): PlayerLike {
-  const player = createAudioPlayer(null);
+  const player = createAudioPlayer(null, PLAYER);
   const ended = new Set<() => void>();
   const status = new Set<(s: PlayerStatus) => void>();
   const sub = player.addListener('playbackStatusUpdate', (update) => {

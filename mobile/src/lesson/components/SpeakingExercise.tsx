@@ -77,7 +77,9 @@ export function SpeakingExercise({ exercise, dialect, onSetRecorded, selfRating,
   // One said from memory is heard after that instead.
   const fromMemory = saidFromMemory(exercise);
   const [shown, setShown] = useState(!fromMemory);
-  useAutoplayOnce(model, shown && autoplayOn());
+  // Never into the learner's own take.
+  const taking = recorder.recording || recorder.busy;
+  useAutoplayOnce(model, shown && autoplayOn() && !taking);
   // Who says the native model, when an editor chose someone.
   const voice = knownVoice(exercise.modelAudioVoice);
   const headline = askHeadline(exercise, { dialect, lang: locale });
@@ -127,7 +129,12 @@ export function SpeakingExercise({ exercise, dialect, onSetRecorded, selfRating,
     recorder.stop();
   };
 
-  const say = shown && model.supported ? (): void => model.play(1) : null;
+  const say =
+    shown && model.supported
+      ? (): void => {
+          if (!taking) model.play(1);
+        }
+      : null;
   const meaning = meaningText(exercise.meaningLang);
   const large = useLargeText();
   const dir = useDirection();

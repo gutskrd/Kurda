@@ -46,7 +46,7 @@ for number in "$@"; do
     restless "$name" && still true >/dev/null 2>&1
     echo "$(date +%T) $name"
     strip= left=
-    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {

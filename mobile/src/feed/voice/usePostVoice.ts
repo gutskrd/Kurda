@@ -7,7 +7,7 @@ import { useScreenReaderAnswer } from '../../a11y/useScreenReader';
 import { haptic } from '../../feedback/haptics';
 import { usePostVoicePref } from '../../feedback/postVoicePref';
 import { useI18n } from '../../i18n/I18nContext';
-import { useListening } from '../../recording/audioSession';
+import { PLAYER, useListening } from '../../recording/audioSession';
 import { useAwakeWhile } from '../../recording/awake';
 import { leaveTurn, takeTurn } from '../../recording/oneVoice';
 import { showNotice } from '../../theme/notice';
@@ -73,7 +73,7 @@ export function usePostVoice(voices: readonly PostVoice[], { front = true, near 
   const reader = useScreenReaderAnswer();
   const sound = usePostSound();
   const [starts] = usePostVoicePref();
-  const player = useAudioPlayer(null, { updateInterval: TICK_MS });
+  const player = useAudioPlayer(null, { ...PLAYER, updateInterval: TICK_MS });
   const status = useAudioPlayerStatus(player);
   const [asked, setAsked] = useState<{ from: number; byHand: boolean; before: AudioStatus } | null>(null);
   const on = asked !== null;

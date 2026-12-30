@@ -24,7 +24,9 @@ import type { ApiClient } from '../api/client';
 import { soundsOn } from '../feedback/soundPref';
 import { characterVoicesOn, loadCharacterVoicesPref } from '../feedback/voicesPref';
 import { onRecordingQuiet, onRecordingSound, recordingSounding } from '../lesson/useAudio';
+import { PLAYER } from '../recording/audioSession';
 import { fetchRecordings, recordingHere } from '../recording/kept';
+import { onHush } from '../recording/oneVoice';
 import type { PlaybackClock } from './voice';
 
 /** A little under lesson audio: a word in passing. */
@@ -87,16 +89,18 @@ interface PhonePlayer extends PlaybackClock {
   addListener: (event: 'playbackStatusUpdate', cb: (s: { didJustFinish?: boolean; error?: string | null }) => void) => { remove: () => void };
 }
 
+type CreatePhonePlayer = (source: { uri: string }, how: typeof PLAYER) => PhonePlayer;
+
 /** A phone: expo-audio, required only there since the module cannot load outside a native build. */
 function phonePlayback(url: string, done: () => void): Playback | null {
-  let create: ((source: { uri: string }) => PhonePlayer) | null = null;
+  let create: CreatePhonePlayer;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    create = (require('expo-audio') as { createAudioPlayer: (source: { uri: string }) => PhonePlayer }).createAudioPlayer;
+    create = (require('expo-audio') as { createAudioPlayer: CreatePhonePlayer }).createAudioPlayer;
   } catch {
     return null;
   }
-  const player = create({ uri: recordingHere(url) ?? url });
+  const player = create({ uri: recordingHere(url) ?? url }, PLAYER);
   player.volume = REACTION_VOLUME;
   let gone = false;
   const finish = (): void => {
@@ -129,6 +133,8 @@ function tell(next: (Speaking & { stop: () => void }) | null): void {
 
 // A lesson's own recording always wins: a line still being said stops for it.
 onRecordingSound(() => speaking?.stop());
+// So does somebody about to speak themselves.
+onHush(() => speaking?.stop());
 
 /** Reads the recorded takes once, and again after a while; a failed read leaves the last list. */
 export function loadReactions(client: ApiClient, at = Date.now()): Promise<void> {

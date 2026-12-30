@@ -81,6 +81,10 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: "MemberExpression[object.name='Animated'][property.name='Text']", message: 'Use AnimatedText from theme/Text.' },
+        {
+          selector: 'CallExpression[callee.name=/^(createAudioPlayer|useAudioPlayer)$/][arguments.length<2]',
+          message: 'Make a player with PLAYER from recording/audioSession, so its end does not silence a take or a video on an iPhone.',
+        },
         ...readersText,
         ...phonesLack,
       ],

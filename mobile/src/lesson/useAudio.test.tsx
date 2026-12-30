@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** expo-audio's player, as the phone path creates it. */
 const phone = vi.hoisted(() => ({
-  made: [] as Array<{ uri: string; calls: string[]; status: ((s: { playing: boolean; error: string | null }) => void) | null; removed: boolean }>,
+  made: [] as Array<{ uri: string; how: unknown; calls: string[]; status: ((s: { playing: boolean; error: string | null }) => void) | null; removed: boolean }>,
 }));
 
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('expo-audio', () => ({
-  createAudioPlayer: ({ uri }: { uri: string }) => {
-    const made = { uri, calls: [] as string[], status: null as never, removed: false };
+  createAudioPlayer: ({ uri }: { uri: string }, how?: unknown) => {
+    const made = { uri, how, calls: [] as string[], status: null as never, removed: false };
     phone.made.push(made);
     return {
       currentTime: 0.25,
@@ -24,6 +24,7 @@ vi.mock('expo-audio', () => ({
         made.calls.push(`seek ${s}`);
       },
       play: () => made.calls.push('play'),
+      pause: () => made.calls.push('pause'),
       remove: () => {
         made.removed = true;
       },
@@ -34,6 +35,7 @@ vi.mock('expo-audio', () => ({
 import { act, cleanup, render } from '@testing-library/react';
 import { Platform } from 'react-native';
 import { FakeAudio } from '../characters/testing/audio';
+import { hushVoices } from '../recording/oneVoice';
 import { useAudio, type AudioControls } from './useAudio';
 
 let controls: AudioControls;
@@ -111,6 +113,46 @@ describe('useAudio on a phone', () => {
     view.unmount();
     await act(async () => undefined);
     expect(phone.made.at(-1)!.calls).not.toContain('play');
+  });
+
+  it('leaves the phone’s sound on as it ends, for a take just begun or a video', async () => {
+    render(<Probe url="https://media.test/on.wav" />);
+    await act(async () => undefined);
+    expect(phone.made[0]!.how).toEqual({ keepAudioSessionActive: true });
+  });
+
+  it('falls silent for somebody about to speak, and does not begin late', async () => {
+    const view = render(<Probe url="https://media.test/g.wav" />);
+    await act(async () => undefined);
+    act(() => controls.play());
+    act(() => hushVoices());
+    expect(phone.made[0]!.calls.at(-1)).toBe('pause');
+
+    view.rerender(<Probe url="https://media.test/h.wav" />);
+    act(() => controls.play());
+    act(() => hushVoices());
+    await act(async () => undefined);
+    expect(phone.made[1]!.uri).toBe('https://media.test/h.wav');
+    expect(phone.made[1]!.calls).not.toContain('play');
+  });
+
+  it('stops for the next recording', async () => {
+    let first: AudioControls;
+    function Two({ next }: { next?: string }): null {
+      first = useAudio('https://media.test/one.wav');
+      controls = useAudio(next);
+      return null;
+    }
+    const view = render(<Two />);
+    await act(async () => undefined);
+    act(() => first.play());
+    view.rerender(<Two next="https://media.test/two.wav" />);
+    await act(async () => undefined);
+    act(() => controls.play());
+    expect(phone.made.map((m) => [m.uri.slice(-7), m.calls.at(-1)])).toEqual([
+      ['one.wav', 'pause'],
+      ['two.wav', 'play'],
+    ]);
   });
 
   it('lets the last recording go when asked for another', async () => {

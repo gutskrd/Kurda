@@ -2,7 +2,7 @@
  * The console's notes against real Postgres: a team note is read by the staff and changed by its writer alone, a
  * private one exists for nobody else, the owner included, and notes about an account go with it.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { STAFF_NOTE_MAX, STAFF_NOTES_PER_PERSON, type StaffNote, type StaffNotes } from '@kurda/shared';
@@ -139,8 +139,12 @@ describe.skipIf(!DATABASE_URL)('staff notes (integration)', () => {
   it('writes who did what in the audit log, and never a note’s words', async () => {
     const note = await write(support, { kind: 'private', body: 'words nobody else reads' });
     await call('DELETE', `/admin/notes/${note.id}`, support);
-    const { rows } = await pool.query<{ action: string; line: string }>(`SELECT action, to_jsonb(l)::text AS line FROM admin_audit_log l WHERE admin_id = $1`, [support.id]);
-    expect(rows.map((r) => r.action)).toEqual(expect.arrayContaining(['POST /admin/notes', 'DELETE /admin/notes/:id']));
+    // An entry is written once the reply has gone, so it is waited for rather than read at once.
+    const rows = await vi.waitFor(async () => {
+      const kept = await pool.query<{ action: string; line: string }>(`SELECT action, to_jsonb(l)::text AS line FROM admin_audit_log l WHERE admin_id = $1`, [support.id]);
+      expect(kept.rows.map((r) => r.action)).toEqual(expect.arrayContaining(['POST /admin/notes', 'DELETE /admin/notes/:id']));
+      return kept.rows;
+    });
     expect(rows.some((r) => r.line.includes('words nobody else reads'))).toBe(false);
   });
 

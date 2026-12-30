@@ -7,7 +7,7 @@ import { decorative } from '../a11y/a11y';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { useListening } from '../recording/audioSession';
+import { PLAYER, useListening } from '../recording/audioSession';
 import { useAwakeWhile } from '../recording/awake';
 import { leaveTurn, takeTurn } from '../recording/oneVoice';
 import { Icon } from '../theme/Icon';
@@ -40,7 +40,7 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   const { colors } = useTheme();
   const { t, digits } = useI18n();
   const awake = useScreenAwake();
-  const player = useAudioPlayer(null, { updateInterval: TICK_MS });
+  const player = useAudioPlayer(null, { ...PLAYER, updateInterval: TICK_MS });
   const status = useAudioPlayerStatus(player);
   // Pressed and not stopped since, whether or not the first of it has come.
   const [asked, setAsked] = useState(false);
