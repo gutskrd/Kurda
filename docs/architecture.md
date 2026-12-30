@@ -11,7 +11,7 @@ way that file does".
 |---|---|---|
 | `shared/` | Types and pure logic every other package agrees on: Kurdish text folding, lesson rules, badge and league maths, the characters' art. No I/O. | everywhere |
 | `api/` | The one backend: Fastify, raw SQL over `pg`, Redis, background jobs. | Render (one Docker service) |
-| `web/` | The website and web app (Vite + React), served by a Cloudflare Worker (`web/src/worker.ts`). | Cloudflare |
+| `web/` | The website (Vite + React), served by a Cloudflare Worker (`web/src/worker.ts`): the front page, the legal and help pages, the online dictionary, and the pages that emails and shared links open. Nobody signs in there. | Cloudflare |
 | `admin/` | The staff console (Vite + React). | Cloudflare Pages |
 | `mobile/` | The phone app (React Native / Expo). | iOS, Android |
 
@@ -40,10 +40,9 @@ A feature usually touches, in this order:
      in order; a periodic task joins `api/src/jobs/sweeps.ts`.
 3. **`api/migrations/`** — schema changes, one new file per change (see
    [Migrations](#migrations)).
-4. **`web/src/` and `mobile/src/`** — both apps, kept at parity. Copy goes in
-   every app language: `web/src/i18n/{en,ku,ckb,ar,fa,tr,de,fr,es,nl,sv}.ts` and
+4. **`mobile/src/`** — the app. Copy goes in every app language:
    `mobile/src/i18n/catalogues/{en,ku,ckb,ar,fa,tr,de,fr,es,nl,sv}.ts`, with each new
-   mobile key declared in `mobile/src/i18n/translations.ts`. New Kurmancî and
+   key declared in `mobile/src/i18n/translations.ts`. New Kurmancî and
    Soranî text is listed for a native speaker to check before it is relied on.
 5. **`admin/src/`** — when staff need to see or change it.
 
@@ -147,9 +146,7 @@ anything that repeats, ask how often it runs when nobody is looking:
 - **Per-request work.** Hooks in `api/src/plugins/` run on every request; a
   query or Redis call added there is multiplied by all traffic. Prefer doing
   it in the one route that needs it.
-- **Polling.** The website polls through `pollWhileVisible`
-  (`web/src/lib/pollWhileVisible.ts`), which stops while the tab is hidden;
-  on the phone, a poll watches `AppState` and rests in the background, as the
+- **Polling.** A poll in the app watches `AppState` and rests in the background, as the
   heartbeat does (`mobile/src/auth/useHeartbeat.ts`). Poll only what realtime
   does not already push, and no faster than a person would notice.
 - **Caching.** Public, anonymous GETs can be cached at the edge

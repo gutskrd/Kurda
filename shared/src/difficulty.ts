@@ -1,7 +1,7 @@
 /**
  * How hard an exercise is and how able a learner is, on one scale, nudged after every first answer: an Elo-style model
  * with a guessing floor for picks. An exercise starts from a guess made of its features; answers take over as they add
- * up. The server keeps the estimates; both apps only show what it decides.
+ * up. The server keeps the estimates; the app only shows what it decides.
  */
 
 import type { ExerciseAsk, ExerciseType } from './lesson-player.js';

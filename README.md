@@ -2,7 +2,7 @@
 
 **Jiyan bi kurdî xweştire.**
 
-Hevalo is an app for learning Kurdish with other people: short lessons, word games to play with friends, stories, and a community that writes in Kurdish. It teaches Kurmancî first, with more dialects to come. This repository, Kurda, holds the server, the website and web app, the admin console and the phone app.
+Hevalo is an app for learning Kurdish with other people: short lessons, word games to play with friends, stories, and a community that writes in Kurdish. It teaches Kurmancî first, with more dialects to come. This repository, Kurda, holds the server, the website, the admin console and the phone app.
 
 Roadmap: [issues](https://github.com/gutskrd/Kurda/issues) · [milestones](https://github.com/gutskrd/Kurda/milestones)
 
@@ -12,7 +12,7 @@ Roadmap: [issues](https://github.com/gutskrd/Kurda/issues) · [milestones](https
 |---|---|
 | [`shared/`](shared) | Cross-package TypeScript utilities (e.g. Kurdish text normalization) |
 | [`api/`](api) | Backend API service (bootstrapped in [#2](https://github.com/gutskrd/Kurda/issues/2)) |
-| [`web/`](web) | The website and web app, served by a Cloudflare Worker |
+| [`web/`](web) | The website: the front page, the legal and help pages, the online dictionary and the pages that emails and shared links open. Served by a Cloudflare Worker |
 | [`admin/`](admin) | Admin panel web app (bootstrapped in [#99](https://github.com/gutskrd/Kurda/issues/99)) |
 | [`mobile/`](mobile) | Mobile app (bootstrapped in [#11](https://github.com/gutskrd/Kurda/issues/11)) |
 
@@ -33,7 +33,7 @@ Per-package commands: `npm run test --workspace shared` (same for `lint` / `type
 
 ### See the whole app running locally
 
-Three terminals: the web app talks to the API, and the API talks to Postgres.
+Three terminals: the phone app in a browser talks to the API, and the API talks to Postgres.
 
 ```bash
 # 1) local Postgres (no Docker needed: an embedded Postgres on :5433)
@@ -44,11 +44,11 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5433/kurda npm run migrate:u
 DATABASE_URL=postgres://postgres:postgres@localhost:5433/kurda \
   JWT_SECRET=local-dev-secret-least-32-chars-long!! npm run dev --workspace api
 
-# 3) web app on http://localhost:8081
+# 3) the phone app in a browser, on http://localhost:8081
 npm run web --workspace mobile
 ```
 
-The web client calls `http://localhost:3000` by default (override with `EXPO_PUBLIC_API_URL`);
+It calls `http://localhost:3000` by default (override with `EXPO_PUBLIC_API_URL`);
 the API allows the `localhost:8081` origin via CORS automatically in development.
 
 ### Database with Docker (alternative)

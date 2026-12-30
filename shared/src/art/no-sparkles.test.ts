@@ -27,7 +27,6 @@ import { LETTER_SPRITES, letterSpriteSvg } from './letter-sky.js';
 import { pathChestSvg, pathCoinSvg } from './path-land.js';
 import { PIGEON_KINDS, pigeon } from './pigeon.js';
 import { PLUS_GIFT_TERMS, plusGiftLoopParts, plusGiftSvg } from './plus-gift.js';
-import { plusHeroFigure, plusHeroSky } from './plus-hero.js';
 import { plusUnwrapDrawing } from './plus-unwrap.js';
 import { POST_WAYS, postWaySvg } from './post-ways.js';
 import { Drawing, type Pt } from './svg.js';
@@ -221,7 +220,6 @@ describe('Hevalo’s art without sparkles', () => {
       pic('a sent gift’s trail', () => giftSendTrail()),
       ...GIFT_ART_IDS.map((id) => pic(`gift ${id}`, () => [giftArtSvg({ id, size: 120 }), giftLoopParts(id)])),
       ...PLUS_GIFT_TERMS.map((term) => pic(`Hevalo+ ${term}`, () => [plusGiftSvg({ term }), plusGiftLoopParts(term), plusUnwrapDrawing(term)])),
-      pic('the Hevalo+ page', () => [plusHeroSky(), plusHeroSky({ dark: true }), plusHeroFigure()]),
     ]);
   });
 

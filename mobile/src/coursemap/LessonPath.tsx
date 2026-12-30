@@ -59,7 +59,7 @@ import { useSteady } from '../theme/useSteady';
 
 const { node: NODE } = PATH_GEOMETRY;
 const PHONE_WIDTH = 390;
-/** How far under its stop's button a card begins: the stop's base and a little air, as on the website. */
+/** How far under its stop's button a card begins: the stop's base and a little air. */
 const CARD_BELOW = 26;
 
 type Unit = PathUnit<SkillNode>;

@@ -254,7 +254,7 @@ export function noticeTime(iso: string, t: Translate, locale: string, now: numbe
 }
 
 /**
- * When a notification came, short enough to sit after its words, as the website says it: "just now", "6m", "20h" today,
+ * When a notification came, short enough to sit after its words: "just now", "6m", "20h" today,
  * days this week, and the date earlier. The stretch is the list's heading, so time and heading never disagree.
  */
 export function noticeWhen(iso: string, group: NoticeGroup, t: Translate, locale: string, now: number = Date.now()): string {

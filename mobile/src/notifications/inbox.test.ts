@@ -230,7 +230,7 @@ describe('when a notification came, after its words on the same line', () => {
   const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
   const say = (locale: 'en' | 'de') => (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS[locale][key], vars);
 
-  it('says just now, minutes and hours today, days this week, and the date earlier, as the website does', () => {
+  it('says just now, minutes and hours today, days this week, and the date earlier', () => {
     expect(noticeWhen(ago(0), 'today', say('en'), 'en', now)).toBe('just now');
     expect(noticeWhen(ago(6), 'today', say('en'), 'en', now)).toBe('6m');
     expect(noticeWhen(ago(20 * 60), 'today', say('en'), 'en', now)).toBe('20h');

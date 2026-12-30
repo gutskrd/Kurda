@@ -62,7 +62,6 @@ import { useReader } from './reader';
  * A card's meaning is found by the deduction it proves, or bought with a hint; hints cost nothing but are few, and the
  * screen says how many are left. A wrong first try marks the cards to read again, and the verdict sits under the
  * question (`feedbackInRound`). Last, the suspects become the buttons for the accusation. Nothing on the board moves.
- * The website's games/Detective.tsx stages the same case.
  */
 
 type Round = SoloRound<DetectiveItemView, DetectiveHint, DetectiveCorrection, DetectiveBoardView>;

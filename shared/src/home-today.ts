@@ -1,6 +1,6 @@
 /**
- * Home's day on the website and the phone: the greeting for the learner's hour, the one next step offered from what the
- * day holds, and how the slim row over the wall looks. Pure, so both apps say the same thing and it is tested once.
+ * Home's day: the greeting for the learner's hour, the one next step offered from what the
+ * day holds, and how the slim row over the wall looks. Pure, so every screen says the same thing and it is tested once.
  */
 
 /** The part of the day the greeting is for. */
@@ -107,7 +107,7 @@ const ARC_GAP = 2.5;
 /**
  * The quest ring at `size` with a `stroke`-wide line: one arc per quest, in the order they are listed, with round ends
  * and an even gap between neighbours; a single quest is the whole circle. Each arc is drawn as a dash starting at its
- * turn, so its filled share is the same dash shortened, which both apps animate.
+ * turn, so its filled share is the same dash shortened, which the app animates.
  */
 export function questRing(count: number, size: number, stroke: number): QuestRing {
   const n = Math.max(1, Math.floor(count));

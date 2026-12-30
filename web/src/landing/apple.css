@@ -1,0 +1,132 @@
+/*
+ * Hevalo eating under his apple bough (AppleScene.tsx): his box flush with the page's start edge, cut off there and let
+ * run on past its foot as far as his body goes before it leaves by the edge.
+ */
+.fp-apple-stage {
+  position: relative;
+  display: block;
+}
+
+.fp-apple-stage.is-flipped {
+  transform: scaleX(-1);
+}
+
+.fp-apple-stage span,
+.fp-apple-hit {
+  position: absolute;
+  line-height: 0;
+}
+
+.fp-apple-stage svg {
+  display: block;
+}
+
+/* He leans in about the middle of his foot, past the edge; the bough turns about its root there. */
+.fp-apple-stage .fp-apple-hevalo {
+  display: flex;
+  justify-content: center;
+  transform-origin: 50% 100%;
+}
+
+.fp-apple-stage .character {
+  position: relative;
+}
+
+/* He may move past his own box as he acts, so nothing of him is cut there but his foot, where his body runs on out of sight. */
+.fp-apple-hevalo .character > svg {
+  overflow: visible;
+  clip-path: inset(-60% -60% 0 -60%);
+}
+
+.fp-apple-stage .fp-apple-bough {
+  inset: 0;
+}
+
+.fp-apple-hit {
+  left: 0;
+  top: 30px;
+  width: 90px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Beat by beat, only while in view, in front and not under Reduce Motion. */
+.fp-apple-stage.is-moving .is-falling {
+  animation: fp-apple-crumb 900ms ease-in both;
+}
+
+.fp-apple-stage.is-moving :is(.is-dropping, .is-growing, .is-offered) {
+  transform-origin: 50% 0;
+}
+
+.fp-apple-stage.is-moving .is-dropping {
+  animation: fp-apple-drop 800ms ease-in both;
+}
+
+.fp-apple-stage.is-moving .is-growing {
+  animation: fp-apple-grow 900ms var(--ease-spring) 300ms both;
+}
+
+.fp-apple-stage.is-moving .is-offered {
+  animation: fp-apple-offer 1s var(--ease-spring);
+}
+
+.fp-apple-stage.is-moving .is-rising {
+  animation: fp-apple-hic 900ms ease-out both;
+}
+
+@keyframes fp-apple-crumb {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 2px 24px;
+  }
+}
+
+@keyframes fp-apple-drop {
+  to {
+    opacity: 0;
+    translate: 0 40px;
+    rotate: 28deg;
+  }
+}
+
+@keyframes fp-apple-grow {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes fp-apple-offer {
+  40% {
+    scale: 1.35;
+    rotate: -16deg;
+  }
+  70% {
+    scale: 1.2;
+    rotate: 8deg;
+  }
+}
+
+@keyframes fp-apple-hic {
+  0% {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.6;
+  }
+  30% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}

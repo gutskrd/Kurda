@@ -4,7 +4,7 @@ import type { Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
- * The letters' own refusals in plain words (api/src/letters/service.ts), matching web/src/letters/errors.ts. The
+ * The letters' own refusals in plain words (api/src/letters/service.ts). The
  * composer checks a letter before sending, so most of these only arise from another device or a pen pal acting
  * first.
  */

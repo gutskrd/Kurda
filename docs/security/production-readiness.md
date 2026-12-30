@@ -134,7 +134,7 @@ reserved names), and the format is DB-enforced (see §11).
   cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 - **CORS** (`plugins/cors.ts`): an explicit `CORS_ORIGINS` allowlist — never a
   wildcard for credentialed requests. Native apps send no Origin and are
-  unaffected. Set production origins (e.g. the web app's domain) via config.
+  unaffected. Set production origins (e.g. the website's domain) via config.
 - Production is HTTPS-only; do not ship config pointing clients at HTTP APIs.
 
 ## 11. Database integrity (`api/migrations/`)

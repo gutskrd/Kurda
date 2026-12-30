@@ -1,5 +1,5 @@
 /**
- * The admission ticket both apps draw on the "Join with a code" card and sheet: a stub, a notched tear line and three
+ * The admission ticket the app draws on the "Join with a code" card and sheet: a stub, a notched tear line and three
  * code tiles. Drawn left-to-right (a right-to-left page mirrors it); colours are the caller's.
  */
 

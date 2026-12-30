@@ -1,7 +1,7 @@
 import type { BrowState, CharacterArt, CharacterId, CharacterPoint, EyeState, MouthShape } from './types.js';
 
 /**
- * How a character stays alive between words, alike on both apps, each with its own animation. Alive, never busy: it
+ * How a character stays alive between words, each with its own animation. Alive, never busy: it
  * breathes, its head drifts a degree, it blinks every few seconds and glances about, and each has its own habits
  * (`CHARACTER_HABITS`). Taps get a greeting, then a giggle, then a start and a laugh (`tapActs`); a right answer gets a
  * cheer and a miss a curious tilt, never a sad face, since the learner is often a child. Screens can ask for more

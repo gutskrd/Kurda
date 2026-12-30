@@ -11,7 +11,7 @@ import { SoraniNote } from './SoraniNote';
 import { takeRoadSealed } from './sealMoment';
 
 /**
- * The road the learner built, with their name and goal on it, heading the lessons as on the website's Learn; until they
+ * The road the learner built, with their name and goal on it, heading the lessons; until they
  * build one, an invitation to. A road sealed a moment ago presses its seal as Learn comes back into view, once. `edit`
  * opens its sheet once the goal it changes has arrived, as Home's welcome back asks.
  */

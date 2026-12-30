@@ -159,7 +159,7 @@ describe('the post’s tags', () => {
   });
 });
 
-/* The website's page has the wall's row under the post and says how often it was read; so does the phone's. */
+/* The page has the wall's row under the post and says how often it was read. */
 describe('the post’s own row', () => {
   const ENGAGEMENT = 'GET /posts/library/p1/engagement';
   const reacted = (count: number): PostEngagement => ({ ...NO_ENGAGEMENT, reacted: { count, latest: [{ reaction: '👍', face: null, faceId: null }] } });
@@ -419,7 +419,7 @@ describe('replies', () => {
   });
 });
 
-/* As on the website: a comment the server was not reached for stays where it was written, for Try again or Cancel. */
+/* A comment the server was not reached for stays where it was written, for Try again or Cancel. */
 describe('a comment that did not go', () => {
   it('stays in the thread as not sent, counted, and goes on Try again', async () => {
     let tries = 0;

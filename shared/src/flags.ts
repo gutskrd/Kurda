@@ -15,9 +15,3 @@ export function flagSvg(code: string): string | null {
   if (!/^[A-Z]{2}$/.test(key)) return null;
   return OWN[key] ?? ALL[key] ?? null;
 }
-
-/** The flag as a picture address, for an image element. */
-export function flagDataUrl(code: string): string | null {
-  const svg = flagSvg(code);
-  return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
-}

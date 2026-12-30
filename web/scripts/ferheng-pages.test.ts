@@ -10,6 +10,7 @@ import { definitionsOf, isInflected, toEntries } from './ferheng-entries';
 import {
   STYLE,
   WORDS_PER_PAGE,
+  HEVALO_SVG,
   ZAGROSIAN_SVG,
   alphabetName,
   featured,
@@ -185,15 +186,20 @@ describe('splitting the dictionary into pages', () => {
 
 describe('the maker’s wordmark', () => {
   /** One file for every page, so it has to stand alone as an image and keep the robin on the I. */
-  it('is a standalone picture with the robin in its pale edge, drawn for the dark pages', () => {
+  it('is a standalone picture with the robin, drawn for the light pages', () => {
     const svg = new DOMParser().parseFromString(ZAGROSIAN_SVG, 'image/svg+xml').documentElement;
     expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(svg.querySelector('parsererror')).toBeNull();
     expect(svg.getAttribute('viewBox')).toBe('0 -820 10087 1833');
     expect(svg.querySelector('clipPath#zagrosian-robin-body')).not.toBeNull();
-    expect(svg.querySelector('g[fill="#f2f2f2"]')).not.toBeNull();
-    // The letters in the dictionary’s own ink, as an image cannot read the page’s colours.
-    expect(svg.querySelector(':scope > path')?.getAttribute('fill')).toBe(STYLE.match(/--ink: (#[0-9a-f]{6});/)![1]);
+    expect(svg.querySelector('g[fill="#f2f2f2"]')).toBeNull();
+  });
+
+  it('is in the dictionary’s own ink, as Hevalo’s name is: an image cannot read the page’s colours', () => {
+    for (const svg of [ZAGROSIAN_SVG, HEVALO_SVG]) {
+      const drawn = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+      expect(drawn.querySelector(':scope > path')?.getAttribute('fill')).toBe(STYLE.match(/--ink: (#[0-9a-f]{6});/)![1]);
+    }
   });
 
   it('is not drawn into the pages themselves', () => {
@@ -550,7 +556,7 @@ describe('an address with no page behind it', () => {
  * The dictionary copies the app's tokens and shell rules rather than importing them, since its pages load no bundle.
  * Reading the app's own CSS here turns the next drift into a failing test.
  */
-describe('what the dictionary copies from the app', () => {
+describe('what the dictionary copies from the site', () => {
   /* Resolved from the workspace root, not `import.meta.url`, which vitest rewrites; a test reading the wrong file must fail. */
   const read = (p: string): string => {
     // Vitest may be rooted at the workspace or the repo.
@@ -562,38 +568,36 @@ describe('what the dictionary copies from the app', () => {
     return css;
   };
 
-  /** Every `--name: value` declared in a file's `:root`. */
-  const tokensOf = (css: string): Map<string, string> => {
-    const root = css.slice(css.indexOf(':root'), css.indexOf('}', css.indexOf(':root')));
+  /** Every `--name: value` declared in a file's rule for `selector`. */
+  const tokensOf = (css: string, selector = ':root {'): Map<string, string> => {
+    const root = css.slice(css.indexOf(selector), css.indexOf('}', css.indexOf(selector)));
     const out = new Map<string, string>();
     for (const m of root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out.set(m[1]!, m[2]!.trim());
     return out;
   };
 
-  it('gives every token it declares the app’s own value', () => {
-    const app = tokensOf(read('tokens.css'));
+  it('gives every token it declares the site’s own value', () => {
+    // The site is always light: its light values over the ones both schemes share.
+    const site = new Map([...tokensOf(read('tokens.css')), ...tokensOf(read('tokens.css'), ":root[data-theme='light'] {")]);
     const mine = tokensOf(STYLE);
     expect(mine.size).toBeGreaterThan(10);
     const wrong: string[] = [];
     for (const [name, value] of mine) {
-      const theirs = app.get(name);
+      const theirs = site.get(name);
       // The dictionary copies a subset; what it copies must match.
       if (theirs !== undefined && theirs !== value) wrong.push(`${name}: ${value} ≠ ${theirs}`);
     }
     expect(wrong).toEqual([]);
   });
 
-  // The pages are dark, so they carry the one accent as the app draws it by night.
-  it('wears the one accent, as the app does by night', () => {
+  it('wears the one accent, as the site does', () => {
     const mine = tokensOf(STYLE);
-    const night = ACCENT.dark;
-    expect([mine.get('--accent'), mine.get('--accent-lip'), mine.get('--accent-ink'), mine.get('--accent-text')]).toEqual(
-      [night.fill, night.lip, night.ink, night.text].map((c) => c.toLowerCase()),
-    );
+    const { fill, text } = ACCENT.light;
+    expect([mine.get('--accent'), mine.get('--accent-text')]).toEqual([fill, text].map((c) => c.toLowerCase()));
   });
 
   /** The bar is not a column of text, so it does not take the content column's cap. */
-  it('lets the bar run wider than the content column, as the app does', () => {
+  it('lets the bar run wider than the content column, as the site does', () => {
     expect(read('layout.css')).toMatch(/min-width:\s*1180px[\s\S]{0,120}max-width:\s*1440px/);
     expect(STYLE).toMatch(/min-width:\s*1180px[\s\S]{0,120}max-width:\s*1440px/);
   });
@@ -605,8 +609,8 @@ describe('what the dictionary copies from the app', () => {
     return block ? new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+);`).exec(block)?.[1]?.trim() : undefined;
   };
 
-  // The copied nav must keep up with the app's measurements, or clicking Dictionary visibly moves the bar.
-  it('draws the bar with the app’s own measurements', () => {
+  // The copied nav must keep up with the site's measurements, or clicking Dictionary visibly moves the bar.
+  it('draws the bar with the site’s own measurements', () => {
     const layout = read('layout.css');
     const ui = read('ui.css');
     const pairs: Array<[string, string, string]> = [
@@ -618,8 +622,6 @@ describe('what the dictionary copies from the app', () => {
       [layout, '.nav-link', 'color'],
       [layout, '.nav-link.active', 'background'],
       [layout, '.nav-link', 'font-weight'],
-      [layout, '.nav-link-icon', 'color'],
-      [layout, '.nav-actions', 'gap'],
       [ui, '.btn-sm', 'height'],
       [ui, '.btn-sm', 'padding'],
       [ui, '.btn-sm', 'font-size'],
@@ -633,21 +635,14 @@ describe('what the dictionary copies from the app', () => {
     for (const css of [layout, STYLE]) expect(declOf(css, '.nav-link.active', 'font-weight')).toBeUndefined();
   });
 
-  // Every style for the menu label reaches it from the checkbox with `~`, including its focus ring.
-  it('reaches the menu toggle from its checkbox, focus ring and cross included', () => {
-    const doc = new DOMParser().parseFromString(wordsPage({ prefix: 'a', words: [word('av')] }, null, null), 'text/html');
-    const box = doc.querySelector('.nav-toggle-state')!;
-    const label = doc.querySelector('label.nav-toggle')!;
-    const group = label.closest('.nav-actions')!;
-    expect(group.parentElement).toBe(box.parentElement);
-    expect(box.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(STYLE).toContain('.nav-toggle-state:focus-visible ~ .nav-actions .nav-toggle');
-    expect(STYLE).toContain('.nav-toggle-state:checked ~ .nav-actions .nav-toggle-close');
-    expect(STYLE).not.toMatch(/\.nav-toggle-state:[\w-]+ ~ \.nav-toggle\b/);
+  // The site's bar on a phone: the brand and the way to the app, the pages being in the foot.
+  it('drops its links on a phone where the site drops them', () => {
+    expect(read('layout.css')).toMatch(/max-width: 859px\) \{\s*\.nav-primary \{\s*display: none/);
+    expect(STYLE).toMatch(/max-width: 859px\) \{\s*\.nav-links \{\s*display: none/);
   });
 
-  /** One face for every word, headings included, as in the app. */
-  it('sets headings in the same family the app sets them in', () => {
+  /** One face for every word, headings included, as on the site. */
+  it('sets headings in the same family the site sets them in', () => {
     expect(read('base.css')).toMatch(/h1,\s*h2,\s*h3,\s*h4\s*\{[^}]*--font-sans/);
     expect(STYLE).toMatch(/h1,\s*h2,\s*h3,\s*h4\s*\{[^}]*--font-sans/);
     expect(STYLE).not.toMatch(/font-display|@font-face/);
@@ -655,10 +650,10 @@ describe('what the dictionary copies from the app', () => {
 });
 
 /**
- * The dictionary's footer is the app's, so a page the app's footer links to is linked here too, with the same catalogue
+ * The dictionary's footer is the site's, so a page the site's footer links to is linked here too, with the same catalogue
  * key so chrome.js can translate it.
  */
-describe('the dictionary’s footer, beside the app’s', () => {
+describe('the dictionary’s footer, beside the site’s', () => {
   const sev = word('sêv', 'sev');
   const footerOf = (html: string): string => html.slice(html.indexOf('<footer class="footer">'), html.indexOf('</footer>'));
 
@@ -673,7 +668,7 @@ describe('the dictionary’s footer, beside the app’s', () => {
       expect(footer, copy.base).toContain(
         `<a href="/how-hevalo-teaches"><span data-copy="footer.teach">${escapeHtml(label ?? '')}</span></a>`,
       );
-      // The app's own words, not a second translation.
+      // The site's own words, not a second translation.
       expect(copy.footer.teach, copy.base).toBe(label);
     }
   });
@@ -691,21 +686,21 @@ describe('the language around the words', () => {
   it('publishes the chrome in English without touching the words', () => {
     const html = wordsPage(pages[0]!, null, null, new Map(), COPY.en);
     expect(html).toContain('<html lang="en">');
-    expect(html).toContain('>Home<');
+    expect(html).toContain('>About<');
     expect(html).toContain('>Dictionary<');
     expect(html).toContain('1 words');
     // The entry itself is untouched.
     expect(html).toContain('sêv');
     expect(html).toContain('Fêkiyeke sor e.');
     // And none of the Kurmancî chrome survives.
-    expect(html).not.toContain('>Mal<');
+    expect(html).not.toContain('>Derbarê me de<');
     expect(html).not.toContain('peyv</p>');
   });
 
   it('keeps the Kurmancî set Kurmancî', () => {
     const html = wordsPage(pages[0]!, null, null, new Map(), COPY.ku);
     expect(html).toContain('<html lang="ku">');
-    expect(html).toContain('>Mal<');
+    expect(html).toContain('>Derbarê me de<');
     expect(html).toContain('1 peyv');
   });
 

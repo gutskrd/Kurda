@@ -1,5 +1,5 @@
 /**
- * The round half of Kevok's host, the same on the website and the phone: it asks the server for a round of the solo kit,
+ * The round half of Kevok's host: it asks the server for a round of the solo kit,
  * words its questions in the reader's language (flightTexts), judges each try by the answer the question came with, and
  * sends all of them with the finish. Between the two a round needs no connection. Each app passes its own signed-in request function, so this file holds no network code of its own.
  */
@@ -12,7 +12,7 @@ import { flightRight, flightTexts, type FlightAnswer, type FlightQuestionView } 
 /** The game's id on the server. */
 export const FLIGHT_GAME = 'cloud-flight';
 
-/** An API answer as both apps' clients give it. */
+/** An API answer as the app's client gives it. */
 export type FlightCall<T> = { ok: true; data: T } | { ok: false; error: { kind: string; code?: string; status?: number } };
 
 /** A signed-in POST through the app's own client. */

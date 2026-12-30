@@ -25,7 +25,7 @@ const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> =
 
 /**
  * Asks a member to agree again after the Terms or the Privacy Policy changed in a way that matters (/me says
- * needsReconsent; the version is the date both pages show, @kurda/shared legal.ts), as the website does. Both pages open
+ * needsReconsent; the version is the date both pages show, @kurda/shared legal.ts). Both pages open
  * from hevalo.app over the app, deleting the account is the way to say no, and closing the sheet asks again at the next launch.
  */
 export function ReconsentPrompt(): React.JSX.Element | null {

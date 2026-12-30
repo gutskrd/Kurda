@@ -16,7 +16,7 @@ import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
 import { spacing, typography } from './tokens';
 
-/** How long a notice stays, and how many show at once, as on the website (web/src/chat/MessagesProvider.tsx). */
+/** How long a notice stays, and how many show at once. */
 export const NOTICE_MS = 6000;
 const MAX_NOTICES = 3;
 

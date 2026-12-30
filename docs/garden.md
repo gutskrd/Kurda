@@ -6,7 +6,7 @@ Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water c
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
 The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-visitors.ts`, `garden-goals.ts`, `garden-themes.ts`,
-`garden-week.ts`, `garden-asks.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
+`garden-week.ts`, `garden-asks.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in the app.
 
 ## Three things to hold
 
@@ -36,7 +36,7 @@ is left to do the button goes, Hevalo rests and one line says that all is done f
 
 In the phone app the games are the garden's: a small stamp in the sky shows the day's featured game and opens their list
 (`mobile/src/garden/GamesDoor.tsx`, `mobile/src/games/GamesScreen.tsx`), there from the first day and for guests too. Learn holds
-the lessons and the stories. On the website the games are still a part of Learn.
+the lessons and the stories.
 
 ## The first week
 
@@ -63,8 +63,7 @@ comes once; the card asking for the choice waits until it is made.
 
 ## What Hevalo asks for
 
-Under his apple tree Hevalo asks for something, shown as a picture in a bubble over his head (phone app; the website's
-garden leaves it out). The rules live in `shared/src/garden-asks.ts` and are kept in `gardens.asking`.
+Under his apple tree Hevalo asks for something, shown as a picture in a bubble over his head. The rules live in `shared/src/garden-asks.ts` and are kept in `gardens.asking`.
 
 - **When.** The first lesson of each learning day brings an ask. At most three wait; they wait for ever, and "Something
   else?" swaps one for free (`POST /me/garden/ask/swap`).
@@ -151,7 +150,7 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 - **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150), and from the first Newroz
   Kawa's anvil (150) and the dahol (120).
 - **Potions** for lessons cost 60 gems each, up to the three a learner can hold. They are sold on the out-of-hearts sheet,
-  in the phone app's Shop and in the website's seed shop.
+  and in the Shop.
 
 ## The well
 
@@ -168,7 +167,7 @@ again. A finer look brings more buckets and a shorter rest.
   grow twice as fast.
 - Nothing hurries a resting well, neither gems nor Zêr: the server answers `GARDEN_WELL_RESTING` with the time left.
 - A fetch fills the garden's store only as far as it has room (9,999 buckets); a store with no room is told to pour first.
-- The well's sheet (on the website a card under the garden) says whether it is full or how long it still rests, counting
+- The well's sheet says whether it is full or how long it still rests, counting
   down by the second.
 
 ## Finer looks
@@ -200,7 +199,7 @@ with its name and one number, its price in gems. What the gems held cover stands
 next one, a tick marks a kind the garden already has, and a kind at its most stands last without a price. Tapping a kind
 opens the garden to choose its square, and it is paid for only when it is set down there. An adult may choose Zêr at that
 moment. Gems are always chosen first. While no open square is free nothing is sold, and the shop says how to make room.
-The website keeps its six sections. The well is not on the stall, since every garden has its one. Earned keepsakes stand in the album beside the animals met.
+The well is not on the stall, since every garden has its one. Earned keepsakes stand in the album beside the animals met.
 
 ## Tiles
 
@@ -325,10 +324,10 @@ longest night in December. Each has its Kurdish name, what that means and one sh
 - **They pay nothing**, are never sold and cannot be missed: what did not come this year comes later. The paintings of
   twelve are sold in the Shop as wide profile backgrounds (`docs/money/hevalo-plus.md`); the cards stay a gift of learning.
 
-What was brought, what waits and what is kept, with the day it was opened, is in `gardens.cards`. A friend's garden and the
-website show no pigeon; the website's lesson results leave the card out and it waits for the phone.
+What was brought, what waits and what is kept, with the day it was opened, is in `gardens.cards`. A friend's garden shows
+no pigeon.
 
-**The album** (phone app) has three pages told apart by a picture each: the postcards by month, this month on top; the
+**The album** has three pages told apart by a picture each: the postcards by month, this month on top; the
 animals, the ones still to come as shapes with what they like; and the keepsakes with what earns them. A postcard still
 to come keeps its place as an empty card. A tap opens a card large in the same sheet.
 
@@ -336,8 +335,7 @@ to come keeps its place as an empty card. A tap opens a card large in the same s
 
 A card points the way, and pays nothing for it: the next animal to come with what it likes, and the season's
 goal, the next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest
-finer look. The website adds today's three steps (a lesson to wake the garden, pick what is ready, pour the water); in
-the phone app the one line on the page says them.
+finer look.
 
 ## Friends visiting
 
@@ -431,7 +429,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 
 ## On screen
 
-- The web garden page and the phone's Garden screen draw the same painted scene (`shared/src/garden-scene.ts`): the
+- The Garden screen and the glimpse on the website's front page draw the same painted scene (`shared/src/garden-scene.ts`): the
   hill for the land open now, the beds, each thing's picture for its stage, its shadow and the clouds in front. The
   camera starts close on a small garden and pulls back as rings open, so the hill always fills the frame.
 - In the phone app the garden fills the page, from the sky behind the header to the clouds behind the tab bar, and nothing
@@ -451,7 +449,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - The seed shop, the shed, the goals under the apple tree and a thing's details open in sheets; the shop's row
   "Your garden" opens the seed shop.
 - A profile shows the garden as a still picture, with nothing to press and nothing held. A friend's profile has
-  "Visit garden", which opens their garden (`/app/gardens/:id` on the web, the same address in the phone app).
+  "Visit garden", which opens their garden (`/app/gardens/:id`).
 - The looks open from the garden in a sheet of their own, each shown on the hill before it is bought.
 - The garden's art is painted on canvas by `scripts/generate-garden-art.mjs` into pictures for the web and the phone,
   the one place the app's art is not drawn as SVG; `shared/src/garden-pictures.ts` says where each one stands. The

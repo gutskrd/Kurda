@@ -1,5 +1,5 @@
 /**
- * Numbers as each language writes them, for every screen of both apps. The app puts them together itself: an iPhone's
+ * Numbers as each language writes them, for every screen of the app. The app puts them together itself: an iPhone's
  * engine has no short counts and writes Soranî with Persian figures, some browsers know no Kurdish, and phones differ
  * from release to release. Only money is left to the platform's `Intl`, which knows every currency's sign and place.
  */

@@ -334,7 +334,7 @@ function Light({ width, height, tone }: { width: number; height: number; tone: '
 /** A card part on the card's clock: an animated value, or a plain number where nothing moves. */
 type Clocked = Animated.AnimatedInterpolation<number> | number;
 
-/** An ease-out that overshoots slightly and settles back, like the website's spring curve. */
+/** An ease-out that overshoots slightly and settles back. */
 function settleOut(t: number): number {
   const k = Math.max(0, Math.min(1, t)) - 1;
   return 1 + 2.4 * k * k * k + 1.4 * k * k;

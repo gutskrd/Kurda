@@ -74,7 +74,7 @@ import { allowsPictureCheck } from '../legal/pictureCheck';
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
 
-/** The parts of `/me` a profile shows. `ProfileCosmetics` is declared the same way as on the website, from the same endpoint. */
+/** The parts of `/me` a profile shows. `ProfileCosmetics` is declared the same way, from the same endpoint. */
 interface Me extends ProfileCosmetics {
   id: string;
   username: string;
@@ -142,7 +142,7 @@ function GuestProfile(): React.JSX.Element {
 }
 
 /**
- * Your own profile, laid out as the website's: identity (banner, avatar, name, handle, bio), actions
+ * Your own profile: identity (banner, avatar, name, handle, bio), actions
  * (Edit, Share, find friends) and three figures, then the garden, badges, league and writing, the numbers
  * only you see, and activity. Nothing is written over the banner, since text on someone's artwork is only as readable as
  * the artwork allows. Places rather than profile actions (shop, settings, saved, badges, tags, library) live in the
@@ -332,7 +332,7 @@ function AccountProfile() {
   const stats = streak ? learningStats(streak) : null;
   // A Hevalo+ member has room for a second freeze, and the hint says how many rather than "one".
   const freezeRoom = streak ? freezeSlots(streak).max : 1;
-  // The numbers only you see, as the website's own card has them; XP leads to the all-time rankings, Zêr to where it is spent.
+  // The numbers only you see; XP leads to the all-time rankings, Zêr to where it is spent.
   const yours: ProfileFact[] = [
     { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { span: 'all' }) },
     { key: 'longest', label: t('profile.stat.longestStreak'), value: stats ? number(stats.longest) : null },
@@ -384,7 +384,7 @@ function AccountProfile() {
     <GradientBackground>
       <TabHeader
         title={t('nav.profile')}
-        // The menu holds the shop, friends, settings and the rest; an unopened gift or a new follower puts a dot on it, as the website's does.
+        // The menu holds the shop, friends, settings and the rest; an unopened gift or a new follower puts a dot on it.
         action={
           <HeaderButton
             icon="menu"

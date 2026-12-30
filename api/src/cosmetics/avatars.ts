@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
  */
 export const DEFAULT_AVATAR_KEY = 'default-01';
 
-/** Web-static base (served by the web app at its own origin). */
+/** Web-static base (served by the website at its own origin). */
 const STATIC_BASE = '/cosmetics';
 
 export interface AvatarEntry {

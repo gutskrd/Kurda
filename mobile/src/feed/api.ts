@@ -40,7 +40,7 @@ export interface FeedPage {
   next?: string | null;
 }
 
-/** Posts from the same `/feed` the web app reads, so written posts and pictures share one wall. */
+/** Posts from `/feed`, where written posts and pictures share one wall. */
 export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult<FeedPage>> => client.get(`/feed${query(q)}`);
 
 /** Home's pages after `cursor`, or from the top: everybody's or only friends' in the order the server chose, or those a search finds. */
@@ -61,8 +61,7 @@ export const getHomePages = (client: ApiClient, q: Omit<FeedQuery, 'limit' | 'of
 export const tellSeen = (client: ApiClient, posts: readonly string[]): Promise<ApiResult<unknown>> => client.post('/home/seen', { posts });
 
 /**
- * Where a shared link points. The web derives it from `window.location.origin`; a phone has none, so it is named.
- * It must be the real site, which writes the post's title, author and picture into the page head so the link
+ * Where a shared link points. It must be the real site, which writes the post's title, author and picture into the page head so the link
  * unfurls wherever it is pasted.
  */
 export const SITE_ORIGIN = 'https://hevalo.app';
@@ -97,7 +96,7 @@ export const takeOffReaction = (client: ApiClient, item: Pick<FeedItem, 'targetT
   client.delete(`/posts/${item.targetType}/${item.id}/reactions/${userId}`);
 
 /**
- * Delete your own post, written or a picture, as the web card does. The server checks ownership; the app only
+ * Delete your own post, written or a picture. The server checks ownership; the app only
  * decides whether to offer it.
  */
 export const deletePost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>): Promise<ApiResult<unknown>> =>

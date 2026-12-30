@@ -1,6 +1,6 @@
 /**
  * Usernames: what one may contain, how typed text becomes one, and how a name is read back out of text. The server
- * (api/src/users/username.ts) and both apps check with this one rule, so all refuse the same names for the same reasons;
+ * (api/src/users/username.ts) and the app check with this one rule, so all refuse the same names for the same reasons;
  * the database CHECK holds what it can express.
  *
  * A username is 3 to 30 of a–z, ç ê î ş û, digits, `_` and `.` (never first, last or side by side, which would make one
@@ -11,9 +11,6 @@
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 30;
-
-/** The Kurdish letters a username may have beside a–z, in key-row order. */
-export const USERNAME_KURDISH_LETTERS = ['ç', 'ê', 'î', 'ş', 'û'] as const;
 
 /** Why a name cannot be a username; `checkUsername` fixes the order the rules are checked in. */
 export type UsernameReason =

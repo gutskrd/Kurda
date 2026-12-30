@@ -1,5 +1,5 @@
 /**
- * Dates and lists as each language writes them, for every screen of both apps. The platform's own `Intl` writes the
+ * Dates and lists as each language writes them, for every screen of the app. The platform's own `Intl` writes the
  * dates, except in Kurdish and Persian: some browsers have no Kurdish data at all and would print English months, phones
  * that have it name the months differently from release to release, and an iPhone may count Persian ones in another
  * calendar. Those are put together here from the app's own names. No phone's engine has lists.

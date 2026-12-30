@@ -50,7 +50,7 @@ const WORDED = 360;
 /** A line of an answer, which its mark is centred on. */
 const LINE = 24;
 
-/** Answer types the learner types or builds, compared word by word with the right answer (`answerDiff`, as on the website). */
+/** Answer types the learner types or builds, compared word by word with the right answer (`answerDiff`). */
 const TYPED: ReadonlySet<ExerciseType | undefined> = new Set<ExerciseType | undefined>(['translate', 'writing', 'listening']);
 
 interface Props {

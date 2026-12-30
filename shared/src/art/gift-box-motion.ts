@@ -1,5 +1,5 @@
 /**
- * How the gift box moves (gift-box.ts), the same on the website and the phone: an occasional hop while it waits, with
+ * How the gift box moves (gift-box.ts): an occasional hop while it waits, with
  * squash and stretch, the bow following a beat behind, sparks over it and gold thrown out as it lands, and a glint now
  * and then; the unwrap, which shakes harder and harder, squashes, lets the ribbon go, pops the lid and bow off and lets
  * the light out, longer and grander for a richer tier (`GIFT_UNWRAP_MS`); the box giving way to the gift; and the

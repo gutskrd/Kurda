@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FamilyChildLink } from './FamilyChildLink';
-import { renderApp, jsonResponse } from '../test/utils';
+import { renderSite, jsonResponse } from '../test/utils';
 import { en } from '../i18n/en';
 
 afterEach(() => {
@@ -31,7 +31,7 @@ describe('FamilyChildLink', () => {
         return jsonResponse(200, {});
       }),
     );
-    renderApp(<FamilyChildLink />, ['/family/child?action=remove&token=tok-123']);
+    renderSite(<FamilyChildLink />, ['/family/child?action=remove&token=tok-123']);
     expect(await screen.findByText(en['family.link.removeNamed'].replace('{name}', 'Rojîn'))).toBeInTheDocument();
     expect(previewed).toEqual([{ token: 'tok-123' }]);
     expect(acted).toHaveLength(0);
@@ -47,7 +47,7 @@ describe('FamilyChildLink', () => {
         url.endsWith('/preview') ? jsonResponse(200, { action: 'keep', child: { name: 'Baran' } }) : jsonResponse(404, { code: 'FAMILY_LINK_INVALID', message: 'no' }),
       ),
     );
-    renderApp(<FamilyChildLink />, ['/family/child?action=keep&token=tok-456']);
+    renderSite(<FamilyChildLink />, ['/family/child?action=keep&token=tok-456']);
     expect(await screen.findByText(en['family.link.keepNamed'].replace('{name}', 'Baran'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: en['family.link.keepAction'] }));
     expect(await screen.findByText(en['family.link.invalid'])).toBeInTheDocument();
@@ -55,14 +55,14 @@ describe('FamilyChildLink', () => {
 
   it('says a profile was already deleted, and offers nothing to press', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { action: 'remove', child: null })));
-    renderApp(<FamilyChildLink />, ['/family/child?action=remove&token=tok-789']);
+    renderSite(<FamilyChildLink />, ['/family/child?action=remove&token=tok-789']);
     expect(await screen.findByText(en['family.link.gone'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['family.link.removeAction'] })).not.toBeInTheDocument();
   });
 
   it('says an old or changed link no longer works before anything is offered', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(404, { code: 'FAMILY_LINK_INVALID', message: 'no' })));
-    renderApp(<FamilyChildLink />, ['/family/child?action=remove&token=tok-old']);
+    renderSite(<FamilyChildLink />, ['/family/child?action=remove&token=tok-old']);
     expect(await screen.findByText(en['family.link.invalid'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['family.link.removeAction'] })).not.toBeInTheDocument();
   });

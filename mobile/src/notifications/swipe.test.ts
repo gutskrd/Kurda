@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SWIPE, swipeOffset, swipeRest, swipeTakesAway } from './swipe';
 
 describe('a notification row pulled aside', () => {
-  it('opens on two buttons’ width and is taken away past most of the row, as on the website', () => {
+  it('opens on two buttons’ width and is taken away past most of the row', () => {
     expect(SWIPE.open).toBe(168);
     expect(SWIPE.away).toBe(0.62);
   });

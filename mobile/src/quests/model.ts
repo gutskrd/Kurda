@@ -1,6 +1,6 @@
 /**
  * Today's quests in the phone's words: what each kind asks, a chest's name and screen colour, and why a chest did
- * not open. Quest rows and the next chest come from the shared rules (`questRows`, `nextChest`), as on the web.
+ * not open. Quest rows and the next chest come from the shared rules (`questRows`, `nextChest`).
  */
 import type { ChestTier, QuestDay, QuestKind, UnitTone } from '@kurda/shared';
 import type { ApiError } from '../api/types';

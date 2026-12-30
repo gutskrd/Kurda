@@ -3,9 +3,7 @@
  * do not show raw strings ("request failed (500)") or repeat `kind` checks. Infrastructure kinds (network,
  * server, rate_limited) and known codes get the app's own words; other `client` and `unauthorized` messages are
  * the server's (still English) and pass through.
- *
- * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
- * so both apps give the same sentence for the same failure.
+ * The translator is a parameter because this module has no React.
  */
 import { ACCOUNT_HELD, DAILY_PLAY_USED, isMissingRoute, MAINTENANCE_CODE, MIN_SIGNUP_AGE, readDailyPlayDetails, REGION_UNAVAILABLE, signupRefusalOf, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import { formatCountdown } from '../i18n/format';
@@ -91,7 +89,7 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   REFRESH_RACED: 'error.sessionExpired',
   TOO_MANY_ATTEMPTS: 'error.code.tooManyAttempts',
   USERNAME_TAKEN: 'error.code.usernameTaken',
-  // Age and the protections that follow from it — the browser says the same.
+  // Age and the protections that follow from it.
   UNDER_MINIMUM_AGE: 'error.code.underMinimumAge',
   INVALID_BIRTH_MONTH: 'error.code.invalidBirthMonth',
   BIRTH_DATE_ALREADY_SET: 'error.code.birthDateAlreadySet',
@@ -160,8 +158,7 @@ export const CODE_COPY: Record<string, TranslationKey> = {
 /**
  * Codes that need their details: which rule a password or username broke (`details.reason`,
  * api/src/auth/password-policy.ts and api/src/users/username.ts), and which form field the server rejected.
- * Password and username reasons use the same words as the phone's own field checks (username/validate.ts); the
- * web app matches.
+ * Password and username reasons use the same words as the phone's own field checks (username/validate.ts).
  */
 const PASSWORD_REASON: Record<string, TranslationKey> = {
   'too-short': 'field.passwordTooShort',
@@ -235,7 +232,7 @@ export function lockedFor(seconds: number, t: Translate): string {
 }
 
 /**
- * The sentence for a country's rule (shared/src/country-rules.ts), as the web app says it: the age a closed part opens
+ * The sentence for a country's rule (shared/src/country-rules.ts): the age a closed part opens
  * at, that none does, or the age an account of one's own starts at where it is more than 13. Null for everything else.
  */
 function countryCopy(error: ApiError, t: Translate): string | null {

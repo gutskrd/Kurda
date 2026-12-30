@@ -95,7 +95,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
   } else if (list.proverbs.length === 0) {
     body = <EmptyNote scene="hen">{t('lore.proverbs.empty', { variety: t(dialectNameKey(dialect)) })}</EmptyNote>;
   } else {
-    // A round is offered only when the server can build one: five proverbs, as the website asks.
+    // A round is offered only when the server can build one: five proverbs.
     const roundable = list.proverbs.length >= PROVERB_ROUND_ITEMS;
     body = (
       <>

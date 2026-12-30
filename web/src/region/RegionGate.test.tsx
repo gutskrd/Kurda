@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import { PROVIDER } from '@kurda/shared';
-import { renderApp, jsonResponse } from '../test/utils';
-import { publicClient } from '../lib/api';
+import { renderSite, jsonResponse } from '../test/utils';
+import { post } from '../lib/api';
 import { en } from '../i18n/en';
 import { RegionGate } from './RegionGate';
 import { isRegionClosed, resetRegionForTests } from './closed';
@@ -23,7 +23,7 @@ function markedByEdge(): void {
 }
 
 function page(path: string): void {
-  renderApp(
+  renderSite(
     <RegionGate>
       <p>the page</p>
     </RegionGate>,
@@ -32,9 +32,9 @@ function page(path: string): void {
 }
 
 describe('a visit from a country Hevalo is not offered in', () => {
-  it('sees the notice in place of the app, with the legal pages and where to write', () => {
+  it('sees the notice in place of the site, with the legal pages and where to write', () => {
     markedByEdge();
-    page('/signup');
+    page('/about');
     expect(screen.getByRole('heading', { name: en['region.title'] })).toHaveFocus();
     expect(screen.getByText(en['region.message'])).toBeInTheDocument();
     expect(screen.queryByText('the page')).not.toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('a visit from a country Hevalo is not offered in', () => {
   it('can still read the privacy policy, the terms and the copyright form', () => {
     markedByEdge();
     for (const path of ['/privacy', '/terms/', '/copyright']) {
-      const { unmount } = renderApp(
+      const { unmount } = renderSite(
         <RegionGate>
           <p>the page</p>
         </RegionGate>,
@@ -58,15 +58,15 @@ describe('a visit from a country Hevalo is not offered in', () => {
     }
   });
 
-  it('meets the notice when the server refuses a sign-up for where it comes from', async () => {
+  it('meets the notice when the server refuses something for where it comes from', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => jsonResponse(451, { code: 'REGION_UNAVAILABLE', message: 'Hevalo is not offered in this country', requestId: 'r1' })),
     );
-    page('/signup');
+    page('/about');
     expect(screen.getByText('the page')).toBeInTheDocument();
     await act(async () => {
-      const result = await publicClient().post('/auth/guest', {});
+      const result = await post('/copyright/notices', {});
       expect(result.ok).toBe(false);
     });
     expect(isRegionClosed()).toBe(true);
@@ -76,11 +76,11 @@ describe('a visit from a country Hevalo is not offered in', () => {
 });
 
 describe('a visit from anywhere else', () => {
-  it('sees the app, and another refusal does not close it', async () => {
+  it('sees the site, and another refusal does not close it', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(451, { code: 'SOMETHING_ELSE', message: 'no', requestId: 'r1' })));
-    page('/signup');
+    page('/about');
     await act(async () => {
-      await publicClient().post('/auth/guest', {});
+      await post('/copyright/notices', {});
     });
     expect(isRegionClosed()).toBe(false);
     expect(screen.getByText('the page')).toBeInTheDocument();

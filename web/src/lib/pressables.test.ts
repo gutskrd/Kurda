@@ -3,32 +3,27 @@ import ts from 'typescript';
 import { HAND_TUNED, LARGE_ENOUGH, REACH_CONTROLS, STANDALONE_LINKS } from './reach';
 
 /*
- * Counts every clickable not yet reviewed for its touch reach, file by file. A clickable is reviewed when its classes
- * name a control in one of reach.ts's lists, or it is a shared button that always draws one. Counts are kept in
- * reach-unreviewed.json and may fall but never rise; `REACH_UPDATE=1` writes lower counts back.
+ * Every clickable on the site is reviewed for its touch reach: its classes name a control in one of reach.ts's lists, or
+ * it is a shared button that always draws one.
  */
 interface FileSystem {
   readFileSync(file: URL, encoding: 'utf8'): string;
-  writeFileSync(file: URL, data: string): void;
-  existsSync(file: URL): boolean;
   readdirSync(dir: URL, options: { recursive: true }): string[];
 }
 const fileSystem = 'node:fs';
-const { readFileSync, writeFileSync, existsSync, readdirSync } = (await import(/* @vite-ignore */ fileSystem)) as FileSystem;
+const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ fileSystem)) as FileSystem;
 // The app's sources wherever the suite runs from; kept in a variable so the build does not treat it as an asset.
 const here = import.meta.url;
 const src = new URL('../', here);
-const countsFile = new URL('reach-unreviewed.json', here);
-const update = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.REACH_UPDATE === '1';
 
-/** Shared buttons that always draw a reviewed class (components/Button.tsx, CloseButton.tsx, learn/Tile.tsx, Settings' rows, Home's Today columns, the garden's dock). */
-const REVIEWED_COMPONENTS = new Set(['Button', 'LinkButton', 'CloseButton', 'Tile', 'SettingsRow', 'DockButton']);
-/** Elements that are clickable by what they are; a plus menu is judged by the class its caller gives its button. */
-const CLICKABLE_TAGS = new Set(['button', 'a', 'summary', 'Link', 'NavLink', 'ConfirmButton', 'PlusMenu', ...REVIEWED_COMPONENTS]);
+/** Shared buttons that always draw a reviewed class (components/Button.tsx, components/OpenApp.tsx, landing/AppSoon.tsx). */
+const REVIEWED_COMPONENTS = new Set(['Button', 'LinkButton', 'OpenApp', 'AppSoonButton']);
+/** Elements that are clickable by what they are. */
+const CLICKABLE_TAGS = new Set(['button', 'a', 'summary', 'Link', 'NavLink', ...REVIEWED_COMPONENTS]);
 /** Roles that make anything clickable. */
 const CLICKABLE_ROLES = new Set(['button', 'tab', 'link']);
 
-/** One compound of a list entry: `.pc-face.is-link` is two classes, `a` a tag. */
+/** One compound of a list entry: `.pick.is-on` is two classes, `a` a tag. */
 interface Want {
   tag: string | null;
   classes: string[];
@@ -46,6 +41,8 @@ interface Unreviewed {
 type Jsx = ts.JsxElement | ts.JsxSelfClosingElement;
 const opening = (node: Jsx): ts.JsxOpeningElement | ts.JsxSelfClosingElement => (ts.isJsxElement(node) ? node.openingElement : node);
 const tagName = (node: Jsx): string => opening(node).tagName.getText();
+/** The element a component of links ends up as. */
+const drawnTag = (node: Jsx): string => (/^(Nav)?Link$/.test(tagName(node)) ? 'a' : tagName(node));
 const attribute = (node: Jsx, name: string): ts.JsxAttribute | undefined =>
   opening(node).attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name);
 
@@ -112,7 +109,7 @@ function holders(node: ts.Node): Jsx[] {
 function isReviewed(node: Jsx): boolean {
   if (REVIEWED_COMPONENTS.has(tagName(node))) return true;
   const own = classTokens(node);
-  const fits = (w: Want, el: Jsx, classes: string[]): boolean => (w.tag === null || w.tag === tagName(el)) && w.classes.every((c) => classes.includes(c));
+  const fits = (w: Want, el: Jsx, classes: string[]): boolean => (w.tag === null || w.tag === drawnTag(el)) && w.classes.every((c) => classes.includes(c));
   return ENTRIES.some((want) => {
     if (!fits(want[want.length - 1]!, node, own)) return false;
     const up = holders(node);
@@ -139,60 +136,39 @@ const files = readdirSync(src, { recursive: true })
   .filter((p) => p.endsWith('.tsx') && !p.endsWith('.test.tsx') && !p.startsWith('test/'))
   .sort();
 const found = new Map(files.map((p) => [p, unreviewedIn(readFileSync(new URL(p, src), 'utf8'), p)] as const));
-const counts = Object.fromEntries([...found].filter(([, list]) => list.length > 0).map(([p, list]) => [p, list.length]));
-const kept = existsSync(countsFile) ? (JSON.parse(readFileSync(countsFile, 'utf8')) as Record<string, number>) : null;
 
 describe('how the clickables are found and judged', () => {
   it('finds what can be clicked, and passes what a list has reviewed', () => {
     const text = [
       'export const A = () => (<div>',
       '  <button className="btn btn-sm">reviewed</button>',
-      '  <button className={`chip${on ? \' is-on\' : \'\'}`}>reviewed</button>',
+      '  <button className={`fp-pill${on ? \' is-on\' : \'\'}`}>reviewed</button>',
       '  <button className="ghost">not yet</button>',
       '  <div onClick={go}>not yet</div>',
-      '  <span role="button" className="pc-face">not yet: half of a listed pair</span>',
-      '  <span className="pc-face is-link" role="link">reviewed</span>',
+      '  <span role="button" className="pick">not yet</span>',
+      '  <span className="reach-line" role="link">reviewed</span>',
       '  <p className="auth-alt"><a href="/x">reviewed, by what holds it</a></p>',
       '  <a href="/y">not yet</a>',
       '  <label className="pick"><input type="radio" />not yet</label>',
       '  <label className="pick">only words, not clickable</label>',
-      '  <Button variant="ghost">reviewed</Button>',
-      '  <ConfirmButton className="user-menu-item" title="t" label="l" onConfirm={go} />',
+      '  <Button variant="secondary">reviewed</Button>',
       '  <div className="card">not clickable</div>',
       '</div>);',
     ].join('\n');
     expect(unreviewedIn(text).map((u) => `${u.line} ${u.what}`)).toEqual([
       '4 <button ghost>',
       '5 <div>',
-      '6 <span pc-face>',
+      '6 <span pick>',
       '9 <a>',
       '10 <label pick>',
-      '13 <ConfirmButton user-menu-item>',
     ]);
   });
 });
 
 describe('the clickables on the website', () => {
-  it('has the counts of what is not yet reviewed written down', () => {
-    if (update && !kept) writeFileSync(countsFile, `${JSON.stringify(counts, null, 2)}\n`);
-    expect(kept ?? (update ? counts : null), 'reach-unreviewed.json').not.toBeNull();
-  });
-
-  it('never has more unreviewed clickables in a file than were counted', () => {
-    const base = kept ?? counts;
-    const rose = Object.entries(counts)
-      .filter(([p, n]) => n > (base[p] ?? 0))
-      .map(([p, n]) => `${p}: ${n}, counted ${base[p] ?? 0}: ${found.get(p)!.map((u) => `${u.line} ${u.what}`).join(', ')}`);
-    expect(rose).toEqual([]);
-    if (update && kept) {
-      // Fewer than counted: write the lower numbers back and drop files with none.
-      const lower = Object.fromEntries(
-        Object.keys(kept)
-          .filter((p) => (counts[p] ?? 0) > 0)
-          .sort()
-          .map((p) => [p, Math.min(kept[p]!, counts[p]!)]),
-      );
-      writeFileSync(countsFile, `${JSON.stringify(lower, null, 2)}\n`);
-    }
+  it('are all reviewed', () => {
+    const left = [...found].flatMap(([path, list]) => list.map((u) => `${path}:${u.line} ${u.what}`));
+    expect(files.length).toBeGreaterThan(30);
+    expect(left).toEqual([]);
   });
 });

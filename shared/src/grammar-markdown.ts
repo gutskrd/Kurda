@@ -1,5 +1,5 @@
 /**
- * A small dependency-free markdown parser for grammar notes ("Tips"), shared so both apps read a note the same way:
+ * A small dependency-free markdown parser for grammar notes ("Tips"), shared so the app reads a note the same way:
  * headings (# to ###), paragraphs, bullet lists (- or *), fenced code blocks and inline **bold**, *italic*, `code` and
  * ==marked== (the piece of a Kurdish example a tip is about). The notes set every Kurdish example in bold or italics, so
  * an unknown italic would reach the learner as asterisks. It returns blocks and spans rather than HTML, so each client

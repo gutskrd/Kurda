@@ -34,7 +34,7 @@ export function AnimalFace({ who }: { who: GardenVisitorKey }): React.JSX.Elemen
 }
 
 /**
- * Whoever keeps a place below the garden, their face beside what they say, as on the website (web/src/garden/Keeper.tsx):
+ * Whoever keeps a place below the garden, their face beside what they say:
  * Xezo the shed, Hamo the shop, Hevalo the goals; or the `animal` that asks for something itself.
  */
 export function Keeper({ who, animal, children }: { who: CharacterId; animal?: GardenVisitorKey; children: React.ReactNode }): React.JSX.Element {

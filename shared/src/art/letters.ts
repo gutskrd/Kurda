@@ -142,12 +142,6 @@ const SILL_FRONT = { x0: 10, x1: 110, y: 96, depth: 4.8 } as const;
 export const LETTER_WINDOW_PARTS = ['sky', 'clouds', 'far', 'near', 'room', 'left', 'right', 'plant', 'light'] as const;
 export type LetterWindowPart = (typeof LETTER_WINDOW_PARTS)[number];
 
-/**
- * How far each layer shifts with the eye, as a share of the window's width at the extreme: nearer country more, the
- * room and shutters not at all, so the frame holds still and the outside turns behind it.
- */
-export const LETTER_WINDOW_DEPTH: Readonly<Record<LetterWindowPart, number>> = { sky: 0.006, clouds: 0.012, far: 0.02, near: 0.04, room: 0, left: 0, right: 0, plant: 0, light: 0 };
-
 /** The plant's pivot (the pot's rim, on the window's square), its sway each way in degrees, and one sway's duration. */
 export const LETTER_PLANT_SWAY = { x: 90, y: 86, turn: 3.2, ms: 5600 } as const;
 
@@ -192,7 +186,7 @@ export interface LetterPlayMove {
 }
 
 /**
- * A pigeon's play on the sill, alike on both apps: its duration; its movement (`moves`, about its feet, leaning and
+ * A pigeon's play on the sill: its duration; its movement (`moves`, about its feet, leaning and
  * stepping where it faces); which picture shows when (`poses`); and, for a letter on the sill, its offset in front of
  * the feet and how it comes down and goes (`letter`, its height in shares of the pigeon's square, and its opacity).
  */

@@ -1,6 +1,6 @@
 /**
  * Season frames: the ring an avatar wears in the colour of the best rank tier reached in a season. The middle is empty
- * and the avatar shows through; `SEASON_FRAME_INNER` is how much of the frame's width the avatar fills, so both apps
+ * and the avatar shows through; `SEASON_FRAME_INNER` is how much of the frame's width the avatar fills, so the app and the console
  * size it alike. The ring gains ornament tier by tier as the rank medallions do. Lûtke and Stêrk frames have a
  * travelling gleam, drawn separately (`seasonFrameShineSvg`) at the frame's size so apps can rotate it, or leave it
  * still under reduced motion; `shine: true` bakes one gleam into a still frame instead.

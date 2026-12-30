@@ -34,7 +34,7 @@ import { QuizBoardView, QuizPodium, type QuizView } from './QuizBoard';
 const STEPS = ['games.quiz.how.host', 'games.quiz.how.answer', 'games.quiz.how.podium'] as const;
 
 /**
- * Şeva Pirsan, the quiz night, on the phone (web/src/quiz/Quiz.tsx): one person hosts on a screen the room can see,
+ * Şeva Pirsan, the quiz night, on the phone: one person hosts on a screen the room can see,
  * everyone else answers on their own phone, unless the host chose to play along and no one presents. Without an id,
  * the start; with one, the room (play/GameRoom.tsx). How many a room seats is the server's to say, from the host's
  * membership.

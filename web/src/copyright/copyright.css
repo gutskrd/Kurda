@@ -95,12 +95,6 @@
   font-size: var(--text);
   line-height: 1.5;
 }
-.cr-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
 .cr-form .msg {
   margin-bottom: 14px;
 }
@@ -117,11 +111,6 @@
   font-size: var(--text);
   letter-spacing: 0.04em;
   color: var(--gold-ink);
-}
-.cr-receipt-inline {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
 }
 
 /* How a notice is handled. */
@@ -154,64 +143,6 @@
   font-weight: 650;
 }
 
-/* The uploader's notices. */
-.cr-notices {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cr-notice-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.cr-status {
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-}
-.cr-status-actioned {
-  color: var(--danger);
-  border-color: var(--danger-soft);
-}
-.cr-notice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-top: 14px;
-}
-.doc-section .cr-notice-note {
-  margin: 12px 0 0;
-  font-size: var(--text);
-}
-/* A minor's notices: how a parent or guardian answers instead of the form. */
-.cr-guardian-why {
-  color: var(--ink-2);
-}
-.cr-guardian-why:focus {
-  outline: none;
-}
-.cr-guardian-why:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-  border-radius: var(--r-sm);
-}
-.doc-section .cr-guardian p {
-  margin: 0 0 4px;
-}
-.cr-form-inline {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
 /* Provider details and contact points: a label column and a value column. */
 .cr-facts {
   display: grid;
@@ -224,21 +155,6 @@
   font-size: var(--text);
 }
 .cr-facts dd {
-  margin: 0;
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-}
-.cr-notice-facts {
-  display: grid;
-  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
-  gap: 6px 16px;
-  margin: 0;
-  font-size: var(--text);
-}
-.cr-notice-facts dt {
-  color: var(--ink-3);
-}
-.cr-notice-facts dd {
   margin: 0;
   color: var(--ink-2);
   overflow-wrap: anywhere;
@@ -293,16 +209,11 @@
   .cr-card {
     padding: 16px 14px;
   }
-  .cr-facts,
-  .cr-notice-facts {
+  .cr-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px 0;
   }
-  .cr-facts dd,
-  .cr-notice-facts dd {
+  .cr-facts dd {
     margin-bottom: 8px;
-  }
-  .cr-actions > * {
-    flex: 1 1 auto;
   }
 }

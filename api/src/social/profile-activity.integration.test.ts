@@ -188,7 +188,7 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
     // …but the owner still sees their own
     const own = await call('GET', `/users/${ids.owner}/activity?kind=posts`, tokens.owner!);
     expect(own.json().items.length).toBeGreaterThan(0);
-    await call('PUT', '/me/privacy', tokens.owner!, { visibility: 'everyone' });
+    await call('PUT', '/me/privacy', tokens.owner!, { visibility: 'members' });
   });
 
   it('rejects a section it does not have', async () => {

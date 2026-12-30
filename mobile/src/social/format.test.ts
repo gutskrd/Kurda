@@ -19,7 +19,7 @@ describe('followLabel', () => {
 
 describe('VISIBILITY_LABEL', () => {
   it('maps every visibility option', () => {
-    expect(VISIBILITY_LABEL.everyone).toBe('settings.visibility.everyone');
+    expect(VISIBILITY_LABEL.members).toBe('settings.visibility.members');
     expect(VISIBILITY_LABEL.friends).toBe('settings.visibility.friends');
     expect(VISIBILITY_LABEL.nobody).toBe('settings.visibility.nobody');
   });
@@ -32,9 +32,9 @@ describe('VISIBILITY_LABEL', () => {
 });
 
 describe('profile visibility', () => {
-  it('offers every value the server stores', () => {
-    // All four, so a fresh account at the default 'members' sees its own setting selected.
-    expect([...VISIBILITIES]).toEqual(['everyone', 'members', 'friends', 'nobody']);
+  it('offers every value the server answers', () => {
+    // A fresh account stands at 'members' and sees its own setting selected.
+    expect([...VISIBILITIES]).toEqual(['members', 'friends', 'nobody']);
   });
 
   it('has a label and a meaning for each', () => {
@@ -46,22 +46,14 @@ describe('profile visibility', () => {
 });
 
 describe('visibilityOffered', () => {
-  it('offers every rung to an adult', () => {
+  it('offers every rung from 16 on', () => {
     for (const v of VISIBILITIES) expect(visibilityOffered(v, false)).toBe(true);
   });
 
-  it('never offers a minor the open web, and every other rung', () => {
-    expect(visibilityOffered('everyone', true)).toBe(false);
-    expect(visibilityOffered('members', true)).toBe(true);
+  it('keeps a profile below 16 to friends, or nobody', () => {
+    expect(visibilityOffered('members', true)).toBe(false);
     expect(visibilityOffered('friends', true)).toBe(true);
     expect(visibilityOffered('nobody', true)).toBe(true);
-  });
-
-  it('keeps a profile below 16 to friends, or nobody', () => {
-    expect(visibilityOffered('everyone', true, true)).toBe(false);
-    expect(visibilityOffered('members', true, true)).toBe(false);
-    expect(visibilityOffered('friends', true, true)).toBe(true);
-    expect(visibilityOffered('nobody', true, true)).toBe(true);
   });
 });
 

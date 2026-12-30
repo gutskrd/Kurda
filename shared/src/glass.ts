@@ -1,6 +1,6 @@
 /**
- * The optics of Hevalo's liquid glass, shared by the website's lens (web/src/glass) and the phone's preview on the web,
- * and mirrored line for line by the phone's Android shader (mobile/modules/hevalo-glass). A floating shape is a slab of
+ * The optics of Hevalo's liquid glass, drawn in the phone's preview on the web and
+ * mirrored line for line by the phone's Android shader (mobile/modules/hevalo-glass). A floating shape is a slab of
  * glass whose edge rounds over like a squircle: a ray looking through the rim is bent inward by Snell's law, so the rim
  * gathers what lies nearer the middle, and the flat middle shows the page as it is. Light from above catches the rim.
  * Nothing is blurred: words on the glass stay readable because its tint deepens from a clear rim to a veiled middle.

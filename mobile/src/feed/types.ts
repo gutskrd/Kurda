@@ -2,13 +2,8 @@ import { drawnOn, type FeedImage, type LetterDecor, type MakerVoice, type Mentio
 import type { TranslationKey } from '../i18n/translations';
 
 /**
- * What the wall is made of, in the app's own words: the same two halves as the web app, what people write and
- * what they picture. The database names (`story`, `poem`, `image`, `meme`) are mapped to reader-facing words here
- * only.
- *
- * This mirrors `web/src/feed/postKinds.ts` key for key. It is a copy because the two apps key their catalogues
- * with different union types, and a shared module would have to be generic over both; if a third app needs it,
- * move the shape into `shared/` with the key type as a parameter.
+ * What the wall is made of, in the app's own words, in two halves: what people write and what they picture. The
+ * database names (`story`, `poem`, `image`, `meme`) are mapped to reader-facing words here only.
  */
 
 export type FeedSection = 'all' | 'gotin' | 'dimen';

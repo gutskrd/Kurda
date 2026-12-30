@@ -11,10 +11,6 @@ import { answerKey, foldDiacritics, isSoraniDialect } from '../kurdish-text.js';
 export const GAME_DIALECTS = ['kmr', 'ckb'] as const;
 export type GameDialect = (typeof GAME_DIALECTS)[number];
 
-export function isGameDialect(v: unknown): v is GameDialect {
-  return v === 'kmr' || v === 'ckb';
-}
-
 /** Every older spelling of Kurmancî the tables and apps use. */
 const KURMANJI_SPELLINGS = new Set(['kmr', 'kurmanji', 'kurmanci', 'kurmancî', 'northern kurdish', 'ku']);
 

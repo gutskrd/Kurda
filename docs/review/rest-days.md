@@ -3,9 +3,8 @@
 A learner may keep one weekly rest day and plan breaks ahead, so a streak waits
 through a planned day off instead of costing a freeze or breaking. The rules are
 in `shared/src/streak-holds.ts`; the server keeps them in `streak_holds` and
-serves them in GET /me/today as `holds` (`api/src/streaks/holds.ts`); the apps
-show them in the day sheet (`web/src/daily/RestDays.tsx`,
-`mobile/src/daily/RestDays.tsx`).
+serves them in GET /me/today as `holds` (`api/src/streaks/holds.ts`); the app
+shows them in the day sheet (`mobile/src/daily/RestDays.tsx`).
 
 ## The rules
 | Rule | Value | Why |

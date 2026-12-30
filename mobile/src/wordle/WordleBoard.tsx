@@ -119,7 +119,7 @@ export function WordleBoard({
  */
 function Cell({ cell, size, turn, pop }: { cell: BoardCell; size: number; turn: Animated.Value | null; pop: Animated.Value | null }): React.JSX.Element {
   const { t } = useI18n();
-  // Letters as the word is written, lower case on both apps, so i and î never turn into a capital that reads otherwise.
+  // Letters as the word is written, lower case, so i and î never turn into a capital that reads otherwise.
   const letter = cell.letter;
   const box = { width: size, height: size };
   const text = { fontSize: size >= 44 ? typography.sizes.title : typography.sizes.text };

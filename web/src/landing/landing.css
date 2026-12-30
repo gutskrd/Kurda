@@ -1,32 +1,17 @@
 /*
  * The front page (pages/Landing.tsx and landing/*): a calm centred hero, then one scene per section, each in its own
  * panel under a centred head. Its classes, custom properties and keyframes carry their own `fp-` prefix, since
- * the lesson path and the other public pages use `lp-`. Scenes are timed here: each beat waits for its `--at`, and a
+ * the other public pages use `lp-`. Scenes are timed here: each beat waits for its `--at`, and a
  * paused player stops them all. Everything self-moving stops under Reduce Motion, with each scene left at its end.
  */
 
 /* ---- the page's measures --------------------------------------------------- */
 .fp {
-  /* the download buttons: a dark slate by night, the ink by day, each on a darker lip */
-  --fp-store-bg: #1f2b30;
-  --fp-store-hover: #26353b;
-  --fp-store-lip: #0b1215;
-  --fp-store-ink: var(--ink);
   overflow-x: clip;
-}
-:root[data-theme='light'] .fp {
-  --fp-store-bg: #17242b;
-  --fp-store-hover: #22333b;
-  --fp-store-lip: #050b0e;
-  --fp-store-ink: #f7f9fa;
 }
 .fp-wrap {
   width: min(100% - 32px, 1080px);
   margin-inline: auto;
-}
-.fp-center {
-  display: flex;
-  justify-content: center;
 }
 
 /* ---- type ------------------------------------------------------------------ */
@@ -124,50 +109,6 @@
     margin-inline: auto;
   }
 }
-
-/* ---- the ways in ----------------------------------------------------------- */
-.fp-join-buttons {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  max-width: 380px;
-  margin: 30px auto 0;
-}
-.fp-start {
-  height: 56px;
-}
-.fp-store {
-  --lip-h: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  height: 52px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--fp-store-bg);
-  color: var(--fp-store-ink);
-  font-family: var(--font-sans);
-  font-size: var(--text);
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 var(--lip-h) 0 var(--fp-store-lip);
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background var(--dur-fast) ease,
-    transform var(--dur-slow) var(--ease-spring),
-    box-shadow var(--dur-slow) var(--ease-spring);
-}
-.fp-store:hover {
-  background: var(--fp-store-hover);
-}
-.fp-store:active {
-  transform: translateY(var(--lip-h));
-  box-shadow: 0 0 0 transparent;
-}
-.fp-store:focus-visible,
 .fp-flip-hit:focus-visible,
 .fp-flip-step:focus-visible,
 .fp-chip-button:focus-visible,
@@ -177,22 +118,6 @@
 .fp-pill:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
-}
-.fp-store svg {
-  flex: none;
-  margin-top: -2px;
-}
-.fp-login {
-  margin-top: 8px;
-  color: var(--ink-3);
-  text-align: center;
-}
-.fp-login-link,
-.fp-flip-all {
-  color: var(--accent-text);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* ---- hero ------------------------------------------------------------------ */
@@ -275,9 +200,9 @@
  * place clips it: its box reaches a quarter of the bust's height past the top and sides and stops at the foot, which
  * every browser draws alike.
  */
-.fp-walker .speaking-character > svg,
-.fp-words-teacher .speaking-character > svg,
-.fp-table-host .speaking-character > svg {
+.fp-walker .character > svg,
+.fp-words-teacher .character > svg,
+.fp-table-host .character > svg {
   overflow: visible;
 }
 .fp-words-teacher,
@@ -288,8 +213,8 @@
   margin: calc(-1 * var(--fp-bust-reach)) calc(-1 * var(--fp-bust-reach)) 0;
 }
 /* Height and width both given, so the bust keeps its size in browsers that size it from neither its ratio nor its drawing. */
-.fp-words-teacher .speaking-character,
-.fp-table-host .speaking-character {
+.fp-words-teacher .character,
+.fp-table-host .character {
   display: block;
   height: var(--fp-bust-h);
   width: calc(var(--fp-bust-h) * var(--sc-ratio, 1));
@@ -304,13 +229,6 @@
 }
 .fp-hero-lead {
   margin: 20px auto 0;
-}
-.fp-hero .fp-join-buttons {
-  max-width: 340px;
-  margin-top: 34px;
-}
-.fp-hero .fp-start {
-  border-radius: var(--r-pill);
 }
 
 /* ---- the hero's stage: the app on a phone, its pieces floating round it --------- */
@@ -1071,13 +989,6 @@
   width: 100%;
   height: 100%;
 }
-.fp-flip-paper--day,
-:root[data-theme='light'] .fp-flip-paper--night {
-  display: none;
-}
-:root[data-theme='light'] .fp-flip-paper--day {
-  display: block;
-}
 /* the print: a panel in the game's deepest colour with a fine line of its own colour inside its edge, as engraved */
 .fp-flip-print {
   position: absolute;
@@ -1206,10 +1117,6 @@
 }
 [dir='rtl'] .fp-flip-step.is-back svg {
   transform: none;
-}
-.fp-flip-all {
-  margin-top: 4px;
-  font-weight: 600;
 }
 .fp-player {
   display: grid;
@@ -1472,18 +1379,6 @@
   line-height: 1;
   animation: fp-flip 420ms var(--ease-emphasis) both;
   animation-delay: calc(var(--at, 0s) + var(--i, 0) * 90ms);
-}
-.fp-gface.is-green {
-  background: #2e7d5b;
-  color: #fff;
-}
-.fp-gface.is-yellow {
-  background: #b8922e;
-  color: #111;
-}
-.fp-gface.is-gray {
-  background: var(--surface-3);
-  color: var(--ink-2);
 }
 .fp-gresult {
   display: flex;
@@ -2036,7 +1931,7 @@
   initial-value: 0;
 }
 .fp-legends {
-  --fp-shelf-bg: #0b1013;
+  --fp-shelf-bg: #10181c;
   --fp-shelf-ink: #f3f1ec;
   --fp-shelf-ink-2: rgba(243, 241, 236, 0.66);
   --fp-shelf-ink-3: rgba(243, 241, 236, 0.46);
@@ -2046,9 +1941,6 @@
   --book-d: calc(var(--book-w) * 0.2);
   --book-gap: calc(var(--book-w) * 0.04);
   color: var(--fp-shelf-ink);
-}
-:root[data-theme='light'] .fp-legends {
-  --fp-shelf-bg: #10181c;
 }
 /* the room is a panel set into the page, its edge caught by a faint light where the page is as dark as it is */
 .fp .fp-legends {
@@ -2329,12 +2221,6 @@
     transform: scaleX(0);
   }
 }
-/* The way to the stories, light on the dark shelf. */
-.fp-legends .fp-shelf-cta {
-  background: var(--fp-shelf-ink);
-  border-color: var(--fp-shelf-ink);
-  color: #10181c;
-}
 @media (prefers-reduced-motion: reduce) {
   .fp-shelf[data-turning] .fp-book {
     transition: none;
@@ -2343,7 +2229,7 @@
 
 /* ---- the apple ------------------------------------------------------------- */
 /*
- * The road's apple scene (AppleScene.tsx, the road's own path.css), its box flush with the page's start edge as it is
+ * The road's apple scene (AppleScene.tsx, apple.css), its box flush with the page's start edge as it is
  * with the screen's on the road: cut off there, where Hevalo leans in, and let run on past its foot as far as his body
  * goes before it leaves by the edge. On a wide screen it tucks up into the foot of the garden's section, under its words;
  * on a narrower one it stands just after it. Its place keeps its size before it draws.
@@ -2367,11 +2253,7 @@
 
 /* ---- the phone -------------------------------------------------------------- */
 .fp-phone {
-  /* the screen's light, a deep teal by night and a warm morning by day, and the little of it that reaches the panel */
-  --fp-phone-glass: radial-gradient(120% 70% at 50% 64%, #2c5953 0%, #17302d 56%, #0e1a19 100%);
-  --fp-phone-spill: rgba(64, 140, 128, 0.16);
-}
-:root[data-theme='light'] .fp-phone {
+  /* the screen's light, a warm morning, and the little of it that reaches the panel */
   --fp-phone-glass: radial-gradient(120% 70% at 50% 64%, #fde7b8 0%, #f6cf8a 60%, #e9b46a 100%);
   --fp-phone-spill: rgba(242, 182, 50, 0.16);
 }
@@ -2425,29 +2307,18 @@
   overflow: hidden;
   background: var(--fp-phone-glass);
 }
-.fp-phone-screen .speaking-character {
+.fp-phone-screen .character {
   display: block;
   width: 88%;
   height: auto;
 }
 /* only the glass bounds him: as he glances and drifts his antlers and ears may pass his own frame, never the glass */
-.fp-phone-screen .speaking-character > svg {
+.fp-phone-screen .character > svg {
   overflow: visible;
 }
 .fp-phone-buttons {
   grid-area: buttons;
-  display: grid;
-  gap: 12px;
   width: 100%;
-  max-width: 380px;
-  margin-top: 28px;
-}
-@media (min-width: 600px) {
-  .fp-phone-buttons {
-    grid-template-columns: 1fr 1fr;
-    max-width: 520px;
-    margin-top: 36px;
-  }
 }
 
 /* ---- questions -------------------------------------------------------------- */
@@ -2477,9 +2348,6 @@
 }
 .fp-final .fp-lead {
   margin: 18px auto 0;
-}
-.fp-final .fp-start {
-  border-radius: var(--r-pill);
 }
 @media (min-width: 1000px) {
   .fp-final-in {

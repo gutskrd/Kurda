@@ -39,7 +39,7 @@ describe('the website’s stylesheets', () => {
   const sheets = stylesheets(src);
 
   it('are all found', () => {
-    expect(sheets.length).toBeGreaterThan(40);
+    expect(sheets.length).toBeGreaterThan(15);
   });
 
   it('wear no violet anywhere', () => {
@@ -52,8 +52,8 @@ describe('the website’s stylesheets', () => {
   });
 
   it('leave capitals and letter spacing to the script being written', () => {
-    // codes, counters and typing texts, which are Latin letters or digits in every language
-    const latin = ['.cr-reference', '.cmp-foot .cmp-count', '.race-text', '.parental-code-input', '.parental-code'];
+    // a notice's reference, Latin letters and digits in every language
+    const latin = ['.cr-reference'];
     const found = sheets.flatMap((file) => {
       const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => /letter-spacing: -?0?\.\d|text-transform: uppercase/.test(rule[2]!));

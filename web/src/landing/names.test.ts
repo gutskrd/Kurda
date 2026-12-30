@@ -17,12 +17,17 @@ const here = import.meta.url;
 const src = new URL('../', here);
 
 /** The front page's stylesheets, each with the start every name it defines must have. */
-const OWN: Record<string, string> = { 'landing/landing.css': 'fp-', 'landing/soon.css': 'soon-' };
+const OWN: Record<string, string> = {
+  'landing/landing.css': 'fp-',
+  'landing/apple.css': 'fp-apple-',
+  'landing/invite-ticket.css': 'fp-ticket',
+  'landing/soon.css': 'soon-',
+};
 /**
- * What a front-page stylesheet may name besides its own: states, the page's root, the characters it sizes, and the parts
- * of Hevalo's torn-page peek it moves on a tap.
+ * What a front-page stylesheet may name besides its own: states, the page's root, the foot of the document pages, the
+ * characters it sizes, and the parts of Hevalo's torn-page peek it moves on a tap.
  */
-const BORROWED = /^(is-|has-)|^fp$|^speaking-character$|^hevalo-peek-(place|art)$/;
+const BORROWED = /^(is-|has-)|^fp$|^doc-foot$|^character$|^hevalo-peek-(place|art)$/;
 /** Timing words that look like names inside an `animation` value. */
 const TIMING = new Set(['ease-in', 'ease-out', 'ease-in-out', 'step-start', 'step-end', 'jump-start', 'jump-end', 'jump-none', 'jump-both']);
 
@@ -53,7 +58,6 @@ describe('the front page’s stylesheets', () => {
     const css = read(path);
 
     it(`names every keyframe in ${path} with ${start}`, () => {
-      expect(keyframes(css).length).toBeGreaterThan(0);
       expect(keyframes(css).filter((name) => !name.startsWith(start))).toEqual([]);
     });
 
@@ -63,13 +67,16 @@ describe('the front page’s stylesheets', () => {
 
     it(`plays in ${path} only keyframes it defines itself`, () => {
       const own = new Set(keyframes(css));
-      expect(played(css).length).toBeGreaterThan(0);
       expect(played(css).filter((name) => !own.has(name))).toEqual([]);
     });
   }
 
-  it('shares none of its names with any other stylesheet in the app', () => {
-    expect(others.length).toBeGreaterThan(20);
+  it('are read for the motion they play', () => {
+    for (const path of ['landing/landing.css', 'landing/soon.css']) expect(played(read(path)).length, path).toBeGreaterThan(0);
+  });
+
+  it('share none of their names with any other stylesheet of the site', () => {
+    expect(others.length).toBeGreaterThan(10);
     const clashes = others.flatMap((path) => {
       const css = read(path);
       const names = [...keyframes(css).map((n) => `@keyframes ${n}`), ...classes(css).map((n) => `.${n}`)];

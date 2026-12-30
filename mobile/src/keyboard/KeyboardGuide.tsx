@@ -22,7 +22,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Modal } from '../theme/Modal';
 import { useDirection } from '../reports/direction';
 
-/** The phones this card has steps for; the browser has its own guide for computers. */
+/** The phones this card has steps for. */
 const PHONES: readonly KeyboardPlatform[] = ['ios', 'android'];
 
 /** The app on an iPhone or an Android phone, which knows which it is, rather than in a browser. */

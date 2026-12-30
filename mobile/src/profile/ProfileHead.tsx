@@ -20,7 +20,7 @@ const RING = 4;
 const BANNER = 128;
 
 /**
- * The top of a full profile, laid out as a social app's and the website's (web/src/profile/ProfileHead.tsx): the
+ * The top of a full profile, laid out as a social app's: the
  * banner, the face over its lower edge with the figures beside it, the name, the handle with the badge row, then
  * what the screen adds under it (the bio, who they know, what only the owner sees) and the actions. It sits on the page, not in
  * a card; nothing is written over the banner. In large letters the figures take a row of their own under the face.

@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('./testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('./testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('./testing/auth'));
 const navigate = vi.fn();
-vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate, goBack: vi.fn() }) }));
+vi.mock('@react-navigation/native', async () => ({ ...(await import('../play/testing/navigation')), useNavigation: () => ({ navigate, goBack: vi.fn() }) }));
 // The pull to refresh as a button: the web's control has nothing to pull.
 vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';

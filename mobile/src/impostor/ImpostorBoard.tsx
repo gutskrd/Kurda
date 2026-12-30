@@ -60,7 +60,7 @@ export function kurdishStyle(dialect: ImpostorBoard['dialect']): { writingDirect
 }
 
 /**
- * Impostor's staging inside the room (play/GameRoom.tsx), as the website stages it: the players along the table's two
+ * Impostor's staging inside the room (play/GameRoom.tsx): the players along the table's two
  * sides with the one giving a clue lit (a soft pulse, still under Reduce Motion), your card with the category and, for
  * all but the impostor, the word, the clues by round, and the box for your part (a clue, a vote, or the caught
  * impostor's four words). The vote includes "not sure", which names nobody but still counts, so the table is not kept

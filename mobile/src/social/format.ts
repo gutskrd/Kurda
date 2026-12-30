@@ -9,11 +9,11 @@ export function shownName(person: { username: string; displayName?: string | nul
   return person.displayName?.trim() || person.username;
 }
 
-/** Who can see your profile. Four rungs, since the column's default is 'members' and every account starts there. */
-export type Visibility = 'everyone' | 'members' | 'friends' | 'nobody';
+/** Who can see your profile. Every grown-up's account starts at 'members': whoever is signed in. */
+export type Visibility = 'members' | 'friends' | 'nobody';
 
 /** In the order Settings offers them: widest first, narrowest last. */
-export const VISIBILITIES: readonly Visibility[] = ['everyone', 'members', 'friends', 'nobody'];
+export const VISIBILITIES: readonly Visibility[] = ['members', 'friends', 'nobody'];
 
 /**
  * The word on the button that follows somebody and says that you do. A profile offers to follow a follower back; a row in
@@ -39,19 +39,14 @@ export function followLabel(status: FriendStatus, inRow = false): TranslationKey
 
 /** What each one actually means, in a sentence. */
 export const VISIBILITY_HINT: Record<Visibility, TranslationKey> = {
-  everyone: 'settings.visibility.everyoneHint',
   members: 'settings.visibility.membersHint',
   friends: 'settings.visibility.friendsHint',
   nobody: 'settings.visibility.nobodyHint',
 };
 
-/**
- * Whether a rung is offered at all. A minor's profile is never on the open web, and below 16 it is for friends only:
- * the server refuses both, so the phone does not offer them.
- */
-export function visibilityOffered(visibility: Visibility, minor: boolean, under16 = false): boolean {
-  if (under16 && visibility === 'members') return false;
-  return !(minor && visibility === 'everyone');
+/** Whether a rung is offered at all. Below 16 a profile is for friends only: the server refuses more, so the phone does not offer it. */
+export function visibilityOffered(visibility: Visibility, under16: boolean): boolean {
+  return !(under16 && visibility === 'members');
 }
 
 /** Who may mention somebody, in the words of who may see a day. */
@@ -62,15 +57,14 @@ export const MENTION_LABEL: Record<MentionRule, TranslationKey> = {
 };
 
 export const VISIBILITY_LABEL: Record<Visibility, TranslationKey> = {
-  everyone: 'settings.visibility.everyone',
   members: 'settings.visibility.members',
   friends: 'settings.visibility.friends',
   nobody: 'settings.visibility.nobody',
 };
 
-/** The same in a word; for a private account the wider two mean the people it let in. */
+/** The same in a word; for a private account the widest means the people it let in. */
 export function visibilityWord(visibility: Visibility, closed: boolean): TranslationKey {
-  return closed && (visibility === 'everyone' || visibility === 'members') ? 'follow.followers' : VISIBILITY_LABEL[visibility];
+  return closed && visibility === 'members' ? 'follow.followers' : VISIBILITY_LABEL[visibility];
 }
 
 /** "1 mutual friend", "3 mutual friends", "1.2K mutual friends": one key for one and one for the rest, as the shop's counts do. */

@@ -1,5 +1,5 @@
 import { GARDEN_KINDS, fireLevel, storyCoverPath } from '@kurda/shared';
-import { pictureUrl } from '../garden/GardenScene';
+import { pictureUrl } from '../garden/pictures';
 import { useT } from '../i18n/I18nProvider';
 import { CheckIcon } from '../components/icons';
 import { Fire } from '../components/Fire';

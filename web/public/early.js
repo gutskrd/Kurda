@@ -1,6 +1,6 @@
 /*
- * Starts fetching the reader's catalogue (on a first visit to the front page, its slice of it) and the front page's or
- * the wall's code alongside the app's own code, rather than after it has run. The build names the files in the data
+ * Starts fetching the reader's catalogue (on the front page, its slice of it) and the front page's code alongside the
+ * site's own code, rather than after it has run. The build names the files in the data
  * block before this script (vite.config.ts); the language is chosen as src/i18n/catalogues.ts chooses it. A wrong guess
  * costs one unused download, never a wrong page.
  */
@@ -34,14 +34,8 @@
     var locale = known(app) || known(asked) || known(stored) || known(sent) || (files.inReview.indexOf(browser) < 0 && known(browser)) || 'en';
     var path = location.pathname.replace(/\/$/, '') || '/';
     var page = files.pages[path] || [];
-    // A first visit to the front page draws from its slice of the language; anyone signed in goes on into the app.
-    var session = null;
-    try {
-      session = localStorage.getItem('hevalo_tokens') || sessionStorage.getItem('hevalo_tokens') || localStorage.getItem('mykurda_tokens');
-    } catch (e) {
-      // Site data is blocked, so there is no session either.
-    }
-    var words = path === '/' && !session && files.slices ? files.slices[locale] : null;
+    // The front page draws from its slice of the language.
+    var words = path === '/' && files.slices ? files.slices[locale] : null;
     [words || files.catalogues[locale]].concat(page).forEach(function (href) {
       if (!href) return;
       var link = document.createElement('link');

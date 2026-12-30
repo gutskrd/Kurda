@@ -175,7 +175,7 @@ describe('error envelope', () => {
 });
 
 describe('retry-after', () => {
-  /** A lockout's Retry-After header carries the exact remaining time, which both apps count down from. */
+  /** A lockout's Retry-After header carries the exact remaining time, which the app counts down from. */
   it('sends the header when an AppError carries retryAfterSec', async () => {
     const a = testApp();
     a.get('/locked', async () => {

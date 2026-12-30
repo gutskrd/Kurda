@@ -20,7 +20,7 @@ import { useReader } from '../games/reader';
 
 /**
  * Who Am I?'s stage on the phone, shared by the online room (WhoAmIScreen.tsx) and the game on one phone
- * (WhoAmICouch.tsx), as the website's whoami/WhoAmIStage.tsx is: the forehead cards, suggested questions, the question
+ * (WhoAmICouch.tsx): the forehead cards, suggested questions, the question
  * deck with answers stamped in the dialect's own words, guess tiles, answer and judgement keys (each with a mark as
  * well as a colour), the verdict card, and what folds away. A question's meaning shows under it for beginners and at a
  * tap otherwise. Nothing here decides what may be seen: a card is drawn when handed in and the hidden mark when not.

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { POLICY_VERSION, PROVIDER } from '@kurda/shared';
 import { preloadCatalogue } from '../i18n/catalogues';
-import { jsonResponse, renderApp } from '../test/utils';
+import { jsonResponse, renderSite } from '../test/utils';
 import { Terms } from './Terms';
 import { About } from './About';
 import { Privacy } from './Privacy';
@@ -21,7 +21,7 @@ const section = (name: string) => screen.getByRole('heading', { level: 2, name }
 describe('Terms', () => {
   it('opens with the rules in a few short lines', () => {
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     const summary = section('In short');
     expect(within(summary).getAllByRole('listitem')).toHaveLength(6);
     expect(within(summary).getByText(/can’t be cashed out or moved outside Hevalo/)).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('Terms', () => {
 
   it('says who provides Hevalo, from the one config file', () => {
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     const provider = section('Who provides Hevalo');
     for (const value of [PROVIDER.legalName, PROVIDER.address, PROVIDER.kvk]) {
       expect(within(provider).getByText(value)).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('Terms', () => {
 
   it('has the promise, the narrow licence, notices, repeat infringers, shop art, contacts and the law', () => {
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     expect(within(section('Only post what you may')).getByText(/you promise that you made it/)).toBeInTheDocument();
     expect(within(section('What you let us do with it')).getByText(/we don’t sell it or use it in advertising/)).toBeInTheDocument();
     expect(within(section('Reporting illegal content')).getByRole('link', { name: 'Go to the Copyright page' })).toHaveAttribute('href', '/copyright');
@@ -70,7 +70,7 @@ describe('Terms', () => {
 
   it('says what may not be posted, how moderation decides, and how to ask for a review or go to court', () => {
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     const rules = within(section('Be a good heval'));
     expect(rules.getAllByRole('listitem')).toHaveLength(8);
     expect(rules.getByText(/suicide, self-harm or eating disorders/)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('Terms', () => {
 
   it('keeps the consumer’s rights: notice before changes, refunds on closing, and the date it last changed', () => {
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     expect(within(section('Changes to Hevalo')).getByText(/at least 30 days before.*end the agreement for free/)).toBeInTheDocument();
     expect(within(section('If Hevalo closes')).getByText(/at least 60 days before.*refund/)).toBeInTheDocument();
     expect(within(section('Changes to these terms')).getByText(/at least 30 days before the change applies/)).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('Terms', () => {
     localStorage.setItem('hevalo_locale', 'ckb');
     await preloadCatalogue();
     signedOut();
-    renderApp(<Terms />, ['/terms']);
+    renderSite(<Terms />, ['/terms']);
     expect(screen.getByRole('heading', { level: 2, name: 'بە کورتی' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: ckb['terms.law.title'] })).toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe('Terms', () => {
 describe('About', () => {
   it('names the provider and the contact points, and points to the Copyright page', () => {
     signedOut();
-    renderApp(<About />, ['/about']);
+    renderSite(<About />, ['/about']);
     const provider = section('Who provides Hevalo');
     expect(within(provider).getByText(PROVIDER.kvk)).toBeInTheDocument();
     expect(within(provider).getByText('For authorities')).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('About', () => {
 describe('Privacy', () => {
   it('opens by naming who is responsible for the data and how to reach them', () => {
     signedOut();
-    renderApp(<Privacy />, ['/privacy']);
+    renderSite(<Privacy />, ['/privacy']);
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(headings[0]).toBe('Who is responsible');
     const controller = section('Who is responsible');
@@ -141,7 +141,7 @@ describe('Privacy', () => {
 describe('Footer', () => {
   it('carries the business and its KvK number on every public page, linked to the full details', () => {
     signedOut();
-    renderApp(<Footer />, ['/']);
+    renderSite(<Footer />, ['/']);
     const imprint = screen.getByRole('link', { name: `${PROVIDER.legalName} · KvK ${PROVIDER.kvk}` });
     expect(imprint).toHaveAttribute('href', '/about#provider');
   });

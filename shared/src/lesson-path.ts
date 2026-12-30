@@ -1,6 +1,6 @@
 /**
  * The lesson path: a course map (GET /courses/:id/map) laid out as one winding line of skills, a chapter at a time, in
- * sections. Both apps only paint what this returns, so they agree on the current skill, each stop's state, ring and
+ * sections. The app only paints what this returns, so its screens agree on the current skill, each stop's state, ring and
  * place, where units end, which units make a section and each unit's colour.
  *
  * The path is a line of skills (topics, to a learner), each holding its lessons. A unit (a chapter) is its skills plus one
@@ -253,7 +253,7 @@ export interface LessonPath<S extends PathSkill> {
 }
 
 /**
- * The path's measurements in points, shared so both apps space it alike: `node` a stop's button, `step` between stop
+ * The path's measurements in points, in one place: `node` a stop's button, `step` between stop
  * centres, `sway` how far a stop leans off the middle, `lift` the extra room above the current skill (and a jumpable unit's
  * first skill) for its bubble, `pad` the room above the first stop and below the last, where the landmark stands
  * (path-world.ts).
@@ -269,7 +269,7 @@ export function lean(index: number): number {
 
 /**
  * Where a new learner's first `count` stops stand, the first raised for its Start bubble, laid out as `place` lays the
- * real road: the road's loading placeholder in both apps, so the stops drop into place when the course arrives.
+ * real road: the road's loading placeholder in the app, so the stops drop into place when the course arrives.
  */
 export function openingStops(count: number): { stops: { x: number; y: number }[]; height: number } {
   const { step, sway, lift, pad } = PATH_GEOMETRY;
@@ -613,7 +613,7 @@ export function pathChanges<S extends PathSkill>(prev: PathSnapshot | null, path
 }
 
 /**
- * Returning to the path after a lesson, in ms from when it is drawn, alike on the phone and the website: the page settles
+ * Returning to the path after a lesson, in ms from when it is drawn: the page settles
  * (`settleMs`); the bar over the stop fills (`ringMs`); a finished stop becomes its wax seal (`finishAtMs`, over `stampMs`,
  * the stamp pressing halfway); a full bar starts its next round once it has pressed (`nextAtMs`); an opened stop pops as
  * its lock turns into its glyph (`openAtMs`, `popMs`, `glyphMs`); the bubble reaches the new current stop as the page

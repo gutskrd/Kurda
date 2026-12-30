@@ -191,7 +191,7 @@ If that is not acceptable, the alternatives are a permissively licensed source,
 a licensed commercial one, or building the dictionary through the admin screens
 over time. The import path is the same either way.
 
-The **BY** half is already shipped: both apps render a `SourceLine` under the
+The **BY** half is already shipped: the app renders a `SourceLine` under the
 dictionary and under an entry, naming Wîkîferheng and linking the licence, in all
 every app language. Nothing more is needed for an import from that source.
 

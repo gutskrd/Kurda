@@ -11,8 +11,7 @@
 }
 /*
  * Fixed to the top on every screen. Solid rather than translucent so the page never shows through its words, with a
- * hairline below. It grows by the safe area on phones with a notch; what hangs from it uses `--nav-bottom`. It sits
- * above the social column (z 40) so its dropdowns are never under it.
+ * hairline below. It grows by the safe area on phones with a notch.
  */
 .nav {
   position: sticky;
@@ -45,6 +44,7 @@
   align-items: center;
   gap: 28px;
 }
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -53,9 +53,8 @@
   padding: 0;
   list-style: none;
 }
+
 .nav-link {
-  /* the padding, by name, so the unread count can find the glyph's corner */
-  --nav-link-pad: 14px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -70,130 +69,50 @@
     color var(--dur-fast) var(--ease-out),
     background var(--dur-fast) var(--ease-out);
 }
-.nav-link:hover {
-  color: var(--ink);
-  background: var(--surface-2);
-}
-.nav-link:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-/* The current page: brighter, on a pill, glyph filled, but not bold, which would shift the links after it. */
+
+.nav-link:hover,
+/* The current page: brighter, on a pill, but not bold, which would shift the links after it. */
 .nav-link.active {
   color: var(--ink);
   background: var(--surface-2);
 }
-.nav-spacer {
-  flex: 1;
-}
-/* The purse and bell at the end, with room between them so they read as two things. */
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+
+.nav-link:active {
+  background: var(--surface-3);
+  transition-duration: 0s;
 }
 
-/*
- * A glyph before each label: full strength on a soft pill for the current place, secondary colour for the rest. The
- * glyph box has a fixed size, so the profile face or an unread count arriving moves nothing.
- */
-.nav-link-icon {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  /* the side the word is on, in either direction */
-  margin-inline-end: 6px;
-  color: inherit;
-}
-
-/* The balances side by side on one line, after a rule rather than in a box, since they are not a control. */
-.purse {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  padding-inline: 14px 4px;
-  border-inline-start: 1px solid var(--border);
-  color: var(--ink-2);
-  font-size: var(--text);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  text-decoration: none;
-}
-.purse:hover .purse-amount {
-  color: var(--ink);
-}
-.purse-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  /* the glyph carries the colour; the number stays readable ink */
-  color: var(--gold-ink);
-}
-.purse-amount {
-  color: var(--ink-2);
-  font-weight: 600;
-}
-/* the rest of the menu, which only a phone has */
-.nav-mobile-actions {
-  display: none;
-}
-button.nav-link {
-  background: none;
-  border: 0;
-  font: inherit;
-  width: 100%;
-  text-align: start;
-  cursor: pointer;
-}
-/* The unread count sits on the glyph's corner, so it does not push the bar when it arrives; at the row's end in the phone menu. */
-@media (min-width: 769px) {
-  .nav-link .nav-badge {
-    position: absolute;
-    top: 0;
-    inset-inline-start: calc(var(--nav-link-pad) + 15px);
-    margin: 0;
-    box-shadow: 0 0 0 2px var(--nav-bg);
-  }
-}
-/* the phone's menu button; a wider bar shows the places themselves */
-.nav-toggle {
-  position: relative;
-  display: none;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--ink);
-  place-items: center;
-  cursor: pointer;
-}
-.nav-toggle:hover,
-.is-menu-open .nav-toggle {
-  background: var(--surface-2);
-}
-.nav-toggle:focus-visible {
+.nav-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-/* something waiting inside the folded menu: an unread message, a gift */
-.nav-toggle-dot {
-  position: absolute;
-  top: 9px;
-  inset-inline-end: 9px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--primary);
-  box-shadow: 0 0 0 2px var(--nav-bg);
+
+.nav-spacer {
+  flex: 1;
 }
-.nav-scrim {
-  display: none;
+
+@media (pointer: coarse) {
+  .nav-link {
+    height: 44px;
+  }
+}
+
+/* A tablet's bar holds the longest languages' words with less air round them. */
+@media (max-width: 1099px) {
+  .nav-inner {
+    gap: 16px;
+  }
+
+  .nav-link {
+    padding: 0 10px;
+  }
+}
+
+/* A phone's bar has the brand and the app; the pages are in the foot. */
+@media (max-width: 859px) {
+  .nav-primary {
+    display: none;
+  }
 }
 
 /* ---- brand mark -------------------------------------------------------- */
@@ -206,6 +125,12 @@ button.nav-link {
   font-weight: 600;
   letter-spacing: calc(-0.01em * var(--tracking));
   color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .brand {
+    min-height: 44px;
+  }
 }
 .hevalo-name {
   display: block;
@@ -220,25 +145,14 @@ button.nav-link {
   object-fit: cover;
   /* a soft shadow keeps the tile crisp on bright photo areas */
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
-  transition:
-    transform var(--dur) var(--ease-out),
-    filter var(--dur) var(--ease-out);
+  transition: transform var(--dur) var(--ease-out);
 }
 /* its entrance, once: as the site first draws, and not each time the bar is drawn again (components/Brand.tsx) */
 .brand.is-arriving .brand-mark {
   animation: brand-rise var(--dur-slow) var(--ease-out) both;
 }
 .brand:hover .brand-mark {
-  /* the deer lifts its antlers rather than turning */
   transform: translateY(-1px) scale(1.06);
-  /* a glow in the sun's gold, the deer's own light */
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)) drop-shadow(0 0 7px color-mix(in srgb, var(--gold) 55%, transparent));
-}
-.brand span {
-  transition: color var(--dur) var(--ease-out);
-}
-.brand:hover span {
-  color: var(--gold-ink);
 }
 
 /* rises and settles, which is what the name always said and the rotation never was */
@@ -265,160 +179,6 @@ button.nav-link {
   }
 }
 
-/*
- * Between 769px and 1099px everything shares one line, so the labels are hidden and the glyphs stay. Labels are
- * clipped rather than `display: none`, so they remain the accessible names.
- */
-@media (min-width: 769px) and (max-width: 1099px) {
-  .nav-link-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .nav-link {
-    --nav-link-pad: 8px;
-    padding: 0 8px;
-  }
-  .nav-link-icon {
-    margin-inline-end: 0;
-  }
-  .nav-inner {
-    gap: 16px;
-  }
-  /* the hidden word comes back as a tip under the glyph, for a pointer resting on it or a keyboard on it */
-  .nav-link:hover .nav-link-label,
-  .nav-link:focus-visible .nav-link-label {
-    top: calc(100% + 8px);
-    inset-inline-start: 50%;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 4px 10px;
-    clip: auto;
-    overflow: visible;
-    transform: translateX(-50%);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    background: var(--panel-bg);
-    box-shadow: var(--shadow-sm);
-    color: var(--ink);
-    font-size: var(--text);
-    pointer-events: none;
-    z-index: 4;
-  }
-  [dir='rtl'] .nav-link:hover .nav-link-label,
-  [dir='rtl'] .nav-link:focus-visible .nav-link-label {
-    transform: translateX(50%);
-  }
-}
-
-/* Labels return while the social toggle is still in the bar, so the gaps shrink a little for the longest languages. */
-@media (min-width: 1100px) and (max-width: 1179px) {
-  .nav-inner {
-    gap: 20px;
-  }
-  .nav-actions {
-    gap: 12px;
-  }
-}
-
-/*
- * The public pages' bar on a phone: brand, search, bell and a menu button. The places fold into a full-width menu of
- * 48px rows over a scrim that closes on a press. Inside the app the phone chrome replaces it (shell.css).
- */
-@media (max-width: 768px) {
-  .nav-inner {
-    gap: 0;
-  }
-  /* search sits with the bell at the end, not beside the brand */
-  .nav-spacer {
-    order: 2;
-  }
-  .nav-search {
-    order: 3;
-  }
-  .nav-actions {
-    order: 4;
-    gap: 4px;
-    margin-inline-start: 4px;
-  }
-  .nav-toggle {
-    display: inline-grid;
-  }
-  .nav-links {
-    position: fixed;
-    top: var(--nav-bottom);
-    left: 0;
-    right: 0;
-    z-index: 2;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    max-height: calc(100dvh - var(--nav-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px));
-    background: var(--panel-bg);
-    border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow);
-    transform: translateY(-6px);
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity var(--dur-fast) ease,
-      transform var(--dur-fast) ease,
-      visibility 0s linear var(--dur-fast);
-  }
-  .nav-links.open {
-    transform: translateY(0);
-    opacity: 1;
-    visibility: visible;
-    transition:
-      opacity var(--dur-fast) ease,
-      transform var(--dur-fast) ease;
-  }
-  /* each row the full width of the menu, so the whole row is the target and the lit row reads as one */
-  .nav-link {
-    --nav-link-pad: 12px;
-    display: flex;
-    width: 100%;
-    height: 48px;
-    padding: 0 12px;
-    border-radius: var(--r-md);
-    font-size: var(--text);
-  }
-  .nav-link-icon {
-    margin-inline-end: 12px;
-  }
-  .nav-link .nav-badge {
-    margin-inline-start: auto;
-  }
-  .nav-desktop-only {
-    display: none;
-  }
-  .nav-mobile-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 6px;
-    padding-top: 8px;
-    border-top: 1px solid var(--separator);
-  }
-  .nav-scrim {
-    display: block;
-    position: fixed;
-    inset: var(--nav-bottom) 0 0 0;
-    z-index: 1;
-    background: var(--scrim);
-    animation: nav-scrim-in var(--dur-fast) ease-out;
-  }
-}
 /* a narrow phone keeps the deer and lets the word go, before anything else has to */
 @media (max-width: 359px) {
   .brand span {
@@ -429,72 +189,11 @@ button.nav-link {
     clip: rect(0, 0, 0, 0);
   }
 }
-@keyframes nav-scrim-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* your Zêr at the end of the menu's Shop row */
-.nav-menu-purse {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin-inline-start: auto;
-  font-size: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-/* in the menu, Get started is the button it is on the bar, not one more link */
-.nav-mobile-actions .nav-cta {
-  justify-content: center;
-  margin-top: 8px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--primary-ink);
-  font-weight: 600;
-}
-.nav-mobile-actions .nav-cta:hover,
-.nav-mobile-actions .nav-cta.active {
-  background: var(--primary-hover);
-  color: var(--primary-ink);
-}
-
-/* ---- app content shell ------------------------------------------------- */
-.app-main {
-  /* --rb-space: the rating box's height while it is up (feedback/FeedbackHost),
-     so the end of the page can still be scrolled clear of it */
-  /* a phone's home indicator and a browser's floating bar sit over the bottom edge: the end of a page scrolls clear of them */
-  padding: 40px 0 calc(80px + env(safe-area-inset-bottom, 0px) + var(--rb-space, 0px));
-  /* an invite banner waiting under the navigation takes its own room (play.css),
-     and the page starts a little under it rather than a whole top margin under */
-  padding-top: max(40px, calc(var(--invite-banner-h, 0px) + 28px));
-  min-height: calc(100dvh - var(--nav-h));
-}
-/* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear. It comes up over the
-   app as a layer of its own, and holds no transform once there, so its bar stays fixed to the screen. */
-.focus-main {
-  min-height: 100dvh;
-  min-height: 100dvh;
-  animation: focus-rise var(--dur-slow) var(--ease-emphasis) backwards;
-}
-@keyframes focus-rise {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-}
 .page-header {
   margin-bottom: var(--space-6);
 }
 /* a phone's screen starts with what is on it, not with a margin */
 @media (max-width: 768px) {
-  .app-main {
-    padding-top: max(24px, calc(var(--invite-banner-h, 0px) + 16px));
-  }
   .page-header {
     margin-bottom: var(--space-5);
   }
@@ -534,6 +233,17 @@ button.nav-link {
   gap: 40px;
   justify-content: space-between;
 }
+/* a phone's two lists of links stand on the page's halves, under the words */
+@media (max-width: 559px) {
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px 16px;
+  }
+  .footer-about {
+    grid-column: 1 / -1;
+  }
+}
 .footer-heading {
   font-family: var(--font-sans);
   font-size: var(--text);
@@ -560,13 +270,6 @@ button.nav-link {
     min-height: 44px;
     padding: 0;
   }
-}
-/* a store that is not open yet: said, not linked */
-.footer-soon {
-  display: block;
-  color: var(--ink-3);
-  font-size: var(--text);
-  padding: 4px 0;
 }
 .footer-about {
   max-width: 280px;
@@ -652,50 +355,38 @@ button.nav-link {
   fill: var(--ink);
   print-color-adjust: exact;
 }
-:root[data-theme='light'] .by-zagrosian-robin-edge {
+/* The robin's pale edge is for a dark page. */
+.by-zagrosian-robin-edge {
   display: none;
 }
 
-/* Unread count on the Messages link — so a message is visible from any page
-   without opening Messages to find out. */
-.nav-badge {
-  margin-inline-start: 6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--primary-ink);
-  font-size: var(--text);
-  font-weight: 700;
-  line-height: 1;
+/* The language, chosen by its own name: a quiet select among the foot's last lines. */
+.footer-language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
 }
 
-/* the ring is sized by whatever it sits inside, so one component fits anywhere */
-.level-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  pointer-events: none;
+.footer-language select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
 }
-/* A visible dark track, so the ring reads as progress round a circle rather than a stray arc. */
-.level-ring-track {
-  stroke: #2b3038;
+
+.footer-language select:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
 }
-.level-ring-fill {
-  stroke: var(--gold-ink);
-  stroke-linecap: round;
-  /* a soft cast off the filled arc, so the ring has depth rather than looking
-     like a flat stroke pasted on the avatar */
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gold) 55%, transparent));
-  transition: stroke-dasharray var(--dur-progress) var(--ease-out);
-}
-@media (prefers-reduced-motion: reduce) {
-  .level-ring-fill {
-    transition: none;
+
+@media (pointer: coarse) {
+  .footer-language select {
+    height: 44px;
   }
 }

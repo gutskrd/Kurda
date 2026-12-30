@@ -91,7 +91,7 @@ const endFor = (view: MultiView<unknown>): GameEnd => {
 const END_WORDS: Record<GameEnd, TranslationKey> = { won: 'games.youWon', draw: 'games.draw', over: 'play.room.over' };
 
 /**
- * The room around any multiplayer learning game, matching web/src/play/MultiRoom.tsx: the code ticket with Invite
+ * The room around any multiplayer learning game: the code ticket with Invite
  * friends, players by seat with report buttons, Join, Start, and afterwards the places and Play again. The game
  * draws only its own staging.
  *

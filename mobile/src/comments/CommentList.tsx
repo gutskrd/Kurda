@@ -48,8 +48,7 @@ import { CommentLike } from './CommentLike';
 import { SealedName } from '../social/SealedName';
 
 /**
- * A post's comments with one level of replies and the composer for both, matching the web thread
- * (web/src/library/Comments): author, time, reply, delete-your-own and a heart. Copy and Report come from holding a
+ * A post's comments with one level of replies and the composer for both: author, time, reply, delete-your-own and a heart. Copy and Report come from holding a
  * comment, as in every messaging app, so the line under it stays for answering. Replies are indented one step however
  * deep they go, since deeper indents are unreadable on a phone. Each branch loads when opened.
  */

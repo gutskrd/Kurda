@@ -32,7 +32,7 @@ import { ScrollView } from './Scroll';
  */
 export const PRESS_DELAY_MS = 110;
 
-/** How long a tap too quick to see stays lit, as on the website (web/src/lib/press.ts `TAP_FLASH_MS`). */
+/** How long a tap too quick to see stays lit. */
 export const TAP_FLASH_MS = 120;
 
 /**

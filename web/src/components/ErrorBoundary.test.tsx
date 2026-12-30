@@ -8,7 +8,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './ErrorBoundary';
-import { renderApp } from '../test/utils';
+import { renderSite } from '../test/utils';
 
 /** React and componentDidCatch both log a caught render error; that is noise in these tests. */
 afterEach(() => {
@@ -24,7 +24,7 @@ function Boom(): React.JSX.Element {
 function renderWithBoundary(broken: () => React.JSX.Element) {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   // The link sits outside the boundary, as the real navigation does, so it survives the crash.
-  return renderApp(
+  return renderSite(
     <>
       <Link to="/fine">go elsewhere</Link>
       <ErrorBoundary>
@@ -41,7 +41,7 @@ function renderWithBoundary(broken: () => React.JSX.Element) {
 describe('ErrorBoundary', () => {
   it('renders its children when nothing throws', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderApp(
+    renderSite(
       <ErrorBoundary>
         <p>A working page</p>
       </ErrorBoundary>,

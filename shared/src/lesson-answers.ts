@@ -1,7 +1,7 @@
 /**
  * Everything about an answer that is not about where the lesson is: the draft and its wire shape, match-pairs taps, the
  * Kurdish key bar, the comparison feedback shows (word by word, letters only inside a near miss), and the kind of slip
- * a typed miss was. Pure and shared by both apps, like `lesson-player.ts`.
+ * a typed miss was. Pure, like `lesson-player.ts`.
  */
 import { answerKey, foldDiacritics, foldLetter, isSoraniDialect } from './kurdish-text.js';
 import { PUNCTUATION } from './lesson-grading.js';
@@ -159,8 +159,6 @@ export interface LiveMatchState {
   picked: PickedCard | null;
 }
 
-export const emptyLiveMatch: LiveMatchState = { matches: [], picked: null };
-
 /** What a tap did: picked a card, let it go, made a right pair, tried a wrong one, or touched a spent card. */
 export type LiveMatchOutcome = 'picked' | 'unpicked' | 'matched' | 'missed' | 'ignored';
 
@@ -211,16 +209,8 @@ export function tileAnswer(bank: readonly string[], placed: readonly number[]): 
 
 // ---------- the Kurdish key bar ----------
 
-/** The Kurmancî letters a Latin keyboard lacks. */
-export const KURMANJI_KEYS = ['ê', 'î', 'û', 'ç', 'ş'] as const;
-
 /** The Soranî letters an Arabic or Persian keyboard lacks, or types as a lookalike character. */
 export const SORANI_KEYS = ['ڕ', 'ڵ', 'ێ', 'ۆ', 'ە', 'ی', 'ک', 'گ', 'چ', 'پ', 'ژ', 'ڤ'] as const;
-
-/** The letters a key bar offers for a course's variety of Kurdish. */
-export function typingKeys(dialect: string | null | undefined): readonly string[] {
-  return isSoraniDialect(dialect) ? SORANI_KEYS : KURMANJI_KEYS;
-}
 
 /** Whether text is in the Arabic script (Soranî), so it is set right to left. */
 export function isArabicScript(text: string): boolean {
@@ -230,14 +220,6 @@ export function isArabicScript(text: string): boolean {
 export interface Selection {
   start: number;
   end: number;
-}
-
-/** Inserts `insert` at the selection, replacing any selected range; returns the new text and the caret after it. */
-export function insertAtSelection(text: string, selection: Selection, insert: string): { text: string; caret: number } {
-  const start = Math.max(0, Math.min(selection.start, text.length));
-  const end = Math.max(start, Math.min(selection.end, text.length));
-  const next = text.slice(0, start) + insert + text.slice(end);
-  return { text: next, caret: start + insert.length };
 }
 
 // ---------- the learner's answer beside the right one ----------

@@ -1,5 +1,5 @@
 /**
- * What Kevok's flight page and the app around it say to each other. The page (the web app's games/flight/engine) draws
+ * What Kevok's flight page and the app around it say to each other. The page (web/src/games/flight/engine) draws
  * the flight and its screens; the app is its host: it gives the page its words in the reader's language, makes and
  * grades rounds on the server, keeps what the page saves on the device, and leaves when asked. The website mounts the
  * page in itself and calls the host directly; the phone shows it in a web view and passes these messages.

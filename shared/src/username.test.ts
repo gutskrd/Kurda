@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  USERNAME_KURDISH_LETTERS,
   USERNAME_MAX,
   USERNAME_MIN,
   checkUsername,
@@ -41,7 +40,6 @@ describe('checkUsername', () => {
   });
 
   it('takes every Kurdish letter, lowercase', () => {
-    expect(USERNAME_KURDISH_LETTERS).toEqual(['ç', 'ê', 'î', 'ş', 'û']);
     expect(checkUsername('çêîşû')).toEqual({ ok: true, value: 'çêîşû' });
     expect(checkUsername('şêrîn.zarok')).toEqual({ ok: true, value: 'şêrîn.zarok' });
   });

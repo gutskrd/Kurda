@@ -1,6 +1,6 @@
 /**
  * Welcome back by days away: how long a returning learner was gone, what Home shows them for it, and how big the warm-up
- * that eases them in is. Pure, so the server and both apps grade an absence the same way. The thresholds are design
+ * that eases them in is. Pure, so the server and the app grade an absence the same way. The thresholds are design
  * choices to test, not measured ones (docs/review/welcome-back.md).
  */
 

@@ -1,4 +1,4 @@
-/** A small string hash that is the same in every engine and release, so the server, the phone and the website choose alike. */
+/** A small string hash that is the same in every engine and release, so the server and the phone choose alike. */
 
 /** 32-bit FNV-1a over a string's UTF-16 code units, as an unsigned number. */
 export function fnv1a(text: string): number {

@@ -38,7 +38,7 @@ const FORM: Record<'alone' | 'start' | 'middle' | 'end', TranslationKey> = {
  * One letter, opened: the letter large with its sound and speaker beside it, what it sounds like in the reader's
  * language, a word to remember it by with its own sound, its partner in the other script, and for Soranî its
  * shapes inside a word. Previous and next sit at the foot, so the alphabet can be walked through without closing.
- * A bottom sheet as on the web; on a tablet it stays a centred sheet.
+ * A bottom sheet; on a tablet it stays a centred sheet.
  */
 export function LetterSheet({
   script,

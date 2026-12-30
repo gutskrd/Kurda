@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ResetPassword } from './ResetPassword';
-import { renderApp, jsonResponse } from '../test/utils';
+import { renderSite, jsonResponse } from '../test/utils';
 import { en } from '../i18n/en';
 
 afterEach(() => {
@@ -24,7 +24,7 @@ describe('ResetPassword', () => {
       }),
     );
 
-    renderApp(<ResetPassword />, ['/reset-password?token=tok-123']);
+    renderSite(<ResetPassword />, ['/reset-password?token=tok-123']);
 
     await userEvent.type(await screen.findByLabelText('New password'), 'a-strong-password1');
     await userEvent.type(screen.getByLabelText('Confirm new password'), 'a-strong-password1');
@@ -39,7 +39,7 @@ describe('ResetPassword', () => {
     const fetchMock = vi.fn(async (_url: string) => jsonResponse(200, {}));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderApp(<ResetPassword />, ['/reset-password?token=tok-123']);
+    renderSite(<ResetPassword />, ['/reset-password?token=tok-123']);
     await userEvent.type(await screen.findByLabelText('New password'), 'a-strong-password1');
     await userEvent.type(screen.getByLabelText('Confirm new password'), 'something-else2');
     await userEvent.click(screen.getByRole('button', { name: /update password/i }));
@@ -58,7 +58,7 @@ describe('ResetPassword', () => {
       ),
     );
 
-    renderApp(<ResetPassword />, ['/reset-password?token=stale']);
+    renderSite(<ResetPassword />, ['/reset-password?token=stale']);
     await userEvent.type(await screen.findByLabelText('New password'), 'a-strong-password1');
     await userEvent.type(screen.getByLabelText('Confirm new password'), 'a-strong-password1');
     await userEvent.click(screen.getByRole('button', { name: /update password/i }));
@@ -75,7 +75,7 @@ describe('ResetPassword', () => {
           : jsonResponse(200, {}),
       ),
     );
-    renderApp(<ResetPassword />, ['/reset-password?token=tok-123']);
+    renderSite(<ResetPassword />, ['/reset-password?token=tok-123']);
     await userEvent.type(await screen.findByLabelText('New password'), 'password123');
     await userEvent.type(screen.getByLabelText('Confirm new password'), 'password123');
     await userEvent.click(screen.getByRole('button', { name: /update password/i }));
@@ -86,7 +86,7 @@ describe('ResetPassword', () => {
 
   it('handles a link with no token at all', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {})));
-    renderApp(<ResetPassword />, ['/reset-password']);
+    renderSite(<ResetPassword />, ['/reset-password']);
     expect(await screen.findByText(/link isn’t complete/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /ask for a new link/i })).toHaveAttribute('href', '/forgot-password');
   });

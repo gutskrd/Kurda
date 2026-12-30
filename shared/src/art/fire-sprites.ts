@@ -1,5 +1,5 @@
 /**
- * Layout shared by both apps and the sprite painter (`scripts/generate-fire-sprites.mjs`) for the streak fire's
+ * Layout shared by the app, the website and the sprite painter (`scripts/generate-fire-sprites.mjs`) for the streak fire's
  * flame: each burning stage is a loop of pre-painted frames on one sheet, played frame by frame. This module says how
  * frames lie on a sheet, how fast they play, and where the flame stands in the fire's box (`FIRE_VIEW`).
  */
@@ -45,7 +45,7 @@ const SHARPNESS: Readonly<Record<LitStage, number>> = { spark: 2.4, kindling: 2,
 /** One stage's sheet. */
 export interface FireSprite {
   stage: LitStage;
-  /** The file name, the same in both apps' fire folder. */
+  /** The file name, the same in the app's and the website's fire folder. */
   file: string;
   /** What each frame holds, in the fire's box: the flame at its fullest, standing on its root. */
   box: Box;

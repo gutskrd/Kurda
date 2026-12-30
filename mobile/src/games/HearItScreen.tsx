@@ -43,7 +43,7 @@ import { useReader } from './reader';
  *
  * Then the rung's question: four tiles, or on the last rung a field. A wrong first pick is greyed out;
  * a wrong typed try marks the words where they stand. Soranî reads right to left; under Reduce Motion the bars stand
- * still. The website's games/HearIt.tsx stages the same round.
+ * still.
  */
 
 type Round = SoloRound<HearItItemView, HearItHint, HearItCorrection>;

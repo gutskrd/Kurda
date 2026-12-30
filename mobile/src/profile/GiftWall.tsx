@@ -71,8 +71,7 @@ const SEAL_MEANING: Readonly<Record<GiverSealLevel, TranslationKey>> = {
 const nameOf = (p: CollectionPerson): string => p.displayName ?? p.username;
 
 /**
- * The gifts part of a profile's collection, laid out so that being given something reads as an honour, as on the
- * website: a gold ribbon when someone gave them Hevalo+, how many gifts came from how many people, the most precious
+ * The gifts part of a profile's collection, laid out so that being given something reads as an honour: a gold ribbon when someone gave them Hevalo+, how many gifts came from how many people, the most precious
  * three standing on a shelf and the rest beneath, who gave any one of them on a tap, the people who gave the most, and
  * their own giver's seal. It shows only what it is given, so a part the server leaves out is simply not there.
  */

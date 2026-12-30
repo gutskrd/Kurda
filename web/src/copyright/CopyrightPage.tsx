@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
+import { PROVIDER } from '@kurda/shared';
 import { DocPage } from '../components/DocPage';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { NoticeForm } from './NoticeForm';
-import { CounterNotices } from './CounterNotices';
-import { ContactPoints, DmcaAgent, dmcaAgentRegistered } from './ProviderDetails';
+import { ContactPoints, DmcaAgent, Email, dmcaAgentRegistered } from './ProviderDetails';
 import './copyright.css';
 
 /** What happens to a notice, step by step, matching the API (api/src/copyright). */
@@ -18,7 +18,8 @@ const STEPS: MessageKey[] = [
 /**
  * /copyright, for rights holders whose work was posted without permission and for people whose post was taken down.
  * Open to everyone, since hosting law (DSA Art. 16, DMCA §512(c)) expects anyone to be able to send a notice. The
- * notice form comes first, then how it is handled, the counter-notice and the designated agent.
+ * notice form comes first, then how it is handled, where a counter-notice is sent (in the app, or by email) and the
+ * designated agent.
  */
 export function CopyrightPage(): React.JSX.Element {
   const t = useT();
@@ -58,7 +59,9 @@ export function CopyrightPage(): React.JSX.Element {
             <>
               <p>{t('copyright.counter.lead')}</p>
               <p>{t('copyright.counter.how')}</p>
-              <CounterNotices />
+              <p>
+                {t('copyright.counter.where')} <Email address={PROVIDER.copyrightEmail} />
+              </p>
             </>
           ),
         },

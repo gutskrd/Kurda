@@ -1,4 +1,4 @@
-/** The narrowest letter tile, the gap between tiles and a tile's height, matching the web grid exactly. */
+/** The narrowest letter tile, the gap between tiles and a tile's height. */
 export const MIN_TILE = 68;
 export const TILE_GAP = 8;
 export const TILE_HEIGHT = 76;

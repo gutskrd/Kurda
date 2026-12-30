@@ -42,8 +42,7 @@ import { useReader } from './reader';
  * nothing shuffles; one tapped on the line goes home. A wrong first try marks the first word out of place; a finished
  * item shows the sentence with each word's meaning where approved sources give one.
  *
- * Before a round, the six steps as stairs. Soranî lines fill from the right; under Reduce Motion nothing travels. The
- * website's games/BuildSentence.tsx stages the same round.
+ * Before a round, the six steps as stairs. Soranî lines fill from the right; under Reduce Motion nothing travels.
  */
 
 type Round = SoloRound<SentenceItemView, SentenceHint, SentenceCorrection>;

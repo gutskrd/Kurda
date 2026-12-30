@@ -14,7 +14,7 @@ import { sv } from '../i18n/sv';
 import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
 import { fa } from '../i18n/fa';
-import { renderApp } from '../test/utils';
+import { renderSite } from '../test/utils';
 import { Privacy } from './Privacy';
 
 afterEach(() => localStorage.clear());
@@ -46,7 +46,7 @@ describe('the privacy policy on keeping banned people out', () => {
   });
 
   it('sits under Keeping it safe, after how content is checked and when messages are read', () => {
-    renderApp(<Privacy />);
+    renderSite(<Privacy />);
     const section = screen.getByRole('heading', { name: 'Keeping it safe' }).closest('section')!;
     const paragraphs = within(section).getAllByText(/./, { selector: 'p' });
     expect(paragraphs.map((p) => p.textContent)).toEqual([en['privacy.safety.body'], en['privacy.safety.messages'], en['privacy.safety.returns']]);
@@ -55,7 +55,7 @@ describe('the privacy policy on keeping banned people out', () => {
   it('reads in Soranî on the page itself', async () => {
     localStorage.setItem('hevalo_locale', 'ckb');
     await preloadCatalogue();
-    renderApp(<Privacy />);
+    renderSite(<Privacy />);
     expect(await screen.findByText(ckb['privacy.safety.returns']!)).toBeInTheDocument();
   });
 });
@@ -86,14 +86,14 @@ describe('the privacy policy on reading letters and messages', () => {
   it('reads in Kurmancî on the page itself', async () => {
     localStorage.setItem('hevalo_locale', 'ku');
     await preloadCatalogue();
-    renderApp(<Privacy />);
+    renderSite(<Privacy />);
     expect(await screen.findByText(ku['privacy.safety.messages']!)).toBeInTheDocument();
   });
 });
 
 describe('the privacy policy on children', () => {
   it('has its own section, linked to directly, with what a child profile holds and how long', () => {
-    const { container } = renderApp(<Privacy />);
+    const { container } = renderSite(<Privacy />);
     const section = container.querySelector('#children')!;
     expect(section).not.toBeNull();
     const paragraphs = within(section as HTMLElement).getAllByText(/./, { selector: 'p' }).map((p) => p.textContent);
@@ -139,16 +139,18 @@ describe('the privacy policy on what Home has shown', () => {
   });
 
   it('is written for every language the app speaks, naming Home as its tab does, in its own digits', () => {
+    // The app's own word for the tab (mobile/src/i18n/catalogues, `nav.home`).
+    const HOME = { en: 'Home', ku: 'Mal', ckb: 'سەرەتا', nl: 'Start', de: 'Start', es: 'Inicio', fr: 'Accueil', sv: 'Hem', tr: 'Ana sayfa', ar: 'الرئيسية', fa: 'خانه' };
     for (const [code, catalogue] of Object.entries(CATALOGUES)) {
       const text = catalogue['privacy.collect.home'];
-      expect(text, code).toContain(catalogue['nav.home']!);
+      expect(text, code).toContain(HOME[code as keyof typeof HOME]);
       expect(text, code).toMatch(code === 'ckb' ? /٣٠/ : code === 'fa' ? /۳۰/ : /30/);
       if (code !== 'en') expect(text, code).not.toBe(en['privacy.collect.home']);
     }
   });
 
   it('stands on the page, after what people post', () => {
-    renderApp(<Privacy />);
+    renderSite(<Privacy />);
     const paragraphs = screen.getAllByText(/./, { selector: 'p' }).map((p) => p.textContent);
     expect(paragraphs[paragraphs.indexOf(en['privacy.collect.content']) + 1]).toBe(en['privacy.collect.home']);
   });
@@ -156,7 +158,7 @@ describe('the privacy policy on what Home has shown', () => {
 
 describe('the privacy policy on what the law asks to be stated', () => {
   it('sets the right to object apart, in its own box', () => {
-    const { container } = renderApp(<Privacy />);
+    const { container } = renderSite(<Privacy />);
     const box = container.querySelector('#object')!;
     expect(box).toHaveClass('doc-section--callout');
     expect(within(box as HTMLElement).getByText(en['privacy.object.body'])).toBeInTheDocument();
@@ -176,7 +178,7 @@ describe('the privacy policy on what the law asks to be stated', () => {
 
   it('says what the rankings show, who is on them, and how to leave them', () => {
     expect(en['privacy.visibility.rankings']).toMatch(/a score: XP this week, this season or of all time/);
-    expect(en['privacy.visibility.rankings']).toMatch(/only adults whose profile is visible to anyone or to Hevalo learners/);
+    expect(en['privacy.visibility.rankings']).toMatch(/only adults whose profile is visible to Hevalo learners/);
     expect(en['privacy.visibility.rankings']).toMatch(/Turning off Weekly leagues in Settings takes you off every ranking/);
   });
 
@@ -187,7 +189,7 @@ describe('the privacy policy on what the law asks to be stated', () => {
   });
 
   it('shows the date it last changed, and lists its sections to jump to', () => {
-    renderApp(<Privacy />);
+    renderSite(<Privacy />);
     expect(screen.getByText(/^Last updated /).closest('time')).toHaveAttribute('dateTime', POLICY_VERSION);
     const contents = screen.getByRole('navigation', { name: 'On this page' });
     for (const link of within(contents).getAllByRole('link')) expect(document.querySelector(link.getAttribute('href')!)).not.toBeNull();

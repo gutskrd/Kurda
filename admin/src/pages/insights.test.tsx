@@ -115,9 +115,9 @@ describe('Analytics', () => {
     const section = await screen.findByRole('region', { name: 'Hevalo+ funnel' });
     const rows = within(section).getAllByRole('row').map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([
-      ['Opened from', 'Phone looks', 'Website looks', 'Plans begun', 'Free weeks', 'Per phone look'],
-      ['Quiz room full', '40', '5', '2', '1', '5.0%'],
-      ['Opened plainly, or from an older app', '0', '4', '1', '0', '—'],
+      ['Opened from', 'Phone looks', 'Plans begun', 'Free weeks', 'Per phone look'],
+      ['Quiz room full', '40', '2', '1', '5.0%'],
+      ['Opened plainly, or from an older app', '0', '1', '0', '—'],
     ]);
     expect(within(section).getByText('Begun per phone look').closest('.stat')!.textContent).toContain('7.5%');
   });

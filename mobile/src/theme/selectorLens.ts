@@ -3,7 +3,7 @@ import { Animated, Easing } from 'react-native';
 import { lensAt, magnifier, planSwitch, retarget, type LensFrame, type SelectorMove } from '@kurda/shared';
 
 /**
- * The phone's selectors moving as the website's do (shared selector-lens.ts): one run of the shared motion sampled
+ * How the phone's selectors move (shared selector-lens.ts): one run of the shared motion sampled
  * into interpolations of a single progress value, so the capsule's pieces, the lens over them and the magnified copy of
  * the row inside the lens move together on the native driver. A tap during a move sends it on from where it is; under Reduce Motion the capsule only fades in at its place.
  */

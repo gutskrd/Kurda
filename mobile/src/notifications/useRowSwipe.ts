@@ -14,7 +14,7 @@ import { SWIPE, SWIPE_FALLBACK_WIDTH, swipeOffset, swipeRest } from './swipe';
 const LEAVE = { slideMs: 180, closeMs: 180, closeDelayMs: 100 } as const;
 
 /**
- * A notification row under a finger (rules in swipe.ts, shared with the website): it follows the finger, opens past
+ * A notification row under a finger (rules in swipe.ts): it follows the finger, opens past
  * halfway, closes short of it, and is deleted when pulled most of the way across. A movement that starts vertically is
  * the list scrolling for that whole touch. The phone moves the row itself, so a busy screen cannot make it lag.
  *

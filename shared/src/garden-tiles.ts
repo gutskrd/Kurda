@@ -1,6 +1,6 @@
 /**
  * The garden's floor: tiles a learner lays on open squares to make paths and terraces, under whatever stands there.
- * A tile is bought with gems once; taken up, it is kept to be laid again for nothing. The same rules run in both apps,
+ * A tile is bought with gems once; taken up, it is kept to be laid again for nothing. The same rules run in the app,
  * so a palette shows the cost of a change before it is made, and on the server, which charges it.
  */
 import { GARDEN_SIDE, isOpen, type GardenLevel } from './garden.js';

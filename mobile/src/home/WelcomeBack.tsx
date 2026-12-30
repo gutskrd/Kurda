@@ -33,7 +33,7 @@ export interface WelcomeBack {
 }
 
 /**
- * Whether Home greets a return after a gap, and with what (GET /me/welcome-back), as on the website: asked only when the
+ * Whether Home greets a return after a gap, and with what (GET /me/welcome-back): asked only when the
  * day's `lastLearnedOn` shows three or more days missed and nothing is learned today yet. `putAway` hides the card for
  * this absence on this phone, with Undo. A day or two kept by a freeze is said in Learn instead (streak/KeptStreak).
  */
@@ -107,7 +107,7 @@ function dayInWords(date: string, locale: string): string {
 }
 
 /**
- * Home's welcome back, graded by time away (shared `welcomeBackTier`), as on the website: Hevalo at his window, how long
+ * Home's welcome back, graded by time away (shared `welcomeBackTier`): Hevalo at his window, how long
  * it has been and that nothing was lost; from a week away what the learner built, from a month away where they began;
  * then a short warm-up as the one main button, the lesson under it, and a way to look at their road again. No gift, no
  * countdown, nothing about what was missed. Its ✕ puts it away for this absence.

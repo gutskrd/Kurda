@@ -23,8 +23,8 @@ const RECORDED: WordSetSounds = wordSetSounds(
     WORD_SET_IDS.flatMap((set) => wordSet(set).flatMap((w) => DIALECTS.map((d) => [wordClipKey(w, d), `https://cdn.test/${set}/${w.id}.${d}.wav`]))),
   ),
 );
-/** No sound for anything: a phone that has not heard from the server, for a set with no synthesised clips. */
-const SILENT: WordSetSounds = { url: () => null, of: () => null, isSynthesised: () => false };
+/** No sound for anything: a phone that has not heard from the server. */
+const SILENT: WordSetSounds = wordSetSounds();
 
 /** What an option shows, for checking that no two look the same. */
 function face(q: WordQuestion, w: SetWord, dialect: 'kmr' | 'ckb'): string {

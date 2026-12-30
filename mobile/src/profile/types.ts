@@ -1,6 +1,5 @@
 /**
- * What `/me` and `/users/:id` say about a profile beyond its name, in the same shapes as the browser's
- * `web/src/lib/types.ts`. Everything is optional, since an older response, or one hidden by privacy settings, is still
+ * What `/me` and `/users/:id` say about a profile beyond its name. Everything is optional, since an older response, or one hidden by privacy settings, is still
  * valid.
  */
 import type { ProfileWordTag } from '@kurda/shared';

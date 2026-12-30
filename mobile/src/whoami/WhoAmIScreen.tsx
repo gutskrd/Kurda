@@ -94,7 +94,7 @@ const END_KEY: Record<NonNullable<WhoAmITableBoard['endedBy']>, TranslationKey> 
  * Without an id, the start: the night stage and the game's two ways, each offered only where approved content allows.
  * On this phone (WhoAmICouch.tsx) comes first with the gold button; with friends online, through the invite sheet, is
  * the quieter card under it. With an id, the room (play/GameRoom.tsx), for an account only. `way` is the way a Games
- * card asked for. The website's whoami/WhoAmI.tsx plays the same game.
+ * card asked for.
  */
 export function WhoAmIScreen({ id: initialId, way, onExit }: { id?: string; way?: 'phone' | 'friends'; onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();

@@ -105,7 +105,7 @@ export function useStanding(game: LearnGameId, dialect: GameDialect): SoloStandi
 
 /**
  * Whether the phone lists games still short of approved content: off, since store review rejects cards that say "coming
- * soon" and open nothing. The website lists them all; the cards can still say "coming soon" (games/GamesScreen).
+ * soon" and open nothing. The cards can still say "coming soon" (games/GamesScreen).
  */
 let listsUpcoming = false;
 

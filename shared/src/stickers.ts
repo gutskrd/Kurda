@@ -166,11 +166,3 @@ export const STICKER_TRAYS = {
   mood: ['smile', 'crayonHearts', 'paperSun', 'paperStar', 'starScraps', 'pixelHeart', 'sky', 'arrowRight', 'arrowDown', 'arrowTurn', 'heart', 'star', 'moon', 'rainbow', 'cloud'],
 } as const satisfies Record<string, readonly StickerKind[]>;
 export type StickerTray = keyof typeof STICKER_TRAYS;
-
-/** The website's three trays: Hevalo's own things, Kurdish ones, and a few for any mood. */
-export const STICKER_SETS = {
-  hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
-  kurdish: ['tea', 'saz', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'rose'],
-  mood: ['heart', 'star', 'moon', 'rainbow', 'cloud'],
-} as const satisfies Record<string, readonly StickerKind[]>;
-export type StickerSet = keyof typeof STICKER_SETS;

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 /**
- * What Return does on a one-line answer in a lesson: checks it, when it can be checked, as Enter does on the website.
+ * What Return does on a one-line answer in a lesson: checks it, when it can be checked.
  * Outside a lesson there is none, and Return only closes the keyboard.
  */
 export const SubmitAnswerContext = createContext<(() => void) | null>(null);

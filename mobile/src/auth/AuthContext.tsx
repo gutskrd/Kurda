@@ -636,7 +636,7 @@ export function AuthProvider({
     verifyEmailCode: async (code) => {
       const res = await client.post<{ verified: boolean }>('/auth/verify-email-code', { code });
       if (!res.ok) return describeError(res.error, t);
-      // Confirmed: the account's first screen is its first lesson, as on the website.
+      // Confirmed: the account's first screen is its first lesson.
       openFirstLessonNext();
       setUser((prev) => (prev ? { ...prev, emailVerified: true } : prev));
       return null;

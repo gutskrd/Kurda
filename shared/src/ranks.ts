@@ -304,7 +304,7 @@ export type RankResult =
     };
 
 /**
- * Why a counted result moved you less than a full game, the line both apps put under it: the same players have played
+ * Why a counted result moved you less than a full game, the line the app puts under it: the same players have played
  * many rated games together today, someone in it is new, or both. Null for a full-weight result.
  */
 export type PartWeightReason = 'repeat-opponent' | 'new-account' | 'both';

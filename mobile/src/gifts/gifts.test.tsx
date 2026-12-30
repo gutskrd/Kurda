@@ -261,7 +261,7 @@ function packsOnSale() {
 describe('GiftBox', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('draws the shut box in its parts, the same drawing as the website, each tier in its own wrapping', () => {
+  it('draws the shut box in its parts, each tier in its own wrapping', () => {
     renderWithProviders(
       <>
         <GiftBox size={64} tier="common" testID="card" />

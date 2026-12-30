@@ -46,7 +46,7 @@ const envSchema = z.object({
    */
   CDN_PURGE_ZONE_ID: z.string().optional(),
   CDN_PURGE_API_TOKEN: z.string().optional(),
-  /** Public origin of the web app; emailed links are built from it. */
+  /** Public origin of the website; emailed links are built from it. */
   APP_BASE_URL: z.string().url().default('https://hevalo.app'),
   /** Public origin of the admin panel, for the link in the urgent-report email. Without it the email names the page. */
   ADMIN_BASE_URL: z.string().url().optional(),

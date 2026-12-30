@@ -317,7 +317,7 @@ const STICKER_LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
 /**
  * Where the `count`th sticker stuck on a surface lands near `centre`, in the surface's own units: each one further out
  * on a spiral, so a few taps leave every sticker in sight rather than one pile; each leaning its own way, as stickers
- * slapped on by hand do; and kept whole inside the area where it fits. The website and the phone place them alike.
+ * slapped on by hand do; and kept whole inside the area where it fits.
  */
 export function stickerSpot(centre: { x: number; y: number }, area: { width: number; height: number }, count: number, size = STICKER_SIZE): { x: number; y: number; turn: number } {
   const reach = STICKER_SPREAD * size * Math.sqrt(count);
@@ -752,7 +752,7 @@ export interface StrokeLayer extends Omit<InkPass, 'shape'> {
   filled?: true;
 }
 
-/** Every pass that draws `stroke`, bottom first, so the website, the phone and the server's picture draw each alike. */
+/** Every pass that draws `stroke`, bottom first, so the phone and the server's picture draw each alike. */
 export function strokeLayers(stroke: InkStroke): StrokeLayer[] {
   return inkPasses(stroke).flatMap(({ shape, ...pass }) => {
     const d = pathText((to) => drawPass(to, { shape, ...pass }, stroke));

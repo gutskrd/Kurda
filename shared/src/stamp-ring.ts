@@ -1,6 +1,6 @@
 /**
  * The Games page's ring of stamps: every playable game stands on a drum that turns under a finger, the one in front
- * facing the reader and its neighbours turning away round the drum. Both apps draw it from this arithmetic, so it turns
+ * facing the reader and its neighbours turning away round the drum. The app draws it from this arithmetic, so it turns
  * the same everywhere. A position is a fractional index (2.4 is between the third and the fourth stamp). Six stamps or
  * more close the ring, so turning past the last comes round to the first; fewer stand on an arc in front, which stops at
  * either end, since a ring of so few would turn each one too far away to read.

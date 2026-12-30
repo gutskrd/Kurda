@@ -118,7 +118,7 @@ export function setupErrorHandling(app: FastifyInstance, config: AppConfig): voi
     }
 
     if (err instanceof AppError) {
-      // An error that knows the wait sends it as Retry-After, which both apps count down from.
+      // An error that knows the wait sends it as Retry-After, which the app counts down from.
       const retryAfterSec = retryAfterOf(err.details);
       if (retryAfterSec !== null) reply.header('retry-after', String(retryAfterSec));
       return reply.code(err.statusCode).send({

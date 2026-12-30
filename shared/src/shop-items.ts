@@ -1,5 +1,5 @@
 /**
- * Shop items by kind, with search, filters and order shared by the shop, the inventory and the gift picker in both apps,
+ * Shop items by kind, with search, filters and order shared by the shop, the inventory and the gift picker in the app,
  * so a background is always under Backgrounds and "caydan" finds Çaydan. Only the labels belong to each app.
  */
 
@@ -34,8 +34,6 @@ export interface ItemFilter {
   query: string;
   sort: ItemSort;
 }
-
-export const DEFAULT_ITEM_FILTER: ItemFilter = { category: 'all', query: '', sort: 'featured' };
 
 /** Text folded for search: lower case without the marks on its letters (Kurdish ç ê î ş û and other accents), so a keyboard without them still finds them. */
 export function foldForSearch(text: string): string {
@@ -86,29 +84,4 @@ export function applyItemFilter<T extends FilterableItem>(items: readonly T[], f
 /** A list split by kind in display order, each kind's items in incoming order, for showing "all" in sections. */
 export function groupByCategory<T extends FilterableItem>(items: readonly T[]): { category: ItemCategory; items: T[] }[] {
   return ITEM_CATEGORIES.map((category) => ({ category, items: items.filter((item) => itemCategory(item.category) === category) })).filter((g) => g.items.length > 0);
-}
-
-/** A filter read back from the address bar's `?kind=&q=&sort=`, anything unknown left at its default. */
-export function readItemFilter(get: (key: 'kind' | 'q' | 'sort') => string | null | undefined): ItemFilter {
-  const kind = get('kind');
-  const sort = get('sort');
-  return {
-    category: kind && (ITEM_CATEGORIES as readonly string[]).includes(kind) ? (kind as ItemCategory) : 'all',
-    query: (get('q') ?? '').slice(0, 80),
-    sort: sort && (ITEM_SORTS as readonly string[]).includes(sort) ? (sort as ItemSort) : 'featured',
-  };
-}
-
-/** A filter as the address bar keeps it: only what differs from the default, so a plain page has a plain address. */
-export function itemFilterParams(filter: ItemFilter): Partial<Record<'kind' | 'q' | 'sort', string>> {
-  const out: Partial<Record<'kind' | 'q' | 'sort', string>> = {};
-  if (filter.category !== 'all') out.kind = filter.category;
-  if (filter.query.trim()) out.q = filter.query;
-  if (filter.sort !== 'featured') out.sort = filter.sort;
-  return out;
-}
-
-/** Whether a filter narrows anything, so a screen knows to offer "Clear filters". */
-export function isFiltered(filter: ItemFilter): boolean {
-  return filter.category !== 'all' || filter.query.trim() !== '' || filter.sort !== 'featured';
 }

@@ -1,5 +1,5 @@
 /**
- * Choosing who to learn with, in a sheet, as on the website (web/src/together/PeoplePicker.tsx): the learner's family
+ * Choosing who to learn with, in a sheet: the learner's family
  * first, then their friends. The list is read only while the sheet is open.
  */
 import { useEffect, useState } from 'react';

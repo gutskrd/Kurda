@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   HAND_STAMP_CARD,
   HAND_STAMP_FLIP,
@@ -54,8 +53,6 @@ const ANIMATES = typeof document !== 'undefined' && typeof document.documentElem
 const BACK = { __html: handStampSvg({ part: 'back', idPrefix: 'fpFlipBack' }) };
 const FRONT = { __html: handStampSvg({ part: 'front', idPrefix: 'fpFlipFront' }) };
 const C = HAND_STAMP_CARD;
-/** The paper round the print: white by day, a little dimmer by night so it does not glare on the dark page. */
-const STAMP_PAPER = { day: '#ffffff', night: '#e6e4de' } as const;
 /**
  * The print inside the perforations, in the stamp's own units: a panel in the game's deepest colour, the name across
  * its top and the cover below it, whose foot the thumb covers as it holds the stamp.
@@ -116,22 +113,22 @@ function drawHand(shapes: readonly SVGPathElement[], ms: number | null): void {
 }
 
 /**
- * A game's stamp as a printed postage stamp: perforated paper (one for each scheme, the stylesheet showing one), a panel
- * in the game's colour deepened towards the slate night with a fine line in the colour itself round it, the game's name
+ * A game's stamp as a printed postage stamp: white perforated paper, a panel in the game's colour deepened towards the slate night with a fine line in the colour itself round it, the game's name
  * across the top and its cover. Its glow is drawn apart, behind the hand (`StampGlow`). The colour is the cover's own tint.
  */
 function StampFace({ game, name }: { game: GameEmblem; name: string }): React.JSX.Element {
   const art = useMemo(() => {
-    const paper = (fill: string): { __html: string } => ({ __html: stampSvg({ width: C.w, height: C.h, paper: fill, glow: fill, strength: 0, ...stampShapeFor(C.w) }) });
-    return { day: paper(STAMP_PAPER.day), night: paper(STAMP_PAPER.night), cover: { __html: gameEmblemSvg({ game, size: PRINT.cover.size, idPrefix: `fpFlip${game.replace(/-/g, '')}` }) } };
+    return {
+      paper: { __html: stampSvg({ width: C.w, height: C.h, paper: '#ffffff', glow: '#ffffff', strength: 0, ...stampShapeFor(C.w) }) },
+      cover: { __html: gameEmblemSvg({ game, size: PRINT.cover.size, idPrefix: `fpFlip${game.replace(/-/g, '')}` }) },
+    };
   }, [game]);
   const tone = gameEmblemTone(game);
   const print = { inset: PRINT.inset, '--fp-stamp-ground': `color-mix(in srgb, ${tone} 46%, #13232a)`, '--fp-stamp-line': tone } as React.CSSProperties;
   const { top, left, size } = PRINT.cover;
   return (
     <>
-      <span className="fp-flip-paper fp-flip-paper--day" dangerouslySetInnerHTML={art.day} />
-      <span className="fp-flip-paper fp-flip-paper--night" dangerouslySetInnerHTML={art.night} />
+      <span className="fp-flip-paper" dangerouslySetInnerHTML={art.paper} />
       <span className="fp-flip-print" style={print}>
         <span className="fp-flip-title" dir="auto">
           {name}
@@ -149,24 +146,16 @@ function StampFace({ game, name }: { game: GameEmblem; name: string }): React.JS
 }
 
 /**
- * A game's stamp's glow in the game's own colour, as the games page's stamp put forward shines, one for each scheme.
- * It lies behind the whole hand and turns with the stamp, so the fingers cover it and it never lies over one.
+ * A game's stamp's glow in the game's own colour. It lies behind the whole hand and turns with the stamp, so the
+ * fingers cover it and it never lies over one.
  */
 function StampGlow({ game }: { game: GameEmblem }): React.JSX.Element {
   const art = useMemo(() => {
-    const glow = (scheme: 'light' | 'dark'): { inset: number; html: { __html: string } } => {
-      const look = stampLook(scheme, gameEmblemHue(game), true);
-      const { inset } = stampBox(C.w, C.h, look.strength, look.reach);
-      return { inset, html: { __html: stampSvg({ width: C.w, height: C.h, paper: 'none', glow: look.glow, strength: look.strength, reach: look.reach, ...stampShapeFor(C.w) }) } };
-    };
-    return { day: glow('light'), night: glow('dark') };
+    const look = stampLook('light', gameEmblemHue(game), true);
+    const { inset } = stampBox(C.w, C.h, look.strength, look.reach);
+    return { inset, html: { __html: stampSvg({ width: C.w, height: C.h, paper: 'none', glow: look.glow, strength: look.strength, reach: look.reach, ...stampShapeFor(C.w) }) } };
   }, [game]);
-  return (
-    <>
-      <span className="fp-flip-paper fp-flip-paper--day" style={{ inset: -art.day.inset }} dangerouslySetInnerHTML={art.day.html} />
-      <span className="fp-flip-paper fp-flip-paper--night" style={{ inset: -art.night.inset }} dangerouslySetInnerHTML={art.night.html} />
-    </>
-  );
+  return <span className="fp-flip-paper" style={{ inset: -art.inset }} dangerouslySetInnerHTML={art.html} />;
 }
 
 export function GameFlip(): React.JSX.Element {
@@ -320,9 +309,6 @@ export function GameFlip(): React.JSX.Element {
             </button>
           </div>
         )}
-        <Link to="/app/games" className="fp-flip-all reach-line">
-          {t('landing.games.all')}
-        </Link>
       </div>
     </div>
   );

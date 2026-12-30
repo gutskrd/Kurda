@@ -1,4 +1,4 @@
-/** The well's clock as the phone shows it, as on the website: its countdown until it is full again, and its rest and waits in words. */
+/** The well's clock as the phone shows it: its countdown until it is full again, and its rest and waits in words. */
 import { useEffect, useState } from 'react';
 import { clockOf } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';

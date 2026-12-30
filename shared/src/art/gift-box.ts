@@ -1,5 +1,5 @@
 /**
- * The wrapped gift, drawn alike by both apps: a box in three-quarter view with an overhanging lid, tied across the top
+ * The wrapped gift: a box in three-quarter view with an overhanging lid, tied across the top
  * under a bow (two loops, a knot and two tails), and a soft contact shadow. Each tier is wrapped by hand its own way,
  * richer as it rises: a corrugated card box under paper tape and a shipping label, tied in thin jute with a kraft
  * luggage tag; a kraft paper parcel folded at its ends, tied in twisted jute under a loose bow and sealed in red wax; a

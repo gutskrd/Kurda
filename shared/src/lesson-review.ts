@@ -1,6 +1,6 @@
 /**
  * Review inside a lesson: a few items the learner met before and is due to recall, spread among the lesson's own, so
- * spaced review happens on the road and not only for those who open Practice. The server picks them; both apps show them.
+ * spaced review happens on the road and not only for those who open Practice. The server picks them; the app shows them.
  */
 
 import type { ExerciseType } from './lesson-player.js';

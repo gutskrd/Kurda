@@ -57,7 +57,7 @@ const SETTLE_MS = 1200;
 /**
  * Celebrates each badge once as it is earned: from `badge_unlocked` on the realtime connection, and from unlocks
  * not yet seen at launch. One at a time, only a badge's highest tier, never while another celebration holds them
- * back; each is marked seen on the server when closed, so the web app does not celebrate it again. A quiet Share
+ * back; each is marked seen on the server when closed, so another phone does not celebrate it again. A quiet Share
  * sits under the two ways on (share/ShareWin.tsx); sharing neither closes the moment nor marks the badge seen.
  */
 export function BadgeCelebrationHost({ children }: { children: ReactNode }): React.JSX.Element {

@@ -42,7 +42,7 @@ describe('sanction notices (the statement of reasons)', () => {
     const n = sanctionNotice({ ...base, policy: 'copyright', kind: 'content_removal', endsAt: null });
     expect(n.body).toContain('The rule: Copies someone else’s work.');
     expect(n.body).toContain('This came from a copyright complaint, and a person reviewed it.');
-    expect(n.body).toContain('counter-notice from hevalo.app/copyright');
+    expect(n.body).toContain('You can send a counter-notice or ask for a review from Account standing');
     expect(n.body).not.toContain('another member');
   });
 

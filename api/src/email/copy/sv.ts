@@ -1,6 +1,6 @@
 import type { EmailLanguage } from '../templates.js';
 
-/** Hevalo's emails in Swedish, addressing the reader as du and naming screens as the app does (web/src/i18n/sv.ts). */
+/** Hevalo's emails in Swedish, addressing the reader as du and naming screens as the app does (mobile/src/i18n/catalogues/sv.ts). */
 export const sv: EmailLanguage = {
   emails: {
     'verify-email': {

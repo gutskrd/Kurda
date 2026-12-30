@@ -1,5 +1,5 @@
 /**
- * Makes the phone's sound effects. The lessons' chimes are the website's own soft bells, note for note (web/src/lib/sounds.ts).
+ * Makes the phone's sound effects. The lessons' chimes are soft bells made here, note by note.
  * Everything else is made of recordings of real things: a knock on wood for a message, a long-necked lute, and in the garden, the
  * letters and the shop what the eye sees: water, leaves, soil, stone, fire, wings, paper, a coin; and writing in the
  * typewriter's face as the keys of a real machine. Where each recording comes from is in the README beside it
@@ -210,7 +210,7 @@ function strike(buffer, n, at, gain, ring, low) {
 /** Semitones from A4 to hertz. */
 const hz = (n) => 440 * 2 ** (n / 12);
 
-/** The lessons' bell, the website's own (web/src/lib/sounds.ts): a tone with a quieter octave over it, struck at once and dying away softly over `tail` seconds. */
+/** The lessons' bell: a tone with a quieter octave over it, struck at once and dying away softly over `tail` seconds. */
 function bell(buffer, at, freq, level, tail, octave = 0.3) {
   const rise = 0.006;
   const note = new Float64Array(Math.round((tail + 0.05) * RATE)).map((_, i) => {

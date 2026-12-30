@@ -1,8 +1,8 @@
 # Hevalo+ and Zêr: the money model
 
 Hevalo stays free to learn. Hevalo+ sells comfort, looks, family, hosting and more rounds of the games, never learning itself: no heart
-potions or refills, no limits on review, nothing that wins a quiz. Everything is sold in the phone app only, through the phone stores. The
-website shows what people own and what things are worth, and sells nothing. Hevalo shows no ads; `ads.md` has the rules for any that come.
+potions or refills, no limits on review, nothing that wins a quiz. Everything is sold in the app only, through the phone stores; the
+website sells nothing. Hevalo shows no ads; `ads.md` has the rules for any that come.
 
 ## One currency for sale: Zêr
 
@@ -133,7 +133,7 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
   shows its Kurmancî name with its meaning in the reader's language, so a gift teaches a word. A gift is offered
   once its picture is painted. The other animals, the sky, the music and the kelek are retired, as are the gift
   stickers, and stay with whoever holds or gave one. A free gift from the members' box is one bouquet of roses
-  (Desteya gulan, 100 Zêr) given at no cost, on the website and in the phone app; it pays for no other gift and,
+  (Desteya gulan, 100 Zêr) given at no cost; it pays for no other gift and,
   like a gift from the bag, can never be sold on. Shop items can still be given from the shop.
 - The gift sheet opens with a member's free bouquets and the gift bag, then the gifts by shelf, cheapest first, each
   with its euro value. What cannot go shows a lock and why. "Get Zêr" appears only while Zêr is on sale, in the phone app, and only to a known
@@ -217,7 +217,7 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   email and the notice.
 - A member is offered nothing to buy. Under *Make the most of it* the same reasons lead to where they are used: the
   phone's downloads, the Games page, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
-  the looks editor for the royal set. On the website only the games, hosting, the box and the looks lead anywhere. Until the
+  the looks editor for the royal set. Until the
   month's box is given the row says it comes on the first visit each month, and that a free week brings none.
 - One note, once an account, is the only time Hevalo+ comes to a learner rather than the learner to it: on the first
   visit while a streak is in its second week, a known adult who is not a member finds a notice that says what members
@@ -230,7 +230,7 @@ who. A look is counted when an adult who could join and is not a member opens th
 was opened from, by platform (`plus.view.<platform>.<from>`). A plan begun is counted when the server first redeems a
 store subscription, with the place the page was opened from (`plus.start.<from>`, and `plus.trial.<from>` for a free
 week); a renewal, a restore or a store's change of plan is not a beginning. A page opened from nowhere in particular, or
-by an app too old to say, counts as `page`. Begun per phone look is the table's measure: the website sells nothing.
+by an app too old to say, counts as `page`. Begun per look is the table's measure.
 
 What keeps it paid for:
 
@@ -354,7 +354,7 @@ its download, is not counted. Downloads are removed at sign-out and once the ser
 phone past the last known end of Hevalo+ that has not been online since keeps them shut, not removed, because the plan may
 have renewed; going online once opens or removes them. Children and teens download only while their family's limits
 allow, and their offline minutes count once sent. Non-members see one quiet line under the unit they are in, which opens
-Hevalo+. The website has no downloads.
+Hevalo+.
 
 ## Culture library
 

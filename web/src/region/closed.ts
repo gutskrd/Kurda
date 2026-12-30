@@ -3,8 +3,8 @@ import { CLOSED_REGION_META } from '@kurda/shared';
 
 /**
  * Whether Hevalo is closed to the country this visit comes from (shared/src/regions.ts). The website's edge says so in
- * the page it serves (worker.ts), and the server when it refuses a sign-up for it (lib/api.ts); once closed, the visit
- * stays closed.
+ * the page it serves (worker.ts), and the server when it refuses something for it (lib/api.ts); once closed, the visit stays
+ * closed.
  */
 let closed: boolean | null = null;
 const listeners = new Set<() => void>();
@@ -19,7 +19,7 @@ export function isRegionClosed(): boolean {
   return closed;
 }
 
-/** The server refused something because of where the visit comes from: the notice replaces the app. */
+/** The server refused something because of where the visit comes from: the notice replaces the site. */
 export function markRegionClosed(): void {
   if (isRegionClosed()) return;
   closed = true;

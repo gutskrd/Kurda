@@ -20,7 +20,7 @@ function Inline({ spans }: { spans: Span[] }) {
             s.bold && styles.bold,
             s.italic && styles.italic,
             s.code && [styles.code, { backgroundColor: colors.glassFill, color: colors.textPrimary }],
-            // the piece a tip's example is about, in the gold of the web's mark
+            // the piece a tip's example is about, in gold
             s.mark && [styles.bold, { color: colors.goldText, backgroundColor: `${colors.gold}29` }],
           ]}
         >

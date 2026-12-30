@@ -29,7 +29,7 @@ export interface GardenHook {
 const known = (answer: GardenAnswer): GardenAnswer => ({ ...answer, garden: knownGarden(answer.garden) });
 
 /**
- * The learner's garden, as on the website (web/src/garden/useGarden.ts), read again whenever its screen comes into
+ * The learner's garden, read again whenever its screen comes into
  * view, since a lesson finished elsewhere wakes the garden and the well fills while it is away; opening it also sets
  * down any keepsake the learner has come to.
  */

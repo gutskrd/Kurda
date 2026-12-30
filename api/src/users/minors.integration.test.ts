@@ -251,7 +251,7 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       expect((await call(waiting, 'PUT', '/me/privacy', { visibility: 'friends' })).statusCode).toBe(200);
     });
 
-    it('is not found by strangers, and is never on the public web', async () => {
+    it('is not found by strangers, and is for friends only', async () => {
       const hits = (await call(adult, 'GET', `/users/search?q=${encodeURIComponent(waiting.username)}`)).json()
         .results as Array<{ userId: string }>;
       expect(hits.map((h) => h.userId)).not.toContain(waiting.id);
@@ -520,25 +520,23 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       expect(ids).not.toContain(minor.id);
     });
 
-    it('a minor’s profile can be made more private but never public to everyone', async () => {
+    it('a minor’s profile is refused “everyone”', async () => {
       const everyone = await call(minor, 'PUT', '/me/privacy', { visibility: 'everyone' });
       expect(everyone.statusCode).toBe(403);
       expect(everyone.json().code).toBe('VISIBILITY_NOT_ALLOWED');
       expect((await call(minor, 'PUT', '/me/privacy', { visibility: 'members' })).statusCode).toBe(200);
-      // an adult may choose the public web
+      // an adult's older app may still send it
       expect((await call(adult, 'PUT', '/me/privacy', { visibility: 'everyone' })).statusCode).toBe(200);
     });
 
-    it('an "everyone" stored from before is never shown to the public web', async () => {
+    it('an “everyone” stored from before is for people with an account', async () => {
       await pool.query(`UPDATE users SET profile_visibility = 'everyone' WHERE id = ANY($1::uuid[])`, [
         [minor.id, adult.id],
       ]);
-      const minorProfile = (await call(null, 'GET', `/users/${minor.id}`)).json();
-      expect(minorProfile.private).toBe(true);
-      const adultProfile = (await call(null, 'GET', `/users/${adult.id}`)).json();
-      expect(adultProfile.private).toBe(false);
-      // members still see it, as 'members' allows
-      expect((await call(other, 'GET', `/users/${minor.id}`)).json().private).toBe(false);
+      for (const { id } of [minor, adult]) {
+        expect((await call(null, 'GET', `/users/${id}`)).json().private).toBe(true);
+        expect((await call(other, 'GET', `/users/${id}`)).json().private).toBe(false);
+      }
     });
 
     describe('groups', () => {

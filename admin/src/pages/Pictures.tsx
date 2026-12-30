@@ -130,7 +130,7 @@ export function Pictures(): React.JSX.Element {
         title="Pictures"
         subtitle={
           <>
-            Put your own picture in place of any badge, emblem, frame, default profile picture or event banner. It shows in the app and on the website within
+            Put your own picture in place of any badge, emblem, frame, default profile picture or event banner. It shows in the app within
             minutes, and the original comes back with one tap. Shop backgrounds and icons are in <a href="#/shop">Shop</a>.
           </>
         }
@@ -264,7 +264,7 @@ function SlotEditor({
   async function reset(): Promise<void> {
     const ok = await dialogs.confirm({
       title: 'Put the original back?',
-      body: 'The app and the website show their own picture again within minutes. Yours can be put back from the history for a day.',
+      body: 'The app shows its own picture again within minutes. Yours can be put back from the history for a day.',
       confirmLabel: 'Put the original back',
     });
     if (ok) await put(null, 'The original picture is back.');

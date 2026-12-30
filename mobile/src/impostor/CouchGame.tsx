@@ -59,7 +59,7 @@ import { useDirection } from '../reports/direction';
 
 /**
  * Impostor on one phone, passed round a room: the phone's part in the shared rules
- * (shared/src/games/impostor/couch.ts), as the website's web/src/impostor/Couch.tsx is, played at the game's own table
+ * (shared/src/games/impostor/couch.ts), played at the game's own table
  * (table.ts). Because one screen is shared by people who must not see each other's cards, a card shows only while its
  * holder presses it, a blank screen with the next name stands between players, cards are never stored, names stay on
  * this phone, and every draw uses the phone's random generator. A round earns nothing, since the phone holds every

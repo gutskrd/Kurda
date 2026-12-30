@@ -1,8 +1,7 @@
 import type { DailyGoalStatus } from '@kurda/shared';
 
 /**
- * The road just sealed, for Learn: its seal presses in once as the learner arrives back on it, as the website does after
- * /start, and the bar shows the daily goal the road set, which it may have read just before the seal changed it. The
+ * The road just sealed, for Learn: its seal presses in once as the learner arrives back on it, and the bar shows the daily goal the road set, which it may have read just before the seal changed it. The
  * press is taken once, and only within a minute, so a later visit to Learn is a calm one.
  */
 const FRESH_MS = 60_000;

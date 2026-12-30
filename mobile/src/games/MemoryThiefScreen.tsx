@@ -45,8 +45,7 @@ import { useReader } from './reader';
  * tiles (choose a gap, then a word) or, at the advanced difficulty, types each with the key bar.
  *
  * A wrong first try empties the wrong gaps and keeps the right ones. The passage is laid out a word at a time so each
- * can move on its own; Soranî lines run from the right. Under Reduce Motion nothing lifts, glows or runs. The website's
- * games/MemoryThief.tsx stages the same round.
+ * can move on its own; Soranî lines run from the right. Under Reduce Motion nothing lifts, glows or runs.
  */
 
 type Round = SoloRound<MemoryThiefItemView, MemoryThiefHint, MemoryThiefCorrection>;

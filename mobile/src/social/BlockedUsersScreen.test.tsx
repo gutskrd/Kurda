@@ -36,7 +36,7 @@ describe('the people you have blocked', () => {
     expect(await screen.findByText('rojda')).toBeTruthy();
   });
 
-  /* As on the website: the row goes as Unblock is confirmed; the last one gone leaves the empty state. */
+  /* The row goes as Unblock is confirmed; the last one gone leaves the empty state. */
   it('unblocks at once, before the server answers, down to the empty list', async () => {
     let answer: (res: ApiResult<unknown>) => void = () => undefined;
     testAuth.client = fakeClient({

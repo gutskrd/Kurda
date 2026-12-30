@@ -1,16 +1,14 @@
 /**
- * Hamo's seed shop in sections, the same in both apps: crops that gather gems, flowers, trees, decorations, keepsakes and
+ * Hamo's seed shop in sections: crops that gather gems, flowers, trees, decorations, keepsakes and
  * potions. Each section lists what is on the stall now and, through the first week, what opens with more learning days.
  */
 import { GARDEN_KEYS, GARDEN_KINDS, gardenUse, type GardenKey } from './garden.js';
 import { soldOn } from './garden-festival.js';
-import { GARDEN_WEEK, GARDEN_WEEK_DAYS, onShelf } from './garden-week.js';
+import { onShelf } from './garden-week.js';
 
 export const SEED_SHOP_SECTIONS = ['crops', 'flowers', 'trees', 'decor', 'keepsakes', 'potions'] as const;
 export type SeedShopSection = (typeof SEED_SHOP_SECTIONS)[number];
 type KindSection = Exclude<SeedShopSection, 'potions'>;
-
-export const isSeedShopSection = (value: unknown): value is SeedShopSection => typeof value === 'string' && (SEED_SHOP_SECTIONS as readonly string[]).includes(value);
 
 /** Where a kind is sold: anything that gathers gems is a crop, whatever it is; the rest go by family. */
 export function seedSectionOf(key: GardenKey): KindSection {
@@ -52,19 +50,3 @@ export function seedShelf(section: SeedShopSection, who: SeedShopFor): SeedShelf
   }
   return shelf;
 }
-
-/** The sections that hold something for this learner, in order; potions are always there. */
-export function seedShopSections(who: SeedShopFor): SeedShopSection[] {
-  return SEED_SHOP_SECTIONS.filter((section) => {
-    if (section === 'potions') return who.child !== true;
-    const shelf = seedShelf(section, who);
-    return shelf.open.length + shelf.locked.length > 0;
-  });
-}
-
-/** The section to open: the one asked for when it is there, else the first. */
-export const pickSeedSection = (wanted: string | null | undefined, sections: readonly SeedShopSection[]): SeedShopSection =>
-  isSeedShopSection(wanted) && sections.includes(wanted) ? wanted : (sections[0] ?? 'crops');
-
-/** Learning days still to go before the whole stall opens; 0 once it is open. */
-export const seedShopOpensIn = (days: number | undefined): number => Math.max(0, GARDEN_WEEK.shop - (days ?? GARDEN_WEEK_DAYS));

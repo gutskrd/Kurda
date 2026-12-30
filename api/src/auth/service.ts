@@ -240,7 +240,7 @@ export class AuthService {
   }
 
   /**
-   * Absolute web-app link for an emailed token, built from APP_BASE_URL because the API and web app are different
+   * Absolute website link for an emailed token, built from APP_BASE_URL because the API and the website are different
    * origins.
    */
   private emailLink(path: string, token: string): string {

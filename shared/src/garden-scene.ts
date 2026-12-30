@@ -1,5 +1,5 @@
 /**
- * Where the garden's painted pictures go on the hill, the same in both apps. The scene is the 360 by 460 painting; a
+ * Where the garden's painted pictures go on the hill. The scene is the 360 by 460 painting; a
  * garden is drawn in five layers: the hill with its open land, the grounds things stand on, every shadow at once at one
  * alpha, the things from the back to the front, and the sea of cloud in front of the hill.
  *

@@ -1,7 +1,7 @@
 /**
  * The week a kept streak is shown in: seven days from the learner's week start, each learned, frozen, a rest day, today,
  * missed or ahead. The server says which days were learned, frozen or rest days (`recent`) and what today is in the
- * learner's timezone; this lays them out alike on both apps.
+ * learner's timezone; this lays them out.
  */
 import { dateText } from './locale-text.js';
 import { DAY_MS } from './time.js';

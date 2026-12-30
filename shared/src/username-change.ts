@@ -3,7 +3,7 @@
  * that a known adult pays `USERNAME_CHANGE_ZER`, which keeps names steady for the people who know someone by theirs. Anyone
  * else pays nothing, since nobody under 18 is shown a price here, and waits `USERNAME_CHANGE_WAIT_DAYS` between changes.
  * A ticket from Hevalo's team pays for one change wherever it would cost Zêr or a wait, for instance for someone who is
- * being harassed under the name they have. The server decides with this rule and both apps say it.
+ * being harassed under the name they have. The server decides with this rule and the app says it.
  */
 
 export const USERNAME_CHANGE_ZER = 100;

@@ -1,6 +1,6 @@
 /**
  * How a gift's picture lives (gift-art.ts): its drawing is cut into a base and named layers over the same 120-unit
- * frame, and each layer plays a seamless round of keys, moved, turned and scaled about its origin and faded. Both apps
+ * frame, and each layer plays a seamless round of keys, moved, turned and scaled about its origin and faded. The app and the console
  * stack the layers as separate pictures and play the keys on transform and opacity alone, so nothing is drawn again.
  * The round's first frame is the gift's still picture, so a page can swap one for the other unseen, and Reduce Motion
  * keeps the still.
@@ -260,7 +260,7 @@ const grow = (sx: number, sy: number): GiftLoopMatrix => [sx, 0, 0, sy, 0, 0];
 
 /**
  * The map a pose makes of a layer's frame: about its origin, moved, turned (within its plane, if it has one) and
- * scaled, which is the order both apps write the transform in.
+ * scaled, which is the order the app writes the transform in.
  */
 export function giftLoopMatrix(layer: Pick<GiftLoopLayer, 'origin' | 'plane'>, pose: GiftLoopPose): GiftLoopMatrix {
   const [ox, oy] = layer.origin;

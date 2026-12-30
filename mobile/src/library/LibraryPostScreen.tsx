@@ -78,8 +78,7 @@ import { SealedName } from '../social/SealedName';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
- * wall's row of react, comments, share and gift (from GET /posts/library/:id/engagement, as the website's page reads
- * them), and a comment thread with a composer. Its poll and the post it quotes sit under its words. Where its
+ * wall's row of react, comments, share and gift (from GET /posts/library/:id/engagement), and a comment thread with a composer. Its poll and the post it quotes sit under its words. Where its
  * author has closed replies to this reader, a quiet line with a lock takes the composer's place. Arriving from a gift's
  * notice (`openGift`), its author sees that gift open over the post.
  */

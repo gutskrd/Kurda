@@ -322,7 +322,7 @@ describe('the games list', () => {
     expect(screen.getByText('Featured').getAttribute('aria-hidden')).not.toBe('true');
   });
 
-  it('knocks lightly once as the front stamp turns over, as the website’s press does', async () => {
+  it('knocks lightly once as the front stamp turns over', async () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([]) });
     testAuth.client = client;
     renderWithProviders(<GamesScreen onExit={() => undefined} />);

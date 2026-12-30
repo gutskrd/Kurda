@@ -4,8 +4,7 @@
  * that side as a solid head would (head-round.ts), and swinging it back faces him to us again. He follows both on
  * soft springs, so he swings over and settles rather than tracking every tremor of the hand. The tilt is read from
  * gravity, so it means the same whether the phone is held upright or lies nearly flat; the swing from how fast the
- * phone turns about its own upright line. Both apps share this file: the phone reads the motion sensor, the website
- * the browser's motion events.
+ * phone turns about its own upright line.
  */
 
 /** How far he leans and how he gets there. */

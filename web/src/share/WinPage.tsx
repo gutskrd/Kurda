@@ -1,8 +1,8 @@
 import { useId, useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { parseWinLink, shareCardSvg, winWords, type ShareCardOptions, type WinLink } from '@kurda/shared';
-import { useAuth } from '../auth/AuthProvider';
 import { useLocale, usePageMeta, useT } from '../i18n/I18nProvider';
+import { StoreButtons } from '../landing/StoreButtons';
 import { NotFound } from '../pages/NotFound';
 import './win-page.css';
 
@@ -23,7 +23,6 @@ function cardOf(win: WinLink): ShareCardOptions {
 export function WinPage(): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const { status } = useAuth();
   const location = useLocation();
   const win = parseWinLink(location.pathname);
   const idPrefix = `wp${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -45,20 +44,7 @@ export function WinPage(): React.JSX.Element {
         <p className="win-body">{words?.description}</p>
       </div>
       <div className="win-actions">
-        {status === 'restoring' ? null : status === 'signedIn' ? (
-          <Link to="/app" className="btn btn-primary btn-lg win-go">
-            {t('nav.learn')}
-          </Link>
-        ) : (
-          <>
-            <Link to="/register" className="btn btn-primary btn-lg win-go">
-              {t('landing.hero.start')}
-            </Link>
-            <Link to="/login" className="btn btn-secondary win-login">
-              {t('invite.login')}
-            </Link>
-          </>
-        )}
+        <StoreButtons />
       </div>
     </div>
   );

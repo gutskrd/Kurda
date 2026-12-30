@@ -1,6 +1,6 @@
 /**
  * The learning games on the shared kit (api/src/games) in one list: what each is, how it is played, what it is made of
- * and what it pays. The API counts what each can be played with, the admin files content by it, and both apps build
+ * and what it pays. The API counts what each can be played with, the admin files content by it, and the app builds
  * Learn's games from it. Peyvok, Peyvok Battle, the rhyme games, the typing race and the story games have their own pages.
  *
  * A game opens only with enough approved content in the learner's variety (`minimum`) and an app screen for it; one still
@@ -291,7 +291,7 @@ export function lessonExercises(
   return LEARN_GAMES.filter((g) => g.place === 'lessons' && playable.includes(g.id) && open.has(g.id));
 }
 
-/** Which of `count` games a page features today: a different one each UTC day, the same for everybody, on both apps; null when there are none. */
+/** Which of `count` games a page features today: a different one each UTC day, the same for everybody; null when there are none. */
 export function gameOfTheDay(count: number, now: number): number | null {
   return count > 0 ? Math.floor(now / DAY_MS) % count : null;
 }

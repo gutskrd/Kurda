@@ -249,7 +249,7 @@ describe('the title', () => {
     expect(screen.queryByRole('heading', { name: 'Lesson finished' })).toBeNull();
   });
 
-  it('says under it how many new words a first finish brought in, each counted once, as the website does', async () => {
+  it('says under it how many new words a first finish brought in, each counted once', async () => {
     show({ lesson: { id: 'l1', title: null }, exercises: words, moments: { ...NO_MOMENTS, perfect: true }, results: { ...results, accuracy: 1, correct: 11, firstCompletion: true } });
     expect(await screen.findByRole('heading', { name: 'Perfect lesson!' })).toBeTruthy();
     expect(screen.getByText('2 new words in this lesson.')).toBeTruthy();

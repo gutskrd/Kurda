@@ -1,7 +1,7 @@
 import type { CaseStatus, ReportCategory, SafetyRecord } from './reports.js';
 
 /**
- * How a picture someone shares is checked before anyone else sees it: the words the server, the website, the phone app
+ * How a picture someone shares is checked before anyone else sees it: the words the server, the phone app
  * and the admin console agree on. A picture is either clear and shown, held for a person to check (only its owner sees
  * it meanwhile), or refused at upload with a reason and a way to ask a person to look again.
  */

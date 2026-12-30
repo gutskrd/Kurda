@@ -34,7 +34,7 @@ import { springTo } from '../theme/animate';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 
 /**
- * Şeva Pirsan under way on the phone, matching web/src/quiz/Board.tsx. The host's screen is the room's: the question,
+ * Şeva Pirsan under way on the phone. The host's screen is the room's: the question,
  * its clock, how many have answered and the scores. A player's phone shows the same question with four options to tap;
  * once it closes, both show the right one and the other side of all four, so a miss teaches too. Whatever the server
  * has not revealed is not in the view at all.

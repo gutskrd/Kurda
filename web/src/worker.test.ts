@@ -124,102 +124,15 @@ describe('what a preview says', () => {
 });
 
 describe('the sitemap', () => {
-  const ORIGIN = 'https://hevalo.app';
-  const ID = '11111111-2222-4333-8444-555555555555';
-  const ID2 = '99999999-2222-4333-8444-555555555555';
-
-  const serving = (pages: unknown[][]) => {
-    let call = 0;
-    return vi.fn(async () => {
-      const posts = pages[call++] ?? [];
-      return new Response(JSON.stringify({ posts }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
-    });
-  };
-
-  const xmlOf = async (res: Response) => await res.text();
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  /** The pages about Hevalo itself are pages a search engine should find. */
-  it('lists About, the FAQ, the alphabet, Privacy, Terms and Copyright', async () => {
-    vi.stubGlobal('fetch', serving([[]]));
-    const xml = await xmlOf(await sitemap('https://api.test', ORIGIN));
-    for (const path of ['/about', '/faq', '/app/alphabet', '/privacy', '/terms', '/copyright']) {
-      expect(xml, path).toContain(`<loc>https://hevalo.app${path}</loc>`);
-    }
-  });
-
-  it('lists the static paths and every published post', async () => {
-    vi.stubGlobal('fetch', serving([[{ id: ID, updatedAt: '2026-09-28T10:00:00.000Z' }]]));
-    const xml = await xmlOf(await sitemap('https://api.test', ORIGIN));
-
-    expect(xml).toContain('<loc>https://hevalo.app/</loc>');
-    expect(xml).toContain('<loc>https://hevalo.app/app/games</loc>');
-    expect(xml).toContain(`<loc>https://hevalo.app/app/library/${ID}</loc>`);
-    // A date, not a timestamp: a sitemap lastmod is a day.
-    expect(xml).toContain('<lastmod>2026-09-28</lastmod>');
-  });
-
-  it('is well-formed XML with the right content type', async () => {
-    vi.stubGlobal('fetch', serving([[]]));
-    const res = await sitemap('https://api.test', ORIGIN);
-
+  it('lists the public pages and nothing else, since what is inside the app opens only there', async () => {
+    const res = sitemap('https://hevalo.app');
     expect(res.headers.get('content-type')).toContain('application/xml');
-    const xml = await xmlOf(res);
+    const xml = await res.text();
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    expect(xml).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(xml.endsWith('</urlset>')).toBe(true);
-  });
-
-  // The id goes straight into a URL, so anything that is not a UUID is dropped rather than escaped.
-  it('drops anything whose id is not a UUID', async () => {
-    vi.stubGlobal(
-      'fetch',
-      serving([[{ id: '../../etc/passwd' }, { id: 42 }, { id: null }, { id: ID }]]),
-    );
-    const xml = await xmlOf(await sitemap('https://api.test', ORIGIN));
-
-    expect(xml).not.toContain('passwd');
-    expect(xml).toContain(`/app/library/${ID}`);
-    // The static paths plus the one good post.
-    expect(xml.match(/<url>/g)).toHaveLength(__test.STATIC_PAGES.length + 1);
-  });
-
-  it('stops at a short page rather than asking for another', async () => {
-    const fetchMock = serving([[{ id: ID }]]);
-    vi.stubGlobal('fetch', fetchMock);
-    await sitemap('https://api.test', ORIGIN);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('never asks for more than its page limit', async () => {
-    const full = Array.from({ length: 100 }, () => ({ id: ID }));
-    const fetchMock = serving([full, full, full, full, full, full, full]);
-    vi.stubGlobal('fetch', fetchMock);
-    await sitemap('https://api.test', ORIGIN);
-    expect(fetchMock).toHaveBeenCalledTimes(5);
-  });
-
-  // Half a sitemap beats a 500, which a crawler can read as the whole site being down.
-  it('still answers when the API does not', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
-    const res = await sitemap('https://api.test', ORIGIN);
-
-    expect(res.status).toBe(200);
-    const xml = await xmlOf(res);
-    expect(xml).toContain('<loc>https://hevalo.app/</loc>');
+    for (const path of ['/', '/about', '/faq', '/privacy', '/terms', '/copyright']) expect(xml, path).toContain(`<loc>https://hevalo.app${path}</loc>`);
     expect(xml.match(/<url>/g)).toHaveLength(__test.STATIC_PAGES.length);
-  });
-
-  it('omits lastmod rather than inventing one', async () => {
-    vi.stubGlobal('fetch', serving([[{ id: ID2 }]]));
-    const xml = await xmlOf(await sitemap('https://api.test', ORIGIN));
-    expect(xml).toContain(`<url><loc>https://hevalo.app/app/library/${ID2}</loc></url>`);
+    expect(xml).not.toContain('/app/');
   });
 });
 
@@ -313,8 +226,7 @@ describe('the teaching page, for a search engine', () => {
   });
 
   it('is in the sitemap', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [] }))));
-    const xml = await (await __test.sitemap('https://api.test', 'https://hevalo.app')).text();
+    const xml = await __test.sitemap('https://hevalo.app').text();
     expect(xml).toContain(`<loc>${URL_}</loc>`);
   });
 
@@ -820,9 +732,9 @@ describe('a shared win', () => {
       }
     });
 
-    it('leaves an address that is no win’s to the app, untouched', async () => {
+    it('leaves an address that is no win’s to the site, untouched', async () => {
       // No rewriter is there to be asked: reaching for one would throw.
-      for (const path of ['/win', '/win/', '/win/profile', '/win/lesson/a/b', '/winner/lesson', '/app/win/lesson']) {
+      for (const path of ['/win', '/win/', '/win/profile', '/win/lesson/a/b', '/winner/lesson']) {
         const res = await get(path);
         expect(await res.text(), path).toBe(shell);
         expect(res.headers.get('x-robots-tag'), path).toBeNull();

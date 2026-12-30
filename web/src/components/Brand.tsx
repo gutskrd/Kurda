@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
 import { HevaloName } from './HevaloName';
 
-/** Whether the deer has risen in this tab already; the bar redraws after every lesson, and should not animate each time. */
+/** Whether the deer has risen in this tab already; the bar is drawn again on some pages, and should not animate each time. */
 let arrived = false;
 
 /** The Hevalo wordmark and the deer, linking home; with `to` null it is only the name, as where there is no home to go to. */
@@ -24,10 +24,10 @@ export function Brand({ to = '/' }: { to?: string | null }): React.JSX.Element {
       </span>
     </>
   );
-  const className = `brand${arriving ? ' is-arriving' : ''}`;
-  if (to === null) return <span className={className}>{inner}</span>;
+  const entrance = arriving ? ' is-arriving' : '';
+  if (to === null) return <span className={`brand${entrance}`}>{inner}</span>;
   return (
-    <Link to={to} className={className} aria-label={t('brand.home')}>
+    <Link to={to} className={`brand${entrance}`} aria-label={t('brand.home')}>
       {inner}
     </Link>
   );

@@ -64,8 +64,7 @@ export function weekEndText(endsAt: string, locale: string, timeZone?: string): 
 }
 
 /**
- * The week's time left in whole days ("3 days left", "1 day left"), counted as the website counts them (shared
- * `weekDaysLeft`), and on its last day the local closing time ("Week ends Mon 01:00"). Never hours and minutes.
+ * The week's time left in whole days ("3 days left", "1 day left") (shared `weekDaysLeft`), and on its last day the local closing time ("Week ends Mon 01:00"). Never hours and minutes.
  */
 export function weekLeftText(t: Translate, endsAt: string, locale: string, now: number = Date.now(), timeZone?: string): string {
   const days = weekDaysLeft(endsAt, now);

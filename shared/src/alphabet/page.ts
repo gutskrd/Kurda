@@ -3,8 +3,8 @@ import { LATIN, SORANI, bandOf, compareLocaleOf, likeFor, type LatinLetter, type
 import type { Script } from './practice.js';
 
 /**
- * How an alphabet page lays the letters out on the website and the phone: the groups, their order, and the words under
- * each letter. Titles and sentences come from each app's catalogue.
+ * How the alphabet page lays the letters out: the groups, their order, and the words under each letter. Titles and
+ * sentences come from the app's catalogue.
  */
 
 /** A group of letters, by what it holds. */

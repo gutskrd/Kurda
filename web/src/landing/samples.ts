@@ -4,7 +4,6 @@
  * meanings are in the catalogues under `landing.gloss.*`. Nothing uncertain goes on the page.
  */
 import type { MessageKey } from '../i18n/en';
-import { avatarAssetUrl } from '../lib/cosmetics';
 
 /** The word the product is named after. */
 export const HEVAL = 'heval';
@@ -75,9 +74,9 @@ export const ROAD_UNIT = 'Silav';
 
 /** The people in the scenes: the app's default deer avatars (`public/cosmetics/avatars/`) and common Kurdish names. */
 export const PEOPLE = {
-  you: { avatar: avatarAssetUrl('default-03') },
-  rojin: { name: 'Rojîn', avatar: avatarAssetUrl('default-09') },
-  dilan: { name: 'Dilan', avatar: avatarAssetUrl('default-07') },
+  you: { avatar: '/cosmetics/avatars/default-03.png' },
+  rojin: { name: 'Rojîn', avatar: '/cosmetics/avatars/default-09.png' },
+  dilan: { name: 'Dilan', avatar: '/cosmetics/avatars/default-07.png' },
 } as const;
 
 /**

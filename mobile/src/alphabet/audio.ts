@@ -34,7 +34,7 @@ export function alphabetAudio(answer: Partial<AlphabetAudioResponse> | null | un
     if (voice) voices.set(url, { voice, text: alphabetClipText(key) });
   }
   return {
-    sounds: alphabetSounds(recorded, null),
+    sounds: alphabetSounds(recorded),
     voiceOf: (src) => (src ? (voices.get(src) ?? null) : null),
   };
 }

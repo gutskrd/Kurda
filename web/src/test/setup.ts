@@ -1,25 +1,15 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { forgetAnswers } from '../lib/apiMemory';
-import { forgetArrivals } from '../lib/motion';
 import { loadCatalogue } from '../i18n/catalogues';
 
 /* English is fetched like every catalogue; tests read it from the start, as the app does once main.tsx has fetched it. */
 await loadCatalogue('en');
 
 /*
- * Tests never reach the network: an unstubbed request would hit the live API with a test token, and its refusal
- * would set off a token refresh in the next test. Tests stub fetch themselves; anything else fails here.
+ * Tests never reach the network: an unstubbed request would hit the live API. Tests stub fetch themselves; anything else fails here.
  */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
-
-/* The live connection's address is the live server too, so a socket a test has not stubbed never opens. */
-globalThis.WebSocket = class extends EventTarget {
-  readyState = 0;
-  send(): void {}
-  close(): void {}
-} as unknown as typeof WebSocket;
 
 /* The default one-second wait for findBy and waitFor is too short when the whole suite runs on a busy machine. */
 configure({ asyncUtilTimeout: 4000 });
@@ -43,11 +33,8 @@ const userAgentStyles = document.createElement('style');
 userAgentStyles.textContent = 'mark { display: inline }';
 document.head.appendChild(userAgentStyles);
 
-/* Per-tab memory (lib/apiMemory.ts, lib/motion.ts) lives in modules a test file shares, so each test starts afresh. */
 afterEach(() => {
   cleanup();
   localStorage.clear();
   sessionStorage.clear();
-  forgetAnswers();
-  forgetArrivals();
 });

@@ -15,7 +15,7 @@ export function ownAvatarUrl(user: Pick<SessionUser, 'avatarUrl' | 'profilePhoto
 }
 
 /**
- * A round avatar: the person's picture, or the default deer everyone without one wears, as on the website. The server
+ * A round avatar: the person's picture, or the default deer everyone without one wears. The server
  * sends site-relative paths for the default avatars, and one replaced in the admin is tried before the shipped file. If
  * no picture loads at all (offline on a first run), a person glyph stands in.
  */

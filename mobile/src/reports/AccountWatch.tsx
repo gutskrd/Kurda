@@ -11,7 +11,6 @@ const DECISIONS: ReadonlySet<unknown> = new Set(['sanction', 'sanction_lifted'])
 /**
  * Reads the account again when a limit on it is given or lifted, so a lifted hold clears its notice at once: on the
  * realtime ping, and on a push of such a decision arriving while the app is open, for when the connection missed it.
- * The browser does the same (web/src/reports/AccountWatch.tsx).
  */
 export function AccountWatch(): null {
   const { status, refreshUser } = useAuth();

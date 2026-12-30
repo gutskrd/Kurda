@@ -6,7 +6,7 @@ import { BLINK_STEPS } from './life.js';
 import type { EyeState } from './types.js';
 
 /**
- * What a speaking character looks like at one moment, alike on both apps: the mouth from the recording's timeline, a blink
+ * What a speaking character looks like at one moment: the mouth from the recording's timeline, a blink
  * now and then, and a small nod while the words come. Pure and cheap, so a player can ask every frame and draw the answer
  * with `headGroup` (or the layers of `characterArt`).
  */

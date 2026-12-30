@@ -21,8 +21,7 @@ export function useAccountHeld(): boolean {
 
 /**
  * What a held account sees in place of posting, commenting, messaging, uploading, letters and joining groups: what waits,
- * that learning does not, a short "Why?" and the way to Account standing. The browser says the same
- * (web/src/reports/HeldNotice.tsx). It never says what started the check.
+ * that learning does not, a short "Why?" and the way to Account standing. It never says what started the check.
  */
 export function HeldNotice({
   standing = true,

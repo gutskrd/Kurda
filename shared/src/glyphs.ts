@@ -1,5 +1,5 @@
 /**
- * Icons Hevalo draws itself, in a 256 box as filled outlines, so both apps draw them alike. Some fill gaps in the icon
+ * Icons Hevalo draws itself, in a 256 box as filled outlines, so they look alike everywhere. Some fill gaps in the icon
  * family, in its 16-wide line. The rest are what is done with a post, on the wall and in its sheet, softer and rounder
  * with an 18-wide line; each replaces the family's glyph of the same name, so a heart or a bookmark looks the same
  * everywhere. They are sized by the area they enclose rather than their box, so a row of them reads as one set.

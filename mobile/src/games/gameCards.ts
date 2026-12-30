@@ -102,7 +102,7 @@ export function learnGameCard(game: ListedGame): GameCard {
   return { key: game.id, emblem: game.id as GameEmblem, name: game.name, line: game.line, ways, mode: game.mode, soon: !game.ready };
 }
 
-/** Today's featured game: one of the playable ones, the same as the website features. */
+/** Today's featured game: one of the playable ones. */
 export function featuredCard(cards: readonly GameCard[], now: number): GameCard | null {
   const open = cards.filter((c) => !c.soon);
   const today = gameOfTheDay(open.length, now);

@@ -1,5 +1,5 @@
 /**
- * Cheers on the phone, as on the website (web/src/together/Cheers.tsx): friends' and family's milestones to cheer with
+ * Cheers on the phone: friends' and family's milestones to cheer with
  * one of four warm Kurdish words, and the cheers the learner was given on their own.
  */
 import { StyleSheet, View } from 'react-native';

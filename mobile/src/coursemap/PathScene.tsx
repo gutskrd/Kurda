@@ -42,7 +42,7 @@ import { Pressable } from '../theme/Pressable';
 import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
 
 /**
- * The road's living touches, drawn from @kurda/shared (art/chapter-art.ts, art/path-scenes.ts) as on the website: each
+ * The road's living touches, drawn from @kurda/shared (art/chapter-art.ts, art/path-scenes.ts): each
  * chapter's vignette in its banner, the little scene beside each unit's road, and the unit's sandûq. All of it is for
  * the eye and hidden from screen readers. It moves only while its unit is in view and the app in front (`live`), by
  * native-driver transforms and opacity, and not at all under Reduce Motion.
@@ -111,7 +111,7 @@ function loopStyle(kind: ChapterLoopKind, t: Animated.Value, origin: Origin): ob
   }
 }
 
-/** How long each kind of vignette's loop takes, once round, as on the website (path.css). */
+/** How long each kind of vignette's loop takes, once round. */
 const LOOP_MS: Record<ChapterLoopKind, number> = { rise: 2800, fall: 4200, swing: 2800, creak: 4400, flicker: 1400, bob: 1800, orbit: 3200 };
 
 /**
@@ -171,7 +171,7 @@ function Prop({ scene, prop, dark }: { scene: PathSceneId; prop: string; dark: b
   );
 }
 
-/** A track (shared keys) as an interpolation, sampled finely so its eased keys move as on the website. */
+/** A track (shared keys) as an interpolation, sampled finely so its eased keys move. */
 function track(t: Animated.Value, keys: readonly (readonly [number, number])[], unit = ''): Animated.AnimatedInterpolation<string | number> {
   const inputRange = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
   const values = inputRange.map((x) => sampleKeys(keys, x));
@@ -365,8 +365,7 @@ function tapAct(scene: PathSceneId, taps: number): ActName | null {
 }
 
 /**
- * A unit's little scene leaning in from the screen's edge beside its road (shared `pathScene`, `sceneBeat`), as on the
- * website: Hevalo's head in under an apple bough, reaching up to bite its apple, chewing, the bough giving as he tugs,
+ * A unit's little scene leaning in from the screen's edge beside its road (shared `pathScene`, `sceneBeat`): Hevalo's head in under an apple bough, reaching up to bite its apple, chewing, the bough giving as he tugs,
  * and a new apple growing once he is down to the core; Hamo leaning in with his tea on a tray and too much sugar; Xezo
  * peeking in with her slate to chalk ê, ç and ş; or the pigeon landing on a twig with a letter. Beats come a little
  * sooner or later each time (`sceneBeatMs`). Drawn for the left edge; `flip` mirrors it for the right, all but the

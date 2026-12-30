@@ -15,7 +15,7 @@ import { useDirection } from '../reports/direction';
 const HEIGHT = 58;
 
 /**
- * Hevalo+'s call to join, matching the website's: the one button styled apart from the colour theme, in a rich gold
+ * Hevalo+'s call to join: the one button styled apart from the colour theme, in a rich gold
  * with the crown and larger than any other, with what membership gives in a line beneath it and a way to say no that
  * is just as plain to see where the offer stands alone. It shines once as it arrives, never under Reduce Motion, and
  * nothing about it counts down or comes already chosen.

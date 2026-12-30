@@ -1,6 +1,6 @@
 /**
  * Shareable links to online-game lobbies: the browser routes them, a DM shows them as an invite card, and the phone
- * shares and opens them. Shared because both apps must agree on the exact URL, or an invite from one is unreadable in
+ * shares and opens them. Shared because the app and the website must agree on the exact URL, or an invite from one is unreadable in
  * the other. Only our own lobby path is matched and only its id is used, so parsing any message text is safe. Lobby names
  * are catalogue keys and stay in each app.
  */

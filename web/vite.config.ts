@@ -59,18 +59,18 @@ function frontSlices(): Plugin {
 
 /**
  * Names the built files public/early.js fetches ahead: each language's catalogue and its front-page slice, and the code
- * and sheets of the front page and the wall beyond what the shell already loads. They go into the shell as a data block,
+ * and sheets of the front page beyond what the shell already loads. They go into the shell as a data block,
  * which is never run.
  */
 function earlyFiles(): Plugin {
-  const PAGES: Record<string, string> = { '/': '/src/pages/Landing.tsx', '/app': '/src/pages/Civak.tsx' };
+  const PAGES: Record<string, string> = { '/': '/src/pages/Landing.tsx' };
   return {
     name: 'early-files',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle, path }) {
-        // Only the app's shell: Kevok's page for the phone (flight.html) needs none of this.
+        // Only the site's shell: Kevok's page for the phone (flight.html) needs none of this.
         if (!bundle || path !== '/index.html') return [];
         const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
         const named = (end: string) => chunks.find((c) => c.facadeModuleId?.endsWith(end));
@@ -122,7 +122,7 @@ function earlyFiles(): Plugin {
   };
 }
 
-// The app talks to the API cross-origin via VITE_API_URL (src/lib/config.ts); point it at http://localhost:3000 for a
+// The site talks to the API cross-origin via VITE_API_URL (src/lib/config.ts); point it at http://localhost:3000 for a
 // local API. There is no build-time secret.
 export default defineConfig(({ command }) => ({
   plugins: [react(), iconWeights(), frontSlices(), earlyFiles()],

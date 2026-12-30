@@ -4,7 +4,7 @@ import { inkArt } from '../theme/inkArt';
 import { useTheme } from '../theme/ThemeProvider';
 
 /**
- * The rankings card's podium (shared ticket.ts), as on the website: three blocks and a star over the first, cut from the
+ * The rankings card's podium (shared ticket.ts): three blocks and a star over the first, cut from the
  * same ink as the join ticket with their places in the card's colour (theme/inkArt.ts), on the ticket's canvas, so
  * the two cards on the games page read as a pair. It is decoration; the card says what it is.
  */

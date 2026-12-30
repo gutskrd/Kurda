@@ -200,7 +200,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
 }
 
 /**
- * A tab's glyph alone, as on the website's bar; its name is the tab's to say. Drawn twice, at rest and chosen, the chosen one fading in over the other as the tab is
+ * A tab's glyph alone; its name is the tab's to say. Drawn twice, at rest and chosen, the chosen one fading in over the other as the tab is
  * chosen and out as it is left, so the colour cross-fades on the native driver; at once under Reduce Motion.
  */
 function TabFace({

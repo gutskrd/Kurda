@@ -28,7 +28,7 @@ export function freshKeys(newestFirst: readonly Arrival[], seen: ReadonlySet<str
 }
 
 /**
- * Whether a thread's row is arriving, so it rises in (MessageRow `arriving`), as on the website (web/src/chat/MessageList.tsx).
+ * Whether a thread's row is arriving, so it rises in (MessageRow `arriving`).
  * Nothing arrives in the first draw that has messages.
  */
 export function useArrivals(newestFirst: readonly Arrival[], me: string | undefined, keyOf: (id: string) => string): (key: string) => boolean {

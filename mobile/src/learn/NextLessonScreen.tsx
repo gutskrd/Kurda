@@ -13,7 +13,7 @@ import { GradientBackground } from '../theme/glass';
 import { nextStep, type NextStep } from './next';
 
 /**
- * "Your next lesson", the website's /app/learn/next: finds the lesson Learn's card would start (learn/next.ts) and
+ * "Your next lesson" (/app/learn/next): finds the lesson Learn's card would start (learn/next.ts) and
  * opens it in this screen's place. Nothing left to start leaves for Learn, or for a child, whose home has no review,
  * for practice. A course list or map that cannot be read says so, with Retry and Back.
  */

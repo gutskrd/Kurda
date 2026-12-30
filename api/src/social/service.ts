@@ -56,22 +56,21 @@ export interface FavoriteRef {
 }
 
 /**
- * Who may read a profile, widest first. 'members' means signed in, not necessarily a friend; since the app is readable
- * without an account, 'everyone' means the public web and must be chosen.
+ * Who may read a profile, widest first. 'members' means signed in, not necessarily a friend. 'everyone' meant the public
+ * web, where no profile is shown any more: older apps still send it, and it is kept and read as 'members'.
  */
 export const VISIBILITIES = ['everyone', 'members', 'friends', 'nobody'] as const;
 
 export type Visibility = (typeof VISIBILITIES)[number];
 
 /**
- * The visibility a profile has now, whatever was stored before its owner's age was known: the public web only for a
- * known adult, and other members only from 16 (known), so below it, or with no age on record, it reads as friends only.
+ * The visibility a profile has now, whatever was stored before its owner's age was known: open to other members only from
+ * 16 (known), so below it, or with no age on record, it reads as friends only.
  */
-export function visibilityNow(row: BirthColumns & { profile_visibility: Visibility }, now: Date = new Date()): Visibility {
+export function visibilityNow(row: BirthColumns & { profile_visibility: Visibility }, now: Date = new Date()): Exclude<Visibility, 'everyone'> {
   const v = row.profile_visibility;
-  if ((v === 'everyone' || v === 'members') && (birthMonthOf(row) === null || isBelowConsentAgeRow(row, now))) return 'friends';
-  if (v === 'everyone' && !isKnownAdultRow(row, now)) return 'members';
-  return v;
+  if (v === 'friends' || v === 'nobody') return v;
+  return birthMonthOf(row) === null || isBelowConsentAgeRow(row, now) ? 'friends' : 'members';
 }
 
 export interface SearchHit {
@@ -150,8 +149,7 @@ const MIN_FUZZY = 4;
  * User search and public profiles. Search is diacritic-folded ("se" finds "sê" and "şev") and never shows users
  * blocked either way or hidden from search. Profile detail follows its owner's visibility, while identity and the
  * friend relationship always suffice to send a request. Minors, and accounts with no age on record (users/age.ts),
- * are never found by search or shown on the public web: 'everyone' is refused for them and read as 'members' if set
- * earlier. Below 16, or with no age on record, a profile is for friends only (`visibilityNow`).
+ * are never found by search. Below 16, or with no age on record, a profile is for friends only (`visibilityNow`).
  */
 export class SocialService {
   constructor(
@@ -249,8 +247,8 @@ export class SocialService {
   }
 
   /**
-   * Updates the caller's profile visibility. A minor's, or one with no age on record, cannot be put on the public web,
-   * and below 16 it cannot be opened to other members either.
+   * Updates the caller's profile visibility. Below 16, or with no age on record, it cannot be opened to other members, and
+   * a minor's is refused 'everyone'.
    */
   async setVisibility(userId: string, visibility: Visibility): Promise<void> {
     if (visibility === 'everyone' || visibility === 'members') {
@@ -264,7 +262,7 @@ export class SocialService {
       }
       if (row && (visibility === 'everyone' ? !isKnownAdultRow(row) : birthMonthOf(row) === null)) throw birthDateRequired();
     }
-    await this.pool.query(`UPDATE users SET profile_visibility = $2 WHERE id = $1`, [userId, visibility]);
+    await this.pool.query(`UPDATE users SET profile_visibility = $2 WHERE id = $1`, [userId, visibility === 'everyone' ? 'members' : visibility]);
   }
 
   /** Who may mention the caller (social/mentions.ts). */
@@ -549,7 +547,7 @@ function standing<Row extends GateRow>(
     isSelf ||
     (!u.closed_here &&
       !closedToViewer &&
-      (visibility === 'everyone' || (visibility === 'members' && viewerId !== null) || (visibility === 'friends' && friendStatus === 'friends')));
+      ((visibility === 'members' && viewerId !== null) || (visibility === 'friends' && friendStatus === 'friends')));
   const letIn = isSelf || !u.asks || doesFollow(friendStatus);
   return { u, friendStatus, canSeeDetail: shown && letIn, ...(shown && !letIn ? { front: true } : {}) };
 }

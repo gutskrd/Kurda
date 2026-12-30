@@ -433,7 +433,7 @@ function Learning({ days, cohorts }: { days: readonly LearningDay[]; cohorts: re
  * (once a day each), and how many plans began there. Plans are sold on phones, so the rate is per phone look.
  */
 function PlusFunnel({ rows }: { rows: readonly PlusFunnelRow[] | null }): React.JSX.Element {
-  const seen = (rows ?? []).filter((r) => r.views.ios + r.views.android + r.views.web + r.starts > 0);
+  const seen = (rows ?? []).filter((r) => r.views.ios + r.views.android + r.starts > 0);
   const total = seen.reduce(
     (n, r) => ({ views: { ios: n.views.ios + r.views.ios, android: n.views.android + r.views.android, web: n.views.web + r.views.web }, starts: n.starts + r.starts, trials: n.trials + r.trials }),
     { views: { ios: 0, android: 0, web: 0 }, starts: 0, trials: 0 },
@@ -451,7 +451,7 @@ function PlusFunnel({ rows }: { rows: readonly PlusFunnelRow[] | null }): React.
       ) : (
         <>
           <div className="stats is-flat">
-            <Stat label="Looks on a phone" value={(total.views.ios + total.views.android).toLocaleString()} hint={`${total.views.web.toLocaleString()} more on the website`} />
+            <Stat label="Looks on a phone" value={(total.views.ios + total.views.android).toLocaleString()} />
             <Stat label="Plans begun" value={total.starts.toLocaleString()} hint={`${total.trials.toLocaleString()} with a free week`} />
             <Stat label="Begun per phone look" value={pct(plusRate(total))} />
           </div>
@@ -463,7 +463,6 @@ function PlusFunnel({ rows }: { rows: readonly PlusFunnelRow[] | null }): React.
               columns={[
                 { key: 'from', header: 'Opened from', card: 'title', cell: (r) => PLUS_FROM_NAMES[r.from] },
                 { key: 'phone', header: 'Phone looks', align: 'end', cell: (r) => (r.views.ios + r.views.android).toLocaleString() },
-                { key: 'web', header: 'Website looks', align: 'end', cell: (r) => r.views.web.toLocaleString() },
                 { key: 'starts', header: 'Plans begun', align: 'end', cell: (r) => r.starts.toLocaleString() },
                 { key: 'trials', header: 'Free weeks', align: 'end', cell: (r) => r.trials.toLocaleString() },
                 { key: 'rate', header: 'Per phone look', align: 'end', cell: (r) => pct(plusRate(r)) },

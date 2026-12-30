@@ -331,7 +331,7 @@ function HintCard({ hint, dialect }: { hint: RiddleHint; dialect: RiddleDetail['
   return (
     <View style={[styles.hint, { backgroundColor: colors.controlTrack }]} testID={`riddle-hint-${hint.index}`}>
       <View style={[styles.hintHead, { flexDirection: dir.row }]}>
-        {/* Which hint this is: a label in the quiet ink, as the website numbers its hints. */}
+        {/* Which hint this is: a label in the quiet ink. */}
         <Icon name="lightbulb" size={14} color={colors.textSecondary} grows />
         <Text style={[styles.hintLabel, { color: colors.textSecondary }]}>{t('lore.riddle.hintN', { n: hint.index + 1 })}</Text>
       </View>

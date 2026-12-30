@@ -2,7 +2,7 @@
  * What a win says when shared outside Hevalo: one warm line in the sharer's language telling a friend the news and
  * asking them along, ending on a small mark, then the win's address on the site, which unfurls as its postcard in that
  * same language (shared art/share-card.ts, win-words.ts). The mark, address and layout come from the shared builders
- * (`win-share.ts`, `win-link.ts`), so the web app sends the same message.
+ * (`win-share.ts`, `win-link.ts`).
  *
  * Nothing here identifies the sharer: no name, profile or place. Some sharers are children. The address carries only
  * the kind of win, at most a day count, a league or a word game's score, and the language the app is in.

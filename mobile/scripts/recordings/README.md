@@ -1,7 +1,7 @@
 # The recordings behind the app's sounds
 
-`mobile/scripts/generate-sounds.mjs` makes the sound effects in the phone app and in Kevok out of these, all but the lessons' chimes, which are the
-website's own soft bells (`web/src/lib/sounds.ts`). Each was given to the
+`mobile/scripts/generate-sounds.mjs` makes the sound effects in the phone app and in Kevok out of these, all but the lessons' chimes, which are
+soft bells the script makes itself. Each was given to the
 public domain by the people who recorded it ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)), so they
 may be used without naming anybody; their sources are kept here so that this can be checked.
 

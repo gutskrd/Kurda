@@ -54,7 +54,7 @@ describe('a person’s avatar', () => {
 });
 
 describe('a group’s avatar', () => {
-  it('keeps its initials without a picture, as on the website', () => {
+  it('keeps its initials without a picture', () => {
     renderWithProviders(<GroupAvatar name="Hevalên Kurmancî" size={40} />);
     expect(screen.getByText('HK')).toBeTruthy();
   });

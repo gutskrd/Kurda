@@ -11,7 +11,7 @@ const BOX = 120;
 
 /**
  * The learner's wax seal (shared `roadSealSvg`) with the first letter of the name they gave their road raised in its
- * field, lit from above like the beads around it, as the website draws it (web road/RoadSeal.tsx). With no name the
+ * field, lit from above like the beads around it. With no name the
  * field is left smooth, for the invitation to build a road.
  */
 export function RoadSeal({ name, size = 56 }: { name: string; size?: number }): React.JSX.Element {

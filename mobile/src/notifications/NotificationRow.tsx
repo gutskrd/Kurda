@@ -62,7 +62,7 @@ export interface NoticeRowProps {
   onSettings: () => void;
 }
 
-/** How long a new one's dot takes to fade once read: the website's 420 ms. */
+/** How long a new one's dot takes to fade once read. */
 const DOT_FADE_MS = 420;
 
 /**
@@ -280,7 +280,7 @@ function Face({ actor, kind, ring, mirrored }: { actor: NoticeActor | null; kind
 }
 
 /**
- * What it is about, drawn small at the row's end: the website's shared art (drawn at twice the size and fitted, so
+ * What it is about, drawn small at the row's end: the shared art (drawn at twice the size and fitted, so
  * detail holds), the gift's wrapping or Hevalo+'s medallion, or the streak's still fire. Decoration: the row's words
  * already say it.
  */

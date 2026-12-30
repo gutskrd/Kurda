@@ -185,7 +185,7 @@ function GuestWallScreen({ reason, leading, onBack }: { reason: GateReason; lead
 }
 
 /**
- * The offer itself, as the sheet and the wall make it and as the website asks: what this needs in one heading, one line
+ * The offer itself, as the sheet and the wall make it: what this needs in one heading, one line
  * on what comes with an account, the two ways to one, and a quiet "not now".
  */
 function Offer({

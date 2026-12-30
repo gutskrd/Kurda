@@ -1,5 +1,5 @@
 /**
- * How much of each thing one person may have at once, the same numbers for the API, which enforces them, and both apps,
+ * How much of each thing one person may have at once, the same numbers for the API, which enforces them, and the app,
  * which say so first. Each is far above normal use and low enough that a script cannot fill the database or a stranger's
  * screen. The server checks inside the write's transaction under a lock on the person, so two requests cannot both slip
  * under; lowering a number keeps what is already over it and refuses only new ones. Staff tools are exempt.

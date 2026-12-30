@@ -20,7 +20,7 @@ const HIDDEN_KEY = 'hevalo.sorani-note.hidden.v1';
 
 /**
  * Under the road of someone who asked for Soranî, while Soranî has no lesson road (shared `SORANI_ROAD_OPEN`): that
- * their lessons are Kurmancî meanwhile, and the ways into the Soranî that is ready, as on the website. Put away once,
+ * their lessons are Kurmancî meanwhile, and the ways into the Soranî that is ready. Put away once,
  * it stays away on this phone for that account.
  */
 export function SoraniNote({ store = deviceStore }: { store?: DeviceStore }): React.JSX.Element | null {

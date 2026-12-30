@@ -48,7 +48,7 @@ type LoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithReq
 const inset = (px: number): number => Math.max(0, Math.min(200, Math.round(px)));
 
 /**
- * Kevok on the phone: the website's flight, carried in the app (page.ts), in a web view that fills the screen, with the phone as its
+ * Kevok on the phone: the flight, carried in the app (page.ts), in a web view that fills the screen, with the phone as its
  * host (host.ts). The phone makes and grades rounds on the server, keeps the bests on the device and gives the haptics;
  * the page draws everything, its own way out included. Until the page has its config, and if it cannot load, the
  * screen shows its own loading and retry, with a way back. Once the day's round is played (games/dailyRound.tsx) the

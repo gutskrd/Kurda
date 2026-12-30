@@ -4,7 +4,7 @@
  * (plus-medal.ts) pressed on as a seal. The seal is pressed, the leaves swing open on a warm light, the rosette lifts
  * and turns in it (for a year, ringed by twelve gold beads, one for each month), then flies down to settle beside the
  * person's name, at the size the name's seal is worn. Built as layers over one 120-unit stage, back to front, each with
- * the point it turns about, and played as tracks of keys like the gift box's, so both apps move them by transform and
+ * the point it turns about, and played as tracks of keys like the gift box's, so the app moves them by transform and
  * opacity alone. Where the name stands is the app's to say (`PlusUnwrapSettle`). Under Reduce Motion nothing here plays:
  * the open card and the settled seal are shown, and the words fade in.
  */

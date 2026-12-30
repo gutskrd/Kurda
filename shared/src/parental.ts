@@ -1,6 +1,6 @@
 /**
  * Parental controls: a parent's link to a teen's account and the limits they set on it. Shared so the server enforces,
- * and both apps offer and explain, the same options, and so all three work out the same pause from the same numbers.
+ * and the app offer and explain, the same options, and so all three work out the same pause from the same numbers.
  *
  * A parent can only make a teen's account quieter than any teen's already is: every control narrows something, none
  * opens anything the rules for minors keep closed. A parent sees learning time and progress, never messages, letters

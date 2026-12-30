@@ -11,7 +11,7 @@ function settled(s: { stiffness: number; mass: number }, seconds: number): numbe
 const bounceless = (s: { stiffness: number; damping: number; mass: number }): boolean => Math.abs(s.damping ** 2 - 4 * s.stiffness * s.mass) < 1e-6;
 
 describe('the motion tokens', () => {
-  it('keeps every time a piece of interface takes under 300 ms, as the website does', () => {
+  it('keeps every time a piece of interface takes under 300 ms', () => {
     expect(duration).toEqual({ quick: 120, base: 200, slow: 280, progress: 400, celebrate: 1600 });
     expect(Math.max(duration.quick, duration.base, duration.slow)).toBeLessThan(300);
   });

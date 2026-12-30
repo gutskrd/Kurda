@@ -6,7 +6,6 @@ import {
   fitsDialect,
   foldForDialect,
   gameWords,
-  isGameDialect,
   sameInDialect,
   storySpelling,
   textScript,
@@ -28,8 +27,6 @@ describe('toDialect', () => {
     expect(courseSpelling('ckb')).toBe('sorani');
     expect(storySpelling('kmr')).toBe('kurmanci');
     expect(storySpelling('ckb')).toBe('sorani');
-    expect(isGameDialect('kmr')).toBe(true);
-    expect(isGameDialect('kurmanji')).toBe(false);
   });
 });
 

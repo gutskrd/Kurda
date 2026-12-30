@@ -61,7 +61,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         overrideScrollViewContentInsetAdjustmentBehavior: false,
         tabBarStyle: ANDROID ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
         tabBarActiveIndicatorColor: ANDROID ? colors.surfaceRaised : undefined,
-        // Glyphs alone on Android, as on the website; each tab's name stays for TalkBack and a long press. The iPhone's
+        // Glyphs alone on Android; each tab's name stays for TalkBack and a long press. The iPhone's
         // system bar has no way to drop the words without VoiceOver losing them too, so it keeps them.
         tabBarLabelVisibilityMode: 'unlabeled',
       }}

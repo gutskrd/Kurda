@@ -73,7 +73,7 @@ export interface CopyrightMailer {
 
 export interface CopyrightOptions {
   mailer: CopyrightMailer;
-  /** where links in the emails point (the web app's origin) */
+  /** where links in the emails point (the website's origin) */
   webBaseUrl?: string;
   log?: { warn: (obj: unknown, msg: string) => void };
 }

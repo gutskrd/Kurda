@@ -13,7 +13,7 @@ import { useDirection } from '../reports/direction';
  * stopped with the last, so a list sweeps together at the cost of one animation. It loops only while something loads.
  */
 const SWEEP_MS = 1600;
-/** The website's wait before showing placeholders, so the two apps feel the same. */
+/** The wait before showing placeholders. */
 const REVEAL_AFTER_MS = 120;
 const sweep = new Animated.Value(0);
 let watching = 0;

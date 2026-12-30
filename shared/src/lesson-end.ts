@@ -1,4 +1,4 @@
-/** What follows a lesson's last answer, alike on both apps: the line under the title, the sitting's time and pace, Hevalo's words on a kept streak, and the moments after the results. */
+/** What follows a lesson's last answer: the line under the title, the sitting's time and pace, Hevalo's words on a kept streak, and the moments after the results. */
 
 import { normalizeKurdish } from './kurdish-text.js';
 import { resultsGrade } from './lesson-moments.js';

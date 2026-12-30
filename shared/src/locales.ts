@@ -1,5 +1,5 @@
 /**
- * The languages the interface is offered in, shared by the API and the web app: the account stores the choice
+ * The languages the interface is offered in, shared by the API, the app and the website: the account stores the choice
  * (`users.locale`) and the browser renders it, so they must agree. Kurmancî comes first because this is a Kurdish app;
  * English is the source language everything falls back to. `nativeName` is what the picker shows, since people look for
  * their language by their own word for it.

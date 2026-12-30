@@ -122,7 +122,7 @@ describe('a conversation as it is read', () => {
     expect(screen.getAllByText(/· Read$/)).toHaveLength(1);
   });
 
-  /* As on the website: sent, then delivered when it reaches their phone, then read. */
+  /* Sent, then delivered when it reaches their phone, then read. */
   it('says whether your message was sent, delivered or read, and moves on as they get it', async () => {
     open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'me', 'Silav', 1)] }) });
     await screen.findByText('Silav');
@@ -202,7 +202,7 @@ describe('a conversation nobody has written in yet', () => {
   });
 });
 
-/* As on the website: a message the server was not reached for stays where it was written, for Try again or Cancel. */
+/* A message the server was not reached for stays where it was written, for Try again or Cancel. */
 describe('a message that did not go', () => {
   const field = () => screen.getByPlaceholderText(/message/i) as HTMLTextAreaElement;
   const write = (words: string) => {

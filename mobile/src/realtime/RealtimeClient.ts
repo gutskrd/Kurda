@@ -67,7 +67,7 @@ export interface RealtimeClientOptions {
   stableAfterMs?: number;
   /**
    * After a 4001 (another connection pushed this one off), wait at least this long, or two clients of the same
-   * person take turns pushing each other off. The web app waits the same 30 s.
+   * person take turns pushing each other off.
    */
   takeoverCooldownMs?: number;
   /** Jitter in [0, 1); injectable so tests are deterministic. */

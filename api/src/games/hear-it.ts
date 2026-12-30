@@ -4,7 +4,7 @@
  * games/hear-it/rules.ts).
  *
  * Only human recordings are played (`lesson_audio`, `alphabet_audio` words, `dict_audio`), with the text each was filed
- * under, in the learner's variety; never the apps' synthesised clips. The same text recorded more than once is one item
+ * under, in the learner's variety. The same text recorded more than once is one item
  * with several voices, played in the next voice each time it returns.
  *
  * Every wrong option is approved Kurdish of the same variety: for a word, the approved words closest in spelling (edit

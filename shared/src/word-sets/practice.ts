@@ -62,8 +62,8 @@ const NEAR_COLOUR: Record<string, readonly string[]> = {
   purple: ['pink', 'blue'], pink: ['red', 'purple'], grey: ['white', 'black'],
 };
 
-/** The synthesised clips alone: what a round asks with before any recordings have arrived. */
-const SYNTHESISED = wordSetSounds();
+/** What a round asks with before any recordings have arrived: nothing to hear. */
+const SILENT = wordSetSounds();
 
 /**
  * The words most easily mistaken for `word`, nearest first: neighbouring colours, days and months; numbers built on the
@@ -148,7 +148,7 @@ export function makeWordRound(
   dialect: Dialect,
   focus: readonly string[] | null = null,
   rand: Random = Math.random,
-  sounds: WordSetSounds = SYNTHESISED,
+  sounds: WordSetSounds = SILENT,
   locale: AppLocale = 'en',
 ): WordQuestion[] {
   const words = wordSet(set);

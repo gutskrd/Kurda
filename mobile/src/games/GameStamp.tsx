@@ -12,7 +12,7 @@ import { GameArt } from './GameArt';
 /**
  * A game as a postage stamp (Hevalo's letters travel by bird): the shared stamp outline in the game's hue, with its
  * cover, its Kurdish name and, where it differs, what the name means. The colours, sizes and glow come from the shared
- * stamp (`stampLook`, `stampSize`), so the website prints the same; every stamp of one width is the same height, so a
+ * stamp (`stampLook`, `stampSize`); every stamp of one width is the same height, so a
  * row stands level.
  *
  * It is a picture, not a control: whoever shows it wraps it in the pressable and names it for screen readers.
@@ -96,7 +96,7 @@ export function GameStamp({
 const TEXT_MAX = 1.3;
 
 /**
- * A name a little smaller on a stamp narrower than usual, as the website sets it: two lines of name over two of meaning
+ * A name a little smaller on a stamp narrower than usual: two lines of name over two of meaning
  * is the most a stamp holds. At the usual width or wider it is the usual size.
  */
 const nameOn = (width: number) => display(Math.round(Math.min(typography.sizes.text, Math.max(15, width * 0.105))));

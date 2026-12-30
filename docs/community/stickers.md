@@ -8,9 +8,8 @@ place that must know it fail to compile until it does.
 
 - The stickers and the papers' textures are painted by `scripts/sticker-art`. After changing the drawing code run
   `node scripts/generate-stickers.mjs` (`--only '<regex>'` for a few). It writes the phone's copies
-  (`mobile/assets/stickers`, `mobile/assets/papers`), the website's (`web/public/paper-stickers`) and the server's
-  (`api/content/stickers`, PNG because the server's renderer draws no WebP inside an SVG), so no copy is ever edited by
-  hand. The fonts used for the words lie beside the scripts with their licences.
+  (`mobile/assets/stickers`, `mobile/assets/papers`) and the server's (`api/content/stickers`, PNG because the server's
+  renderer draws no WebP inside an SVG), so no copy is ever edited by hand. The fonts used for the words lie beside the scripts with their licences.
 - A sticker with words on it says them to a screen reader in Kurdish (`STICKER_SAYS`); the others have a name in every
   language (`letters.sticker.*`).
 
@@ -40,8 +39,7 @@ A sticker is sent with one tap and shown large, without a bubble. The body is `{
 
 It counts toward the same limits as a message or a comment, and the same people may send it. It carries a kind from our own
 list or one its sender made, so no word filter runs on it. It can be reacted to, reported, unsent and exported like
-any other message. The website shows sent stickers and does not offer them;
-only its letters and posts have a small tray of their own (`STICKER_SETS`).
+any other message.
 
 ## Stickers people make
 

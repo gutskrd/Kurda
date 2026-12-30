@@ -141,8 +141,7 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  * on gold, and only then may the store prompt come (feedback/gameFinished.ts); no other end of a lesson is reported.
  *
  * Every mistake is listed with its question and right answer, folded when there are more than three; a listening
- * mistake shows its clip to replay. Put-off exercises are left out of the score and counted in a note, as on the
- * website.
+ * mistake shows its clip to replay. Put-off exercises are left out of the score and counted in a note.
  */
 export function LessonResults({
   results,
@@ -244,7 +243,7 @@ export function LessonResults({
   const scale = plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) : 1;
   const opacity = moment.art.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
   const lift = plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) : 0;
-  // The sun's golds (the website's tone-zer), and a little of the right-answer green.
+  // The sun's golds, and a little of the right-answer green.
   const flecks = [colors.gold, '#FFE16A', '#FFBD1F', colors.success];
 
   if (after?.steps[0] === 'chapter' && results.chapter) {

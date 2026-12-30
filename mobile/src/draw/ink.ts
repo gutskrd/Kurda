@@ -1,6 +1,6 @@
 /**
  * Paints drawings with Skia as the shared rules lay every tool down (shared ink.ts), in page units, so a drawing looks the
- * same here as on the website and the server. A finished stroke is recorded once and painted from its recording wherever
+ * same here as in the picture the server makes. A finished stroke is recorded once and painted from its recording wherever
  * its drawing is shown; the line under a finger is painted by the phone's own thread (`paintLine`).
  */
 import { BlendMode, FilterMode, MipmapMode, PaintStyle, Skia, StrokeCap, StrokeJoin, TileMode, type SkCanvas, type SkPaint, type SkPicture, type SkShader } from '@shopify/react-native-skia';

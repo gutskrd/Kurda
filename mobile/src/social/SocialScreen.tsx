@@ -91,7 +91,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const [failed, setFailed] = useState(false);
   // The list's place is held until the first answer, rather than "search to start" showing to somebody with friends.
   const [settled, setSettled] = useState(() => kept('friends') !== undefined);
-  // Your friends rise in once as the list first arrives, as the website's do (theme/animate.ts).
+  // Your friends rise in once as the list first arrives.
   const enter = useListEntrance(settled && friends.length > 0);
   const loadLists = useCallback(() => {
     const lists = client.get<{ friends: Person[] }>('/friends').then((r) => {

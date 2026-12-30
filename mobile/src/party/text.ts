@@ -6,8 +6,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { restrictionOf, restrictionText } from '../reports/sendErrors';
 
 /**
- * Why a party-game clue or guess was refused, in the reader's words; the web app says the same sentences
- * (web/src/party/text.ts). The chat pipeline's refusals come first (rate, blocked word, moderation, mute), then
+ * Why a party-game clue or guess was refused, in the reader's words. The chat pipeline's refusals come first (rate, blocked word, moderation, mute), then
  * the game's own (letters outside the variety, too long, says the word).
  */
 export const SLIP_KEY: Record<TextSlip | 'repeat', TranslationKey | null> = {

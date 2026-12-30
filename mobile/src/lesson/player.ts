@@ -2,8 +2,7 @@ import { costsHeart, feedbackKind, type ExerciseType, type Feedback } from '@kur
 import type { TranslationKey } from '../i18n/translations';
 
 /**
- * The lesson player's rules live in @kurda/shared (lesson-player.ts), so phone and website play lessons the same
- * way: three hearts in a real lesson, missed items asked again a few exercises later, and resumable lessons. This adds the phone's
+ * The lesson player's rules live in @kurda/shared (lesson-player.ts): three hearts in a real lesson, missed items asked again a few exercises later, and resumable lessons. This adds the phone's
  * words.
  */
 export {

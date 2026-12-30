@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { CheckIcon, CloseIcon } from '../components/icons';
-import { SpeakingCharacter, type CharacterReaction } from '../characters/SpeakingCharacter';
+import { Character, type CharacterReaction } from '../characters/Character';
 import { FIRST_WORDS } from './samples';
 import { Ku } from './parts';
 import { learnWord } from './visitor';
@@ -58,7 +58,7 @@ export function FirstWords(): React.JSX.Element {
   return (
     <div className="fp-words-scene fp-reveal">
       <div className="fp-words-teacher" aria-hidden="true">
-        <SpeakingCharacter speaker="xezo" audio={null} crop="bust" decorative reaction={reaction} />
+        <Character who="xezo" crop="bust" reaction={reaction} />
       </div>
       <div className="fp-quiz" ref={card}>
         {done ? (

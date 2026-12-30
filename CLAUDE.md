@@ -2,7 +2,8 @@
 
 Hevalo is a Kurdish-learning app. npm workspaces from the repo root:
 `shared` (pure TS: art, lip-sync, catalogues), `api` (Fastify + Postgres +
-Redis/BullMQ), `web` (Vite React), `admin` (Vite React, hash router without
+Redis/BullMQ), `web` (Vite React: the front page, the legal and help pages and
+the pages emails and shared links open; no app), `admin` (Vite React, hash router without
 react-router), `mobile` (Expo React Native).
 
 ## Commands
@@ -34,14 +35,14 @@ react-router), `mobile` (Expo React Native).
 
 ## Workflow
 
-- Product work goes into the phone app (`mobile`) only. The website is just the
-  preview page: no new features or redesigns there unless the owner asks for
-  that page by name after this rule.
+- Product work goes into the phone app (`mobile`) only. The website has
+  no app of its own, only the preview and the pages that must be on the web: no
+  new features or redesigns there unless the owner asks for that page by name.
 - Develop on the session's designated branch; never commit to main directly,
   never force-push shared branches.
 - Pull requests are squash-merged once CI and the review checks are green;
   afterwards sync the work branch from main.
-- Render auto-deploys the api from main; Cloudflare serves the web app and
+- Render auto-deploys the api from main; Cloudflare serves the website and
   the admin console. Production hostnames are not reachable from cloud
   session containers — verify deploys through Render's deploy status and
   logs instead.

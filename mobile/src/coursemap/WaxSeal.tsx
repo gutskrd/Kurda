@@ -24,8 +24,7 @@ import { STOP_FACE } from './PathWorld';
 import { shareOrigin } from '../theme/turnPoint';
 
 /**
- * A finished stop's round wax seal (shared `pathWaxSvg`) in its tile's place, an apple pressed in it for each full round, as
- * on the website: deep red, gold once it has all three apples, and matte and dulled where a refresh would help. With
+ * A finished stop's round wax seal (shared `pathWaxSvg`) in its tile's place, an apple pressed in it for each full round: deep red, gold once it has all three apples, and matte and dulled where a refresh would help. With
  * `moment` running from 0 to 1 (SkillNodeView times it and melts the tile), the first sealing plays (shared
  * `PATH_STAMP_MOMENT`): a big drop of red wax falls onto the tile and splashes, the wax flows out round as the tile melts
  * under it, and the brass stamp presses the seal and lifts away, its apple pressed in. With `again`, a round later, the
@@ -187,8 +186,7 @@ function drawn(svg: string): React.JSX.Element {
 }
 
 /**
- * One flame passing up over a seal as its third apple is pressed in, leaving it gold (shared `PATH_WAX_FIRE`), as on the
- * website: the gold shown through a window whose top is the flame's foot, moved up while the gold in it is moved back
+ * One flame passing up over a seal as its third apple is pressed in, leaving it gold (shared `PATH_WAX_FIRE`): the gold shown through a window whose top is the flame's foot, moved up while the gold in it is moved back
  * down, and over it the flame's three painted layers, each flickering on its own clock while `live`. Decorative.
  */
 function SealFlame({ dark, gold, warm, live }: { dark: boolean; gold: string; warm: Animated.Value; live: boolean }): React.JSX.Element {
@@ -280,7 +278,7 @@ function WaxGlint({ stopKey, warmAt }: { stopKey: string; warmAt: number | null 
   );
 }
 
-/** A track of the sealing moment as an interpolation, sampled finely so its eased keys move as on the website. */
+/** A track of the sealing moment as an interpolation, sampled finely so its eased keys move. */
 export function stampTrack(t: Animated.Value, keys: readonly (readonly [number, number])[]): Animated.AnimatedInterpolation<number> {
   const inputRange = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
   return t.interpolate({ inputRange, outputRange: inputRange.map((x) => sampleKeys(keys, x)) });

@@ -44,8 +44,7 @@ import { EmptyNote } from '../theme/EmptyState';
 
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
- * a verdict and explanation after each answer, and results that say exactly what happened, as the website's
- * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open; its
+ * a verdict and explanation after each answer, and results that say exactly what happened. The round is the server's (api/src/games/solo.ts), offered again while left open; its
  * tries are judged on this phone where the game allows it (./soloPlay).
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a

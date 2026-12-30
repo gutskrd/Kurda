@@ -85,6 +85,6 @@ if ((window as { ReactNativeWebView?: Phone }).ReactNativeWebView) {
   document.addEventListener('message', hear);
   tell({ type: 'ready' });
 } else {
-  // Opened in a browser, outside the app: the website's own Kevok, which needs no host around it.
+  // Opened in a browser, outside the app: the page that opens the game in it.
   location.replace('/app/games/flight');
 }

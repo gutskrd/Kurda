@@ -30,7 +30,7 @@ export function wordsAudio(answer: Partial<AlphabetAudioResponse> | null | undef
     if (voice) voices.set(url, { voice, text: alphabetClipText(key) });
   }
   return {
-    sounds: wordSetSounds(recorded, null),
+    sounds: wordSetSounds(recorded),
     voiceOf: (src) => (src ? (voices.get(src) ?? null) : null),
   };
 }

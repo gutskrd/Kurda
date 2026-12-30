@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { PROVIDER } from '@kurda/shared';
 import { Brand } from './Brand';
+import { LanguageChoice } from '../i18n/LanguageChoice';
 import { ZagrosianCredit } from './ZagrosianCredit';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
-import { publishedDictionary } from '../layouts/navLinks';
+import { publishedDictionary } from '../layouts/publishedDictionary';
 import { AppSoonButton } from '../landing/AppSoon';
 import { openedInApp } from '../lib/inApp';
 
@@ -11,8 +12,8 @@ import { openedInApp } from '../lib/inApp';
  * The foot of the public pages. Until the apps are published, their entries open the card that says they are coming
  * (landing/AppSoon), as the front page's download buttons do. The bottom bar shows the registered business and its KvK
  * number on every public page, as Dutch law requires, and links to the full details on the About page. Opened from the
- * phone app, the foot keeps only the pages about Hevalo: the website's places and the apps to come are not for a reader
- * who is already in the app.
+ * phone app, the foot keeps only the pages about Hevalo: the dictionary, the language and the apps to come are not for a
+ * reader who is already in the app.
  */
 export function Footer(): React.JSX.Element {
   const t = useT();
@@ -40,13 +41,10 @@ export function Footer(): React.JSX.Element {
               <h2 className="footer-heading" id="footer-explore">
                 {t('footer.explore')}
               </h2>
-              <Link to="/#learn">{t('nav.learn')}</Link>
-              <Link to="/app/games">{t('nav.games')}</Link>
-              <Link to="/app">{t('nav.community')}</Link>
               {/* A plain anchor: the published dictionary is static files outside this app, so the router has no route for it. */}
               <a href={publishedDictionary(locale)}>{t('nav.dictionary')}</a>
-              <Link to="/app/alphabet">{t('footer.alphabet')}</Link>
-              <Link to="/app/rankings">{t('nav.rankings')}</Link>
+              <Link to="/how-hevalo-teaches">{t('footer.teach')}</Link>
+              <Link to="/faq">{t('footer.faq')}</Link>
             </nav>
           )}
 
@@ -55,9 +53,8 @@ export function Footer(): React.JSX.Element {
               {t('footer.company')}
             </h2>
             <Link to="/about">{t('nav.about')}</Link>
-            {/* Also in the published dictionary's footer (web/scripts/ferheng-pages.ts). */}
-            <Link to="/how-hevalo-teaches">{t('footer.teach')}</Link>
-            <Link to="/faq">{t('footer.faq')}</Link>
+            {inApp && <Link to="/how-hevalo-teaches">{t('footer.teach')}</Link>}
+            {inApp && <Link to="/faq">{t('footer.faq')}</Link>}
             <Link to="/privacy">{t('footer.privacy')}</Link>
             <Link to="/terms">{t('footer.terms')}</Link>
             <Link to="/copyright">{t('footer.copyright')}</Link>
@@ -84,6 +81,7 @@ export function Footer(): React.JSX.Element {
               {t('footer.imprint', { name: PROVIDER.legalName, kvk: PROVIDER.kvk })}
             </Link>
           </span>
+          {!inApp && <LanguageChoice />}
           <ZagrosianCredit />
         </div>
       </div>

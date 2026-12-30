@@ -49,7 +49,7 @@ describe.skipIf(!DATABASE_URL)('reading without an account (integration)', () =>
     await register('memb', '10.95.0.3');
     await register('nosy', '10.95.0.4');
 
-    // 'everyone' means the public web and must be chosen; accounts start as 'members', signed-in readers only.
+    // What an older app still sends for the public web; it is read as 'members', signed-in readers only.
     await asMember('PUT', '/me/privacy', tokens.open!, { visibility: 'everyone' });
 
     await pool.query(
@@ -83,8 +83,9 @@ describe.skipIf(!DATABASE_URL)('reading without an account (integration)', () =>
     const res = await guest(`/users/${ids.open}`);
     expect(res.statusCode).toBe(200);
     expect(res.json().username).toBe(`guest_open_${suffix}`.slice(0, 30));
-    // A stranger is nobody's friend, and the profile says so.
+    // A stranger is nobody's friend, and the profile says so; without an account it is a name and a picture.
     expect(res.json().friendStatus).toBe('none');
+    expect(res.json().private).toBe(true);
   });
 
   it('is told nothing by a profile that is not public', async () => {
@@ -125,8 +126,9 @@ describe.skipIf(!DATABASE_URL)('reading without an account (integration)', () =>
     expect(res.json().items).toEqual([]);
   });
 
-  it('reads what a public profile has posted', async () => {
-    const res = await guest(`/users/${ids.open}/activity?kind=posts`);
+  it('leaves what a profile has posted to people with an account', async () => {
+    expect((await guest(`/users/${ids.open}/activity?kind=posts`)).json().items).toEqual([]);
+    const res = await asMember('GET', `/users/${ids.open}/activity?kind=posts`, tokens.nosy!);
     expect(res.statusCode).toBe(200);
     expect(res.json().items.map((i: { title: string }) => i.title)).toContain(`Story ${suffix}`);
   });

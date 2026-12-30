@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from './countries.js';
-import { flagDataUrl, flagSvg } from './flags.js';
+import { flagSvg } from './flags.js';
 import { kurdistanFlagSvg } from './kurdistan-flag.js';
 
 describe('flags', () => {
@@ -42,10 +42,5 @@ describe('flags', () => {
   it('has nothing for a code that is not a country’s', () => {
     expect(flagSvg('XX')).toBeNull();
     expect(flagSvg('nl"><script>')).toBeNull();
-    expect(flagDataUrl('')).toBeNull();
-  });
-
-  it('gives a picture address an image can show', () => {
-    expect(flagDataUrl('NL')).toMatch(/^data:image\/svg\+xml;charset=utf-8,%3Csvg/);
   });
 });

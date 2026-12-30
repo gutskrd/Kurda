@@ -12,7 +12,7 @@ export const VERIFICATION_EMAILS_PER_DAY = 6;
 export const VERIFICATION_CODE_LENGTH = 6;
 
 /**
- * The digits of a confirmation code from whatever was typed or pasted, for both apps' code boxes. Arabic and Persian
+ * The digits of a confirmation code from whatever was typed or pasted, for the app's code boxes. Arabic and Persian
  * digits are read as the digits they are. A run of exactly six digits standing alone is taken whole, so a code pasted
  * with its sentence ("Your code is 482913.") or a space ("482 913") still works; otherwise digits are kept in order and
  * the rest dropped. The server decides whether a code is right.

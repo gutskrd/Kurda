@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * A moment a garden shows for a while, as on the website (web/src/garden/moment.ts): what it is for, and the way to
+ * A moment a garden shows for a while: what it is for, and the way to
  * start it, which ends it after `ms`. Under Reduce Motion it never starts.
  */
 export function useMoment<T>(ms: number, empty: T, reduce: boolean): [T, (value: T) => void] {

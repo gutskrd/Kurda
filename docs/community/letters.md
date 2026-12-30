@@ -18,7 +18,7 @@ one's own bird to whoever calls it down; an answer makes the two pen pals. The r
 - What a visiting bird brings is told as it touches down, to the reader and to the server, so leaving the page never lands
   a letter twice.
 
-The website and the letter widget draw the small window (`letterWindowSvg`) with the same birds.
+The letter widget draws the small window (`letterWindowSvg`) with the same birds.
 
 ## The pictures
 

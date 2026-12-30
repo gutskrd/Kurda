@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { renderApp } from '../test/utils';
+import { renderSite } from '../test/utils';
 import { Landing } from '../pages/Landing';
 import { Faq } from '../pages/Faq';
 import { en } from '../i18n/en';
@@ -11,7 +11,7 @@ import { dropsFor } from './GardenGrowth';
  * The front page's and the FAQ's promises, held to what the product does. The front page: new land opens after the
  * drops poured the shared garden rules ask and nothing in a garden dies (shared garden.ts), the phone apps are coming rather
  * than out, and nothing claims people, numbers or praise it cannot show. The FAQ: XP only from lessons, reviews, stories
- * and online games with other people, leagues optional, and the games behind a free account.
+ * and online games with other people, leagues optional.
  */
 describe('what the front page promises', () => {
   it('opens new land after the drops poured the shared garden rules ask', () => {
@@ -32,7 +32,7 @@ describe('what the front page promises', () => {
   });
 
   it('claims no people, numbers, ratings or press it cannot show', () => {
-    const { container } = renderApp(<Landing />);
+    const { container } = renderSite(<Landing />);
     const text = container.textContent ?? '';
     expect(text).not.toMatch(/\d[\d,.]*\s*(k|m)?\s*(users|learners|people|members|downloads|students)/i);
     expect(text).not.toMatch(/★|rated|reviews|as seen in|award|trusted by/i);
@@ -46,23 +46,23 @@ describe('what the front page promises', () => {
 
 describe('what the FAQ promises', () => {
   it('says the leagues are a choice', () => {
-    renderApp(<Faq />);
+    renderSite(<Faq />);
     const answer = screen.getByText('What are XP, leagues and Zêr?').closest('details')!;
     expect(within(answer).getByText(/leagues are optional, and you can leave them in settings/i)).toBeInTheDocument();
   });
 
-  it('says where XP comes from, and that a game played alone or on one phone earns none', () => {
-    renderApp(<Faq />);
+  it('says where XP comes from, and that few games played alone and none on one phone earn it', () => {
+    renderSite(<Faq />);
     const answer = screen.getByText('What are XP, leagues and Zêr?').closest('details')!;
     expect(answer.textContent).toMatch(/XP is what lessons, reviews, stories and games played online with other people earn you/);
-    expect(answer.textContent).toMatch(/a game played alone or on one phone earns none/);
+    expect(answer.textContent).toMatch(/most games played alone, and all on one phone, earn none/);
     expect(answer.textContent).not.toMatch(/stories and games earn you/);
   });
 
-  it('does not offer the games without an account', () => {
-    renderApp(<Faq />);
+  it('says what an account is for, and what is open to everyone', () => {
+    renderSite(<Faq />);
     const answer = screen.getByText('Do I need an account?').closest('details')!;
-    expect(answer.textContent).not.toMatch(/play the solo games/i);
-    expect(within(answer).getByText(/play the games.*you need a free account/i)).toBeInTheDocument();
+    expect(answer.textContent).toMatch(/you can try the app without one/i);
+    expect(answer.textContent).toMatch(/friends, messages, posts and the shop, you need a free account/i);
   });
 });

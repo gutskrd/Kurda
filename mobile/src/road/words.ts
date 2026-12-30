@@ -1,4 +1,4 @@
-/** The words for each road choice, the website's own (web/src/road/words.ts), as phone catalogue keys. */
+/** The words for each road choice, as catalogue keys. */
 import type { GoalOption, RoadDialect, RoadFor, RoadLevel, RoadWhen } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 

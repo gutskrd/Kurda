@@ -3,7 +3,7 @@
  * these rather than hardcoding values. Colours live in `palette.ts`, one set per scheme, read through ThemeProvider.
  */
 
-/** The website's spacing scale (its --space-* tokens) plus the phone's 48: ms and ml are the steps between sm, md and lg. */
+/** The spacing scale: ms and ml are the steps between sm, md and lg. */
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -15,7 +15,7 @@ export const spacing = {
   xxl: 48,
 } as const;
 
-/** The website's radius scale, to the pixel — its --r-* tokens. */
+/** The radius scale. */
 export const radii = {
   // Square: a picture running edge to edge, whose corners are the screen's.
   none: 0,

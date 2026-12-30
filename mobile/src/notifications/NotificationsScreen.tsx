@@ -73,7 +73,7 @@ export function NotificationsScreen({ onExit }: { onExit: () => void }) {
   /*
    * A change is shown before it is sent, since a switch that waits for a round trip reads as one that did not
    * register. Each switch, and quiet hours as one, keeps its own request; a refusal puts back only that one and the
-   * reason is said above the list, as on the website.
+   * reason is said above the list.
    */
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const refused = (error: ApiError): void => {

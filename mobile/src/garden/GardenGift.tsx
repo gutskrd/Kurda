@@ -11,7 +11,7 @@ import { pictureOf } from './GardenScene';
 import { kindAbout, kindNamed } from './names';
 
 /**
- * The gift flower the first lesson brings, as on the website (web/src/garden/GardenGift.tsx): three flowers of the
+ * The gift flower the first lesson brings: three flowers of the
  * Kurdish spring, one row each with its picture, name and a line about it. Tapping one plants it, free.
  */
 export function GardenGift({ busy, onChoose }: { busy: GiftFlower | null; onChoose: (kind: GiftFlower) => void }): React.JSX.Element {

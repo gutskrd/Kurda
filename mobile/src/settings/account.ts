@@ -110,7 +110,7 @@ export function useMyAccount(): MyAccount {
   );
   const shownVisibility = visibility === null ? null : privacy.shown('visibility', visibility);
   const changeVisibility = (next: Visibility): void => {
-    if (visibility === null || !visibilityOffered(next, minor, under16)) return;
+    if (visibility === null || !visibilityOffered(next, under16)) return;
     privacy.want('visibility', next, visibility);
   };
 

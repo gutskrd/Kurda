@@ -1,63 +1,41 @@
-/* A speaking character (SpeakingCharacter.tsx), its box shaped like the drawing from the first paint; its holder sets the width. */
-.speaking-character {
+/* A character (Character.tsx), its box shaped like the drawing from the first paint; its holder sets the width. */
+.character {
   display: inline-block;
   flex: none;
   max-width: 100%;
   line-height: 0;
   vertical-align: middle;
 }
-.speaking-character > svg {
+.character > svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-/* A portrait tile beside the play buttons: the bust stands on its bottom edge, and it lights up while speaking. */
-.speaker-tile {
-  /* Each place sets --speaker-size, which padding and corners follow (a percentage would follow the container). */
-  width: var(--speaker-size, 64px);
-  padding: calc(var(--speaker-size, 64px) * 0.08) calc(var(--speaker-size, 64px) * 0.06) 0;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--speaker-size, 64px) * 0.18);
-  background: var(--surface-2);
-  overflow: hidden;
-  transition:
-    border-color var(--dur) ease,
-    box-shadow var(--dur) ease;
-}
-.speaker-tile[data-speaking] {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-soft);
-}
-
 /* Moving parts turn and scale about points in the drawing's units, set on each group. */
-.speaking-character .sc-breathe,
-.speaking-character .sc-drift,
-.speaking-character [data-sc],
-.speaking-character [data-pupil],
-.speaking-character [data-iris] {
+.character .sc-breathe,
+.character .sc-drift,
+.character [data-sc],
+.character [data-pupil],
+.character [data-iris] {
   transform-box: view-box;
 }
 /* A look eases to its target rather than jumping. */
-.speaking-character [data-pupil],
-.speaking-character [data-iris] {
+.character [data-pupil],
+.character [data-iris] {
   transition: transform var(--dur-fast) var(--ease-out);
-}
-.speaking-character.is-pressable {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 /*
- * Between words: a breath and a slight head drift, only while on screen (`is-alive`) and without Reduce Motion. The
+ * At rest: a breath and a slight head drift, only while on screen (`is-alive`) and without Reduce Motion. The
  * timings are the shared BREATH and SWAY, passed as custom properties.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .speaking-character.is-alive .sc-breathe {
+  .character.is-alive .sc-breathe {
     animation: sc-breathe var(--sc-breath-ms, 3600ms) ease-in-out infinite;
   }
-  .speaking-character.is-alive .sc-drift {
+  .character.is-alive .sc-drift {
     animation: sc-drift var(--sc-sway-ms, 6200ms) ease-in-out infinite;
   }
 }
@@ -72,219 +50,6 @@
   }
   75% {
     transform: rotate(calc(-1 * var(--sc-sway, 1.1deg)));
-  }
-}
-
-/*
- * Resting: three staggered "z"s drift up beside the head, growing and fading (shared RESTING), past the drawing's top
- * edge. While still (off screen or under Reduce Motion) two stay put, the second higher and bigger.
- */
-.speaking-character.is-resting > svg {
-  overflow: visible;
-}
-.speaking-character .sc-z {
-  fill: var(--ink-3);
-  font-family: var(--font-sans);
-  font-weight: 800;
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.speaking-character.is-alive .sc-z {
-  animation: sc-z var(--sc-z-ms, 2400ms) ease-out infinite;
-}
-.speaking-character.is-alive .sc-z:nth-of-type(2) {
-  animation-delay: calc(var(--sc-z-ms, 2400ms) / 3);
-}
-.speaking-character.is-alive .sc-z:nth-of-type(3) {
-  animation-delay: calc(var(--sc-z-ms, 2400ms) * 2 / 3);
-}
-.speaking-character:not(.is-alive) .sc-z:nth-of-type(1) {
-  opacity: 0.8;
-}
-.speaking-character:not(.is-alive) .sc-z:nth-of-type(2) {
-  opacity: 0.8;
-  transform: translate(calc(var(--sc-z-drift, 20px) * 0.55), calc(var(--sc-z-rise, -40px) * 0.5)) scale(1.3);
-}
-@keyframes sc-z {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.7);
-  }
-  15%,
-  70% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--sc-z-drift, 20px), var(--sc-z-rise, -40px)) scale(1.3);
-  }
-}
-
-/*
- * A lesson's character stage (CharacterStage.tsx). The script sizes the character's side (--stage-spot) and places the
- * figure in it; the side clips at the bottom edge and reaches --stage-hop above the top so a hop is not cut short.
- */
-.character-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--stage-spot, 45%) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  height: var(--stage-h, 320px);
-  padding-inline-end: 16px;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  isolation: isolate;
-}
-/* The backdrop keeps to the card's rounded corners. */
-.character-stage-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  overflow: hidden;
-}
-.character-stage .speaking-character > svg {
-  overflow: visible;
-}
-.character-stage-figure {
-  position: relative;
-  align-self: stretch;
-  min-width: 0;
-  margin-top: calc(var(--stage-hop, 0px) * -1);
-  overflow: hidden;
-  border-end-start-radius: var(--r-xl);
-  pointer-events: none;
-}
-/* Placed by the script (top and left), centred in the character's side in either direction. */
-.character-stage-place {
-  position: absolute;
-  line-height: 0;
-  pointer-events: auto;
-}
-.character-stage-side {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-  padding-block: 12px;
-}
-.character-stage[data-speaking-within] {
-  box-shadow: 0 0 0 3px var(--gold-soft);
-}
-/* The backdrop for the page's scheme: dark unless the page is light. */
-.character-stage-backdrop.is-light {
-  display: none;
-}
-:root[data-theme='light'] .character-stage-backdrop.is-light {
-  display: block;
-}
-:root[data-theme='light'] .character-stage-backdrop.is-dark {
-  display: none;
-}
-.character-stage-backdrop > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* Beside the character a long label wraps rather than running off the stage. */
-.character-stage-side .btn {
-  max-width: 100%;
-  height: auto;
-  min-height: 44px;
-  white-space: normal;
-  text-align: start;
-}
-
-/* A conversation's stage (ConversationStage.tsx): characters placed by the script, clipped at the bottom, free to hop --stage-hop above. */
-.conversation-stage {
-  position: relative;
-  height: var(--stage-h, 260px);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  isolation: isolate;
-}
-.conversation-stage-figures {
-  position: absolute;
-  inset: calc(var(--stage-hop, 0px) * -1) 0 0;
-  overflow: hidden;
-  border-end-start-radius: var(--r-xl);
-  border-end-end-radius: var(--r-xl);
-  pointer-events: none;
-}
-.conversation-stage-place {
-  position: absolute;
-  line-height: 0;
-}
-.conversation-stage .speaking-character > svg {
-  overflow: visible;
-}
-
-/*
- * Hevalo at the window (HevaloWindow.tsx): the outside, then him cut off at the sill, then the room's curtains, sill
- * and flowers, in one box of the picture's shape. The script sets the sill height (--window-sill) and how far below
- * (--window-drop) and how small (--window-far) he starts.
- */
-.hevalo-window {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  line-height: 0;
-}
-.hevalo-window-art {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hevalo-window-art > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* Drawn for the page's scheme: dusk unless the page is light. */
-.hevalo-window-art.is-light {
-  display: none;
-}
-:root[data-theme='light'] .hevalo-window-art.is-light {
-  display: block;
-}
-:root[data-theme='light'] .hevalo-window-art.is-dark {
-  display: none;
-}
-/* On a right-to-left page the flowers and the view change sides. */
-.hevalo-window.is-mirrored .hevalo-window-art > svg {
-  transform: scaleX(-1);
-}
-.hevalo-window-cut {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(-30% -30% calc(100% - var(--window-sill, 70%)) -30%);
-}
-.hevalo-window-place {
-  position: absolute;
-}
-.hevalo-window .speaking-character > svg {
-  overflow: visible;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hevalo-window.is-popping .hevalo-window-place {
-    animation: hevalo-window-rise var(--window-pop-ms, 560ms) var(--ease-spring) var(--window-pop-delay, 140ms) both;
-  }
-  .hevalo-window.is-popping .hevalo-window-art.is-shadow {
-    animation: hevalo-window-shade var(--window-pop-ms, 560ms) var(--ease-out) var(--window-pop-delay, 140ms) both;
-  }
-}
-/* Up over the sill, growing as he comes closer. */
-@keyframes hevalo-window-rise {
-  from {
-    transform: translateY(var(--window-drop, 120px)) scale(var(--window-far, 0.8));
-  }
-}
-@keyframes hevalo-window-shade {
-  from {
-    opacity: 0;
   }
 }
 
@@ -305,16 +70,6 @@
   width: 100%;
   height: 100%;
 }
-/* Drawn for the page's scheme: dusk unless the page is light. */
-.hevalo-peek-art.is-light {
-  display: none;
-}
-:root[data-theme='light'] .hevalo-peek-art.is-light {
-  display: block;
-}
-:root[data-theme='light'] .hevalo-peek-art.is-dark {
-  display: none;
-}
 .hevalo-peek.is-mirrored .hevalo-peek-art > svg {
   transform: scaleX(-1);
 }
@@ -329,18 +84,10 @@
   position: absolute;
   rotate: var(--peek-lean, 0deg);
 }
-.hevalo-peek-art.is-cast {
-  transform-origin: var(--peek-cast-at);
-  rotate: var(--peek-lean, 0deg);
-}
-.hevalo-peek-art.is-cast-ears {
-  transform-origin: var(--peek-ears-at);
-  rotate: var(--peek-lean, 0deg);
-}
 .hevalo-peek-art:is(.is-back, .is-front) {
   transform-origin: var(--peek-tear-at);
 }
-.hevalo-peek .speaking-character > svg {
+.hevalo-peek .character > svg {
   overflow: visible;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -350,25 +97,12 @@
   .hevalo-peek.is-popping .hevalo-peek-place {
     animation: hevalo-peek-come var(--peek-pop-ms, 620ms) var(--ease-spring) var(--peek-pop-delay, 220ms) both;
   }
-  .hevalo-peek.is-popping .hevalo-peek-art.is-cast {
-    animation: hevalo-peek-fall var(--peek-pop-ms, 620ms) var(--ease-spring) var(--peek-pop-delay, 220ms) both;
-  }
-  .hevalo-peek.is-popping .hevalo-peek-art:is(.is-cast-ears, .is-shadow) {
-    animation: hevalo-peek-shade var(--peek-pop-ms, 620ms) var(--ease-out) var(--peek-pop-delay, 220ms) both;
-  }
   /* The bigger entrance: each beat overshoots and settles back, so it eases in and out between them. */
   .hevalo-peek.is-bursting .hevalo-peek-art:is(.is-back, .is-front) {
     animation: hevalo-peek-burst-tear var(--peek-tear-ms) cubic-bezier(0.45, 0, 0.25, 1) var(--peek-pop-delay) both;
   }
   .hevalo-peek.is-bursting .hevalo-peek-place {
     animation: hevalo-peek-burst-come var(--peek-pop-ms) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--peek-pop-delay) + 80ms) both;
-  }
-  /* His shadow follows him onto the page, so it lands only once he is through. */
-  .hevalo-peek.is-bursting .hevalo-peek-art.is-cast {
-    animation-delay: calc(var(--peek-pop-delay) + 260ms);
-  }
-  .hevalo-peek.is-bursting .hevalo-peek-art:is(.is-cast-ears, .is-shadow) {
-    animation-delay: calc(var(--peek-pop-delay) + 300ms);
   }
   .hevalo-peek.is-bursting .hevalo-peek-scraps > i {
     animation: hevalo-peek-scrap 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--peek-pop-delay) + 60ms + var(--scrap-at)) both;
@@ -425,18 +159,6 @@
   }
   35% {
     opacity: 1;
-  }
-}
-/* The nearer he comes, the further down the page his shadow falls. */
-@keyframes hevalo-peek-fall {
-  from {
-    translate: 0 calc(-1 * var(--peek-fall, 40px));
-    opacity: 0;
-  }
-}
-@keyframes hevalo-peek-shade {
-  from {
-    opacity: 0;
   }
 }
 /* The page bursts wide open, overshooting, and settles back to its tear. */
@@ -504,93 +226,5 @@
   100% {
     transform: translate(-50%, -50%) translate(var(--scrap-x), var(--scrap-y)) rotate(var(--scrap-spin)) scale(1);
     opacity: 0;
-  }
-}
-
-/* A character's reaction line at the top of the page (ReactionCaption.tsx): small and quiet, gone a moment after it is said. */
-.reaction-caption-place {
-  position: fixed;
-  inset-inline: 0;
-  top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
-  z-index: 150;
-  display: flex;
-  justify-content: center;
-  padding-inline: var(--space-4);
-  pointer-events: none;
-}
-/* Under the app bar where there is one; a lesson has none, so there it sits at the top. */
-body:has(.nav) .reaction-caption-place {
-  top: calc(var(--nav-bottom) + var(--space-3));
-}
-.reaction-caption {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: min(420px, 100%);
-  min-height: 48px;
-  margin: 0;
-  padding: var(--space-1) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--panel-bg);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
-  font: inherit;
-  text-align: start;
-  pointer-events: auto;
-}
-.reaction-caption:has(.reaction-caption-face) {
-  padding-inline-start: var(--space-1);
-}
-.reaction-caption.is-pressable {
-  cursor: pointer;
-}
-.reaction-caption.is-pressable:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.reaction-caption-face {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-.reaction-caption-words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.reaction-caption-ku {
-  font-size: var(--text);
-  font-weight: 650;
-  line-height: 1.3;
-}
-.reaction-caption-means {
-  color: var(--ink-3);
-  font-size: var(--text);
-  line-height: 1.3;
-}
-.reaction-caption {
-  animation: reaction-caption-fade 160ms ease-out both;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .reaction-caption {
-    animation: reaction-caption-in 220ms var(--ease-out) both;
-  }
-}
-@keyframes reaction-caption-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes reaction-caption-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
   }
 }

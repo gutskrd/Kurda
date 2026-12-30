@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_SEEN_MOST, isShopView, pickShopSection, readSeen, shopSections, unseenByKind, withSeen } from './shop-sections.js';
+import { SHOP_SEEN_MOST, pickShopSection, readSeen, shopSections, unseenByKind, withSeen } from './shop-sections.js';
 
 const items = [
   { sku: 'bg-1', name: 'Daybreak', category: 'background' },
@@ -22,11 +22,7 @@ describe('shop sections', () => {
     expect(pickShopSection('nonsense', ['birdGarden'])).toBe('birdGarden');
   });
 
-  it('knows the two views', () => {
-    expect(isShopView('yours')).toBe(true);
-    expect(isShopView('owned')).toBe(false);
   });
-});
 
 describe('new items', () => {
   it('marks nothing new on a first visit', () => {

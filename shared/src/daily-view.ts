@@ -1,7 +1,7 @@
 /**
  * The daily view's week (GET /me/today): fourteen days in the learner's zone, from the first day of last week, with
- * what was learned on each, and what both apps read from them, so the week row, the stats and the insights say the
- * same on the phone and the website. Counts come from the server; nothing here estimates.
+ * what was learned on each, and what the app reads from them, so the week row, the stats and the insights say the
+ * same everywhere. Counts come from the server; nothing here estimates.
  */
 import type { RecentDay } from './streak-week.js';
 

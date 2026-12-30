@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KURMANJI_KEYS, SORANI_KEYS } from './lesson-answers.js';
+import { SORANI_KEYS } from './lesson-answers.js';
 import {
   ACCENT_MODES,
   DEFAULT_ACCENT_MODE,
@@ -17,10 +17,8 @@ import {
   foldAccent,
   isAccentMode,
   isTypeable,
-  kurmanciLetter,
   normalizeTyping,
   scriptDialect,
-  specialKeys,
   typingDialectOf,
   typingLanguage,
   type CharState,
@@ -164,33 +162,12 @@ describe('the varieties and their keys', () => {
 
   it('offers the five Kurmancî letters in alphabet order — the lesson key bar’s letters', () => {
     expect(KURMANCI_SPECIAL).toEqual(['ç', 'ê', 'î', 'ş', 'û']);
-    expect([...KURMANCI_SPECIAL].sort()).toEqual([...KURMANJI_KEYS].sort());
     expect(SORANI_SPECIAL).toBe(SORANI_KEYS);
-    expect(specialKeys('sorani')).toContain('ڕ');
-    expect(specialKeys('kurmanci')).toBe(KURMANCI_SPECIAL);
   });
 
   it('has the 31 letters of the Kurmancî alphabet', () => {
     expect(KURMANCI_ALPHABET).toHaveLength(31);
     for (const ch of KURMANCI_SPECIAL) expect(KURMANCI_ALPHABET).toContain(ch);
-  });
-});
-
-describe('kurmanciLetter (Peyvok’s physical keyboard)', () => {
-  it('reads the character a key produced, whatever modifier made it', () => {
-    expect(kurmanciLetter('a')).toBe('a');
-    expect(kurmanciLetter('Ş')).toBe('ş'); // Shift
-    expect(kurmanciLetter('ç')).toBe('ç'); // Option+c on a Mac, AltGr on Windows
-    expect(kurmanciLetter('e\u0302')).toBe('ê'); // a dead key that sent the parts
-    expect(kurmanciLetter('ı')).toBe('i'); // the Turkish Q i key
-    expect(kurmanciLetter('İ')).toBe('i');
-    expect(kurmanciLetter('X')).toBe('x');
-  });
-
-  it('is null for anything that is not a letter of the alphabet', () => {
-    for (const key of ['Enter', 'Backspace', 'Dead', ' ', '1', 'é', 'ö', 'ß', 'ک', '']) {
-      expect(kurmanciLetter(key)).toBeNull();
-    }
   });
 });
 

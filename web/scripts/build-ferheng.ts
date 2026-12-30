@@ -25,6 +25,8 @@ import {
   STYLE,
   ZAGROSIAN_FILE,
   ZAGROSIAN_SVG,
+  HEVALO_FILE,
+  HEVALO_SVG,
   featured,
   indexPage,
   letterOf,
@@ -38,8 +40,6 @@ import {
 
 /* Each language writes to its own folder under here; see ferheng-copy.ts. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-/** Finds the font files wherever npm put them, hoisted or not. */
 
 /** Which published set; Kurmancî is the one with the words. */
 const LANG = 'ku';
@@ -134,9 +134,10 @@ async function main(): Promise<void> {
     write('index.html', indexPage(letters, words.length, pages.length, samples, pageOf, copy));
     write('ferheng.css', STYLE);
     write(ZAGROSIAN_FILE, ZAGROSIAN_SVG);
+    write(HEVALO_FILE, HEVALO_SVG);
     // The bar and footer in the reader's language; see ferheng-chrome.ts.
     write(CHROME_FILE, chromeScript());
-    // What the Worker serves for an address with no page; see notFoundPage() for why the app's 404 cannot.
+    // What the Worker serves for an address with no page; see notFoundPage() for why the site's 404 cannot.
     write('404.html', notFoundPage(copy));
 
     // Its own sitemap, announced from robots.txt alongside the app’s.

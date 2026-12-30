@@ -90,7 +90,7 @@ export const ENTER = 'ENTER';
 export const DEL = 'DEL';
 
 /**
- * Standard QWERTY with ç ê î ş û as their own row beneath, as the web's Peyvok draws it. Giving the five letters
+ * Standard QWERTY with ç ê î ş û as their own row beneath. Giving the five letters
  * a Latin keyboard lacks full-size keys of their own keeps the other rows where a thumb expects them.
  */
 export const QWERTY_ROWS: readonly (readonly string[])[] = [
@@ -109,7 +109,7 @@ export const ALPHABET_ROWS: readonly (readonly string[])[] = [
 ];
 
 /**
- * Soranî's 33 letters in alphabet order, nine to a row, read right to left as the web draws them: ھ and ە, ڕ and ڵ,
+ * Soranî's 33 letters in alphabet order, nine to a row, read right to left: ھ and ە, ڕ and ڵ,
  * ۆ and ێ are keys of their own.
  */
 export const SORANI_ROWS: readonly (readonly string[])[] = [

@@ -55,7 +55,7 @@ export const getProverbRound = (client: ApiClient, id: string): Promise<ApiResul
   client.get(`/proverbs/rounds/${id}?checks=1`);
 
 /**
- * A riddle's address as anybody can open it: the website's page, which the app opens where installed. It names only the
+ * A riddle's address as anybody can open it: a page of the site, which leads into the app. It names only the
  * riddle, so a friend sent it meets the question.
  */
 export const riddleUrl = (slug: string): string => `${SITE_ORIGIN}/app/learn/riddles/${slugPath(slug)}`;

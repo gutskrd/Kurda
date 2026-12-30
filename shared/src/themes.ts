@@ -1,5 +1,5 @@
 /**
- * Hevalo's colours for both apps: a cool slate page by night and a soft clean white by day, one vivid accent that
+ * Hevalo's colours for the app: a cool slate page by night and a soft clean white by day, one vivid accent that
  * carries what you press and where you are, the reward gold for what is earned, and Hevalo+'s own gold button. Most of
  * every screen is just the page; colour appears only where it matters. The website's tokens.css and the phone's
  * palette.ts read their values from here (or are tested against them).

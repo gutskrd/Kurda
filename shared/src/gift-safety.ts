@@ -1,5 +1,5 @@
 /**
- * The safeguards on spending Zêr on gifts, which the server enforces and both apps mirror: what someone under 18 may
+ * The safeguards on spending Zêr on gifts, which the server enforces and the app mirrors: what someone under 18 may
  * give and spend, what an adult may give someone under 18, the second confirmation with the money amount for a big
  * gift, and the spending limit an adult may set themself, which may be lowered at once but only raised a day later.
  */

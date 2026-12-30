@@ -1,6 +1,6 @@
 import type { EmailLanguage } from '../templates.js';
 
-/** Hevalo's emails in Kurmancî, addressing the reader as tu, with the app's own words for its screens (web/src/i18n/ku.ts). */
+/** Hevalo's emails in Kurmancî, addressing the reader as tu, with the app's own words for its screens (mobile/src/i18n/catalogues/ku.ts). */
 export const ku: EmailLanguage = {
   emails: {
     'verify-email': {

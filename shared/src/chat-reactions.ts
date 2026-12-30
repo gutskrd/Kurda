@@ -1,17 +1,13 @@
 /**
  * Reactions on chat messages, in direct chats and groups, one a person: the same six as on a day, with the same kept faces
  * (roj-faces.ts), a face taken on the spot, and three emoji without a face, for sad news and for thanks. How a message's
- * reactions are counted and kept current is here too, so the API and both apps agree.
+ * reactions are counted and kept current is here too, so the API and the app agree.
  */
 import { ROJ_MARKS, ROJ_REACTIONS, ROJ_NOW, type NewRojReaction, type RojReacted, type RojReactionPut } from './roj-faces.js';
 import type { RojPerson } from './roj.js';
 
 /** The three that nobody makes a face for. */
 export const PLAIN_REACTIONS = ['❤️', '😢', '🙏'] as const;
-
-/** Every emoji on offer, in the order they stand. */
-export const MESSAGE_REACTIONS = [...ROJ_REACTIONS, ...PLAIN_REACTIONS] as const;
-export type MessageReaction = (typeof MESSAGE_REACTIONS)[number];
 
 /** Those, and a face taken on the spot. */
 export const MESSAGE_MARKS = [...ROJ_MARKS, ...PLAIN_REACTIONS] as const;
@@ -121,11 +117,6 @@ export function applyFace(list: readonly MessageFace[] | undefined, userId: stri
 /** The reader's own reaction on a message, or null. */
 export function myReaction(list: readonly MessageReactionCount[] | undefined): MessageMark | null {
   return list?.find((r) => r.mine)?.emoji ?? null;
-}
-
-/** What a tap on `emoji` asks for: the same one again takes it off, another replaces it. */
-export function toggledReaction<M extends MessageMark>(list: readonly MessageReactionCount[] | undefined, emoji: M): M | null {
-  return myReaction(list) === emoji ? null : emoji;
 }
 
 /** The rounds under a message, and how many people reacted in all. */

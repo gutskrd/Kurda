@@ -1,6 +1,6 @@
 /**
  * Your week in Kurdish: what Home says about last week in the first days of a new one. The days come from GET /me/today
- * and the rest from GET /me/week-recap; this turns them into the card both apps show, so the phone and the website say
+ * and the rest from GET /me/week-recap; this turns them into the card the app shows, so every screen says
  * the same. It counts only what is stored, leads with the days learned, and never compares a learner with anyone else
  * unless they are a known adult in a league.
  */

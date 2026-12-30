@@ -12,7 +12,7 @@ import type { BanMailer } from './sanctions-service.js';
  * review, in the reader's language. The sanctions outbox sends each once (sanctions-service.ts `sendNoticeEmails`).
  */
 
-/** The rules as each language's apps name them (web/src/i18n `report.category.*`); English uses the fuller policy label. */
+/** The rules as each language's apps name them (mobile/src/i18n `report.category.*`); English uses the fuller policy label. */
 const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> = {
   ku: {
     childSafety: 'Zarokek dikeve metirsiyê', selfHarm: 'Dibe ku yek xwe biêşîne', violence: 'Gefên tundiyê', sexual: 'Naveroka zayendî an tazî', hate: 'Kîn',

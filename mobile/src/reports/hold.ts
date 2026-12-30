@@ -1,7 +1,7 @@
 import type { StandingSanction } from '@kurda/shared';
 
 /*
- * Telling a hold apart from other decisions, as the browser does (web/src/reports/hold.ts). The server lists a hold in
+ * Telling a hold apart from other decisions. The server lists a hold in
  * Account standing as an automatic post mute under "other", with no end and its own statement
  * (api/src/moderation/sanctions-service.ts `HOLD_STATEMENT`), and tells the person with the same kind of notice, both
  * marked `hold: true`; an older server sent no marker, so its own English words decide there. They are compared, never

@@ -138,7 +138,7 @@ export interface SceneVisitor {
   touched?: number;
 }
 
-/** How a thing that has just grown springs up, as on the website (garden.css `garden-grow`). */
+/** How a thing that has just grown springs up. */
 const SPRING_MS = 520;
 
 /** The round sign over a thing ready to pick, over a full well or a friend's thirsty plant: big enough to aim at. */
@@ -160,10 +160,10 @@ const SIGN_REACH = 44;
 /** How far a sign bobs, and how long it takes to rise or settle. */
 const BOB = 3;
 const BOB_MS = 1400;
-/** How long a sign takes to pop up, as on the website (garden.css `garden-sign`). */
+/** How long a sign takes to pop up. */
 const SIGN_POP_MS = 280;
 /**
- * The pin over the thing the next step is done on, as on the website: a drop on a cream rim with a cream hole, bobbing
+ * The pin over the thing the next step is done on: a drop on a cream rim with a cream hole, bobbing
  * once a second. It keeps the day's deep green in both schemes, since the painted garden under it does not change.
  */
 const MARKER = 20;
@@ -175,7 +175,7 @@ const POINT_GREEN = '#00863b';
 const POINT_CREAM = '#fffdf5';
 /** How far above its thing, or its sign, the pin's tip keeps. */
 const MARKER_GAP = 4;
-/** The ring under that thing, as on the website: its size in the scene, one breath, and its lines. */
+/** The ring under that thing: its size in the scene, one breath, and its lines. */
 const RING_W = 46;
 const RING_H = 24;
 const RING_MS = 800;
@@ -186,12 +186,12 @@ const RING_WASH = 'rgba(255, 252, 220, 0.3)';
 const RING_GLOW = 'rgba(255, 252, 220, 0.35)';
 /** The ring's room round its lines, for the glow. */
 const RING_PAD = 4;
-/** The ease of a breath in and out, as the website's ease-in-out. */
+/** The ease of a breath in and out. */
 const BREATH = Easing.bezier(0.42, 0, 0.58, 1);
 /** The gift is drawn in the text's colour, which is pale at night; on the cream disc it stays dark. */
 const SIGN_INK = '#12281e';
 
-/** As on the website (web/src/garden/GardenScene.tsx): a finger holds still this long to lift a thing. */
+/** A finger holds still this long to lift a thing. */
 const HOLD_MS = 280;
 /** A finger that moves further than this is no tap: it scrolls the page, or draws a path. */
 const SLOP = 8;
@@ -332,7 +332,7 @@ interface Ground {
 }
 
 /**
- * The garden on its hill above the clouds, as on the website (web/src/garden/GardenScene.tsx): the hill with the land
+ * The garden on its hill above the clouds: the hill with the land
  * open, the tiles laid on it, the grounds, every shadow in one layer at one alpha (so overlapping shadows do not
  * darken), the things and any visiting animal from the back to the front, and the clouds in front, seen close while the
  * garden is young (shared `gardenCamera`). A thing that can be picked carries a sign that bobs gently and is part of

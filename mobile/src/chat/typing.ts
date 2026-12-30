@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
- * Both halves of a typing indicator and its sentence, against the same shapes as `web/src/chat/useTyping.ts` (a
- * copy, since `TranslationKey` differs between the apps).
+ * Both halves of a typing indicator and its sentence.
  *
  * Sending is throttled, not debounced: a ping goes out on the first keystroke, then at most one per interval.
  * Debouncing would only report a pause, the opposite of the point. Receiving expires by itself, since there is no

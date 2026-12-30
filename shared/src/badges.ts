@@ -1,5 +1,5 @@
 /**
- * The badge catalogue for the API, both apps and the admin. Seven families, each with its own medallion shape so a badge
+ * The badge catalogue for the API, the app and the admin. Seven families, each with its own medallion shape so a badge
  * is known without its colour, and up to four tiers: Sifir, Zîv, Zêr, Firûze (copper, silver, gold, turquoise). Progress
  * is always counted by the server from what happened, never reported by a client.
  *

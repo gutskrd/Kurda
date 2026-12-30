@@ -26,7 +26,7 @@ import { ART, YoursRow, YoursRowSkeleton } from './YoursRow';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
 
 /**
- * Your pen pal bird in the Shop, as on the website (web/src/shop/YourBird.tsx): a row saying which bird is yours,
+ * Your pen pal bird in the Shop: a row saying which bird is yours,
  * opening the same choice as the letters screen (letters/BirdPicker): the birds as radio buttons, what a new one costs
  * against your Zêr, and how many are missing when short. A new bird is confirmed as a purchase is; a free one (the
  * first, or the golden one for a Hevalo+ member) is simply taken. The golden bird leads on a row of its own, locked for

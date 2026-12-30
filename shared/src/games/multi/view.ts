@@ -1,6 +1,6 @@
 /**
  * What `GET /mp/:game/:id` answers: one lobby or game of any multiplayer learning game as one viewer may see it. The
- * envelope (lobby, seats, clock, result) is the same for every game, so both apps draw the room once (`GameRoom`); `board`
+ * envelope (lobby, seats, clock, result) is the same for every game, so the app draws the room once (`GameRoom`); `board`
  * is the game's own view for this viewer from its rules' `viewFor`. People are seats: another player's `userId` is
  * `seat:N`, their name only when the viewer may see it, and no account id appears but the viewer's own.
  */

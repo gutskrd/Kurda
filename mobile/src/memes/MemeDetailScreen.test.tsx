@@ -161,7 +161,7 @@ describe('a picture that cannot be read', () => {
 });
 
 describe('your own picture', () => {
-  it('is deleted from its menu with the website’s call — no Edit, since a caption is not edited here — and the page closes', async () => {
+  it('is deleted from its menu with one call — no Edit, since a caption is not edited here — and the page closes', async () => {
     const { client, onExit } = open({ 'DELETE /images/i1': ok({ ok: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
     expect(waysOpen()).toEqual(['Delete post']);

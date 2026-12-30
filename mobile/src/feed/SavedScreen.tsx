@@ -33,7 +33,7 @@ import { listMoves } from '../theme/wheelFinger';
 const PAGE = 20;
 
 /**
- * The posts you saved, the same list the web app shows, scoped to you by the server. Unsaving one removes the
+ * The posts you saved, scoped to you by the server. Unsaving one removes the
  * card, so the list never shows an unsaved post until the next reload. Posts run full width with hairlines
  * between, as on Home.
  */

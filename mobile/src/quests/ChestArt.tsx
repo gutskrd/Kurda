@@ -43,7 +43,7 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { pointOrigin, type Origin } from '../theme/turnPoint';
 
 /**
- * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
+ * A quest's chest (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
  * sky-blue planks in copper, or pomegranate lacquer in gold with a kilim strap and a garnet, in three-quarter view.
  * `size` is the shut chest's width; the height follows.
  *
@@ -193,7 +193,7 @@ export function ChestArt({
     knock.interpolate({ inputRange: knockAts, outputRange: CHEST_KNOCK.map(pick) as number[] | string[], extrapolate: 'clamp' }) as Animated.AnimatedInterpolation<T>;
 
   // The shut lid: lifted ajar on its hinge, then swung on and gone as the open one lands; or jumping as it knocks. Its
-  // poses are the shared flat moves that follow the solid lid turning (chestLidPose), as the web plays them.
+  // poses are the shared flat moves that follow the solid lid turning (chestLidPose).
   const knockPoses = CHEST_KNOCK.map((f) => chestKnockPose(f.lid));
   const knockLid: Animated.WithAnimatedObject<ViewStyle> | null = knocking ? { transform: poseTransform(knock, knockAts, knockPoses, unit) } : null;
   const lidStyle: Animated.WithAnimatedObject<ViewStyle> | null = lid
@@ -282,7 +282,7 @@ export function ChestArt({
 
 /**
  * The motes of an open chest (shared `CHEST_MOTES`), from `startMs` on: each drifts up the column in its turn, every
- * one its own picture on a native-driver loop, as the web plays them.
+ * one its own picture on a native-driver loop.
  */
 function Motes({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: number; startMs: number }): React.JSX.Element {
   const motes = useMemo(() => CHEST_MOTES.map((_, i) => chestMote(i)), []);

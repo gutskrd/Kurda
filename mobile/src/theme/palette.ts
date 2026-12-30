@@ -1,5 +1,5 @@
 /**
- * The light and dark palettes: the slate page and the one accent from `@kurda/shared` (themes.ts), so both apps wear
+ * The light and dark palettes: the slate page and the one accent from `@kurda/shared` (themes.ts), so the app wears
  * the same. Most of a screen is the page; the accent fills the main buttons and progress bars and marks a switch that
  * is on, links and the stop to do now. What is chosen (a tab, a chip, a segment) is shown in the ink, never a colour.
  * Gold is what is earned, and words and glyphs are the page's slate ink (`primary`). Green and red mean right and wrong but are never the only signal.
@@ -114,7 +114,7 @@ export interface Palette {
   surfaceRaised: string;
 
   /**
-   * A conversation's two voices, matching the website's `--bubble-*`: your words on the accent, the other side's in
+   * A conversation's two voices: your words on the accent, the other side's in
    * the page's ink on a step off the page. All four are solid, since a bubble's tail is a second shape beside it and two
    * translucent shapes would show their overlap.
    */

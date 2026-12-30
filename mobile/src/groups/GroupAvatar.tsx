@@ -11,7 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
 
 /**
- * A group's picture, or its initials in ink on grey, in a rounded square, as on the website: people are circles
+ * A group's picture, or its initials in ink on grey, in a rounded square: people are circles
  * everywhere in the app, so the shape alone says which. A picture that will not load falls back to the initials.
  */
 export function GroupAvatar({ name, size, photoUrl }: { name: string; size: number; photoUrl?: string | null }): React.JSX.Element {

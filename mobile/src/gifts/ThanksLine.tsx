@@ -9,7 +9,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { usePlate } from '../chat/ground/ChatGround';
 
 /**
- * A one-tap thanks for a gift, drawn as a quiet line across the thread with a heart, as on the website, so it never
+ * A one-tap thanks for a gift, drawn as a quiet line across the thread with a heart so it never
  * reads as words someone typed: "Rojda said thanks for Gul", or "You said thanks for Gul". A thanks from before the
  * app knew its gift names the gift plainly. Like a bubble, it says its time only to screen readers, so the line stays on
  * one row.

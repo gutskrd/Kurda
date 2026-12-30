@@ -18,7 +18,7 @@ import { useChallenge } from './challenge/useChallenge';
 
 /**
  * The short check the bot scoring can ask of an account before its next lesson, review or download (the server's
- * antibot/human-check.ts), as the website shows it. The request that met it waits while this sheet runs the sign-up
+ * antibot/human-check.ts). The request that met it waits while this sheet runs the sign-up
  * check, tells the server it passed and then goes again (api/client.ts `onHumanCheck`); closing it lets that request
  * fail with its own words.
  */

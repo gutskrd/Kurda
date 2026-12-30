@@ -85,7 +85,7 @@ const COUNT_INSET = 5;
 const COUNT_FIT = 0.5;
 
 /**
- * A profile's collection in one sheet, as on the website (web/src/profile/CollectionSheet.tsx), opened from the badge
+ * A profile's collection in one sheet, opened from the badge
  * row beside the handle: badges (with the league and the garden), icons and gifts, each a grid of square tiles. Your own
  * adds what is still to earn, choosing the three badges shown first, and wearing an icon; somebody else's shows only
  * what they hold, with a way to your own. A tile opens its detail in place, with ‹ in the header to go back.

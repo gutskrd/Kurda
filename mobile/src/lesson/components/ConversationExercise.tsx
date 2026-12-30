@@ -146,7 +146,7 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
           const yours = speakers[line.speaker]?.learner === true;
           // The learner's own part is named in their language, a character as the language writes the name.
           const name = yours ? t('lesson.conversation.you') : speakerName(speakers[line.speaker], locale);
-          // At most four parts, each in its colour; anything out of range reads as the first, as on the website.
+          // At most four parts, each in its colour; anything out of range reads as the first.
           const part = line.speaker > 0 && line.speaker < PART_COLOURS.length ? line.speaker : 0;
           // The learner's lines sit across from the first part, in the colour of a sent message.
           const first = part === 0 && !yours;

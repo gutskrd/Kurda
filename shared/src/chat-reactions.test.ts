@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { applyFace, applyReaction, hasFace, isMessageMark, MESSAGE_MARKS, MESSAGE_REACTIONS, messagePile, myReaction, orderReactions, toggledReaction, type MessageFace } from './chat-reactions.js';
+import { applyFace, applyReaction, hasFace, isMessageMark, MESSAGE_MARKS, messagePile, myReaction, orderReactions, type MessageFace } from './chat-reactions.js';
 
 describe('message reactions', () => {
   it('offers the six that can be faces, one taken on the spot, and three that are only emoji', () => {
     expect(MESSAGE_MARKS).toEqual(['😍', '✌️', '👍', '😃', '😲', '😂', 'now', '❤️', '😢', '🙏']);
-    expect(MESSAGE_REACTIONS).toEqual(MESSAGE_MARKS.filter((m) => m !== 'now'));
     expect(MESSAGE_MARKS.filter(hasFace)).toEqual(MESSAGE_MARKS.slice(0, 7));
     expect(['❤️', 'now', '🍎', '😮', null].map(isMessageMark)).toEqual([true, true, false, false, false]);
   });
@@ -45,12 +44,10 @@ describe('message reactions', () => {
     expect(applyReaction(list, { was: '❤️', now: null, mine: false })).toEqual([{ emoji: '❤️', count: 1, mine: true }]);
   });
 
-  it('reads and toggles the reader’s reaction', () => {
+  it('reads the reader’s reaction', () => {
     const list = [{ emoji: '🙏' as const, count: 1, mine: true }];
     expect(myReaction(list)).toBe('🙏');
     expect(myReaction(undefined)).toBeNull();
-    expect(toggledReaction(list, '🙏')).toBeNull();
-    expect(toggledReaction(list, '😢')).toBe('😢');
   });
 
   const face = (userId: string, reaction: MessageFace['reaction']): MessageFace => ({ userId, reaction, face: `https://cdn.test/${userId}.jpg`, faceId: userId });

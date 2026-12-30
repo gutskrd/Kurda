@@ -80,7 +80,7 @@ const asTheServerHasIt = ({ top }: ThreadState): ThreadState => ({ top: top && t
 /**
  * A post's comment thread: loading, opening reply branches, replying and deleting your own. Both writes are
  * optimistic and rolled back with the reason when the server refuses; a comment the server was not reached for stays
- * as "Not sent" with Try again and Cancel, as on the website. `onCountChange` keeps the page's "N comments" in step;
+ * as "Not sent" with Try again and Cancel. `onCountChange` keeps the page's "N comments" in step;
  * `onWordsBack` puts a comment's words back in the composer when it is cancelled or refused on a retry.
  */
 export function useCommentThread(

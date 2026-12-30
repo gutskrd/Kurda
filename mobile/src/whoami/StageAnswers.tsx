@@ -46,7 +46,7 @@ export function Stamp({ dialect, answer, large = false }: { dialect: GameDialect
 
 /**
  * "Could be" as a wave beside its word, in the weight of the keys' check and cross. The icon set has none, so it is
- * drawn here on the icons' 256-unit grid, as the website draws it.
+ * drawn here on the icons' 256-unit grid.
  */
 function MaybeMark({ size, color }: { size: number; color: string }): React.JSX.Element {
   return (

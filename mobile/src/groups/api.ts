@@ -5,7 +5,7 @@ import { createHiddenSet, useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import type { Saying } from '../chat/sending';
-// One definition of the hierarchy, shared with the API and the browser.
+// One definition of the hierarchy, shared with the API.
 export type { Role } from '@kurda/shared';
 import type {
   ChatBackground,

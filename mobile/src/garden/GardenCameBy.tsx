@@ -11,7 +11,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { REACTION_WORDS } from './names';
 
 /**
- * The friends who came by the learner's garden since they last looked, as on the website (web/src/garden/GardenCameBy.tsx):
+ * The friends who came by the learner's garden since they last looked:
  * who came, what they said and whether they watered, each with a way to visit back.
  */
 export function GardenCameBy({ visits, onVisit }: { visits: readonly GardenVisitNote[]; onVisit: (userId: string) => void }): React.JSX.Element {

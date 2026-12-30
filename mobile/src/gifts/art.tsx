@@ -28,7 +28,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { pointOrigin } from '../theme/turnPoint';
 
 /**
- * The gift's own art: the wrapped box (shared art/gift-box.ts), drawn and moved as on the website, and the night sky a
+ * The gift's own art: the wrapped box (shared art/gift-box.ts), drawn and moved, and the night sky a
  * grand gift opens on. Each part of the box is its own small picture over the same frame, so parts move on the native
  * driver with nothing drawn again: `idle` hops now and then with a glint between (only while its screen is in front),
  * `unwrap` plays the tier's opening and stays open and lit, `exit` lets the open box give way to the gift, and `send`
@@ -46,7 +46,7 @@ function playOf(motion: GiftBoxMotion, tier: GiftTier): GiftBoxPlay | null {
   return null;
 }
 
-/** A seed's share of the idle round, so boxes side by side do not all hop at once (the website's own reckoning). */
+/** A seed's share of the idle round, so boxes side by side do not all hop at once. */
 function offsetOf(seed: string): number {
   let h = 7;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

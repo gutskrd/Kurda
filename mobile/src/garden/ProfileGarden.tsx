@@ -30,7 +30,7 @@ export function gardenLine(t: ReturnType<typeof useI18n>['t'], locale: Locale, g
 }
 
 /**
- * A garden on a profile, as on the website (web/src/garden/ProfileGarden.tsx): drawn as its owner sees it, paths and all,
+ * A garden on a profile: drawn as its owner sees it, paths and all,
  * but without anything to tap. It is "your garden" on one's own profile and called by `name` on somebody else's, shown
  * once something stands in it. `garden` is undefined on a server without gardens.
  */
@@ -52,7 +52,7 @@ export function ProfileGarden({ garden: sent, own = false, name }: { garden: Gar
   );
 }
 
-/** The way into a friend's garden from their profile, wearing the garden's own picture, as on the website. */
+/** The way into a friend's garden from their profile, wearing the garden's own picture. */
 export function VisitGarden({ garden, onPress }: { garden: GardenGlimpse; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();

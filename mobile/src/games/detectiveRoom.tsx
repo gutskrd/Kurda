@@ -8,7 +8,7 @@ import { PaletteScope, useTheme } from '../theme/ThemeProvider';
 import { fitted, radii, typography } from '../theme/tokens';
 
 /**
- * The detective's room on the phone, as the website's games/detective.css stages it: a cork board in a wooden frame,
+ * The detective's room on the phone.css stages it: a cork board in a wooden frame,
  * mugshots on a lineup wall, pins, tape and paper. Paper keeps its daylight colours in both schemes, as if lit by a
  * desk lamp at night, so everything the app draws on it takes the day's palette; the cork and the frame darken with
  * the room.

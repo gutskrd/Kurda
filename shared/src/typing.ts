@@ -54,27 +54,11 @@ export const KURMANCI_SPECIAL = ['ç', 'ê', 'î', 'ş', 'û'] as const;
 /** The Soranî letters an Arabic or Persian keyboard lacks or types as a lookalike: the lesson key bar's set, so keys match. */
 export const SORANI_SPECIAL = SORANI_KEYS;
 
-/** The key bar for a text in this variety. */
-export function specialKeys(dialect: TypingDialect): readonly string[] {
-  return dialect === 'sorani' ? SORANI_SPECIAL : KURMANCI_SPECIAL;
-}
-
 /** The 31 letters of the Kurmancî (Hawar) alphabet, lower case, in order. */
 export const KURMANCI_ALPHABET = [
   'a', 'b', 'c', 'ç', 'd', 'e', 'ê', 'f', 'g', 'h', 'i', 'î', 'j', 'k', 'l', 'm',
   'n', 'o', 'p', 'q', 'r', 's', 'ş', 't', 'u', 'û', 'v', 'w', 'x', 'y', 'z',
 ] as const;
-
-const KURMANCI_LETTERS = new Set<string>(KURMANCI_ALPHABET);
-
-/**
- * The Kurmancî letter a key press means, or null. Most people type ç ê î ş û with a modifier (Option, AltGr, a dead key,
- * Shift), so rather than judge modifiers this reads the character produced and accepts it if it normalises to a letter.
- */
-export function kurmanciLetter(key: string): string | null {
-  const ch = normalizeTyping(key, 'kurmanci').toLowerCase();
-  return KURMANCI_LETTERS.has(ch) ? ch : null;
-}
 
 // Reading a text as a keyboard would type it.
 

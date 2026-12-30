@@ -10,7 +10,7 @@ import { requireAuth } from '../plugins/auth.js';
  * birth month itself as "not yet". Two questions differ only for an account with no birth month on record (a provider
  * sign-up that has not answered, or one from before it was asked):
  *
- * - is a minor: known to be 13–17. What a person may do themselves (open a game to strangers, choose the public web)
+ * - is a minor: known to be 13–17. What a person may do themselves (open a game to strangers)
  *   is refused on this.
  * - is not known to be an adult: a minor, or unknown. What decides whether a stranger may find or reach someone
  *   (search, suggestions, lists of people, boards, following) uses this, since no answer is not "adult". Clients ask

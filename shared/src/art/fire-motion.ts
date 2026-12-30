@@ -1,6 +1,6 @@
 /**
  * How the streak fire's moving parts move (`fire.ts`): each part has a few poses at fixed stops through its period, and
- * both apps play the same poses, the web as CSS keyframes and the phone sampled off one native clock per fire.
+ * the website and the app play the same poses, the web as CSS keyframes and the phone sampled off one native clock per fire.
  */
 
 /** Every part's period divides this, so the phone drives a whole fire from one looping clock with no seam. */

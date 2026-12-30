@@ -26,7 +26,7 @@ export function registerRhymeRoutes(
 
   /**
    * Which dialects rhyme rounds are offered in, with their curated prompt count and whether it reaches
-   * RHYME_MIN_PROMPTS. Both apps show the others as coming soon, for training and matches.
+   * RHYME_MIN_PROMPTS. The app shows the others as coming soon, for training and matches.
    */
   app.get('/rhyme/availability', { config: { skipValidation: true }, preHandler: requireAuth }, async () => ({
     dialects: await rhyme.availability(),

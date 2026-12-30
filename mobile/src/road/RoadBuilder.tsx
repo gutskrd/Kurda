@@ -54,7 +54,7 @@ export function firstName(displayName: string | null | undefined): string {
 }
 
 /**
- * Build your own road, as the website's /start: which Kurdish, who it is for, how they live with the language, how many lessons a day, and
+ * Build your own road: which Kurdish, who it is for, how they live with the language, how many lessons a day, and
  * the name it carries, one question a step with Hevalo answering each choice, the card taking shape as the name is
  * typed. Sealing presses the seal in and holds it there a moment, and then it is theirs.
  *

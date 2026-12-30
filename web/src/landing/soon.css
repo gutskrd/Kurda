@@ -4,6 +4,64 @@
  * timed here; under Reduce Motion the card is simply there, with the pigeon perched and the letter open.
  */
 
+/* The way to the app, a button for each phone (StoreButtons.tsx), on a front page and on the pages a shared link opens. */
+.soon-stores {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  margin: 30px auto 0;
+}
+/* side by side where the page is wide enough for both on one line in the longest language */
+@media (min-width: 640px) {
+  .fp .soon-stores,
+  .doc-foot .soon-stores {
+    grid-template-columns: 1fr 1fr;
+    max-width: 540px;
+  }
+}
+
+.soon-store {
+  --lip-h: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: #17242b;
+  color: #f7f9fa;
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 var(--lip-h) 0 #050b0e;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--dur-fast) ease,
+    transform var(--dur-slow) var(--ease-spring),
+    box-shadow var(--dur-slow) var(--ease-spring);
+}
+.soon-store:hover {
+  background: #22333b;
+}
+.soon-store:active {
+  transform: translateY(var(--lip-h));
+  box-shadow: 0 0 0 transparent;
+}
+.soon-store:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.soon-store svg {
+  flex: none;
+  margin-top: -2px;
+}
+
 /* the footer's "iOS (coming soon)" and "Android (coming soon)": its quiet lines, now buttons */
 .soon-footer {
   display: block;
@@ -93,9 +151,23 @@
   box-shadow: var(--glass-rim);
 }
 .soon-which-capsule {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--r-pill);
+  transform-origin: 0 50%;
+  pointer-events: none;
   background: var(--surface-solid);
   box-shadow: var(--shadow-control);
 }
+/* while it moves, the ground is a lens: clear, its rim lit and its edge split */
+.soon-which-capsule.is-lens {
+  box-shadow:
+    inset 0 0 0 0.75px var(--lens-rim),
+    inset 0 1.5px 1px var(--lens-shine),
+    inset 1.5px 0 1px var(--lens-warm),
+    inset -1.5px 0 1px var(--lens-cool);
+}
+
 .soon-which-btn {
   position: relative;
   display: flex;
@@ -234,26 +306,6 @@
 .soon-flight .is-down {
   animation: soon-flap 240ms steps(1, end) -120ms infinite;
 }
-.soon-frame.is-holding {
-  animation:
-    soon-show 1ms linear 0.97s both,
-    soon-hide 1ms linear 1.3s forwards;
-}
-.soon-frame.is-perched {
-  animation:
-    soon-show 1ms linear 1.3s both,
-    soon-hide 1ms linear 2s forwards,
-    soon-show 1ms linear 2.6s forwards;
-}
-.soon-frame.is-happy {
-  animation:
-    soon-show 1ms linear 2s both,
-    soon-hide 1ms linear 2.6s forwards;
-}
-.soon-frame.is-blink {
-  opacity: 0;
-  animation: soon-blink 4.6s steps(1, end) 3.6s infinite;
-}
 /* Under Reduce Motion it is simply there: the pigeon perched, the letter open. */
 .soon-overlay.is-still .soon-card *,
 .soon-overlay.is-still {
@@ -326,13 +378,5 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes soon-blink {
-  0% {
-    opacity: 0;
-  }
-  96% {
-    opacity: 1;
   }
 }

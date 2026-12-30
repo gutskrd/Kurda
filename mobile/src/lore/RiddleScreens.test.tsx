@@ -257,7 +257,7 @@ describe('a riddle’s answer', () => {
     expect(navigation.replace).toHaveBeenCalledWith('Riddle', { slug: 'kmr-ezman' });
   });
 
-  it('goes back to the riddle, or on to all of them, as the website does', async () => {
+  it('goes back to the riddle, or on to all of them', async () => {
     testAuth.client = fakeClient({});
     rememberList('kmr', RIDDLES.riddles, RIDDLES.daily);
     rememberAnswer('kmr-mum', ANSWER, true, 3);

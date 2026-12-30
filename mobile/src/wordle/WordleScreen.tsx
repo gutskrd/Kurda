@@ -314,7 +314,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     saving.want(id, true, false);
   };
 
-  // A line telling how it went, the grid of fruit, and the game's address with the score in it, as the web sends (share/winText.ts).
+  // A line telling how it went, the grid of fruit, and the game's address with the score in it.
   const shareResult = () => {
     if (!game || game.status === 'playing') return;
     shareOut(wordGameShare(t, locale, game));

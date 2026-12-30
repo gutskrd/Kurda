@@ -6,13 +6,13 @@ import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 
-/** The band's shape, a wide window onto the square drawing, and how far down the drawing it opens, as on the website. */
+/** The band's shape, a wide window onto the square drawing, and how far down the drawing it opens. */
 const BAND = 5 / 9;
 const DROP = 0.16;
 /**
  * Over the streak at a lesson's end the band tops a card and is cut from the drawing's foot up, so the house and the
  * three on the path stand clear of the medal, which covers only the near field. A tall screen shows the sun or moon
- * whole; a short one gives up that sky whole rather than a sliver of it. As on the website (learn/end.css).
+ * whole; a short one gives up that sky whole rather than a sliver of it.
  */
 const FOOT_TALL = { band: 10 / 16, cut: 0.2 };
 const FOOT_SHORT = { band: 1 / 2, cut: 0.18 };

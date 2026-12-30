@@ -46,7 +46,7 @@ export const SECTION_ABOUT: Record<ShopSection, TranslationKey> = {
   birdGarden: 'shop.about.birdGarden',
 };
 
-/** The Shop's tab glyphs, the same as the website's. */
+/** The Shop's tab glyphs, the same. */
 export const SECTION_GLYPH: Record<ShopSection, TabGlyph> = {
   offers: { rest: 'package', chosen: 'package-fill' },
   background: { rest: 'image', chosen: 'image-fill' },

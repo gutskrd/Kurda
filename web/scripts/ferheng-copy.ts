@@ -18,22 +18,19 @@ export interface Copy {
   /** What `<html lang>` says; the words themselves are marked Kurdish inline. */
   htmlLang: string;
   nav: {
-    home: string;
     dictionary: string;
-    games: string;
-    rankings: string;
-    login: string;
-    register: string;
-    menu: string;
+    about: string;
+    getApp: string;
   };
   footer: {
     tagline: string;
-    learn: string;
-    lessons: string;
-    /** The link to "How Hevalo teaches", in the app footer's words. */
+    explore: string;
+    /** The link to "How Hevalo teaches", in the site footer's words. */
     teach: string;
-    community: string;
-    join: string;
+    faq: string;
+    company: string;
+    privacy: string;
+    terms: string;
     app: string;
     ios: string;
     android: string;
@@ -52,7 +49,6 @@ export interface Copy {
     about: string;
     aboutBody: string;
     /** The way from the letter index to the app's alphabet, where each letter's sound is explained. */
-    alphabet: string;
     description: (total: string) => string;
   };
   /** The search box on every page. */
@@ -88,22 +84,15 @@ export interface Copy {
 const KU: Copy = {
   base: 'ferheng',
   htmlLang: 'ku',
-  nav: {
-    home: 'Mal',
-    dictionary: 'Ferheng',
-    games: 'Lîstik',
-    rankings: 'Rêzbendî',
-    login: 'Têkeve',
-    register: 'Dest pê bike',
-    menu: 'Menû',
-  },
+  nav: { dictionary: 'Ferheng', about: 'Derbarê me de', getApp: 'Sepanê daxe' },
   footer: {
-    tagline: 'Fêrî kurdî bibe — ders, çîrok, helbest û lîstik.',
-    learn: 'Fêrbûn',
-    lessons: 'Ders',
+    tagline: 'Fêrî kurdî bibe. Bi hev re bilîzin.',
+    explore: 'Bigere',
     teach: 'Hevalo çawa hîn dike',
-    community: 'Civak',
-    join: 'Tevlî Hevalo bibe',
+    faq: 'Pirs',
+    company: 'Pargîdanî',
+    privacy: 'Nihênî',
+    terms: 'Merc',
     app: 'Sepan',
     ios: 'iOS (di rê de)',
     android: 'Android (di rê de)',
@@ -119,7 +108,6 @@ const KU: Copy = {
     about: 'Derbarê',
     aboutBody:
       'Ev ferheng ji Wîkîferhenga kurdî tê, û her peyv li vir wekî rûpeleke statîk tê weşandin — ji ber vê yekê ew her û her belaş e, çiqas kes jî wê bixwîne.',
-    alphabet: 'Tîp ji te re nû ne? Bibîne her yek çawa tê gotin',
     description: (total) => `${total} peyvên kurdî bi wateyên wan. Belaş û bê tomar.`,
   },
   search: {
@@ -158,22 +146,15 @@ const KU: Copy = {
 const EN: Copy = {
   base: 'dictionary',
   htmlLang: 'en',
-  nav: {
-    home: 'Home',
-    dictionary: 'Dictionary',
-    games: 'Games',
-    rankings: 'Rankings',
-    login: 'Log in',
-    register: 'Get started',
-    menu: 'Menu',
-  },
+  nav: { dictionary: 'Dictionary', about: 'About', getApp: 'Get the app' },
   footer: {
-    tagline: 'Learn Kurdish — lessons, stories, poems and play.',
-    learn: 'Learn',
-    lessons: 'Lessons',
+    tagline: 'Learn Kurdish. Play together.',
+    explore: 'Explore',
     teach: 'How Hevalo teaches',
-    community: 'Community',
-    join: 'Join Hevalo',
+    faq: 'FAQ',
+    company: 'Company',
+    privacy: 'Privacy',
+    terms: 'Terms',
     app: 'App',
     ios: 'iOS (coming soon)',
     android: 'Android (coming soon)',
@@ -189,7 +170,6 @@ const EN: Copy = {
     about: 'About',
     aboutBody:
       'This dictionary comes from the Kurdish Wiktionary, and every word here is published as a static page — which is why it stays free however many people read it.',
-    alphabet: 'New to the letters? See how each one sounds',
     description: (total) => `${total} Kurdish words and what they mean. Free, no account needed.`,
   },
   search: {
@@ -283,7 +263,6 @@ const DE: PageText = {
     about: 'Über das Wörterbuch',
     aboutBody:
       'Dieses Wörterbuch stammt aus dem kurdischen Wiktionary, und jedes Wort hier ist als statische Seite veröffentlicht — deshalb bleibt es kostenlos, ganz gleich, wie viele Menschen es lesen.',
-    alphabet: 'Neu bei den Buchstaben? So klingt jeder einzelne',
     description: (total) => `${total} kurdische Wörter und ihre Bedeutungen. Kostenlos und ohne Konto.`,
   },
   search: {
@@ -354,7 +333,6 @@ const NL: PageText = {
     about: 'Over het woordenboek',
     aboutBody:
       'Dit woordenboek komt uit het Koerdische Wiktionary, en elk woord staat hier als statische pagina — daarom blijft het gratis, hoeveel mensen het ook lezen.',
-    alphabet: 'Nieuw met de letters? Zo klinkt elke letter',
     description: (total) => `${total} Koerdische woorden en hun betekenis. Gratis en zonder account.`,
   },
   search: {
@@ -425,7 +403,6 @@ const ES: PageText = {
     about: 'Sobre el diccionario',
     aboutBody:
       'Este diccionario procede del Wikcionario kurdo, y cada palabra se publica aquí como una página estática; por eso sigue siendo gratis, la lea quien la lea.',
-    alphabet: '¿Nuevo con las letras? Mira cómo suena cada una',
     description: (total) => `${total} palabras kurdas y su significado. Gratis y sin cuenta.`,
   },
   search: {
@@ -496,7 +473,6 @@ const FR: PageText = {
     about: 'À propos du dictionnaire',
     aboutBody:
       'Ce dictionnaire provient du Wiktionnaire kurde, et chaque mot y est publié sous forme de page statique — c’est pourquoi il reste gratuit, quel que soit le nombre de lecteurs.',
-    alphabet: 'Vous découvrez les lettres ? Voyez comment chacune se prononce',
     description: (total) => `${total} mots kurdes et leur sens. Gratuit et sans compte.`,
   },
   search: {
@@ -567,7 +543,6 @@ const SV: PageText = {
     about: 'Om ordboken',
     aboutBody:
       'Den här ordboken kommer från kurdiska Wiktionary, och varje ord här publiceras som en statisk sida — därför är den gratis hur många som än läser den.',
-    alphabet: 'Ny på bokstäverna? Se hur var och en låter',
     description: (total) => `Kurdisk ordbok med ${total} kurdiska ord och vad de betyder. Gratis, inget konto behövs.`,
   },
   search: {
@@ -638,7 +613,6 @@ const TR: PageText = {
     about: 'Sözlük hakkında',
     aboutBody:
       'Bu sözlük Kürtçe Vikisözlük’ten gelir ve buradaki her kelime statik bir sayfa olarak yayımlanır — bu yüzden kaç kişi okursa okusun ücretsiz kalır.',
-    alphabet: 'Harflerde yeni misin? Her birinin nasıl okunduğuna bak',
     description: (total) => `${total} Kürtçe kelime ve anlamları. Ücretsiz ve hesapsız.`,
   },
   search: {
@@ -708,7 +682,6 @@ const AR: PageText = {
     selected: 'كلمات مختارة',
     about: 'عن القاموس',
     aboutBody: 'هذا القاموس مأخوذ من ويكاموس الكردي، وكل كلمة فيه منشورة كصفحة ثابتة — ولهذا يبقى مجانيًا مهما كثر قرّاؤه.',
-    alphabet: 'جديد على الحروف؟ تعرّف على نطق كل حرف',
     description: (total) => `${total} كلمة كردية ومعانيها. مجاني وبلا حساب.`,
   },
   search: {
@@ -778,7 +751,6 @@ const FA: PageText = {
     selected: 'واژه‌های برگزیده',
     about: 'دربارهٔ واژه‌نامه',
     aboutBody: 'این واژه‌نامه از ویکی‌واژهٔ کردی گرفته شده و هر واژه‌اش یک صفحهٔ ثابت دارد؛ برای همین هر چند نفر هم که آن را بخوانند، رایگان می‌ماند.',
-    alphabet: 'با حرف‌ها آشنا نیستید؟ ببینید هر حرف چه صدایی دارد',
     description: (total) => `${total} واژهٔ کردی و معنی‌هایشان. رایگان و بدون حساب.`,
   },
   search: {
@@ -849,7 +821,6 @@ const CKB: PageText = {
     about: 'دەربارەی فەرهەنگ',
     aboutBody:
       'ئەم فەرهەنگە لە ویکیفەرهەنگی کوردییەوە هاتووە، و هەموو وشەیەک لێرە وەک پەڕەیەکی جێگیر بڵاو دەکرێتەوە — بۆیە بێبەرامبەر دەمێنێتەوە، هەرچەند کەس بیخوێنێتەوە.',
-    alphabet: 'پیتەکان بۆ تۆ نوێن؟ ببینە هەر یەکەیان چۆن دەگوترێت',
     description: (total) => `${total} وشەی کوردی و واتاکانیان. بێبەرامبەر و بێ هەژمار.`,
   },
   search: {

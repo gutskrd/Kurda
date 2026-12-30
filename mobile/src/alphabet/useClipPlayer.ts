@@ -14,7 +14,7 @@ export interface ClipPlayer {
 }
 
 /**
- * One player for the whole alphabet screen, as on the web: a new sound stops the last instead of talking over it.
+ * One player for the whole alphabet screen: a new sound stops the last instead of talking over it.
  * Built on the lessons' player (lesson/useAudio.ts): another recording loads in place of the last and plays once
  * loaded, and the loaded one replays from the start.
  */

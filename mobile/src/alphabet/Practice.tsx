@@ -46,7 +46,7 @@ function askKey(q: AlphabetQuestion): TranslationKey {
   }
 }
 
-/** "Check yourself" for the letters (SelfCheck.tsx): eight short questions, as on the web (`alphabetRound` in @kurda/shared). */
+/** "Check yourself" for the letters (SelfCheck.tsx): eight short questions. */
 export function Practice({
   script,
   audio,

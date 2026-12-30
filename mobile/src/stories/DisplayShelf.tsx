@@ -41,7 +41,7 @@ import { levelName } from './labels';
 import { minutesLeft } from './reading';
 import { storyTextProps, storyTextStyle } from './storyText';
 
-/** The spring that settles the shelf on a book: quick, and damped so it never swings back (the website's). */
+/** The spring that settles the shelf on a book: quick, and damped so it never swings back. */
 const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
 /** How far past either end the shelf gives under a finger before it holds. */
 const END_GIVE = 0.3;
@@ -69,7 +69,7 @@ export interface DisplayShelfProps {
 }
 
 /**
- * One shelf of the library, its stories standing with their covers out, as on the website (web/src/stories/DisplayShelf)
+ * One shelf of the library, its stories standing with their covers out,
  * from the shared art/book.ts: the first stands on a plinth in the middle and the next ones beside it, cut off by the
  * column's edges in reading order. A swipe or a flick moves the row and it settles with a book on the plinth, with a
  * light tick as each arrives; a tap on a book beside the plinth brings it there, and a tap on the one on it opens it.

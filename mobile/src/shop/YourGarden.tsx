@@ -8,7 +8,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { ART, YoursRow, YoursRowSkeleton } from './YoursRow';
 
 /**
- * The garden in the Shop, as on the website (web/src/shop/YourGarden.tsx): its emblem and the gems held, opening the
+ * The garden in the Shop: its emblem and the gems held, opening the
  * garden's seed shop. Buying happens in the garden itself, so a new thing lands where the learner can see and move it.
  * Nothing shows on a server without gardens.
  */

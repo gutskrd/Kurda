@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider';
 import { AuthCard } from '../auth/AuthCard';
 import { Button } from '../components/Button';
 import { useT } from '../i18n/I18nProvider';
 import { useChallenge } from '../auth/useChallenge';
+import { post } from '../lib/api';
 
+/** A new link for a password, for somebody whose emailed one has run out (pages/ResetPassword.tsx). */
 export function ForgotPassword(): React.JSX.Element {
   const t = useT();
-  const { requestPasswordReset } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,7 +20,7 @@ export function ForgotPassword(): React.JSX.Element {
     setFailed(false);
     const captchaToken = await challenge.token();
     // The endpoint never reveals whether an account exists, so the same confirmation always shows.
-    await requestPasswordReset(email, captchaToken ?? undefined);
+    await post('/auth/request-password-reset', { email, ...(captchaToken ? { captchaToken } : {}) });
     challenge.spend();
     setBusy(false);
     // The server quietly sends nothing without the check, so a request that had none is not shown as sent.
@@ -38,14 +37,9 @@ export function ForgotPassword(): React.JSX.Element {
         </div>
 
         {sent ? (
-          <>
-            <div className="msg msg-success" role="status">
-              {t('auth.forgot.sent', { email })}
-            </div>
-            <Link to="/login" className="btn btn-secondary btn-block">
-              {t('auth.forgot.backToSignIn')}
-            </Link>
-          </>
+          <div className="msg msg-success" role="status">
+            {t('auth.forgot.sent', { email })}
+          </div>
         ) : (
           <form onSubmit={submit} noValidate>
             {failed && (
@@ -74,9 +68,6 @@ export function ForgotPassword(): React.JSX.Element {
             <Button type="submit" block busy={busy} aria-label={busy ? t('auth.sending') : undefined}>
               {t('auth.reset.sendLink')}
             </Button>
-            <p className="auth-alt" style={{ border: 0, paddingTop: 16 }}>
-              {t('auth.forgot.remembered')} <Link to="/login">{t('auth.signIn')}</Link>
-            </p>
           </form>
         )}
       </AuthCard>

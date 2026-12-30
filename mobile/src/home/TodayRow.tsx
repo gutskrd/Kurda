@@ -76,7 +76,7 @@ export interface HomeDay {
 }
 
 /**
- * Home's day for a signed-in account, as on the website (shared `homeRow`): the streak and its week, today's quests and
+ * Home's day for a signed-in account (shared `homeRow`): the streak and its week, today's quests and
  * the one next step, read again whenever Home comes back into view. Null for a guest, who has no streak or quests yet.
  */
 export function useHomeDay(): HomeDay | null {

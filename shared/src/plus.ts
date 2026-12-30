@@ -3,8 +3,6 @@
  * (an end date on the account). The streak benefits live with the streak rules: a free restore a month
  * (`PLUS_FREE_REPAIRS_PER_MONTH`, streak-repair.ts) and room for a second freeze (the server's streak logic).
  */
-import { numberFormat } from './number-text.js';
-import { ZER_BASE_RATE } from './zer.js';
 
 /**
  * Whether the apps may show Hevalo+ to people who are not members: the plans and their checkout in the phone app, and
@@ -78,10 +76,6 @@ export type PlusPerk = 'games' | 'family' | 'host' | 'offline' | 'book' | 'box' 
 export const PLUS_FROM = ['games', 'host', 'offline', 'family', 'shop', 'looks', 'letters', 'composer', 'vault', 'settings', 'week', 'chat', 'book', 'video'] as const;
 export type PlusFrom = (typeof PLUS_FROM)[number];
 
-export function plusFrom(value: string | null | undefined): PlusFrom | null {
-  return (PLUS_FROM as readonly string[]).includes(value ?? '') ? (value as PlusFrom) : null;
-}
-
 /** The reason told first when the page opens from a moment that has its own. */
 const LEAD_PERK: Partial<Record<PlusFrom, PlusPerk>> = {
   games: 'games',
@@ -108,7 +102,7 @@ export function plusPerkOrder(pitch: PlusPitch, from: PlusFrom | null): PlusPerk
   return lead ? [lead, ...order.filter((k) => k !== lead)] : order;
 }
 
-/** Where a plan page was seen, for counting its views: the phone apps, which sell, and the website, which only shows. */
+/** Where a plan page was seen, for counting its views: the phone apps, which sell, and the web of older counts. */
 export const PLUS_VIEW_PLATFORMS = ['ios', 'android', 'web'] as const;
 export type PlusViewPlatform = (typeof PLUS_VIEW_PLATFORMS)[number];
 
@@ -134,39 +128,10 @@ export function plusTrialReminderDay(from: Date, trialDays: number = PLUS_TRIAL_
   return new Date(from.getTime() + (trialDays - PLUS_TRIAL_REMIND_DAYS) * 86_400_000);
 }
 
-/** A plan's price spread over its months, in cents rounded to the nearest cent. */
-export function planMonthlyCents(plan: PlusPlan): number {
-  return Math.round(plan.priceCents / plan.months);
-}
-
-/** What a longer plan's months would cost at the monthly price: what its saving is worked out against. */
-export function planAtMonthlyCents(plan: PlusPlan, monthly: PlusPlan): number {
-  return monthly.priceCents * plan.months;
-}
-
-/** How much a longer plan saves against paying the monthly price for as many months, as a whole percent rounded down. */
-export function planSavingPercent(plan: PlusPlan, monthly: PlusPlan): number {
-  if (plan.months <= monthly.months) return 0;
-  return Math.max(0, Math.floor((1 - plan.priceCents / planAtMonthlyCents(plan, monthly)) * 100));
-}
-
-/** A price in euros for a locale ("€29.99", "29,99 €"); a locale the runtime does not know is written as English is. */
-export function formatEuros(cents: number, locale: string): string {
-  const options = { style: 'currency', currency: 'EUR' } as const;
-  try {
-    return numberFormat(locale, options).format(cents / 100);
-  } catch {
-    return numberFormat('en', options).format(cents / 100);
-  }
-}
-
 /** The members' box, once each month a member is a member: Zêr, a bouquet of roses to give, and that month's members-only item. */
 export const MEMBERS_BOX_ZER = 100;
 /** One, as the apps' words for the box say ("a bouquet of roses to give"). */
 export const MEMBERS_BOX_FREE_GIFTS = 1;
-
-/** What the box's Zêr would cost to buy, in euro cents at the base rate (100 Zêr to the euro), so the page can say it. */
-export const MEMBERS_BOX_ZER_CENTS = Math.round((MEMBERS_BOX_ZER * ZER_BASE_RATE.amountMinor) / ZER_BASE_RATE.zer);
 
 /** The gift a free gift from the box pays for: one bouquet of roses (Desteya gulan) for a friend. */
 export const FREE_GIFT_SKU = 'gift-deste-gul';

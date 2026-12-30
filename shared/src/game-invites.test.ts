@@ -3,7 +3,7 @@ import { inviteLinkPattern, invitePath, inviteRoutePath, parseInvite } from './g
 
 /**
  * The contract these tests exist for: a link made in one app opens in the other. A link built with the wrong query
- * name still typechecks and ships, and breaks only for the person who receives the invite, so both apps share one
+ * name still typechecks and ships, and breaks only for the person who receives the invite, so sender and receiver share one
  * implementation and its output is pinned here.
  */
 describe('game invites', () => {

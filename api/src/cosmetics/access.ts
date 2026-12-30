@@ -68,7 +68,7 @@ export interface LevelInfo {
   progress: number;
 }
 
-/** Web-static base for avatars/icons (served by the web app at its own origin). */
+/** Web-static base for avatars/icons (served by the website at its own origin). */
 const STATIC_BASE = '/cosmetics';
 
 /** Resolves a stored object key to a public URL (null when storage is unconfigured). */
