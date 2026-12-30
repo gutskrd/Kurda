@@ -13,7 +13,7 @@ import {
 import type { MediaUsageService } from './mediaUsage.js';
 import { keepSmallCopy } from './small-picture.js';
 import type { PictureRejectReason, PictureReviewState } from '@kurda/shared';
-import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
+import { checkLimit, REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
 export type StoreImageResult =
   | {
@@ -196,16 +196,10 @@ export async function storeImageMedia(
       return reject(502, 'MEDIA_UPLOAD_FAILED', 'could not store the image; please try again', 'put-failed');
     case 'refused':
       return refusal(intake.reason, intake.reviewId);
-    case 'limited':
-      // this account has had its automatic checks for today: told to wait, as any rate limit says it
-      return {
-        ok: false,
-        status: 429,
-        code: 'RATE_LIMITED',
-        message: 'you have shared as many new pictures as can be checked today',
-        reason: 'check-limit',
-        retryAfterSec: intake.retryAfterSec,
-      };
+    case 'limited': {
+      const [code, message, reason] = checkLimit(intake.waiting);
+      return { ok: false, status: 429, code, message, reason, retryAfterSec: intake.retryAfterSec };
+    }
     case 'held':
       // nobody else sees it until a person checks it; its owner may still put it on a post, which waits with it
       return ok(false, 'held', (await pictures.ownerLink(key))?.url ?? '');

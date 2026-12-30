@@ -12,7 +12,7 @@ import {
   type MediaLimits,
 } from './mediaLimits.js';
 import type { MediaUsageService } from './mediaUsage.js';
-import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
+import { checkLimit, REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
 const PROFILE_KIND = 'profile-photo';
 
@@ -160,8 +160,7 @@ export async function storeScannedPhoto(
     case 'refused':
       return photoRefusal(intake.reason, intake.reviewId);
     case 'limited':
-      // this account has had its automatic checks for today: told to wait, as any rate limit says it
-      return { ...reject(429, 'RATE_LIMITED', 'you have shared as many new pictures as can be checked today', 'check-limit'), retryAfterSec: intake.retryAfterSec };
+      return { ...reject(429, ...checkLimit(intake.waiting)), retryAfterSec: intake.retryAfterSec };
     case 'held':
       return { ok: true, key, reused: false, review: 'held' };
     case 'clear':

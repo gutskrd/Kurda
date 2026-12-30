@@ -217,7 +217,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts on paper (integration)', () 
 
   it('answers 429 once the day’s drawings have been checked, and posts nothing', async () => {
     const me = await person('limited');
-    vi.spyOn(app.pictures, 'checkDrawing').mockResolvedValueOnce({ state: 'limited', retryAfterSec: 3600 });
+    vi.spyOn(app.pictures, 'checkDrawing').mockResolvedValueOnce({ state: 'limited', retryAfterSec: 3600, waiting: false });
     const res = await write(me, { body: 'Sibê', decor: drawing() });
     expect(res.statusCode, res.body).toBe(429);
     expect(res.json().code).toBe('RATE_LIMITED');

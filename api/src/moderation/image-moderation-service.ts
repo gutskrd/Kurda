@@ -29,10 +29,12 @@ export interface PictureCheck {
   usage?: { inputTokens: number; outputTokens: number };
 }
 
-/** One account has had its automatic checks for the day: its next pictures wait until the next day (UTC). */
+/** A picture not checked now: its account has had its checks for the day (UTC), or has too many pictures waiting for a person. */
 export interface PersonOverLimit {
   limited: true;
   retryAfterSec: number;
+  /** it is the pictures already waiting */
+  waiting?: true;
 }
 
 /**
@@ -156,7 +158,10 @@ export class ImageModerationService {
    */
   async check(bytes: Buffer, surface: PictureSurface, uploaderId: string | null = null): Promise<PictureCheck | PersonOverLimit> {
     // the waiting count first, since it only reads; then the day's, which counts this picture
-    if (uploaderId && (await this.waitingFull(uploaderId))) return { limited: true, retryAfterSec: WAITING_RETRY_SEC };
+    if (uploaderId && (await this.waitingFull(uploaderId))) {
+      await this.giveBack(uploaderId);
+      return { limited: true, retryAfterSec: WAITING_RETRY_SEC, waiting: true };
+    }
     if (uploaderId && (await this.overPersonLimit(uploaderId))) return { limited: true, retryAfterSec: secondsToUtcMidnight() };
     if (!this.scanner || this.mode === 'people') return held('people_only', 'people');
     if (await this.limitReached()) {
@@ -287,6 +292,20 @@ export class ImageModerationService {
       }
     }
     return this.takeOne(this.personKey(uploaderId), await this.limitFor(uploaderId), this.personCountSql, [uploaderId]);
+  }
+
+  /** Takes a check set aside for a picture that was turned away unchecked off the day's count again. */
+  private async giveBack(uploaderId: string): Promise<void> {
+    const counters = this.opts.counters;
+    if (!counters?.get || !counters.decrby || !counters.incrby) return;
+    try {
+      const setAside = this.setAsideKey(uploaderId);
+      if (Number((await counters.get(setAside)) ?? 0) <= 0) return;
+      if ((await counters.decrby(setAside, 1)) >= 0) await counters.decrby(this.personKey(uploaderId), 1);
+      else await counters.incrby(setAside, 1);
+    } catch {
+      // the account has one check fewer today
+    }
   }
 
   /** How many new pictures this account may still have checked today, past any it has set aside for uploads on their way. */

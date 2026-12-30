@@ -6243,4 +6243,5 @@ export const de: Catalog = {
   'lesson.ask.saySorani': 'Sag das auf Soranî',
   'lesson.speak.show': 'Zeig es mir',
   'lesson.speak.wellSaid': 'Schön gesagt!',
+  'composer.picture.othersWait': 'Deine anderen Bilder werden noch geprüft. Versuch es später noch einmal.',
 };

@@ -63,6 +63,10 @@ describe('describeUploadFailure', () => {
     expect(describeUploadFailure(429, '', t).toLowerCase()).toContain('wait');
   });
 
+  it('says when other pictures still wait for a person', () => {
+    expect(describeUploadFailure(429, body('PICTURES_WAITING'), t)).toBe(TRANSLATIONS.en['composer.picture.othersWait']);
+  });
+
   it('prompts re-auth on 401', () => {
     expect(describeUploadFailure(401, '', t).toLowerCase()).toContain('sign in');
   });

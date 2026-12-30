@@ -262,7 +262,7 @@ function Print({
           <View style={[styles.shade, styles.centred, styles.failed, { backgroundColor: colors.scrim }]} testID={`composer-print-${index}-failed`}>
             {/* On a ground of its own: no ink reads on every picture. */}
             <View style={[styles.failedLine, { backgroundColor: colors.background }]}>
-              <Text style={[styles.failedText, { color: colors.textPrimary }]} numberOfLines={5}>
+              <Text style={[styles.failedText, { color: colors.textPrimary }]} numberOfLines={7}>
                 {status}
               </Text>
             </View>
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   failedLine: { paddingHorizontal: spacing.ms, paddingVertical: spacing.sm, borderRadius: radii.md },
   failedText: { fontSize: typography.sizes.text, textAlign: 'center' },
   retry: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
-  retryText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  retryText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   remove: { position: 'absolute', top: 0, right: 0, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   removeDot: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   alt: { minWidth: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, justifyContent: 'center', alignSelf: 'flex-start' },

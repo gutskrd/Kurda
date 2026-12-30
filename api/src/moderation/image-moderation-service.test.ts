@@ -106,7 +106,7 @@ describe('the picture check limits', () => {
     const store = counters();
     const stub = new StubImageScanner();
     const svc = new ImageModerationService(poolCounting(0, MAX_WAITING_PER_UPLOADER), { scanner: stub, perUserDaily: 30, counters: store });
-    expect(await svc.check(bytes, 'post', 'u1')).toEqual({ limited: true, retryAfterSec: WAITING_RETRY_SEC });
+    expect(await svc.check(bytes, 'post', 'u1')).toEqual({ limited: true, retryAfterSec: WAITING_RETRY_SEC, waiting: true });
     expect(stub.calls).toBe(0);
     expect([...store.counts.keys()]).toEqual([]);
     // one fewer waiting, and the picture goes to the check
@@ -114,6 +114,16 @@ describe('the picture check limits', () => {
     expect(await room.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
     // the service's own second looks have no uploader and never wait on it
     expect(await svc.check(bytes, 'post', null)).toMatchObject({ checkedBy: 'auto' });
+  });
+
+  it('gives back the check set aside for a picture turned away because others still wait', async () => {
+    const svc = new ImageModerationService(poolCounting(0, MAX_WAITING_PER_UPLOADER), { scanner: new StubImageScanner(), perUserDaily: 5, counters: counters() });
+    // As often as it is tried: the day's checks are not used up by pictures nobody looked at.
+    for (let i = 0; i < 8; i++) {
+      expect(await svc.reserve('u1', 1)).toEqual({ ok: true, left: 4, limit: 5 });
+      expect(await svc.check(bytes, 'post', 'u1')).toMatchObject({ limited: true });
+    }
+    expect(await svc.allowance('u1')).toEqual({ left: 5, limit: 5 });
   });
 
   it('gives a Hevalo+ member a higher daily limit of their own', async () => {

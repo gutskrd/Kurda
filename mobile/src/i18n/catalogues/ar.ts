@@ -6227,4 +6227,5 @@ export const ar: Catalog = {
   'lesson.ask.saySorani': 'قُل هذا بالسورانية',
   'lesson.speak.show': 'أرِني',
   'lesson.speak.wellSaid': 'أحسنت القول!',
+  'composer.picture.othersWait': 'صورك الأخرى ما زالت قيد المراجعة. حاول لاحقًا.',
 };

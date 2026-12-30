@@ -6236,4 +6236,5 @@ export const ku: Catalog = {
   'lesson.ask.saySorani': 'Vê bi soranî bibêje',
   'lesson.speak.show': 'Nîşanî min bide',
   'lesson.speak.wellSaid': 'Te xweş got!',
+  'composer.picture.othersWait': 'Wêneyên te yên din hîn tên kontrolkirin. Paşê dîsa biceribîne.',
 };
