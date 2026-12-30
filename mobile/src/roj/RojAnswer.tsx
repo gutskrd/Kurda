@@ -188,6 +188,7 @@ function Writing({
           <TextInput
             ref={field}
             autoFocus
+            selectionColor={ON_MEDIA.ink}
             value={text}
             onChangeText={setText}
             maxLength={LONGEST}

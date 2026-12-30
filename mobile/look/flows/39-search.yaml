@@ -21,3 +21,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: found-posts }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 39-search-back
+# A word marked in the box, in the app's colours, with the phone's own menu over it.
+- doubleTapOn: { text: cay, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 39-marked

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
+import { phoneLook } from '../../modules/hevalo-look';
 import { DEFAULT_PREFERENCE, normalizePreference, resolveScheme, type ColorScheme, type ThemePreference } from './appearance';
 import { useIncreasedContrast } from '../a11y/useIncreasedContrast';
 import { heightened } from './heightened';
@@ -39,7 +40,10 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
   useEffect(() => {
     let active = true;
     void store.get().then((p) => {
-      if (active) setPref(normalizePreference(p));
+      if (!active) return;
+      const kept = normalizePreference(p);
+      setPref(kept);
+      phoneLook?.keep(kept);
     });
     return () => {
       active = false;
@@ -60,6 +64,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
   const setPreference = useCallback((p: ThemePreference) => {
     setPref(p);
     void store.set(p);
+    phoneLook?.keep(p);
   }, []);
 
   const scheme = resolveScheme(preference, systemScheme);

@@ -449,7 +449,6 @@ export function NameSeal({
           maxLength={maxName}
           returnKeyType={naming ? 'next' : 'done'}
           selectionColor={SKY_GREEN}
-          cursorColor={SKY_GREEN}
           style={styles.nameInput}
           testID="road-name"
         />
@@ -479,7 +478,6 @@ export function NameSeal({
           maxLength={maxTitle}
           returnKeyType="done"
           selectionColor={SKY_GREEN}
-          cursorColor={SKY_GREEN}
           style={styles.titleInput}
           testID="road-title"
         />

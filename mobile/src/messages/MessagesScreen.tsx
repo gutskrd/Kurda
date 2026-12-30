@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { KeyboardController } from 'react-native-keyboard-controller';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FlatList, ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -37,6 +37,7 @@ import { Avatar } from '../profile/Avatar';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
 import { PlusMenu } from '../theme/PlusMenu';
+import { RefreshControl } from '../theme/RefreshControl';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
 import type { Translate } from '../api/errors';
@@ -462,7 +463,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
           contentContainerStyle={[styles.list, { paddingBottom: bottomInset }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
           showsVerticalScrollIndicator={false}
         />
       )}

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
-import { ActivityIndicator, RefreshControl, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
@@ -66,6 +66,7 @@ import type { Visibility } from '../social/format';
 import { MentionText } from '../social/MentionText';
 import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
+import { RefreshControl } from '../theme/RefreshControl';
 import { atHandle } from '../profile/handle';
 import { useFocusRead } from '../api/focusRead';
 import { allowsPictureCheck } from '../legal/pictureCheck';
@@ -409,7 +410,6 @@ function AccountProfile() {
               setRefreshing(true);
               reload();
             })}
-            tintColor={colors.textSecondary}
           />
         }
       >

@@ -2,6 +2,7 @@ import { createContext, createElement, useContext, type ReactNode, type Ref } fr
 import {
   Animated,
   PixelRatio,
+  Platform,
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
@@ -12,6 +13,8 @@ import {
 } from 'react-native';
 import { lineRoom } from './lineRoom';
 import { withOwnWay } from './ownWay';
+import { seeThrough, type Palette } from './palette';
+import { useTheme } from './ThemeProvider';
 import { fontScaleCap, typography } from './tokens';
 
 /**
@@ -98,12 +101,29 @@ export function Text({ said, ...props }: TextProps & { ref?: Ref<NativeText>; sa
 /** A field shows it is being written in by its caret and the keyboard, as on a phone; a browser adds a line round it. */
 const UNLINED = { outlineWidth: 0, outlineStyle: 'solid' } as const;
 
+/** How much of the caret's colour lies over marked words on Android, whose colour covers them. An iPhone thins it by itself. */
+const MARKED = 0.3;
+
+/**
+ * What a phone would otherwise colour in its own way. The caret, the marked words and their handles share one colour: the
+ * app's green, or the one a page gives as `selectionColor` because its words stand on a ground of their own. The words in
+ * an empty field are the page's quiet ink.
+ */
+function fieldColours({ selectionColor, cursorColor, selectionHandleColor, placeholderTextColor }: TextInputProps, colors: Palette): Partial<TextInputProps> {
+  const ink = selectionColor ?? colors.accent;
+  const hint = { placeholderTextColor: placeholderTextColor ?? colors.textSecondary };
+  if (Platform.OS !== 'android') return { ...hint, selectionColor: ink };
+  return { ...hint, cursorColor: cursorColor ?? ink, selectionHandleColor: selectionHandleColor ?? ink, selectionColor: typeof ink === 'string' ? seeThrough(ink, MARKED) : ink };
+}
+
 export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
   const rtl = useContext(ArabicScript);
+  const { colors } = useTheme();
+  const drawn = fieldColours(props, colors);
   const style = withOwnWay(props.style, () => props.value ?? props.defaultValue ?? '', rtl);
-  if (!rtl) return <NativeTextInput {...props} style={[UNLINED, style]} />;
-  return <NativeTextInput {...props} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  if (!rtl) return <NativeTextInput {...props} {...drawn} style={[UNLINED, style]} />;
+  return <NativeTextInput {...props} {...drawn} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 /** Text whose style an animation drives (a fade, a count), sized as every other. */

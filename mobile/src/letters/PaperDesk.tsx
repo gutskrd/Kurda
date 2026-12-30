@@ -625,7 +625,7 @@ export function PaperDesk({
                   setPicked(start !== end);
                 }}
                 // The typewriter's hammer stands where the next letter lands, in place of a caret.
-                selectionColor={typewriter && caretAt === null && !picked ? 'transparent' : undefined}
+                selectionColor={typewriter && caretAt === null && !picked ? 'transparent' : sheet.ink}
                 multiline
                 scrollEnabled={false}
                 allowFontScaling={false}

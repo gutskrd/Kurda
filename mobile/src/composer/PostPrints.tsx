@@ -518,6 +518,7 @@ export function CaptionStrip({
             ref={inputRef}
             value={body}
             onChangeText={onBody}
+            selectionColor={sheet.ink}
             {...naming}
             placeholder={placeholder}
             placeholderTextColor={sheet.muted}

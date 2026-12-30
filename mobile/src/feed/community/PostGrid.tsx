@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
-import { RefreshControl, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { haptic, refreshFelt } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
@@ -7,9 +7,9 @@ import type { RootNavigation } from '../../navigation/rootStack';
 import { AsyncBoundary } from '../../net/AsyncBoundary';
 import { useDirection } from '../../reports/direction';
 import { PageFoot } from '../../theme/PageFoot';
+import { RefreshControl } from '../../theme/RefreshControl';
 import { FlatList } from '../../theme/Scroll';
 import { Skeleton } from '../../theme/Skeleton';
-import { useTheme } from '../../theme/ThemeProvider';
 import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { radii, spacing } from '../../theme/tokens';
@@ -154,7 +154,6 @@ export function PostGrid({
   onOpened?: () => void;
   scrollsToTop?: boolean;
 }): React.JSX.Element {
-  const { colors } = useTheme();
   const list = useRef<FlatList<Block<Post>>>(null);
   const y = useRef(0);
   const { blocks, row, menu } = useCardGrid({ name, read, width: size.width, onOpened });
@@ -205,7 +204,7 @@ export function PostGrid({
         ListFooterComponent={blocks.length > 0 ? <PageFoot state={read.more} onRetry={() => read.loadMore(true)} endLabel={endLabel} /> : null}
         contentContainerStyle={{ paddingBottom: room.bottom + spacing.md }}
         refreshControl={
-          onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={refreshFelt(onRefresh)} tintColor={colors.textSecondary} progressViewOffset={room.top} /> : undefined
+          onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={refreshFelt(onRefresh)} progressViewOffset={room.top} /> : undefined
         }
         onEndReached={() => read.loadMore()}
         onEndReachedThreshold={1.5}

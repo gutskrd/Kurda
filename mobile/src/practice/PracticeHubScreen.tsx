@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Animated, AppState, Linking, RefreshControl, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Linking, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { hueSteps, type GamesAvailability, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
@@ -28,6 +28,7 @@ import { PressableScale, Rise } from '../theme/MotionParts';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { display } from '../theme/fonts';
+import { RefreshControl } from '../theme/RefreshControl';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { exercisesOf, type PhoneExercise } from './exercises';
 import { ROW_COVERS, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
@@ -45,7 +46,6 @@ const NO_GAMES: PhoneExercise[] = [];
 export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { client } = useAuth();
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dialect = useCourseDialect();
   const [hub, setHub] = useKept<PracticeHub | null>('practice', null);
@@ -120,7 +120,7 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
             <ScrollView
               contentContainerStyle={styles.content}
               showsVerticalScrollIndicator={false}
-              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.primary} />}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
             >
               <Rise delay={entering(0)}>
                 <HeroCard

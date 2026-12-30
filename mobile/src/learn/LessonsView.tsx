@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { DailyGoalStatus } from '@kurda/shared';
-import { RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -38,6 +38,7 @@ import { nextStep, type NextStep } from './next';
 import { rememberCourseDialect } from './courseDialect';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { pressedDim } from '../theme/motion';
+import { RefreshControl } from '../theme/RefreshControl';
 import { TogetherCard } from '../together/TogetherCard';
 
 /**
@@ -349,7 +350,7 @@ export function LessonsView({
           touched.current = true;
         }}
         scrollEventThrottle={64}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} />}
       >
         <View style={styles.header}>
           <ReminderNudge hold={kept.pending} />
