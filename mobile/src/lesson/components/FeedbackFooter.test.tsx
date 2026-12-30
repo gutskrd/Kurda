@@ -27,7 +27,7 @@ describe('a hard one', () => {
 });
 
 describe('a spoken answer', () => {
-  const said = { exerciseType: 'speaking', correction: 'Ez çayê vedixwim.' } as const;
+  const said = { exerciseType: 'speaking', correction: 'Ez çayê vedixwim.', modelAudioUrl: 'https://cdn.test/cay.m4a' } as const;
   const marks = (root: HTMLElement): number => root.querySelectorAll('[data-testid="lesson-mark"]').length;
 
   it('that the learner found not right yet is no mistake: no cross, and the line is left to the page', async () => {
@@ -36,6 +36,7 @@ describe('a spoken answer', () => {
     expect(view.getByText('Not yet')).toBeTruthy();
     expect(view.getByText('This one will come back in a moment.')).toBeTruthy();
     expect(view.queryByText(said.correction)).toBeNull();
+    expect(view.queryByRole('button', { name: 'Hear it' })).toBeNull();
     expect(marks(view.container)).toBe(0);
   });
 

@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { useAwakeWhile } from '../../recording/awake';
-import { useListening } from '../../recording/audioSession';
+import { PLAYER, useListening } from '../../recording/audioSession';
 import { leaveTurn, takeTurn } from '../../recording/oneVoice';
 import { showNotice } from '../../theme/notice';
 import { useSteady } from '../../theme/useSteady';
@@ -70,7 +70,7 @@ export function ChatVoices({
   const { client, user } = useAuth();
   const { t } = useI18n();
   const awake = useScreenAwake();
-  const player = useAudioPlayer(null, { updateInterval: TICK_MS });
+  const player = useAudioPlayer(null, { ...PLAYER, updateInterval: TICK_MS });
   const [now, setNow] = useState<VoiceDesk['now']>(null);
   const [rate, setRate] = useState(chosen);
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());

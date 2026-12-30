@@ -16,6 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { setSounds } from '../feedback/soundPref';
 import { setCharacterVoices } from '../feedback/voicesPref';
 import { ReactionCaption } from './ReactionCaption';
+import { hushVoices } from '../recording/oneVoice';
 import { REACTION_VOLUME, hushReactions, resetReactions, sayReaction } from './reactions';
 
 /* Hevalo’s and Xezo’s recorded reactions on the phone: when one is heard, on what, and its caption. */
@@ -90,6 +91,12 @@ describe('sayReaction', () => {
   it('stops the line when the lesson is hushed while it plays', () => {
     sayReaction({ moment: 'miss' });
     hushReactions(true);
+    expect(played.els[0]!.paused).toBe(true);
+  });
+
+  it('stops the line for somebody about to speak themselves', () => {
+    sayReaction({ moment: 'miss' });
+    hushVoices();
     expect(played.els[0]!.paused).toBe(true);
   });
 });

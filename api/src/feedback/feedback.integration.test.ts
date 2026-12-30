@@ -1,6 +1,6 @@
 /** The rating box, Send feedback, the store prompt's limits, the admin inbox and GDPR handling, against real Postgres. */
 import { createHmac } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
@@ -617,12 +617,11 @@ describe.skipIf(!DATABASE_URL)('app feedback (integration)', () => {
       const missing = await call('PATCH', '/admin/feedback/00000000-0000-4000-8000-000000000000', admin, { status: 'read' });
       expect(missing.statusCode).toBe(404);
 
-      // and the change is in the audit log, as every admin change is
-      const audit = await pool.query(
-        `SELECT 1 FROM admin_audit_log WHERE admin_id = $1 AND action LIKE 'PATCH /admin/feedback/%'`,
-        [admin.id],
-      );
-      expect(audit.rowCount).toBeGreaterThan(0);
+      // and the change is in the audit log, as every admin change is, once the reply has gone
+      await vi.waitFor(async () => {
+        const audit = await pool.query(`SELECT 1 FROM admin_audit_log WHERE admin_id = $1 AND action LIKE 'PATCH /admin/feedback/%'`, [admin.id]);
+        expect(audit.rowCount).toBeGreaterThan(0);
+      });
     });
 
     it('sums up the stars, overall and over the last 30 days', async () => {

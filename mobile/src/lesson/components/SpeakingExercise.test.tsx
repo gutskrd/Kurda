@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 vi.mock('react-native', () => import('../../play/testing/native'));
 vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
@@ -103,6 +103,36 @@ describe('speaking on a phone', () => {
 
     await press('Start recording');
     expect(mic.calls).toEqual(['ask', 'prepare', 'record']);
+  });
+
+  it('stops the line being said as a take begins, and says nothing into the take', async () => {
+    speaking();
+    await settle();
+    await press('Hear a native speaker');
+    const line = FakeAudio.of('https://media.test/silav.wav')!;
+    expect(line.paused).toBe(false);
+
+    await press('Start recording');
+    expect(mic.calls.at(-1)).toBe('record');
+    expect(line.paused).toBe(true);
+    await press('Hear a native speaker');
+    expect(line.paused).toBe(true);
+
+    act(() => mic.recorder!.run(1500));
+    await press('Stop recording');
+    await screen.findByRole('button', { name: 'Hear yourself' });
+    await press('Hear a native speaker');
+    expect(line.paused).toBe(false);
+  });
+
+  it('keeps a line that would speak by itself out of a take begun before it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    speaking();
+    await settle();
+    await press('Start recording');
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(FakeAudio.of('https://media.test/silav.wav')!.paused).toBe(true);
   });
 
   // Putting the exercise off is the lesson footer's "Can't speak now" (LessonPlayerScreen.test.tsx).

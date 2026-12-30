@@ -1,5 +1,5 @@
 /** Shop and event config with dual-admin approval, over HTTP. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
@@ -218,8 +218,11 @@ describe.skipIf(!DATABASE_URL)('admin config approval (integration)', () => {
       // switched off, switching it on again pays more than nothing, so it waits too
       expect((await put(adminTok, { amount: 30, dailyCap: 40, cooldownSeconds: 120, active: true })).statusCode).toBe(202);
       expect(await rule()).toMatchObject({ active: false });
-      const audited = await pool.query(`SELECT 1 FROM admin_audit_log WHERE action LIKE 'PUT /admin/earn-rules%' AND target_id = $1`, [key]);
-      expect(audited.rowCount).toBeGreaterThanOrEqual(2);
+      // An entry is written once the reply has gone, so it is waited for rather than read at once.
+      await vi.waitFor(async () => {
+        const audited = await pool.query(`SELECT 1 FROM admin_audit_log WHERE action LIKE 'PUT /admin/earn-rules%' AND target_id = $1`, [key]);
+        expect(audited.rowCount).toBeGreaterThanOrEqual(2);
+      });
     });
 
     it('sends a new rule that pays to Approvals as well', async () => {

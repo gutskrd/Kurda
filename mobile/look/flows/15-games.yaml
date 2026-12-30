@@ -34,5 +34,11 @@ appId: app.hevalo.mobile
 - tapOn: { text: Start flying, waitToSettleTimeoutMs: 300 }
 # A slow phone takes a moment to leave the front.
 - extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
+- runFlow:
+    when: { visible: Start flying }
+    commands:
+      - takeScreenshot: 15-flight-still
+      - tapOn: { text: Start flying, waitToSettleTimeoutMs: 300 }
+      - extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 15-flight-on

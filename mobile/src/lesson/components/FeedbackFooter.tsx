@@ -103,11 +103,12 @@ interface Props {
  * thumb never moves. Self-submitting exercises have no Check.
  *
  * The verdict sits beside Hevalo's small portrait in words and a mark (a check that pops and draws itself, or a quiet
- * cross), never colour alone, and is read as one sentence. A spoken answer the learner found not right yet is no mistake:
- * its bar is green like any other they judged, without a mark, and the line itself is still on the page above. A typed answer is shown above the right one with what
- * differs marked (a word left out, or the letters of a near miss) and the kind of slip explained. Under it stands one
- * line at most, and the tips are a small "Why?" beside the verdict, so the panel leaves the question in sight. The
- * native recording plays itself shortly after the verdict unless turned off (Settings → Sounds).
+ * cross), never colour alone, and is read as one sentence. A spoken answer the learner found not right yet is no
+ * mistake: its bar is green like any other they judged, without a mark, and the line and its recording are still on the
+ * page above. A typed answer is shown above the right one with what differs marked (a word left out, or the letters of
+ * a near miss) and the kind of slip explained. Under it stands one line at most, and the tips are a small "Why?" beside
+ * the verdict, so the panel leaves the question in sight. The native recording plays itself shortly after the verdict
+ * unless turned off (Settings → Sounds).
  *
  * Hevalo pops up in his window instead of the portrait only where nobody else is on screen: on the first answer, on
  * a miss (curious, never sad) and at run milestones. Under Reduce Motion the bar fades in and the badge does not pop.
@@ -143,7 +144,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const [stage, setStage] = useState<'away' | 'rising' | 'up' | 'leaving'>('away');
   const model = useAudio(feedback?.modelAudioUrl);
   const hears = useRef(false);
-  if (feedback) hears.current = model.supported;
+  if (feedback) hears.current = model.supported && feedback.exerciseType !== 'speaking';
   // Told to the question's window, where whoever says it stands.
   const { playing, clock, source } = model;
   const by = feedback?.modelAudioVoice;

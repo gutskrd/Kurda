@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import type { PlaybackClock } from '../characters/voice';
-import { useListening } from '../recording/audioSession';
+import { PLAYER, useListening } from '../recording/audioSession';
 import { dropRecording, recordingAt } from '../recording/kept';
+import { leaveTurn, takeTurn } from '../recording/oneVoice';
 
 /**
  * Minimal audio playback for listening exercises, model recordings and dictionary pronunciations. Uses the DOM
@@ -10,6 +11,7 @@ import { dropRecording, recordingAt } from '../recording/kept';
  * expo-audio's player, loaded only there since the module cannot load outside a native build. Without either,
  * `supported` is false and the caller falls back to "can't listen now". A failure surfaces via `error`, which the
  * exercise turns into a skip rather than a wrong answer. `clock` is the player, for a speaking character to follow.
+ * A recording takes the app's one turn to speak (recording/oneVoice.ts), so it stops for the next one and for a take.
  */
 interface WebAudioEl {
   playbackRate: number;
@@ -76,6 +78,7 @@ export interface AudioControls {
 interface Loaded {
   clock: PlaybackClock;
   play: (rate: number) => void;
+  stop: () => void;
   release: () => void;
 }
 
@@ -110,6 +113,7 @@ function elementPlayback(Ctor: AudioCtor, url: string, on: Events): Loaded {
       el.currentTime = 0;
       void el.play().catch(failed);
     },
+    stop: () => el.pause(),
     release: () => {
       el.removeEventListener('error', failed);
       el.removeEventListener('play', started);
@@ -122,7 +126,7 @@ function elementPlayback(Ctor: AudioCtor, url: string, on: Events): Loaded {
 
 async function phonePlayback(url: string, on: Events): Promise<Loaded> {
   const [{ createAudioPlayer }, uri] = await Promise.all([import('expo-audio'), recordingAt(url)]);
-  const player = createAudioPlayer({ uri });
+  const player = createAudioPlayer({ uri }, PLAYER);
   const sub = player.addListener('playbackStatusUpdate', (status) => {
     on.playing(status.playing);
     if (!status.error) return;
@@ -136,6 +140,7 @@ async function phonePlayback(url: string, on: Events): Promise<Loaded> {
       void player.seekTo(0);
       player.play();
     },
+    stop: () => player.pause(),
     release: () => {
       sub.remove();
       player.remove();
@@ -199,10 +204,19 @@ export function useAudio(url: string | undefined): AudioControls {
     };
   }, [Ctor, phone, url, attempt]);
 
-  const play = useCallback((rate = 1) => {
-    if (loadedRef.current) loadedRef.current.play(rate);
-    else awaited.current = rate;
+  const stop = useCallback(() => {
+    awaited.current = null;
+    loadedRef.current?.stop();
   }, []);
+  const play = useCallback(
+    (rate = 1) => {
+      takeTurn(stop);
+      if (loadedRef.current) loadedRef.current.play(rate);
+      else awaited.current = rate;
+    },
+    [stop],
+  );
+  useEffect(() => () => leaveTurn(stop), [stop]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   return { supported, error, playing, clock: current?.clock ?? null, source: current?.url ?? null, play, reload };
