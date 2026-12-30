@@ -58,11 +58,13 @@ describe('a Kevok round', () => {
     });
   });
 
-  it('never sends which cloud is right', async () => {
-    const round = (await game.build(ask(), seen()))!;
+  it('keeps and sends the meanings the round is read in alone: the reader’s language and English', async () => {
+    const all = cards(120).map((c) => ({ ...c, payload: { ...c.payload, meanings: { ...c.payload.meanings, fr: `chose ${c.id}`, tr: `şey ${c.id}` } } }));
+    const round = (await new FlightGame(sources(all)).build({ ...ask(), locale: 'de' }, seen()))!;
     for (const item of round.items) {
+      for (const meanings of [item.meanings, ...item.options.map((o) => o.meanings)]) expect(Object.keys(meanings).sort()).toEqual(['de', 'en']);
       const view = game.view(item);
-      expect(JSON.stringify(view)).not.toMatch(/answer/);
+      expect(view.answer).toBe(item.answer);
       expect(view.options).toHaveLength(item.options.length);
     }
   });

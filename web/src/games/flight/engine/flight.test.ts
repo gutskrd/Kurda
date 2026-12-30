@@ -498,6 +498,61 @@ describe('flight page', () => {
     expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
   });
 
+  it('is as finely drawn after a flight as before it, though a panel takes half the pictures a flight does', async () => {
+    withValley();
+    for (let flight = 0; flight < 8; flight++) {
+      await open();
+      await fly(2.3 + flight * 0.13, 17);
+      $<HTMLButtonElement>('.kv-go').click();
+      await fly(3.1 + flight * 0.17, 17);
+      close();
+    }
+    expect(localStorage.getItem('kevok.look')).toBeNull();
+  });
+
+  it('is drawn half as often once nobody has touched it for a while, and as often as ever at the next touch', async () => {
+    const drawn = withValley();
+    await open();
+    $<HTMLButtonElement>('.kv-go').click();
+    await fly(1.2, 17);
+    const each = async (seconds: number): Promise<number> => {
+      const before = drawn.length;
+      await fly(seconds, 17);
+      return (drawn.length - before) / seconds;
+    };
+    expect(await each(6)).toBeGreaterThan(50);
+    await fly(8, 17);
+    expect(await each(4)).toBeLessThan(32);
+    $('.kv-word').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(await each(4)).toBeGreaterThan(50);
+    expect(localStorage.getItem('kevok.look')).toBeNull();
+  });
+
+  it('shows with a hand how it is played, in the first question ever asked here and until a cloud is chosen', async () => {
+    withValley();
+    await open(makeConfig({ reduceMotion: false }));
+    $<HTMLButtonElement>('.kv-go').click();
+    await fly(6);
+    const hand = $('.kv-hand');
+    expect(hand.classList.contains('is-on')).toBe(true);
+    const at = (): number => Number(/translate\(([\d.]+)px/.exec(hand.style.transform)![1]);
+    const seen = new Set<number>();
+    for (let i = 0; i < 30; i++) {
+      await fly(0.1);
+      seen.add(Math.round(at()));
+    }
+    // it stood at every cloud, not at the right one alone
+    for (const x of [97.5, 292.5]) expect([...seen].some((s) => Math.abs(s - x) <= 1)).toBe(true);
+    clouds()[0]!.click();
+    await fly(4);
+    expect(hand.classList.contains('is-on')).toBe(false);
+    close();
+    await open(makeConfig({ reduceMotion: false, saved: { best: { streak: 2, stars: 1, score: 4 }, goals: { day: 0, done: [] }, muted: true } }));
+    $<HTMLButtonElement>('.kv-go').click();
+    await fly(6);
+    expect($('.kv-hand').classList.contains('is-on')).toBe(false);
+  });
+
   it('is laid together from pictures on a phone that cannot keep up with the simplest drawing, on a canvas of its own', async () => {
     withValley();
     const host = await open();

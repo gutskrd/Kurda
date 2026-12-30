@@ -28,7 +28,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 const ID = '00000000-0000-4000-8000-0000000000aa';
 
-const items: FlightQuestionView[] = [{ ask: 'word', golden: false, meanings: { en: 'sun' }, options: ['roj', 'av', 'dar', 'ba'] }];
+const items: FlightQuestionView[] = [{ ask: 'word', golden: false, answer: 0, meanings: { en: 'sun' }, options: ['roj', 'av', 'dar', 'ba'] }];
 
 const session: SoloSessionView<FlightQuestionView> = {
   id: ID,
@@ -48,9 +48,8 @@ function routes() {
       dialect: 'kmr',
       games: [{ id: 'cloud-flight', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 1 }],
     }),
-    'GET /letters?landings=1': ok({ bird: 4 }),
+    'GET /letters/bird': ok({ bird: 4 }),
     'POST /games/solo/sessions': ok(session),
-    [`POST /games/solo/sessions/${ID}/answers`]: ok({ index: 0, attempt: 1, correct: true, firstTry: true, done: true, hint: null, correction: { answer: 0 }, xp: 0 }),
     [`POST /games/solo/sessions/${ID}/finish`]: ok({ learningCounted: true, streak: 3, firstTry: 1, needed: 1 }),
   });
 }
@@ -111,6 +110,11 @@ describe('FlightScreen', () => {
     expect(await replyTo(2)).toEqual({ ok: true, data: { correct: true, firstTry: true, done: true, answer: 0 } });
     act(() => pageSays({ type: 'finish', id: 3 }));
     expect(await replyTo(3)).toEqual({ ok: true, data: { counted: true, streak: 3, firstTry: 1, needed: 1 } });
+    // a round is two requests: dealt, and sent back whole
+    expect(client.calls.filter((c) => c.path.startsWith('/games/solo/')).map((c) => c.body)).toEqual([
+      { game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner', locale: 'en' },
+      { tries: [{ index: 0, answer: { choice: 0 } }] },
+    ]);
 
     act(() => pageSays({ type: 'haptic', kind: 'golden' }));
     expect(felt).toEqual(['celebrate']);

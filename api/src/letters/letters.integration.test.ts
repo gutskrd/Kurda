@@ -417,12 +417,15 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     const choose = (p: Person, bird: number) => call('POST', '/letters/bird', p.token, { bird });
     const before = await home(a);
     expect(before).toMatchObject({ bird: letterBirdOf(a.id), birdChosen: false, zer: 0 });
+    const alone = async () => (await call('GET', '/letters/bird', a.token)).json();
+    expect(await alone()).toEqual({ bird: letterBirdOf(a.id) });
 
     // the first choice costs nothing, even with no Zêr at all
     const mine = (letterBirdOf(a.id) + 3) % 8;
     const chosen = await choose(a, mine);
     expect(chosen.statusCode, chosen.body).toBe(200);
     expect(chosen.json()).toMatchObject({ bird: mine, birdChosen: true, zer: 0 });
+    expect(await alone()).toEqual({ bird: mine });
 
     // the bird chosen is the one seen out there, at a window, and by a pen pal after
     await out(a);

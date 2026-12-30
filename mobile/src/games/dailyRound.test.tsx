@@ -218,7 +218,7 @@ describe('the flight', () => {
       dialect: 'kmr',
       games: [{ id: 'cloud-flight', available: true, difficulties: ['beginner'], levels: {}, levelled: true, minimum: 1 }],
     }),
-    'GET /letters?landings=1': ok({ bird: 4 }),
+    'GET /letters/bird': ok({ bird: 4 }),
   };
 
   it('never takes off once today’s round is flown, and leads back to the games', async () => {

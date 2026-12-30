@@ -44,6 +44,12 @@ export const ICONS = {
     '53.92,34.62Zm-27.21-55.46a8,8,0,0,0,11.29-.7,40,40,0,0,0,0-52.88,8,8,0,1,0-12,10.57,24,24,0,0,1,0,31.72A8,8,0,0,0,186.71,155.16Zm40.92-80.49a8,8,0,1,0-11.92,' +
     '10.66,64,64,0,0,1,0,85.34,8,8,0,1,0,11.92,10.66,80,80,0,0,0,0-106.66ZM153,119.87a4,4,0,0,0,7-2.7V32.25a8.27,8.27,0,0,0-2.88-6.4,8,8,0,0,0-10-.16L103.83,' +
     '59.33a4,4,0,0,0-.5,5.85ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Z',
+  hand:
+    'M224,104v50.93c0,46.2-36.85,84.55-83,85.06A83.71,83.71,0,0,1,80.6,215.4C58.79,192.33,34.15,136,34.15,136a16,16,0' +
+    ',0,1,6.53-22.23c7.66-4,17.1-.84,21.4,6.62l21,36.44a6.09,6.09,0,0,0,6,3.09l.12,0A8.19,8.19,0,0,0,96,151.74V32a16,' +
+    '16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V104a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25V88a16,16,0,0,1,16' +
+    '.77-16c8.61.4,15.23,7.82,15.23,16.43V112a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25v-7.28c0-8.61,6.62-16,15.23-1' +
+    '6.43A16,16,0,0,1,224,104Z',
 } as const;
 
 /** A low sun: a disc and its eight rays, for the golden cloud's line. */
@@ -105,6 +111,7 @@ export interface FlightDom {
   hint: HTMLParagraphElement;
   combo: HTMLDivElement;
   comboText: HTMLSpanElement;
+  hand: HTMLDivElement;
   help: HTMLDivElement;
   sound: HTMLButtonElement;
   soundPath: SVGPathElement;
@@ -169,6 +176,8 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
 
   const fx = h('canvas', { class: 'kv-fx', attrs: { 'aria-hidden': 'true' } });
   const help = h('div', { class: 'kv-help kv-glass', text: t.help });
+  // shows how it is played, for a first flight: the words under it say the same
+  const hand = h('div', { class: 'kv-hand', attrs: { 'aria-hidden': 'true' } }, icon(ICONS.hand));
   const soundGlyph = icon(ICONS.soundOn);
   const sound = button('kv-icon kv-glass kv-sound', config.saved.muted ? t.soundOff : t.soundOn, soundGlyph);
   const soundPath = soundGlyph.querySelector('path')!;
@@ -255,6 +264,7 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     choices,
     hud,
     fx,
+    hand,
     help,
     sound,
     back,
@@ -283,6 +293,7 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     hint,
     combo,
     comboText,
+    hand,
     help,
     sound,
     soundPath,

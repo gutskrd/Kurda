@@ -792,6 +792,12 @@ export class LetterService {
     if (r.rowCount) this.ping(userId);
   }
 
+  /** Your bird alone, for a page that shows it without the letters (Kevok). */
+  async bird(userId: string): Promise<Pick<LettersHome, 'bird'>> {
+    const res = await this.pool.query<{ bird: number | null }>(`SELECT ${BIRD_SQL('u')} AS bird FROM users u WHERE u.id = $1`, [userId]);
+    return { bird: personOf(userId, '', res.rows[0]?.bird ?? null).bird };
+  }
+
   /**
    * Chooses your bird at the price shared `letterBirdPrice` sets: the first is free, and so is the golden bird for a
    * Hevalo+ member, who keeps the bird under it to go back to; other changes cost `LETTER_BIRD_PRICE` Zêr, or

@@ -81,7 +81,7 @@ export function FlightPage(): React.JSX.Element {
 
   useEffect(() => {
     let live = true;
-    void client.get<Pick<LettersHome, 'bird'>>('/letters?landings=1').then((res) => {
+    void client.get<Pick<LettersHome, 'bird'>>('/letters/bird').then((res) => {
       if (live) setBird(res.ok && isLetterBird(res.data.bird) ? res.data.bird : 0);
     });
     return () => {

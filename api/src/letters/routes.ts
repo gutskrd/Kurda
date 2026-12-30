@@ -36,6 +36,7 @@ function idempotencyKey(req: FastifyRequest): string | null {
  *
  *   GET    /letters                      your bird, a bird at your window, the birds out, letters to land, your pen pals
  *   POST   /letters/landed               the window showed these letters land (or your bird home by itself)
+ *   GET    /letters/bird                 your bird alone
  *   POST   /letters/bird                 choose your bird: free the first time, Zêr or gems after
  *   POST   /letters/out                  send your bird out to somebody new
  *   DELETE /letters/out                  call your bird back (404 BIRD_ANSWERED with its correspondence, or NO_BIRD_OUT)
@@ -72,6 +73,9 @@ export function registerLetterRoutes(server: FastifyInstance, letters: LetterSer
       return reply.code(204).send();
     },
   );
+
+  // yours even while a parent has letters switched off: it says nothing of anybody else
+  app.get('/letters/bird', { preHandler: requireAccount }, async (req) => letters.bird(req.user!.id));
 
   // the service says which birds there are, and takes the payment for a new one
   app.post(

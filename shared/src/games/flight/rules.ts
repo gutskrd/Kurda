@@ -3,10 +3,11 @@
  * FLIGHT_QUESTIONS words of one difficulty from the hand-checked word cards, each asked one of two ways: a Kurdish word
  * and its meaning among others, or a meaning and its Kurdish word among others, with two, three or four clouds. Meanings
  * are read in passing, so they are short, and a word that is its own meaning to the reader is left out. The fifth and the
- * last clouds are golden. The server deals and grades (api/src/games/flight.ts) with the solo kit. A missed
- * word shows its right cloud at once and comes back once later in the round, its clouds in a new order, since Kevok pays
- * no XP and a word found again soon after a miss is the one that stays. The apps draw the flight from one page and are
- * its host (flight/protocol.ts).
+ * last clouds are golden. The server deals the round and grades it at its end (api/src/games/flight.ts) with the solo
+ * kit; every question says which cloud is right, so the apps judge each try themselves (flight/host.ts). A missed word
+ * shows its right cloud at once and comes back once later in the round, its clouds in a new order, since Kevok pays no
+ * XP and a word found again soon after a miss is the one that stays. The apps draw the flight from one page and are its
+ * host (flight/protocol.ts).
  */
 import { isOwnMeaning, repeatsWord, shortMeaning } from '../../word-meaning.js';
 import { meaningIn, type Meanings } from '../content.js';
@@ -70,10 +71,11 @@ export interface FlightQuestion {
   answer: number;
 }
 
-/** A question as the player is sent it: what is asked, and the other side of every cloud. */
-export type FlightQuestionView =
-  | { ask: 'meaning'; golden: boolean; ku: string; options: Array<Partial<Meanings>> }
-  | { ask: 'word'; golden: boolean; meanings: Partial<Meanings>; options: string[] };
+/** A question as the player is sent it: what is asked, the other side of every cloud, and the right cloud's place among them. */
+export type FlightQuestionView = { golden: boolean; answer: number } & (
+  | { ask: 'meaning'; ku: string; options: Array<Partial<Meanings>> }
+  | { ask: 'word'; meanings: Partial<Meanings>; options: string[] }
+);
 
 /** A try: the cloud flown into, by its place in the question as sent. */
 export interface FlightAnswer {
@@ -371,11 +373,11 @@ export function flightRound(
 const shortMeanings = (meanings: Partial<Meanings>): Partial<Meanings> =>
   Object.fromEntries(Object.entries(meanings).map(([locale, text]) => [locale, shortMeaning(text)]));
 
-/** A question as the player is sent it: its meanings short, and never which cloud is right. */
+/** A question as the player is sent it: its meanings short. */
 export function flightView(q: FlightQuestion): FlightQuestionView {
   return q.ask === 'meaning'
-    ? { ask: 'meaning', golden: q.golden, ku: q.ku, options: q.options.map((o) => shortMeanings(o.meanings)) }
-    : { ask: 'word', golden: q.golden, meanings: shortMeanings(q.meanings), options: q.options.map((o) => o.ku) };
+    ? { ask: 'meaning', golden: q.golden, ku: q.ku, options: q.options.map((o) => shortMeanings(o.meanings)), answer: q.answer }
+    : { ask: 'word', golden: q.golden, meanings: shortMeanings(q.meanings), options: q.options.map((o) => o.ku), answer: q.answer };
 }
 
 /** Whether a try flew into the right cloud. */

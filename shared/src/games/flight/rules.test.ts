@@ -146,18 +146,17 @@ describe('what a reader takes for the same', () => {
 describe('a question as the player sees it', () => {
   const [q] = flightRound(deck(60, () => 1), 'beginner', 'view')!;
 
-  it('never says which cloud is right', () => {
-    const view = flightView(q!);
-    expect(JSON.stringify(view)).not.toContain('"answer"');
+  it('says which cloud is right, since the app judges each try itself', () => {
+    expect(flightView(q!).answer).toBe(q!.answer);
     expect(flightRight(q!, { choice: q!.answer })).toBe(true);
     expect(flightRight(q!, { choice: (q!.answer + 1) % q!.options.length })).toBe(false);
   });
 
   it('shows meanings in the reader’s language only when every cloud has it', () => {
-    const view = { ask: 'meaning' as const, golden: false, ku: 'av', options: [{ en: 'water', de: 'Wasser' }, { en: 'fire' }] };
+    const view = { ask: 'meaning' as const, golden: false, answer: 0, ku: 'av', options: [{ en: 'water', de: 'Wasser' }, { en: 'fire' }] };
     expect(flightTexts(view, 'de').options).toEqual(['water', 'fire']);
     expect(flightTexts({ ...view, options: [{ en: 'water', de: 'Wasser' }, { en: 'fire', de: 'Feuer' }] }, 'de').options).toEqual(['Wasser', 'Feuer']);
-    const word = flightTexts({ ask: 'word', golden: false, meanings: { en: 'water', de: 'Wasser' }, options: ['av', 'agir'] }, 'de');
+    const word = flightTexts({ ask: 'word', golden: false, answer: 0, meanings: { en: 'water', de: 'Wasser' }, options: ['av', 'agir'] }, 'de');
     expect(word).toEqual({ prompt: 'Wasser', promptKurdish: false, options: ['av', 'agir'], optionsKurdish: true });
   });
 });

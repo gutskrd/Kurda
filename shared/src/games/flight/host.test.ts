@@ -20,8 +20,8 @@ const round = {
   data: {
     id: 's1',
     items: [
-      { ask: 'meaning', golden: false, ku: 'Ewr', options: [{ en: 'cloud', de: 'Wolke' }, { en: 'rain', de: 'Regen' }] },
-      { ask: 'word', golden: true, meanings: { en: 'sky', de: 'Himmel' }, options: ['Ezman', 'Behr', 'Çiya', 'Av'] },
+      { ask: 'meaning', golden: false, answer: 0, ku: 'Ewr', options: [{ en: 'cloud', de: 'Wolke' }, { en: 'rain', de: 'Regen' }] },
+      { ask: 'word', golden: true, answer: 2, meanings: { en: 'sky', de: 'Himmel' }, options: ['Ezman', 'Behr', 'Çiya', 'Av'] },
     ],
   },
 } as const;
@@ -42,20 +42,32 @@ describe('flightRounds', () => {
     });
   });
 
-  it('numbers each try and reports where the right cloud was', async () => {
-    const s = server({
-      '/games/solo/sessions': round,
-      '/games/solo/sessions/s1/answers': {
-        ok: true,
-        data: { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: { answer: 0 }, correction: null, why: null, xp: 0, repeat: false },
-      },
-    });
+  it('judges each try itself, at once, and sends them all with the finish', async () => {
+    const s = server({ '/games/solo/sessions': round });
     const rounds = flightRounds(s.post, 'kmr', 'en');
     await rounds.start('beginner');
     expect(await rounds.answer(0, 1)).toEqual({ ok: true, data: { correct: false, firstTry: false, done: false, answer: 0 } });
-    expect(s.sent[1]).toEqual({ path: '/games/solo/sessions/s1/answers', body: { index: 0, answer: { choice: 1 }, attempt: 1 } });
-    await rounds.answer(0, 0);
-    expect(s.sent[2]!.body).toMatchObject({ attempt: 2 });
+    expect(await rounds.answer(1, 2)).toEqual({ ok: true, data: { correct: true, firstTry: true, done: true, answer: 2 } });
+    expect(await rounds.answer(0, 1)).toEqual({ ok: true, data: { correct: false, firstTry: false, done: true, answer: 0 } });
+    expect(await rounds.answer(2, 0)).toEqual({ ok: false, trouble: 'expired' });
+    expect(s.sent).toHaveLength(1);
+    // a finish that never arrived is sent again with the same tries
+    const tries = [[0, 1], [1, 2], [0, 1]].map(([index, choice]) => ({ index, answer: { choice } }));
+    for (const nth of [1, 2]) {
+      expect(await rounds.finish()).toEqual({ ok: false, trouble: 'offline' });
+      expect(s.sent[nth]).toEqual({ path: '/games/solo/sessions/s1/finish', body: { tries } });
+    }
+  });
+
+  it('forgets the tries of the round before', async () => {
+    const s = server({ '/games/solo/sessions': round });
+    const rounds = flightRounds(s.post, 'kmr', 'en');
+    await rounds.start('beginner');
+    await rounds.answer(0, 1);
+    await rounds.start('beginner');
+    expect(await rounds.answer(0, 0)).toMatchObject({ data: { firstTry: true } });
+    await rounds.finish();
+    expect(s.sent.at(-1)!.body).toEqual({ tries: [{ index: 0, answer: { choice: 0 } }] });
   });
 
   it('settles the finish and forgets the round', async () => {
