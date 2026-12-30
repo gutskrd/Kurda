@@ -242,7 +242,7 @@ export function tellSharedAfter(db: Executor, type: TargetType | 'roj', ids: rea
 export function tellCommented(type: TargetType, id: string): Promise<void> {
   return tell('commented', async (to) => {
     const [comments, posts, names] = type === 'library' ? ['library_comments', 'library_posts', 'comment_id'] : ['image_comments', 'image_posts', 'image_comment_id'];
-    const res = await to.pool.query<Named & { body: string; post: string; reader: string; answers: boolean; friends: boolean }>(
+    const res = await to.pool.query<Named & { body: string | null; post: string; reader: string; answers: boolean; friends: boolean }>(
       `SELECT w.id, w.username, w.display_name, c.body, p.id AS post, u.id AS reader, u.id IS NOT DISTINCT FROM a.author_id AS answers,
               ${areFriendsSql('w.id', 'u.id')} AS friends
          FROM ${comments} c JOIN ${posts} p ON p.id = c.post_id JOIN users w ON w.id = c.author_id
@@ -259,7 +259,8 @@ export function tellCommented(type: TargetType, id: string): Promise<void> {
       if (!(await to.told.within(`${answers ? 'answers' : 'comments'}:${post}:${reader}`, COMMENTS_TOLD_PER_DAY))) continue;
       const notification = notice('friends', { kind: answers ? 'answered' : 'commented', ...by(who), postId: post, postType: type, commentId: id });
       await to.record(reader, notification);
-      const words = friends ? pushExcerpt(body) : '';
+      // A recording or a sticker comes without words.
+      const words = friends && body ? pushExcerpt(body) : '';
       await to.push([{ userId: reader, notification: words ? { ...notification, data: { ...notification.data, words } } : notification }]);
     }
   });

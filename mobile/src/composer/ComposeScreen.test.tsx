@@ -134,6 +134,13 @@ describe('writing a post', () => {
     await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
+  it('gives the row of tools no padding of its own, which a phone would leave out of its height once it stays at the top', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    const { paddingTop, paddingBottom, borderBottomWidth } = getComputedStyle(await screen.findByTestId('composer-page-tools'));
+    expect([paddingTop, paddingBottom, borderBottomWidth].map((side) => parseFloat(side) || 0)).toEqual([0, 0, 0]);
+  });
+
   it('keeps Post above the keyboard, with only the room for the home indicator behind it', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
