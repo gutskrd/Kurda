@@ -21,9 +21,10 @@ import { deleteEndedRoj } from './cleanup.js';
 const DATABASE_URL = process.env.DATABASE_URL;
 const SECONDS = 9_000;
 
-/** Reads "too long" and "torn" off the bytes, and gives two pictures for any video. */
-const tool: VideoTool & { fail: boolean } = {
+/** Reads "too long" and "torn" off the bytes, and gives two pictures for any video, once `held` lets it. */
+const tool: VideoTool & { fail: boolean; held: Promise<void> } = {
   fail: false,
+  held: Promise.resolve(),
   clean: async (raw) => {
     const said = raw.toString();
     if (said.includes('too long')) return { ok: false, problem: 'too-long' };
@@ -31,6 +32,7 @@ const tool: VideoTool & { fail: boolean } = {
     return { ok: true, bytes: Buffer.from(`clean ${said}`), ms: SECONDS, width: 720, height: 1280 };
   },
   frames: async (video) => {
+    await tool.held;
     if (tool.fail) throw new Error('no room to work in');
     return { first: Buffer.from(`first of ${video.toString()}`), checked: [Buffer.from('one'), Buffer.from('two')] };
   },
@@ -82,6 +84,13 @@ describe.skipIf(!DATABASE_URL)('videos on a day (integration)', () => {
     const res = await share(who, await sent(who), more);
     expect(res.statusCode, res.body).toBe(201);
     return res.json();
+  };
+  /** One whose pictures are not taken out before `ready`, for what holds until it goes up. */
+  const beingMade = async (who: RojPersonRef, more: object = {}): Promise<{ item: RojItem; ready: () => Promise<void> }> => {
+    let begin = (): void => undefined;
+    tool.held = new Promise((go) => (begin = go));
+    const item = await shared(who, more);
+    return { item, ready: () => (begin(), app.rojVideos.settled()) };
   };
   const up = async (who: RojPersonRef, more: object = {}): Promise<RojItem> => {
     const item = await shared(who, more);
@@ -154,10 +163,10 @@ describe.skipIf(!DATABASE_URL)('videos on a day (integration)', () => {
   describe('on its way up', () => {
     it('is the owner’s alone while its pictures are checked, and then a friend sees it for a whole day', async () => {
       const [me, friend] = await pair();
-      const item = await shared(me, { layers: saying('Li çiyê') });
+      const { item, ready } = await beingMade(me, { layers: saying('Li çiyê') });
       expect(item).toMatchObject({ kind: 'video', checking: true, making: true, video: { ms: SECONDS } });
       expect(await seen(friend, item.id)).toBeUndefined();
-      await app.rojVideos.settled();
+      await ready();
       const mine = (await own(me, item.id))!;
       expect(mine.making).toBeUndefined();
       expect(mine.checking).toBeUndefined();
@@ -263,22 +272,22 @@ describe.skipIf(!DATABASE_URL)('videos on a day (integration)', () => {
       expect(storage.purged).toEqual(expect.arrayContaining(filesOf(item)));
 
       // while its pictures are still being taken out, nothing is left waiting either
-      const early = await shared(me);
+      const { item: early, ready: takenOut } = await beingMade(me);
       expect((await call(me, 'DELETE', `/roj/${early.id}`)).statusCode).toBe(204);
-      await app.rojVideos.settled();
+      await takenOut();
       expect(await row(early.id)).toBeUndefined();
       expect(onPublic(early)).toEqual([false, false]);
       expect(await caseOf(me)).toBeUndefined();
 
       // nor when it is deleted in the moment its files are being made public
-      const late = await shared(me);
+      const { item: late, ready: madePublic } = await beingMade(me);
       const publish = storage.publishFromEvidence;
       storage.publishFromEvidence = async (target, key, type) => {
         storage.publishFromEvidence = publish;
         expect((await call(me, 'DELETE', `/roj/${late.id}`)).statusCode).toBe(204);
         await publish(target, key, type);
       };
-      await app.rojVideos.settled();
+      await madePublic();
       expect(await row(late.id)).toBeUndefined();
       expect(onPublic(late)).toEqual([false, false]);
     });
