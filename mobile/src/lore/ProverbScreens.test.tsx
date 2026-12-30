@@ -148,7 +148,7 @@ describe('the proverbs’ round', () => {
     expect(screen.getByRole('radio', { name: 'What does it mean?' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(await screen.findByTestId('proverb-round-start'));
     expect((await screen.findByTestId('proverb-round-prompt')).textContent).toBe('Gotin 0');
-    expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ dialect: 'kmr', mode: 'meaning' });
+    expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ dialect: 'kmr', mode: 'meaning', checks: true });
 
     // A wrong first try is crossed out, and a second one is offered.
     fireEvent.click(screen.getByRole('button', { name: 'Meaning A0' }));
@@ -195,7 +195,7 @@ describe('the proverbs’ round', () => {
     testAuth.client = client;
     renderWithProviders(<ProverbRoundScreen dialect="kmr" mode="complete" onExit={() => undefined} />);
     fireEvent.click(await screen.findByTestId('proverb-round-start'));
-    expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ dialect: 'kmr', mode: 'complete' });
+    expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ dialect: 'kmr', mode: 'complete', checks: true });
     // The gap gives nothing away before the answer.
     expect((await screen.findByTestId('proverb-round-prompt')).textContent).toBe('Av dilop dilop dibe ….');
     expect(screen.getByText('Which word finishes this proverb?')).toBeTruthy();
@@ -203,10 +203,29 @@ describe('the proverbs’ round', () => {
     await waitFor(() => expect(screen.getByTestId('proverb-round-prompt').textContent).toBe('Av dilop dilop dibe gol.'));
   });
 
+  it('judges the choices on the phone, and sends them when the round is left', async () => {
+    const check = (index: number) => ({ mode: 'meaning', answer: 1, slug: `kmr-${index}`, text: `Gotin ${index}`, locale: 'en', translation: 'T', meaning: 'Small, steady efforts add up.' });
+    const client = fakeClient({
+      'GET /proverbs/rounds/open?dialect=kmr&mode=meaning': ok({ id: null }),
+      'POST /proverbs/rounds': ok({ ...session(), checks: items.map((i) => check(i.index)) }),
+      'PUT /proverbs/rounds/r1/tries': ok({ states: [] }),
+    });
+    testAuth.client = client;
+    const { unmount } = renderWithProviders(<ProverbRoundScreen dialect="kmr" onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('proverb-round-start'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Meaning A0' }));
+    expect(await screen.findByText('Not that one. It’s crossed out; choose another.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Meaning B0' }));
+    expect(await screen.findByText('Small, steady efforts add up.')).toBeTruthy();
+    expect(client.calls.map((c) => c.method)).toEqual(['GET', 'POST']);
+    unmount();
+    expect(client.calls.at(-1)).toMatchObject({ method: 'PUT', body: { tries: [{ index: 0, attempt: 1, answer: { choice: 0 } }, { index: 0, attempt: 2, answer: { choice: 1 } }] } });
+  });
+
   it('offers the round left unfinished first', async () => {
     testAuth.client = fakeClient({
       'GET /proverbs/rounds/open?dialect=ckb&mode=situation': ok({ id: 'r1' }),
-      'GET /proverbs/rounds/r1': ok({ ...session(states([{ attempts: 1, correct: true, firstTry: true, done: true }])), expired: false }),
+      'GET /proverbs/rounds/r1?checks=1': ok({ ...session(states([{ attempts: 1, correct: true, firstTry: true, done: true }])), expired: false }),
     });
     renderWithProviders(<ProverbRoundScreen dialect="ckb" mode="situation" onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue your round' }));

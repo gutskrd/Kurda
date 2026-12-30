@@ -41,8 +41,9 @@ import {
   foldForDialect,
   gameWords,
   memoryAnswerMode,
-  sameInDialect,
   studySeconds,
+  memoryJudge,
+  passageTaken,
   type GameDialect,
   type GameDifficulty,
   type GameLevel,
@@ -52,7 +53,6 @@ import {
   type MemoryThiefCorrection,
   type MemoryThiefHint,
   type MemoryThiefItemView,
-  type MemoryVerdict,
   type MemoryWhy,
   type SpeakerId,
 } from '@kurda/shared';
@@ -63,7 +63,6 @@ import { editDistance } from './hear-it.js';
 import { freshestFirst, ofDay, seenFor } from './seen.js';
 import { itemKey, type StoryPassage, type TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
-import { typedVerdict } from './typed.js';
 
 export const MEMORY_THIEF = 'memory-thief' as const;
 
@@ -694,54 +693,24 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
 
   /** While it is studied, the passage whole and nothing of its gaps; once begun, its gaps and tiles and never the passage again. */
   view(item: MemoryItem, index: number, meta: Record<string, unknown>): MemoryThiefItemView {
-    const restore = MemoryThiefGame.begun(meta).includes(index);
-    return {
+    const study: MemoryThiefItemView = {
       index,
-      phase: restore ? 'restore' : 'study',
+      phase: 'study',
       kind: item.kind,
       title: item.title,
-      text: restore ? null : item.text,
-      parts: restore ? item.parts : null,
+      text: item.text,
+      parts: null,
       speakers: item.speakers,
       gaps: item.hidden.length,
       studySeconds: item.studySeconds,
-      tiles: restore ? item.tiles : null,
+      tiles: null,
       level: item.level as GameLevel,
     };
+    return MemoryThiefGame.begun(meta).includes(index) ? passageTaken(study, item) : study;
   }
 
-  /** How each gap's word was given back: from tiles it is the word or not; typed, a slip of a mark is a typo. */
-  verdicts(item: MemoryItem, answer: MemoryThiefAnswer, dialect: GameDialect): MemoryVerdict[] {
-    return item.hidden.map((h, n) => {
-      const given = answer.gaps[n] ?? '';
-      if (item.tiles) return sameInDialect(given, h.term, dialect) ? 'right' : 'wrong';
-      return typedVerdict(given, h.term, dialect);
-    });
-  }
-
-  grade(item: MemoryItem, answer: MemoryThiefAnswer, dialect: GameDialect): boolean {
-    return this.verdicts(item, answer, dialect).every((v) => v !== 'wrong');
-  }
-
-  hint(item: MemoryItem, answer: MemoryThiefAnswer, dialect: GameDialect): MemoryThiefHint {
-    return { wrong: this.verdicts(item, answer, dialect).flatMap((v, n) => (v === 'wrong' ? [n] : [])) };
-  }
-
-  correction(item: MemoryItem, last: MemoryThiefAnswer | null, dialect: GameDialect): MemoryThiefCorrection {
-    const verdicts = last ? this.verdicts(item, last, dialect) : null;
-    return {
-      words: item.hidden.map((h, n) => ({
-        gap: n,
-        term: h.term,
-        meanings: h.meanings,
-        given: last ? (last.gaps[n] ?? '') : null,
-        verdict: verdicts?.[n] ?? 'wrong',
-      })),
-      passage: item.meanings ?? null,
-    };
-  }
-
-  why(item: MemoryItem): string {
-    return item.why;
-  }
+  readonly grade = memoryJudge.grade;
+  readonly hint = memoryJudge.hint;
+  readonly correction = memoryJudge.correction;
+  readonly why = memoryJudge.why;
 }

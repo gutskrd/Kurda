@@ -77,10 +77,10 @@ describe('a round of proverbs to finish', () => {
       expect(new Set(view.options).size).toBe(PROVERB_ROUND_OPTIONS);
       expect(view.proverb).toContain('…');
       const gap = proverbGap(item.text)!;
-      expect(view.options[game.correction(item).choice]).toBe(gap.word);
-      expect(game.grade(item, { choice: game.correction(item).choice })).toBe(true);
+      expect(view.options[game.correction(item, null, 'kmr').choice]).toBe(gap.word);
+      expect(game.grade(item, { choice: game.correction(item, null, 'kmr').choice }, 'kmr')).toBe(true);
       // a Kurdish interface has no translation of a Kurmancî proverb: the correction is in English
-      expect(game.correction(item).locale).toBe('en');
+      expect(game.correction(item, null, 'kmr').locale).toBe('en');
     }
   });
 

@@ -29,7 +29,6 @@ import {
   SENTENCE_RUNGS,
   SOLO_ROUND_ITEMS,
   easyEnds,
-  firstMisplaced,
   foldForDialect,
   gameWords,
   roundRung,
@@ -37,6 +36,7 @@ import {
   rungStep,
   sentenceShape,
   stepAfterRound,
+  sentenceJudge,
   type GameDialect,
   type GameLevel,
   type Meanings,
@@ -48,7 +48,7 @@ import {
   type SentenceRung,
   type SoloResults,
 } from '@kurda/shared';
-import { checkAnswer, gradingKey } from '../content/exercises.js';
+import { gradingKey } from '../content/exercises.js';
 import { drawFor } from './draw.js';
 import { freshestFirst, seenFor } from './seen.js';
 import { sentenceKey, type TrustedSources } from './sources.js';
@@ -87,13 +87,6 @@ export interface SentenceItem extends StoredItem {
 const FOCUS = 6;
 
 const answerSchema: z.ZodType<SentenceAnswer> = z.object({ order: z.array(z.number().int().min(0).max(MAX_TILES - 1)).min(1).max(MAX_TILES) });
-
-/** The words a line of tiles says. */
-function laid(item: Pick<SentenceItem, 'tiles'>, answer: SentenceAnswer): string[] | null {
-  if (new Set(answer.order).size !== answer.order.length) return null;
-  const words = answer.order.map((i) => item.tiles[i]);
-  return words.every((w): w is string => typeof w === 'string') ? words : null;
-}
 
 export class BuildSentenceGame implements SoloEngine<SentenceItem, SentenceItemView, SentenceAnswer, SentenceHint, SentenceCorrection> {
   readonly game = BUILD_SENTENCE;
@@ -273,30 +266,10 @@ export class BuildSentenceGame implements SoloEngine<SentenceItem, SentenceItemV
     return { index, meaning: item.meaning, tiles: item.tiles, rung: item.rung, level: item.level as GameLevel };
   }
 
-  grade(item: SentenceItem, answer: SentenceAnswer): boolean {
-    const words = laid(item, answer);
-    if (!words) return false;
-    return checkAnswer('translate', { prompt: item.meaning.en, accepted: item.accepted }, { text: words.join(' ') }, '').accepted;
-  }
-
-  hint(item: SentenceItem, answer: SentenceAnswer, dialect: GameDialect): SentenceHint {
-    const words = laid(item, answer);
-    return { firstWrong: words ? firstMisplaced(words, item.orders, dialect) : 0 };
-  }
-
-  correction(item: SentenceItem, last: SentenceAnswer | null, dialect: GameDialect): SentenceCorrection {
-    const words = last ? laid(item, last) : null;
-    const right = last !== null && this.grade(item, last);
-    return {
-      answer: item.ku,
-      words: gameWords(item.ku).map((word, i) => ({ word, meanings: item.glosses[i] ?? null })),
-      firstWrong: right ? null : words ? firstMisplaced(words, item.orders, dialect) : 0,
-    };
-  }
-
-  why(item: SentenceItem): string {
-    return item.rung;
-  }
+  readonly grade = sentenceJudge.grade;
+  readonly hint = sentenceJudge.hint;
+  readonly correction = sentenceJudge.correction;
+  readonly why = sentenceJudge.why;
 
   /** A round passed well on the learner's rung, or above it, opens the next one: judged on that rung's own sentences. */
   async finished(

@@ -13,7 +13,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import type { SentenceItemView, SentenceLadderView, SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { GamesScreen } from './GamesScreen';
@@ -163,6 +163,62 @@ describe('BuildSentenceScreen', () => {
     expect(screen.getByText('Get at least 1 right on the first try to earn XP and count today. This time: 0.')).toBeTruthy();
     // An exercise of the lessons pays as a lesson does, so the played-alone line is not shown.
     expect(screen.queryByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeNull();
+  });
+
+  it('judges the round on the phone: no request a try, and a finish the connection lost is sent again with every try', async () => {
+    let online = false;
+    const done = { correct: 1, total: 1, firstTry: 0, xp: 1, learningCounted: false, needed: 1, items: [{ index: 0, correct: true, firstTry: false, xp: 1, repeat: false }], streak: null };
+    const client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability('kmr'),
+      'GET /games/build-sentence/ladder?dialect=kmr': ok(ladder('kmr')),
+      'POST /games/solo/sessions': ok({
+        ...session('kmr', ['malê', 'ez']),
+        checks: [{ ku: 'Ez malê', tiles: ['malê', 'ez'], orders: ['ez malê'], accepted: ['ez malê'], rung: 'short', glosses: [{ en: 'I' }, { en: 'home' }] }],
+      }),
+      [`POST /games/solo/sessions/${ID}/finish`]: () => (online ? ok(done) : fail({ kind: 'network', message: 'offline' })),
+    });
+    testAuth.client = client;
+    const { unmount } = renderWithProviders(<BuildSentenceScreen onExit={() => undefined} />);
+    await screen.findByText('Up to 16 XP');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const tray = await screen.findByTestId('sentence-tray');
+    for (const word of ['malê', 'ez']) fireEvent.click(within(tray).getByRole('button', { name: word }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    const line = screen.getByTestId('sentence-line');
+    fireEvent.click(await within(line).findByRole('button', { name: 'malê, First word out of place' }));
+    fireEvent.click(within(line).getByRole('button', { name: /^ez/ }));
+    for (const word of ['ez', 'malê']) fireEvent.click(within(tray).getByRole('button', { name: word }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See how it went' }));
+    const lost = /Can’t reach Hevalo right now/;
+    expect(await screen.findByText(lost)).toBeTruthy();
+
+    online = true;
+    fireEvent.click(screen.getByRole('button', { name: 'See how it went' }));
+    expect(await screen.findByText('1 of 1 right')).toBeTruthy();
+    expect(screen.queryByText(lost)).toBeNull();
+    const sent = client.calls.filter((c) => c.path.startsWith(`/games/solo/sessions/${ID}`));
+    const tries = [{ index: 0, attempt: 1, answer: { order: [0, 1] } }, { index: 0, attempt: 2, answer: { order: [1, 0] } }];
+    expect(sent.map((c) => [c.path.split('/').at(-1), c.body])).toEqual([['finish', { tries }], ['finish', { tries }]]);
+    unmount();
+    expect(client.calls.filter((c) => c.method === 'PUT')).toEqual([]);
+  });
+
+  it('says why a round of sentences known lately earns nothing, and only then', async () => {
+    const known = (xp: number) => ({ correct: 1, total: 1, firstTry: 1, xp, learningCounted: true, needed: 1, items: [{ index: 0, correct: true, firstTry: true, xp, repeat: true }], streak: 3 });
+    const why = 'You answered these right recently, so no XP this time';
+    for (const xp of [0, 2]) {
+      testAuth.client = routes('kmr', ['a', 'b'], [{ ...doneWrong, attempt: 1, correct: true, firstTry: true }], known(xp));
+      const { unmount } = renderWithProviders(<BuildSentenceScreen onExit={() => undefined} />);
+      await screen.findByText('Up to 16 XP');
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(within(await screen.findByTestId('sentence-tray')).getByRole('button', { name: 'a' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'See how it went' }));
+      await screen.findByText('1 of 1 right');
+      expect([screen.queryByText(why) !== null, screen.queryByText(`+${xp} XP`) !== null]).toEqual([xp === 0, xp > 0]);
+      unmount();
+    }
   });
 
   it('plays in the learner’s Soranî, the line filling from the right', async () => {

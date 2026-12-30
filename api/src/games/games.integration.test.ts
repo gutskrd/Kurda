@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { foldForDialect, gameWords, learnGame, textScript, type GameDialect } from '@kurda/shared';
+import { foldForDialect, gameWords, learnGame, textScript, type GameDialect, type SentenceCheck } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
@@ -469,9 +469,50 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('learning games (integration)', () 
       expect((await finish(other, id)).json()).toMatchObject({ correct: 10, firstTry: 10 });
     });
 
-    it('is Kevok’s alone: another game’s tries are not taken with the finish', async () => {
-      const { id } = (await play(other, 'kmr')).json();
-      expect((await finish(other, id, [{ index: 0, answer: { order: [0] } }])).statusCode).toBe(400);
+    it('gives another game’s checks only to an app that asks, and pays its round as if each try had come by itself', async () => {
+      const asked = await call('POST', '/games/solo/sessions', other, { game: 'build-sentence', dialect: 'kmr', difficulty: 'beginner', checks: true });
+      expect(asked.statusCode, asked.body).toBe(201);
+      const { id, items, checks } = asked.json() as { id: string; items: Array<{ tiles: string[] }>; checks: SentenceCheck[] };
+      expect(checks.map((c) => c.tiles)).toEqual(items.map((i) => i.tiles));
+      expect((await call('GET', `/games/solo/sessions/${id}?checks=1`, other)).json().checks).toEqual(checks);
+      expect((await call('GET', `/games/solo/sessions/${id}`, other)).json().checks).toBeUndefined();
+
+      const kept = await stored(id);
+      const right = (index: number, attempt: number) => ({ index, attempt, answer: { order: rightOrder(kept[index]!, 'kmr') } });
+      const wrong = (index: number, attempt: number) => ({ index, attempt, answer: { order: wrongOrder(kept[index]!, 'kmr') } });
+      const keep = (token: string, tries: unknown[]) => call('PUT', `/games/solo/sessions/${id}/tries`, token, { tries });
+
+      // the round is left after two of its sentences: what was tried is kept, once however often it is sent
+      expect((await keep(learner, [right(0, 1)])).statusCode).toBe(404);
+      for (let i = 0; i < 2; i++) {
+        const res = await keep(other, [right(0, 1), wrong(1, 1)]);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json().states.slice(0, 2)).toEqual([
+          { index: 0, attempts: 1, correct: true, firstTry: true, done: true },
+          { index: 1, attempts: 1, correct: false, firstTry: false, done: false },
+        ]);
+      }
+      const row = await pool.query(`SELECT correct_count, first_try_count FROM game_sessions WHERE id = $1`, [id]);
+      expect(row.rows[0]).toEqual({ correct_count: 1, first_try_count: 1 });
+
+      // come back to and finished: the tries already here are not taken again, nor one with a try missing before it
+      const rest = kept.slice(2, -1).map((_, i) => right(i + 2, 1));
+      const done = await finish(other, id, [right(0, 1), right(1, 2), ...rest, right(kept.length - 1, 2)]);
+      expect(done.statusCode, done.body).toBe(200);
+      const results = done.json();
+      expect(results).toMatchObject({ correct: kept.length - 1, firstTry: kept.length - 2, total: kept.length, learningCounted: true });
+      const worth = results.items.reduce((sum: number, i: { index: number; correct: boolean; firstTry: boolean; repeat: boolean }) => sum + (i.correct && !i.repeat ? (i.firstTry ? 2 : 1) : 0), 0);
+      expect(results.xp).toBe(worth);
+      expect((await keep(other, [right(0, 1)])).statusCode).toBe(409);
+    });
+
+    it('takes no tries of a game that has no judge an app could use', async () => {
+      const row = await pool.query<{ id: string }>(
+        `INSERT INTO game_sessions (user_id, game, dialect, difficulty, items, meta, total_count, expires_at)
+         SELECT user_id, 'detective', dialect, difficulty, items, '{}', total_count, now() + interval '1 hour' FROM game_sessions WHERE user_id = $1 LIMIT 1 RETURNING id`,
+        [otherId],
+      );
+      expect((await finish(other, row.rows[0]!.id, [{ index: 0, answer: {} }])).statusCode).toBe(400);
     });
   });
 

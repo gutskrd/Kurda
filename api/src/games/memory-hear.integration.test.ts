@@ -26,6 +26,7 @@ import {
   hearItClipPath,
   learnGame,
   lessonAudioKey,
+  passageTaken,
   textScript,
 } from '@kurda/shared';
 import { buildApp } from '../app.js';
@@ -138,7 +139,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Dizê Bîrê and Hear It, Find It 
   /** The file any recording not of this suite's is read as. */
   const OTHERS = wav(999);
 
-  const call = (method: 'GET' | 'POST', url: string, token: string, payload?: unknown, headers: Record<string, string> = {}) =>
+  const call = (method: 'GET' | 'POST' | 'PUT', url: string, token: string, payload?: unknown, headers: Record<string, string> = {}) =>
     app.inject({ method, url, payload: payload as never, headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) }, remoteAddress: '10.96.251.3' });
 
   const play = (token: string, game: 'memory-thief' | 'hear-it', difficulty = 'beginner', dialect = 'kmr') =>
@@ -380,6 +381,18 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Dizê Bîrê and Hear It, Find It 
       expect(words.map((w: { term: string }) => w.term)).toEqual(items[0]!.hidden.map((h) => h.term));
       for (const w of words) expect(w.meanings.en).toBeTruthy();
       expect(['glossary', 'vocabulary']).toContain(second.json().why);
+    });
+
+    it('is judged by the app with its checks: a passage left with its tries is begun, one only studied is not', async () => {
+      const view = (await call('POST', '/games/solo/sessions', learner, { game: 'memory-thief', dialect: 'kmr', difficulty: 'beginner', checks: true })).json();
+      const items = await stored<MemoryStored>(view.id);
+      expect(view.items[0]).toMatchObject({ phase: 'study', parts: null });
+      expect(passageTaken(view.items[0], view.checks[0])).toMatchObject({ phase: 'restore', text: null, tiles: items[0]!.tiles });
+      const kept = await call('PUT', `/games/solo/sessions/${view.id}/tries`, learner, { tries: [{ index: 0, attempt: 1, answer: swapped(items[0]!) }] });
+      expect(kept.statusCode, kept.body).toBe(200);
+      const again = (await call('GET', `/games/solo/sessions/${view.id}?checks=1`, learner)).json();
+      expect(again.items.map((v: { phase: string }) => v.phase)).toEqual(['restore', ...items.slice(1).map(() => 'study')]);
+      expect(again.states[0]).toMatchObject({ attempts: 1, done: false });
     });
 
     it('is the same for everyone the first time that day, then the learner’s own, and keeps how they do', async () => {

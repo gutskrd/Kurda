@@ -15,8 +15,9 @@
  *
  * The clip never travels with its text: each item gets a random handle valid for its round, played from
  * `hearItClipPath` (games/clips.ts) without saying what it is. Text, meaning and speaker come back once the item is
- * done. Replays are counted by the app (`HEAR_REPLAYS`); they pay and reveal nothing, so the server meters them only by
- * the route's rate limit.
+ * done; an app that judges the round itself has them in its checks, with the recording's public address, which a phone
+ * may already keep from a lesson. Replays are counted by the app (`HEAR_REPLAYS`); they pay and reveal nothing, so the
+ * server meters them only by the route's rate limit.
  *
  * Rounds stay cheap however large the dictionary: the pool (texts, words, sentences, meanings, length buckets) is built
  * once per variety and cached (`TrustedSources.derived`), each item draws from one seeded generator (games/draw.ts),
@@ -35,6 +36,7 @@ import {
   SOLO_ROUND_ITEMS,
   foldForDialect,
   gameWords,
+  hearItJudge,
   hearItemLevel,
   hearStagesOf,
   learnGame,
@@ -46,7 +48,6 @@ import {
   type HearItHint,
   type HearItItemView,
   type HearStage,
-  type HearVerdict,
   type Meanings,
   type SpeakerId,
 } from '@kurda/shared';
@@ -55,7 +56,6 @@ import { drawFor, type Draw } from './draw.js';
 import { freshestFirst, seenFor, type SeenItem } from './seen.js';
 import { itemKey, type HumanRecording, type TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
-import { typedVerdict, wordsInPlace } from './typed.js';
 
 export const HEAR_IT = 'hear-it' as const;
 
@@ -68,6 +68,8 @@ export interface RecordingRef {
 /** One voice saying a text: the recording, the character it is shown with, and whose voice it is. */
 export interface Variant {
   ref: RecordingRef;
+  /** its public address, for an app that judges the round itself; a dictionary pronunciation has none, being another site's */
+  audio?: string | null;
   speaker: SpeakerId | null;
   /** the same voice is the same character recorded by the same person */
   voice: string;
@@ -112,6 +114,7 @@ export interface HearItem extends StoredItem {
   /** the handle the app plays the clip by, for this round only */
   clip: string;
   recording: RecordingRef;
+  audio?: string | null;
   speaker: SpeakerId | null;
   newVoice: boolean;
   options: string[] | null;
@@ -150,7 +153,7 @@ export function groupRecordings(recordings: readonly HumanRecording[], dialect: 
     const key = itemKey('h', dialect, fold);
     const voice = `${r.speaker ?? '-'}|${r.recordedBy ?? r.key}`;
     const had = byKey.get(key) ?? { key, text, words, meanings: null, variants: [] };
-    if (!had.variants.some((v) => v.voice === voice)) had.variants.push({ ref: recordingRef(r), speaker: r.speaker, voice });
+    if (!had.variants.some((v) => v.voice === voice)) had.variants.push({ ref: recordingRef(r), audio: r.source === 'dictionary' ? null : r.url, speaker: r.speaker, voice });
     const said = r.meanings && meaningKey(r.meanings) !== '' ? r.meanings : null;
     if (said && !torn.has(key)) {
       if (!had.meanings) had.meanings = said;
@@ -479,6 +482,7 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
         meanings: text.meanings,
         clip: randomBytes(16).toString('base64url'),
         recording: variant.ref,
+        audio: variant.audio ?? null,
         speaker: variant.speaker,
         newVoice,
         options,
@@ -504,31 +508,8 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
     };
   }
 
-  private verdict(item: HearItem, answer: HearItAnswer, dialect: GameDialect): HearVerdict {
-    if (item.stage === 'type') return 'text' in answer ? typedVerdict(answer.text, item.text, dialect) : 'wrong';
-    return 'choice' in answer && answer.choice === item.answer ? 'right' : 'wrong';
-  }
-
-  grade(item: HearItem, answer: HearItAnswer, dialect: GameDialect): boolean {
-    return this.verdict(item, answer, dialect) !== 'wrong';
-  }
-
-  hint(item: HearItem, answer: HearItAnswer, dialect: GameDialect): HearItHint {
-    if ('text' in answer) return { struck: null, right: wordsInPlace(answer.text, item.text, dialect) };
-    return { struck: answer.choice, right: null };
-  }
-
-  correction(item: HearItem, last: HearItAnswer | null, dialect: GameDialect): HearItCorrection {
-    return {
-      text: item.text,
-      meanings: item.meanings,
-      verdict: last ? this.verdict(item, last, dialect) : 'wrong',
-      choice: item.answer,
-      speaker: item.speaker,
-    };
-  }
-
-  why(item: HearItem): string {
-    return item.stage;
-  }
+  readonly grade = hearItJudge.grade;
+  readonly hint = hearItJudge.hint;
+  readonly correction = hearItJudge.correction;
+  readonly why = hearItJudge.why;
 }

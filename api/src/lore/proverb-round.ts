@@ -30,6 +30,7 @@ import {
   PROVERB_ROUND_OPTIONS,
   foldForDialect,
   isAppLocale,
+  proverbJudge,
   type AppLocale,
   type GameDialect,
   type ProverbRoundAnswer,
@@ -314,19 +315,8 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
       : { index, mode: 'situation', dialect: item.dialect, scene: item.prompt, locale: item.locale, options: item.options };
   }
 
-  grade(item: ProverbItem, answer: ProverbRoundAnswer): boolean {
-    return answer.choice === item.answer;
-  }
-
-  hint(_item: ProverbItem, answer: ProverbRoundAnswer): ProverbRoundHint {
-    return { struck: answer.choice };
-  }
-
-  correction(item: ProverbItem): ProverbRoundCorrection {
-    return { choice: item.answer, slug: item.slug, text: item.text, locale: item.locale, translation: item.translation, meaning: item.meaning };
-  }
-
-  why(item: ProverbItem): string {
-    return item.mode;
-  }
+  readonly grade = proverbJudge.grade;
+  readonly hint = proverbJudge.hint;
+  readonly correction = proverbJudge.correction;
+  readonly why = proverbJudge.why;
 }

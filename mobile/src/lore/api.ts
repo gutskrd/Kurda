@@ -10,9 +10,8 @@ import type {
   RiddleDetail,
   RiddleHint,
   RiddleList,
-  SoloAnswerResult,
-  SoloResults,
   SoloSessionView,
+  SoloVerdict,
 } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
@@ -43,21 +42,17 @@ export const getProverbs = (client: ApiClient, dialect: GameDialect): Promise<Ap
 export const getProverb = (client: ApiClient, slug: string): Promise<ApiResult<{ proverb: ProverbView }>> => client.get(`/proverbs/${slugPath(slug)}`);
 
 export type ProverbRoundView = SoloSessionView<ProverbRoundItemView>;
-export type ProverbRoundResult = SoloAnswerResult<ProverbRoundHint, ProverbRoundCorrection>;
+export type ProverbRoundResult = SoloVerdict<ProverbRoundHint, ProverbRoundCorrection>;
 
 export const startProverbRound = (client: ApiClient, dialect: GameDialect, mode: ProverbRoundMode): Promise<ApiResult<ProverbRoundView>> =>
-  client.post('/proverbs/rounds', { dialect, mode });
+  client.post('/proverbs/rounds', { dialect, mode, checks: true });
 
 /** A round of this mode left unfinished, to come back to; null when there is none. */
 export const openProverbRound = (client: ApiClient, dialect: GameDialect, mode: ProverbRoundMode): Promise<ApiResult<{ id: string | null }>> =>
   client.get(`/proverbs/rounds/open?dialect=${dialect}&mode=${mode}`);
 
-export const getProverbRound = (client: ApiClient, id: string): Promise<ApiResult<ProverbRoundView & { expired?: boolean }>> => client.get(`/proverbs/rounds/${id}`);
-
-export const answerProverbRound = (client: ApiClient, id: string, index: number, choice: number, attempt: number): Promise<ApiResult<ProverbRoundResult>> =>
-  client.post(`/proverbs/rounds/${id}/answers`, { index, answer: { choice }, attempt });
-
-export const finishProverbRound = (client: ApiClient, id: string): Promise<ApiResult<SoloResults>> => client.post(`/proverbs/rounds/${id}/finish`);
+export const getProverbRound = (client: ApiClient, id: string): Promise<ApiResult<ProverbRoundView & { expired?: boolean }>> =>
+  client.get(`/proverbs/rounds/${id}?checks=1`);
 
 /**
  * A riddle's address as anybody can open it: the website's page, which the app opens where installed. It names only the

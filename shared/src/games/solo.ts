@@ -141,10 +141,20 @@ export interface SoloSessionView<Item, Board = unknown> {
   board?: Board;
   /** the day whose shared round this is, the same for everyone who plays it; absent for a round of the learner's own */
   day?: string;
+  /** what judging each item needs (`soloJudge`), sent to an app that asked to judge the round itself */
+  checks?: unknown[];
 }
 
-/** What an answer comes back with. */
-export interface SoloAnswerResult<Hint, Correction> {
+/** One try as an app that judged it sends it, with the finish or before it when the round is left. */
+export interface SoloTry {
+  index: number;
+  /** which try at its item it was, so one sent twice is taken once; without it, tries count as they come */
+  attempt?: number;
+  answer?: unknown;
+}
+
+/** How a try was judged, by the server or by the app itself. */
+export interface SoloVerdict<Hint, Correction> {
   index: number;
   attempt: number;
   correct: boolean;
@@ -157,6 +167,10 @@ export interface SoloAnswerResult<Hint, Correction> {
   correction: Correction | null;
   /** the explanation's key, which the apps word in the reader's language */
   why: string | null;
+}
+
+/** What an answer comes back with. */
+export interface SoloAnswerResult<Hint, Correction> extends SoloVerdict<Hint, Correction> {
   /** what this item will pay at the finish; 0 when wrong or a repeat */
   xp: number;
   /** answered right within GAME_REPEAT_XP_DAYS, so it pays nothing now */
