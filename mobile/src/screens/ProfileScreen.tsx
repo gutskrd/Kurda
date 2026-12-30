@@ -68,7 +68,7 @@ import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
 import { RefreshControl } from '../theme/RefreshControl';
 import { atHandle } from '../profile/handle';
-import { useFocusRead } from '../api/focusRead';
+import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { allowsPictureCheck } from '../legal/pictureCheck';
 
 /** A guest's avatar, the size of an account's. */
@@ -208,56 +208,56 @@ function AccountProfile() {
 
   /*
    * The session user carries identity only, so the profile comes from /me, the wallet from /me/wallet, owned
-   * items from /me/inventory, and the figures, league, showcase and frame from the profile everybody sees. Fetched again on every focus and pull,
-   * so changes made elsewhere show on return; the old values stay on screen meanwhile.
+   * items from /me/inventory, and the figures, league, showcase and frame from the profile everybody sees. Fetched
+   * again back from any page and on a pull, so changes made elsewhere show on return; the old values stay on screen
+   * meanwhile.
    */
-  const read = useFocusRead(
+  const read = useTabFocusLoad(
     useCallback(
-      (live: () => boolean) => {
-        void (async () => {
-          const [m, w, inv, p] = await Promise.all([
-            client.get<{ user: Me }>('/me'),
-            client.get<{ balances: { zer: number } }>('/me/wallet'),
-            client.get<{ items: { category: string }[] }>('/me/inventory'),
-            ownId
-              ? client.get<{
-                  counts?: ProfileCounts | null;
-                  league?: ProfileLeague | null;
-                  badges?: ShowcaseBadge[];
-                  frameSku?: string | null;
-                  frameUrl?: string | null;
-                  garden?: GardenGlimpse | null;
-                  earnedBadges?: ProfileBadge[];
-                  sections?: ProfileSections | null;
-                }>(`/users/${ownId}`)
-              : null,
-          ]);
-          if (!live()) return;
-          setSettled(true);
-          if (m.ok) {
-            setMe(m.data.user);
-            setStreak(m.data.user.streak);
-            setPhotoUrl(m.data.user.profilePhotoUrl ?? null);
-            const waiting = pendingOf(m.data.user.profilePhotoPending);
-            setPending(waiting ? { photo: waiting } : null);
-          }
-          if (w.ok) setZer(w.data.balances.zer);
-          if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
-          if (p?.ok) {
-            setPeople(p.data.counts ?? null);
-            setProgress({
-              league: p.data.league ?? null,
-              badges: p.data.badges ?? [],
-              frameSku: p.data.frameSku ?? null,
-              frameUrl: p.data.frameUrl ?? null,
-              garden: p.data.garden,
-              earned: p.data.earnedBadges,
-              sections: p.data.sections ?? null,
-            });
-          }
-          setProgressSettled(true);
-          setRefreshing(false);
-        })();
+      async (live: () => boolean) => {
+        const [m, w, inv, p] = await Promise.all([
+          client.get<{ user: Me }>('/me'),
+          client.get<{ balances: { zer: number } }>('/me/wallet'),
+          client.get<{ items: { category: string }[] }>('/me/inventory'),
+          ownId
+            ? client.get<{
+                counts?: ProfileCounts | null;
+                league?: ProfileLeague | null;
+                badges?: ShowcaseBadge[];
+                frameSku?: string | null;
+                frameUrl?: string | null;
+                garden?: GardenGlimpse | null;
+                earnedBadges?: ProfileBadge[];
+                sections?: ProfileSections | null;
+              }>(`/users/${ownId}`)
+            : null,
+        ]);
+        if (!live()) return false;
+        setSettled(true);
+        if (m.ok) {
+          setMe(m.data.user);
+          setStreak(m.data.user.streak);
+          setPhotoUrl(m.data.user.profilePhotoUrl ?? null);
+          const waiting = pendingOf(m.data.user.profilePhotoPending);
+          setPending(waiting ? { photo: waiting } : null);
+        }
+        if (w.ok) setZer(w.data.balances.zer);
+        if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
+        if (p?.ok) {
+          setPeople(p.data.counts ?? null);
+          setProgress({
+            league: p.data.league ?? null,
+            badges: p.data.badges ?? [],
+            frameSku: p.data.frameSku ?? null,
+            frameUrl: p.data.frameUrl ?? null,
+            garden: p.data.garden,
+            earned: p.data.earnedBadges,
+            sections: p.data.sections ?? null,
+          });
+        }
+        setProgressSettled(true);
+        setRefreshing(false);
+        return m.ok && w.ok && inv.ok && (p === null || p.ok);
       },
       [client, ownId],
     ),

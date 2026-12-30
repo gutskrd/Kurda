@@ -18,7 +18,8 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { refreshGiftBadge } from '../shop/useUnseenGifts';
 import { useDirection } from '../reports/direction';
 import { GiftBox } from './art';
-import { emitGiftEvent, isChatOpen } from './events';
+import { isChatOpen } from '../chat/openChat';
+import { emitGiftEvent } from './events';
 import { PlusGiftArt, plusTermOf } from './plusGift';
 
 type Received = Extract<GiftUserEvent, { type: 'gift_received' }>;

@@ -49,7 +49,7 @@ import { GiftPickerSheet } from './GiftPickerSheet';
 import { GiftUnwrap } from './GiftUnwrap';
 import { GiftArrivals } from './GiftArrivals';
 import { GiftBox } from './art';
-import { useOpenChat } from './events';
+import { useOpenChat } from '../chat/openChat';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
 import type { StoreProduct } from '../checkout/store';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -30,6 +30,7 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
+import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { JoinCodeSheet } from '../play/JoinByCode';
 import { useDirection } from '../reports/direction';
 import { useListEntrance } from '../theme/animate';
@@ -114,8 +115,18 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * Each card shows the cover (stories/covers.tsx), title and summary line, level, length, category, a narration mark,
  * an optimistic bookmark toggle, and reading progress; tapping opens the story's overview. Above the switch sit the
  * riddles and proverbs (lore/), and at the foot the ways into a story game with others: set one up, or join by code.
+ *
+ * `shown` is false while Learn shows its lessons and this lies beside them (navigation/tabFocusLoad.ts).
  */
-export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<ScrollView>; inTab?: boolean }): React.JSX.Element {
+export function StoriesView({
+  scrollRef,
+  inTab = false,
+  shown = true,
+}: {
+  scrollRef?: Ref<ScrollView>;
+  inTab?: boolean;
+  shown?: boolean;
+}): React.JSX.Element {
   const { client, isGuest, isChild, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
@@ -171,13 +182,14 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   // Story games are played with others, and a child's account plays none: it reads.
   const together = personal && !isChild;
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     // The variety is unknown until the stored preference is read, which takes a moment; the shelves' shape shows meanwhile.
-    if (!ready) return Promise.resolve();
+    if (!ready) return false;
     setLibraryFailed(null);
     const shelves = getLibrary(client, dialect).then((res) => {
       if (res.ok) setLibraries((was) => ({ ...was, [dialect]: res.data }));
       else setLibraryFailed({ dialect, error: res.error });
+      return res.ok;
     });
     // A guest or a child has no games to continue, and the server refuses the request.
     const games = !together
@@ -185,15 +197,12 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       : activeGames(client).then((res) => {
           if (res.ok) setActive(res.data.games);
         });
-    return Promise.all([shelves, games]);
+    const [read] = await Promise.all([shelves, games]);
+    return read;
   }, [client, together, dialect, ready]);
 
   // Reload on return: a story just finished leaves "Continue reading", and a check just taken moves the average.
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  useTabFocusLoad(load, 0, shown);
   // And on pull to refresh, as Learn's lessons do.
   const pull = usePullRefresh(load);
 
@@ -427,7 +436,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
           <DisplayShelf key={shelving.reading.map((s) => s.id).join()} shelf="reading" title={t('stories.library.continue')} stories={shelving.reading} onOpen={open} />
         ) : null}
         {/* The road's own book, which is in its Kurdish. */}
-        {dialect === 'kurmanci' ? <BookRow /> : null}
+        {dialect === 'kurmanci' ? <BookRow shown={shown} /> : null}
         {personal && library.me ? <ProgressCard me={library.me} /> : null}
         {personal && active.length > 0 ? (
           <View style={styles.section}>

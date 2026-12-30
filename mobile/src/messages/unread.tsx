@@ -4,6 +4,7 @@ import type { ChatUnread } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtimeListener, useRealtimeReconnect } from '../realtime/RealtimeProvider';
 import { onBackFromBackground } from '../net/backFromBackground';
+import { isChatOpen } from '../chat/openChat';
 import { useUnseenGifts } from '../shop/useUnseenGifts';
 import type { FreshFollowers } from '../social/NewFollowers';
 import { messagesUnread } from './list';
@@ -76,8 +77,17 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
   const [counts, setCounts] = useState<Counted>(EMPTY);
   const lastAnswer = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chatsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set while the counts wait for the connection to open; a read as it opens also covers anything sent before.
   const awaitingOpen = useRef(false);
+
+  // A message moves the chats' counts alone.
+  const loadChats = useCallback(() => {
+    if (!signedIn) return;
+    void client.get<ChatUnread>('/chat/unread').then((chat) => {
+      if (chat.ok) setCounts((prev) => ({ ...prev, chats: sum(chat.data.direct), groups: sum(chat.data.groups) }));
+    });
+  }, [client, signedIn]);
 
   const load = useCallback(() => {
     awaitingOpen.current = false;
@@ -136,6 +146,7 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
       stopListening();
       awaitingOpen.current = false;
       if (timer.current) clearTimeout(timer.current);
+      if (chatsTimer.current) clearTimeout(chatsTimer.current);
     };
   }, [signedIn, awaitOpen]);
 
@@ -148,9 +159,13 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
     useCallback(
       (event, room) => {
         // A direct message arriving or unsent on your own channel; receipts, typing and reactions change no count.
-        if (room.startsWith('user:') && (event.type === 'dm' || event.type === 'dm_unsent')) refresh();
+        if (!room.startsWith('user:') || (event.type !== 'dm' && event.type !== 'dm_unsent')) return;
+        // In the chat on screen it is read as it arrives, so it never counts.
+        if (typeof event.from === 'string' && isChatOpen({ kind: 'dm', userId: event.from })) return;
+        if (chatsTimer.current) clearTimeout(chatsTimer.current);
+        chatsTimer.current = setTimeout(loadChats, SETTLE_MS);
       },
-      [refresh],
+      [loadChats],
     ),
   );
 

@@ -1,7 +1,7 @@
 /**
  * @react-navigation/native for component tests. `useNavigation` returns a recorder; `useFocusEffect` runs on mount
- * and again on `refocus()` (a tab switch) or `backFromPage()` (a page pushed over the tabs and closed), inside
- * `act`; `useScrollToTop` does nothing. A screen using `usePreventRemove` is held as the navigator holds it:
+ * and again on `refocus()` (a tab switch) or `backFromPage()` (a page pushed over the tabs and closed), and is cleaned
+ * up on `cover()` (such a page while it stands there), inside `act`; `useScrollToTop` does nothing. A screen using `usePreventRemove` is held as the navigator holds it:
  * `backOut()` hands it the action while it prevents removal, else goes back. Wire it with
  * `vi.mock('@react-navigation/native', () => import('…/play/testing/navigation'))`.
  */
@@ -52,25 +52,31 @@ export const StackActions = {
   pop: (count = 1) => ({ type: 'POP', payload: { count } }),
 };
 
-/** Every screen under test with a focus effect, each told when a test returns to it. */
-const focused = new Set<() => void>();
+/** Every screen under test with a focus effect, each told when a test returns to it, or covers it. */
+const focused = new Set<(front: boolean) => void>();
 
 export function useFocusEffect(effect: () => void | (() => void)): void {
-  const [round, setRound] = useState(0);
+  const [round, setRound] = useState({ front: true });
   useEffect(() => {
-    const again = (): void => setRound((n) => n + 1);
+    const again = (front: boolean): void => setRound({ front });
     focused.add(again);
     return () => {
       focused.delete(again);
     };
   }, []);
   // Left and returned to: the cleanup runs, then the effect again, as blur and focus do.
-  useEffect(() => effect(), [effect, round]);
+  useEffect(() => (round.front ? effect() : undefined), [effect, round]);
 }
 
 /** Simulates leaving the screen and coming back, so its focus effects run again. Call inside `act`. */
 export function refocus(): void {
-  focused.forEach((again) => again());
+  focused.forEach((again) => again(true));
+}
+
+/** Simulates a page pushed over the tabs and still there. Call inside `act`. */
+export function cover(): void {
+  tabsBlurred.forEach((blur) => blur());
+  focused.forEach((again) => again(false));
 }
 
 /** Simulates a page pushed over the tabs and closed again: the tabs blur, then the screen comes back. Call inside `act`. */

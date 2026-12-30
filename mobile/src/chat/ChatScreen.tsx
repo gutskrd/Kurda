@@ -9,6 +9,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { isGone, kept, useKept } from '../api/kept';
+import { useTellLatest } from '../messages/latest';
 import { KEPT_CHATS, type DirectConversation } from '../messages/list';
 import type { ApiError } from '../api/types';
 import { describeError, isMaintenance, notReached } from '../api/errors';
@@ -45,7 +46,8 @@ import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBe
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
 import { giftBatchCard, openGift as openGiftApi, sendThanks, withCard, type ChatMessage } from '../gifts/api';
-import { useGiftEvents, useOpenChat } from '../gifts/events';
+import { useGiftEvents } from '../gifts/events';
+import { useOpenChat } from './openChat';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
 import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
@@ -200,6 +202,7 @@ export function ChatScreen({
   // unwraps that one too.
   const autoOpened = useRef<string | null>(null);
   useOpenChat({ kind: 'dm', userId });
+  useTellLatest({ kind: 'dm', userId }, messages, me);
 
   // The name they chose, else their username; from the conversation when the way in did not bring it.
   const name = displayName?.trim() || other?.displayName?.trim() || username || messages.find((m) => m.senderId === userId)?.username || '';
