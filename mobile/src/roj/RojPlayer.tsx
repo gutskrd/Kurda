@@ -216,6 +216,11 @@ export function RojPlayer({
     const to = Math.max(0, Math.min(days.length - 1, pageAt(page)));
     if (to !== dayAt) turnTo({ day: to, item: opensAt(days[to]) });
   };
+  // Let go of with a page already in its place, as past the first or the last friend, an iPhone says nothing more.
+  const onLetGo = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
+    const pages = e.nativeEvent.contentOffset.x / Math.max(1, screen.width);
+    if (Math.abs(pages - Math.round(pages)) < 0.002) onTurned(e);
+  };
 
   /** One as it stands on its page: the one looked at, the one just left under it, or somebody's beside it. */
   const scene = (one: RojItem, of: RojDay): React.JSX.Element => {
@@ -279,6 +284,7 @@ export function RojPlayer({
           showsHorizontalScrollIndicator={false}
           contentOffset={{ x: pageAt(start.day) * screen.width, y: 0 }}
           onScrollBeginDrag={() => setTurning(true)}
+          onScrollEndDrag={onLetGo}
           onMomentumScrollEnd={onTurned}
           // each page is the whole screen, so nothing it holds reaches past it
           style={PAGE_ROOM.scroller}

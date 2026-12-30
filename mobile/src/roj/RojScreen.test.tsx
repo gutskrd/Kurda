@@ -122,6 +122,19 @@ describe('a day opened from a face', () => {
     expect(await said()).toMatch(/rojda.*3.*3/);
   });
 
+  it('goes on after a finger pulled sideways where there is nobody more', async () => {
+    open({ userId: 'u2' });
+    await waitFor(() => expect(clock.running).toBe(true));
+    const { onScrollBeginDrag, onScrollEndDrag } = phoneProps(await screen.findByTestId('roj-stage'), 'onScrollEndDrag') as Record<string, (e: object) => void>;
+    const at = { nativeEvent: { contentOffset: { x: 0, y: 0 } } };
+    act(() => onScrollBeginDrag!(at));
+    expect(clock.running).toBe(false);
+    // Nothing moved, so no word of a page coming to rest follows.
+    act(() => onScrollEndDrag!(at));
+    expect(clock.running).toBe(true);
+    expect(await said()).toMatch(/rojda.*2.*3/);
+  });
+
   it('has each person’s name on their own page, so it comes in with their picture', async () => {
     open({ userId: 'u2' });
     await said();
