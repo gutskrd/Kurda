@@ -1,10 +1,10 @@
 /**
  * Offline lessons for Hevalo+ members (docs/money/hevalo-plus.md "Offline"). A download is one unit's published lessons
- * as a session serves them, with what the phone needs to grade them itself (@kurda/shared lesson-grading.ts) and the
- * recordings they play; only a member gets one, and it is the only way an answer key leaves the server. A lesson played
- * offline comes back as an attempt: every answer is graded again here against the lessons that download served, kept as
- * a lesson session and completed as any lesson is, so XP, the streak, quests and the tree count as they would online.
- * The phone's grading is never trusted, and an attempt sent twice is counted once.
+ * as a session serves them, with what the phone needs to grade them itself (content/checks.ts) and the recordings they
+ * play; only a member gets one. A lesson played offline comes back as an attempt: every answer is graded again here
+ * against the lessons that download served, kept as a lesson session and completed as any lesson is, so XP, the streak,
+ * quests and the tree count as they would online. The phone's grading is never trusted, and an attempt sent twice is
+ * counted once.
  */
 import type pg from 'pg';
 import {
@@ -14,25 +14,26 @@ import {
   OFFLINE_CLOCK_SLACK_MS,
   OFFLINE_MINUTES_MAX,
   onServerClock,
+  type JudgedExercise,
   type LessonLang,
   type OfflineAttempt,
   type OfflineAudio,
-  type OfflineExercise,
   type OfflineLesson,
   type OfflineUnit,
   type Verdict,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { isPremiumActive, premiumUntilSql } from '../cosmetics/access.js';
+import { checksFor } from '../content/checks.js';
 import { deliverExercises } from '../content/deliver.js';
 import { exerciseSeed } from '../content/exercises.js';
 import { varietyOf } from '../content/item-words.js';
-import { answerCheckIn, checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, sessionLang, titleIn, titleLang, type StoredTitle } from '../content/lesson-i18n.js';
+import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, sessionLang, titleIn, titleLang, type StoredTitle } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import { SESSION_TTL_HOURS, heartsDueSql, type LessonSessionService, type SessionResults } from '../content/sessions.js';
-import { modelAudiosAfterAnswer, recordingSizes } from '../lessonaudio/delivery.js';
+import { recordingSizes } from '../lessonaudio/delivery.js';
 import { assertNotPaused, countOfflineMinutes } from '../parental/supervision.js';
-import { exerciseForRating, rateFirstAnswer } from '../review/difficulty.js';
+import { exercisesForRating, rateFirstAnswers } from '../review/difficulty.js';
 import { ReviewService, feedsReview } from '../review/service.js';
 import { qualityFromVerdict } from '../review/sm2.js';
 
@@ -125,28 +126,24 @@ export class OfflineService {
     for (const ex of exerciseRows.rows) byLesson.get(ex.lesson_id)!.push(ex);
 
     // each lesson delivered as its own session would be, its download id standing for the session's
-    const all = exerciseRows.rows;
-    const [delivered, after] = await Promise.all([
+    const all = exerciseRows.rows.map((ex) => ({ ...ex, dialect: unit.dialect }));
+    const [delivered, judged] = await Promise.all([
       Promise.all(lessonIds.map((id) => deliverExercises(this.pool, downloadId, byLesson.get(id)!.map((ex) => ({ ...ex, dialect: unit.dialect })), lang))),
-      modelAudiosAfterAnswer(this.pool, all),
+      checksFor(this.pool, downloadId, all, lang),
     ]);
-    const afterOf = new Map(all.map((ex, i) => [ex.id, after[i]!]));
+    const checksOf = new Map(all.map((ex, i) => [ex.id, judged[i]!]));
 
     const out: OfflineLesson[] = lessons.map((lesson, li) => ({
       lessonId: lesson.id,
       title: titleIn(read, lesson, unit.dialect),
       grammarMd: lessonTextOrNull(shownLang, lesson.grammar_md),
-      exercises: byLesson.get(lesson.id)!.map((ex, i): OfflineExercise => {
-        const heard = afterOf.get(ex.id)!;
-        return {
-          id: ex.id,
-          position: ex.position,
-          type: ex.type,
-          ...delivered[li]![i]!,
-          check: answerCheckIn(lang, ex.type, ex.payload, exerciseSeed(downloadId, ex.id), unit.dialect),
-          ...(heard.modelAudioUrl ? { afterAnswer: { modelAudioUrl: heard.modelAudioUrl, ...(heard.modelAudioVoice ? { modelAudioVoice: heard.modelAudioVoice } : {}) } } : {}),
-        };
-      }),
+      exercises: byLesson.get(lesson.id)!.map((ex, i): JudgedExercise => ({
+        id: ex.id,
+        position: ex.position,
+        type: ex.type,
+        ...delivered[li]![i]!,
+        ...checksOf.get(ex.id)!,
+      })),
     }));
 
     const urls = [...new Set(out.flatMap((l) => l.exercises.flatMap(recordingsOf)))];
@@ -252,15 +249,13 @@ export class OfflineService {
            SELECT $1, a.exercise_id, a.verdict, a.accepted FROM unnest($2::uuid[], $3::text[], $4::boolean[]) AS a(exercise_id, verdict, accepted)`,
           [id, ids, ids.map((k) => graded.get(k)!.verdict), ids.map((k) => graded.get(k)!.accepted)],
         );
-        for (const [exerciseId, g] of graded) {
-          if (feedsReview(g.type)) await this.reviews.record(userId, exerciseId, qualityFromVerdict(g.verdict, g.accepted), now, client);
-        }
-        // in exercise order, so syncs by two learners never wait on each other's exercises (`rateFirstAnswer`)
-        for (const exerciseId of [...graded.keys()].sort()) {
-          const g = graded.get(exerciseId)!;
-          const rating = feedsReview(g.type) ? await exerciseForRating(client, exerciseId) : null;
-          if (rating) await rateFirstAnswer(client, userId, rating, g.accepted);
-        }
+        const learnt = [...graded].filter(([, g]) => feedsReview(g.type));
+        await this.reviews.recordMany(userId, learnt.map(([itemId, g]) => ({ itemId, quality: qualityFromVerdict(g.verdict, g.accepted) })), now, client);
+        const ratings = await exercisesForRating(client, learnt.map(([exerciseId]) => exerciseId));
+        await rateFirstAnswers(client, userId, learnt.flatMap(([exerciseId, g]) => {
+          const ex = ratings.get(exerciseId);
+          return ex ? [{ ex, right: g.accepted }] : [];
+        }));
         await countOfflineMinutes(client, userId, started, minutes);
         await client.query('COMMIT');
         sessionId = id;
@@ -287,7 +282,7 @@ export class OfflineService {
 }
 
 /** Every recording an exercise of a download plays, before or after it is answered. */
-function recordingsOf(ex: OfflineExercise): string[] {
+function recordingsOf(ex: JudgedExercise): string[] {
   const urls = [ex.audioUrl, ex.modelAudioUrl, ex.afterAnswer?.modelAudioUrl, ...Object.values(ex.audio ?? {}), ...(ex.lineAudio ?? [])];
   return urls.filter((u): u is string => typeof u === 'string' && u !== '');
 }

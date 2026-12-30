@@ -96,7 +96,7 @@ describe.skipIf(!DATABASE_URL)('jumping ahead (integration)', () => {
         skills.push({ id: skillId, exercises });
       }
     }
-    for (const [i, who] of ['ana', 'bo', 'cem', 'dil'].entries()) await register(who, i + 1);
+    for (const [i, who] of ['ana', 'bo', 'cem', 'dil', 'eli'].entries()) await register(who, i + 1);
   });
 
   afterAll(async () => {
@@ -173,6 +173,16 @@ describe.skipIf(!DATABASE_URL)('jumping ahead (integration)', () => {
     expect(states).toEqual(['unlocked', 'unlocked', 'unlocked', 'unlocked', 'unlocked']);
     // there is no unit ahead of the third left to jump to
     expect((await start('bo', units[1]!)).json().code).toBe('JUMP_NOT_ALLOWED');
+  });
+
+  it('decides a test whose answers come with its finish, for an app that judges them itself', async () => {
+    const test = (await call('eli', 'POST', `/courses/${courseId}/jump?checks=1`, { unitId: units[1]! })).json();
+    expect(test.exercises.every((ex: object) => 'check' in ex)).toBe(true);
+    const answers = (test.exercises as Item[]).map((item, i) => ({ exerciseId: item.id, answer: { choice: item.options!.indexOf(i < 2 ? 'wrong' : 'right') }, ago: 0 }));
+    const res = await call('eli', 'POST', `/practice/sessions/${test.sessionId}/complete`, { answers });
+    expect(res.json().jump).toMatchObject({ passed: true });
+    // It asks about unlearned things, so none comes up for review.
+    expect((await pool.query(`SELECT 1 FROM review_items WHERE user_id = $1`, [users.eli!.id])).rows).toEqual([]);
   });
 
   it('never lowers how far a course is open', async () => {

@@ -34,23 +34,23 @@ const session = ok({ sessionId: 'p1', exercises: [{ id: 'mc2', type: 'multiple_c
 describe('practice', () => {
   // "Practise these now" from a lesson's results: the server builds the session from those, not from what is due.
   it('practises the exercises it is given', async () => {
-    const client = fakeClient({ 'POST /practice/session': session, 'GET /me': ok({ user: {} }) });
+    const client = fakeClient({ 'POST /practice/session?checks=1': session, 'GET /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<PracticeScreen navigation={navigation} exerciseIds={['mc2', 'tr']} onExit={() => undefined} />);
     expect(await screen.findByText('Bread?')).toBeTruthy();
-    expect(client.calls.find((c) => c.path === '/practice/session')?.body).toEqual({ exerciseIds: ['mc2', 'tr'] });
+    expect(client.calls.find((c) => c.path === '/practice/session?checks=1')?.body).toEqual({ exerciseIds: ['mc2', 'tr'] });
   });
 
   it('starts the kind of practice the hub chose', async () => {
-    const client = fakeClient({ 'POST /practice/session': session, 'GET /me': ok({ user: {} }) });
+    const client = fakeClient({ 'POST /practice/session?checks=1': session, 'GET /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<PracticeScreen navigation={navigation} mode="unit" unitId="u1" onExit={() => undefined} />);
     expect(await screen.findByText('Bread?')).toBeTruthy();
-    expect(client.calls.find((c) => c.path === '/practice/session')?.body).toEqual({ mode: 'unit', unitId: 'u1' });
+    expect(client.calls.find((c) => c.path === '/practice/session?checks=1')?.body).toEqual({ mode: 'unit', unitId: 'u1' });
   });
 
   it('says plainly when a kind of practice has nothing in it', async () => {
-    testAuth.client = fakeClient({ 'POST /practice/session': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food' } }) });
+    testAuth.client = fakeClient({ 'POST /practice/session?checks=1': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food' } }) });
     renderWithProviders(<PracticeScreen navigation={navigation} mode="listen" onExit={() => undefined} />);
     expect(await screen.findByText('Nothing to practise here right now')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
@@ -58,7 +58,7 @@ describe('practice', () => {
 
   // A full-screen modal with no header: the lesson it suggests is never the only way out of it.
   it('offers the next lesson when nothing is due, and a way back beside it', async () => {
-    testAuth.client = fakeClient({ 'POST /practice/session': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food', courseId: 'c1' } }) });
+    testAuth.client = fakeClient({ 'POST /practice/session?checks=1': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food', courseId: 'c1' } }) });
     const onExit = vi.fn();
     const replace = vi.fn();
     renderWithProviders(<PracticeScreen navigation={{ ...navigation, replace } as unknown as RootNavigation} onExit={onExit} />);
@@ -73,7 +73,7 @@ describe('practice', () => {
   it('says when practice would not start, with another try and a way back', async () => {
     let tries = 0;
     testAuth.client = fakeClient({
-      'POST /practice/session': () => (++tries === 1 ? fail({ kind: 'network', message: 'offline', status: undefined }) : session),
+      'POST /practice/session?checks=1': () => (++tries === 1 ? fail({ kind: 'network', message: 'offline', status: undefined }) : session),
       'GET /me': ok({ user: {} }),
     });
     const onExit = vi.fn();
@@ -87,7 +87,7 @@ describe('practice', () => {
 
   // A full-screen modal with no header: while the session is on its way, the ✕ is the way out.
   it('can be closed while it is still starting', () => {
-    testAuth.client = fakeClient({ 'POST /practice/session': () => new Promise<ApiResult<never>>(() => undefined) });
+    testAuth.client = fakeClient({ 'POST /practice/session?checks=1': () => new Promise<ApiResult<never>>(() => undefined) });
     const onExit = vi.fn();
     renderWithProviders(<PracticeScreen navigation={navigation} onExit={onExit} />);
     expect(screen.getByLabelText('Loading…')).toBeTruthy();
@@ -98,7 +98,7 @@ describe('practice', () => {
   // Learn's Continue review: the unfinished session, read back with its answers, rather than a new one.
   it('picks up a review left part-way through where it stopped', async () => {
     const client = fakeClient({
-      'GET /practice/sessions/p9': ok({
+      'GET /practice/sessions/p9?checks=1': ok({
         sessionId: 'p9',
         completed: false,
         exercises: [
@@ -113,7 +113,7 @@ describe('practice', () => {
     renderWithProviders(<PracticeScreen navigation={navigation} sessionId="p9" onExit={() => undefined} />);
     expect(await screen.findByText('Bread?')).toBeTruthy();
     expect(screen.queryByText('Water?')).toBeNull();
-    expect(client.calls.some((c) => c.path === '/practice/session')).toBe(false);
+    expect(client.calls.some((c) => c.path === '/practice/session?checks=1')).toBe(false);
 
     // Android's back asks before leaving a review with answers in it, as the ✕ does.
     const onExit = vi.fn();
@@ -128,10 +128,10 @@ describe('practice', () => {
   });
 
   it('practises what is due when it is given nothing', async () => {
-    const client = fakeClient({ 'POST /practice/session': session, 'GET /me': ok({ user: {} }) });
+    const client = fakeClient({ 'POST /practice/session?checks=1': session, 'GET /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<PracticeScreen navigation={navigation} onExit={() => undefined} />);
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/practice/session')).toBe(true));
-    expect(client.calls.find((c) => c.path === '/practice/session')?.body).toBeUndefined();
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/practice/session?checks=1')).toBe(true));
+    expect(client.calls.find((c) => c.path === '/practice/session?checks=1')?.body).toBeUndefined();
   });
 });

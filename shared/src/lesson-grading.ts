@@ -2,13 +2,14 @@
  * How an answer is graded: one function (`gradeAnswer`) for the server and for a lesson played offline on the phone, so
  * both say the same. It reads an `AnswerCheck`, which holds only what grading needs. The server builds the check from
  * the stored exercise and grades every answer with it; a downloaded lesson carries the same checks, so the phone can say
- * at once what the server says when it grades the answers again.
+ * at once what the server says when it grades the answers again, and so does a session whose app asks for them.
  */
 import { z } from 'zod';
 import { englishKey } from './english-answer.js';
 import { answerKey, foldDiacritics, normalizeKurdish } from './kurdish-text.js';
 import { meaningKey, meaningLooseKey, meaningWordKey, type LessonLang } from './lesson-langs.js';
-import type { ExerciseType, SelfRating, Verdict } from './lesson-player.js';
+import type { DeliveredExercise, ExerciseType, SelfRating, Verdict } from './lesson-player.js';
+import type { RecordingVoice } from './lipsync/speakers.js';
 
 /** How the learner judged their recording: "Sounded right / Close / Try again". */
 export const SELF_RATINGS = ['good', 'close', 'retry'] as const satisfies readonly SelfRating[];
@@ -59,6 +60,26 @@ export type AnswerCheck =
   | { type: 'writing'; accepted: string[]; strict?: boolean; prompt: string }
   | { type: 'speaking'; reference: string }
   | { type: 'match_pairs'; pairs: Array<{ left: string; right: string }> };
+
+/** An exercise an app can judge itself: as a session shows it, with what grading needs and what plays once it is answered. */
+export interface JudgedExercise extends DeliveredExercise {
+  check: AnswerCheck;
+  /** the native recording to hear once it is answered, as an answer graded by the server brings it */
+  afterAnswer?: { modelAudioUrl: string; modelAudioVoice?: RecordingVoice };
+}
+
+/** A first answer an app judged itself, as it is sent for the server to grade and record: `ago` is how many milliseconds before the sending it was given. */
+export interface GivenAnswer {
+  exerciseId: string;
+  answer: unknown;
+  ago: number;
+}
+
+/** The longest an answer may have waited to be sent; its session is over by then. */
+export const GIVEN_AGO_MAX_MS = 7 * 86_400_000;
+
+/** The most answers one sending holds, more than any session asks. */
+export const GIVEN_MAX = 60;
 
 export interface CheckResult {
   verdict: Verdict;

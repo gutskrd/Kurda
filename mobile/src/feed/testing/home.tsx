@@ -1,5 +1,6 @@
 /** Home opened for a test on a phone of 390 by 800, its pages turned as a thumb turns them. */
 import { act, fireEvent, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import type { LearnPage } from '@kurda/shared';
 import { UnreadProvider } from '../../messages/unread';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -67,14 +68,20 @@ export function openHome(pages: HomePageItem[] | null, routes: Routes = {}, { ne
 /** Today's own part is this high now. */
 export const todayIs = (height: number): void => layOut('today-page-top', { ...SIZE, height });
 
+/** Scrolls the list to `top` and tells of it. The stand-in list passes over a scroll within 16 ms of the last, which no thumb is quick enough for. */
+function scrollTo(list: HTMLElement, top: number): void {
+  const since = Date.now();
+  while (Date.now() - since < 17) if (vi.isFakeTimers()) vi.advanceTimersByTime(17);
+  list.scrollTop = top;
+  fireEvent.scroll(list);
+}
+
 /** Turns to page `to`, today being page 0. */
 export function turnTo(to: number): void {
   const list = screen.getByTestId('civak-list');
   Object.defineProperty(list, 'scrollHeight', { configurable: true, value: SIZE.height * 40 });
   for (const side of ['clientHeight', 'offsetHeight']) Object.defineProperty(list, side, { configurable: true, value: SIZE.height });
-  // A thumb passes everything on the way.
-  list.scrollTop = (to - 0.5) * SIZE.height;
-  fireEvent.scroll(list);
-  list.scrollTop = to * SIZE.height;
-  fireEvent.scroll(list);
+  // A thumb passes what lies between, whichever way it goes.
+  scrollTo(list, (list.scrollTop + to * SIZE.height) / 2);
+  scrollTo(list, to * SIZE.height);
 }

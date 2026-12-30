@@ -8,7 +8,8 @@ appId: app.hevalo.mobile
 - scrollUntilVisible: { element: { id: practice-row-speak }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: practice-row-speak }
-- extendedWaitUntil: { visible: Say this in Kurmancî, timeout: 60000 }
+# The question, or already its tip, which hides the page behind it.
+- extendedWaitUntil: { visible: "Say this in Kurmancî|Got it", timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 42-asks
 # The first question of its kind explains itself.

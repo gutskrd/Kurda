@@ -12,6 +12,7 @@ import {
   mixReview,
   potionFills,
   type ChapterDone,
+  type GivenAnswer,
   saysOfGarden,
   type GardenLesson,
   type Hearts,
@@ -22,7 +23,9 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
 import { chapterNumberSql } from './finished.js';
+import { checksFor, type Checks } from './checks.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
+import { keepAnswers, type GradedAnswer } from './given.js';
 import { hasMeaningSql } from './line-meanings.js';
 import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, revealExerciseIn, sessionLang } from './lesson-i18n.js';
 import { varietyOf } from './item-words.js';
@@ -32,9 +35,8 @@ import { lessonXp } from '../xp/rules.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
 import { answeredTodaySql, countsAsLearning, localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { DailyGoalService } from '../goals/service.js';
-import { isHardFor, rateFirstAnswer, type Rated, type RatingExercise } from '../review/difficulty.js';
-import { ReviewService, feedsReview } from '../review/service.js';
-import { qualityFromVerdict } from '../review/sm2.js';
+import { isHardFor, type Rated, type RatingExercise } from '../review/difficulty.js';
+import { ReviewService } from '../review/service.js';
 import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
@@ -142,6 +144,21 @@ interface LessonNotes {
   dialect: string | null;
 }
 
+/** An exercise an open session plays: as stored, as the difficulty model rates it, and how it was first answered, if it was. */
+interface OpenItem {
+  ex: ExerciseRow;
+  rating: RatingExercise | null;
+  review: boolean;
+  first: { verdict: Verdict; accepted: boolean } | null;
+}
+
+interface OpenSession {
+  session: SessionRow;
+  items: ReadonlyMap<string, OpenItem>;
+  dialect: string | null;
+  misses: number;
+}
+
 const NO_NOTES: LessonNotes = { grammar_md: null, dialect: null };
 
 interface ExerciseRow {
@@ -159,9 +176,9 @@ export interface SessionView {
   /**
    * answer fields stripped, with what the client shows beside them (`deliverExercises`), the lesson's in its order with
    * due reviews from earlier lessons spread among them (`review`, without a position); an unanswered one this learner
-   * will likely miss is marked `hard` (review/difficulty.ts)
+   * will likely miss is marked `hard` (review/difficulty.ts); with what an app needs to judge them itself, if it asked
    */
-  exercises: Array<{ id: string; position?: number; type: ExerciseType; review?: boolean; hard?: boolean } & DeliveredFields>;
+  exercises: Array<{ id: string; position?: number; type: ExerciseType; review?: boolean; hard?: boolean } & DeliveredFields & Partial<Checks>>;
   /** exercises already answered in this session (resume) */
   answered: Record<string, { verdict: Verdict; accepted: boolean }>;
   /** markdown grammar note for this lesson's skill, if any, in `lessonLang` */
@@ -320,9 +337,9 @@ export class LessonSessionService {
   /**
    * The session as the learner sees it, in their lesson language (`lang`), which the session keeps so its answers are
    * graded in it. Exercises come with this session's answer to each in one read; answers are only recorded for exercises
-   * of the session's own lesson (`openSessionWith`).
+   * of the session's own lesson (`openSessionWith`). `checks` adds what an app needs to judge them itself.
    */
-  private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes): Promise<SessionView> {
+  private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes, checks = false): Promise<SessionView> {
     // a learner who changed language since is shown, and from now graded, in the new one
     const keep = sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE lesson_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
     type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean; met: boolean } & Rated;
@@ -359,14 +376,11 @@ export class LessonSessionService {
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
     const misses = exercises.filter((a) => a.verdict !== null && costsHeart(a.type, a.accepted!, a.review)).length;
     const hearts = heartsOf(session, misses);
-    const [delivered, potions] = await Promise.all([
-      deliverExercises(
-        this.pool,
-        session.id,
-        exercises.map((ex) => ({ ...ex, dialect: notes.dialect })),
-        lang,
-      ),
+    const asked = exercises.map((ex) => ({ ...ex, dialect: notes.dialect }));
+    const [delivered, potions, judged] = await Promise.all([
+      deliverExercises(this.pool, session.id, asked, lang),
       hearts ? potionCount(this.pool, session.user_id) : undefined,
+      checks ? checksFor(this.pool, session.id, asked, lang) : undefined,
     ]);
     // said before the learner answers, so a miss there reads as expected rather than as a failing
     const hardMark = (ex: Played) => (ex.verdict === null && isHardFor(ex) ? { hard: true } : {});
@@ -378,8 +392,8 @@ export class LessonSessionService {
       completed: session.completed_at !== null,
       exercises: exercises.map((ex, i) =>
         ex.review
-          ? { id: ex.id, type: ex.type, review: true, ...hardMark(ex), ...metBefore(delivered[i]!) }
-          : { id: ex.id, position: ex.position, type: ex.type, ...hardMark(ex), ...delivered[i] },
+          ? { id: ex.id, type: ex.type, review: true, ...hardMark(ex), ...metBefore(delivered[i]!), ...judged?.[i] }
+          : { id: ex.id, position: ex.position, type: ex.type, ...hardMark(ex), ...delivered[i], ...judged?.[i] },
       ),
       answered,
       grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
@@ -399,7 +413,7 @@ export class LessonSessionService {
    * from a finished lesson has waited long enough (`SAID_AGAIN_HOURS`): the line said most often first, then the one
    * met last, for a learner who speaks in lessons at all.
    */
-  async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean } = {}): Promise<SessionView> {
+  async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean; checks?: boolean } = {}): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
     const found = await this.pool.query<
       SessionColumns & {
@@ -442,7 +456,7 @@ export class LessonSessionService {
     const lang = learnerLang(lesson);
 
     const active = sessionOf(lesson);
-    if (active) return this.buildView(active, lang, notes);
+    if (active) return this.buildView(active, lang, notes, opts.checks);
 
     if (lesson.exercise_count === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
     const totalCount = lesson.first_lesson ? Math.min(lesson.exercise_count, FIRST_LESSON_ITEMS) : lesson.exercise_count;
@@ -493,7 +507,7 @@ export class LessonSessionService {
       [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true, lesson.course_id,
         LESSON_REVIEW_TYPES, reviews, SAID_AGAIN_HOURS],
     );
-    return this.buildView(created.rows[0]!, lang, notes);
+    return this.buildView(created.rows[0]!, lang, notes, opts.checks);
   }
 
   /**
@@ -501,7 +515,7 @@ export class LessonSessionService {
    * Always free, so running out of hearts never locks a lesson. A finished session stays as it was, and the lesson is
    * simply played again.
    */
-  async restart(sessionId: string, userId: string): Promise<SessionView> {
+  async restart(sessionId: string, userId: string, checks = false): Promise<SessionView> {
     const found = await this.pool.query<{ lesson_id: string }>(
       `WITH s AS (SELECT id, lesson_id, completed_at FROM lesson_sessions WHERE id = $1 AND user_id = $2),
             closed AS (
@@ -513,7 +527,7 @@ export class LessonSessionService {
     );
     const lessonId = found.rows[0]?.lesson_id;
     if (!lessonId) throw new AppError('SESSION_NOT_FOUND', 404, 'session not found');
-    return this.startOrResume(userId, lessonId, { hearts: true });
+    return this.startOrResume(userId, lessonId, { hearts: true, checks });
   }
 
   /**
@@ -573,14 +587,11 @@ export class LessonSessionService {
   }
 
   /**
-   * The learner's session while still open to answers (not completed, not expired), with one exercise it plays (of its
-   * lesson, or a review it drew) and whether it was answered yet: everything an answer or retry checks first, in one read.
+   * The learner's session while still open to answers (not completed, not expired), with those of the named exercises it
+   * plays (of its lesson, or a review it drew) and how each was first answered: everything an answer or retry checks
+   * first, in one read.
    */
-  private async openSessionWith(
-    sessionId: string,
-    userId: string,
-    exerciseId: string,
-  ): Promise<{ session: SessionRow; ex: ExerciseRow; rating: RatingExercise | null; review: boolean; answered: boolean; dialect: string | null; misses: number }> {
+  private async openSessionWith(sessionId: string, userId: string, exerciseIds: readonly string[]): Promise<OpenSession> {
     const result = await this.pool.query<
       SessionRow & {
         ex_id: string | null;
@@ -590,24 +601,26 @@ export class LessonSessionService {
         ex_review: boolean;
         ex_course_id: string | null;
         ex_unit: number | null;
-        answered: boolean;
+        first_verdict: Verdict | null;
+        first_accepted: boolean | null;
         dialect: string | null;
         misses: number;
       }
     >(
       `SELECT ls.*, e.id AS ex_id, e.position AS ex_position, e.type AS ex_type, e.payload AS ex_payload,
               e.lesson_id IS DISTINCT FROM ls.lesson_id AS ex_review, eu.course_id AS ex_course_id, eu.position AS ex_unit,
-              EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered,
+              a.verdict AS first_verdict, a.accepted AS first_accepted,
               ${missesSql('ls.id')} AS misses,
               (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                  JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
          FROM lesson_sessions ls
-         LEFT JOIN exercises e ON e.id = $3 AND ((e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}) OR ${reviewSql('e.id', 'ls.id')})
+         LEFT JOIN exercises e ON e.id = ANY($3::uuid[]) AND ((e.lesson_id = ls.lesson_id AND ${playedSql('e', 'ls')}) OR ${reviewSql('e.id', 'ls.id')})
+         LEFT JOIN session_answers a ON a.session_id = ls.id AND a.exercise_id = e.id
          -- the exercise's own unit, for the difficulty model's first guess at it (a look-back sits in an earlier one)
          LEFT JOIN LATERAL (SELECT u.course_id, u.position FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
                              WHERE l.id = e.lesson_id) eu ON true
         WHERE ls.id = $1 AND ls.user_id = $2`,
-      [sessionId, userId, exerciseId],
+      [sessionId, userId, exerciseIds],
     );
     const row = result.rows[0];
     if (!row) throw new AppError('SESSION_NOT_FOUND', 404, 'session not found');
@@ -615,90 +628,48 @@ export class LessonSessionService {
     if (new Date(row.expires_at).getTime() < Date.now()) {
       throw new AppError('SESSION_EXPIRED', 409, 'session has expired');
     }
-    if (!row.ex_id) throw new AppError('EXERCISE_NOT_IN_LESSON', 404, 'exercise is not in this lesson');
-    return {
-      session: sessionOf(row)!,
-      ex: { id: row.ex_id, position: row.ex_position, type: row.ex_type, payload: row.ex_payload },
-      rating: row.ex_course_id === null ? null : { id: row.ex_id, type: row.ex_type, payload: row.ex_payload, courseId: row.ex_course_id, unit: row.ex_unit! },
-      review: row.ex_review,
-      answered: row.answered,
-      dialect: row.dialect,
-      misses: row.misses,
-    };
+    const items = new Map<string, OpenItem>();
+    for (const r of result.rows) {
+      if (!r.ex_id) continue;
+      items.set(r.ex_id, {
+        ex: { id: r.ex_id, position: r.ex_position, type: r.ex_type, payload: r.ex_payload },
+        rating: r.ex_course_id === null ? null : { id: r.ex_id, type: r.ex_type, payload: r.ex_payload, courseId: r.ex_course_id, unit: r.ex_unit! },
+        review: r.ex_review,
+        first: r.first_verdict === null ? null : { verdict: r.first_verdict, accepted: r.first_accepted! },
+      });
+    }
+    if (exerciseIds.some((id) => !items.has(id))) throw new AppError('EXERCISE_NOT_IN_LESSON', 404, 'exercise is not in this lesson');
+    return { session: sessionOf(row)!, items, dialect: row.dialect, misses: row.misses };
   }
 
-  async submitAnswer(
-    sessionId: string,
-    userId: string,
-    exerciseId: string,
-    answer: unknown,
-  ): Promise<AnswerResult> {
-    const { session, ex, rating, review, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
+  /** An answer to an open session's item, graded in the language and option order it was asked in. */
+  private grade({ session, dialect }: OpenSession, { ex }: OpenItem, answer: unknown) {
+    return checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
+  }
+
+  /** Grades and records one answer the moment it is given. The first answer to an exercise wins: one sent again gets its first grading back. */
+  async submitAnswer(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<AnswerResult> {
+    const open = await this.openSessionWith(sessionId, userId, [exerciseId]);
+    const { session, misses } = open;
+    const item = open.items.get(exerciseId)!;
     // with no hearts left nothing new is answered, though an answer sent again still gets its first grading back
-    if (!answered && heartsOf(session, misses)?.left === 0) throw outOfHearts();
+    if (!item.first && heartsOf(session, misses)?.left === 0) throw outOfHearts();
 
-    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
-    const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
-
-    // Idempotent per (session, exercise): first answer wins. The answer, the session's right-answer count, and for a
-    // repeat the winning answer are one statement; its SELECT does not see the statement's own insert, so it only reads
-    // back an earlier answer.
-    const record = async (db: Pick<pg.Pool, 'query'>) =>
-      (
-        await db.query<{ inserted: boolean; verdict: Verdict | null; accepted: boolean | null }>(
-          `WITH ins AS (
-             INSERT INTO session_answers (session_id, exercise_id, verdict, accepted)
-             VALUES ($1, $2, $3, $4)
-             ON CONFLICT (session_id, exercise_id) DO NOTHING
-             RETURNING 1
-           ), counted AS (
-             UPDATE lesson_sessions SET correct_count = correct_count + 1
-              WHERE id = $1 AND $4::boolean AND EXISTS (SELECT 1 FROM ins)
-           )
-           SELECT EXISTS (SELECT 1 FROM ins) AS inserted, a.verdict, a.accepted
-             FROM (SELECT 1) one LEFT JOIN session_answers a ON a.session_id = $1 AND a.exercise_id = $2`,
-          [sessionId, exerciseId, result.verdict, result.accepted],
-        )
-      ).rows[0]!;
-
-    let recorded: Awaited<ReturnType<typeof record>>;
-    if (!feedsReview(ex.type)) {
-      // nothing else to write with it, and one statement is its own transaction
-      recorded = await record(this.pool);
-    } else {
-      const client = await this.pool.connect();
-      try {
-        await client.query('BEGIN');
-        recorded = await record(client);
-        // Feed the answer into spaced repetition, keyed on the
-        // exercise until a lexeme model exists. First answer only;
-        // never a self-rated speaking answer (`feedsReview`).
-        if (recorded.inserted) {
-          const quality = qualityFromVerdict(result.verdict, result.accepted);
-          await this.reviews.record(userId, exerciseId, quality, new Date(), client);
-          if (rating) await rateFirstAnswer(client, userId, rating, result.accepted);
-        }
-        await client.query('COMMIT');
-      } catch (err) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        throw err;
-      } finally {
-        client.release();
-      }
-    }
-    if (!recorded.inserted) {
+    const result = this.grade(open, item, answer);
+    const heard = await modelAudioAfterAnswer(this.pool, item.ex.type, item.ex.payload);
+    const kept = item.first ? null : await this.keep(session, [{ ...result, exerciseId, type: item.ex.type, ago: 0, rating: item.rating }]);
+    if (!kept?.has(exerciseId)) {
+      const first =
+        item.first ??
+        (await this.pool.query<{ verdict: Verdict; accepted: boolean }>(`SELECT verdict, accepted FROM session_answers WHERE session_id = $1 AND exercise_id = $2`, [
+          session.id,
+          exerciseId,
+        ])).rows[0]!;
       const hearts = heartsOf(session, misses);
-      return {
-        verdict: recorded.verdict!,
-        accepted: recorded.accepted!,
-        correction: result.correction,
-        ...heard,
-        duplicate: true,
-        ...(hearts ? { hearts } : {}),
-      };
+      return { ...first, correction: result.correction, ...heard, duplicate: true, ...(hearts ? { hearts } : {}) };
     }
 
-    const hearts = heartsOf(session, misses + (costsHeart(ex.type, result.accepted, review) ? 1 : 0));
+    const hearts = heartsOf(session, misses + (costsHeart(item.ex.type, result.accepted, item.review) ? 1 : 0));
     return {
       verdict: result.verdict,
       accepted: result.accepted,
@@ -710,6 +681,32 @@ export class LessonSessionService {
   }
 
   /**
+   * Grades and records the answers an app judged itself, sent together (content/given.ts), in the order they were given. An
+   * exercise already answered keeps its first answer, and once the hearts run out nothing after counts, as when each
+   * answer is sent alone. Returns how many were new.
+   */
+  async submitAnswers(sessionId: string, userId: string, given: readonly GivenAnswer[]): Promise<{ kept: number }> {
+    if (given.length === 0) return { kept: 0 };
+    const open = await this.openSessionWith(sessionId, userId, [...new Set(given.map((g) => g.exerciseId))]);
+    const graded = new Map<string, GradedAnswer>();
+    let misses = open.misses;
+    for (const { exerciseId, answer, ago } of given) {
+      const item = open.items.get(exerciseId)!;
+      if (item.first || graded.has(exerciseId)) continue;
+      if (heartsOf(open.session, misses)?.left === 0) break;
+      const { verdict, accepted } = this.grade(open, item, answer);
+      if (costsHeart(item.ex.type, accepted, item.review)) misses += 1;
+      graded.set(exerciseId, { exerciseId, type: item.ex.type, verdict, accepted, ago, rating: item.rating });
+    }
+    if (graded.size === 0) return { kept: 0 };
+    return { kept: (await this.keep(open.session, [...graded.values()])).size };
+  }
+
+  private keep(session: SessionRow, graded: readonly GradedAnswer[]): Promise<ReadonlySet<string>> {
+    return keepAnswers(this.pool, this.reviews, { kind: 'lesson', sessionId: session.id, userId: session.user_id, schedules: true }, graded);
+  }
+
+  /**
    * Grade a second try at an item and record nothing (no answer row, accuracy, XP, review or Zêr). This is the re-ask
    * a client makes a few exercises after a miss: practice with the answer fresh, which must not count as a first
    * attempt. Graded with the same seed, so a multiple-choice position means the same option.
@@ -718,15 +715,17 @@ export class LessonSessionService {
    * retrying first would reveal every answer and make the counting first answer unloseable.
    */
   async retry(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<RetryResult> {
-    const { session, ex, answered, dialect, misses } = await this.openSessionWith(sessionId, userId, exerciseId);
-    if (!answered) {
+    const open = await this.openSessionWith(sessionId, userId, [exerciseId]);
+    const { session, misses } = open;
+    const item = open.items.get(exerciseId)!;
+    if (!item.first) {
       throw new AppError('EXERCISE_NOT_ANSWERED', 409, 'answer this exercise before trying it again');
     }
     const hearts = heartsOf(session, misses);
     if (hearts?.left === 0) throw outOfHearts();
 
-    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
-    const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
+    const result = this.grade(open, item, answer);
+    const heard = await modelAudioAfterAnswer(this.pool, item.ex.type, item.ex.payload);
     return {
       verdict: result.verdict,
       accepted: result.accepted,
@@ -751,8 +750,14 @@ export class LessonSessionService {
    *
    * A line of an earlier lesson said from memory counts only when it went well. The learner alone judges it, and an
    * honest "Not yet", which brings the line back sooner, must not cost them a perfect lesson; nor must putting it off.
+   *
+   * `given` is what an app that judged the answers itself has not sent yet, recorded first (`submitAnswers`); on a
+   * session already completed it was recorded with the finish that got through.
    */
-  async complete(sessionId: string, userId: string): Promise<SessionResults> {
+  async complete(sessionId: string, userId: string, given: readonly GivenAnswer[] = []): Promise<SessionResults> {
+    await this.submitAnswers(sessionId, userId, given).catch((err: unknown) => {
+      if (!(err instanceof AppError && err.code === 'SESSION_COMPLETED')) throw err;
+    });
     // the session, where its lesson sits, the learner's time zone, how many of its reviews count, and how
     // many listening or speaking items were put off and never answered, in one read
     const found = await this.pool.query<

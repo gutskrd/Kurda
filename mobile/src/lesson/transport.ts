@@ -1,11 +1,11 @@
 /**
- * How a session's answers reach whoever grades them: the server, through a lesson's or practice's paths, or a downloaded
- * lesson's own checks on this phone (offline/play.ts). The player asks the same things of either; a lesson with hearts
- * may also drink a potion or start again.
+ * How a session's answers reach whoever grades them: this phone, with the checks the session came with (judged.ts), a
+ * downloaded lesson's own checks (offline/play.ts), or, for a session without any, the server one answer at a time. The
+ * player asks the same things of each; a lesson with hearts may also drink a potion or start again.
  */
 import type { Hearts } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
-import type { ApiResult } from '../api/types';
+import type { ApiError, ApiResult } from '../api/types';
 import type { AnswerResult, RetryResult, SessionResults, SessionView } from './types';
 
 /** Endpoint paths for a playable session; lessons and practice differ only here. */
@@ -36,6 +36,10 @@ export interface PotionResult {
   potions: number;
 }
 
+/** The server's word that a session is over, expired or finished on another device: no answer to it will ever be taken. */
+const CLOSED_CODES: ReadonlySet<string | undefined> = new Set(['SESSION_EXPIRED', 'SESSION_COMPLETED', 'PRACTICE_SESSION_COMPLETED']);
+export const isClosed = (error: ApiError): boolean => error.kind === 'client' && CLOSED_CODES.has(error.code);
+
 export interface SessionTransport {
   /** A first answer, graded and recorded. */
   answer(sessionId: string, body: AnswerBody): Promise<ApiResult<AnswerResult>>;
@@ -43,6 +47,8 @@ export interface SessionTransport {
   retry(sessionId: string, body: AnswerBody): Promise<ApiResult<RetryResult>>;
   /** The finished session, totalled. */
   complete(sessionId: string): Promise<ApiResult<SessionResults>>;
+  /** Sends the answers kept on this phone, as the learner leaves; absent where each is sent as it is given. */
+  leave?(): Promise<void>;
   /** Drinks a potion; absent where none can be drunk, as in a lesson played offline. */
   potion?(sessionId: string, body: PotionBody): Promise<ApiResult<PotionResult>>;
   /** The lesson again from its start with all its hearts, as a new session; absent where a session cannot start again. */

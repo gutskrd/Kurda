@@ -3,6 +3,8 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { PRACTICE_MODES } from '@kurda/shared';
+import { checksQuery } from '../content/checks.js';
+import { finishBody, givenAnswers } from '../content/given.js';
 import { requireAuth } from '../plugins/auth.js';
 import { PracticeService, PRACTICE_TARGET } from './service.js';
 import { BotDetectionService } from '../antibot/service.js';
@@ -39,11 +41,8 @@ export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, 
   /** One-tap: generate a practice session of the kind asked (or an empty-state suggestion). */
   app.post(
     '/practice/session',
-    { schema: { body: startBody }, preHandler: [requireAuth, checked] },
-    async (req) => {
-      const body = req.body;
-      return practice.start(req.user!.id, body ?? {});
-    },
+    { schema: { body: startBody, querystring: checksQuery }, preHandler: [requireAuth, checked] },
+    async (req) => practice.start(req.user!.id, req.body ?? {}, req.query.checks === '1'),
   );
 
   /** What the practice hub shows before anything starts, in one statement. */
@@ -52,8 +51,8 @@ export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, 
   /** Come back to a practice session: its items, and what has been answered (resume). */
   app.get(
     '/practice/sessions/:id',
-    { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
-    async (req) => practice.view(req.params.id, req.user!.id),
+    { schema: { params: z.object({ id: lowerUuid() }), querystring: checksQuery }, preHandler: requireAuth },
+    async (req) => practice.view(req.params.id, req.user!.id, req.query.checks === '1'),
   );
 
   /** How many items are due, and any unfinished review, for a "Review" entry to show before one starts. */
@@ -81,10 +80,17 @@ export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, 
     },
   );
 
-  /** Finishes the review and returns the summary: reduced XP, the streak, and the misses with their answers. */
+  /** The answers an app judged itself, sent before the finish (the review left part way): graded and recorded together. */
+  app.put(
+    '/practice/sessions/:id/answers',
+    { schema: { params: z.object({ id: lowerUuid() }), body: z.object({ answers: givenAnswers }) }, preHandler: requireAuth },
+    async (req) => practice.submitAnswers(req.params.id, req.user!.id, req.body.answers),
+  );
+
+  /** Finishes the review, with the answers not sent yet, and returns the summary: reduced XP, the streak, and the misses with their answers. */
   app.post(
     '/practice/sessions/:id/complete',
-    { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: requireAuth },
-    async (req) => practice.complete(req.params.id, req.user!.id),
+    { schema: { params: z.object({ id: lowerUuid() }), body: finishBody }, preHandler: requireAuth },
+    async (req) => practice.complete(req.params.id, req.user!.id, req.body?.answers),
   );
 }

@@ -1,10 +1,17 @@
 /** Lesson-player contract, mirroring the server payloads. */
-import type { ChapterDone, DeliveredExercise, GardenLesson, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { ChapterDone, DeliveredExercise, GardenLesson, GradeResult, Hearts, JudgedExercise, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 export type { ExerciseType, MatchPair, SelfRating, Verdict } from '@kurda/shared';
 
-/** An exercise as delivered to the client, with answer keys stripped server-side. */
-export type Exercise = DeliveredExercise;
+/** An exercise as delivered to the client: answer keys stripped, with its check apart where the app judges the answers itself (judged.ts). */
+export type Exercise = DeliveredExercise & Partial<Pick<JudgedExercise, 'check' | 'afterAnswer'>>;
+
+/** A first answer judged on this phone and not sent yet: `at` is the phone's time when it was given. */
+export interface Unsent {
+  exerciseId: string;
+  answer: unknown;
+  at: number;
+}
 
 export interface SessionView {
   sessionId: string;
@@ -21,6 +28,8 @@ export interface SessionView {
   dialect?: string | null;
   /** A lesson's hearts, for a session started with them (`?hearts=1`); absent for practice and older sessions. */
   hearts?: Hearts;
+  /** First answers judged on this phone that the server does not have yet, which `answered` holds too (judged.ts `withUnsent`). */
+  unsent?: readonly Unsent[];
   /** How many potions the learner holds, sent beside a session with hearts so running out can offer one at once. */
   potions?: number;
 }

@@ -39,6 +39,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { DENIED, mic } from '../recording/testing/fakeMic';
 import type { ApiResult } from '../api/types';
 import { LessonPlayerScreen, SessionPlayer } from './LessonPlayerScreen';
@@ -140,7 +141,7 @@ describe('a lesson that cannot reach the server', () => {
 
   // A headerless full-screen modal: while loading, the ✕ is the only way out.
   it('can be closed while it is still loading', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': () => new Promise<ApiResult<never>>(() => undefined) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': () => new Promise<ApiResult<never>>(() => undefined) });
     const onExit = vi.fn();
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={onExit} />);
     expect(screen.getByLabelText('Loading…')).toBeTruthy();
@@ -149,7 +150,7 @@ describe('a lesson that cannot reach the server', () => {
   });
 
   it('offers to load a lesson again when it did not load', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': inTurn(serverDown, ok(view)) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': inTurn(serverDown, ok(view)) });
     renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
     expect(await screen.findByText('Couldn’t load the lesson.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -191,7 +192,7 @@ describe('a session closed somewhere else', () => {
   it('starts a lesson afresh from Try again', async () => {
     const client = fakeClient({
       ...standing,
-      'GET /lessons/l1/session?hearts=1': ok(view),
+      'GET /lessons/l1/session?hearts=1&checks=1': ok(view),
       'POST /sessions/s1/answers': inTurn(closedThere, right),
     });
     testAuth.client = client;
@@ -200,7 +201,7 @@ describe('a session closed somewhere else', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
     expect(screen.queryByText('This session has closed')).toBeNull();
-    expect(client.calls.filter((c) => c.path === '/lessons/l1/session?hearts=1')).toHaveLength(2);
+    expect(client.calls.filter((c) => c.path === '/lessons/l1/session?hearts=1&checks=1')).toHaveLength(2);
   });
 });
 
@@ -229,7 +230,7 @@ describe('the lesson’s name', () => {
 
   // Read from the course map beside the session and shown over the question, which stays the heading.
   it('is written over each question, from the course the lesson was opened from', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': ok(view), 'GET /courses/c1/map': ok(map) });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': ok(view), 'GET /courses/c1/map': ok(map) });
     renderWithProviders(<LessonPlayerScreen lessonId="l1" courseId="c1" onExit={() => undefined} />);
     expect(await screen.findByText('Hamo at the blue gate')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Choose the right answer' })).toBeTruthy();
@@ -237,7 +238,7 @@ describe('the lesson’s name', () => {
   });
 
   it('is left out where there is no course to name it from, or the course cannot be read', async () => {
-    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1': ok(view), 'GET /courses/c1/map': serverDown });
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': ok(view), 'GET /courses/c1/map': serverDown });
     const shown = renderWithProviders(<LessonPlayerScreen lessonId="l1" courseId="c1" onExit={() => undefined} />);
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('lesson-title')).toBeNull());
@@ -928,7 +929,7 @@ describe('a lesson opened again', () => {
     localStorage.setItem('hevalo:reasked:resume1', JSON.stringify(['mc']));
     testAuth.client = fakeClient({
       ...standing,
-      'GET /lessons/l1/session?hearts=1': ok(resumed),
+      'GET /lessons/l1/session?hearts=1&checks=1': ok(resumed),
       'POST /sessions/resume1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
       'POST /sessions/resume1/complete': ok(results),
     });
@@ -941,6 +942,95 @@ describe('a lesson opened again', () => {
     expect(await screen.findByRole('button', { name: 'Done' })).toBeTruthy();
     expect(screen.queryByText('Water?')).toBeNull();
     await waitFor(() => expect(localStorage.getItem('hevalo:reasked:resume1')).toBeNull());
+  });
+});
+
+describe('a lesson this phone judges', () => {
+  const two: SessionView = {
+    ...view,
+    sessionId: 'judged1',
+    exercises: [
+      { id: 'mc', type: 'multiple_choice', prompt: 'Water?', options: ['av', 'nan'], position: 1, check: { type: 'multiple_choice', correct: 0, correction: 'av' } },
+      { id: 'mc2', type: 'multiple_choice', prompt: 'Bread?', options: ['av', 'nan'], position: 2, check: { type: 'multiple_choice', correct: 1, correction: 'nan' } },
+    ],
+  };
+  const judgedPaths = { answers: () => '/sessions/judged1/answers', retry: () => '/sessions/judged1/retry', complete: () => '/sessions/judged1/complete' };
+  const asked = (client: ReturnType<typeof fakeClient>, path: string) => client.calls.filter((c) => c.path === path);
+  afterEach(() => localStorage.clear());
+
+  it('shows each verdict without asking the server, and sends the answers with the finish', async () => {
+    const client = fakeClient({ ...standing, 'POST /sessions/judged1/complete': ok({ ...results, correct: 2, total: 2 }) });
+    testAuth.client = client;
+    renderWithProviders(<SessionPlayer view={two} paths={judgedPaths} onExit={() => undefined} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Bread?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'nan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    const on = await screen.findByRole('button', { name: 'Continue' });
+    expect(client.calls.filter((c) => c.path.startsWith('/sessions/'))).toEqual([]);
+
+    fireEvent.click(on);
+    expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+    expect(asked(client, '/sessions/judged1/complete')[0]!.body).toEqual({
+      answers: [expect.objectContaining({ exerciseId: 'mc' }), expect.objectContaining({ exerciseId: 'mc2' })],
+    });
+    expect(asked(client, '/sessions/judged1/answers')).toEqual([]);
+  });
+
+  it('sends what was answered as the learner is asked whether to leave, and only once', async () => {
+    const client = fakeClient({ ...standing, 'PUT /sessions/judged1/answers': ok({ kept: 1 }) });
+    testAuth.client = client;
+    const onExit = vi.fn();
+    const shown = renderWithProviders(<SessionPlayer view={two} paths={judgedPaths} onExit={onExit} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quit lesson' }));
+    await waitFor(() => expect(asked(client, '/sessions/judged1/answers')).toHaveLength(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    shown.unmount();
+    await act(async () => undefined);
+    expect(asked(client, '/sessions/judged1/answers')).toHaveLength(1);
+  });
+
+  it('goes on after an answer the server never got', async () => {
+    localStorage.setItem('hevalo:unsent:judged1', JSON.stringify([{ exerciseId: 'mc', answer: { choice: 0 }, at: Date.now() }]));
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': ok(two) });
+    renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
+    // The first question was answered on this phone, though the server does not know it yet.
+    expect(await screen.findByText('Bread?')).toBeTruthy();
+    expect(screen.queryByText('Water?')).toBeNull();
+  });
+
+  it('brings the results by itself once the connection is back', async () => {
+    const client = fakeClient({
+      ...standing,
+      'POST /sessions/judged1/complete': inTurn<SessionResults>({ ok: false, error: { kind: 'network', message: 'offline' } }, ok(results)),
+    });
+    testAuth.client = client;
+    renderWithProviders(<SessionPlayer view={{ ...two, exercises: [two.exercises[0]!] }} paths={judgedPaths} onExit={() => undefined} />);
+    act(goOffline);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Your answers are saved, but the results didn’t come through.')).toBeTruthy();
+    act(goOnline);
+    expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+    expect(asked(client, '/sessions/judged1/complete').map((c) => c.body)).toEqual([
+      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
+      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
+    ]);
+  });
+
+  it('says the lesson is over when it was finished somewhere else', async () => {
+    testAuth.client = fakeClient({ ...standing, 'POST /sessions/judged1/complete': fail({ kind: 'client', code: 'SESSION_EXPIRED', message: 'expired', status: 410 }) });
+    const onRestart = vi.fn();
+    renderWithProviders(<SessionPlayer view={{ ...two, exercises: [two.exercises[0]!] }} paths={judgedPaths} onExit={() => undefined} onRestart={onRestart} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('This session has closed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRestart).toHaveBeenCalledTimes(1);
   });
 });
 

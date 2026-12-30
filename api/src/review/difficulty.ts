@@ -21,53 +21,60 @@ export interface RatingExercise {
 
 const payloadOf = (payload: unknown): Record<string, unknown> => (payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {});
 
-/** What `rateFirstAnswer` needs of an exercise, for a caller that has not read it already; null outside a course. */
-export async function exerciseForRating(db: Executor, exerciseId: string): Promise<RatingExercise | null> {
+/** What `rateFirstAnswers` needs of exercises, for a caller that has not read it already; one outside a course is left out. */
+export async function exercisesForRating(db: Executor, exerciseIds: readonly string[]): Promise<Map<string, RatingExercise>> {
+  if (exerciseIds.length === 0) return new Map();
   const found = await db.query<RatingExercise>(
     `SELECT e.id, e.type, e.payload, u.course_id AS "courseId", u.position AS unit
        FROM exercises e JOIN lessons l ON l.id = e.lesson_id JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
-      WHERE e.id = $1`,
-    [exerciseId],
+      WHERE e.id = ANY($1::uuid[])`,
+    [exerciseIds],
   );
-  return found.rows[0] ?? null;
+  return new Map(found.rows.map((ex) => [ex.id, ex]));
 }
 
 /**
- * Rates one first answer in two statements: both rows made or locked, then both moved. The exercise's insert reads the
- * learner's, so the learner's row is always locked first; a caller rating several answers in one transaction passes
- * them in exercise id order, so two learners' transactions never wait on each other's exercises.
+ * Rates first answers, in the order given, in two statements a course: every row made or locked, then every row moved.
+ * The learner's row is always locked first, then the exercises' by course and id, so two learners' transactions never
+ * wait on each other's exercises. An exercise is rated once a call.
  */
-export async function rateFirstAnswer(db: Executor, userId: string, ex: RatingExercise, right: boolean): Promise<void> {
-  const payload = payloadOf(ex.payload);
+export async function rateFirstAnswers(db: Executor, userId: string, answers: ReadonlyArray<{ ex: RatingExercise; right: boolean }>): Promise<void> {
+  const courses = [...new Set(answers.map((a) => a.ex.courseId))].sort();
+  for (const courseId of courses) await rateInCourse(db, userId, courseId, answers.filter((a) => a.ex.courseId === courseId));
+}
+
+async function rateInCourse(db: Executor, userId: string, courseId: string, answers: ReadonlyArray<{ ex: RatingExercise; right: boolean }>): Promise<void> {
   // A no-op update on conflict locks an existing row and hands back what it holds.
-  const held = (
-    await db.query<{ ability: number; learner_answers: number; difficulty: number; item_answers: number }>(
-      `WITH learner AS (
-         INSERT INTO learner_ability (user_id, course_id, ability) VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, course_id) DO UPDATE SET answers = learner_ability.answers
-         RETURNING ability, answers
-       ), item AS (
-         INSERT INTO exercise_difficulty (exercise_id, difficulty) SELECT $4::uuid, $5::real FROM learner
-         ON CONFLICT (exercise_id) DO UPDATE SET answers = exercise_difficulty.answers
-         RETURNING difficulty, answers
-       )
-       SELECT learner.ability, learner.answers AS learner_answers, item.difficulty, item.answers AS item_answers FROM learner, item`,
-      [userId, ex.courseId, START_ABILITY, ex.id, seedDifficulty(featuresOf(ex.type, payload, ex.unit))],
-    )
-  ).rows[0]!;
-  const next = observeAnswer(
-    { value: held.ability, answers: held.learner_answers },
-    { value: held.difficulty, answers: held.item_answers },
-    right,
-    guessChance(ex.type, optionsOf(payload)),
+  const held = await db.query<{ ability: number; learner_answers: number; id: string; difficulty: number; item_answers: number }>(
+    `WITH learner AS (
+       INSERT INTO learner_ability (user_id, course_id, ability) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, course_id) DO UPDATE SET answers = learner_ability.answers
+       RETURNING ability, answers
+     ), item AS (
+       INSERT INTO exercise_difficulty (exercise_id, difficulty)
+       SELECT g.id, g.difficulty FROM learner, unnest($4::uuid[], $5::real[]) AS g(id, difficulty) ORDER BY g.id
+       ON CONFLICT (exercise_id) DO UPDATE SET answers = exercise_difficulty.answers
+       RETURNING exercise_id, difficulty, answers
+     )
+     SELECT learner.ability, learner.answers AS learner_answers, item.exercise_id AS id, item.difficulty, item.answers AS item_answers FROM learner, item`,
+    [userId, courseId, START_ABILITY, answers.map((a) => a.ex.id), answers.map(({ ex }) => seedDifficulty(featuresOf(ex.type, payloadOf(ex.payload), ex.unit)))],
   );
+  const items = new Map(held.rows.map((r) => [r.id, r]));
+  let learner = { value: held.rows[0]!.ability, answers: held.rows[0]!.learner_answers };
+  const moved = answers.map(({ ex, right }) => {
+    const item = items.get(ex.id)!;
+    const next = observeAnswer(learner, { value: item.difficulty, answers: item.item_answers }, right, guessChance(ex.type, optionsOf(payloadOf(ex.payload))));
+    learner = next.learner;
+    return { id: ex.id, right, ...next.item };
+  });
   await db.query(
     `WITH learner AS (
        UPDATE learner_ability SET ability = $3, answers = $4, updated_at = now() WHERE user_id = $1 AND course_id = $2
      )
-     UPDATE exercise_difficulty SET difficulty = $6, answers = $7, right_first = right_first + $8::int, updated_at = now()
-      WHERE exercise_id = $5`,
-    [userId, ex.courseId, next.learner.value, next.learner.answers, ex.id, next.item.value, next.item.answers, right ? 1 : 0],
+     UPDATE exercise_difficulty d SET difficulty = g.difficulty, answers = g.answers, right_first = d.right_first + g.right_first, updated_at = now()
+       FROM unnest($5::uuid[], $6::real[], $7::int[], $8::int[]) AS g(id, difficulty, answers, right_first)
+      WHERE d.exercise_id = g.id`,
+    [userId, courseId, learner.value, learner.answers, moved.map((m) => m.id), moved.map((m) => m.value), moved.map((m) => m.answers), moved.map((m) => (m.right ? 1 : 0))],
   );
 }
 
