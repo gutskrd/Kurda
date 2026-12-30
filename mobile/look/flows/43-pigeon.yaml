@@ -1,0 +1,28 @@
+# The pigeon's flight, from the page the app carries: its front, the hands that let it go and the flight under way.
+appId: app.hevalo.mobile
+---
+- stopApp
+- openLink: hevalo://app/games/flight
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: flight }, timeout: 60000 }
+# Kevok's own page has answered the app; until then the app's loading lies over it.
+- extendedWaitUntil: { notVisible: { id: flight-waiting }, timeout: 60000 }
+- extendedWaitUntil: { visible: Start flying, timeout: 60000 }
+- takeScreenshot: 43-flight
+- tapOn: { text: Start flying, waitToSettleTimeoutMs: 300 }
+# A slow phone takes a moment to leave the front.
+- extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
+- runFlow:
+    when: { visible: Start flying }
+    commands:
+      - takeScreenshot: 43-flight-still
+      - tapOn: { text: Start flying, waitToSettleTimeoutMs: 300 }
+      - extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 43-flight-on
+# The round could not be had: the button stays and offers it again.
+- assertNotVisible: Try again
+# The hands have let the pigeon go, and it flies among the clouds.
+- extendedWaitUntil: { notVisible: Skip, timeout: 45000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 43-flight-under-way

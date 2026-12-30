@@ -3,6 +3,47 @@ hevalo=app.hevalo.mobile
 PATH="$ANDROID_HOME/platform-tools:$PATH"
 find_phone() { limit 60 adb devices | sed -nE 's/^(emulator-[0-9]+)[[:space:]]+device$/\1/p' | head -1; }
 on_phone() { limit 60 adb -s "$phone" shell "$@"; }
+# Named here, because the program that makes a phone and the one that starts it do not look in the same place by themselves.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+# start_phone: starts the phone android-phone.sh made, with whatever is on it, ready to be walked, and names it in $phone.
+start_phone() {
+  nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+    -gpu swiftshader_indirect -camera-back emulated -camera-front emulated >>"$RUNNER_TEMP/look-emulator.log" 2>&1 </dev/null &
+  limit 300 adb wait-for-device || return 1
+  for _ in $(seq 120); do
+    [ "$(limit 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+    sleep 3
+  done
+  phone=$(find_phone)
+  [ -n "$phone" ] || return 1
+
+  on_phone settings put global window_animation_scale 1
+  on_phone cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+  on_phone settings put secure show_ime_with_hard_keyboard 1
+  on_phone settings put system screen_off_timeout 1800000
+  on_phone svc power stayon true
+  on_phone input keyevent 82
+  # "System UI isn't responding", which a busy machine brings up, would lie over Hevalo. A program that stops is in the phone's log.
+  on_phone settings put global hide_error_dialogs 1
+  # The same hour and a full battery in every picture.
+  on_phone settings put global sysui_demo_allowed 1
+  on_phone am broadcast -a com.android.systemui.demo -e command enter >/dev/null
+  on_phone am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 >/dev/null
+  on_phone am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
+  on_phone am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
+  appearance light
+
+  # The phone reaches the practice server and its pictures at its own address.
+  limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 &&
+    limit 30 adb -s "$phone" reverse tcp:9455 tcp:9455
+}
+# bring_back <flow>: the emulated phone itself went away during a flow. Keeps what it and the machine said, and starts it again.
+bring_back() {
+  { tail -n 60 "$RUNNER_TEMP/look-emulator.log"; sudo -n dmesg | tail -n 40; free -m; ps -eo rss,etime,comm --sort=-rss | head -12; } >"$1-gone.txt" 2>&1
+  pkill -KILL -f 'qemu-system.*Look'
+  sleep 3
+  start_phone
+}
 picture() { limit 60 adb -s "$phone" exec-out screencap -p >"$1"; }
 close_app() { on_phone am force-stop "$hevalo"; }
 # appearance <light|dark>

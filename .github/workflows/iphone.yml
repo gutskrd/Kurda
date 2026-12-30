@@ -137,7 +137,7 @@ jobs:
           retention-days: 7
       - name: 'Walk 3: a day, its faces, all that is dragged, the games, the book, a card and what Hevalo asks for'
         if: always() && steps.person.outcome == 'success' && !inputs.flows
-        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 15 30 31 16 19
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 15 30 31 16 19 43
         continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 50
       - if: always() && steps.person.outcome == 'success' && !inputs.flows
