@@ -5499,7 +5499,7 @@ export const en: Catalog = {
   'roj.who.friends': 'Friends',
   'roj.who.everyone': 'Everyone',
   'roj.who.nobody': 'Nobody',
-  'roj.who.all': 'Everyone on Hevalo can see it for 24 hours.',
+  'roj.who.all': 'Everyone on Hevalo can see it for 24 hours, also on For You.',
   'roj.who.closed': 'Reactions are off here.',
   'roj.make.sharedAll': 'Everyone can see it now.',
   'page.more': 'Read on',

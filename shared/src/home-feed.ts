@@ -6,6 +6,7 @@ import type { AppLocale } from './locales.js';
 import type { GameDialect } from './games/dialect.js';
 import { splitPages } from './post-pages.js';
 import type { PostTag } from './post-tags.js';
+import type { RojItem, RojPerson } from './roj.js';
 
 /**
  * What Home shows, as its names stand side by side: `community` is a grid of what was met well lately and of who else is
@@ -86,11 +87,14 @@ export type LearnPage =
     };
 
 /**
- * One page. `post` is a wall post as GET /feed sends it, with its page's words. `rest` is a place to stop: `seen` when
- * there is nothing new left (it is then the last page), `pause` after a good while of reading, with more behind it.
+ * One page. `post` is a wall post as GET /feed sends it, with its page's words. `day` is one of what somebody the reader
+ * does not follow shared with everyone for 24 hours, sent only to an app that asks for them (`days` of GET /home). `rest` is
+ * a place to stop: `seen` when there is nothing new left (it is then the last page), `pause` after a good while of reading,
+ * with more behind it.
  */
 export type HomePage<Post> =
   | { type: 'post'; key: string; post: Post & { words: PageWords } }
+  | { type: 'day'; key: string; day: { user: RojPerson; item: RojItem } }
   | { type: 'learn'; key: string; learn: LearnPage }
   | { type: 'rest'; key: string; why: 'seen' | 'pause' };
 

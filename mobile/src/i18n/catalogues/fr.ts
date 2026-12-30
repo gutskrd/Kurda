@@ -5507,7 +5507,7 @@ export const fr: Catalog = {
   'roj.who.friends': 'Amis',
   'roj.who.everyone': 'Tout le monde',
   'roj.who.nobody': 'Personne',
-  'roj.who.all': 'Tout le monde sur Hevalo peut le voir pendant 24 heures.',
+  'roj.who.all': 'Tout le monde sur Hevalo peut le voir pendant 24 heures, aussi dans « Pour toi ».',
   'roj.who.closed': 'Les réactions sont désactivées ici.',
   'roj.make.sharedAll': 'Tout le monde peut le voir maintenant.',
   'page.more': 'Lire la suite',

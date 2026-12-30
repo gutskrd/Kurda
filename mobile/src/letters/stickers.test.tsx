@@ -41,6 +41,7 @@ import { PostOnPaper, decorated } from '../feed/PostPaper';
 import { stickerName } from './StickerArt';
 import type { TranslationKey } from '../i18n/translations';
 import type { PaperHost } from './usePaperScroll';
+import { phoneProps } from '../testing/phoneProps';
 import {
   canStep,
   decorWithStickers,
@@ -213,17 +214,6 @@ async function slap(name: string, tray = 'Hevalo'): Promise<void> {
   await waitFor(() => expect(stickerCount()).toBe(before + 1));
 }
 
-interface Fiber {
-  memoizedProps?: Record<string, unknown>;
-  return?: Fiber;
-}
-/** The props an element was given as a phone reads them, which the web build does not put on the page: the nearest that have `name`. */
-function phoneProps(el: HTMLElement, name: string): Record<string, unknown> {
-  const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'))!;
-  let fiber = (el as unknown as Record<string, Fiber | undefined>)[key];
-  while (fiber && fiber.memoizedProps?.[name] === undefined) fiber = fiber.return;
-  return fiber?.memoizedProps ?? {};
-}
 /** The actions a screen reader is offered on an element. */
 const readerActions = (el: HTMLElement) => phoneProps(el, 'onAccessibilityAction').accessibilityActions as { name: string; label: string }[];
 /** A screen reader's action on an element, as the phone sends one. */

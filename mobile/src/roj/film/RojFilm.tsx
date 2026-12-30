@@ -22,8 +22,12 @@ export interface Playable {
   asked: boolean;
   onAsk: () => void;
   running: boolean;
-  onGoing: (going: boolean) => void;
-  onEnd: () => void;
+  /** At its end it begins again. */
+  loop?: boolean;
+  /** It is out of sight, though still there to come back to. */
+  away?: boolean;
+  onGoing?: (going: boolean) => void;
+  onEnd?: () => void;
   /** It cannot be played; its first picture stays, as a photo would. */
   onLost: () => void;
   onLeft?: (ms: number, ended: boolean) => void;
@@ -32,9 +36,9 @@ export interface Playable {
 /** So long without moving is a wait worth showing. */
 const SLOW_MS = 500;
 
-export function RojFilm({ player, asked, onAsk, running, onGoing, onEnd, onLost, onLeft }: Playable): React.JSX.Element {
+export function RojFilm({ player, asked, onAsk, running, loop, away = false, onGoing, onEnd, onLost, onLeft }: Playable): React.JSX.Element {
   const { t } = useI18n();
-  const watched = useRef({ ms: 0, since: 0, ended: false });
+  const watched = useRef({ ms: 0, since: 0, ended: false, told: 0 });
   const [going, setGoing] = useState(false);
   const [slow, setSlow] = useState(false);
   const late = running && !going;
@@ -52,14 +56,19 @@ export function RojFilm({ player, asked, onAsk, running, onGoing, onEnd, onLost,
     if (seen.since > 0) seen.ms += Date.now() - seen.since;
     seen.since = now ? Date.now() : 0;
     setGoing(now);
-    onGoing(now);
+    onGoing?.(now);
   };
   const tell = useSteady(() => {
-    const { ms, since, ended } = watched.current;
+    const { ms, since, ended, told } = watched.current;
     const all = ms + (since > 0 ? Date.now() - since : 0);
-    if (all > 0) onLeft?.(all, ended);
+    if (all <= told) return;
+    watched.current.told = all;
+    onLeft?.(all, ended);
   });
   useEffect(() => () => tell(), [tell]);
+  useEffect(() => {
+    if (away) tell();
+  }, [away, tell]);
 
   return (
     <>
@@ -67,10 +76,11 @@ export function RojFilm({ player, asked, onAsk, running, onGoing, onEnd, onLost,
         <FilmView
           player={player}
           running={running}
+          loop={loop}
           onGoing={moves}
           onEnd={() => {
             watched.current.ended = true;
-            onEnd();
+            onEnd?.();
           }}
           onFailed={onLost}
         />

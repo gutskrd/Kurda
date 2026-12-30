@@ -38,6 +38,7 @@ import { NewPostsPill } from './NewPostsPill';
 import { PAGE_INK, inkOver } from './PaperPage';
 import { HOME_HEADER, HomeHeader } from './page/HomeHeader';
 import { leadOf, leads } from './page/lead';
+import { DayPage } from './page/DayPage';
 import { LearnPageView } from './page/LearnPageView';
 import { PageComments } from './page/PageComments';
 import { PostPage, type PageRoom } from './page/PostPage';
@@ -62,6 +63,10 @@ import { asSection, feedImages, type FeedItem } from './types';
 
 /** How many pages below the one shown have their pictures fetched ahead. */
 const PICTURES_AHEAD = 3;
+
+/** What a page is recognised by before anything on it is read. */
+const aheadOf = (page: Page): (string | null)[] =>
+  page.type === 'post' ? feedImages(page.post).slice(0, 1).map(({ url }) => url) : page.type === 'day' ? [page.day.item.picture, page.day.item.face] : [];
 
 type Below = { type: 'state'; key: 'state'; loading: boolean } | HomePageItem;
 type Page = { type: 'today'; key: 'today' } | Below;
@@ -269,7 +274,7 @@ export function CivakScreen({
     fetchAhead(
       pages
         .slice(index + 1, index + 1 + PICTURES_AHEAD)
-        .flatMap((page) => (page.type === 'post' ? feedImages(page.post).slice(0, 1).map((picture) => picture.url) : [])),
+        .flatMap((page) => aheadOf(page)),
     );
   }, [index, pages, first, read, standing, focused, inGrid]);
 
@@ -295,6 +300,8 @@ export function CivakScreen({
     switch (page.type) {
       case 'post':
         return <PostPage item={page.post} {...box} near={near} front={front} byItself={byItself} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />;
+      case 'day':
+        return <DayPage day={page.day} {...box} near={near} front={front} onHold={setHolding} />;
       case 'learn':
         return <LearnPageView learn={page.learn} {...box} />;
       case 'rest':

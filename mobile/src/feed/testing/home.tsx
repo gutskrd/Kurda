@@ -14,7 +14,9 @@ export { written };
 
 export const SIZE = { width: 390, height: 800 };
 /** Where Home's first pages are read: everybody's, and friends'. */
-export const FIRST = '/home?scope=all&section=all';
+export const FIRST = '/home?scope=all&section=all&days=1';
+/** The question for the pages after `cursor`, on the side Home opens on. */
+export const nextAfter = (cursor: string): string => `/home?scope=all&section=all&cursor=${cursor}&days=1`;
 export const FOLLOWING = '/home?scope=following&section=all';
 export const COMMUNITY = '/home?scope=community&section=all';
 

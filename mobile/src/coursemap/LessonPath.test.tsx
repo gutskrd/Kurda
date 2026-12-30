@@ -503,6 +503,9 @@ describe('the path’s sections', () => {
     expect(screen.queryByRole('button', { name: /^Topic f/ })).toBeNull();
     view.rerender(<LessonPath map={levelled()} due={0} onFocus={() => undefined} onReveal={() => undefined} reveal={{ unitId: 'r1', at: 2 }} />);
     expect(button('Topic a, done, and strong, round 2 of 3, 0 of 2 lessons')).toBeTruthy();
+    // And back to a unit of the section the road opened on.
+    view.rerender(<LessonPath map={levelled()} due={0} onFocus={() => undefined} onReveal={() => undefined} reveal={{ unitId: 'r2', at: 3 }} />);
+    expect(button('Topic d, you are here, 1 of 3 lessons done')).toBeTruthy();
   });
 
   it('comes back to the section a lesson was played in, a finished one too, to show what the lesson did there', async () => {

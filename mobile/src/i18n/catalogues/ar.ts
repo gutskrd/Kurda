@@ -5496,7 +5496,7 @@ export const ar: Catalog = {
   'roj.who.friends': 'الأصدقاء',
   'roj.who.everyone': 'الجميع',
   'roj.who.nobody': 'لا أحد',
-  'roj.who.all': 'يمكن للجميع على Hevalo مشاهدتها لمدة 24 ساعة.',
+  'roj.who.all': 'يمكن للجميع على Hevalo مشاهدتها لمدة 24 ساعة، وفي «لك» أيضًا.',
   'roj.who.closed': 'التفاعلات متوقفة هنا.',
   'roj.make.sharedAll': 'يمكن للجميع مشاهدتها الآن.',
   'page.more': 'أكمل القراءة',

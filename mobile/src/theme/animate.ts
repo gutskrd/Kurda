@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -223,13 +223,13 @@ export function useEnter(play: boolean, delayMs = 0, ms: number = duration.slow)
   const [initial] = useState(play ? 0 : 1);
   const value = useRef(new Animated.Value(initial)).current;
   // Plays only once, on mount, with the timing asked for then.
-  const enter = useEffectEvent(() => {
-    if (initial === 1) return;
-    const run = timing(value, 1, ms, { delay: delayMs });
+  const [first] = useState({ ms, delayMs });
+  useEffect(() => {
+    if (initial === 1) return undefined;
+    const run = timing(value, 1, first.ms, { delay: first.delayMs });
     run.start();
     return () => run.stop();
-  });
-  useEffect(() => enter(), []);
+  }, [initial, value, first]);
   return value;
 }
 

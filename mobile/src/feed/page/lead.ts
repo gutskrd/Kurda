@@ -10,8 +10,8 @@ import type { HomePageItem } from './useHomePages';
 /** How far down a page is looked for. */
 const AMONG = 3;
 
-/** How high each kind of page has to be, clear of the tab bar, to be read and answered whole. */
-const LEAST = { loading: 200, state: 400, rest: 320, learn: 400, post: 300, sides: 400, asked: 560 } as const;
+/** How high each kind of page has to be, clear of the tab bar, to be read and answered whole. A day has the friends' own over it there, and takes a whole screen. */
+const LEAST = { loading: 200, state: 400, rest: 320, learn: 400, post: 300, sides: 400, asked: 560, day: Infinity } as const;
 
 export type LeadPage = HomePageItem | { type: 'state'; key: string; loading: boolean };
 

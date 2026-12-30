@@ -94,6 +94,16 @@ describe.skipIf(!DATABASE_URL)('Home’s routes (integration)', () => {
     expect(idsOf(await followedHome(me)).sort()).toEqual(idsOf(second).sort());
   });
 
+  it('takes one word for whether the phone can show days, and no other', async () => {
+    const me = await person('dayask');
+    expect((await call(me, 'GET', '/home?days=1')).statusCode).toBe(200);
+    expect((await call(me, 'GET', '/home?days=2')).statusCode).toBe(400);
+    // A teen's Home, and the other two sides, hold none whatever is asked.
+    const teen = await person('dayteen', { years: 15 });
+    const pages = (await call(teen, 'GET', '/home?days=1')).json<HomePages<FeedItem>>().pages;
+    expect(pages.some((p) => p.type === 'day')).toBe(false);
+  });
+
   it('takes the names of posts alone, up to fifty at once, and passes over what it does not know', async () => {
     const [me, author, gone] = [await person('names'), await person('named'), await person('gone')];
     const teen = await person('teen', { years: 15 });

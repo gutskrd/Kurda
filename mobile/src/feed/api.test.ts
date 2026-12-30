@@ -27,6 +27,8 @@ describe('the wall’s calls', () => {
     // The first questions the app asks as it opens are Home’s first pages, to the letter.
     expect(homePath({ scope: 'all', section: 'all', kind: null })).toBe(FIRST_HOME);
     expect(homePath({ scope: 'following', section: 'dimen', kind: 'mim', sort: 'popular', period: 'week', cursor: 'abc' })).toBe('/home?scope=following&section=dimen&kind=mim&sort=popular&period=week&cursor=abc');
+    // Days come between the posts of For You alone, as it stands; its later pages ask for them too.
+    expect(homePath({ scope: 'all', section: 'all', kind: null, cursor: 'abc' })).toBe('/home?scope=all&section=all&cursor=abc&days=1');
     // A range means something only to an order that ranks.
     expect(homePath({ scope: 'all', section: 'all', kind: null, sort: 'oldest', period: 'week' })).toBe('/home?scope=all&section=all&sort=oldest');
   });

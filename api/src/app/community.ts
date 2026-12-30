@@ -157,8 +157,6 @@ export function registerCommunity(
   registerActivityRoutes(app, deps.activity);
   // one wall for stories, poems and pictures — public, like the pages it replaces
   registerFeedRoutes(app);
-  // Home on the phone, the same posts as pages
-  registerHomeRoutes(app);
 
   // Groups: ownerless groups are healed after account deletions, and removals, bans and requests to come back are
   // notifications pushed after the change commits.
@@ -347,10 +345,12 @@ export function registerLiveSocial(
   registerChatRoutes(app, chat, { faces, backgrounds, voices, trust, aiMod });
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
-  const { videos } = registerRojRoutes(app, config, {
+  const { roj, videos } = registerRojRoutes(app, config, {
     moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id), videoTool: options.moderation?.videoTool,
   });
   registerVideoAdminRoutes(app, videos, moderationKit);
+  // Home on the phone: the wall's posts as pages, and now and then somebody's day between them.
+  registerHomeRoutes(app, { days: (readerId, ids, publicUrl) => roj.some(readerId, ids, publicUrl) });
   // The same faces as reactions on posts.
   registerPostReactionRoutes(app, { pictures: moderationKit.pictures });
 

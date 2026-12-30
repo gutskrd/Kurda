@@ -47,7 +47,9 @@ export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult
 export const homePath = ({ scope, words, ...q }: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): string => {
   if (words) return `/home/search?${new URLSearchParams({ words, ...(q.cursor ? { cursor: q.cursor } : {}) }).toString()}`;
   const rest = query(q);
-  return `/home?scope=${scope}${rest ? `&${rest.slice(1)}` : ''}`;
+  // This app can show somebody's day between the posts, where nothing narrows or orders them.
+  const days = scope === 'all' && (q.section ?? 'all') === 'all' && !q.kind && !q.tag && !q.sort;
+  return `/home?scope=${scope}${rest ? `&${rest.slice(1)}` : ''}${days ? '&days=1' : ''}`;
 };
 
 /** Home's first pages as nobody has narrowed them, asked for as the app opens (api/firstQuestions.ts). */

@@ -16,6 +16,7 @@ import { linkParent } from '../test/parental.js';
 import { queriesDuring } from '../test/query-count.js';
 import { rojKit, saying, type RojPersonRef } from '../test/roj.js';
 import { befriend, block } from '../test/social.js';
+import { RojService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -134,6 +135,19 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
     it('is shut once its day is over', async () => {
       expect(await doors(me, friend, await shared(friend, { ageHours: 24.01 }))).toEqual(CLOSED);
       expect(await doors(me, friend, await shared(friend, { ageHours: 23.9 }))).toEqual(OPEN);
+    });
+
+    it('is read one by one for Home, in the order asked for, only while it is open to the reader', async () => {
+      const service = new RojService(pool, { pictures: { ownerLinks: async () => new Map() } } as unknown as ConstructorParameters<typeof RojService>[1]);
+      const EVERYBODY = { audience: 'everyone', answers: 'everyone' } as const;
+      const some = async (who: RojPersonRef, ids: string[]) => (await service.some(who.id, ids, (key) => key)).map((d) => [d.user.id, d.item.id]);
+      const [open, friends, over] = [await shared(friend, { who: EVERYBODY }), await shared(friend), await shared(friend, { ageHours: 24.01, who: EVERYBODY })];
+      const mine = await shared(me, { who: EVERYBODY });
+      expect(await some(stranger, [mine, friends, over, open])).toEqual([[me.id, mine], [friend.id, open]]);
+      expect(await some(me, [open, friends, mine])).toEqual([[friend.id, open], [friend.id, friends]]);
+      await block(pool, friend.id, stranger.id);
+      expect(await some(stranger, [mine, open])).toEqual([[me.id, mine]]);
+      expect(await some(stranger, [])).toEqual([]);
     });
 
     it('is shut across a block either way, and to someone only asked to be a friend', async () => {

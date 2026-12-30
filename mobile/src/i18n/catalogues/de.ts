@@ -5512,7 +5512,7 @@ export const de: Catalog = {
   'roj.who.friends': 'Freunde',
   'roj.who.everyone': 'Alle',
   'roj.who.nobody': 'Niemand',
-  'roj.who.all': 'Alle auf Hevalo sehen es 24 Stunden lang.',
+  'roj.who.all': 'Alle auf Hevalo sehen es 24 Stunden lang, auch unter „Für dich“.',
   'roj.who.closed': 'Reaktionen sind hier aus.',
   'roj.make.sharedAll': 'Jetzt können es alle sehen.',
   'page.more': 'Weiterlesen',

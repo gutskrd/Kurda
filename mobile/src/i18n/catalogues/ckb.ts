@@ -5511,7 +5511,7 @@ export const ckb: Catalog = {
   'roj.who.friends': 'هاوڕێیان',
   'roj.who.everyone': 'هەموو کەس',
   'roj.who.nobody': 'هیچ کەس',
-  'roj.who.all': 'هەموو کەس لە Hevalo دەتوانێت ٢٤ کاتژمێر بیبینێت.',
+  'roj.who.all': 'هەموو کەس لە Hevalo دەتوانێت ٢٤ کاتژمێر بیبینێت، هەروەها لە «بۆ تۆ»دا.',
   'roj.who.closed': 'لێرە کاردانەوە داخراوە.',
   'roj.make.sharedAll': 'ئێستا هەموو کەس دەیبینێت.',
   'page.more': 'درێژەی بخوێنەوە',

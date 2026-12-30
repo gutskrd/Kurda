@@ -15,6 +15,8 @@ import {
   type HomePages,
   type HomeScope,
   type PostTag,
+  type RojItem,
+  type RojPerson,
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -25,6 +27,7 @@ import { COMMUNITY_CARDS } from './communityOrder.js';
 import { CommunityPlanner } from './communityPlan.js';
 import { WINDOW_DAYS } from './forYou.js';
 import { HOME_DAYS } from './homeOrder.js';
+import { DayPlanner } from './dayPlan.js';
 import { decodeHomeCursor, encodeHomeCursor, type HomeCursor, type Run } from './homeCursor.js';
 import { learnPage, learnShelf } from './homeLearn.js';
 import { LEARN_EVERY, LEARN_WHEN_EMPTY, START, slots } from './homePages.js';
@@ -38,7 +41,8 @@ import type { FeedRow } from './wallSql.js';
  * grown-up's come in the order of homeOrder.ts, anyone else's newest first with nothing worked out about them, and when
  * there is nothing new Home says so and ends. A visitor, who has no record of what they saw, and a grown-up who chose
  * another order get the wall's own pages (service.ts), seen posts and all. Pages from Hevalo and places to rest come
- * between them either way (homePages.ts), and what a card holds is the wall's.
+ * between them either way (homePages.ts), and what a card holds is the wall's. A known grown-up's own order also has a day
+ * between its posts now and then, of somebody they do not follow (dayPlan.ts), where the app asks for them.
  *
  * The Community grid is posts alone, in the order of communityOrder.ts for a known grown-up and newest first for anyone
  * else, seen or not, and ends after COMMUNITY_CARDS.
@@ -65,6 +69,8 @@ export interface HomeAsk {
   /** a visitor's written form; a learner's own course decides theirs */
   dialect?: GameDialect;
   publicUrl: PublicUrl;
+  /** the app shows somebody's day as a page */
+  days?: boolean;
   /** for tests: the moment Home is opened */
   now?: Date;
 }
@@ -80,20 +86,29 @@ interface Taken {
 /** A post as a page of Home, with the words of each of its pages. */
 const postPage = ({ card, body, pages }: { card: FeedItem; body: string | null; pages: number }): HomePage<FeedItem> => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(body, pages) } });
 
+/** The same place, with the days still to come. */
+const withDays = (cursor: HomeCursor, days: string[]): HomeCursor => (cursor.kind === 'list' ? { ...cursor, days } : cursor);
+
+/** Reads days by their ids, as `reader` may see them now (roj/service.ts). */
+export type DaysRead = (readerId: string, ids: readonly string[], publicUrl: PublicUrl) => Promise<{ user: RojPerson; item: RojItem }[]>;
+
 export class HomeService {
   private readonly wall: FeedService;
   private readonly planner: HomePlanner;
   private readonly community: CommunityPlanner;
+  private readonly dayPlanner: DayPlanner;
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly cache: Cache,
     /** for tests: what the Community grid's draw is made with */
     random: () => number = Math.random,
+    private readonly daysRead: DaysRead = async () => [],
   ) {
     this.wall = new FeedService(pool);
     this.planner = new HomePlanner(pool, cache);
     this.community = new CommunityPlanner(pool, cache, this.planner, random);
+    this.dayPlanner = new DayPlanner(pool, cache);
   }
 
   /** The next pages; null for a kind that cannot be in its half, as the wall answers it. */
@@ -115,12 +130,15 @@ export class HomeService {
     const size = cursor ? HOME_PAGES : HOME_FIRST_PAGES;
     const pauseAfter = known.adult ? PAUSE_AFTER : PAUSE_AFTER_YOUNG;
 
+    const plain = ask.scope === 'all' && half.section === 'all' && !half.dbType;
+    const days = cursor?.kind === 'list' ? cursor.days : ask.days && listed && ranked && plain && !cursor ? await this.dayPlanner.plan(reader.id, now) : [];
+
     let taken: Taken;
     if (listed) {
       const asked: HomeAsked = {
         section: half.section, dbType: half.dbType, followed: ask.scope === 'following', ranked, readerId: reader.id, days: reader.feedEnds ? WINDOW_DAYS : HOME_DAYS, now,
       };
-      taken = await this.fromList(asked, cursor?.kind === 'list' ? cursor : null, (left) => slots(from, size, left, pauseAfter).slots);
+      taken = await this.fromList(asked, cursor?.kind === 'list' ? cursor : null, (left) => slots(from, size, left, pauseAfter, days.length).slots);
     } else {
       const count = slots(from, size, Infinity, pauseAfter).slots.filter((s) => s === 'post').length;
       const read = await this.wall.read(reader?.id ?? null, {
@@ -133,12 +151,14 @@ export class HomeService {
     }
 
     // The last pages are sent together, however the rests and lessons fall among them.
-    const laid = slots(from, taken.next ? size : Infinity, taken.rows.length + taken.left, pauseAfter);
+    const laid = slots(from, taken.next ? size : Infinity, taken.rows.length + taken.left, pauseAfter, days.length);
     const used = laid.slots.filter((s) => s === 'post').length;
     const nothing = cursor === null && taken.rows.length === 0;
     const learns = nothing || laid.slots.includes('learn');
-    const [cards, shelf] = await Promise.all([
+    const due = days.slice(0, laid.slots.filter((s) => s === 'day').length);
+    const [cards, shown, shelf] = await Promise.all([
       this.wall.turned(taken.rows.slice(0, used), reader?.id ?? null, ask.publicUrl),
+      due.length > 0 ? this.daysRead(reader!.id, due, ask.publicUrl) : [],
       learns ? learnShelf(this.pool, this.cache, known.dialect ?? ask.dialect ?? 'kmr') : null,
     ]);
 
@@ -147,10 +167,16 @@ export class HomeService {
       const page = shelf && learnPage(shelf, reader && !reader.guest ? reader.id : null, now, nth);
       if (page) pages.push({ type: 'learn', key: `learn:${nth}:${page.slug}`, learn: page });
     };
-    let [post, nth, posts] = [0, from.learn, from.posts];
+    let [post, nth, posts, day] = [0, from.learn, from.posts, 0];
     for (const slot of nothing ? Array.from({ length: LEARN_WHEN_EMPTY }, () => 'learn' as const) : laid.slots) {
       if (slot === 'learn') learn(nth++);
       else if (slot === 'pause') pages.push({ type: 'rest', key: `rest:${posts}`, why: 'pause' });
+      else if (slot === 'day') {
+        // One that is over by now, or closed to this reader, leaves its place out.
+        const one = shown.find((d) => d.item.id === due[day]);
+        if (one) pages.push({ type: 'day', key: `day:${one.item.id}`, day: one });
+        day += 1;
+      }
       else {
         pages.push(postPage(cards[post]!));
         post += 1;
@@ -158,7 +184,7 @@ export class HomeService {
       }
     }
     if (!taken.next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
-    return { pages, next: taken.next && encodeHomeCursor(taken.next(used, laid.run)) };
+    return { pages, next: taken.next && encodeHomeCursor(withDays(taken.next(used, laid.run), days.slice(due.length))) };
   }
 
   /** The next posts of the Community grid. */
@@ -177,7 +203,7 @@ export class HomeService {
       rows = await this.community.listed(asked, ids, COMMUNITY_POSTS, WORDS_READ_CHARS);
       // Fewer than asked for means the grid has no more this reader may see.
       const left = rows.length < COMMUNITY_POSTS ? [] : ids.slice(ids.indexOf(rows.at(-1)!.id) + 1);
-      next = left.length > 0 ? { kind: 'list', run, shown: [], ids: left } : null;
+      next = left.length > 0 ? { kind: 'list', run, shown: [], ids: left, days: [] } : null;
     } else {
       const read = await this.wall.read(reader?.id ?? null, {
         section: ask.section, kind: ask.kind, tag: ask.tag, words: ask.words, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
@@ -237,7 +263,7 @@ export class HomeService {
       // A post there was no place for after all goes back to the front of the list.
       next: (used, run) => {
         const read = rows.map((r) => r.id);
-        return { kind: 'list', run, shown: [...(cursor?.shown ?? []), ...read.slice(0, used)], ids: [...read.slice(used), ...ids] };
+        return { kind: 'list', run, shown: [...(cursor?.shown ?? []), ...read.slice(0, used)], ids: [...read.slice(used), ...ids], days: [] };
       },
     };
   }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { LIKE_REACTION, type PostReactionPut, type RojMark } from '@kurda/shared';
 import { useAccountGate } from '../auth/AccountGate';
+import type { FaceRowState } from '../roj/FaceRow';
 import { answer } from '../roj/faces';
 import { useAnswering, type Answering } from '../roj/useAnswering';
 import { showNotice } from '../theme/notice';
@@ -46,6 +47,19 @@ const watch = (told: () => void): (() => void) => {
 /** Whether a row is out on any post. */
 export const useFacesOut = (): boolean => useSyncExternalStore(watch, facesOut);
 
+/** Makes this row the one that is out for as long as it is open. */
+export function useOneRow(row: FaceRowState, setRow: (row: FaceRowState) => void): void {
+  useEffect(() => {
+    if (row === 'shut') return undefined;
+    const shut = (): void => setRow('shut');
+    shutOpen?.();
+    nowOpen(shut);
+    return () => {
+      if (shutOpen === shut) nowOpen(null);
+    };
+  }, [row, setRow]);
+}
+
 /**
  * Reacting to a post, shown at once and sent behind it like the answer to a day (roj/faces.ts); the server's answer brings
  * everybody else's, and a refusal goes back with a short message. A guest is offered an account first.
@@ -81,15 +95,7 @@ export function usePostEngagement(item: FeedItem): PostEngagementState {
   const { faces, row, setRow, give } = answering;
   const face = faces.still(wish ? wish.face : told.reactionFace);
 
-  useEffect(() => {
-    if (row === 'shut') return undefined;
-    const shut = (): void => setRow('shut');
-    shutOpen?.();
-    nowOpen(shut);
-    return () => {
-      if (shutOpen === shut) nowOpen(null);
-    };
-  }, [row, setRow]);
+  useOneRow(row, setRow);
 
   const open = useCallback(() => {
     if (require('react')) setRow('open');

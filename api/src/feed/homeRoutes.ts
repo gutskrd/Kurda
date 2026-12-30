@@ -4,15 +4,15 @@ import { FEED_PERIODS, FEED_SORTS, HOME_SCOPES, POST_SEARCH_MAX, POST_TAGS, SEEN
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
-import { HomeService } from './home.js';
+import { HomeService, type DaysRead } from './home.js';
 import { HOME_CURSOR_MAX } from './homeCursor.js';
 import { HomeSeenService } from './homeSeen.js';
 import { isFeedKind, isFeedSection } from './service.js';
 
 /** Home as pages (home.ts), public like the wall it is made from, and what the phone tells back: which posts it showed. */
-export function registerHomeRoutes(server: FastifyInstance): void {
+export function registerHomeRoutes(server: FastifyInstance, deps: { days: DaysRead }): void {
   const app = zodRoutes(server);
-  const home = new HomeService(app.db, app.cache);
+  const home = new HomeService(app.db, app.cache, undefined, deps.days);
   const seen = new HomeSeenService(app.db);
   const publicUrl = (k: string) => (app.storage ? app.storage.publicUrl(k) : null);
 
@@ -30,12 +30,14 @@ export function registerHomeRoutes(server: FastifyInstance): void {
           sort: z.enum(FEED_SORTS).optional(),
           period: z.enum(FEED_PERIODS).optional(),
           dialect: z.enum(['kmr', 'ckb']).optional(),
+          // An app that can show somebody's day as a page says so.
+          days: z.literal('1').optional(),
           cursor: z.string().max(HOME_CURSOR_MAX).optional(),
         }),
       },
     },
     async (req, reply) => {
-      const { scope = 'all', section = 'all', kind = 'all', tag, sort, period, dialect, cursor } = req.query;
+      const { scope = 'all', section = 'all', kind = 'all', tag, sort, period, dialect, days, cursor } = req.query;
       if (scope === 'following') {
         await requireAccount(req, reply);
         if (reply.sent) return reply;
@@ -43,7 +45,7 @@ export function registerHomeRoutes(server: FastifyInstance): void {
       if (!isFeedSection(section)) throw new AppError('BAD_SECTION', 400, 'unknown feed section');
       if (!isFeedKind(kind)) throw new AppError('BAD_KIND', 400, 'unknown feed filter');
       const reader = req.user ? { id: req.user.id, guest: req.user.guest === true, feedEnds: req.user.here?.feedEnds === true } : null;
-      const pages = await home.pages(reader, { scope, section, kind, tag, sort, period, dialect, cursor, publicUrl });
+      const pages = await home.pages(reader, { scope, section, kind, tag, sort, period, dialect, days: days !== undefined, cursor, publicUrl });
       if (!pages) throw new AppError('BAD_KIND', 400, `${kind} is not part of ${section}`);
       return pages;
     },

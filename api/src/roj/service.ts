@@ -22,6 +22,7 @@ import {
   type NewRojCard,
   type RojDay,
   type RojDayAnswer,
+  type RojPerson,
   type RojItem,
   type RojKept,
   type RojLayers,
@@ -164,6 +165,21 @@ export class RojService {
     const first = res.rows[0];
     if (!first) return { day: null };
     return { day: { user: toPerson(authorId, first, publicUrl), items: await toItems(res.rows, userId, this.links(publicUrl)) } };
+  }
+
+  /** These, in the order given, as the reader may see them now; one they may no longer open is left out. */
+  async some(userId: string, ids: readonly string[], publicUrl: PublicUrl): Promise<{ user: RojPerson; item: RojItem }[]> {
+    if (ids.length === 0) return [];
+    const res = await this.pool.query<ItemRow & PersonRow>(
+      `SELECT ${itemColumnsSql('$1::uuid')}, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
+         FROM roj_items r JOIN users u ON u.id = r.author_id
+         ${itemJoinsSql('$1::uuid')}
+        WHERE r.id = ANY($2::uuid[]) AND r.author_id <> $1::uuid AND ${liveSql('r')} AND ${openToSql('r', '$1::uuid')}
+        ORDER BY array_position($2::uuid[], r.id)`,
+      [userId, ids],
+    );
+    const items = await toItems(res.rows, userId, this.links(publicUrl));
+    return res.rows.map((row, i) => ({ user: toPerson(row.author_id, row, publicUrl), item: items[i]! }));
   }
 
   /** The owner thinks again about who one is for. Those it no longer reaches are shown it no more; a reaction already there stays. */

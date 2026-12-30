@@ -426,6 +426,25 @@ a post counts as standing on its page too. The fifth place of every ten goes to 
 new post furthest from the first views every post is owed: a tenth of a day's
 adult readers, 25 at most, twice that for a member's first three posts.
 
+**Days between the posts** (`api/src/feed/dayOrder.ts`, `dayPlan.ts`). On a known adult's For You, in its own order and with nothing
+narrowed, somebody's day comes by after the third post and after every eight from then, where the phone says it can show one
+(`days=1`). Only days shared with everyone come, of people the reader does not follow (the row of faces above Home has the
+others) and who are neither muted, turned down nor across a block. One that was opened, or has stood on the screen for a
+moment, does not come again. A day's score is
+
+    how well it was met × 0.5 ^ (hours ÷ 8) × 1.25 for an author's first 14 days × closeness × a little chance
+
+- How well it was met: reaction 1 (😍 1½), passed on in a chat 2, a report −8, per adult who saw it, against what is normal for a
+  video or for a still day. A video also gets ½ for each who saw its end, more for a long one, whose end fewer people see, and
+  loses ½ for each who left within two seconds.
+- Closeness: 1.5 where the reader reacted to that person's days before, 1.3 for someone in the same learning circle, 1.15 for the
+  same written form of Kurdish.
+- Every third place goes to the day furthest from its first 30 viewers. Nobody comes twice in one visit, and never three of a
+  kind in a row. Once three people, and more than three in a hundred of those who saw it, reported one, it comes no more.
+
+Everybody's days and their numbers are read once a minute for all readers together; what is each reader's own is asked of the
+best 150 of them and the 60 that need viewers most.
+
 **What friends reposted** in the last 14 days comes to Home for every reader, on both of its sides and however old the
 post is, as if it were posted when it was last reposted. A post the reader has seen does not come back, and none is
 shown twice. Each friend brings their latest 20 at most; none come from somebody the reader muted or wants less from, or

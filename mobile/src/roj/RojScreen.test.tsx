@@ -30,6 +30,7 @@ import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from 
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag, screenSize } from '../testing/finger';
 import { watchDialogs } from '../testing/dialogs';
+import { phoneProps } from '../testing/phoneProps';
 import { tapSticker } from '../testing/stickers';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -481,6 +482,15 @@ describe('a video on somebody’s day', () => {
     show([film('v', 9000)]);
     await screen.findByTestId('roj-film-play');
     expect(of('v')?.playing).toBe(false);
+  });
+
+  it('is started by a screen reader from the page itself, where its button cannot be reached', async () => {
+    show([film('v', 9000)], false);
+    await screen.findByTestId('roj-film-play');
+    const page = phoneProps(await screen.findByRole('img', { name: /rojda: video/ }), 'onAccessibilityAction');
+    expect((page.accessibilityActions as { name: string; label: string }[]).at(-1)).toEqual({ name: 'play', label: 'Play the video' });
+    act(() => (page.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'play' } }));
+    await waitFor(() => expect(of('v')?.playing).toBe(true));
   });
 
   it('is heard as the voices of posts are, and one button turns both off', async () => {

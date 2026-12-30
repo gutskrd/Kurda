@@ -55,6 +55,7 @@ import { UnitGuide } from './UnitGuide';
 import { UnitDownload } from '../offline/UnitDownload';
 import type { CourseMap, SkillNode } from './types';
 import { pageWidth } from '../theme/pageWidth';
+import { useSteady } from '../theme/useSteady';
 
 const { node: NODE } = PATH_GEOMETRY;
 const PHONE_WIDTH = 390;
@@ -413,7 +414,7 @@ export const LessonPath = memo(function LessonPath({
     asked.current = null;
     onReveal(s + u);
   }, [onReveal, path.sections, open]);
-  const requested = useEffectEvent((want: { unitId: string; at: number }) => {
+  const requested = useSteady((want: { unitId: string; at: number }) => {
     asked.current = want;
     const at = path.sections.findIndex((s) => s.units.some((u) => u.unitId === want.unitId));
     if (at >= 0 && path.sections[at]!.state !== 'locked' && at !== open) setPicked(at);
@@ -422,7 +423,7 @@ export const LessonPath = memo(function LessonPath({
   // Only a new request opens a section, not a new path.
   useEffect(() => {
     if (reveal) requested(reveal);
-  }, [reveal]);
+  }, [reveal, requested]);
 
   /*
    * A banner's press: the stop to do now (with the road finished, the furthest point reached) with its card open, its
