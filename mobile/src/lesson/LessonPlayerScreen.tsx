@@ -970,8 +970,9 @@ function SessionPlayerBody({
       : null;
   // A run long enough to be named and to warm the bar.
   const running = inARow >= RUN_SHOWN_FROM;
+  // Somebody who has said it has done what the link would put off.
   const putOffLink =
-    (ex?.type === 'listening' || ex?.type === 'speaking') && state.status === 'answering'
+    (ex?.type === 'listening' || (ex?.type === 'speaking' && !recorded)) && state.status === 'answering'
       ? { label: t(ex.type === 'listening' ? 'lesson.listen.skip' : 'lesson.speak.skip'), onPress: () => putOff(ex.type as PutAwayType) }
       : null;
 

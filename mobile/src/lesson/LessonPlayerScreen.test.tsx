@@ -416,6 +416,27 @@ describe('one speaking exercise after another', () => {
     expect(mic.modes.at(-1)).toEqual({ allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' });
   });
 
+  it('offers to put speaking off until it has been done, and again for a new take', async () => {
+    mic.reset();
+    testAuth.client = fakeClient(standing);
+    renderWithProviders(<SessionPlayer view={twoToSay} paths={paths} onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    // Too short to be a take: nothing has been said yet.
+    expect(await screen.findByRole('button', { name: 'Start recording' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Can’t do this now' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start recording' }));
+    await screen.findByRole('button', { name: 'Stop recording' });
+    act(() => mic.recorder!.run(2000));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    const again = await screen.findByRole('button', { name: 'Record again' });
+    expect(screen.queryByRole('button', { name: 'Can’t do this now' })).toBeNull();
+
+    fireEvent.click(again);
+    expect(await screen.findByRole('button', { name: 'Can’t do this now' })).toBeTruthy();
+  });
+
   it('is not held up by a refused microphone: it says where things stand, and the lesson goes on to its end without speaking', async () => {
     mic.reset();
     mic.answer = DENIED;
