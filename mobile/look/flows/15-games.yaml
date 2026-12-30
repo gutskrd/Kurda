@@ -42,3 +42,5 @@ appId: app.hevalo.mobile
       - extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 15-flight-on
+# The round could not be had: the button stays and offers it again.
+- assertNotVisible: Try again

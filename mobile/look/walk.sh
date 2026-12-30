@@ -20,6 +20,13 @@ within() {
   return "$result"
 }
 
+# refused <line>: what the server has refused or could not do since that line of its log, whose entries each begin with a time.
+refused() {
+  tail -n "+$(($1 + 1))" "$RUNNER_TEMP/look-api.log" 2>/dev/null |
+    awk '/^\[/ { if (bad) printf "%s", entry; entry = ""; bad = /WARN|ERROR|FATAL/ } { entry = entry $0 "\n" } /"statusCode": [45]/ { bad = 1 } END { if (bad) printf "%s", entry }' |
+    head -c 60000
+}
+
 failed=0
 for number in "$@"; do
   for flow in "$look"/flows/"$number"*.yaml; do
@@ -49,6 +56,7 @@ for number in "$@"; do
     echo "$(date +%T) $name"
     strip= left=
     case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    before=$(wc -l <"$RUNNER_TEMP/look-api.log" 2>/dev/null || echo 0)
     # The program that taps keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
@@ -62,6 +70,9 @@ for number in "$@"; do
       # What went wrong inside the app, which it tells its server.
       grep -a 'client error reported' "$RUNNER_TEMP/look-api.log" | tail -3 | cut -c1-8000 | tee "$name-told.txt" | cut -c1-1500
     }
+    # A walk that ended well may still have shown that something was refused.
+    refused "$before" >"$name-refused.txt"
+    [ -s "$name-refused.txt" ] || rm -f "$name-refused.txt"
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && end_strip "$name" "$strip" >/dev/null 2>&1
     [ -n "$friend" ] && kill "$friend" 2>/dev/null

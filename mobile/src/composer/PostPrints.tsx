@@ -22,7 +22,7 @@ import { useScreenReader } from '../a11y/useScreenReader';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
 import { Choice, Glyph, SwatchRow, ToneDot } from '../letters/PaperTools';
-import { PictureStickerLayer } from '../letters/StickerArt';
+import { PictureStickerLayer, usePictureAspect } from '../letters/StickerArt';
 import { PRINT_WHITE } from '../letters/PaperPrint';
 import { TONE_NAME, useSheetColors, writingDirection } from '../letters/PaperSheet';
 import { FontChips } from '../writing/FontChips';
@@ -45,6 +45,21 @@ const EDGE = 10;
 export const PRINT_FOOT = 34;
 /** How much of the page's width a print takes, leaving room for its tilt and the next one's edge. */
 export const PRINT_SHARE = 0.86;
+/**
+ * A print's photo keeps the picture's own shape, so nothing of it is cut that the post will show: as wide or as high as
+ * `side`, a very tall one a little higher. Only what is narrower or flatter than these is cut, as the print's buttons and
+ * lines need their room.
+ */
+const LEAST_WIDE = 0.66;
+const MOST_HIGH = 1.15;
+const FLATTEST = 2;
+export function printBox(aspect: number | null, side: number): { width: number; height: number } {
+  const shape = aspect ?? 1;
+  if (shape >= 1) return { width: side, height: side / Math.min(shape, FLATTEST) };
+  const width = side * Math.max(shape, LEAST_WIDE);
+  return { width, height: Math.min(width / shape, side * MOST_HIGH) };
+}
+
 /** Each page keeps room round its print, so the print's buttons reach as far as they would anywhere. */
 const PAGE_ROOM = reachRoom(0);
 /** A small print in the row that orders them, and its photo inside the white edge and the ring. */
@@ -150,7 +165,7 @@ export function PrintPager({
 /**
  * One picture as an instant print: remove, stickers, and how its upload is going; with a screen reader also a button to
  * describe it, which nobody else has to look at. A refused one is dimmed with no retry, since the same picture would be refused again (the reason is said under the pictures), and takes no
- * stickers; a held one says it is checked before others see it. Its stickers are cut by the square as the picture is.
+ * stickers; a held one says it is checked before others see it. Its stickers are cut where the picture is.
  */
 function Print({
   picture,
@@ -184,7 +199,7 @@ function Print({
   const held = picture.status === 'done' && picture.review === 'held';
   const status = statusOf(picture, t);
   const stuckOn = (picture.stickers?.length ?? 0) > 0;
-  const side = (width ?? PRINT_GUESS) - EDGE * 2;
+  const box = printBox(usePictureAspect(picture.localUri, picture.aspect), (width ?? PRINT_GUESS) - EDGE * 2);
   // A screen reader moves a print with its actions, as a finger does in the row of small prints.
   const actions =
     total > 1
@@ -198,8 +213,8 @@ function Print({
     if (e.nativeEvent.actionName === 'moveLater') onMove(index + 1);
   };
   return (
-    <View style={[styles.print, width ? { width } : styles.printGuess, { backgroundColor: PRINT_WHITE, shadowColor: colors.textPrimary, transform: [{ rotate: TILTS[index % TILTS.length] ?? '0deg' }] }]}>
-      <View style={[styles.photo, { backgroundColor: colors.controlTrack }]}>
+    <View style={[styles.print, { backgroundColor: PRINT_WHITE, shadowColor: colors.textPrimary, transform: [{ rotate: TILTS[index % TILTS.length] ?? '0deg' }] }]}>
+      <View style={[styles.photo, box, { backgroundColor: colors.controlTrack }]} testID={`composer-print-${index}-photo`}>
         {picture.localUri ? (
           // A tap on the picture opens it large for stickers; a screen reader has the button on the foot for that.
           <Pressable
@@ -212,7 +227,7 @@ function Print({
             testID={`composer-print-${index}`}
           >
             <Image source={{ uri: picture.localUri }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
-            <PictureStickerLayer stickers={picture.stickers} uri={picture.localUri} aspect={picture.aspect} fit="cover" box={{ width: side, height: side }} testID={`composer-print-${index}-stickers`} />
+            <PictureStickerLayer stickers={picture.stickers} uri={picture.localUri} aspect={picture.aspect} fit="cover" box={box} testID={`composer-print-${index}-stickers`} />
           </Pressable>
         ) : null}
         {picture.status === 'uploading' ? (
@@ -244,10 +259,13 @@ function Print({
           </View>
         ) : null}
         {picture.status === 'failed' && !refused ? (
-          <View style={[styles.shade, styles.centred, styles.failed, { backgroundColor: colors.dangerFill }]}>
-            <Text style={[styles.failedText, { color: colors.textPrimary }]} numberOfLines={3}>
-              {status}
-            </Text>
+          <View style={[styles.shade, styles.centred, styles.failed, { backgroundColor: colors.scrim }]} testID={`composer-print-${index}-failed`}>
+            {/* On a ground of its own: no ink reads on every picture. */}
+            <View style={[styles.failedLine, { backgroundColor: colors.background }]}>
+              <Text style={[styles.failedText, { color: colors.textPrimary }]} numberOfLines={5}>
+                {status}
+              </Text>
+            </View>
             <PressableScale onPress={onRetry} accessibilityRole="button" style={[styles.retry, { backgroundColor: colors.background }]}>
               <Text style={[styles.retryText, { color: colors.primary }]}>{t('common.retry')}</Text>
             </PressableScale>
@@ -553,7 +571,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   centred: { alignItems: 'center', justifyContent: 'center' },
   // Room round each print for its tilt and its shadow.
-  page: { alignItems: 'center', paddingVertical: spacing.md },
+  page: { alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md },
   pageGuess: { width: 340 },
   print: {
     paddingTop: EDGE,
@@ -565,8 +583,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 5,
   },
-  printGuess: { width: PRINT_GUESS },
-  photo: { width: '100%', aspectRatio: 1, overflow: 'hidden' },
+  photo: { overflow: 'hidden' },
   foot: { height: PRINT_FOOT, alignItems: 'center', gap: spacing.xs },
   // The bar across the picture's middle, clear of the corner button.
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
@@ -579,7 +596,8 @@ const styles = StyleSheet.create({
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   altText: { fontWeight: typography.weights.bold, letterSpacing: 0.4 },
   count: { fontVariant: ['tabular-nums'] },
-  failed: { gap: spacing.sm, padding: spacing.md },
+  failed: { gap: spacing.sm, paddingHorizontal: spacing.md },
+  failedLine: { paddingHorizontal: spacing.ms, paddingVertical: spacing.sm, borderRadius: radii.md },
   failedText: { fontSize: typography.sizes.text, textAlign: 'center' },
   retry: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
   retryText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

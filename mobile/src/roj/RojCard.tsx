@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, VISITORS_SHOWN, knownGarden, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import { decorative } from '../a11y/a11y';
@@ -47,6 +48,10 @@ function paintingOf({ of, unit, garden }: RojCard): string {
   }
   return xml;
 }
+
+/** The sky over a garden's scene, a little into its fade so no seam shows. */
+const SKY_H = ROJ_CARD_GARDEN.y + 4;
+const skyOf = (card: RojCard): string => paintingOf(card).replace(/viewBox="[^"]*"/, `viewBox="0 0 ${ROJ_W} ${SKY_H}"`);
 
 /** What a screen reader says for a Roj: whose or which day `by` names, and what it shows, both sides where there are two. */
 export function rojLabel(t: Translate, { kind, card, layers }: Pick<RojItem, 'kind' | 'card'> & Partial<Pick<RojItem, 'layers'>>, by: string, owner?: string): string {
@@ -98,6 +103,8 @@ export const RojCardArt = memo(function RojCardArt({
           <LinearGradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
         </View>
       ) : null}
+      {/* A picture taken of the card on Android shows what the scene's box cuts off, clouds behind the name among it. */}
+      {card.garden && forPost ? <SvgXml xml={skyOf(card)} width={width} height={SKY_H * scale} style={styles.sky} /> : null}
       <View style={[styles.words, { left: words.x * scale, top: words.y * scale, width: words.w * scale, height: words.h * scale }]}>
         <Text allowFontScaling={false} numberOfLines={forPost ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, ink, faceStyle('clean', title, TITLE * scale)]}>
           {title}
@@ -122,6 +129,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', backgroundColor: ROJ_CARD_SKY },
   garden: { position: 'absolute', left: 0 },
   fade: { position: 'absolute', left: 0, right: 0, top: 0 },
+  sky: { position: 'absolute', left: 0, top: 0 },
   words: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: typography.weights.bold, textAlign: 'center' },
   line: { fontWeight: typography.weights.medium, textAlign: 'center' },
