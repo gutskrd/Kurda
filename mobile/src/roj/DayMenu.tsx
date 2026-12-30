@@ -34,6 +34,7 @@ function useTheirs(id: string): [Theirs | null, (now: Theirs) => void] {
 
 export function DayMenu({
   person,
+  passing = false,
   onPick,
   onReport,
   onAbout,
@@ -41,12 +42,14 @@ export function DayMenu({
   onClose,
 }: {
   person: RojPerson;
+  /** It came by among the posts, unasked for, so fewer from them can be asked for too. */
+  passing?: boolean;
   /** Puts the sheet away and then does what was chosen, on the page it covered. */
   onPick: (then: () => void) => void;
   onReport: () => void;
   onAbout: () => void;
   /** They were muted or are no longer followed, so their day is put away. */
-  onLeft: () => void;
+  onLeft?: () => void;
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -64,7 +67,7 @@ export function DayMenu({
 
   const leave = (then?: () => void): void =>
     onPick(() => {
-      onLeft();
+      onLeft?.();
       dropPerson(id);
       then?.();
     });
@@ -77,10 +80,12 @@ export function DayMenu({
     before.current = follows;
   }, [follows]);
 
+  const who = { authorId: id, authorName: name };
   const actions: RojAction[] = [
+    ...(passing ? [{ key: 'less', icon: 'user-minus' as const, label: t('feed.lessFrom', { name }), onPress: () => onPick(() => quiet.less(who)) }] : []),
     { key: 'report', icon: 'flag', label: t('moderation.report'), destructive: true, onPress: () => onPick(onReport) },
     { key: 'about', icon: 'person', label: t('profile.about'), onPress: () => onPick(onAbout) },
-    { key: 'mute', icon: 'mute', label: t('feed.muteWho', { name }), onPress: () => leave(() => quiet.mute({ authorId: id, authorName: name })) },
+    { key: 'mute', icon: 'mute', label: t('feed.muteWho', { name }), onPress: () => leave(() => quiet.mute(who)) },
     ...(follows ? [{ key: 'unfollow', icon: 'user-minus' as const, label: t('follow.stop'), onPress: () => following.stop({ userId: id, name, status }) }] : []),
   ];
   return <RojActions visible title={name} plain actions={actions} onClose={onClose} />;

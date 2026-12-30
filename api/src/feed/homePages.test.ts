@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import type { LearnPage } from '@kurda/shared';
 import { HOME_CURSOR_MAX, decodeHomeCursor, encodeHomeCursor, type HomeCursor, type Run } from './homeCursor.js';
 import { learnPage, type LearnShelf } from './homeLearn.js';
+import { DAYS_PLAN } from './dayOrder.js';
 import { HOME_PLAN } from './homeOrder.js';
 import { START, slots } from './homePages.js';
 
-const line = (from: Run, size: number, left: number, pauseAfter = 30): string => slots(from, size, left, pauseAfter).slots.map((s) => ({ post: '.', learn: 'L', pause: 'P' })[s]).join('');
+const line = (from: Run, size: number, left: number, pauseAfter = 30, days = 0): string => slots(from, size, left, pauseAfter, days).slots.map((s) => ({ post: '.', day: 'D', learn: 'L', pause: 'P' })[s]).join('');
 
 describe('how Home’s pages follow one another', () => {
   it('puts a page from Hevalo after every eight posts, never first, and a rest after thirty', () => {
@@ -21,7 +22,15 @@ describe('how Home’s pages follow one another', () => {
   });
 
   it('lets the rest go first when both are due, with a post between them', () => {
-    expect(line({ posts: 19, sinceLearn: 7, learn: 2, paused: false }, 5, 100, 20)).toBe('.P.L.');
+    expect(line({ posts: 19, sinceLearn: 7, sinceDay: 0, learn: 2, paused: false }, 5, 100, 20)).toBe('.P.L.');
+  });
+
+  it('puts a day after three posts and after every eight, never beside another page between posts', () => {
+    expect(line(START, 40, 200, 30, 12)).toBe('...D.....L...D.....L...D.....L...D...P..');
+    expect(line(START, 20, 200, 30, 1)).toBe('...D.....L........L.');
+    // Few posts are left: the last page is still a post.
+    expect(line(START, 20, 3, 30, 5)).toBe('...');
+    expect(line(START, 20, 4, 30, 5)).toBe('...D.');
   });
 
   it('goes on from one answer to the next as if it were one', () => {
@@ -37,18 +46,18 @@ describe('how Home’s pages follow one another', () => {
 });
 
 describe('Home’s cursor', () => {
-  const run: Run = { posts: 18, sinceLearn: 2, learn: 3, paused: false };
+  const run: Run = { posts: 18, sinceLearn: 2, sinceDay: 4, learn: 3, paused: false };
   const ids = (n: number) => Array.from({ length: n }, () => randomUUID());
 
   it('carries a whole order and what was sent before it, and stays within what an address holds', () => {
-    const list: HomeCursor = { kind: 'list', run, shown: ids(18), ids: ids(HOME_PLAN - 18) };
+    const list: HomeCursor = { kind: 'list', run, shown: ids(18), ids: ids(HOME_PLAN - 18), days: ids(DAYS_PLAN) };
     expect(decodeHomeCursor(encodeHomeCursor(list), null)).toEqual(list);
-    const full = encodeHomeCursor({ kind: 'list', run, shown: ids(HOME_PLAN), ids: ids(HOME_PLAN) });
+    const full = encodeHomeCursor({ kind: 'list', run, shown: ids(HOME_PLAN), ids: ids(HOME_PLAN), days: ids(DAYS_PLAN) });
     expect(full.length).toBeLessThan(HOME_CURSOR_MAX);
   });
 
   it('lets go of what was sent longest ago when there is no room', () => {
-    const list = { kind: 'list' as const, run, shown: ids(HOME_PLAN), ids: ids(HOME_PLAN) };
+    const list = { kind: 'list' as const, run, shown: ids(HOME_PLAN), ids: ids(HOME_PLAN), days: [] };
     const read = decodeHomeCursor(encodeHomeCursor(list), null);
     expect(read).toEqual({ ...list, shown: list.shown.slice(-40) });
   });
@@ -62,7 +71,7 @@ describe('Home’s cursor', () => {
   });
 
   it('takes nothing else', () => {
-    const good = encodeHomeCursor({ kind: 'list', run, shown: [], ids: ids(3) });
+    const good = encodeHomeCursor({ kind: 'list', run, shown: [], ids: ids(3), days: [] });
     for (const raw of ['', '.', 'x', 'e30', good.split('.')[0]!, `${good}.x`, `${good}AAAA`, `${good.split('.')[0]}.AAAA`]) expect(decodeHomeCursor(raw, null), raw).toBeNull();
     expect(decodeHomeCursor(good, 'newest')).toBeNull();
     // More said to be sent than there are.

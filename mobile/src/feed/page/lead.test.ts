@@ -19,6 +19,11 @@ describe('what stands under today', () => {
     expect(leadOf([post('a', { poll }), post('b', { poll }), post('c', { poll }), post('d')], 420)).toBe(-1);
   });
 
+  it('is never somebody’s day, which wants the whole screen', () => {
+    const day = { type: 'day', key: 'day:r' } as LeadPage;
+    expect(leadOf([day, post('a')], 700)).toBe(1);
+  });
+
   it('is where the posts will come while they are on their way, and not an empty wall that does not fit', () => {
     expect(leadOf([{ type: 'state', key: 'state', loading: true }], 260)).toBe(0);
     expect(leadOf([{ type: 'state', key: 'state', loading: false }], 320)).toBe(-1);

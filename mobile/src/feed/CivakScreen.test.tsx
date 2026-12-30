@@ -24,7 +24,7 @@ import { choosePetal, openMore } from '../testing/wheel';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
 import { en } from '../i18n/catalogues/en';
-import { FIRST, FOLLOWING, learn, openHome, post, rest, SIZE, todayIs, turnTo } from './testing/home';
+import { FIRST, FOLLOWING, learn, nextAfter, openHome, post, rest, SIZE, todayIs, turnTo } from './testing/home';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
@@ -334,12 +334,12 @@ describe('Home’s pages', () => {
   it('asks for the next pages before the last is reached, and never shows a post twice', async () => {
     const client = openHome(
       ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => post(id)),
-      { [`GET ${FIRST}&cursor=n1`]: ok({ pages: [post('f'), post('g'), rest('seen')], next: null }) },
+      { [`GET ${nextAfter('n1')}`]: ok({ pages: [post('f'), post('g'), rest('seen')], next: null }) },
       { next: 'n1' },
     );
     await screen.findByText('Words a');
     act(() => turnTo(1));
-    await waitFor(() => expect(gets(client, `${FIRST}&cursor=n1`)).toBe(1));
+    await waitFor(() => expect(gets(client, nextAfter('n1'))).toBe(1));
     act(() => turnTo(6));
     act(() => turnTo(7));
     expect(await screen.findByText('Words g')).toBeTruthy();
@@ -348,15 +348,15 @@ describe('Home’s pages', () => {
 
   it('says when the next pages did not come, and brings them on Try again', async () => {
     let tries = 0;
-    const client = openHome([post('a'), post('b')], { [`GET ${FIRST}&cursor=n1`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: [post('c')], next: null })) }, { next: 'n1' });
+    const client = openHome([post('a'), post('b')], { [`GET ${nextAfter('n1')}`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: [post('c')], next: null })) }, { next: 'n1' });
     await screen.findByText('Words a');
     act(() => turnTo(2));
     expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
     // Not asked for again by itself as the pages settle.
     act(() => turnTo(1));
-    expect(gets(client, `${FIRST}&cursor=n1`)).toBe(1);
+    expect(gets(client, nextAfter('n1'))).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(gets(client, `${FIRST}&cursor=n1`)).toBe(2));
+    await waitFor(() => expect(gets(client, nextAfter('n1'))).toBe(2));
     act(() => turnTo(3));
     expect(await screen.findByText('Words c')).toBeTruthy();
   });
@@ -365,7 +365,7 @@ describe('Home’s pages', () => {
     let first = 0;
     openHome(null, {
       [`GET ${FIRST}`]: () => ok(first++ === 0 ? { pages: [post('a'), post('b')], next: 'old' } : { pages: [post('b'), post('c')], next: null }),
-      [`GET ${FIRST}&cursor=old`]: fail({ status: 400, code: 'BAD_CURSOR' }),
+      [`GET ${nextAfter('old')}`]: fail({ status: 400, code: 'BAD_CURSOR' }),
     });
     await screen.findByText('Words a');
     act(() => turnTo(2));
@@ -461,7 +461,7 @@ describe('a post that leaves Home', () => {
       {
         'POST /posts/library/away1/not-interested': ok({ ok: true }),
         'POST /posts/library/away2/not-interested': ok({ ok: true }),
-        [`GET ${FIRST}&cursor=c1`]: ok({ pages: [post('away2')], next: null }),
+        [`GET ${nextAfter('c1')}`]: ok({ pages: [post('away2')], next: null }),
       },
       { next: 'c1' },
     );

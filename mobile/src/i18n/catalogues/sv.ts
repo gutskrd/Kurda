@@ -5507,7 +5507,7 @@ export const sv: Catalog = {
   'roj.who.friends': 'Vänner',
   'roj.who.everyone': 'Alla',
   'roj.who.nobody': 'Ingen',
-  'roj.who.all': 'Alla på Hevalo kan se det i 24 timmar.',
+  'roj.who.all': 'Alla på Hevalo kan se det i 24 timmar, även under För dig.',
   'roj.who.closed': 'Reaktioner är av här.',
   'roj.make.sharedAll': 'Alla kan se det nu.',
   'page.more': 'Läs vidare',

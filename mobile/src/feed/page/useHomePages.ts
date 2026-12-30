@@ -9,6 +9,7 @@ import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted
 import { onPostSaved, onPostShared } from '../../composer/postSaved';
 import { asFeedItem } from '../../library/asFeedItem';
 import { ownAvatarUrl } from '../../profile/Avatar';
+import { useHiddenByBlock } from '../../social/blocks';
 import { quietKey, useNotInterested, useQuieted } from '../quiet';
 import { getHomePages, tellSeen, type FeedQuery } from '../api';
 import { onEngaged } from '../engaged';
@@ -70,6 +71,7 @@ export function groundOf(page: { type: string } | HomePageItem, turned = false):
     return pictured ? 'pictures' : paperOfPost(page.post);
   }
   if (page.type === 'learn' && 'learn' in page) return paperOfPost({ id: page.learn.slug });
+  if (page.type === 'day') return 'pictures';
   return null;
 }
 
@@ -260,7 +262,13 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   const quieted = useQuieted();
   const notInterested = useNotInterested();
   const own = new Set(mine.map((p) => p.key));
-  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && (quietStays || (!quieted(p.post.author.id) && !notInterested.has(quietKey(p.post))))));
+  const blocked = useHiddenByBlock();
+  const heard = (id: string): boolean => !quieted(id) && !blocked.has(id);
+  const stays = (p: HomePageItem): boolean => {
+    if (p.type === 'day') return heard(p.day.user.id);
+    return !isPost(p) || (!deleting(p.post) && (quietStays || (heard(p.post.author.id) && !notInterested.has(quietKey(p.post)))));
+  };
+  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter(stays);
 
   // What was looked at, told a few at a time, and whatever is left when Home is.
   const told = useRef(new Set<string>());

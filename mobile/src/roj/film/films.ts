@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
+import { useSteady } from '../../theme/useSteady';
 
 /**
  * The players behind a day's videos. The one looked at and the one after it are there, so the next begins at once; every
@@ -35,11 +36,11 @@ export function useFilms(wanted: readonly { id: string; url: string | null | und
   const there = wanted.filter((one) => one.url);
   const key = there.map((one) => one.id).join('\n');
 
-  const choose = useEffectEvent(() => {
+  const choose = useSteady(() => {
     for (const { id, url } of there) if (url && !held.current.has(id)) held.current.set(id, begin(url));
     setFilms(there.length === 0 ? NONE : new Map(there.map(({ id }) => [id, held.current.get(id)!])));
   });
-  useEffect(() => choose(), [key]);
+  useEffect(() => choose(), [key, choose]);
 
   // Let go of only once nothing on the screen shows it any more.
   useEffect(() => {

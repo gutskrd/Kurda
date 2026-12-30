@@ -5505,7 +5505,7 @@ export const ku: Catalog = {
   'roj.who.friends': 'Heval',
   'roj.who.everyone': 'Her kes',
   'roj.who.nobody': 'Tu kes',
-  'roj.who.all': 'Li Hevalo her kes dikare 24 demjimêran bibîne.',
+  'roj.who.all': 'Li Hevalo her kes dikare 24 saetan bibîne, li ser “Ji bo te” jî.',
   'roj.who.closed': 'Li vir bertek girtî ne.',
   'roj.make.sharedAll': 'Niha her kes dikare bibîne.',
   'page.more': 'Bidomîne',

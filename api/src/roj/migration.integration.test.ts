@@ -30,6 +30,8 @@ const JOINT_ASKED_BY = '1751001670000_joint-asked-by';
 const JOINT_VOICES = '1751001720000_joint-voices';
 /** One more kind of day, and one more thing to know of who opened it. */
 const VIDEOS = '1751001740000_day-videos';
+/** An index over who a day is for. */
+const FOR_EVERYONE = '1751001750000_days-for-everyone';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -89,6 +91,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasColumn('picture_key', 'own_stickers'))) await migrate('up', OWN_STICKERS);
     if (!(await hasColumn('voice_key', 'joint_people'))) await migrate('up', JOINT_VOICES);
     if (!(await hasColumn('video_key'))) await migrate('up', VIDEOS);
+    if (!(await pool.query<{ t: string | null }>(`SELECT to_regclass('roj_items_everyone_idx')::text AS t`)).rows[0]!.t) await migrate('up', FOR_EVERYONE);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -104,6 +107,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', FOR_EVERYONE);
     await migrate('down', VIDEOS);
     await migrate('down', JOINT_VOICES);
     await migrate('down', OWN_STICKERS);
@@ -133,6 +137,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', OWN_STICKERS);
     await migrate('up', JOINT_VOICES);
     await migrate('up', VIDEOS);
+    await migrate('up', FOR_EVERYONE);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());

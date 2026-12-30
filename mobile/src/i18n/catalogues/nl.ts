@@ -5507,7 +5507,7 @@ export const nl: Catalog = {
   'roj.who.friends': 'Vrienden',
   'roj.who.everyone': 'Iedereen',
   'roj.who.nobody': 'Niemand',
-  'roj.who.all': 'Iedereen op Hevalo kan het 24 uur zien.',
+  'roj.who.all': 'Iedereen op Hevalo kan het 24 uur zien, ook bij Voor jou.',
   'roj.who.closed': 'Reacties staan hier uit.',
   'roj.make.sharedAll': 'Iedereen kan het nu zien.',
   'page.more': 'Lees verder',

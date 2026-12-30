@@ -39,6 +39,12 @@ three) or when the check is unsure of a picture: no service understands what is 
 - **Practice walk**: `mobile/look/flows/40-video.yaml` plays a friend's video on both phones and records one on the Android phone,
   whose camera is a pretended one.
 
+## On For You
+
+A video, like any day shared with everyone, comes by now and then between the posts of For You, for grown-ups who do not follow
+its writer (`docs/community/library.md`, "Days between the posts"). There it begins again when it ends. How much of it was
+watched is told when its page is left.
+
 ## The console's page
 
 Each video of the last 30 days with how many people saw it, saw its end, reacted (all of them, and 😍 alone) and passed it on in

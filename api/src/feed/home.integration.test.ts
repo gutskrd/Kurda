@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { COMMUNITY_POSTS, HOME_FIRST_PAGES, HOME_PAGES, PAGE_TEXT_CHARS, PAUSE_AFTER, PAUSE_AFTER_YOUNG, type HomePages } from '@kurda/shared';
+import { COMMUNITY_POSTS, HOME_FIRST_PAGES, HOME_PAGES, PAGE_TEXT_CHARS, PAUSE_AFTER, PAUSE_AFTER_YOUNG, type HomePages, type RojItem } from '@kurda/shared';
 import { Cache } from '../cache/cache.js';
 import { canonicalPair } from '../friends/pair.js';
 import { seedLore } from '../test/lore.js';
@@ -107,7 +107,7 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
     (await home.pages(reader, { scope: 'all', section: 'all', kind: 'all', publicUrl: () => null, now: NOW, ...ask }))!;
   /** A page as this test writes it: a post's name, L for one from Hevalo, P for a rest, END. */
   const show = (p: HomePages<FeedItem>['pages'][number]): string =>
-    p.type === 'post' ? (names.get(p.post.id) ?? '?') : p.type === 'learn' ? 'L' : p.why === 'pause' ? 'P' : 'END';
+    p.type === 'post' ? (names.get(p.post.id) ?? '?') : p.type === 'day' ? (names.get(p.day.item.id) ?? '?') : p.type === 'learn' ? 'L' : p.why === 'pause' ? 'P' : 'END';
   const shown = (answer: HomePages<FeedItem>): string[] => answer.pages.map(show);
   /** Everything Home has for the reader, answer by answer. */
   async function readOn(reader: HomeReader | null, ask: Partial<HomeAsk> = {}, between?: (page: HomePages<FeedItem>, turn: number) => Promise<void>): Promise<string[]> {
@@ -136,7 +136,8 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
     client = await pool.connect();
     db = { query: (sql: string, params?: unknown[]) => client.query(sql, params) } as unknown as pg.Pool;
     // A draw held at its middle, so the Community grid is laid out alike each time.
-    home = new HomeService(db, new Cache(null), () => 0.25);
+    const somebody = { id: '', username: 'yek', displayName: null, avatarUrl: null };
+    home = new HomeService(db, new Cache(null), () => 0.25, async (_, days) => days.filter((id) => names.get(id) !== 'closed by now').map((id) => ({ user: somebody, item: { id } as RojItem })));
     planner = new HomePlanner(db, new Cache(null));
     seen = new HomeSeenService(db);
   });
@@ -153,6 +154,107 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
   afterAll(async () => {
     client.release();
     await pool.end();
+  });
+
+  describe('somebody’s day between the posts', () => {
+    /** One shared with everyone unless `who` says otherwise, by somebody new. */
+    async function day(name: string, over: { by?: string; age?: number; who?: string; status?: string; film?: boolean } = {}): Promise<string> {
+      const by = over.by ?? (await person());
+      const at = hoursAgo(over.age ?? 1);
+      const keys = over.film ? [`roj-video/${name}.jpg`, `roj-video/${name}.mp4`] : [null, null];
+      if (over.film) {
+        await client.query(
+          `INSERT INTO media_uploads (key, content_type, content_length, uploader_id, kind, scan_status, confirmed_at, sound_ms)
+           VALUES ($1, 'image/jpeg', 1, $3, 'roj', 'cleared', now(), NULL), ($2, 'video/mp4', 1, $3, 'roj', 'cleared', now(), 15000)`,
+          [...keys, by],
+        );
+      }
+      const res = await client.query<{ id: string }>(
+        `INSERT INTO roj_items (author_id, kind, picture_key, video_key, ground, layers, status, audience, answers, created_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5, '{"word":"Roj baş","texts":[],"stickers":[]}', $6, $7, 'friends', $8, $8::timestamptz + interval '24 hours') RETURNING id`,
+        [by, over.film ? 'video' : 'words', ...keys, over.film ? null : 'tea', over.status ?? 'published', over.who ?? 'everyone', at],
+      );
+      const id = res.rows[0]!.id;
+      names.set(id, name);
+      ids.set(name, id);
+      return by;
+    }
+    const watch = async (who: string, name: string, over: { reaction?: string; ms?: number; ended?: boolean } = {}): Promise<void> => {
+      await client.query(`INSERT INTO roj_seen (roj_id, viewer_id, reaction, reacted_at, watched_ms, ended) VALUES ($1, $2, $3, CASE WHEN $3::text IS NULL THEN NULL ELSE now() END, $4, $5)`,
+        [ids.get(name), who, over.reaction ?? null, over.ms ?? null, over.ended ?? false]);
+    };
+    const some = async (n: number): Promise<void> => {
+      for (let i = 0; i < n; i++) await post(`p${i}`, { age: 72 + i, views: 60 });
+    };
+    const daysOf = async (reader: HomeReader, ask: Partial<HomeAsk> = {}): Promise<string[]> =>
+      (await readOn(reader, { days: true, ...ask })).filter((p) => !['L', 'P', 'END'].includes(p) && !/^p\d+$/.test(p));
+
+    it('comes after three posts and then after every eight, one of a person, and goes on from one answer to the next', async () => {
+      const reader = await person();
+      await some(20);
+      const twice = await day('first');
+      await day('first again', { by: twice, age: 5 });
+      await day('second', { age: 6 });
+      const pages = await readOn(reads(reader), { days: true });
+      expect(pages.map((p) => (/^p\d+$/.test(p) ? '.' : p)).slice(0, 14)).toEqual(['.', '.', '.', 'first', '.', '.', '.', '.', '.', 'L', '.', '.', '.', 'second']);
+      expect(pages).not.toContain('first again');
+      expect(posts(pages)).toHaveLength(22);
+    });
+
+    it('is sent only to a grown-up whose app asks, on the whole of For You', async () => {
+      await some(12);
+      await day('a day');
+      const [grownUp, young, noMonth] = [await person(), await person({ years: 16 }), await person({ years: null })];
+      expect(await daysOf(reads(grownUp))).toEqual(['a day']);
+      expect(await daysOf(reads(grownUp), { days: false })).toEqual([]);
+      expect(await daysOf(reads(grownUp), { sort: 'newest' })).toEqual([]);
+      expect(await daysOf(reads(grownUp), { section: 'gotin' })).toEqual([]);
+      expect(await daysOf(reads(grownUp, { feedEnds: true }))).toEqual([]);
+      expect(await daysOf(reads(young))).toEqual([]);
+      expect(await daysOf(reads(noMonth))).toEqual([]);
+    });
+
+    it('is by nobody the reader follows, turned away or was turned away by, and not one they opened', async () => {
+      const reader = await person();
+      await some(30);
+      await day('kept');
+      await befriend(reader, await day('of a friend'));
+      await follow(reader, await day('of one they follow'));
+      await follow(await day('of one who follows them'), reader);
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) VALUES ($1, $2)`, [reader, await day('muted')]);
+      await client.query(`INSERT INTO less_from (user_id, author_id) VALUES ($1, $2)`, [reader, await day('less from')]);
+      const blocker = await day('blocked');
+      await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [blocker, reader]);
+      await day('opened');
+      await watch(reader, 'opened');
+      await day('for friends', { who: 'friends' });
+      await day('held', { status: 'held' });
+      await day('over', { age: 24 });
+      await day('of a minor', { by: await person({ years: 16 }) });
+      await day('their own', { by: reader });
+      expect((await daysOf(reads(reader))).sort()).toEqual(['kept', 'of one who follows them']);
+    });
+
+    it('goes by how it was met: a video seen to its end before one left at once', async () => {
+      const reader = await person();
+      const viewers = await people(40);
+      await some(20);
+      await day('left at once', { film: true });
+      await day('seen to the end', { film: true });
+      for (const v of viewers) {
+        await watch(v, 'left at once', { ms: 600 });
+        await watch(v, 'seen to the end', { ms: 15_000, ended: true });
+      }
+      expect(await daysOf(reads(reader))).toEqual(['seen to the end', 'left at once']);
+    });
+
+    it('leaves out one that is closed by the time its page comes', async () => {
+      const reader = await person();
+      await some(12);
+      await day('closed by now');
+      const pages = await readOn(reads(reader), { days: true });
+      expect(posts(pages)).toHaveLength(12);
+    });
   });
 
   describe('a grown-up’s order', () => {

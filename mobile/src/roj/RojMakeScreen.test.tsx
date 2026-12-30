@@ -235,7 +235,7 @@ describe('who a day is for', () => {
     expect(choice('roj-answers-everyone')).toBeNull();
     expect(screen.getByText('Your friends can see it for 24 hours.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('roj-see-everyone'));
-    expect(screen.getByText('Everyone on Hevalo can see it for 24 hours.')).toBeTruthy();
+    expect(screen.getByText('Everyone on Hevalo can see it for 24 hours, also on For You.')).toBeTruthy();
     expect(choice('roj-answers-everyone')!.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByTestId('roj-answers-nobody'));
     fireEvent.click(screen.getByTestId('roj-who-done'));
