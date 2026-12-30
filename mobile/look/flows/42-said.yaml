@@ -17,16 +17,19 @@ appId: app.hevalo.mobile
     commands:
       - tapOn: { id: lesson-tip-ok }
       - waitForAnimationToEnd: { timeout: 4000 }
-- tapOn: { id: lesson-take }
+- tapOn: { id: lesson-take, waitToSettleTimeoutMs: 300 }
+# The page moves for as long as a take runs, and Android can't be asked what is on a moving page: there Stop is tapped by its place.
 - runFlow:
     when: { platform: Android }
     commands:
-      - extendedWaitUntil: { visible: While using the app, timeout: 8000, optional: true }
-      - tapOn: { text: While using the app, optional: true }
-- extendedWaitUntil: { visible: Stop recording, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 2000 }
-- takeScreenshot: 42-recording
-- tapOn: { id: lesson-take }
+      - takeScreenshot: 42-recording
+      - tapOn: { point: "50%,48%", waitToSettleTimeoutMs: 300 }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil: { visible: Stop recording, timeout: 20000 }
+      - takeScreenshot: 42-recording
+      - tapOn: { id: lesson-take }
 - extendedWaitUntil: { visible: "Erê, spas!", timeout: 20000 }
 - takeScreenshot: 42-heard
 - extendedWaitUntil: { visible: "How did it sound to you?", timeout: 20000 }

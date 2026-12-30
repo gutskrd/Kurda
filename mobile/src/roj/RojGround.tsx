@@ -10,7 +10,6 @@ import { ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
-import { quietFrom } from './page';
 
 /** The painted grounds words stand on, the inks that read on them, and the row they are chosen from. */
 
@@ -27,18 +26,13 @@ export const INK: Readonly<Record<RojInk, { ink: string; on: string }>> = {
 /** The ink a text on `ground` starts in: whichever reads on it. */
 export const inkFor = (ground: RojGround): RojInk => (ROJ_GROUND_INK[ground] === 'white' ? 'white' : 'black');
 
-/** One of the night's stars, and how far down the frame it is. */
-const STAR = /<circle cx="[^"]*" cy="([^"]*)" r="[^"]*" fill="#CFE0DE"\/>/g;
-
-const grounds = new Map<string, string>();
-/** A ground as it is painted; as a `page` it has no stars where its words stand, since a star beside a letter reads as one of its dots. */
-export function groundXml(ground: RojGround, page = false): string {
-  const key = `${ground}${page ? '-page' : ''}`;
-  let xml = grounds.get(key);
+const grounds = new Map<RojGround, string>();
+/** A ground as it is painted. */
+export function groundXml(ground: RojGround): string {
+  let xml = grounds.get(ground);
   if (xml === undefined) {
     xml = rojGroundSvg({ ground, width: ROJ_W, height: ROJ_H });
-    if (page) xml = xml.replace(STAR, (star, down: string) => (Number(down) < quietFrom(ground) ? star : ''));
-    grounds.set(key, xml);
+    grounds.set(ground, xml);
   }
   return xml;
 }
@@ -50,7 +44,7 @@ const LAP = 6;
 function wideXml(ground: RojGround): string {
   let xml = wide.get(ground);
   if (xml === undefined) {
-    const [, open, paint] = /^(<svg[^>]*>)(.*)<\/svg>$/s.exec(groundXml(ground, true))!;
+    const [, open, paint] = /^(<svg[^>]*>)(.*)<\/svg>$/s.exec(groundXml(ground))!;
     const seen = open!.replace(/viewBox="[^"]*"/, `viewBox="${-WIDER} 0 ${ROJ_W + 2 * WIDER} ${ROJ_H}"`).replace(/ width="[^"]*"/, ` width="${ROJ_W + 2 * WIDER}"`);
     xml = `${seen}<g transform="translate(${LAP} 0) scale(-1 1)">${paint}</g><g transform="translate(${2 * ROJ_W - LAP} 0) scale(-1 1)">${paint}</g>${paint}</svg>`;
     wide.set(ground, xml);
@@ -70,12 +64,12 @@ export const WideGroundArt = memo(function WideGroundArt({ ground, width }: { gr
   );
 });
 
-/** A painted ground, filling a box of the frame's shape; `page` for one with a page's words on it. */
-export const RojGroundArt = memo(function RojGroundArt({ ground, width, page = false }: { ground: RojGround; width: number; page?: boolean }): React.JSX.Element {
+/** A painted ground, filling a box of the frame's shape. */
+export const RojGroundArt = memo(function RojGroundArt({ ground, width }: { ground: RojGround; width: number }): React.JSX.Element {
   const height = (width * ROJ_H) / ROJ_W;
   return (
     <View style={{ width, height, backgroundColor: ROJ_GROUND_COLOUR[ground] }} {...decorative()}>
-      <SvgXml xml={groundXml(ground, page)} width={width} height={height} />
+      <SvgXml xml={groundXml(ground)} width={width} height={height} />
     </View>
   );
 });

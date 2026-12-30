@@ -45,8 +45,18 @@ export function faceStyle(font: WritingFont | null | undefined, text: string, si
   return { ...(face ? carried(face.family) : { fontFamily: typography.fontFamily }), fontSize, lineHeight, includeFontPadding: false };
 }
 
-/** A share of the letters' size in whole pixels and a hair more: Android rounds the room down but the words' height to the nearest, and cuts them after all wherever the two then differ by one. */
-const pixels = (size: number, share: number): number => (Math.ceil(size * share * PixelRatio.get()) + 0.02) / PixelRatio.get();
+/**
+ * A share of the letters' size, up to a whole pixel. Android draws past the last line only while this room and the words add up
+ * to the view's height exactly, and rounds the room down: a size that a float brings back as a hair under its whole pixel is
+ * taken one step up, and no further, for the layout gives anything over a whole pixel another one.
+ */
+function pixels(size: number, share: number): number {
+  const dots = Math.fround(PixelRatio.get());
+  const whole = Math.ceil(size * share * dots);
+  let room = Math.fround(whole / dots);
+  while (Math.fround(room * dots) < whole) room = Math.fround(room * (1 + 1e-7));
+  return room;
+}
 
 /** How far a face's letters may reach over their first line, as the hat of a handwritten Ê does, and under their last, as a j's tail does. */
 export const overFirstLine = (size: number): number => pixels(size, 0.34);

@@ -76,7 +76,7 @@ export function RojPageWrite({ start, scale, arabic, onDone }: { start: RojPage;
     <Moving.View style={[StyleSheet.absoluteFill, { backgroundColor: beyond(ground).below }, comes]} testID="roj-page-writing">
       <View style={[StyleSheet.absoluteFill, styles.clip]} pointerEvents="none">
         <Moving.View style={[{ position: 'absolute', top: 0, left: (screen.width - wide) / 2 }, moves]}>
-          <RojGroundArt ground={ground} width={wide} page />
+          <RojGroundArt ground={ground} width={wide} />
           <Beyond ground={ground} scale={unit} />
         </Moving.View>
       </View>

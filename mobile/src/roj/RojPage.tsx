@@ -90,7 +90,7 @@ export const PageLarge = memo(function PageLarge({ page, photo, scale, wide = fa
   return (
     <View style={{ width, height: ROJ_H * scale }} pointerEvents="none" {...decorative()}>
       <Moving.View style={[StyleSheet.absoluteFill, painting]}>
-        {wide ? <WideGroundArt ground={ground} width={width} /> : <RojGroundArt ground={ground} width={width} page />}
+        {wide ? <WideGroundArt ground={ground} width={width} /> : <RojGroundArt ground={ground} width={width} />}
         <Beyond ground={ground} scale={scale} />
       </Moving.View>
       <Moving.View style={[StyleSheet.absoluteFill, styles.words, { paddingHorizontal: set.side * scale }, words]}>
@@ -108,7 +108,7 @@ export const PageSmall = memo(function PageSmall({ page, scale }: { page: RojPag
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: ROJ_GROUND_COLOUR[page.ground] }]} pointerEvents="none" {...decorative()}>
       <View style={[styles.place, { left: (width / 2 - middle * zoom) * scale, top: (height - foot * zoom) * scale }]}>
-        <RojGroundArt ground={page.ground} width={ROJ_W * zoom * scale} page />
+        <RojGroundArt ground={page.ground} width={ROJ_W * zoom * scale} />
       </View>
       <View style={[styles.words, styles.place, { left: SMALL_ROOM.side * scale, right: SMALL_ROOM.side * scale, top: SMALL_ROOM.top * scale, height: SMALL_ROOM.height * scale }]}>
         <Words page={{ ...page, text: set.text }} set={set} scale={scale} />

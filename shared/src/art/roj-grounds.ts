@@ -126,10 +126,21 @@ function daySky(): string {
   ].join('');
 }
 
+/** Down the night sky: under the writer's name, and over the words (`quiet` in mobile/src/roj/page.ts). */
+const NAMES_END = 184;
+const WORDS_FROM = 456;
+
 function night(): string {
   const out = [sky('#14313B'), path('M0 0H1000V560C660 650 330 510 0 610Z', '#0F2730')];
   const r = seeded('roj-night');
-  for (let i = 0; i < 34; i += 1) out.push(disc(r() * ROJ_W, 40 + r() * (i % 3 === 0 ? 1080 : 520), 2.6 + r() * 3.6, '#CFE0DE'));
+  // Under a letter a star reads as a dot that belongs to it, so none stands where the name or the words do, nor by the moon.
+  const stars: Array<readonly [x: number, y: number]> = [];
+  for (let i = 0; i < 90; i += 1) {
+    const [x, y, size] = [r() * ROJ_W, NAMES_END + r() * (WORDS_FROM - NAMES_END), 2.6 + r() * 3.6];
+    if (Math.hypot(x - 800, y - 324) < 178 || stars.some(([ax, ay]) => Math.hypot(x - ax, y - ay) < 74)) continue;
+    stars.push([x, y]);
+    out.push(disc(x, y, size, '#CFE0DE'));
+  }
   out.push(path('M812 210a122 122 0 1 0 74 214a142 142 0 0 1-74-214Z', '#F2E4B8'));
   out.push(land('M0 1330L170 1160 290 1260 470 1070 640 1270 780 1180 1000 1350', '#1D4650'));
   out.push(land('M0 1470C200 1400 360 1480 560 1420S860 1400 1000 1450', '#173A40'));
