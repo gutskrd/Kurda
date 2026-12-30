@@ -6,14 +6,15 @@ export const AUTOPLAY_MS = 250;
 
 /**
  * Plays a recording once by itself, AUTOPLAY_MS after its exercise appears or as soon after as it loads, as a lesson
- * voice speaks on its turn. If the learner already started it, that counts as the once, so the timer never restarts a
- * clip behind them. A new source starts the count again.
+ * voice speaks on its turn. One held back at first (`enabled`) starts that long after its turn comes. If the learner
+ * already started it, that counts as the once, so the timer never restarts a clip behind them. A new source starts the
+ * count again.
  */
 export function useAutoplayOnce(audio: AudioControls, enabled: boolean): void {
   const { play, playing, source } = audio;
-  // When the source now loading was first asked for, and the one already played (by itself or by a tap).
-  const shown = useRef({ source, at: Date.now() });
-  if (shown.current.source !== source) shown.current = { source, at: Date.now() };
+  // When the source now loading was first asked for or its turn came, and the one already played (by itself or by a tap).
+  const shown = useRef({ source, enabled, at: Date.now() });
+  if (shown.current.source !== source || shown.current.enabled !== enabled) shown.current = { source, enabled, at: Date.now() };
   const done = useRef<string | null>(null);
   const loaded = audio.clock !== null && source !== null;
   useEffect(() => {

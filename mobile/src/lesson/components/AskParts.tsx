@@ -7,7 +7,7 @@ import { reachSlop } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { knownVoice, type CharacterReaction } from '../../characters/SpeakingCharacter';
-import { Icon } from '../../theme/Icon';
+import { Icon, type IconName } from '../../theme/Icon';
 import { AnswerMotion } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
@@ -38,7 +38,7 @@ const SPEAKER = 32;
 const PICTURE_WORD = display(32);
 
 /** A line to put into Kurdish, in the lesson language: the reading face, a step under the Kurdish line's size. */
-const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 27, fontWeight: typography.weights.semibold };
+export const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 27, fontWeight: typography.weights.semibold };
 
 /** A gap's state: waiting, holding the chosen or typed word, or graded. */
 export type GapState = 'empty' | 'filled' | 'right' | 'wrong';
@@ -147,8 +147,36 @@ export function SaidLine({ onSay, playing, children }: { onSay: (() => void) | n
 
 /** "Slow": replays the line at 0.75× as often as wanted, a small chip under the bubble lit red while it plays. Also used under listening clips. */
 export function SlowButton({ onPress, disabled = false, lit = false }: { onPress: () => void; disabled?: boolean; lit?: boolean }): React.JSX.Element {
-  const dir = useDirection();
   const { t } = useI18n();
+  return <Chip icon="speaker-high" size={14} label={t('lesson.listen.playSlow')} word={t('lesson.listen.slow')} onPress={onPress} disabled={disabled} lit={lit} />;
+}
+
+/** "Show me": lets a learner who is stuck see and hear the line they were to say from memory. */
+export function ShowButton({ onPress }: { onPress: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  return <Chip icon="eye" size={20} label={t('lesson.speak.show')} word={t('lesson.speak.show')} onPress={onPress} />;
+}
+
+/** A quiet button under the bubble: a small picture and a word, lit red while what it does goes on. */
+function Chip({
+  icon,
+  size,
+  label,
+  word,
+  onPress,
+  disabled = false,
+  lit = false,
+}: {
+  icon: IconName;
+  size: number;
+  /** For screen readers. */
+  label: string;
+  word: string;
+  onPress: () => void;
+  disabled?: boolean;
+  lit?: boolean;
+}): React.JSX.Element {
+  const dir = useDirection();
   const valley = useValley();
   const ink = lit ? valley.redText : valley.chipInk;
   return (
@@ -156,14 +184,14 @@ export function SlowButton({ onPress, disabled = false, lit = false }: { onPress
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={t('lesson.listen.playSlow')}
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       hitSlop={SLOW_REACH}
       style={({ pressed }) => [styles.slow, { flexDirection: dir.row, backgroundColor: lit ? valley.redWash : valley.chip }, (pressed || disabled) && styles.pressed]}
     >
-      <Icon name="speaker-high" size={14} color={ink} />
+      <Icon name={icon} size={size} color={ink} />
       <Text style={[styles.slowText, { color: ink }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-        {t('lesson.listen.slow')}
+        {word}
       </Text>
     </Pressable>
   );

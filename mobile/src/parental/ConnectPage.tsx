@@ -117,7 +117,6 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"
-            spellCheck={false}
             textContentType="none"
             returnKeyType="go"
             // Room for the dash the field draws.

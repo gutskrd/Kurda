@@ -6239,4 +6239,7 @@ export const ckb: Catalog = {
   'plus.compare.video': 'ڤیدیۆ لە ڕۆژەکەتدا',
   'plus.perk.video': 'لە ڕۆژەکەتدا ڤیدیۆی تا {count} چرکە هاوبەش بکە.',
   'roj.film.closed': 'ئێستا ناتوانیت ڤیدیۆ هاوبەش بکەیت.',
+  'lesson.ask.sayKurmanci': 'ئەمە بە کورمانجی بڵێ',
+  'lesson.ask.saySorani': 'ئەمە بە سۆرانی بڵێ',
+  'lesson.speak.show': 'نیشانم بدە',
 };

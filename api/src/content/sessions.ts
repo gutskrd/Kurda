@@ -8,6 +8,7 @@ import {
   costsHeart,
   heartsLeft,
   lessonReviewCount,
+  SAID_AGAIN_HOURS,
   mixReview,
   potionFills,
   type ChapterDone,
@@ -22,6 +23,7 @@ import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
 import { chapterNumberSql } from './finished.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
+import { hasMeaningSql } from './line-meanings.js';
 import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, revealExerciseIn, sessionLang } from './lesson-i18n.js';
 import { varietyOf } from './item-words.js';
 import type { ExerciseType } from './repository.js';
@@ -198,7 +200,7 @@ export interface SessionResults {
   correct: number;
   /**
    * The exercises the score is out of: the lesson's and the reviews it drew, minus listening or speaking items put off and
-   * never answered (`SKIPPABLE_TYPES`).
+   * never answered (`SKIPPABLE_TYPES`) and an earlier lesson's line that was not said well.
    */
   total: number;
   /** `correct / total` */
@@ -320,16 +322,19 @@ export class LessonSessionService {
   private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes): Promise<SessionView> {
     // a learner who changed language since is shown, and from now graded, in the new one
     const keep = sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE lesson_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
-    type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean } & Rated;
+    type Played = ExerciseRow & { verdict: Verdict | null; accepted: boolean | null; review: boolean; met: boolean } & Rated;
     // The lesson's own items and its look-backs in one read, each with how hard it has proved and the learner's ability
-    // in the lesson's course (review/difficulty.ts `isHardFor`).
+    // in the lesson's course (review/difficulty.ts `isHardFor`), and whether a spoken line was met before this session.
     const [rows, notes] = await Promise.all([
       this.pool.query<Played>(
-        `SELECT x.id, x.position, x.type, x.payload, a.verdict, a.accepted, x.review, d.difficulty, d.answers AS rated, la.ability
-           FROM ((SELECT e.id, e.position, e.type, e.payload, false AS review, e.position AS turn
+        `SELECT x.id, x.position, x.type, x.payload, a.verdict, a.accepted, x.review, d.difficulty, d.answers AS rated, la.ability,
+                x.review OR (x.type = 'speaking' AND EXISTS (
+                  SELECT 1 FROM lesson_sessions p WHERE p.user_id = $4 AND p.lesson_id = $1 AND p.completed_at IS NOT NULL
+                     AND p.id <> $2 AND ${playedSql('x', 'p')})) AS met
+           FROM ((SELECT e.id, e.lesson_id, e.position, e.type, e.payload, false AS review, e.position AS turn
                     FROM exercises e WHERE e.lesson_id = $1 ORDER BY e.position LIMIT $3)
                  UNION ALL
-                 (SELECT e.id, e.position, e.type, e.payload, true, v.turn
+                 (SELECT e.id, e.lesson_id, e.position, e.type, e.payload, true, v.turn
                     FROM lesson_session_reviews v JOIN exercises e ON e.id = v.exercise_id WHERE v.session_id = $2)) x
            LEFT JOIN session_answers a ON a.session_id = $2 AND a.exercise_id = x.id
            LEFT JOIN exercise_difficulty d ON d.exercise_id = x.id AND d.answers >= $5
@@ -387,7 +392,9 @@ export class LessonSessionService {
    * them (`hearts`) and the learner is due them (`heartsDueSql`); a resumed one keeps what it started with. A learner who
    * has never finished a lesson gets a short one (`FIRST_LESSON_ITEMS`); anyone else's new one draws their due review
    * (shared lesson-review.ts): items met in the course's other published lessons, of `LESSON_REVIEW_TYPES`, most overdue
-   * first, as many as `lessonReviewCount` gives the lesson.
+   * first, as many as `lessonReviewCount` gives the lesson. One of them is a spoken line to say from memory, when one
+   * from a finished lesson has waited long enough (`SAID_AGAIN_HOURS`): the line said most often first, then the one
+   * met last, for a learner who speaks in lessons at all.
    */
   async startOrResume(userId: string, lessonId: string, opts: { hearts?: boolean } = {}): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
@@ -444,6 +451,27 @@ export class LessonSessionService {
          INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang, with_hearts)
          VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5, $6)
          RETURNING *
+       ), asked AS (
+         SELECT v.exercise_id, max(ls.started_at) AS last, count(*) FILTER (WHERE a.accepted) AS times
+           FROM lesson_sessions ls
+           JOIN lesson_session_reviews v ON v.session_id = ls.id
+           LEFT JOIN session_answers a ON a.session_id = v.session_id AND a.exercise_id = v.exercise_id
+          WHERE ls.user_id = $1
+          GROUP BY v.exercise_id
+       ), said AS (
+         SELECT e.id
+           FROM (SELECT lesson_id, max(completed_at) AS done, max(total_count) AS total_count FROM lesson_sessions
+                  WHERE user_id = $1 AND completed_at IS NOT NULL AND lesson_id <> $2 GROUP BY lesson_id) met
+           JOIN lessons l ON l.id = met.lesson_id AND l.status = 'published'
+           JOIN skills s ON s.id = l.skill_id
+           JOIN units u ON u.id = s.unit_id AND u.course_id = $7
+           JOIN exercises e ON e.lesson_id = l.id AND e.type = 'speaking'
+           LEFT JOIN asked ON asked.exercise_id = e.id
+          WHERE $9 > 0 AND ${playedSql('e', 'met')} AND ${hasMeaningSql('e')}
+            AND NOT EXISTS (SELECT 1 FROM users me WHERE me.id = $1 AND me.skip_speaking)
+            AND GREATEST(met.done, asked.last) + ($10::int[])[COALESCE(asked.times, 0) + 1] * interval '1 hour' <= now()
+          ORDER BY COALESCE(asked.times, 0) DESC, GREATEST(met.done, asked.last) DESC, e.id
+          LIMIT 1
        ), due AS (
          SELECT e.id, row_number() OVER (ORDER BY r.due_at, e.id)::int AS turn FROM review_items r
            JOIN exercises e ON e.id::text = r.item_id
@@ -452,13 +480,15 @@ export class LessonSessionService {
            JOIN units u ON u.id = s.unit_id AND u.course_id = $7
           WHERE r.user_id = $1 AND r.due_at <= now() AND e.type = ANY($8::text[])
           ORDER BY r.due_at, e.id
-          LIMIT $9
+          LIMIT $9 - (SELECT count(*) FROM said)
        ), drawn AS (
          INSERT INTO lesson_session_reviews (session_id, exercise_id, turn)
          SELECT made.id, due.id, due.turn FROM made, due
+         UNION ALL SELECT made.id, said.id, $9 FROM made, said
        )
        SELECT * FROM made`,
-      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true, lesson.course_id, LESSON_REVIEW_TYPES, reviews],
+      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang, opts.hearts === true && lesson.hearts_due === true, lesson.course_id,
+        LESSON_REVIEW_TYPES, reviews, SAID_AGAIN_HOURS],
     );
     return this.buildView(created.rows[0]!, lang, notes);
   }
@@ -715,9 +745,12 @@ export class LessonSessionService {
    * A listening or speaking item put off and never answered (`SKIPPABLE_TYPES`) is left out of the score, so putting
    * one off costs no accuracy or XP. It earns nothing either: a lesson with anything put off is not perfect for the
    * Zêr or the first-perfect milestone, or putting off risky items would be the way to a perfect lesson.
+   *
+   * A line of an earlier lesson said from memory counts only when it went well. The learner alone judges it, and an
+   * honest "Not yet", which brings the line back sooner, must not cost them a perfect lesson; nor must putting it off.
    */
   async complete(sessionId: string, userId: string): Promise<SessionResults> {
-    // the session, where its lesson sits, the learner's time zone, how many reviews it drew, and how
+    // the session, where its lesson sits, the learner's time zone, how many of its reviews count, and how
     // many listening or speaking items were put off and never answered, in one read
     const found = await this.pool.query<
       SessionRow & {
@@ -734,7 +767,9 @@ export class LessonSessionService {
     >(
       `SELECT ls.*, l.skill_id, l.position, l.title_ku, u.timezone,
               (SELECT ${chapterNumberSql('un')} FROM skills s JOIN units un ON un.id = s.unit_id WHERE s.id = l.skill_id) AS chapter,
-              (SELECT count(*)::int FROM lesson_session_reviews v WHERE v.session_id = ls.id) AS reviews,
+              (SELECT count(*)::int FROM lesson_session_reviews v JOIN exercises e ON e.id = v.exercise_id
+                 LEFT JOIN session_answers a ON a.session_id = v.session_id AND a.exercise_id = v.exercise_id
+                WHERE v.session_id = ls.id AND (e.type <> 'speaking' OR a.accepted)) AS reviews,
               (SELECT c.dialect FROM skills s JOIN units un ON un.id = s.unit_id JOIN courses c ON c.id = un.course_id WHERE s.id = l.skill_id) AS dialect,
               (SELECT count(*)::int FROM exercises e
                 WHERE e.lesson_id = ls.lesson_id AND e.type = ANY($3::text[]) AND ${playedSql('e', 'ls')}
@@ -766,7 +801,7 @@ export class LessonSessionService {
     );
     const correct = answers.rows.filter((a) => a.accepted).length;
     const mistakes = answers.rows
-      .filter((a) => !a.accepted)
+      .filter((a) => !a.accepted && !(a.review && a.type === 'speaking'))
       .map((a) => ({ exerciseId: a.exercise_id, verdict: a.verdict, ...revealExerciseIn(sessionLang(row.lesson_lang), a.type, a.payload, row.dialect) }));
     const hearts = heartsOf(session, answers.rows.filter((a) => costsHeart(a.type, a.accepted, a.review)).length);
     // a lesson whose hearts ran out is not finished until a potion brings one back or it is started again

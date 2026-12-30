@@ -12,7 +12,7 @@ memory; a review left to its own screen is the part most learners skip.
 - **Which:** the learner's most overdue review items from published lessons of
   the same course, never from the lesson being played, and only types that grade
   well out of context: multiple choice, translate, match pairs, writing. Listening
-  and speaking stay in their own lessons.
+  stays in its own lesson, and speaking has a place of its own (below).
 - **Never:** in the very first lesson, or in a lesson outside a course.
 - **Where:** spread evenly through the lesson (`mixReview`), never first or last,
   so the lesson opens on its own new material and ends on it too.
@@ -29,6 +29,26 @@ order) so a resumed lesson shows the same items in the same places.
 - It counts in the lesson's score and accuracy (out of the lesson's items plus
   its reviews), and a perfect lesson needs it right too.
 - It shows no "new word" chips: the learner met it before.
+
+## A line said from memory
+One of those places goes to a spoken line of a finished lesson, when one has
+waited long enough: the next day, then a week, then a month after it was last
+said well (`SAID_AGAIN_HOURS`). A line that did not go well comes back the next
+day. The one said most often comes first, then the one met last.
+
+- **How it is asked:** by its meaning ("Say this in Kurmancî"), with the line and
+  its voice hidden. Both come after the learner has said it, to compare, or before
+  it for a learner who taps "Show me". The same line is still repeated after its
+  speaker the first time, and asked from memory whenever a lesson is done again or
+  speaking is practised.
+- **Where the meaning comes from:** the course already asks what almost every
+  spoken line means, and the right answer is the meaning, so it is translated
+  already (`api/src/content/line-meanings.ts`). A line nobody asks about never
+  comes back this way.
+- **Its score:** the learner alone judges it, so it counts only when it went well.
+  An honest "Not yet" costs nothing and brings the line back sooner.
+- **Never:** for a learner who has turned speaking off, or for a line their short
+  first lesson did not reach.
 
 ## Later
 The scheduler is stock SM-2 today. A per-learner forgetting model (see

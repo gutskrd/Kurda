@@ -243,10 +243,11 @@ export class PracticeService {
 
   /**
    * Exercises as a client sees them, in the learner's lesson language: answers stripped, options shuffled per session,
-   * recordings, tiles and meanings attached.
+   * recordings, tiles and meanings attached. Practice asks only what was met in a lesson, so its spoken lines are said
+   * from memory.
    */
   private async deliver(sessionId: string, exercises: ExerciseRow[], lang: LessonLang): Promise<PracticeExercise[]> {
-    const delivered = await deliverExercises(this.pool, sessionId, exercises, lang);
+    const delivered = await deliverExercises(this.pool, sessionId, exercises.map((ex) => ({ ...ex, met: true })), lang);
     return exercises.map((ex, i) => ({
       id: ex.id,
       type: ex.type,

@@ -6235,4 +6235,7 @@ export const fr: Catalog = {
   'plus.compare.video': 'Vidéos dans ta journée',
   'plus.perk.video': 'Partage des vidéos de {count} secondes au maximum dans ta journée.',
   'roj.film.closed': 'Tu ne peux pas partager de vidéos pour le moment.',
+  'lesson.ask.sayKurmanci': 'Dis-le en kurmancî',
+  'lesson.ask.saySorani': 'Dis-le en soranî',
+  'lesson.speak.show': 'Montre-moi',
 };

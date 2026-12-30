@@ -1,0 +1,38 @@
+# A line of yesterday's lesson said from memory: asked for by its meaning, recorded, then the line and its voice to compare with.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/learn/practice
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Practice, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- scrollUntilVisible: { element: { id: practice-row-speak }, centerElement: true, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: practice-row-speak }
+- extendedWaitUntil: { visible: Say this in Kurmancî, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 42-asks
+# The first question of its kind explains itself.
+- runFlow:
+    when: { visible: { id: lesson-tip-ok } }
+    commands:
+      - tapOn: { id: lesson-tip-ok }
+      - waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: lesson-take }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: While using the app, timeout: 8000, optional: true }
+      - tapOn: { text: While using the app, optional: true }
+- extendedWaitUntil: { visible: Stop recording, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 42-recording
+- tapOn: { id: lesson-take }
+- extendedWaitUntil: { visible: "Erê, spas!", timeout: 20000 }
+- takeScreenshot: 42-heard
+- extendedWaitUntil: { visible: "How did it sound to you?", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 42-compare
+- tapOn: Sounded right
+- tapOn: Check
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 42-checked

@@ -224,7 +224,6 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                         onBlur={() => setSettled(true)}
                         autoCapitalize="none"
                         autoCorrect={false}
-                        spellCheck={false}
                         autoComplete="username"
                         textContentType="username"
                         // No placeholder example: the line under the field already says what a name may contain.

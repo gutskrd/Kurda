@@ -6232,4 +6232,7 @@ export const es: Catalog = {
   'plus.compare.video': 'Vídeos en tu día',
   'plus.perk.video': 'Comparte vídeos de hasta {count} segundos en tu día.',
   'roj.film.closed': 'Ahora no puedes compartir vídeos.',
+  'lesson.ask.sayKurmanci': 'Di esto en kurmancî',
+  'lesson.ask.saySorani': 'Di esto en soranî',
+  'lesson.speak.show': 'Enséñamelo',
 };

@@ -1,7 +1,9 @@
 # Every page with a title bar, one picture each.
 appId: app.hevalo.mobile
 ---
+# The app may be starting afresh here.
 - openLink: hevalo://app/friends
+- extendedWaitUntil: { visible: Friends, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 07-friends
 - openLink: hevalo://app/shop

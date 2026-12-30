@@ -6227,4 +6227,7 @@ export const en: Catalog = {
   'plus.compare.video': 'Videos in your day',
   'plus.perk.video': 'Share videos of up to {count} seconds in your day.',
   'roj.film.closed': 'You can’t share videos right now.',
+  'lesson.ask.sayKurmanci': 'Say this in Kurmancî',
+  'lesson.ask.saySorani': 'Say this in Soranî',
+  'lesson.speak.show': 'Show me',
 };

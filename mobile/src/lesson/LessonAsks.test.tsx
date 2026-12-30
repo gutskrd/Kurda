@@ -81,6 +81,8 @@ describe('the headline of a question that says what it asks', () => {
     ['to-kurdish, in a Soranî course', { id: 'ts', type: 'writing', ask: 'to-kurdish', prompt: 'I am well.' }, 'Write this in Soranî', { dialect: 'sorani' }],
     ['hear', { id: 'h', type: 'listening', ask: 'hear', audioUrl: CLIP, bank: ['Silav', 'Hamo'] }, 'Tap what you hear'],
     ['repeat', { id: 'rp', type: 'speaking', ask: 'repeat', prompt: 'Silav!', modelAudioUrl: CLIP, modelAudioVoice: { speaker: 'hamo' } }, 'Repeat after Hamo'],
+    ['repeat, met before', { id: 'rm', type: 'speaking', ask: 'repeat', prompt: 'Silav!', meaning: 'Hello!', modelAudioUrl: CLIP, modelAudioVoice: { speaker: 'hamo' } }, 'Say this in Kurmancî'],
+    ['repeat, met before in a Soranî course', { id: 'rs', type: 'speaking', ask: 'repeat', prompt: 'سڵاو!', meaning: 'Hello!' }, 'Say this in Soranî', { dialect: 'sorani' }],
     ['repeat, with nobody to hear', { id: 'rn', type: 'speaking', ask: 'repeat', prompt: 'Silav!' }, 'Say it aloud'],
   ];
 

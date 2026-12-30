@@ -160,6 +160,8 @@ export const speakingPayloadSchema = z.object({
   prompt: z.string().min(1).max(500),
   /** the target phrase, passed to the pronunciation scorer */
   reference: z.string().min(1).max(300),
+  /** what the line means, in English; unwritten, it is taken from the item that asks for it (line-meanings.ts) */
+  meaning: z.string().min(1).max(500).optional(),
 });
 
 export const writingPayloadSchema = z
@@ -409,7 +411,7 @@ export function sanitizeExercise(
     case 'speaking': {
       // send only the phrase to say; the reference stays server-side
       const p = parsed.data as SpeakingPayload;
-      return { prompt: p.prompt, ...asked(p) };
+      return { prompt: p.prompt, ...(p.meaning ? { meaning: p.meaning } : {}), ...asked(p) };
     }
     case 'writing': {
       const p = parsed.data as WritingPayload;

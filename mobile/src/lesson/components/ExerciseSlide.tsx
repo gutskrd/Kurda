@@ -79,6 +79,7 @@ export function ExerciseSlide({
       return (
         <SpeakingExercise
           exercise={exercise}
+          dialect={dialect}
           onSetRecorded={leaving ? nothing : draft.onRecorded}
           selfRating={draft.selfRating}
           onRate={leaving ? nothing : draft.onRate}

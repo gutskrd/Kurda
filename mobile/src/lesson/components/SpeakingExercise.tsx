@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { fontScaleCap, spacing, typography } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -9,6 +9,8 @@ import { Tile } from '../../theme/Tile';
 import { useLargeText } from '../../a11y/useFontScale';
 import { useDirection } from '../../reports/direction';
 import { haptic } from '../../feedback/haptics';
+import { useEnter } from '../../theme/animate';
+import { duration } from '../../theme/motion';
 import { recordingRejection, type Take } from '../recording';
 import type { Exercise, SelfRating } from '../types';
 import { useAudio } from '../useAudio';
@@ -18,14 +20,17 @@ import { useRecorder } from '../useRecorder';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import { knownVoice } from '../../characters/SpeakingCharacter';
-import { askHeadline, lineSpeaker } from '../asks';
-import { SaidLine } from './AskParts';
+import { askHeadline, lineSpeaker, saidFromMemory } from '../asks';
+import { meaningText } from '../meaningText';
+import { ENGLISH, SaidLine, ShowButton } from './AskParts';
 import { ExerciseHeadline } from './ExerciseHeadline';
 import { PromptScene, saidStyle } from './SpeechBubble';
 import { TakeButton } from './TakeButton';
 
 interface Props {
   exercise: Exercise;
+  /** The course's variety, which a line said from memory is asked for in. */
+  dialect?: string | null;
   /** Reports whether there is a take to rate (it stays on the device). */
   onSetRecorded: (recorded: boolean) => void;
   /** The learner's own rating of the recording, once given. */
@@ -53,8 +58,11 @@ const FAILED: Record<'start' | 'save', TranslationKey> = {
  * The microphone is requested at the first press of record. If refused, the exercise says so and offers the
  * phone's settings, and "Can't speak now" in the footer skips speaking without a mistake. A 'repeat' item is headed
  * "Repeat after Hamo" (whoever says its recording), or "Say it aloud" when nobody does.
+ *
+ * A line the learner has met before is asked for by its meaning and said from memory (`saidFromMemory`): the line and
+ * its voice come after the take, to compare, or before it for a learner who asks to see them.
  */
-export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, disabled }: Props) {
+export function SpeakingExercise({ exercise, dialect, onSetRecorded, selfRating, onRate, disabled }: Props) {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const recorder = useRecorder();
@@ -66,10 +74,13 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   const ownAudio = useAudio(recorder.result?.uri || undefined);
   const model = useAudio(exercise.modelAudioUrl);
   // Heard on its turn, before it is said back, unless Settings keeps recordings to a tap.
-  useAutoplayOnce(model, autoplayOn());
+  // One said from memory is heard after that instead.
+  const fromMemory = saidFromMemory(exercise);
+  const [shown, setShown] = useState(!fromMemory);
+  useAutoplayOnce(model, shown && autoplayOn());
   // Who says the native model, when an editor chose someone.
   const voice = knownVoice(exercise.modelAudioVoice);
-  const headline = askHeadline(exercise, { lang: locale });
+  const headline = askHeadline(exercise, { dialect, lang: locale });
 
   // A fresh recording is validated, then ready to rate.
   const { result, reset } = recorder;
@@ -89,6 +100,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
       return;
     }
     onSetRecorded(true);
+    setShown(true);
     setStatus('ready');
     setMessage(null);
     // A take kept by the learner's Stop gets a haptic; one that stopped by itself does not.
@@ -115,7 +127,8 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
     recorder.stop();
   };
 
-  const say = (): void => model.play(1);
+  const say = shown && model.supported ? (): void => model.play(1) : null;
+  const meaning = meaningText(exercise.meaningLang);
   const large = useLargeText();
   const dir = useDirection();
   const micOff = recorder.permission === 'denied';
@@ -126,16 +139,26 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
       <ExerciseHeadline>{headline ? t(headline.key, headline.params) : t('lesson.speak.prompt')}</ExerciseHeadline>
       {exercise.prompt ? (
         <PromptScene
-          voice={voice}
+          voice={shown ? voice : null}
           who={lineSpeaker(exercise)}
-          audio={model}
+          audio={shown ? model : null}
           // Pleased when the learner rates it good; a near miss is theirs to judge.
           reaction={selfRating === 'good' ? 'cheer' : null}
-          onReplay={model.supported ? say : undefined}
+          onReplay={say ?? undefined}
+          below={shown ? undefined : <ShowButton onPress={() => setShown(true)} />}
         >
-          <SaidLine onSay={model.supported ? say : null} playing={model.playing}>
-            <Text style={[saidStyle(exercise.prompt), { color: colors.textPrimary }]}>{exercise.prompt}</Text>
-          </SaidLine>
+          {shown ? (
+            <Revealed at={fromMemory}>
+              <SaidLine onSay={say} playing={model.playing}>
+                <Text style={[saidStyle(exercise.prompt), { color: colors.textPrimary }]}>{exercise.prompt}</Text>
+              </SaidLine>
+            </Revealed>
+          ) : null}
+          {fromMemory ? (
+            <Text style={[shown ? styles.meaning : ENGLISH, meaning.style, { color: shown ? colors.textSecondary : colors.textPrimary }]} accessibilityLanguage={meaning.lang}>
+              {exercise.meaning}
+            </Text>
+          ) : null}
         </PromptScene>
       ) : null}
 
@@ -168,6 +191,12 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
       {note ? <Text style={[styles.detail, { color: colors.textSecondary }]}>{note}</Text> : null}
     </View>
   );
+}
+
+/** The line fading in above its meaning (`at`), or simply there when it stood there from the start. */
+function Revealed({ at, children }: { at: boolean; children: ReactNode }): React.JSX.Element {
+  const seen = useEnter(at, 0, duration.base);
+  return <Animated.View style={{ opacity: seen }}>{children}</Animated.View>;
 }
 
 /**
@@ -203,6 +232,7 @@ function TakeTile({ icon, label, chosen, disabled, onPress }: { icon: IconName; 
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
+  meaning: { fontSize: typography.sizes.text, marginTop: spacing.xs },
   detail: { fontSize: typography.sizes.text, textAlign: 'center' },
   recordingBox: { alignItems: 'center', gap: spacing.sm },
   take: { gap: spacing.sm },

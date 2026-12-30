@@ -182,7 +182,6 @@ export function KeyboardGuide({
                 onChangeText={setTried}
                 autoCapitalize="none"
                 autoCorrect={false}
-                spellCheck={false}
                 placeholder={letters.join(' ')}
                 placeholderTextColor={colors.textSecondary}
                 accessibilityLabel={t('keyboard.guide.tryLabel')}

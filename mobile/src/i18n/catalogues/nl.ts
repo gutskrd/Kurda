@@ -6235,4 +6235,7 @@ export const nl: Catalog = {
   'plus.compare.video': 'Video’s in je dag',
   'plus.perk.video': 'Deel video’s tot {count} seconden in je dag.',
   'roj.film.closed': 'Je kunt nu geen video’s delen.',
+  'lesson.ask.sayKurmanci': 'Zeg dit in het Kurmancî',
+  'lesson.ask.saySorani': 'Zeg dit in het Soranî',
+  'lesson.speak.show': 'Laat zien',
 };

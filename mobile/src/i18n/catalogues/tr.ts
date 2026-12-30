@@ -6227,4 +6227,7 @@ export const tr: Catalog = {
   'plus.compare.video': 'Gününde videolar',
   'plus.perk.video': 'Gününde {count} saniyeye kadar video paylaş.',
   'roj.film.closed': 'Şu anda video paylaşamazsın.',
+  'lesson.ask.sayKurmanci': 'Bunu Kurmancî söyle',
+  'lesson.ask.saySorani': 'Bunu Soranî söyle',
+  'lesson.speak.show': 'Göster',
 };

@@ -6240,4 +6240,7 @@ export const de: Catalog = {
   'plus.compare.video': 'Videos in deinem Tag',
   'plus.perk.video': 'Teile Videos bis zu {count} Sekunden in deinem Tag.',
   'roj.film.closed': 'Du kannst gerade keine Videos teilen.',
+  'lesson.ask.sayKurmanci': 'Sag das auf Kurmancî',
+  'lesson.ask.saySorani': 'Sag das auf Soranî',
+  'lesson.speak.show': 'Zeig es mir',
 };

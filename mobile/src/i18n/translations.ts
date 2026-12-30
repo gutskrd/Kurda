@@ -6252,7 +6252,10 @@ export type TranslationKey =
   | 'settings.sounds.filmsHint'
   | 'plus.compare.video'
   | 'plus.perk.video'
-  | 'roj.film.closed';
+  | 'roj.film.closed'
+  | 'lesson.ask.sayKurmanci'
+  | 'lesson.ask.saySorani'
+  | 'lesson.speak.show';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

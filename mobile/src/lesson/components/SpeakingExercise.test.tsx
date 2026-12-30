@@ -58,11 +58,11 @@ afterEach(() => {
 });
 
 /** The exercise as the lesson player holds it: whether there is a take, and its rating. */
-function speaking() {
+function speaking(asked: Exercise = exercise) {
   const said = { recorded: [] as boolean[], rated: [] as Array<SelfRating | null> };
   const view = renderWithProviders(
     <SpeakingExercise
-      exercise={exercise}
+      exercise={asked}
       onSetRecorded={(r) => said.recorded.push(r)}
       selfRating={null}
       onRate={(r) => said.rated.push(r)}
@@ -402,5 +402,55 @@ describe('speaking in a browser', () => {
     await press('Start recording');
     expect(screen.getByText(/The microphone is off for Hevalo/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open Settings' })).toBeNull();
+  });
+});
+
+describe('a line said from memory', () => {
+  const met: Exercise = { ...exercise, id: 's2', ask: 'repeat', prompt: 'Erê, spas!', meaning: 'Yes, thanks!', modelAudioVoice: { speaker: 'hamo' } };
+  const heard = (): boolean => FakeAudio.of(met.modelAudioUrl!)?.paused === false;
+  const wait = (ms: number): Promise<void> => act(async () => new Promise((done) => setTimeout(done, ms)));
+
+  it('asks by its meaning, and the line and its voice come after the take', async () => {
+    speaking(met);
+    await wait(320);
+    expect(screen.getByText('Say this in Kurmancî')).toBeTruthy();
+    expect(screen.getByText('Yes, thanks!')).toBeTruthy();
+    expect(screen.queryByText('Erê, spas!')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hear a native speaker' })).toBeNull();
+    expect(heard()).toBe(false);
+
+    await press('Start recording');
+    act(() => mic.recorder!.run(2400));
+    expect(screen.queryByText('Erê, spas!')).toBeNull();
+    await press('Stop recording');
+    expect(await screen.findByText('Erê, spas!')).toBeTruthy();
+    expect(screen.getByText('Yes, thanks!')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show me' })).toBeNull();
+    await wait(320);
+    expect(heard()).toBe(true);
+  });
+
+  it('shows and says the line to a learner who is stuck, who can still say it', async () => {
+    const { said } = speaking(met);
+    await press('Show me');
+    expect(screen.getByText('Erê, spas!')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show me' })).toBeNull();
+    await wait(320);
+    expect(heard()).toBe(true);
+    await press('Start recording');
+    act(() => mic.recorder!.run(2400));
+    await press('Stop recording');
+    expect(await screen.findByText('How did it sound to you?')).toBeTruthy();
+    expect(said.recorded.at(-1)).toBe(true);
+  });
+
+  it('keeps the line hidden after a take too short to be one', async () => {
+    speaking(met);
+    await press('Start recording');
+    act(() => mic.recorder!.run(120));
+    await press('Stop recording');
+    await settle();
+    expect(screen.queryByText('Erê, spas!')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show me' })).toBeTruthy();
   });
 });

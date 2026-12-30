@@ -468,7 +468,6 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"
-            spellCheck={false}
             maxLength={FAMILY_CODE_LENGTH + 4}
             accessibilityLabel={t('family.join.label')}
             testID="family-join-input"

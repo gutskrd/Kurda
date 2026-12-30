@@ -105,25 +105,25 @@ const UNLINED = { outlineWidth: 0, outlineStyle: 'solid' } as const;
 const MARKED = 0.3;
 
 /**
- * What a phone would otherwise colour in its own way. The caret, the marked words and their handles share one colour: the
+ * What a phone would otherwise do its own way. The caret, the marked words and their handles share one colour: the
  * app's green, or the one a page gives as `selectionColor` because its words stand on a ground of their own. The words in
- * an empty field are the page's quiet ink.
+ * an empty field are the page's quiet ink. An iPhone's dictionaries have no Kurdish: it would mark right words as mistakes.
  */
-function fieldColours({ selectionColor, cursorColor, selectionHandleColor, placeholderTextColor }: TextInputProps, colors: Palette): Partial<TextInputProps> {
+function fieldLook({ selectionColor, cursorColor, selectionHandleColor, placeholderTextColor, spellCheck }: TextInputProps, colors: Palette): Partial<TextInputProps> {
   const ink = selectionColor ?? colors.accent;
-  const hint = { placeholderTextColor: placeholderTextColor ?? colors.textSecondary };
-  if (Platform.OS !== 'android') return { ...hint, selectionColor: ink };
-  return { ...hint, cursorColor: cursorColor ?? ink, selectionHandleColor: selectionHandleColor ?? ink, selectionColor: typeof ink === 'string' ? seeThrough(ink, MARKED) : ink };
+  const every = { placeholderTextColor: placeholderTextColor ?? colors.textSecondary, spellCheck: spellCheck ?? false };
+  if (Platform.OS !== 'android') return { ...every, selectionColor: ink };
+  return { ...every, cursorColor: cursorColor ?? ink, selectionHandleColor: selectionHandleColor ?? ink, selectionColor: typeof ink === 'string' ? seeThrough(ink, MARKED) : ink };
 }
 
 export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
   const rtl = useContext(ArabicScript);
   const { colors } = useTheme();
-  const drawn = fieldColours(props, colors);
+  const look = fieldLook(props, colors);
   const style = withOwnWay(props.style, () => props.value ?? props.defaultValue ?? '', rtl);
-  if (!rtl) return <NativeTextInput {...props} {...drawn} style={[UNLINED, style]} />;
-  return <NativeTextInput {...props} {...drawn} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  if (!rtl) return <NativeTextInput {...props} {...look} style={[UNLINED, style]} />;
+  return <NativeTextInput {...props} {...look} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 /** Text whose style an animation drives (a fade, a count), sized as every other. */

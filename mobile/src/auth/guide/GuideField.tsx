@@ -93,7 +93,6 @@ export function GuideField({
         secureTextEntry={secure && !reveal}
         autoCapitalize={capitalize}
         autoCorrect={false}
-        spellCheck={false}
         selection={selection}
         onSelectionChange={onSelectionChange}
         keyboardType={keyboardType}
