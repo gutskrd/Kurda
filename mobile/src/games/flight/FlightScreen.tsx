@@ -217,6 +217,9 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             });
           }}
           onError={() => setBroken(true)}
+          // A phone short of room can end the page while it runs: it is offered again, and opens in a simpler look.
+          onRenderProcessGone={() => setBroken(true)}
+          onContentProcessDidTerminate={() => setBroken(true)}
           style={[styles.page, { backgroundColor: colors.background }, flying ? null : styles.waiting]}
         />
       )}

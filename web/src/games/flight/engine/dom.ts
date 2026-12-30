@@ -96,8 +96,6 @@ export interface FlightDom {
   stage: HTMLDivElement;
   canvas: HTMLCanvasElement;
   fx: HTMLCanvasElement;
-  film: HTMLCanvasElement;
-  sun: HTMLDivElement;
   choices: HTMLDivElement;
   hud: HTMLDivElement;
   exit: HTMLButtonElement;
@@ -158,7 +156,6 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
   const stage = h('div', { class: 'kv-stage' });
 
   const canvas = h('canvas', { class: 'kv-canvas', attrs: { 'aria-hidden': 'true' } });
-  const sun = h('div', { class: 'kv-sun' });
   const choices = h('div', { class: 'kv-choices', attrs: { role: 'group', 'aria-labelledby': id('word') } });
 
   const exit = button('kv-icon kv-glass kv-exit', t.leaveRound, icon(ICONS.close));
@@ -250,15 +247,11 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
   const leave = button('kv-ghost', t.leaveGame);
   const trouble = panel('kv-trouble', id('trouble'), troubleText, h('div', { class: 'kv-actions' }, retry, leave));
 
-  const film = h('canvas', { class: 'kv-film', attrs: { 'aria-hidden': 'true' } });
   const skip = button('kv-skip kv-glass', t.skip);
   const loading = h('div', { class: 'kv-loading', attrs: { role: 'status' } }, h('span', { class: 'kv-sr', text: t.loading }));
 
   stage.append(
     canvas,
-    sun,
-    h('div', { class: 'kv-rays' }),
-    h('div', { class: 'kv-vignette' }),
     choices,
     hud,
     fx,
@@ -271,7 +264,6 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     intro,
     result,
     trouble,
-    film,
     skip,
     loading,
   );
@@ -282,8 +274,6 @@ export function buildDom(root: HTMLElement, config: FlightConfig, uid: string): 
     stage,
     canvas,
     fx,
-    film,
-    sun,
     choices,
     hud,
     exit,

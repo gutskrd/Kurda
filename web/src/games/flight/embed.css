@@ -18,6 +18,10 @@ body.flight-embed {
 .flight-embed .kv-intro .kv-meta {
   display: none;
 }
+/* a wide phone or a tablet shows more of the valley, not a strip of it */
+.flight-embed .kv .kv-stage {
+  width: 100%;
+}
 .flight-embed__stage {
   position: fixed;
   inset: 0;

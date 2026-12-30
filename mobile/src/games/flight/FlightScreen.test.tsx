@@ -13,7 +13,7 @@ const felt: string[] = [];
 vi.mock('../../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { FlightConfig, FlightQuestionView, SoloSessionView } from '@kurda/shared';
-import { mayLoad, pageFails, pageHeard, pageSays, pageShown, pageSource } from '../../auth/challenge/testing/webview';
+import { mayLoad, pageEnds, pageFails, pageHeard, pageSays, pageShown, pageSource } from '../../auth/challenge/testing/webview';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
@@ -166,5 +166,16 @@ describe('FlightScreen', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     fireEvent.click(retry);
     await flying();
+  });
+
+  it.each(['android', 'ios'] as const)('offers another try when the phone ends the page in the middle of a flight (%s)', async (on) => {
+    testAuth.client = routes();
+    renderWithProviders(<FlightScreen onExit={() => undefined} />);
+    await flying();
+    act(() => pageEnds(on));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByTestId('flight-waiting')).toBeTruthy());
+    act(() => pageSays({ type: 'ready' }));
+    await waitFor(() => expect(screen.queryByTestId('flight-waiting')).toBeNull());
   });
 });

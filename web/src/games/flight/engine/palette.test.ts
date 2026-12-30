@@ -29,10 +29,10 @@ function isViolet(colour: string): boolean {
 
 describe('the flight’s colours', () => {
   // the land is painted ahead, by a script of its own
-  const files = [...readdirSync(here).filter((f) => /\.(ts|css)$/.test(f) && !f.endsWith('.test.ts')), '../../../../../scripts/flight-art/land.ts'];
+  const files = [...['', 'scene/'].flatMap((folder) => readdirSync(`${here}${folder}`).map((f) => folder + f)).filter((f) => /\.(ts|css)$/.test(f) && !f.endsWith('.test.ts')), '../../../../../scripts/flight-art/floor.ts'];
 
   it('are all read', () => {
-    expect(files).toEqual(expect.arrayContaining(['clouds.ts', 'pigeon.ts', 'hands.ts', 'game.ts', 'flight.css']));
+    expect(files).toEqual(expect.arrayContaining(['scene/scene.ts', 'pigeon.ts', 'game.ts', 'flight.css']));
   });
 
   it('wear no violet anywhere', () => {

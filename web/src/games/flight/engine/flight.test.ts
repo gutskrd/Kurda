@@ -14,6 +14,7 @@ import {
 } from '@kurda/shared';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { mountFlight, type FlightMount } from './index';
+import * as world from './scene/scene';
 
 const PLACES: Partial<FlightTexts> = {
   meta: 'meta {dialect}',
@@ -87,6 +88,7 @@ beforeEach(() => {
   frameId = 0;
   now = 0;
   landRead = true;
+  localStorage.clear();
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frameId += 1;
     frames.set(frameId, cb);
@@ -120,6 +122,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Leaves the flight. */
+function close(): void {
+  mounted?.destroy();
+  mounted = null;
+}
+
 /** Runs the flight for a while: frames and timers together, with the host’s promises settled between them. */
 async function fly(seconds: number, step = 50): Promise<void> {
   for (let i = 0; i < Math.round((seconds * 1000) / step); i++) {
@@ -129,6 +137,20 @@ async function fly(seconds: number, step = 50): Promise<void> {
     for (const cb of due) cb(now);
     await vi.advanceTimersByTimeAsync(step);
   }
+}
+
+/** Lets the valley be drawn by a stand-in, and gives back all it was asked to draw. */
+function withValley(): world.SceneState[] {
+  const drawn: world.SceneState[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) => (kind === 'webgl2' ? { getExtension: () => null } : null)) as never);
+  vi.spyOn(world, 'makeScene').mockReturnValue({
+    resize: () => undefined,
+    picture: () => undefined,
+    draw: (_dt, state) => drawn.push(state),
+    cloudAt: (c) => ({ x: c.x, y: 280, scale: 1 }),
+    birdAt: () => ({ x: 195, y: 600 }),
+  } as Partial<world.Scene> as world.Scene);
+  return drawn;
 }
 
 async function open(config = makeConfig(), host = makeHost()): Promise<Mocked> {
@@ -334,15 +356,19 @@ describe('flight page', () => {
     expect($('.kv-result').classList.contains('is-on')).toBe(true);
   });
 
-  it('plays the opening scene, lets it be skipped, and flies into the cloud chosen', async () => {
+  it('opens on the pigeon rushing past where the valley can be drawn, lets that be skipped, and flies into the cloud chosen', async () => {
+    const drawn = withValley();
     const host = await open(makeConfig({ reduceMotion: false }));
     $<HTMLButtonElement>('.kv-go').click();
     await fly(0.8);
-    expect($('.kv-film').classList.contains('is-on')).toBe(true);
+    expect($('.kv').classList.contains('is-opening')).toBe(true);
+    expect(drawn.at(-1)?.opening).toBeGreaterThan(0.3);
+    expect($('.kv-word').textContent).toBe('');
     expect(host.haptic).toHaveBeenCalledWith('tap');
     $<HTMLButtonElement>('.kv-skip').click();
     await fly(1.5);
-    expect($('.kv-film').classList.contains('is-on')).toBe(false);
+    expect($('.kv').classList.contains('is-opening')).toBe(false);
+    expect(drawn.at(-1)?.opening).toBeLessThan(0);
     expect($('.kv-word').textContent).toBe('ezman');
     clouds()[0]?.click();
     expect(host.answer).toHaveBeenLastCalledWith(0, 0);
@@ -350,6 +376,15 @@ describe('flight page', () => {
     expect(host.haptic).toHaveBeenCalledWith('right');
     expect($('.kv-stones').children[0]?.className).toBe('is-first');
     expect($('.kv-word').textContent).toBe('bird');
+  });
+
+  it('goes straight to the first word where the valley cannot be drawn', async () => {
+    await open(makeConfig({ reduceMotion: false }));
+    expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    $<HTMLButtonElement>('.kv-go').click();
+    await fly(1.2);
+    expect($('.kv').classList.contains('is-opening')).toBe(false);
+    expect($('.kv-word').textContent).toBe('ezman');
   });
 
   it('leaves through the host from the flight', async () => {
@@ -368,14 +403,72 @@ describe('flight page', () => {
     expect($('.kv-word').textContent).toBe('ezman');
   });
 
-  it('is drawn softer on a phone that is late with every picture, and as sharp as ever on one that keeps up', async () => {
+  it('is drawn more simply on a phone that is late with every picture, remembers it, and as finely as ever on one that keeps up', async () => {
     vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    withValley();
     await open();
-    const sharp = $<HTMLCanvasElement>('canvas').width;
-    await fly(6, 20);
-    expect($<HTMLCanvasElement>('canvas').width).toBe(sharp);
-    await fly(8, 60);
-    expect($<HTMLCanvasElement>('canvas').width).toBe(sharp / 2);
+    const fine = $<HTMLCanvasElement>('canvas').width;
+    await fly(6, 16);
+    expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
+    await fly(12, 60);
+    const simple = $<HTMLCanvasElement>('canvas').width;
+    expect(simple).toBeLessThan(fine / 2);
+    // the words over the land stay sharp
+    expect($<HTMLCanvasElement>('.kv-fx').width).toBeGreaterThan(simple);
+    mounted?.destroy();
+    mounted = null;
+    await open();
+    expect($<HTMLCanvasElement>('canvas').width).toBe(simple);
+  });
+
+  it('opens in a simpler look after a page that the phone ended before its look had proved itself, and only then', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    withValley();
+    await open();
+    const fine = $<HTMLCanvasElement>('canvas').width;
+    const left = { ...localStorage };
+    await fly(3, 16);
+    close();
+    await open();
+    expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
+    close();
+    for (const [key, value] of Object.entries(left)) localStorage.setItem(key, value);
+    await open();
+    expect($<HTMLCanvasElement>('canvas').width).toBeLessThan(fine);
+  });
+
+  it('comes back simpler when the phone takes the drawing away in front of the player', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8);
+    withValley();
+    await open();
+    const canvas = $<HTMLCanvasElement>('canvas');
+    const fine = canvas.width;
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    await fly(0.2, 16);
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(canvas.width).toBeLessThan(fine);
+    expect($('.kv').classList.contains('kv-plain')).toBe(false);
+  });
+
+  it('keeps a finer look than it needs from flickering: thirty even pictures a second are not late', async () => {
+    withValley();
+    await open();
+    const fine = $<HTMLCanvasElement>('canvas').width;
+    await fly(8, 33);
+    expect($<HTMLCanvasElement>('canvas').width).toBe(fine);
+  });
+
+  it('takes the plain sky on a phone that cannot keep up with the simplest look', async () => {
+    withValley();
+    const host = await open();
+    await fly(16, 130);
+    expect($('.kv').classList.contains('kv-plain')).toBe(true);
+    await startRound();
+    clouds()[0]?.click();
+    expect(host.answer).toHaveBeenLastCalledWith(0, 0);
   });
 
   it('takes everything down on destroy and stops every timer and frame', async () => {
