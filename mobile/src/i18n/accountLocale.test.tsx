@@ -15,6 +15,7 @@ vi.mock('./localePref', () => ({
 import { act, cleanup, render } from '@testing-library/react';
 import { useState } from 'react';
 import type { ApiClient } from '../api/client';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { useAccountLocale } from './accountLocale';
 import { I18nProvider, useI18n } from './I18nContext';
 
@@ -49,6 +50,18 @@ describe('the account’s language', () => {
     expect(patch).toHaveBeenCalledWith('/me', { locale: 'de' });
     // The explanations follow the new language, so the account's answer is kept whole.
     expect(onSaved).toHaveBeenCalledWith({ locale: 'de', lessonLang: 'de' });
+  });
+
+  it('is sent again once the connection is back, where it was chosen without one', async () => {
+    const { patch, shown } = setUp('en');
+    await act(async () => at.saved('en'));
+    act(goOffline);
+    patch.mockResolvedValueOnce({ ok: false, error: { kind: 'network', message: 'offline' } } as never);
+    await act(async () => shown.setLocale('de'));
+    expect(patch).toHaveBeenCalledTimes(1);
+    act(goOnline);
+    await vi.waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(patch).toHaveBeenLastCalledWith('/me', { locale: 'de' });
   });
 
   it('waits for the saved choice, never sending the opening default', async () => {

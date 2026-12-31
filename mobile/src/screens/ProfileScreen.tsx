@@ -31,6 +31,7 @@ import type { ProfileCosmetics } from '../profile/types';
 import { useClosedHere } from '../parental/supervision';
 import {
   badgesInOrder,
+  GUEST_IDLE_DAYS,
   type KurdishSign,
   type ProfileCounts,
   type PendingPicture,
@@ -128,6 +129,7 @@ function GuestProfile(): React.JSX.Element {
                 {t('guest.profile.title')}
               </Text>
               <Text style={[styles.guestBody, { color: colors.textSecondary }]}>{t('guest.profile.body')}</Text>
+              <Text style={[styles.guestBody, { color: colors.textSecondary }]}>{t('guest.idle', { days: GUEST_IDLE_DAYS })}</Text>
             </View>
             <GuestBenefits />
             <View style={styles.guestActions}>

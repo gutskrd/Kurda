@@ -6256,4 +6256,5 @@ export const es: Catalog = {
   'leagues.rules.demote.one': 'De quienes no cumplan la meta, baja el último puesto.',
   'suspension.delete.scheduled.one': 'Tu cuenta se va a eliminar. Desaparecerá definitivamente en menos de un día.',
   'chat.waits': 'Se enviará cuando tengas conexión',
+  'guest.idle': 'Una cuenta de invitado que no se usa en {days} días se elimina.',
 };

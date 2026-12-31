@@ -213,6 +213,8 @@ interface AuthContextValue {
    * reasons and the appeal token, for the suspension screen. Signed out meanwhile.
    */
   suspension: SuspendedErrorDetails | null;
+  /** Whose session ended without anybody here signing out (too long away, or ended from another device), so the way in says so. */
+  ended: 'account' | 'guest' | null;
   /** Leave the suspension screen for the sign-in form. */
   clearSuspension(): void;
   /**
@@ -355,6 +357,9 @@ export function AuthProvider({
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [ended, setEnded] = useState<'account' | 'guest' | null>(null);
+  // A guest has nothing to sign in with again, so the end of their session is not put to them as something to repair.
+  const wasGuest = useRef(false);
   // Whose account the app shows. A change empties what screens kept for the one before, before the next one draws.
   const shownId = useRef<string | null>(null);
   // The session the app opens with is nobody new, so what the phone kept for them stays.
@@ -364,6 +369,10 @@ export function AuthProvider({
       const nobodyNew = opening && shownId.current === null;
       shownId.current = id;
       if (!nobodyNew) accountChanged();
+    }
+    if (next) {
+      wasGuest.current = next.guest === true;
+      setEnded(null);
     }
     setUser(next);
     noteLogoTimes(next?.logo);
@@ -389,6 +398,7 @@ export function AuthProvider({
           setStatus('signedOut');
         },
         onSuspended: setSuspension,
+        onEnded: () => setEnded(wasGuest.current ? 'guest' : 'account'),
         // Hevalo offline for a while: the notice over the app, and the session kept.
         onMaintenance: showMaintenance,
         // This app too old to be used: the update screen over the app, and the session kept (update/).
@@ -449,6 +459,7 @@ export function AuthProvider({
     (async () => {
       // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
       const [tokens, stopped, line, kind] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered(), rememberedSessionKind()]);
+      if (shownId.current === null) wasGuest.current = kind?.kind === 'guest';
       if (stopped && !cancelled) {
         setAgeStop(stopped);
         setAgeStopLine(line);
@@ -618,6 +629,7 @@ export function AuthProvider({
     ageStop,
     ageStopLine,
     suspension,
+    ended,
     clearSuspension: () => setSuspension(null),
     stopForAge: async (kind, line = PLAIN_AGE_LINE) => {
       setAgeStop(kind);
@@ -697,6 +709,7 @@ export function AuthProvider({
       void dropAllVoices();
       forgetCodeSent();
       showUser(null);
+      setEnded(null);
       setFromPhone(false);
       setStatus('signedOut');
     },
@@ -730,6 +743,7 @@ export function AuthProvider({
       await storage.clear();
       void dropAllVoices();
       showUser(null);
+      setEnded(null);
       setStatus('signedOut');
       return { ok: true, graceDays: res.data.deletionScheduled ? res.data.graceDays : 0 };
     },

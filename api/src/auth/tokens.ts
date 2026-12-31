@@ -6,17 +6,19 @@ import type { AppConfig } from '../config/env.js';
 import { knownHash } from './known-devices.js';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-export const REFRESH_TOKEN_TTL_DAYS = 30;
+/**
+ * How long somebody stays signed in after their last use. It has no other end: a guest has no way back in, a child needs
+ * a parent for one, and nobody who learns every day should be asked for a password in the middle of it. What guards a
+ * session instead is its device, the rotation (AuthService.refresh) and Settings → Devices, where it can be ended.
+ */
+export const REFRESH_TOKEN_TTL_DAYS = 180;
+/** A rotated token is kept this long, so presenting it again is still caught as reuse, and not for its whole life. */
+export const ROTATED_KEPT_DAYS = 30;
 /**
  * Session lifetime after last use when "Remember me" was off: the browser forgets it when the window closes, so the
- * server need not keep it for a month.
+ * server need not keep it for longer.
  */
 export const UNREMEMBERED_TTL_DAYS = 1;
-/**
- * The longest a session lasts however often it is refreshed: each refresh token lives REFRESH_TOKEN_TTL_DAYS, but never
- * past this many days after the sign-in that began its family, so a stolen refresh token cannot be kept alive forever.
- */
-export const SESSION_MAX_DAYS = 90;
 /**
  * The admin console's sessions end this many hours after their sign-in however often they refresh, so a stolen console
  * session is worth one working day at most.
@@ -109,9 +111,9 @@ export interface SessionOptions {
   keyThumbprint?: string | null;
 }
 
-/** When a session that began at `startedAt` ends at the latest, whatever its refreshes. */
+/** When a session that began at `startedAt` ends at the latest, whatever its refreshes: only the console's have such an end. */
 export function sessionEndsAt(startedAt: Date, console: boolean): number {
-  return startedAt.getTime() + (console ? CONSOLE_SESSION_MAX_HOURS * 3_600_000 : SESSION_MAX_DAYS * 24 * 3_600_000);
+  return console ? startedAt.getTime() + CONSOLE_SESSION_MAX_HOURS * 3_600_000 : Infinity;
 }
 
 /**

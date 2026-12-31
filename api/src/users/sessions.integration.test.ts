@@ -358,7 +358,7 @@ describe.skipIf(!DATABASE_URL)('signed-in devices, each listed once (integration
     expect(row!.short_lived).toBe(true);
     expect(row!.expires_at.getTime() - Date.now()).toBeLessThanOrEqual(day);
 
-    // Remembered, or never sent: the month it always was.
+    // Remembered, or never sent: as long as any other.
     await endAll();
     await signIn('browser-a', CHROME);
     [row] = await expiry();

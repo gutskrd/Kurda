@@ -7,13 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { Redis } from 'ioredis';
+import { GUEST_IDLE_DAYS } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
 import { activate } from '../test/activate.js';
 import { GdprService } from '../gdpr/service.js';
 import { LeaderboardService } from '../leaderboards/service.js';
-import { GUEST_IDLE_DAYS } from './guest.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;

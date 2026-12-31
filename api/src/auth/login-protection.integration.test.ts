@@ -12,6 +12,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { createEmailToken } from './email-tokens.js';
+import { REFRESH_TOKEN_TTL_DAYS, ROTATED_KEPT_DAYS } from './tokens.js';
 import { BREACH_RANGE_URL } from './breached-password.js';
 import { CAPTCHA_AFTER_FAILURES, LockoutService } from './lockout.js';
 import { LoginSurge, SURGE_FAILURES_PER_MINUTE, SURGE_FLAG_KEY } from './login-surge.js';
@@ -444,21 +445,21 @@ describe.skipIf(!DATABASE_URL)('sign-in protection (integration)', () => {
     expect((await pool.query(`SELECT 1 FROM auth_lockouts WHERE scope = 'account' AND key = $1`, [owner.id])).rowCount).toBe(0);
   });
 
-  it('ends a session at its lifetime, however often it is refreshed', async () => {
+  it('keeps somebody who comes back signed in, however long ago they signed in, and the token they gave up only for a while', async () => {
     const owner = await account('lifetime');
-    await pool.query(`UPDATE refresh_tokens SET session_started_at = now() - interval '80 days' WHERE user_id = $1`, [owner.id]);
+    await pool.query(`UPDATE refresh_tokens SET session_started_at = now() - interval '800 days' WHERE user_id = $1`, [owner.id]);
     const refreshed = await refresh(owner.refresh);
     expect(refreshed.statusCode).toBe(200);
-    const next = await pool.query<{ expires_at: Date }>(
-      `SELECT expires_at FROM refresh_tokens WHERE user_id = $1 AND revoked_at IS NULL`,
+    const { rows } = await pool.query<{ days: number; live: boolean }>(
+      `SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int AS days, revoked_at IS NULL AS live FROM refresh_tokens WHERE user_id = $1 ORDER BY live`,
       [owner.id],
     );
-    // the new token lives to the session's end (ten days on), not thirty days from now
-    const days = (new Date(next.rows[0]!.expires_at).getTime() - Date.now()) / 86_400_000;
-    expect(days).toBeGreaterThan(9);
-    expect(days).toBeLessThan(11);
+    expect(rows).toEqual([
+      { days: ROTATED_KEPT_DAYS, live: false },
+      { days: REFRESH_TOKEN_TTL_DAYS, live: true },
+    ]);
 
-    await pool.query(`UPDATE refresh_tokens SET session_started_at = now() - interval '91 days' WHERE user_id = $1`, [owner.id]);
+    await pool.query(`UPDATE refresh_tokens SET expires_at = now() - interval '1 hour' WHERE user_id = $1`, [owner.id]);
     const ended = await refresh(refreshed.json().refreshToken);
     expect(ended.statusCode).toBe(401);
     expect(ended.json().code).toBe('REFRESH_EXPIRED');

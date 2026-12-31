@@ -29,6 +29,7 @@ import {
   issueAccessToken,
   issueTokenPair,
   sessionDeviceHash,
+  ROTATED_KEPT_DAYS,
   sessionEndsAt,
   type IssuedTokens,
 } from './tokens.js';
@@ -997,8 +998,7 @@ export class AuthService {
         throw new AppError('REFRESH_REUSED', 401, 'refresh token reuse detected; session revoked');
       }
 
-      // past its own expiry, or past the session's whole lifetime (a token
-      // issued before that lifetime was capped carries a later expiry)
+      // past its own expiry, or past a console session's whole lifetime
       const sessionEnds = sessionEndsAt(new Date(row.session_started_at), row.console);
       if (new Date(row.expires_at).getTime() < Date.now() || sessionEnds < Date.now()) {
         await client.query('ROLLBACK');
@@ -1035,7 +1035,7 @@ export class AuthService {
         deviceHash: row.device_hash,
         deviceId: from.deviceId,
         shortLived: row.short_lived,
-        // the session keeps its start, so its lifetime (sessionEndsAt) ends it however often it refreshes
+        // the session keeps its start, which Settings → Devices shows and a console session's end is counted from
         sessionStartedAt: new Date(row.session_started_at),
         // and a child's session on the parent's phone keeps the parent its PIN gives the phone back to
         returnTo: row.return_to,
@@ -1044,8 +1044,8 @@ export class AuthService {
         keyThumbprint: row.key_thumbprint,
       });
       await client.query(
-        `UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1`,
-        [row.id, tokens.refreshTokenId],
+        `UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2, expires_at = LEAST(expires_at, now() + make_interval(days => $3::int)) WHERE id = $1`,
+        [row.id, tokens.refreshTokenId, ROTATED_KEPT_DAYS],
       );
       await client.query('COMMIT');
       letGo();

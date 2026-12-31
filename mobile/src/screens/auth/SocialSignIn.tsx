@@ -16,7 +16,7 @@ import { heldDim } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { useTheme } from '../../theme/ThemeProvider';
 import { blend } from '../../theme/tileTones';
-import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { useDirection } from '../../reports/direction';
 
 /**
@@ -136,7 +136,7 @@ export function Tagged({ tag, colors, children }: { tag: string | null; colors: 
       {children}
       {tag ? (
         <View pointerEvents="none" style={[styles.tag, dir.rtl ? styles.tagLeft : styles.tagRight, { backgroundColor: colors.back }]}>
-          <Text style={[styles.tagText, { color: colors.ink }]}>{tag}</Text>
+          <Text style={[styles.tagText, { color: colors.ink }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{tag}</Text>
         </View>
       ) : null}
     </View>

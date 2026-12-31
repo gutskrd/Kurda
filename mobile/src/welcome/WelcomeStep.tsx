@@ -61,13 +61,14 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
   const alive = useMotionAlive();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = usePageSize();
-  const hub = { x: W / 2 + 5, y: H * 0.557 };
   const foot = Math.max(insets.bottom, 20);
 
   const [open, setOpen] = useState(world.opened.current);
   const [leaving, setLeaving] = useState(false);
   /** How far down the words come, so a bubble rising to them pops before it lies behind them. */
   const [wordsFoot, setWordsFoot] = useState(0);
+  // The word's bubble keeps under them too, where large letters bring them down to it.
+  const hub = { x: W / 2 + 5, y: Math.max(H * 0.557, Math.min(H * 0.7, wordsFoot + HUB / 2 + 14)) };
   // Whether the word's own bubble shows; until it does, the opening's bubble stands in for it.
   const [ball, setBall] = useState(world.opened.current);
   // The name's picture, which the opening's bubble carries and bends; none where it cannot be taken.

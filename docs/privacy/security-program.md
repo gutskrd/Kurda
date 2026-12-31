@@ -86,7 +86,8 @@ collected.
 
 **Accounts**
 - Passwords are hashed with Argon2id; failed sign-ins are rate limited and accounts lock after repeated failures.
-- Sessions are short-lived tokens with refresh, and can be signed out per device.
+- Sessions are short-lived tokens with refresh, bound to their device, and can be signed out per device. One not used
+  for 180 days ends (`api/src/auth/tokens.ts`); the admin console’s end 12 hours after their sign-in.
 - Secrets the server must read back (other services’ tokens) are encrypted at rest with AES-256-GCM
   (`api/src/security/at-rest.ts`); phone numbers are stored only hashed.
 

@@ -28,9 +28,6 @@ import { toPublicUser, type PublicUser } from './service.js';
 /** How long a device is handed the same guest back instead of a new one. */
 export const GUEST_REUSE_HOURS = 24;
 
-/** A guest untouched for this long is closed by the housekeeping job. */
-export const GUEST_IDLE_DAYS = 60;
-
 /** The generated name's stem: a friend, as the app calls its learners. */
 const USERNAME_STEM = 'heval';
 /** Digits after the stem: ten million names, so a clash is rare and retried, never a wall. */

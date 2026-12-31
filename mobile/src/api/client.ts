@@ -31,6 +31,8 @@ export interface ApiClientOptions {
    * must land on the suspension screen with its reasons rather than the sign-in form.
    */
   onSuspended?: (details: SuspendedErrorDetails) => void;
+  /** Called before `onLogout` when the server has ended the session, which nobody on this phone asked for. */
+  onEnded?: () => void;
   /**
    * Called when a response says Hevalo is under maintenance (503 MAINTENANCE, shared maintenance.ts), with the
    * notice to show. The session is untouched: the screen goes up over the app (maintenance/maintenance.ts) and
@@ -469,6 +471,8 @@ export class ApiClient {
       if (body?.code === 'REFRESH_RACED') return 'unreachable';
       const details = res.status === 403 && body?.code === 'ACCOUNT_SUSPENDED' ? suspendedDetails(body.details) : null;
       if (details) this.opts.onSuspended?.(details);
+      // Signed out here while this was on its way, the refusal is what was asked for.
+      else if ((await this.opts.storage.get())?.refreshToken === tokens.refreshToken) this.opts.onEnded?.();
       return 'refused';
     }
     if (!res.body) return 'unreachable';

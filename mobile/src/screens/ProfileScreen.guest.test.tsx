@@ -43,6 +43,7 @@ describe('the Profile tab for a guest', () => {
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy();
     expect(screen.getByText('mevan_4821')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'You’re learning as a guest' })).toBeTruthy();
+    expect(screen.getByText('A guest account that isn’t used for 60 days is deleted.')).toBeTruthy();
     expect(screen.getByText('Keep your progress on every device')).toBeTruthy();
     expect(screen.getByText('Your own profile and name')).toBeTruthy();
     expect(screen.getByTestId('profile-menu')).toBeTruthy();

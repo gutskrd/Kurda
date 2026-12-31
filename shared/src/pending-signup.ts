@@ -5,6 +5,9 @@ import { westernDigits } from './digits.js';
 /** How long an unconfirmed sign-up is kept, from the day it was made or the day a guest gave the address. */
 export const UNCONFIRMED_SIGNUP_DAYS = 7;
 
+/** How long a guest account nobody uses is kept (api/src/gdpr/service.ts `purgeIdleGuests`); the app says so to its guests. */
+export const GUEST_IDLE_DAYS = 60;
+
 /** Confirmation emails a day, per address and per account: the first code, a few resends and one corrected address. */
 export const VERIFICATION_EMAILS_PER_DAY = 6;
 

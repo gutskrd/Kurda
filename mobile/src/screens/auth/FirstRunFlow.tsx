@@ -42,7 +42,7 @@ const ROAD_KEYS: ReadonlySet<string> = new Set(['dialect', 'for', 'level', 'goal
  */
 export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props): React.JSX.Element {
   const { t } = useI18n();
-  const { continueAsGuest } = useAuth();
+  const { continueAsGuest, ended } = useAuth();
   const { draft } = useRoadDraft();
   const [guest, setGuest] = useState(false);
   // The server would not start another guest here: the guest flow opens on its answer to that (GuestStartFlow).
@@ -93,6 +93,7 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
     render: (tools) => (
       <Finale
         road={draft}
+        ended={ended}
         onEmail={() => tools.goTo('username')}
         onSignIn={() => navigation.navigate('Login')}
         onGuest={() => setGuest(true)}

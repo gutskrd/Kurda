@@ -204,6 +204,17 @@ describe('restoring a session with no network', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: wrapperWith(storage) });
     await waitFor(() => expect(result.current.status).toBe('signedOut'));
     expect(await storage.get()).toBeNull();
+    // Nobody here asked for it, so the way in says what happened.
+    expect(result.current.ended).toBe('account');
+  });
+
+  it('tells a guest from somebody with an account, who can sign in again', async () => {
+    localStorage.setItem('hevalo:first-questions:kind', JSON.stringify({ id: 'g1', kind: 'guest' }));
+    vi.stubGlobal('fetch', vi.fn(async () => json(401, { code: 'REFRESH_EXPIRED', message: 'no' })));
+    net.set(true);
+    const { result } = renderHook(() => useAuth(), { wrapper: wrapperWith(memoryStorage({ accessToken: 'acc', refreshToken: 'ref' })) });
+    await waitFor(() => expect(result.current.status).toBe('signedOut'));
+    expect(result.current.ended).toBe('guest');
   });
 });
 

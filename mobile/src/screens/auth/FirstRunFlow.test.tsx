@@ -14,6 +14,7 @@ const auth = vi.hoisted(() => ({
   stopForAge: vi.fn(),
   keepRoad: vi.fn(),
   user: null,
+  ended: null as 'account' | 'guest' | null,
   client: { get: vi.fn(), put: vi.fn() },
   baseUrl: 'https://api.test',
 }));
@@ -70,6 +71,7 @@ afterEach(() => {
   cleanup();
   for (const fn of [auth.oauthSignIn, auth.continueAsGuest, auth.register, auth.stopForAge, auth.client.get, apple.signInAsync]) fn.mockReset();
   releaseJourney();
+  auth.ended = null;
   delete g.__DEV__;
 });
 
@@ -120,6 +122,21 @@ async function continueWithApple(): Promise<void> {
   renderFlow();
   await tap(await screen.findByRole('button', { name: 'Continue with Apple' }));
 }
+
+it('says on the sign-in choice that Hevalo ended the session of whoever was here', async () => {
+  auth.ended = 'account';
+  renderFlow();
+  await onChoice();
+  expect(screen.getByText(en['error.sessionExpired'])).toBeTruthy();
+  expect(screen.queryByText(en['welcome.title'])).toBeNull();
+});
+
+it('tells a guest who was away too long what became of their account', async () => {
+  auth.ended = 'guest';
+  renderFlow();
+  await onChoice();
+  expect(screen.getByText('Your guest account has been deleted. A guest account that isn’t used for 60 days is deleted.')).toBeTruthy();
+});
 
 describe('the first launch', () => {
   it('opens on the language, with Skip going on to the road and the intro counted as seen once', async () => {
