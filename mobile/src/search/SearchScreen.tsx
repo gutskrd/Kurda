@@ -50,6 +50,7 @@ import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
 import { useClosedHere } from '../parental/supervision';
+import { openPerson } from '../social/openPerson';
 
 interface UserRow {
   userId: string;
@@ -377,7 +378,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         <Avatar name={shownName(u)} size={40} photoUrl={u.avatarUrl ?? undefined} />,
         shownName(u),
         sub,
-        () => navigation.navigate('UserProfile', { userId: u.userId }),
+        () => openPerson(navigation, u.userId, u),
         shownName(u),
         found,
         false,

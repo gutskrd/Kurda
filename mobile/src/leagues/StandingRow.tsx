@@ -13,6 +13,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { standingXp, type Standing } from './standing';
+import { openPerson } from '../social/openPerson';
 
 /** What a screen reader says for someone's place: "#2, azad, 1,500 XP", and below a board's cut "You, 35 XP, Not in the top 1,000 yet.". */
 export function useStandingLabel(depth = 0): (person: Standing) => string {
@@ -83,7 +84,7 @@ export function StandingRow({ person, depth }: { person: Standing; depth?: numbe
   }
   return (
     <Pressable
-      onPress={() => navigation.navigate('UserProfile', { userId })}
+      onPress={() => openPerson(navigation, userId, { displayName: person.name, avatarUrl: person.avatarUrl })}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [card, pressed && heldDim]}

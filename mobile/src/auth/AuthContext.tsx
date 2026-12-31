@@ -353,11 +353,13 @@ export function AuthProvider({
   const [user, setUser] = useState<SessionUser | null>(null);
   // Whose account the app shows. A change empties what screens kept for the one before, before the next one draws.
   const shownId = useRef<string | null>(null);
-  const showUser = useCallback((next: SessionUser | null) => {
+  // The session the app opens with is nobody new, so what the phone kept for them stays.
+  const showUser = useCallback((next: SessionUser | null, opening = false) => {
     const id = next?.id ?? null;
     if (id !== shownId.current) {
+      const nobodyNew = opening && shownId.current === null;
       shownId.current = id;
-      accountChanged();
+      if (!nobodyNew) accountChanged();
     }
     setUser(next);
     noteLogoTimes(next?.logo);
@@ -455,7 +457,7 @@ export function AuthProvider({
       setReaching(!me.ok && unreachable(me.error));
       if (me.ok) {
         unreached.current = 0;
-        showUser(me.data.user);
+        showUser(me.data.user, true);
         setFromPhone(false);
         setStatus('signedIn');
       } else if (isUpdateRequired(me.error)) {
@@ -472,7 +474,7 @@ export function AuthProvider({
         // With lessons downloaded, the app opens meanwhile on the account it kept beside them, so they can be played.
         const kept = await keptAccount();
         if (kept && !cancelled) {
-          showUser(kept);
+          showUser(kept, true);
           setFromPhone(true);
           setStatus('signedIn');
         }

@@ -20,6 +20,7 @@ import { fontScaleCap, layout, radii, spacing, typography } from '../theme/token
 import { OnStage } from './Stage';
 import { useStandingLabel } from './StandingRow';
 import { PODIUM, standingXp, type Standing } from './standing';
+import { openPerson } from '../social/openPerson';
 
 /**
  * The first three on their steps, the first in the middle and highest under a crown, at the foot of the stage. A step is
@@ -92,7 +93,7 @@ function Person({ person, first }: { person: Standing; first: boolean }): React.
   }
   return (
     <Pressable
-      onPress={() => navigation.navigate('UserProfile', { userId })}
+      onPress={() => openPerson(navigation, userId, { displayName: person.name, avatarUrl: person.avatarUrl })}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.person, pressed && heldDim]}

@@ -599,6 +599,33 @@ describe('the garden’s screen', () => {
     expect(await screen.findByText('Gardens are on their way. Come back soon.')).toBeTruthy();
   });
 
+  it('stands there as it last looked while it is read again, with nothing to pick yet, and never for another account', async () => {
+    const slow = () => {
+      cleanup();
+      testAuth.client = fakeClient({ 'GET /me/garden': () => new Promise(() => undefined) });
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      return screen.findByTestId('garden-scene');
+    };
+    const drawn = (scene: HTMLElement): number => scene.querySelectorAll('img').length;
+    const bare = drawn(await slow());
+
+    cleanup();
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByTestId('garden-purse')).toBeTruthy();
+    const whole = drawn(screen.getByTestId('garden-scene'));
+    expect(whole).toBeGreaterThan(bare);
+
+    expect(drawn(await slow())).toBeGreaterThan(bare);
+    expect(screen.queryByTestId('garden-purse')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Berû/ })).toBeNull();
+
+    const me = testAuth.user;
+    testAuth.user = { ...me, id: 'somebody-else' };
+    expect(drawn(await slow())).toBe(bare);
+    testAuth.user = me;
+  });
+
   it('keeps a garden already shown when a later read answers 404, as from a server mid-deploy', async () => {
     let reads = 0;
     const gone = fail({ kind: 'client', status: 404, code: 'NOT_FOUND', message: 'no route' });

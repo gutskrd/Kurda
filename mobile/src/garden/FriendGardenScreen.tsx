@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, knownGarden, type FriendGarden, type FriendGardenAnswer, type GardenPictureName, type GardenReactionKey } from '@kurda/shared';
+import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, knownGarden, type FriendGarden, type FriendGardenAnswer, type GardenGlimpse, type GardenPictureName, type GardenReactionKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
-import { isGone, useKept } from '../api/kept';
+import { isGone, kept, useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -27,6 +27,7 @@ import { useGardenLight } from './light';
 import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
 import { WayArt } from './GardenWays';
+import { WaitingGarden } from './WaitingGarden';
 import { World, WorldFoot, useWorldRoom } from './World';
 import { animalsOn, localDay } from './visits';
 
@@ -60,7 +61,12 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   const pageInset = useScreenBottomInset(spacing.sm);
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const [seen, setSeen] = useKept<FriendGarden | null>(`garden:${userId}`, null);
-  const light = useGardenLight(seen?.garden.theme ?? 'default');
+  // Come from their profile, its garden and name stand here while this one is read.
+  const [onProfile] = useState(() => kept<{ garden?: GardenGlimpse | null; username: string; displayName?: string | null }>(`profile:${userId}`) ?? null);
+  const drawn = seen?.garden ?? onProfile?.garden ?? null;
+  const owner = seen?.name ?? onProfile?.displayName ?? onProfile?.username ?? null;
+  const theme = drawn?.theme ?? 'default';
+  const light = useGardenLight(theme);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -145,9 +151,8 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   };
 
   const gone = !seen && error?.code === 'GARDEN_NOT_FOUND';
-  const title = seen ? gardenName(t, seen.name) : null;
-  const theme = seen?.garden.theme ?? 'default';
-  const room = useWorldRoom({ level: seen?.garden.level ?? 1, head: spacing.sm, foot: pageInset + SAYS_TALL + spacing.sm });
+  const title = owner ? gardenName(t, owner) : null;
+  const room = useWorldRoom({ level: drawn?.level ?? 1, head: spacing.sm, foot: pageInset + SAYS_TALL + spacing.sm });
 
   const animals = useMemo(() => (seen ? animalsOn(seen.garden, localDay()) : []), [seen]);
   const things = useMemo<SceneThing[]>(() => (seen?.garden.things ?? []).map((x) => ({ ...x, id: spot(x.u, x.v) })), [seen]);
@@ -183,8 +188,8 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
         onBack={onExit}
         browse
         right={
-          seen ? (
-            <HeaderButton icon="person" label={t('garden.friend.profile', { name: seen.name })} onPress={() => navigation.navigate('UserProfile', { userId })} testID="friend-garden-profile" />
+          owner && !gone ? (
+            <HeaderButton icon="person" label={t('garden.friend.profile', { name: owner })} onPress={() => navigation.navigate('UserProfile', { userId })} testID="friend-garden-profile" />
           ) : undefined
         }
       />
@@ -196,14 +201,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
             loading={!seen && !error}
             error={!seen ? error : null}
             onRetry={retry}
-            skeleton={
-              <World
-                room={room}
-                theme={theme}
-                light={light}
-                scene={<GardenScene level={1} things={[]} width={room.side} label={t('garden.friend.eyebrow')} light={light} beyond={room.beyond} />}
-              />
-            }
+            skeleton={<WaitingGarden garden={drawn} label={t('garden.friend.eyebrow')} room={room} light={light} />}
           >
             {() =>
               !seen || !title ? null : (

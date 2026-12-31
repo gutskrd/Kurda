@@ -14,6 +14,7 @@ import { navigation } from '../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { keep } from '../api/kept';
 import { FriendGardenScreen } from './FriendGardenScreen';
 import { GardenCameBy } from './GardenCameBy';
 import { ProfileGarden, VisitGarden } from './ProfileGarden';
@@ -94,6 +95,21 @@ describe('a friend’s garden on the phone', () => {
     renderWithProviders(<ProfileGarden garden={garden as unknown as FriendGardenAnswer['garden']} name="Berîvan" />);
     // Counted by what is seen.
     expect(screen.getByLabelText(new RegExp(`\\b${plain.things.length}\\b`))).toBeTruthy();
+  });
+
+  it('stands there as their profile shows it while it is read', async () => {
+    testAuth.client = fakeClient({ 'GET /gardens/f7': () => new Promise(() => undefined) });
+    const drawn = async (): Promise<number> => {
+      cleanup();
+      renderWithProviders(<FriendGardenScreen userId="f7" onExit={() => {}} />);
+      return (await screen.findByTestId('garden-scene')).querySelectorAll('img').length;
+    };
+    const bare = await drawn();
+    keep('profile:f7', { username: 'berivan', displayName: 'Berîvan', garden: gardenGlimpse(newGarden('oak', 'patch', 'well')) });
+    expect(await drawn()).toBeGreaterThan(bare);
+    expect(screen.getByTestId('friend-garden-profile')).toBeTruthy();
+    expect(screen.getByText(/Berîvan/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Tomato|Berû/ })).toBeNull();
   });
 
   it('says a plant that is not thirsty needs nothing, without asking the server', async () => {

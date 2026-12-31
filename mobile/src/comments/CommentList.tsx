@@ -46,6 +46,7 @@ import { showActions, type SheetAction } from '../theme/actionSheet';
 import * as Clipboard from 'expo-clipboard';
 import { CommentLike } from './CommentLike';
 import { SealedName } from '../social/SealedName';
+import { openPerson } from '../social/openPerson';
 
 /**
  * A post's comments with one level of replies and the composer for both, matching the web thread
@@ -164,7 +165,7 @@ function CommentRow({
 
   // Your own name opens your own profile tab, not the page others see you on.
   const openProfile = () =>
-    mine ? navigation.popTo('Tabs', { screen: 'Profile' }) : navigation.navigate('UserProfile', { userId: author.id });
+    mine ? navigation.popTo('Tabs', { screen: 'Profile' }) : openPerson(navigation, author.id, author);
 
   // An older server says only where to play it.
   const spoken = removed ? null : (c.voice ?? (c.audioUrl ? { url: c.audioUrl, ms: 0, bars: '' } : null));
