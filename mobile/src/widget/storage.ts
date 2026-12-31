@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { extensionStorage } from './appGroup';
-import { APP_GROUP, WIDGET_KEYS, type WidgetConfig } from './contract';
+import { APP_GROUP, WIDGET_KEYS, WIDGET_MADE_KEY, type WidgetConfig } from './contract';
 import { WINDOW_KEYS, readWindowDay, readWindowOwn, type WindowDay, type WindowOwn } from './window';
 
 /**
@@ -61,11 +61,18 @@ export async function readWidgetConfig(): Promise<WidgetConfig | null> {
   return token && apiBase ? { token, apiBase, locale: locale ?? 'en' } : null;
 }
 
-/** Store a widget token; a new one clears the widget's note that the last was refused. */
-export async function writeWidgetConfig(config: WidgetConfig): Promise<void> {
+/** When the token was made, in milliseconds; null for one stored without its time. */
+export async function widgetTokenMadeAt(): Promise<number | null> {
+  const at = Number((await getItem(WIDGET_MADE_KEY)) ?? NaN);
+  return Number.isFinite(at) ? at : null;
+}
+
+/** Store a widget token made at `madeAt`; a new one clears the widget's note that the last was refused. */
+export async function writeWidgetConfig(config: WidgetConfig, madeAt: number): Promise<void> {
   await setItem(WIDGET_KEYS.apiBase, config.apiBase);
   await setItem(WIDGET_KEYS.locale, config.locale);
   await setItem(WIDGET_KEYS.token, config.token);
+  await setItem(WIDGET_MADE_KEY, String(madeAt));
   await removeItem(WIDGET_KEYS.rejected);
 }
 
@@ -76,7 +83,7 @@ export async function writeWidgetLocale(locale: string): Promise<void> {
 
 /** Take everything away: the widget then says to open Hevalo. */
 export async function clearWidgetConfig(): Promise<void> {
-  await Promise.all([removeItem(WIDGET_KEYS.token), removeItem(WIDGET_KEYS.apiBase), removeItem(WIDGET_KEYS.rejected)]);
+  await Promise.all([WIDGET_KEYS.token, WIDGET_KEYS.apiBase, WIDGET_KEYS.rejected, WIDGET_MADE_KEY].map(removeItem));
 }
 
 /** What "Hevalo's window" (window.ts) was last left: the learner's day, or null when nobody is signed in, the app's language, and what is their own. */

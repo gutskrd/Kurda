@@ -123,7 +123,7 @@ export function LessonsView({
         setCourses(
           list.data.courses.map((c, i) => {
             const map = loaded[i]!;
-            return { course: { id: c.id, title: c.title, dialect: c.dialect }, map: map.ok ? map.data : null };
+            return { course: c, map: map.ok ? map.data : null };
           }),
         );
         setLoading(false);

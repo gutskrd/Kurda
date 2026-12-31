@@ -100,6 +100,25 @@ describe('the tip over a question', () => {
     expect(screen.queryByTestId('lesson-tip')).toBeNull();
   });
 
+  it('closes with a tap on the dimmed page, but not with one made as it came', async () => {
+    const tap = (): void => {
+      const dim = screen.getAllByTestId('lesson-tip-dim')[0]!;
+      fireEvent.mouseDown(dim);
+      fireEvent.mouseUp(dim);
+    };
+    renderWithProviders(<Lesson exercise={hear} />);
+    // Just come: the tap was meant for the question.
+    while (!screen.queryByTestId('lesson-tip')) await act(async () => void (await vi.advanceTimersByTimeAsync(50)));
+    laidOut(screen.getByTestId('lesson-tip'), { width: 390, height: 800 });
+    tap();
+    await settle();
+    expect(screen.getByTestId('lesson-tip')).toBeTruthy();
+    tap();
+    await settle();
+    expect(screen.queryByTestId('lesson-tip')).toBeNull();
+    expect(pressed).not.toHaveBeenCalled();
+  });
+
   it('is about the next part when the first is not on the page', async () => {
     renderWithProviders(<Lesson exercise={hear} bare />);
     await settle();

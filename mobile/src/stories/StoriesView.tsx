@@ -116,16 +116,19 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * an optimistic bookmark toggle, and reading progress; tapping opens the story's overview. Above the switch sit the
  * riddles and proverbs (lore/), and at the foot the ways into a story game with others: set one up, or join by code.
  *
- * `shown` is false while Learn shows its lessons and this lies beside them (navigation/tabFocusLoad.ts).
+ * `shown` is false while Learn shows its lessons and this lies beside them, and `ahead` whether it loads there
+ * (navigation/tabFocusLoad.ts).
  */
 export function StoriesView({
   scrollRef,
   inTab = false,
   shown = true,
+  ahead = true,
 }: {
   scrollRef?: Ref<ScrollView>;
   inTab?: boolean;
   shown?: boolean;
+  ahead?: boolean;
 }): React.JSX.Element {
   const { client, isGuest, isChild, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
@@ -202,7 +205,7 @@ export function StoriesView({
   }, [client, together, dialect, ready]);
 
   // Reload on return: a story just finished leaves "Continue reading", and a check just taken moves the average.
-  useTabFocusLoad(load, 0, shown);
+  useTabFocusLoad(load, 0, shown, ahead);
   // And on pull to refresh, as Learn's lessons do.
   const pull = usePullRefresh(load);
 

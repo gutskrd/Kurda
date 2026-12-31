@@ -25,6 +25,7 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { backFromPage, navigation, refocus } from '../play/testing/navigation';
 import { TAB_REUSE_MS } from '../navigation/tabFocusLoad';
 import { LearnScreen } from './LearnScreen';
+import { NEIGHBOURS_AFTER_MS } from '../theme/SwipePager';
 import { TodayDaySheet, TodayRow, useHomeDay } from '../home/TodayRow';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import { LEARN_VIEW_KEY } from './useLearnView';
@@ -160,6 +161,14 @@ describe('Learn', () => {
   });
 
   /* The letters and first words, and the dictionary, are two buttons in one pill at the top, under the bell. */
+  it('names the path in the app’s own words, which the server has in English only', async () => {
+    client(STREAK, undefined, {
+      'GET /courses': ok({ courses: [{ id: 'c1', slug: 'kurmanji-road', title: 'The Kurmanji Path', dialect: 'kurmanji' }] }),
+    });
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('heading', { name: 'The Kurmancî Path' })).toBeTruthy();
+  });
+
   it('opens the letters and the dictionary from the two buttons at the top', async () => {
     client();
     renderWithProviders(<LearnScreen />);
@@ -278,6 +287,26 @@ describe('Learn', () => {
     cleanup();
     renderWithProviders(<LearnScreen />);
     await waitFor(() => expect(storiesTab().getAttribute('aria-selected')).toBe('true'));
+  });
+
+  it('asks for the stories only once they are turned to, and from then on has them ready beside the lessons', async () => {
+    const asked = () => (testAuth.client as ReturnType<typeof fakeClient>).calls.filter((c) => c.path.startsWith('/stories/library')).length;
+    const beside = () => act(() => new Promise((go) => setTimeout(go, NEIGHBOURS_AFTER_MS + 50)));
+    client();
+    renderWithProviders(<LearnScreen />);
+    await beside();
+    expect(asked()).toBe(0);
+    fireEvent.click(storiesTab());
+    await waitFor(() => expect(asked()).toBe(1));
+    fireEvent.click(lessonsTab());
+    await waitFor(() => expect(localStorage.getItem(LEARN_VIEW_KEY)).toBe('lessons'));
+
+    cleanup();
+    client();
+    renderWithProviders(<LearnScreen />);
+    expect(lessonsTab().getAttribute('aria-selected')).toBe('true');
+    await beside();
+    expect(asked()).toBe(1);
   });
 
   it('opens on the lessons where the games were the last choice, from when Learn held them', async () => {

@@ -122,4 +122,18 @@ describe('a tab’s load on focus', () => {
     await settle();
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it('asks nothing for a page beside the one on show that is not to be loaded ahead, until it is turned to', async () => {
+    const load = vi.fn(async () => true);
+    const { rerender } = renderHook(({ shown, ahead }) => useTabFocusLoad(load, 0, shown, ahead), { initialProps: { shown: false, ahead: false } });
+    await settle();
+    expect(load).not.toHaveBeenCalled();
+    rerender({ shown: true, ahead: false });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender({ shown: false, ahead: false });
+    rerender({ shown: false, ahead: true });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });

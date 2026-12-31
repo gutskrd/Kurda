@@ -18,18 +18,23 @@ import { deviceStore } from '../keyboard/deviceStore';
  * (App.tsx) so every kind of sign-out is noticed. Signed in with pen pals, the widget gets a token (tokens.ts)
  * and reloads; signed out or a guest, the token is revoked and the widget says to open Hevalo, and unfinished
  * letters and messages are discarded (letters/drafts.ts, chat/drafts.ts). A letter notice while the app is open reloads the widget;
- * returning to the foreground replaces a refused token and reloads at most every ten minutes.
+ * opening the app or coming back to it replaces a refused token and reloads at most every ten minutes.
  *
  * It also tells "Hevalo's window" (window.ts) the app's language and clears the learner's day from it on a sign-out; the
  * day itself comes from where the app hears of it (windowDay.ts).
  */
 
-/** How often coming back to the app may reload the widget. */
+/** How often opening the app or coming back to it may reload the widget. */
 const FRONT_RELOAD_MS = 10 * 60_000;
 
 /** A letter notification: a pen pal's, or your own bird home with an answer (api letters/service.ts sends `kind: 'letter'`). */
 export function isLetterNotice(data: unknown): boolean {
   return letterNoticeOf(data) !== null;
+}
+
+/** Sees to the widget's token, and to a reload; a token just made has reloaded the widget already. */
+async function keepWidget(account: Parameters<typeof ensureWidgetToken>[0]): Promise<void> {
+  if ((await ensureWidgetToken(account)) === 'kept') reloadLetterWidget({ unlessWithinMs: FRONT_RELOAD_MS });
 }
 
 export function LetterWidgetSync(): null {
@@ -40,7 +45,7 @@ export function LetterWidgetSync(): null {
 
   useEffect(() => {
     if (status === 'restoring') return;
-    if (withLetters) void ensureWidgetToken({ client, apiBase: baseUrl, locale });
+    if (withLetters) void keepWidget({ client, apiBase: baseUrl, locale });
     else void forgetWidgetToken();
   }, [status, withLetters, client, baseUrl, locale]);
 
@@ -59,11 +64,7 @@ export function LetterWidgetSync(): null {
   useEffect(() => {
     if (!withLetters) return;
     const front = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      void ensureWidgetToken({ client, apiBase: baseUrl, locale }).then((outcome) => {
-        // A token just made has reloaded the widget already.
-        if (outcome === 'kept') reloadLetterWidget({ unlessWithinMs: FRONT_RELOAD_MS });
-      });
+      if (state === 'active') void keepWidget({ client, apiBase: baseUrl, locale });
     });
     return () => front.remove();
   }, [withLetters, client, baseUrl, locale]);

@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
- * The token's lifecycle: created at sign-in and on each app start (replacing the previous one), stored where the
+ * The token's lifecycle: created at sign-in and once a week after it (replacing the previous one), stored where the
  * widget reads it, revoked on the server and removed at sign-out, with a widget reload whenever its content may
  * have changed.
  */
@@ -54,7 +54,7 @@ vi.mock('../i18n/I18nContext', () => ({ useI18n: () => ({ locale: 'ku', t: (k: s
 
 import { fakeClient, fail, ok, type FakeCall } from '../reports/testing/auth';
 import { reloadAndroidWidget } from './android/task';
-import { APP_GROUP, WIDGET_KEYS, WIDGET_KIND } from './contract';
+import { APP_GROUP, WIDGET_KEYS, WIDGET_KIND, WIDGET_MADE_KEY } from './contract';
 import { LetterWidgetSync, isLetterNotice } from './LetterWidgetSync';
 import { reloadLetterWidget, resetReloadClock } from './reload';
 import { ensureWidgetToken, forgetWidgetToken, removeEveryWidget, resetTokenRun } from './tokens';
@@ -121,16 +121,27 @@ describe('this phone’s widget token', () => {
     expect(reloads).toEqual([WIDGET_KIND]);
   });
 
-  it('is made once a run, then kept; the next run replaces it with a new one', async () => {
+  it('is kept over the app’s starts for a week, then replaced with a new one', async () => {
     const api = client();
-    await ensureWidgetToken({ client: api, apiBase: 'https://api.test', locale: 'ku' });
-    expect(await ensureWidgetToken({ client: api, apiBase: 'https://api.test', locale: 'ku' })).toBe('kept');
-    expect(posts(api.calls)).toHaveLength(1);
-    // The app starts again: a fresh token, naming the old one so the server drops it.
+    const ask = (now: number) => ensureWidgetToken({ client: api, apiBase: 'https://api.test', locale: 'ku' }, { now });
+    const START = Date.UTC(2027, 0, 4);
+    const DAY = 86_400_000;
+    await ask(START);
+    expect(await ask(START)).toBe('kept');
     resetTokenRun();
-    expect(await ensureWidgetToken({ client: api, apiBase: 'https://api.test', locale: 'ku' })).toBe('made');
+    expect(await ask(START + 6 * DAY)).toBe('kept');
+    expect(posts(api.calls)).toHaveLength(1);
+    // A week on, a fresh token, naming the old one so the server drops it.
+    resetTokenRun();
+    expect(await ask(START + 7 * DAY)).toBe('made');
     expect(posts(api.calls)[1]!.body).toEqual({ replaces: 'hvw_token1' });
     expect(group.get(WIDGET_KEYS.token)).toBe('hvw_token2');
+    // One made under a clock since put back is replaced too, and so is one an older version stored without its time.
+    resetTokenRun();
+    expect(await ask(START)).toBe('made');
+    resetTokenRun();
+    group.delete(WIDGET_MADE_KEY);
+    expect(await ask(START)).toBe('made');
   });
 
   it('makes one token when asked twice at once, and the second ask still sets the app’s language', async () => {
@@ -166,6 +177,7 @@ describe('this phone’s widget token', () => {
   it('keeps a token that works when a new one cannot be had, and does not ask again at once', async () => {
     const working = client();
     await ensureWidgetToken({ client: working, apiBase: 'https://api.test', locale: 'ku' });
+    group.delete(WIDGET_MADE_KEY);
     resetTokenRun();
     const down = fakeClient({ 'POST /letters/widget/tokens': fail({ kind: 'network', status: undefined }) });
     expect(await ensureWidgetToken({ client: down, apiBase: 'https://api.test', locale: 'ku' }, { now: 1_000 })).toBe('kept');
@@ -318,6 +330,21 @@ describe('keeping the widget in step with the app', () => {
     native.notices.tapped.forEach((fn) => fn({ notification: { request: { content: { data: { kind: 'letter', threadId: 't1' } } } } }));
     expect(reloads).toEqual([WIDGET_KIND, WIDGET_KIND]);
     expect(isLetterNotice(null)).toBe(false);
+  });
+
+  it('reloads the widget as the app starts with the token it has', async () => {
+    const api = client();
+    auth.client = api;
+    const first = render(<LetterWidgetSync />);
+    await settle();
+    first.unmount();
+    resetTokenRun();
+    resetReloadClock();
+    reloads.length = 0;
+    render(<LetterWidgetSync />);
+    await settle();
+    expect(posts(api.calls)).toHaveLength(1);
+    expect(reloads).toEqual([WIDGET_KIND]);
   });
 
   it('reloads the widget coming back to the app, at most every ten minutes', async () => {
