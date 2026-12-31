@@ -1419,9 +1419,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   ) : null;
 
   const sky = seenIn(GARDEN_THEME_KINDS[theme].sky, light);
-  // While the garden is read it stands there as it last looked; one that cannot be read has a plain page.
+  // While the garden is read it stands there as it last looked, and stays so without a connection; one that cannot be
+  // read has a plain page.
   const state = answer || missing ? 'ready' : deriveAsyncState({ loading: !error, online, error, t }).kind;
-  const world = !missing && (state === 'ready' || state === 'loading');
+  const known = Boolean(last) && state === 'offline' && !online;
+  const world = !missing && (state === 'ready' || state === 'loading' || known);
   const ink = world ? skyInk(sky) : undefined;
   const title = [meaning, t('garden.scene')].filter(Boolean).join('. ');
   // The round buttons go on under the header's, as far apart; where the purse reaches that far they wait below it.
@@ -1429,6 +1431,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const corner = beside ? (inTab ? insets.top + spacing.xs + MIN_TOUCH_TARGET : 0) + spacing.sm : head + spacing.sm;
   // Plain sky behind the name; the purse has a plate of its own.
   const shade = inTab ? purseTop : 0;
+  const remembered = <WaitingGarden garden={last} label={title} room={room} light={light} shade={shade} />;
 
   return (
     <GradientBackground>
@@ -1444,7 +1447,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
           loading={!answer && !error && !missing}
           error={!answer ? error : null}
           onRetry={load}
-          skeleton={<WaitingGarden garden={last} label={title} room={room} light={light} shade={shade} />}
+          skeleton={remembered}
+          known={known ? remembered : undefined}
         >
           {() =>
             missing ? (

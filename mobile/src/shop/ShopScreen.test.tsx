@@ -183,6 +183,19 @@ describe('the Shop, in sections', () => {
     expect(tag.querySelector('svg')).not.toBeNull();
   });
 
+  it('never calls a purse it could not read empty', async () => {
+    testAuth.client = fakeClient({
+      'GET /shop': ok({ items: CATALOGUE }),
+      'GET /me/wallet': fail({ kind: 'network' }),
+      'GET /me/inventory': ok({ items: [], refreshedItems: [] }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+    });
+    renderWithProviders(<ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />);
+    await settled();
+    expect(screen.getByTestId('shop-purse').getAttribute('aria-label')).toBe('Zêr');
+    expect(screen.getByTestId('shop-purse').textContent).toBe('Zêr');
+  });
+
   it('shows the one currency in the purse, and lays the items out as cards three to a row', async () => {
     open();
     expect(await screen.findByLabelText('550 Zêr')).toBeTruthy();

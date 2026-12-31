@@ -88,6 +88,14 @@ describe('Home', () => {
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ y: 800 }));
   });
 
+  it('shows that a page is on its way while the day itself is still being read, never an empty page', async () => {
+    const never = (): Promise<never> => new Promise(() => undefined);
+    openHome([post('a')], { [TODAY_PATH]: never });
+    const today = screen.getByTestId('today-page');
+    expect(within(today).getByTestId('page-skeleton')).toBeTruthy();
+    expect(within(today).queryByTestId('today-page-posts')).toBeNull();
+  });
+
   it('says that new posts wait at the head of the post under today, clear of the friends’ days', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let reads = 0;

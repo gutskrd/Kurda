@@ -6244,4 +6244,7 @@ export const fa: Catalog = {
   'press.why.nameFirst': 'اول یک نام وارد کنید',
   'press.why.birthFirst': 'اول ماه و سال تولد را انتخاب کنید',
   'press.why.tickFirst': 'اول کادر بالا را علامت بزنید',
+  'leagues.rules.promote.one': 'نفر اول با {goal} XP یا بیشتر صعود می‌کند.',
+  'leagues.rules.demote.one': 'از میان کسانی که به هدف نرسند، نفر آخر پایین می‌رود.',
+  'suspension.delete.scheduled.one': 'قرار است حسابتان حذف شود: ظرف یک روز برای همیشه از بین می‌رود.',
 };

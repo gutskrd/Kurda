@@ -6260,4 +6260,7 @@ export const de: Catalog = {
   'press.why.nameFirst': 'Gib zuerst einen Namen ein',
   'press.why.birthFirst': 'Wähle zuerst Geburtsmonat und Geburtsjahr',
   'press.why.tickFirst': 'Setze zuerst das Häkchen oben',
+  'leagues.rules.promote.one': 'Platz 1 steigt auf, ab {goal} XP.',
+  'leagues.rules.demote.one': 'Von denen, die das Ziel verfehlen, steigt der letzte Platz ab.',
+  'suspension.delete.scheduled.one': 'Dein Konto wird gelöscht. Innerhalb eines Tages ist es endgültig weg.',
 };

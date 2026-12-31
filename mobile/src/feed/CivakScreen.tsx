@@ -28,7 +28,6 @@ import { PageFoot } from '../theme/PageFoot';
 import { fetchAhead } from '../theme/Picture';
 import { RefreshControl } from '../theme/RefreshControl';
 import { SheetSlot } from '../theme/SheetSlot';
-import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
 import { listMoves } from '../theme/wheelFinger';
@@ -42,6 +41,7 @@ import { leadOf, leads } from './page/lead';
 import { DayPage } from './page/DayPage';
 import { LearnPageView } from './page/LearnPageView';
 import { PageComments } from './page/PageComments';
+import { PageSkeleton } from './page/PageSkeleton';
 import { PostPage, type PageRoom } from './page/PostPage';
 import { shutFaces } from './usePostEngagement';
 import { RestPage } from './page/RestPage';
@@ -473,21 +473,9 @@ function Over({ shown, children }: { shown: boolean; children: ReactNode }): Rea
   );
 }
 
-/** A page while the first posts are on their way: where the words and their writer will stand. */
-function PageSkeleton(): React.JSX.Element {
-  return (
-    <View style={styles.skeleton}>
-      <Skeleton width="86%" height={34} />
-      <Skeleton width="94%" height={34} />
-      <Skeleton width="58%" height={34} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   over: { ...StyleSheet.absoluteFill },
   state: { justifyContent: 'center', paddingHorizontal: layout.gutter },
-  skeleton: { gap: spacing.md },
   pill: { position: 'absolute', left: 0, right: 0, height: 0 },
 });

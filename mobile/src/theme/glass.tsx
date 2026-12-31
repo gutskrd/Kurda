@@ -19,6 +19,8 @@ import { pressedDim } from './motion';
 import { DrawnCheck, heldRow, heldDim } from './MotionParts';
 import { EmptyState } from './EmptyState';
 import { WhyBubble } from './WhyBubble';
+import { useBackOnline } from '../net/backOnline';
+import { useIsOnline } from '../net/useNetworkStatus';
 
 /** A screen's full-bleed gradient background. */
 export function GradientBackground({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
@@ -296,7 +298,8 @@ export function ClayButton({
 /**
  * A centred "couldn't load, try again" state, shown in place of a screen's content when its fetch fails, so an
  * error reads as one with a retry rather than as an empty state. It wears the same scene and button as being
- * offline, which is the same news for the reader, and never alarms, since it is never the reader's doing.
+ * offline, which is the same news for the reader, and never alarms, since it is never the reader's doing. Once the
+ * connection is back it tries again by itself.
  */
 export function ErrorRetry({
   message,
@@ -308,9 +311,11 @@ export function ErrorRetry({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const online = useIsOnline();
+  useBackOnline(onRetry);
   return (
     <View style={[styles.errorWrap, style]}>
-      <EmptyState scene="stork" title={t('net.loadFailed')} body={message} part action={{ label: t('common.retry'), onPress: onRetry }} />
+      <EmptyState scene="stork" title={t(online ? 'net.loadFailed' : 'net.offline.title')} body={online ? message : undefined} part action={{ label: t('common.retry'), onPress: onRetry }} />
     </View>
   );
 }

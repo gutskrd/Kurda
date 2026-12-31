@@ -24,6 +24,8 @@ import { useInTime } from '../theme/useInTime';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useBackOnline } from '../net/backOnline';
+import { useIsOnline } from '../net/useNetworkStatus';
 import { FirstLessonCard } from './FirstLessonCard';
 import { WeekRecapCard, useWeekRecap, type WeekRecapState } from './WeekRecap';
 import { WelcomeBackCard, useWelcomeBack, type WelcomeBack } from './WelcomeBack';
@@ -191,8 +193,10 @@ export function TodayRow({ day, tall = false }: { day: HomeDay; tall?: boolean }
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
+  const online = useIsOnline();
   const { today, row, onHome, seenReady } = day;
   const view = today.view;
+  useBackOnline(today.reload, today.failed && !view);
   // A return after a gap is met first, even with the row kept off Home; it holds the way back in, so the row has no button.
   const back = row && view && row.mood !== 'first' ? day.welcome.back : null;
   const card = back && view ? (
@@ -210,11 +214,17 @@ export function TodayRow({ day, tall = false }: { day: HomeDay; tall?: boolean }
   }
   if (!row || !view || !seenReady) {
     if (today.failed && !view) {
+      // Without a connection the page under it says so and offers another try; the row only comes back by itself.
+      if (!online) return null;
       return (
         <View style={[styles.row, { flexDirection: dir.row }]} testID="today-row">
-          <Pressable onPress={today.reload} accessibilityRole="button" style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}>
-            <Text style={[styles.words, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
-            <Text style={[styles.words, styles.strong, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
+          <Pressable
+            onPress={today.reload}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, styles.unread, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }, pressed && styles.pressed]}
+          >
+            <Text style={[styles.words, dir.text, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
+            <Text style={[styles.words, dir.text, styles.strong, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
           </Pressable>
           <View style={styles.gap} />
           <ClayButton label={t('learn.continue.button')} tone="primary" size="compact" onPress={day.openLesson} />
@@ -501,6 +511,8 @@ const styles = StyleSheet.create({
   lead: { marginLeft: -spacing.sm },
   leadRtl: { marginRight: -spacing.sm },
   alone: { gap: spacing.xs },
+  // Its two lines stand one over the other, so that they and the button have room on a narrow phone in any language.
+  unread: { flexShrink: 1, justifyContent: 'center', gap: 0 },
   pressed: { opacity: pressedDim },
   gap: { flex: 1 },
   // In large letters its words take two lines rather than leaving the page.

@@ -515,17 +515,18 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                 disabled={!canBuyZer}
                 accessible
                 accessibilityRole={canBuyZer ? 'button' : undefined}
-                accessibilityLabel={`${formatNumber(balances.zer, locale)} Zêr`}
+                accessibilityLabel={purse === null ? 'Zêr' : `${formatNumber(purse, locale)} Zêr`}
                 accessibilityHint={canBuyZer ? t('gift.getZer') : undefined}
                 testID="shop-purse"
                 style={({ pressed }) => [styles.balanceChip, { flexDirection: dir.row }, pressed && heldDim]}
               >
                 <Icon name="coin" size={18} color={colors.gold} />
-                {loading ? (
+                {/* What the purse holds is only ever said once it is known: an unread one never shows as empty. */}
+                {purse !== null ? (
+                  <Counted value={purse} cap={fontScaleCap.heading} style={[styles.balance, { color: colors.textPrimary }]} />
+                ) : loading ? (
                   <SkeletonText size={typography.sizes.text} width={40} />
-                ) : (
-                  <Counted value={balances.zer} cap={fontScaleCap.heading} style={[styles.balance, { color: colors.textPrimary }]} />
-                )}
+                ) : null}
                 {narrow ? null : (
                   <Text style={[styles.balanceUnit, { color: colors.textSecondary }]} numberOfLines={1}>
                     Zêr

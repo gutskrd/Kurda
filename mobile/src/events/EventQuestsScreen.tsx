@@ -10,6 +10,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError, describeErrorOr, isMaintenance } from '../api/errors';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
+import { AskWhenBack } from '../net/backOnline';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -208,6 +209,7 @@ function Notice({ title, text, onDismiss, onRetry }: { title?: string; text: str
           </Pressable>
         ) : null}
       </View>
+      {onRetry ? <AskWhenBack ask={onRetry} /> : null}
       {onRetry ? <ClayButton label={t('common.retry')} onPress={onRetry} /> : null}
     </View>
   );

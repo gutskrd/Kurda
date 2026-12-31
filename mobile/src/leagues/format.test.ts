@@ -85,6 +85,14 @@ describe('zoneRules', () => {
     expect(zoneRules(t, { tier: 'dilop', promoteCount: 2, demoteCount: 0, goalXp: 150 })).toContain('Nobody moves down from here.');
     expect(zoneRules(t, { tier: 'okyanus', promoteCount: 0, demoteCount: 2, goalXp: 150 })[0]).toMatch(/Pêla/);
   });
+
+  it('says first place and the last one where a small group has one of each', () => {
+    expect(zoneRules(t, { tier: 'cem', promoteCount: 1, demoteCount: 1, goalXp: 150 })).toEqual([
+      'First place moves up, with 150 XP or more.',
+      'Of those who miss the goal, the last one moves down.',
+    ]);
+    expect(moveUpRule(t, { tier: 'cem', promoteCount: 1, goalXp: 150 })).toBe('First place moves up, with 150 XP or more.');
+  });
 });
 
 describe('lastWeekLine', () => {

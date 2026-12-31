@@ -35,6 +35,7 @@ import type { ReactNode } from 'react';
 import type { TokenPair, TokenStorage } from '../api/types';
 import { I18nProvider } from '../i18n/I18nContext';
 import { AuthProvider, useAuth } from './AuthContext';
+import { useBackOnline } from '../net/backOnline';
 
 /*
  * Opening the app from a notification with no network, or while the server wakes: the stored session is kept, asked
@@ -45,6 +46,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   net.reset();
+  localStorage.clear();
 });
 
 const user = { id: 'u1', email: 'kawa-test-address', username: 'kawa', displayName: null, profilePhotoUrl: null, emailVerified: true };
@@ -143,6 +145,53 @@ describe('restoring a session with no network', () => {
     up = true;
     await waitFor(() => expect(result.current.status).toBe('signedIn'), { timeout: 4000 });
     expect(result.current.reaching).toBe(false);
+  });
+
+  // A token as Hevalo makes them, which says whose session it is.
+  const tokenOf = (id: string) => `h.${btoa(JSON.stringify({ sub: id, exp: Date.now() / 1000 + 900 }))}.s`;
+
+  it('opens on the account the phone kept, and takes the answer once Hevalo can be reached', async () => {
+    let online = true;
+    const now = { ...user, premium: true, needsReconsent: true };
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      if (!online) throw new TypeError('Network request failed');
+      return json(200, { user: now });
+    }));
+    net.set(true);
+    const storage = memoryStorage({ accessToken: tokenOf('u1'), refreshToken: 'ref' });
+    const first = renderHook(() => useAuth(), { wrapper: wrapperWith(storage) });
+    await waitFor(() => expect(first.result.current.status).toBe('signedIn'));
+    expect(localStorage.getItem('hevalo:offline:account')).not.toContain('kawa-test-address');
+    first.unmount();
+
+    online = false;
+    net.set(false);
+    const again = vi.fn();
+    const { result } = renderHook(() => (useBackOnline(again), useAuth()), { wrapper: wrapperWith(storage) });
+    await waitFor(() => expect(result.current.status).toBe('signedIn'));
+    expect(result.current).toMatchObject({ fromPhone: true, user: { id: 'u1', username: 'kawa', premium: true, email: '' } });
+    // What Hevalo has to ask waits for Hevalo.
+    expect(result.current.user?.needsReconsent).toBeUndefined();
+
+    online = true;
+    act(() => net.set(true));
+    await waitFor(() => expect(result.current.fromPhone).toBe(false));
+    expect(result.current.user?.needsReconsent).toBe(true);
+    // The pages that found nobody to answer them ask once more by themselves.
+    await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens on the kept account when the answer is slow, and never on somebody else’s', async () => {
+    localStorage.setItem('hevalo:offline:account', JSON.stringify({ ...user, email: '' }));
+    let answer: (res: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((done) => (answer = done))));
+    net.set(true);
+    const mine = renderHook(() => useAuth(), { wrapper: wrapperWith(memoryStorage({ accessToken: tokenOf('u1'), refreshToken: 'ref' })) });
+    const other = renderHook(() => useAuth(), { wrapper: wrapperWith(memoryStorage({ accessToken: tokenOf('u2'), refreshToken: 'ref' })) });
+    expect(mine.result.current.status).toBe('restoring');
+    await waitFor(() => expect(mine.result.current.status).toBe('signedIn'), { timeout: 4000 });
+    expect(other.result.current.status).toBe('restoring');
+    answer(json(200, { user: { ...user, id: 'u2' } }));
   });
 
   it('still signs out when the session itself is refused', async () => {

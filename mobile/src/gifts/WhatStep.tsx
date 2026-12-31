@@ -39,6 +39,7 @@ import { Loading } from '../theme/Loading';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography, wash } from '../theme/tokens';
+import { AskWhenBack } from '../net/backOnline';
 import { newGiftKey, sendGift, type PostTarget, type SentGift } from './api';
 import { BigGiftConfirm } from './BigGiftConfirm';
 import { GiftHello, useGiftHello } from './GiftHello';
@@ -272,6 +273,7 @@ export function WhatStep({
   if (loadError) {
     return (
       <View style={pickerStyles.body}>
+        <AskWhenBack ask={load} />
         <Text style={[pickerStyles.note, dir.text, { color: colors.danger }]}>{loadError.text}</Text>
         <ClayButton label={t('common.retry')} onPress={load} />
       </View>

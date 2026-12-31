@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
-import { firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf } from '../api/firstQuestions';
+import { firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf, sessionOf } from '../api/firstQuestions';
 import { useHeartbeat } from './useHeartbeat';
 import { usePlaceReport } from './place';
 import { deviceTimeZone, useTimeZoneSync } from './timeZone';
@@ -27,7 +27,8 @@ import { dropAllVoices } from '../chat/voice/files';
 import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
-import { keptAccount } from '../offline/account';
+import { forgetAccount, keepAccount, keptAccount } from './keptAccount';
+import { reachedAgain } from '../net/backOnline';
 import { setLastWayIn } from './lastWayIn';
 import { forgetCodeSent, noteCodeSent } from './codeSent';
 import { noteLogoTimes } from '../theme/dayLogo';
@@ -143,8 +144,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: SessionUser | null;
   /**
-   * Signed in from the account this phone kept beside its downloaded lessons, as Hevalo could not be reached when the
-   * app opened (offline/account.ts); false once /me has answered.
+   * Signed in from the account this phone kept, as Hevalo could not be reached, or was slow to answer, when the app
+   * opened (auth/keptAccount.ts); false once /me has answered.
    */
   fromPhone: boolean;
   /** The launch asked Hevalo who is signed in and had no answer, and is asking again: the launch screen says so. */
@@ -266,6 +267,9 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /** A restore that could not reach Hevalo is asked again this long after, doubling each time up to the longest wait. */
 const RESTORE_RETRY_MS = 2000;
 const RESTORE_RETRY_MAX_MS = 30_000;
+
+/** With no answer after this long, the app opens on the account this phone kept, and takes the answer when it comes. */
+const OPEN_ANYWAY_MS = 2500;
 
 /** The network, or Hevalo itself, did not answer: nothing was said about the session. */
 function unreachable(error: ApiError): boolean {
@@ -439,6 +443,7 @@ export function AuthProvider({
   useEffect(() => {
     let cancelled = false;
     let stopWaiting: (() => void) | null = null;
+    let slow: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
       const [tokens, stopped, line, kind] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered(), rememberedSessionKind()]);
@@ -452,14 +457,28 @@ export function AuthProvider({
       }
       // The first screen's questions go out with the session check rather than after it (api/firstQuestions.ts).
       if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind), tokens.accessToken);
+      let answered = false;
+      const openKept = async (): Promise<void> => {
+        const kept = shownId.current === null ? await keptAccount(sessionOf(tokens.accessToken)) : null;
+        if (!kept || cancelled || answered) return;
+        showUser(kept, true);
+        setFromPhone(true);
+        setStatus('signedIn');
+      };
+      slow = setTimeout(() => void openKept(), OPEN_ANYWAY_MS);
       const me = await client.get<{ user: SessionUser }>('/me');
+      clearTimeout(slow);
       if (cancelled) return;
       setReaching(!me.ok && unreachable(me.error));
       if (me.ok) {
+        answered = true;
+        const waited = unreached.current > 0;
         unreached.current = 0;
         showUser(me.data.user, true);
         setFromPhone(false);
         setStatus('signedIn');
+        // The pages opened meanwhile found nobody to answer them either.
+        if (waited) reachedAgain();
       } else if (isUpdateRequired(me.error)) {
         // An app too old to be used, not a failed session: it waits under the update screen, restored if that is lifted.
         stopWaiting = onUpdateLifted(() => setRestoreRound((n) => n + 1));
@@ -471,24 +490,29 @@ export function AuthProvider({
         // asked again as soon as it may answer, so a tapped notification is still followed once in.
         const wait = Math.min(RESTORE_RETRY_MAX_MS, RESTORE_RETRY_MS * 2 ** unreached.current);
         unreached.current += 1;
-        // With lessons downloaded, the app opens meanwhile on the account it kept beside them, so they can be played.
-        const kept = await keptAccount();
-        if (kept && !cancelled) {
-          showUser(kept, true);
-          setFromPhone(true);
-          setStatus('signedIn');
-        }
+        // The app opens meanwhile on the account it kept, with what the phone knows and the lessons downloaded to it.
+        await openKept();
         if (!cancelled) stopWaiting = whenReachable(() => setRestoreRound((n) => n + 1), wait);
       } else {
         // ApiClient already cleared storage on auth failures.
+        answered = true;
+        showUser(null);
+        setFromPhone(false);
         setStatus('signedOut');
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(slow);
       stopWaiting?.();
     };
   }, [client, storage, restoreRound, showUser]);
+
+  // Kept as Hevalo last said it, for the next time the app opens where it cannot be asked.
+  useEffect(() => {
+    if (status === 'signedOut') void forgetAccount();
+    else if (status === 'signedIn' && user && !fromPhone) void keepAccount(user);
+  }, [status, user, fromPhone]);
 
   // Back from being offline: the account as it is now, with the rest of the app's data.
   useEffect(() => {

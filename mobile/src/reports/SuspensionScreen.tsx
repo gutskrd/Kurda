@@ -18,6 +18,7 @@ import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { showMaintenance } from '../maintenance/maintenance';
 import { appVersionTag } from '../feedback/appInfo';
 import { noteAppUpdate } from '../update/appUpdate';
+import { AskWhenBack } from '../net/backOnline';
 import { accountStanding } from './api';
 import { AppealForm } from './AppealForm';
 import { AppealStatusLine } from './AccountStandingScreen';
@@ -152,6 +153,7 @@ export function SuspensionScreen({
               <AppealForm client={client} subject={{ sanctionId: sanction?.id }} onFiled={setFiled} />
             ) : loadError && !sanction ? (
               <>
+                <AskWhenBack ask={() => setRound((n) => n + 1)} />
                 <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
                   {describeError(loadError, t)}
                 </Text>
@@ -318,7 +320,7 @@ function YourData({ client, scheduledFor }: { client: ApiClient; scheduledFor: s
       ) : deletion?.kind === 'scheduled' ? (
         <>
           <Text style={[styles.note, dir.text, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">
-            {t('suspension.delete.scheduled', { days: deletion.days })}
+            {deletion.days === 1 ? t('suspension.delete.scheduled.one') : t('suspension.delete.scheduled', { days: deletion.days })}
           </Text>
           <ClayButton label={t('suspension.delete.keep')} tone="primary" busy={keeping} onPress={() => void keep()} style={styles.ask} />
         </>

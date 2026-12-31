@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { AskWhenBack } from '../net/backOnline';
 import { heldDim } from './MotionParts';
 import { Loading } from './Loading';
 import { Pressable } from './Pressable';
@@ -13,7 +14,7 @@ export type PageState = 'more' | 'loading' | 'failed' | 'end';
 
 /**
  * The far end of a list read a page at a time: the next page on its way, a page that did not come with another try
- * (a list never simply stops), or, with `endLabel`, that everything has been seen.
+ * (a list never simply stops, and goes on by itself once the connection is back), or, with `endLabel`, that everything has been seen.
  */
 export function PageFoot({ state, onRetry, endLabel }: { state: PageState; onRetry: () => void; endLabel?: string }): React.JSX.Element | null {
   const { colors } = useTheme();
@@ -22,6 +23,7 @@ export function PageFoot({ state, onRetry, endLabel }: { state: PageState; onRet
   if (state === 'failed') {
     return (
       <View style={[styles.foot, styles.failed]} accessibilityLiveRegion="polite" testID="page-failed">
+        <AskWhenBack ask={onRetry} />
         <Text style={[styles.note, { color: colors.textSecondary }]}>{t('list.moreFailed')}</Text>
         <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && heldDim]} testID="page-retry">
           <Text style={[styles.retryText, { color: colors.primary }]}>{t('common.retry')}</Text>

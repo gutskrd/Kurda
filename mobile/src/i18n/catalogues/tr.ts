@@ -6247,4 +6247,7 @@ export const tr: Catalog = {
   'press.why.nameFirst': 'Önce bir ad yaz',
   'press.why.birthFirst': 'Önce doğum ayını ve yılını seç',
   'press.why.tickFirst': 'Önce yukarıdaki kutuyu işaretle',
+  'leagues.rules.promote.one': '{goal} XP veya daha fazlasıyla birinci olan yükselir.',
+  'leagues.rules.demote.one': 'Hedefi tutturamayanlardan sonuncu düşer.',
+  'suspension.delete.scheduled.one': 'Hesabın silinecek. Bir gün içinde tamamen kaldırılacak.',
 };

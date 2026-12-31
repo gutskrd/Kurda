@@ -4,6 +4,7 @@ import type { ApiError } from '../api/types';
 import { spacing } from '../theme/tokens';
 import { ErrorRetry } from '../theme/glass';
 import { SkeletonList } from '../theme/Skeleton';
+import { useBackOnline } from './backOnline';
 import { useIsOnline } from './useNetworkStatus';
 import { deriveAsyncState } from './asyncState';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,7 +13,7 @@ import { EmptyState } from '../theme/EmptyState';
 /**
  * Renders a data screen's loading, offline, error-with-retry, empty or ready state, so no screen shows an endless
  * spinner or a blank page. Connectivity is read live; a network error and being offline both show the offline
- * state with a retry.
+ * state with a retry, which is made by itself once the connection is back.
  */
 export function AsyncBoundary({
   loading,
@@ -21,6 +22,7 @@ export function AsyncBoundary({
   onRetry,
   empty,
   skeleton,
+  known,
   children,
 }: {
   loading: boolean;
@@ -31,18 +33,22 @@ export function AsyncBoundary({
   empty?: ReactNode;
   /** Loading placeholder; defaults to a list skeleton. */
   skeleton?: ReactNode;
+  /** What the phone itself knows of the page, shown in place of the offline note while it has no connection, which the app says at its foot. */
+  known?: ReactNode;
   /** Content once ready. Pass a function when it reads loaded data, since it is only called in the ready state. */
   children: React.ReactNode | (() => React.ReactNode);
 }): React.JSX.Element {
   const online = useIsOnline();
   const { t } = useI18n();
   const state = deriveAsyncState({ loading, online, error: error ?? null, isEmpty, t });
+  useBackOnline(() => onRetry?.(), state.kind === 'offline');
 
   switch (state.kind) {
     case 'loading':
       return <>{skeleton ?? <SkeletonList style={styles.skeleton} />}</>;
 
     case 'offline':
+      if (known && !online) return <>{known}</>;
       return (
         <EmptyState
           scene="stork"

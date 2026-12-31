@@ -6253,4 +6253,7 @@ export const ku: Catalog = {
   'press.why.nameFirst': 'Pêşî navekî binivîse',
   'press.why.birthFirst': 'Pêşî meh û sala jidayikbûnê hilbijêre',
   'press.why.tickFirst': 'Pêşî qutiya jorîn nîşan bike',
+  'leagues.rules.promote.one': 'Kesê yekem bi {goal} XP an bêtir derdikeve jor.',
+  'leagues.rules.demote.one': 'Ji yên ku armancê bi cih neanîn, kesê dawî dadikeve.',
+  'suspension.delete.scheduled.one': 'Tomara te dê were jêbirin. Di nav rojekê de ew ê bi tevahî nemîne.',
 };

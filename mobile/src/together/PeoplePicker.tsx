@@ -22,6 +22,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { EmptyState } from '../theme/EmptyState';
+import { AskWhenBack } from '../net/backOnline';
 
 /** A face in a row of the list. */
 const FACE = 36;
@@ -105,6 +106,7 @@ export function PeoplePicker({
         ) : null}
         {error && people === null ? (
           <View style={styles.rows}>
+            <AskWhenBack ask={() => setAttempt((n) => n + 1)} />
             <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} accessibilityRole="alert">
               {describeError(error, t)}
             </Text>

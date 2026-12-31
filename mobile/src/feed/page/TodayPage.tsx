@@ -13,6 +13,7 @@ import { tallNow } from '../../theme/origin';
 import { Pressable } from '../../theme/Pressable';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing } from '../../theme/tokens';
+import { PageSkeleton } from './PageSkeleton';
 import type { PageRoom } from './PostPage';
 
 /**
@@ -103,7 +104,12 @@ export function TodayPage({
                 <Icon name="chevron-down" size={24} color={colors.textPrimary} />
               </Pressable>
             </View>
-          ) : null}
+          ) : (
+            // Until the day is known, and with it the room a post has here, the page shows that one is coming.
+            <View style={styles.coming}>
+              <PageSkeleton />
+            </View>
+          )}
         </ScrollView>
         {under ? <View pointerEvents="none" testID="today-page-line" style={[styles.line, { top: room.top, backgroundColor: colors.separator }]} /> : null}
       </GradientBackground>
@@ -115,6 +121,7 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth },
   rest: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.sm },
   first: { overflow: 'hidden', borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  coming: { flex: 1, justifyContent: 'center', paddingHorizontal: layout.gutter },
   on: { marginTop: 'auto', alignItems: 'center', paddingVertical: spacing.sm },
   arrow: { width: 48, height: 48, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
 });

@@ -21,7 +21,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { backFromPage, navigation, refocus } from '../play/testing/navigation';
 import { TAB_REUSE_MS } from '../navigation/tabFocusLoad';
 import { LearnScreen } from './LearnScreen';
@@ -158,6 +159,25 @@ describe('Learn', () => {
     expect(await screen.findByRole('button', { name: 'Chapter 1 trophy, not earned yet' })).toBeTruthy();
     for (const gone of [/^Practice,/, /^Build a Sentence/, /^Hear It, Find It/, /^Continue$/]) expect(screen.queryByRole('button', { name: gone })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'More for today' })).toBeNull();
+  });
+
+  it('opens on the road as it last stood where there is no connection, and reads it anew once there is one', async () => {
+    client();
+    const { unmount } = renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('heading', { name: 'Kurmancî' })).toBeTruthy();
+    await waitFor(() => expect(localStorage.getItem('hevalo_road_last_v1')).toContain('Kurmancî'));
+    unmount();
+
+    goOffline();
+    const reads = vi.fn(() => fail({ kind: 'network', message: 'offline' }));
+    client(STREAK, undefined, { 'GET /courses': reads, 'GET /practice/due': reads });
+    renderWithProviders(<LearnScreen />);
+    expect(await screen.findByRole('button', { name: 'Chapter 1 trophy, not earned yet' })).toBeTruthy();
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('You’re offline')).toBeNull();
+    act(() => goOnline());
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(4));
+    expect(screen.getByRole('button', { name: 'Chapter 1 trophy, not earned yet' })).toBeTruthy();
   });
 
   /* The letters and first words, and the dictionary, are two buttons in one pill at the top, under the bell. */

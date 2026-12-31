@@ -6247,4 +6247,7 @@ export const en: Catalog = {
   'press.why.nameFirst': 'Type a name first',
   'press.why.birthFirst': 'Choose the birth month and year first',
   'press.why.tickFirst': 'Tick the box above first',
+  'leagues.rules.promote.one': 'First place moves up, with {goal} XP or more.',
+  'leagues.rules.demote.one': 'Of those who miss the goal, the last one moves down.',
+  'suspension.delete.scheduled.one': 'Your account is set to be deleted. It will be gone for good within a day.',
 };

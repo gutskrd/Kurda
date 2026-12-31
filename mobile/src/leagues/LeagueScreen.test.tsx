@@ -57,7 +57,7 @@ describe('the league page', () => {
     renderWithProviders(<LeagueScreen onExit={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'Çem League' })).toBeTruthy();
     expect(screen.getByText('2 days left')).toBeTruthy();
-    expect(screen.getByText('The top 1 with 200 XP or more move up.')).toBeTruthy();
+    expect(screen.getByText('First place moves up, with 200 XP or more.')).toBeTruthy();
     expect(LEAGUE_TIERS.map((tier) => screen.getByTestId(`league-way-${tier}`).getAttribute('aria-label')?.split(', ').pop())).toEqual([
       'reached', 'reached', 'your league', 'still ahead', 'still ahead', 'still ahead',
     ]);

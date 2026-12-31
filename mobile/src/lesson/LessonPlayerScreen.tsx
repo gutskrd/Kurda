@@ -101,6 +101,7 @@ import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 import { isJudged, judgedTransport, withUnsent } from './judged';
 import { isClosed, serverTransport, type SessionPaths, type SessionTransport } from './transport';
 import { useIsOnline } from '../net/useNetworkStatus';
+import { AskWhenBack } from '../net/backOnline';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
@@ -1212,6 +1213,7 @@ function Stuck({
   const back = { label: t('common.back'), onPress: onExit };
   return (
     <View style={styles.centered}>
+      {onRetry ? <AskWhenBack ask={onRetry} /> : null}
       <EmptyState
         scene={scene}
         title={title}

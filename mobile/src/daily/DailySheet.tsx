@@ -36,6 +36,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
 import { pressedDim } from '../theme/motion';
 import { fontScaleCap, layout, radii, spacing, typography, wash } from '../theme/tokens';
+import { AskWhenBack } from '../net/backOnline';
 import { DailyZer } from './DailyZer';
 import { Insights } from './Insights';
 import { RepairOffer, Restored, takeWonBack } from './Repair';
@@ -146,6 +147,7 @@ export function DailyBody({
   if (!view) {
     return today.failed ? (
       <View style={styles.body}>
+        <AskWhenBack ask={today.reload} />
         <Text style={[styles.quiet, { color: colors.textSecondary }]}>{t('error.generic')}</Text>
         <ClayButton label={t('common.retry')} variant="outline" onPress={today.reload} />
       </View>

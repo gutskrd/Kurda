@@ -11,7 +11,6 @@ import NetInfo from '@react-native-community/netinfo';
 import { offlineUpToDate, type OfflineUnit } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isPlusMember } from '../gifts/nudges';
-import { forgetAccount, keepAccount } from './account';
 import { OfflineContext, type DownloadState, type OfflineValue } from './OfflineContext';
 import { addToOutbox, readOutbox, sendOutbox, type FinishedAttempt } from './outbox';
 import { keepUnit, loadUnit, offlineSupported, readKept, removeAll, removeUnit, resumeUnit, type Kept, type KeptUnit, type Progress } from './store';
@@ -50,13 +49,7 @@ export function OfflineProvider({ children }: { children: ReactNode }): React.JS
     const other = userId !== null && kept !== null && kept.owner !== userId;
     if (status === 'signedOut' || ended || other) {
       if (kept !== null) void removeAll().then(() => setKept(null));
-      void forgetAccount();
-      return;
     }
-    if (userId === null || fromPhone || !user) return;
-    // The account kept beside its downloads, to open with no connection; refreshed each time Hevalo has said it.
-    if (kept && kept.units.length > 0) void keepAccount(user);
-    else void forgetAccount();
   }, [supported, read, status, userId, fromPhone, user, kept]);
 
   // Sending: one round, then a timer for the next one due.

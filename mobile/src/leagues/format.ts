@@ -80,6 +80,10 @@ export function goalFraction(xp: number, goal: number): number {
   return Math.max(0, Math.min(1, xp / goal));
 }
 
+/** How many move up. A group of a handful has one place to give, which reads as first place. */
+const promoteRule = (t: Translate, count: number, goal: number): string =>
+  count === 1 ? t('leagues.rules.promote.one', { goal }) : t('leagues.rules.promote', { count, goal });
+
 /** What the zones mean in this group, for the line under the table's title. */
 export function zoneRules(
   t: Translate,
@@ -87,8 +91,9 @@ export function zoneRules(
 ): string[] {
   const lines: string[] = [];
   if (view.tier === 'okyanus') lines.push(t('leagues.rules.trophy'));
-  else if (view.promoteCount > 0) lines.push(t('leagues.rules.promote', { count: view.promoteCount, goal: view.goalXp }));
-  if (view.demoteCount > 0) lines.push(t('leagues.rules.demote', { count: view.demoteCount }));
+  else if (view.promoteCount > 0) lines.push(promoteRule(t, view.promoteCount, view.goalXp));
+  if (view.demoteCount === 1) lines.push(t('leagues.rules.demote.one'));
+  else if (view.demoteCount > 0) lines.push(t('leagues.rules.demote', { count: view.demoteCount }));
   else if (view.tier) lines.push(t('leagues.rules.noDemotion'));
   return lines;
 }
@@ -152,5 +157,5 @@ export function ceremonyLine(t: Translate, week: LeagueWeekResult, ceremony: Cer
  */
 export function moveUpRule(t: Translate, view: { tier: LeagueTier; promoteCount: number; goalXp: number }): string | null {
   if (view.tier === 'okyanus') return t('leagues.rules.trophy');
-  return view.promoteCount > 0 ? t('leagues.rules.promote', { count: view.promoteCount, goal: view.goalXp }) : null;
+  return view.promoteCount > 0 ? promoteRule(t, view.promoteCount, view.goalXp) : null;
 }

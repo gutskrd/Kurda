@@ -23,6 +23,7 @@ import { FaceRound } from './FaceRound';
 import { reactionLabel, type Reactor } from './RojFaces';
 import { MemoryRound, RoundButton } from './MemoryRound';
 import { EmptyState } from '../theme/EmptyState';
+import { AskWhenBack } from '../net/backOnline';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
 
@@ -121,6 +122,7 @@ export function RojSeenSheet({
         {people === null ? (
           failed ? (
             <View style={styles.middle}>
+              <AskWhenBack ask={() => void read()} />
               <Text style={[styles.soft, { color: colors.textSecondary }]}>{failed}</Text>
               <ClayButton label={t('common.retry')} onPress={() => void read()} />
             </View>

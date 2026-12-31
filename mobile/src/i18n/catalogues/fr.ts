@@ -6255,4 +6255,7 @@ export const fr: Catalog = {
   'press.why.nameFirst': 'Saisis d’abord un prénom',
   'press.why.birthFirst': 'Choisis d’abord le mois et l’année de naissance',
   'press.why.tickFirst': 'Coche d’abord la case ci-dessus',
+  'leagues.rules.promote.one': 'La première place monte, à partir de {goal} XP.',
+  'leagues.rules.demote.one': 'Parmi ceux qui manquent l’objectif, la dernière place descend.',
+  'suspension.delete.scheduled.one': 'Ton compte va être supprimé. Il aura définitivement disparu d’ici un jour.',
 };
