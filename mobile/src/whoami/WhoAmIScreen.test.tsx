@@ -9,6 +9,8 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+const reader = vi.hoisted(() => ({ large: false }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
 // The server's word that a game moved on: a test says it by calling every listener, as the connection would.
 const events = vi.hoisted(() => ({ listeners: [] as Array<(ev: unknown) => void> }));
 vi.mock('../realtime/useUserEvents', () => ({
@@ -58,6 +60,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  reader.large = false;
   forgetMpAvailability();
   events.listeners.length = 0;
 });
@@ -549,6 +552,19 @@ describe('the room, for the one asking', () => {
 });
 
 describe('the room, for one answering', () => {
+  it('says once who asks in large letters, so the question itself stands over the answers', async () => {
+    reader.large = true;
+    const server = tableServer(2);
+    testAuth.client = server.client;
+    renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
+    await screen.findByRole('heading', { name: 'Azad is choosing a question.' });
+    await server.other(1, { kind: 'ask', question: 'fly' });
+    expect(await screen.findByText('Answer Azad’s question.')).toBeTruthy();
+    expect(screen.queryByText('Azad asks about their card:')).toBeNull();
+    expect(screen.getAllByText('Can it fly?').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Azad’s card: pisîk, cat')).toBeTruthy();
+  });
+
   it('puts the question and the asker’s card in front, takes one of four answers once, and never shows the reader their own card', async () => {
     const server = tableServer(2);
     testAuth.client = server.client;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { FOREHEAD, deerSilhouetteSvg, meaningShown, type GameDialect, type Meanings } from '@kurda/shared';
@@ -15,7 +15,7 @@ import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { usePageWidth } from '../theme/pageWidth';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { wordsCap } from '../theme/wordWidth';
 import { kindOf, kurdish } from './answerWords';
 import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './paper';
@@ -183,7 +183,7 @@ export function WornCard({ dialect, card, kind = null, name, photo, counter, fac
         {under ? (
           <Text
             style={[styles.noteUnder, !card && styles.noteUnderHidden]}
-            numberOfLines={big ? 3 : large || !card ? 2 : 1}
+            numberOfLines={big || !card ? 3 : large ? 2 : 1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             maxFontSizeMultiplier={cap(under)}
@@ -229,6 +229,8 @@ export interface TableSeat {
 
 /** How big the pictures are: the fewer sit at the table, the bigger. */
 const FACE_LEAST = 56;
+/** The mark beside the name of somebody who has their card, or is out. */
+const BADGE = 20;
 const faceFor = (seats: number): number => (seats <= 2 ? 92 : seats <= 4 ? 72 : FACE_LEAST);
 
 /**
@@ -244,10 +246,13 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
   const big = useLargeText();
   const fontScale = useFontScale({ max: Infinity });
   const two = big || seats.length <= 2 || seats.length === 4;
-  const room = (usePageWidth() - layout.gutter * 2) * (two ? 0.47 : 0.31) - spacing.xs * 2;
+  // The pages round the table are padded differently, so it goes by its own width; until that is known, by the narrowest.
+  const [measured, setMeasured] = useState<number | null>(null);
+  const narrowest = usePageWidth() - spacing.xl * 2;
+  const room = (measured ?? narrowest) * (two ? 0.47 : 0.31) - spacing.xs * 2;
   const face = big && seats.length > 2 ? FACE_LEAST : faceFor(seats.length);
   return (
-    <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]}>
+    <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
       {seats.map((s) => {
         const meaning = s.card ? (meaningShown(s.card.meanings, reader) ?? s.card.meanings.en) : null;
         const hidden = s.mine ? t('games.whoAmI.card') : t('games.whoAmI.hidden');
@@ -281,7 +286,7 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
                   <Icon name={s.solved ? 'check' : 'close'} size={12} color={ON_ANSWER} />
                 </View>
               ) : null}
-              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={wordsCap([s.name], room, fontScale)}>
+              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={wordsCap([s.name], s.solved || s.out ? room - BADGE - spacing.xs : room, fontScale)}>
                 {s.name}
               </Text>
             </View>
@@ -333,7 +338,7 @@ const styles = StyleSheet.create({
   noteWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
   noteWordLarge: { fontSize: typography.sizes.title, lineHeight: 38, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
   noteUnder: { fontSize: typography.sizes.text, textAlign: 'center', color: PAPER_SOFT },
-  badge: { width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: BADGE, height: BADGE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   seatNamed: { alignItems: 'center', gap: spacing.xs, maxWidth: '100%', marginTop: 2 },
   seatName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   seatTag: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
