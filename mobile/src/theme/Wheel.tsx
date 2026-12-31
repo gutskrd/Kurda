@@ -9,6 +9,7 @@ import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { useNoteAway } from '../net/saysOffline';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from './Icon';
 import { OverSheets } from './OverSheets';
@@ -184,6 +185,7 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   const { rtl } = useDirection();
   const { colors, scheme } = useTheme();
   const calm = useReducedMotion();
+  useNoteAway();
   const insets = useSafeAreaInsets();
   const width = usePageWidth();
   const { height } = useWindowDimensions();

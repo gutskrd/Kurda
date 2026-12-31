@@ -59,7 +59,7 @@ export function useFollow(onStanding: (userId: string, status: FriendStatus) => 
         reached(wanted) === reached(confirmed)
           ? await client.delete<{ status: FriendStatus }>(`/me/followers/${id}`)
           : reached(wanted)
-            ? await client.post<{ status: FriendStatus }>(`/users/${id}/follow`)
+            ? await client.post<{ status: FriendStatus }>(`/users/${id}/follow`, undefined, { repeatable: true })
             : await client.delete<{ status: FriendStatus }>(`/users/${id}/follow`);
       if (res.ok) {
         for (const listener of listeners) listener(userId, res.data.status);

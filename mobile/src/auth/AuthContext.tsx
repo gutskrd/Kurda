@@ -401,6 +401,7 @@ export function AuthProvider({
         // A parent's switch or pause met at a write: the teen's limits are read again (parental/supervision.tsx).
         onParental: noteParentalRefusal,
         onReach: noteReach,
+        online: async () => (await NetInfo.fetch()).isConnected !== false,
         deviceId: () => loadDeviceId(deviceStore),
       }),
     [baseUrl, storage, pendingLogouts, deviceStore, showUser],

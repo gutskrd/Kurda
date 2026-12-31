@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ApiClient, generateRequestId, onHumanCheck } from './client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiClient, LOST_PAUSE_MS, LOST_WITHIN_MS, generateRequestId, onHumanCheck } from './client';
 import { apiBaseUrl } from './env';
 import { MemoryTokenStorage, memoryPendingLogouts, PENDING_LOGOUTS_MAX } from './types';
 
@@ -59,6 +59,50 @@ describe('ApiClient', () => {
     const client = new ApiClient({ baseUrl: 'https://api.test', storage: new MemoryTokenStorage(), onLogout: vi.fn(), fetchFn: fetchFn as never, onReach });
     for (let i = 0; i < 3; i += 1) await client.get('/x');
     expect(onReach.mock.calls).toEqual([[false], [false], [true]]);
+  });
+
+  describe('a request lost on its way', () => {
+    afterEach(() => vi.useRealTimers());
+
+    async function lose(ask: (client: ApiClient) => Promise<unknown>, online = true, after = 0) {
+      vi.useFakeTimers();
+      const fetchFn = vi.fn(async (_url: string, init: { method: string; headers: Record<string, string> }) => {
+        if (fetchFn.mock.calls.length > 1) return jsonResponse(200, { method: init.method });
+        await new Promise((resolve) => setTimeout(resolve, after));
+        throw new TypeError('lost');
+      });
+      const client = new ApiClient({
+        baseUrl: 'https://api.test',
+        storage: new MemoryTokenStorage(),
+        onLogout: vi.fn(),
+        fetchFn: fetchFn as never,
+        online: () => Promise.resolve(online),
+      });
+      const answer = ask(client);
+      await vi.advanceTimersByTimeAsync(after + LOST_PAUSE_MS);
+      return { answer: await answer, keys: fetchFn.mock.calls.map(([, init]) => init.headers['idempotency-key']) };
+    }
+
+    it('is asked once more, a change under the same key', async () => {
+      const read = await lose((client) => client.get('/x'));
+      expect(read.answer).toEqual({ ok: true, data: { method: 'GET' } });
+      const change = await lose((client) => client.put('/x', { on: true }));
+      expect(change.answer).toEqual({ ok: true, data: { method: 'PUT' } });
+      expect(change.keys).toHaveLength(2);
+      expect(change.keys[0]).toBe(change.keys[1]);
+    });
+
+    it('is not, where it might add something twice, unless it says that it only sets something', async () => {
+      expect((await lose((client) => client.post('/messages', { text: 'Silav' }))).keys).toHaveLength(1);
+      expect((await lose((client) => client.post('/like', { on: true }, { repeatable: true }))).keys).toHaveLength(2);
+    });
+
+    it('fails at once while the phone has no connection, and after a long wait', async () => {
+      const offline = await lose((client) => client.get('/x'), false);
+      expect(offline.answer).toMatchObject({ ok: false, error: { kind: 'network' } });
+      expect(offline.keys).toHaveLength(1);
+      expect((await lose((client) => client.get('/x'), true, LOST_WITHIN_MS)).keys).toHaveLength(1);
+    });
   });
 
   /**

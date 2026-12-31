@@ -10,14 +10,13 @@ import { useDirection } from '../reports/direction';
 import { Banner } from './Banner';
 import { heldDim } from './MotionParts';
 import { duration } from './motion';
-import { onNotice } from './notice';
+import { NOTICE_MS, onNotice } from './notice';
 import { OverSheets } from './OverSheets';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
 import { spacing, typography } from './tokens';
 
-/** How long a notice stays, and how many show at once, as on the website (web/src/chat/MessagesProvider.tsx). */
-export const NOTICE_MS = 6000;
+/** How many show at once, as on the website (web/src/chat/MessagesProvider.tsx). */
 const MAX_NOTICES = 3;
 
 /** The least time between two banners felt as they come, so a burst of them taps the hand once. */

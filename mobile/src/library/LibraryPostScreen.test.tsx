@@ -382,6 +382,14 @@ describe('replies', () => {
     expect(client.calls.filter((c) => c.path === '/library/comments/c1/replies?limit=50')).toHaveLength(1);
   });
 
+  it('says why a branch did not open, and leaves its button to try again', async () => {
+    const said = watchNotices();
+    open({ [REPLIES]: fail({ kind: 'network', message: 'offline' }) }, [comment('c1', { replyCount: 2 })]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show 2 replies' }));
+    await waitFor(() => expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.'));
+    expect(screen.getByRole('button', { name: 'Show 2 replies' })).toBeTruthy();
+  });
+
   it('replies to a comment: says to whom, can be called off, and sends the reply under it', async () => {
     const { client } = open(
       {

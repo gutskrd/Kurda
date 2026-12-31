@@ -71,7 +71,7 @@ export type QuietPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string
 async function quietPost(client: ApiClient, post: QuietPost, on: boolean): Promise<ApiResult<unknown>> {
   const key = quietKey(post);
   put(notInterestedPosts, key, on);
-  const res = await client.post(`/posts/${post.targetType}/${post.id}/not-interested`, { on });
+  const res = await client.post(`/posts/${post.targetType}/${post.id}/not-interested`, { on }, { repeatable: true });
   if (!res.ok) put(notInterestedPosts, key, !on);
   return res;
 }

@@ -24,6 +24,7 @@ import type { JudgedExercise, OfflineUnit } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import type { ApiResult } from '../api/types';
 import { LessonPlayerScreen } from '../lesson/LessonPlayerScreen';
 import { OfflineContext, type KeptUnit, type OfflineValue } from './OfflineContext';
@@ -31,7 +32,10 @@ import type { FinishedAttempt } from './outbox';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  goOnline();
+});
 
 const noNetwork: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
 const away = { 'GET /me': noNetwork, 'GET /me/daily-goal': noNetwork, 'GET /lessons/l1/session?hearts=1&checks=1': noNetwork };
@@ -252,9 +256,11 @@ describe('hearts in a downloaded lesson', () => {
 
 describe('a lesson that is not downloaded, with no connection', () => {
   it('says it needs a connection rather than that something failed', async () => {
+    goOffline();
     testAuth.client = fakeClient(away);
     play(offline({ unitOf: () => null }));
-    expect(await screen.findByText('This lesson needs a connection. Try again once you’re online.')).toBeTruthy();
+    expect(await screen.findByText('You’re offline')).toBeTruthy();
+    expect(screen.getByText('This lesson needs a connection. Try again once you’re online.')).toBeTruthy();
   });
 });
 

@@ -69,6 +69,11 @@ export interface ApiClientOptions {
    * soon as anything gets through (net/backOnline.ts `noteReach`).
    */
   onReach?: (reached: boolean) => void;
+  /**
+   * Whether the phone counts as connected. With it, a request lost at once although the phone does is asked once more
+   * before it fails, as on a weak connection or just after the app is opened again.
+   */
+  online?: () => Promise<boolean>;
   fetchFn?: FetchLike;
   /** Injectable for tests. */
   idGenerator?: () => string;
@@ -88,6 +93,10 @@ export interface ApiClientOptions {
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** What stands in front of Hevalo answers with these while Hevalo itself does not. */
 const NOBODY_THERE: ReadonlySet<number> = new Set([502, 503, 504]);
+/** A request failing sooner than this was lost on its way, rather than waited out. */
+export const LOST_WITHIN_MS = 4000;
+/** The moment a connection is given before a lost request goes again. */
+export const LOST_PAUSE_MS = 600;
 /** An early answer older than this when the screen asks is left, and the screen asks for itself. */
 const EARLY_STALE_MS = 5000;
 
@@ -113,6 +122,8 @@ interface RequestOptions {
    * is.
    */
   once?: boolean;
+  /** For a POST that only sets something, such as a like, so it may arrive twice: when lost, it is asked once more like every other method. */
+  repeatable?: boolean;
 }
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -174,6 +185,7 @@ export function generateRequestId(): string {
  *   so a
  *   call never applies twice.
  * - Network failures and 429s return typed results; nothing throws.
+ * - A request lost at once is asked once more while the phone counts as connected, unless it is a POST that adds something.
  * - A 503 MAINTENANCE passes its notice to `onMaintenance`, and a 426 UPDATE_REQUIRED its update to `onUpdateRequired`;
  *   both keep the session.
  */
@@ -278,6 +290,10 @@ export class ApiClient {
     return this.send<T>(method, path, options);
   }
 
+  private async countsAsOnline(): Promise<boolean> {
+    return (await this.opts.online?.().catch(() => false)) ?? false;
+  }
+
   private async send<T>(method: string, path: string, options: RequestOptions): Promise<ApiResult<T>> {
     // A link's parameter can turn a path into another endpoint's (shared `isPlainPath`); then nothing is sent.
     if (!isPlainPath(path)) return { ok: false, error: { kind: 'client', status: 404, code: 'NOT_FOUND', message: 'not found' } };
@@ -325,13 +341,17 @@ export class ApiClient {
       return this.toResult<T>(res);
     };
 
-    // What is being read is asked for once more when the server's database was away for a moment.
+    // Asked for once more: what was lost on its way, and what is being read when the server's database was away for a moment.
     let waited = false;
+    const mayRepeat = method !== 'POST' || options.repeatable === true;
     const attempt = async (): Promise<ApiResult<T> | 'unauthorized'> => {
+      const sent = Date.now();
       const result = await ask();
-      if (method !== 'GET' || options.once || waited || result === 'unauthorized' || result.ok || result.error.code !== BRIEF_OUTAGE_CODE) return result;
+      if (options.once || waited || result === 'unauthorized' || result.ok) return result;
+      const lost = result.error.kind === 'network' && mayRepeat && Date.now() - sent < LOST_WITHIN_MS && (await this.countsAsOnline());
+      if (!lost && (method !== 'GET' || result.error.code !== BRIEF_OUTAGE_CODE)) return result;
       waited = true;
-      await new Promise((resolve) => setTimeout(resolve, briefOutageWaitMs()));
+      await new Promise((resolve) => setTimeout(resolve, lost ? LOST_PAUSE_MS : briefOutageWaitMs()));
       return ask();
     };
 

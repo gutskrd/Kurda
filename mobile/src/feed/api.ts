@@ -82,11 +82,11 @@ export const getEngagement = (
  * Saves a post or lets it go. The state is sent rather than a toggle, so a repeated or late request changes nothing.
  */
 export const savePost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, on: boolean): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
-  client.post(`/posts/${item.targetType}/${item.id}/bookmark`, { on });
+  client.post(`/posts/${item.targetType}/${item.id}/bookmark`, { on }, { repeatable: true });
 
 /** Passes a post on to one's friends or takes that back, as a state too. */
 export const repostPost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, on: boolean): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
-  client.post(`/posts/${item.targetType}/${item.id}/repost`, { on });
+  client.post(`/posts/${item.targetType}/${item.id}/repost`, { on }, { repeatable: true });
 
 /** Who reacted, as far as this reader is told, and how often each reaction was given. */
 export const getReactors = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>): Promise<ApiResult<PostReactors>> =>

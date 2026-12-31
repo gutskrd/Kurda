@@ -46,4 +46,4 @@ export const likeComment = (
   surface: CommentSurface,
   commentId: string,
   on: boolean,
-): Promise<ApiResult<{ on: boolean; likes: number; liked: boolean }>> => client.post(`/comments/${LIKE_KIND[surface]}/${encodeURIComponent(commentId)}/like`, { on });
+): Promise<ApiResult<{ on: boolean; likes: number; liked: boolean }>> => client.post(`/comments/${LIKE_KIND[surface]}/${encodeURIComponent(commentId)}/like`, { on }, { repeatable: true });
