@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { useReader } from '../games/reader';
@@ -17,6 +18,7 @@ import { shownMeaning, type WordMeanings } from './WordAnswer';
 /**
  * The one line over Peyvok's keys, for whoever is stuck: a hint first, which is what the word means, and after it the
  * word itself. What a refused guess is told stands in the same place, so nothing on the page moves.
+ * Large letters get a line for each of the two, since beside the way to the word a hint would be cut off.
  */
 export function StuckLine({ note, hint, onHint, onShow, busy = false }: {
   /** Why the last guess was not taken; it goes with the next letter. */
@@ -30,6 +32,7 @@ export function StuckLine({ note, hint, onHint, onShow, busy = false }: {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const large = useLargeText();
   const ask = (): void =>
     Alert.alert(t('lore.riddle.confirmTitle'), t('games.wordle.overThen'), [
       { text: t('lore.riddle.keepThinking'), style: 'cancel' },
@@ -52,9 +55,9 @@ export function StuckLine({ note, hint, onHint, onShow, busy = false }: {
     );
   }
   return (
-    <View style={[styles.line, { flexDirection: dir.row }]}>
+    <View style={[styles.line, large ? styles.stacked : { flexDirection: dir.row }]}>
       {hint ? (
-        <View style={[styles.hint, { flexDirection: dir.row }]}>
+        <View style={[styles.hint, !large && styles.beside, { flexDirection: dir.row }]}>
           <Icon name="lightbulb" size={20} color={colors.textSecondary} />
           <Text style={[styles.meaning, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLiveRegion="polite" testID="peyvok-hint-line">
             {hint}
@@ -92,6 +95,8 @@ export function useHint(gameId: string | undefined): { hint: string | null; ask:
 const styles = StyleSheet.create({
   line: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  hint: { flex: 1, minWidth: 0, alignItems: 'center', gap: spacing.sm },
+  stacked: { gap: 0 },
+  hint: { alignItems: 'center', gap: spacing.sm },
+  beside: { flex: 1, minWidth: 0 },
   meaning: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 21 },
 });

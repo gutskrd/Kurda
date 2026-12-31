@@ -33,25 +33,39 @@ describe('sheets that open by themselves', () => {
     vi.useFakeTimers();
     await settled(() => render(
       <>
-        <Sheet name="refreshed" rank={SHEET_RANK.refreshed} />
+        <Sheet name="badges" rank={SHEET_RANK.badges} />
         <Sheet name="reconsent" rank={SHEET_RANK.reconsent} />
-        <Sheet name="update" rank={SHEET_RANK.update} />
+        <Sheet name="keptStreak" rank={SHEET_RANK.keptStreak} />
       </>,
     ));
     expect(screen.getByText('reconsent')).toBeTruthy();
-    expect(screen.queryByText('update')).toBeNull();
-    expect(screen.queryByText('refreshed')).toBeNull();
+    expect(screen.queryByText('keptStreak')).toBeNull();
+    expect(screen.queryByText('badges')).toBeNull();
 
     await settled(() => closers.reconsent!());
     // Not while the last one is still leaving.
-    expect(screen.queryByText('update')).toBeNull();
+    expect(screen.queryByText('keptStreak')).toBeNull();
     act(() => vi.advanceTimersByTime(SHEET_GAP_MS));
-    expect(screen.getByText('update')).toBeTruthy();
-    expect(screen.queryByText('refreshed')).toBeNull();
+    expect(screen.getByText('keptStreak')).toBeTruthy();
+    expect(screen.queryByText('badges')).toBeNull();
 
-    await settled(() => closers.update!());
+    await settled(() => closers.keptStreak!());
     act(() => vi.advanceTimersByTime(SHEET_GAP_MS));
-    expect(screen.getByText('refreshed')).toBeTruthy();
+    expect(screen.getByText('badges')).toBeTruthy();
+  });
+
+  it('leave what can as well be said another day until the app is next opened, once one has been up', async () => {
+    vi.useFakeTimers();
+    await settled(() => render(
+      <>
+        <Sheet name="refreshed" rank={SHEET_RANK.refreshed} />
+        <Sheet name="update" rank={SHEET_RANK.update} />
+      </>,
+    ));
+    expect(screen.getByText('update')).toBeTruthy();
+    await settled(() => closers.update!());
+    act(() => vi.advanceTimersByTime(SHEET_GAP_MS * 3));
+    expect(screen.queryByText('refreshed')).toBeNull();
   });
 
   it('keeps one already up when a more important one arrives, and lets that one go next', async () => {
@@ -81,13 +95,13 @@ describe('sheets that open by themselves', () => {
       rerender(
         <>
           <Sheet name="warning" rank={SHEET_RANK.warning} />
-          <Sheet name="refreshed" rank={SHEET_RANK.refreshed} />
+          <Sheet name="keptStreak" rank={SHEET_RANK.keptStreak} />
         </>,
       ),
     );
-    expect(screen.queryByText('refreshed')).toBeNull();
+    expect(screen.queryByText('keptStreak')).toBeNull();
     act(() => vi.advanceTimersByTime(SHEET_GAP_MS));
-    expect(screen.getByText('refreshed')).toBeTruthy();
+    expect(screen.getByText('keptStreak')).toBeTruthy();
   });
 
   it('shows a sheet on its own at once', async () => {

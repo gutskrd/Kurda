@@ -54,27 +54,25 @@ describe('streakSpeech', () => {
 });
 
 describe('afterResults', () => {
-  it('is the streak first, then the quests, each only when there is something to show', () => {
-    expect(afterResults({ streakKept: true, questsMoved: true })).toEqual(['streak', 'quests']);
-    expect(afterResults({ streakKept: false, questsMoved: true })).toEqual(['quests']);
-    expect(afterResults({ streakKept: true, questsMoved: false })).toEqual(['streak']);
-    expect(afterResults({ streakKept: false, questsMoved: false })).toEqual([]);
+  it('is nothing after a lesson that finished no chapter, kept no streak and has nothing to ask', () => {
+    expect(afterResults({ streakKept: false })).toEqual([]);
+    expect(afterResults({ streakKept: true })).toEqual(['streak']);
   });
 
-  it('puts a finished chapter before everything else', () => {
-    expect(afterResults({ chapterDone: true, streakKept: true, questsMoved: true, saveDue: true })).toEqual(['chapter', 'streak', 'quests', 'save']);
+  it('puts a finished chapter before the streak', () => {
+    expect(afterResults({ chapterDone: true, streakKept: true })).toEqual(['chapter', 'streak']);
   });
 
-  it('puts the phone’s question about notifications last, and only where it is due', () => {
-    expect(afterResults({ streakKept: true, questsMoved: true, remindersDue: true })).toEqual(['streak', 'quests', 'reminders']);
-    expect(afterResults({ streakKept: false, questsMoved: false, remindersDue: true })).toEqual(['reminders']);
-    expect(afterResults({ streakKept: true, questsMoved: false, remindersDue: false })).toEqual(['streak']);
+  it('asks one question at most, after the lesson’s own moments, the guest’s offer first', () => {
+    expect(afterResults({ streakKept: true, saveDue: true, remindersDue: true })).toEqual(['streak', 'save']);
+    expect(afterResults({ streakKept: true, remindersDue: true })).toEqual(['streak', 'reminders']);
+    expect(afterResults({ streakKept: false, saveDue: true, remindersDue: true })).toEqual(['save']);
+    expect(afterResults({ streakKept: false, remindersDue: true })).toEqual(['reminders']);
   });
 
-  it('offers a guest to save their progress after the lesson’s own moments and before any question', () => {
-    expect(afterResults({ streakKept: true, questsMoved: true, saveDue: true, remindersDue: true })).toEqual(['streak', 'quests', 'save', 'reminders']);
-    expect(afterResults({ streakKept: false, questsMoved: false, saveDue: true })).toEqual(['save']);
-    expect(afterResults({ streakKept: true, questsMoved: false, saveDue: false })).toEqual(['streak']);
+  it('never opens more than two pages, so a question waits for a lesson with room', () => {
+    expect(afterResults({ chapterDone: true, streakKept: true, saveDue: true, remindersDue: true })).toEqual(['chapter', 'streak']);
+    expect(afterResults({ chapterDone: true, streakKept: false, remindersDue: true })).toEqual(['chapter', 'reminders']);
   });
 });
 

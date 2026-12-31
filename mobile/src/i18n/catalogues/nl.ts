@@ -3801,7 +3801,6 @@ export const nl: Catalog = {
   'quests.justDone': 'Opdracht voltooid!',
   'quests.month': '{count} van {possible} opdrachten voltooid',
   'quests.openChest': 'Kist openen',
-  'quests.later': 'Later',
   'quests.earlier': 'Eerder',
   'quests.empty': 'De opdrachten van vandaag komen er zo aan',
   'quests.chest.common': 'Eiken kist',
@@ -6252,4 +6251,5 @@ export const nl: Catalog = {
   'games.hint': 'Hint',
   'games.wordle.overThen': 'Dan is dit woord voor jou klaar.',
   'games.battle.waiting': 'Wachten op de anderen…',
+  'badges.unlock.several': 'Nieuwe badges',
 };

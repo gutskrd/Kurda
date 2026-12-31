@@ -3804,7 +3804,6 @@ export const de: Catalog = {
   'quests.justDone': 'Aufgabe geschafft!',
   'quests.month': '{count} von {possible} Aufgaben geschafft',
   'quests.openChest': 'Truhe öffnen',
-  'quests.later': 'Später',
   'quests.earlier': 'Früher',
   'quests.empty': 'Die heutigen Aufgaben sind gleich da',
   'quests.chest.common': 'Eichentruhe',
@@ -6257,4 +6256,5 @@ export const de: Catalog = {
   'games.hint': 'Hinweis',
   'games.wordle.overThen': 'Dann ist dieses Wort für dich vorbei.',
   'games.battle.waiting': 'Warten auf die anderen…',
+  'badges.unlock.several': 'Neue Abzeichen',
 };

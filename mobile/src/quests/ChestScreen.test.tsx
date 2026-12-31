@@ -7,11 +7,13 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
 import { navigation } from '../play/testing/navigation';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
@@ -24,7 +26,10 @@ import { ChestScreen } from './ChestScreen';
 
 // Full motion here, so the lid is seen going and the column breathing.
 patchReactNativeWeb();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetHardwareBack();
+});
 
 const opening = ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 40, balance: 1292, earnsZer: true, gewher: 35, gewherBalance: 85 });
 
@@ -52,6 +57,23 @@ describe('the chest screen', () => {
     expect(screen.getByTestId('chest-art-lid-open')).toBeTruthy();
     expect(screen.getByTestId('chest-art-rays-breathing')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+  });
+
+  it('closes with the phone’s own back as with Continue, but stays while it is being opened', async () => {
+    let arrive!: (res: typeof opening) => void;
+    testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': () => new Promise<typeof opening>((done) => (arrive = done)) });
+    const onDone = vi.fn();
+    renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={onDone} />);
+    act(() => void pressBack());
+    expect(onDone).toHaveBeenLastCalledWith(false);
+    onDone.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
+    act(() => void pressBack());
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => arrive(opening));
+    await screen.findByRole('heading', { name: '+35 gems +40 Zêr' });
+    act(() => void pressBack());
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   describe('for someone who does not earn Zêr', () => {

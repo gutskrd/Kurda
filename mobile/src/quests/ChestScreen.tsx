@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useLargeText } from '../a11y/useFontScale';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult } from '../gifts/nudges';
@@ -15,6 +16,7 @@ import { TONES, mix } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import { useHardwareBack } from '../navigation/hardwareBack';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -28,7 +30,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CHEST_RATIO, ChestArt } from './ChestArt';
 import { CHEST_NAME, CHEST_TONE, CLAIM_WORDS, claimProblem, type ClaimProblem } from './model';
-import { usePageWidth } from '../theme/pageWidth';
+import { usePageSize } from '../theme/pageWidth';
 
 /** While the server is asked, the chest strains: pressed a little flat, shivering this fast. */
 const STRAIN_MS = 110;
@@ -37,6 +39,8 @@ const STRAIN_MS = 110;
  * nothing jumps between them.
  */
 const STAGE_RATIO = 1.25;
+/** Pages shorter than this have less room under the chest than its longest words need. */
+const SHORT = 740;
 /** A large button's height: what the bar under the chest is made for. */
 const BUTTON_HEIGHT = 50;
 /** When the opening chest lands from its hop (shared CHEST_HOP): the haptic, the ring and the thrown gold start here. */
@@ -70,10 +74,13 @@ export function ChestScreen({
   const { t } = useI18n();
   const top = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.lg);
-  const width = usePageWidth();
+  const { width, height } = usePageSize();
   const tone = TONES[scheme][CHEST_TONE[tier]];
+  // On a short phone or with large letters the chest is smaller and stands higher, shut and open alike, so what is hung
+  // under its words stays clear of the buttons.
+  const tight = useLargeText() || height < SHORT;
   // About two thirds of the page's width, so the chest is the moment; its stage never wider than the page.
-  const size = Math.min(300, width * 0.72);
+  const size = Math.min(300, width * 0.72, tight ? height * 0.3 : height);
   const stageWidth = Math.min(size * 1.6, width - 2 * spacing.lg);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<ChestOpening | null>(null);
@@ -94,6 +101,11 @@ export function ChestScreen({
       AccessibilityInfo.announceForAccessibility?.(t(CLAIM_WORDS[why]));
     }
   };
+  // Android's back is Continue, but not while the server is still opening it.
+  const goOn = (): void => {
+    if (!busy) onDone(opened !== null || problem === 'claimed');
+  };
+  useHardwareBack(goOn);
   // The chest is done with first, so whatever comes after it is in place when the learner comes back from the garden.
   const toSeeds = (): void => {
     onDone(true);
@@ -105,12 +117,12 @@ export function ChestScreen({
       {/* The tier's colour, deepening a little towards the foot. */}
       <LinearGradient colors={[tone.fill, mix(tone.fill, tone.lip, 0.35)]} start={{ x: 0, y: 0.3 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       {opened ? (
-        <Opened opening={opened} tier={tier} size={size} stageWidth={stageWidth} ink={tone.ink} />
+        <Opened opening={opened} tier={tier} size={size} stageWidth={stageWidth} ink={tone.ink} tight={tight} />
       ) : (
         <>
           {/* The balance's corner, kept empty, so the chest stands in the same place shut and open. */}
           <View style={styles.corner} />
-          <View style={styles.middle}>
+          <View style={[styles.middle, tight && styles.higher]}>
             <Text style={[styles.name, { color: tone.ink }]} accessibilityRole="header">
               {t(CHEST_NAME[tier])}
             </Text>
@@ -147,7 +159,7 @@ export function ChestScreen({
             tone="primary"
             variant={problem === 'offline' || problem === 'failed' ? 'outline' : 'solid'}
             size="large"
-            onPress={() => onDone(opened !== null || problem === 'claimed')}
+            onPress={goOn}
           />
         ) : null}
       </View>
@@ -166,7 +178,14 @@ export function ChestScreen({
  * members' perk. A brass or gold chest may hold a potion too, for everyone: it arrives under the rest with its picture,
  * "+1 potion". The first chest says what its extra gems are for.
  */
-function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpening; tier: ChestTier; size: number; stageWidth: number; ink: string }): React.JSX.Element {
+function Opened({ opening, tier, size, stageWidth, ink, tight }: {
+  opening: ChestOpening;
+  tier: ChestTier;
+  size: number;
+  stageWidth: number;
+  ink: string;
+  tight: boolean;
+}): React.JSX.Element {
   const { t, locale } = useI18n();
   // The balances sit in the far corner from where the reading starts.
   const dir = useDirection();
@@ -234,7 +253,7 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
           <Balance icon="coin" shown={formatCompact(zerShown, locale)} label={t('quests.chest.balance', { count: n(opening.balance) })} ink={ink} />
         ) : null}
       </View>
-      <View style={styles.middle}>
+      <View style={[styles.middle, tight && styles.higher]}>
         {/* The tier's name keeps its room but gives way to what the chest held, which rises into it. */}
         <Text style={[styles.name, styles.gone]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {t(CHEST_NAME[tier])}
@@ -376,6 +395,7 @@ function Straining({ straining, children }: { straining: boolean; children: Reac
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.md },
+  higher: { paddingBottom: 72 },
   name: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   // The tiles sit side by side over the open lid, their foot a little above the lid's top.

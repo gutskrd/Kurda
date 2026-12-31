@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -47,18 +47,40 @@ describe('BadgeCelebrationHost', () => {
     navigation.navigate.mockClear();
   });
 
-  it('celebrates what was earned while the app was closed, one badge at a time and each at its highest tier', async () => {
+  it('celebrates what was earned while the app was closed on one page, the highest large and each at its highest tier', async () => {
     const client = fakeClient({ 'GET /me/badges/unseen': ok({ unseen }), 'POST /me/badges/seen': ok({ seen: true }) });
     testAuth.client = client;
     renderWithProviders(<BadgeCelebrationHost>{null}</BadgeCelebrationHost>);
-    expect(await screen.findByText('Agir', {}, { timeout: 3000 })).toBeTruthy();
-    expect(screen.getByText('New badge tier')).toBeTruthy();
-    expect(screen.getByText('30 days')).toBeTruthy();
+    expect(await screen.findByText('New badges', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Tîrê rast' })).toBeTruthy();
+    expect(within(screen.getByTestId('badges-beside')).getAllByLabelText(/^Agir/)).toHaveLength(1);
+    // One tap closes them all, and all are seen.
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && JSON.stringify(c.body) === JSON.stringify({ keys: ['agir'] }))).toBe(true));
-    // The secret comes next, said as a secret found.
-    expect(await screen.findByText('Secret found', {}, { timeout: 3000 })).toBeTruthy();
-    expect(screen.getByText('Tîrê rast')).toBeTruthy();
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && JSON.stringify(c.body) === JSON.stringify({ keys: ['tire-rast', 'agir'] }))).toBe(true));
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('says a higher tier of one badge as that, with nothing beside it', async () => {
+    testAuth.client = fakeClient({ 'GET /me/badges/unseen': ok({ unseen: unseen.slice(0, 2) }) });
+    renderWithProviders(<BadgeCelebrationHost>{null}</BadgeCelebrationHost>);
+    expect(await screen.findByText('New badge tier', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Agir' })).toBeTruthy();
+    expect(screen.getByText('30 days')).toBeTruthy();
+    expect(screen.queryByTestId('badges-beside')).toBeNull();
+  });
+
+  it('stays up until it is closed, whatever begins under it', async () => {
+    testAuth.client = fakeClient({ 'GET /me/badges/unseen': ok({ unseen: [unseen[0]] }) });
+    const page = (hold: boolean) => (
+      <BadgeCelebrationHost>
+        <Holding hold={hold} />
+      </BadgeCelebrationHost>
+    );
+    const { rerender } = renderWithProviders(page(false));
+    expect(await screen.findByText('Agir', {}, { timeout: 3000 })).toBeTruthy();
+    rerender(page(true));
+    expect(screen.getByText('Agir')).toBeTruthy();
   });
 
   it('waits while a game’s own result holds the stage', async () => {

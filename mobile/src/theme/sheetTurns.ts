@@ -1,13 +1,16 @@
 import { useEffect, useId, useSyncExternalStore } from 'react';
 
 /**
- * Sheets that open by themselves (an update on offer, the policy to agree to again, a warning, refreshed items, a
- * kept streak) take turns, the most important first: on a phone only one sheet can be up at a time, and two arriving
- * at once would stack or lose one. The next one waits a breath after the last has gone, so it never rises through it.
+ * Sheets and pages that open by themselves (the policy to agree to again, a warning, a kept streak, an update on offer,
+ * refreshed items, new badges) take turns, the most important first: on a phone only one can be up at a time, and two
+ * arriving at once would stack or lose one. The next one waits a breath after the last has gone, so it never rises
+ * through it. What can as well be said another day (`CAN_WAIT`) stays away once anything has opened by itself since the
+ * app did, so nobody closes one sheet after another before they can begin.
  */
 
 /** Which goes first when several want the screen at once; a lower rank goes sooner. */
-export const SHEET_RANK = { reconsent: 0, humanCheck: 1, warning: 2, update: 3, refreshed: 4, keptStreak: 5 } as const;
+export const SHEET_RANK = { reconsent: 0, humanCheck: 1, warning: 2, keptStreak: 3, update: 4, refreshed: 5, badges: 6 } as const;
+const CAN_WAIT: ReadonlySet<number> = new Set([SHEET_RANK.update, SHEET_RANK.refreshed]);
 
 /** The pause between one sheet leaving and the next rising: its slide out and the window's fade. */
 export const SHEET_GAP_MS = 600;
@@ -18,12 +21,15 @@ let resting: ReturnType<typeof setTimeout> | null = null;
 // Given the screen in this same moment, before it could show: a more important one arriving with it still goes first.
 let fresh = false;
 let leftAt = -Infinity;
+// Whether anything has opened by itself since the app did.
+let openedOne = false;
 const listeners = new Set<() => void>();
 
 function next(): string | null {
   let best: string | null = null;
   let rank = Infinity;
   for (const [id, r] of wanting) {
+    if (openedOne && id !== holder && CAN_WAIT.has(r)) continue;
     if (r < rank) {
       best = id;
       rank = r;
@@ -56,6 +62,7 @@ function decide(): void {
     fresh = true;
     queueMicrotask(() => {
       fresh = false;
+      openedOne = true;
     });
   }
   listeners.forEach((l) => l());
@@ -95,6 +102,7 @@ export function resetSheetTurns(): void {
   holder = null;
   fresh = false;
   leftAt = -Infinity;
+  openedOne = false;
   if (resting) clearTimeout(resting);
   resting = null;
 }

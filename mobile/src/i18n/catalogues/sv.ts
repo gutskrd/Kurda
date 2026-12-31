@@ -3801,7 +3801,6 @@ export const sv: Catalog = {
   'quests.justDone': 'Uppdraget klart!',
   'quests.month': '{count} av {possible} uppdrag klara',
   'quests.openChest': 'Öppna kistan',
-  'quests.later': 'Senare',
   'quests.earlier': 'Tidigare',
   'quests.empty': 'Dagens uppdrag kommer strax',
   'quests.chest.common': 'Ekkista',
@@ -6252,4 +6251,5 @@ export const sv: Catalog = {
   'games.hint': 'Ledtråd',
   'games.wordle.overThen': 'Då är det här ordet slut för dig.',
   'games.battle.waiting': 'Väntar på de andra…',
+  'badges.unlock.several': 'Nya märken',
 };

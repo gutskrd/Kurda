@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enqueue, fromEvent, fromUnseen, seenId, type PendingBadge } from './queue';
+import { enqueue, fromEvent, fromUnseen, highestFirst, seenId, without, type PendingBadge } from './queue';
 
 const b = (key: string, tier: number): PendingBadge => ({ key, tier, tierKey: null, secret: false });
 
@@ -21,6 +21,14 @@ describe('the celebration queue', () => {
 
   it('skips what this session has already celebrated', () => {
     expect(enqueue([], [b('agir', 1)], new Set([seenId(b('agir', 1))]))).toEqual([]);
+  });
+
+  it('puts the highest first, one without tiers with gold, the rest in the order they came', () => {
+    expect(highestFirst([b('ders', 1), b('agir', 2), b('tire-rast', 1), b('roj', 1)]).map((x) => x.key)).toEqual(['tire-rast', 'agir', 'ders', 'roj']);
+  });
+
+  it('keeps a higher tier that came while its lower one was on screen', () => {
+    expect(without([b('agir', 2), b('ders', 1)], [b('agir', 1), b('ders', 1)])).toEqual([b('agir', 2)]);
   });
 
   it('reads both ways in the same shape', () => {

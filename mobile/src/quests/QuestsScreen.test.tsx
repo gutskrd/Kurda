@@ -11,7 +11,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 // The pull to refresh as a button: the web's control has nothing to pull.
 vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import type { QuestDay, QuestStep } from '@kurda/shared';
+import type { QuestDay } from '@kurda/shared';
 import type { ApiResult } from '../api/types';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -34,10 +34,6 @@ const day: QuestDay = {
     { id: 'q:perfect', kind: 'perfect', target: 1, progress: 1, chest: 'epic', claimable: true, claimed: false },
   ],
 };
-const steps: QuestStep[] = [
-  { id: 'q:streak', kind: 'streak', target: 1, chest: 'common', from: 0, to: 1, claimable: true },
-  { id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 10, to: 25, claimable: false },
-];
 const opening = (questId: string, amount: number, balance: number, earnsZer = true) => ok({ questId, tier: 'common', currency: 'zer', amount, balance, earnsZer });
 const offline: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'network request failed' } };
 
@@ -47,44 +43,8 @@ function inTurn<T>(...replies: Array<ApiResult<T>>): () => ApiResult<T> {
   return () => replies[Math.min(i++, replies.length - 1)]!;
 }
 
-describe('the quests after a lesson', () => {
-  it('moves each bar from where the lesson found it to where it left it', async () => {
-    testAuth.client = fakeClient({ 'GET /me/quests': ok({ ...day, quests: [day.quests[1]!] }) });
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
-    expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
-    // The count on the bar starts where the lesson found it, and climbs with the fill.
-    expect((await screen.findAllByText('\u206610 \u200E/\u200E 40\u2069')).length).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.getAllByText('\u206625 \u200E/\u200E 40\u2069').length).toBeGreaterThan(0));
-    expect(screen.getByLabelText('Earn 40 XP: 25 of 40')).toBeTruthy();
-    // The month's tally closes the list, its count climbing to where it stands.
-    expect(await screen.findByText(/^7 of \d+ quests done$/)).toBeTruthy();
-    // Nothing waits to be opened: on.
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
-  });
-
-  it('marks a quest finished by this lesson, and offers its chest or leaves it for later', async () => {
-    testAuth.client = fakeClient({ 'GET /me/quests': ok(day) });
-    const onDone = vi.fn();
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={onDone} />);
-    expect(await screen.findByText('Quest complete!')).toBeTruthy();
-    expect(screen.getByLabelText('Keep your streak going: 1 of 1, Chest ready to open')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open chest' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the quests the lesson moved on their own when the list does not load', async () => {
-    testAuth.client = fakeClient({ 'GET /me/quests': offline });
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
-    expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest ready to open')).toBeTruthy();
-    expect(screen.getByLabelText('Earn 40 XP: 25 of 40')).toBeTruthy();
-    expect(screen.queryByLabelText(/Finish a lesson with no mistakes/)).toBeNull();
-    expect(screen.queryByText(/quests done$/)).toBeNull();
-  });
-});
-
 describe('a chest', () => {
-  it('opens to its Zêr, felt once, with the balance counting to the new total; then the next chest, then on', async () => {
+  it('opens to its Zêr, felt once, with the balance counting to the new total; then the next chest, then back to the list', async () => {
     testAuth.client = fakeClient({
       'GET /me/quests': ok(day),
       'POST /me/quests/q%3Astreak/claim': opening('q:streak', 12, 1252),
@@ -94,7 +54,7 @@ describe('a chest', () => {
     const stop = onHaptic((e) => felt.push(e));
     const onDone = vi.fn();
     try {
-      renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={onDone} />);
+      renderWithProviders(<QuestsScreen onDone={onDone} />);
       fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
       expect(await screen.findByRole('heading', { name: 'Oak chest' })).toBeTruthy();
       expect(screen.getByText('Tap to open')).toBeTruthy();
@@ -107,14 +67,15 @@ describe('a chest', () => {
       await waitFor(() => expect(felt).toContain('celebrate'));
       expect(felt.filter((e) => e === 'celebrate')).toHaveLength(1);
 
-      // The next chest waiting, and after the last of them the way on.
+      // The next chest waiting, and after the last of them the list.
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       expect(await screen.findByRole('heading', { name: 'Gold chest' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
       expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
-      expect(onDone).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(await screen.findByTestId('quests-screen')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Open chest' })).toBeNull();
+      expect(onDone).not.toHaveBeenCalled();
     } finally {
       stop();
     }
@@ -125,14 +86,13 @@ describe('a chest', () => {
       'GET /me/quests': ok({ ...day, quests: day.quests.slice(0, 2) }),
       'POST /me/quests/q%3Astreak/claim': fail({ code: 'QUEST_CLAIMED', status: 409, message: 'claimed' }),
     });
-    const onDone = vi.fn();
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={onDone} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     expect(await screen.findByText('This chest is already open, and its Zêr is yours.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest opened')).toBeTruthy();
   });
 
   it('stays shut offline, waiting on Learn, with a way to try again and a way on', async () => {
@@ -140,7 +100,7 @@ describe('a chest', () => {
       'GET /me/quests': ok(day),
       'POST /me/quests/q%3Astreak/claim': inTurn(offline, opening('q:streak', 12, 1252)),
     });
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     expect(await screen.findByText('You’re offline, so the chest stays shut for now. It will wait for you on Learn.')).toBeTruthy();
@@ -149,22 +109,21 @@ describe('a chest', () => {
     expect(await screen.findByRole('heading', { name: '+12 Zêr' })).toBeTruthy();
   });
 
-  it('left shut, ends the run of chests: the next waits on Learn', async () => {
+  it('left shut, ends the run of chests: back on the list, both still wait', async () => {
     testAuth.client = fakeClient({ 'GET /me/quests': ok(day), 'POST /me/quests/q%3Astreak/claim': offline });
-    const onDone = vi.fn();
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={onDone} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(await screen.findAllByLabelText(/Chest ready to open/)).toHaveLength(2);
   });
 });
 
-describe('the quests from Learn', () => {
+describe('the list', () => {
   it('reads the day’s quests again when pulled down', async () => {
     const client = fakeClient({ 'GET /me/quests': ok(day) });
     testAuth.client = client;
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect(await screen.findByText(/^7 of \d+ quests done$/)).toBeTruthy();
     const count = () => client.calls.filter((c) => c.path === '/me/quests').length;
     const before = count();
@@ -182,7 +141,7 @@ describe('the quests from Learn', () => {
       'POST /me/quests/q%3Astreak/claim': opening('q:streak', 12, 1252),
       'POST /me/quests/q%3Aperfect/claim': offline,
     });
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect((await screen.findAllByText('\u20660 \u200E/\u200E 40\u2069')).length).toBeGreaterThan(0);
     expect(await screen.findByText(/^7 of \d+ quests done$/)).toBeTruthy();
     expect(screen.getByLabelText('7 of 87 so far this month')).toBeTruthy();
@@ -212,7 +171,7 @@ describe('the quests from Learn', () => {
       ],
     };
     testAuth.client = fakeClient({ 'GET /me/quests': ok(held) });
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest ready to open. Its chest holds 15 to 25 gems, 6 to 10 Zêr')).toBeTruthy();
     expect(screen.getByLabelText('Earn 40 XP: 25 of 40. Its chest holds 40 gems, a potion')).toBeTruthy();
     expect(screen.getByText('15–25')).toBeTruthy();
@@ -223,7 +182,7 @@ describe('the quests from Learn', () => {
   it('say when they did not load and ask again, then list today’s quests with a chest to open and a way out', async () => {
     testAuth.client = fakeClient({ 'GET /me/quests': inTurn(offline, ok(day)) });
     const onDone = vi.fn();
-    renderWithProviders(<QuestsScreen place="learn" onDone={onDone} />);
+    renderWithProviders(<QuestsScreen onDone={onDone} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByLabelText('Finish a lesson with no mistakes: 1 of 1, Chest ready to open')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open chest' })).toBeTruthy();
@@ -239,7 +198,7 @@ describe('the quests from Learn', () => {
       'POST /me/quests/2026-10-27%3Alessons/claim': opening('2026-10-27:lessons', 25, 1277),
     });
     testAuth.client = client;
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'Earlier' })).toBeTruthy();
     expect(screen.getByLabelText('Finish 2 lessons: 2 of 2, Chest ready to open')).toBeTruthy();
 
@@ -260,7 +219,7 @@ describe('the quests from Learn', () => {
       'POST /me/quests/q%3Astreak/claim': opening('q:streak', 12, 1252),
     });
     const onDone = vi.fn();
-    renderWithProviders(<QuestsScreen place="learn" onDone={onDone} />);
+    renderWithProviders(<QuestsScreen onDone={onDone} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
@@ -276,7 +235,7 @@ describe('the quests from Learn', () => {
       'POST /me/quests/q%3Astreak/claim': ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 12, balance: 1252, earnsZer: true, potion: true }),
     });
     testAuth.client = client;
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect(await screen.findByLabelText('Your potions, 1')).toBeTruthy();
     expect(screen.getByText('Found in brass and gold quest chests, and bought with gems.')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
@@ -286,17 +245,10 @@ describe('the quests from Learn', () => {
     expect(await screen.findByLabelText('Your potions, 2')).toBeTruthy();
   });
 
-  it('leave the potions out when they could not be read, and after a lesson', async () => {
+  it('leave the potions out when they could not be read', async () => {
     testAuth.client = fakeClient({ 'GET /me/quests': ok(day), 'GET /me/potions': offline });
-    renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
+    renderWithProviders(<QuestsScreen onDone={() => undefined} />);
     expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest ready to open')).toBeTruthy();
     expect(screen.queryByTestId('potion-count')).toBeNull();
-    cleanup();
-    const client = fakeClient({ 'GET /me/quests': ok(day), 'GET /me/potions': ok({ potions: 1 }) });
-    testAuth.client = client;
-    renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
-    expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
-    expect(screen.queryByTestId('potion-count')).toBeNull();
-    expect(client.calls.some((c) => c.path === '/me/potions')).toBe(false);
   });
 });

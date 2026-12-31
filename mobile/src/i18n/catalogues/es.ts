@@ -3797,7 +3797,6 @@ export const es: Catalog = {
   'quests.justDone': '¡Misión cumplida!',
   'quests.month': '{count} de {possible} misiones cumplidas',
   'quests.openChest': 'Abrir cofre',
-  'quests.later': 'Más tarde',
   'quests.earlier': 'Antes',
   'quests.empty': 'Las misiones de hoy llegarán pronto',
   'quests.chest.common': 'Cofre de roble',
@@ -6249,4 +6248,5 @@ export const es: Catalog = {
   'games.hint': 'Pista',
   'games.wordle.overThen': 'Entonces esta palabra se acaba para ti.',
   'games.battle.waiting': 'Esperando a los demás…',
+  'badges.unlock.several': 'Nuevas insignias',
 };

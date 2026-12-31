@@ -3801,7 +3801,6 @@ export const ku: Catalog = {
   'quests.justDone': 'Erk pêk hat!',
   'quests.month': '{count} ji {possible} erkan pêk hatin',
   'quests.openChest': 'Qutiyê veke',
-  'quests.later': 'Paşê',
   'quests.earlier': 'Berê',
   'quests.empty': 'Erkên îro dê di demeke nêzîk de li vir bin',
   'quests.chest.common': 'Qutiya darîn',
@@ -6250,4 +6249,5 @@ export const ku: Catalog = {
   'games.hint': 'Nîşane',
   'games.wordle.overThen': 'Wê demê ev peyv ji bo te diqede.',
   'games.battle.waiting': 'Li benda yên din…',
+  'badges.unlock.several': 'Nîşanên nû',
 };

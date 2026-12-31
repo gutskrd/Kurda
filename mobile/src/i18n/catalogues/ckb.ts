@@ -3804,7 +3804,6 @@ export const ckb: Catalog = {
   'quests.justDone': 'ئەرکەکە جێبەجێ کرا!',
   'quests.month': '{count} لە {possible} ئەرک جێبەجێ کران',
   'quests.openChest': 'قوتووەکە بکەرەوە',
-  'quests.later': 'دواتر',
   'quests.earlier': 'پێشتر',
   'quests.empty': 'ئەرکەکانی ئەمڕۆ بەم زووانە لێرە دەبن',
   'quests.chest.common': 'قوتووی دارین',
@@ -6256,4 +6255,5 @@ export const ckb: Catalog = {
   'games.hint': 'ئاماژە',
   'games.wordle.overThen': 'ئەو کاتە ئەم وشەیە بۆ تۆ تەواو دەبێت.',
   'games.battle.waiting': 'چاوەڕوانی ئەوانی تر…',
+  'badges.unlock.several': 'نیشانە نوێیەکان',
 };

@@ -3796,7 +3796,6 @@ export const en: Catalog = {
   'quests.justDone': 'Quest complete!',
   'quests.month': '{count} of {possible} quests done',
   'quests.openChest': 'Open chest',
-  'quests.later': 'Later',
   'quests.earlier': 'Earlier',
   'quests.empty': 'Today’s quests will be here soon',
   'quests.chest.common': 'Oak chest',
@@ -6244,4 +6243,5 @@ export const en: Catalog = {
   'games.hint': 'Hint',
   'games.wordle.overThen': 'This word is over for you then.',
   'games.battle.waiting': 'Waiting for the others…',
+  'badges.unlock.several': 'New badges',
 };

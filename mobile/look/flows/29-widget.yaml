@@ -45,9 +45,10 @@ appId: com.apple.springboard
       - swipe: { direction: RIGHT }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-widgets-page
-      # Its widgets are white until each has been drawn for the first time, and the button stands under the last of them.
+      # Its widgets are white until each has been drawn for the first time, and the button stands under the last of them. The
+      # list grows while it is scrolled, since the news in it arrives late.
       - repeat:
-          times: 5
+          times: 12
           while: { notVisible: Edit }
           commands:
             - swipe: { start: '50%,85%', end: '50%,15%', duration: 250 }
