@@ -30,7 +30,7 @@ import type pg from 'pg';
 import type { FastifyBaseLogger } from 'fastify';
 import { GAME_DIALECTS, type GameContentKind, type GameDialect } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import {
   conversationPassageDrafts,
   identityDrafts,
@@ -39,7 +39,7 @@ import {
   wordCardDrafts,
   type ContentDraft,
 } from './content-drafts.js';
-import { TrustedSources, bustGamePools } from './sources.js';
+import { TrustedSources } from './sources.js';
 import { readWhoAmIDeck, seedWhoAmIDeck, whoAmIDeckSeedName } from './who-am-i-deck.js';
 
 /** The library's version: a later one, with more in it, is seeded once more under its own name. */
@@ -135,8 +135,7 @@ export async function seedStarterLibrary(
     }
     if (results.length > 0) {
       // what learners can be shown changed: every pool and every count is read afresh
-      await bustGamePools(cache);
-      await bustAvailability(cache);
+      await bustGames(cache);
       for (const r of results) log.info({ ...r }, 'the games’ starter library is in: rows made from the course, published');
     }
   } catch (err) {

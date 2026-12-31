@@ -83,6 +83,7 @@ import { GardenVisits } from '../garden/visits.js';
 import type { GardenService } from '../garden/service.js';
 import type { WalletService } from '../wallet/service.js';
 import type { BuildAppOptions } from '../app.js';
+import { bustGames } from '../games/availability.js';
 
 /**
  * Learning Leagues and badges. Learning XP joins the week's group; the week is settled on Monday and small groups merged
@@ -215,7 +216,7 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
   registerAlphabetAudioRoutes(app, config);
   // And the Kurdish lessons use, delivered with their exercises; a take may complete a Kurmanji Road chapter, which then
   // goes online by itself (content/road-chapters.ts), except under test, where no road is seeded.
-  const roadChapters = new RoadChapterWatch(app.db, app.log);
+  const roadChapters = new RoadChapterWatch(app.db, app.log, undefined, undefined, () => bustGames(app.cache));
   registerLessonAudioRoutes(app, config, config.NODE_ENV === 'test' ? undefined : () => void roadChapters.nudge());
   // Hevalo's and Xezo's recorded reactions, which the apps play at moments anywhere.
   registerReactionRoutes(app);
@@ -237,7 +238,7 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
     });
   }
   // Admin content management: draft, review, publish, with optimistic locking.
-  registerContentAdminRoutes(app, new ContentAdminService(app.db));
+  registerContentAdminRoutes(app, new ContentAdminService(app.db, app.cache));
   // And the starter lessons, seeded once each as drafts to record and publish, then the Kurmanji Road's, each once as a
   // draft in its own course (content/road-seed.ts).
   if (config.NODE_ENV !== 'test') {

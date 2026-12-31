@@ -291,6 +291,7 @@ export class RoadChapterWatch {
     private readonly log: Log,
     private readonly course: string = ROAD_COURSE,
     private readonly withStories = course === ROAD_COURSE,
+    private readonly online: () => Promise<void> = async () => undefined,
   ) {}
 
   /** Check the chapters soon; resolves when this request's run is over. */
@@ -303,7 +304,8 @@ export class RoadChapterWatch {
       do {
         this.again = false;
         try {
-          await publishRecordedChapters(this.pool, this.log, this.course, this.withStories);
+          const published = await publishRecordedChapters(this.pool, this.log, this.course, this.withStories);
+          if (published.length > 0) await this.online();
         } catch (err) {
           this.log.warn({ err }, 'checking the road chapters failed');
         }

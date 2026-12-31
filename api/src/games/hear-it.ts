@@ -52,9 +52,10 @@ import {
   type SpeakerId,
 } from '@kurda/shared';
 import { inEveryLanguage } from '../content/lesson-i18n.js';
+import { breathe } from './breathe.js';
 import { drawFor, type Draw } from './draw.js';
 import { freshestFirst, seenFor, type SeenItem } from './seen.js';
-import { itemKey, type HumanRecording, type TrustedSources } from './sources.js';
+import { itemKey, type DerivedLife, type HumanRecording, type TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
 
 export const HEAR_IT = 'hear-it' as const;
@@ -279,6 +280,8 @@ const meaningKey = (m: Partial<Meanings>): string => (m.en ?? '').trim().toLower
 
 /** Meanings looked at, at most, for the ones about as long as the right one, before any length will do. */
 const MEANINGS_LOOKED_AT = 600;
+/** Recordings come and go without a publish, so its pool follows them closer than the others do. */
+const HEAR_IT_LIFE: DerivedLife = { freshMs: 5 * 60_000, keptMs: 60 * 60_000 };
 
 /**
  * Meanings of other approved phrases to choose among: none equal to the right one, each once, phrases of similar length
@@ -368,7 +371,7 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
    * wrong options come from, all from cached pools and derived once while the pools stand (`derived`).
    */
   pool(dialect: GameDialect): Promise<HearPool> {
-    return this.sources.derived('hear-it:pool', dialect, () => this.readPool(dialect));
+    return this.sources.derived('hear-it:pool', dialect, () => this.readPool(dialect), HEAR_IT_LIFE);
   }
 
   private async readPool(dialect: GameDialect): Promise<HearPool> {
@@ -385,8 +388,12 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
       const key = foldForDialect(ku, dialect);
       if (key !== '' && m && meaningKey(m) !== '' && !meaningOf.has(key)) meaningOf.set(key, m);
     };
-    for (const s of sentences) mean(s.ku, s.meaning);
+    for (const s of sentences) {
+      await breathe();
+      mean(s.ku, s.meaning);
+    }
     for (const p of conversations) {
+      await breathe();
       if (p.line.en) mean(p.line.ku, inEveryLanguage(p.line.en));
       if (p.reply.en) mean(p.reply.ku, inEveryLanguage(p.reply.en));
     }
@@ -394,7 +401,9 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
     for (const s of stories) for (const g of s.glossary) mean(g.term, g.meanings);
 
     // what each text means is what its own recordings' items say (`groupRecordings`), never a folded match from elsewhere
+    await breathe();
     const texts = groupRecordings(recordings, dialect);
+    await breathe();
 
     // the words wrong options are drawn from: one spelling each, the lower-case one where there is one
     const words = new Map<string, string>();
@@ -405,7 +414,10 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
       if (!had || (had !== had.toLowerCase() && w === w.toLowerCase())) words.set(key, w);
     };
     for (const w of vocabulary) word(w.ku);
-    for (const s of sentences) gameWords(s.ku).forEach(word);
+    for (const s of sentences) {
+      await breathe();
+      gameWords(s.ku).forEach(word);
+    }
     for (const t of texts) if (t.words === 1) word(gameWords(t.text)[0]!);
 
     const sentencePool = new Map<string, string>();
@@ -414,6 +426,7 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
       if (key.split(' ').length >= HEAR_WORDS.sentence.min && !sentencePool.has(key)) sentencePool.set(key, ku);
     };
     for (const s of sentences) sentence(s.ku);
+    await breathe();
     for (const t of texts) sentence(t.text);
 
     const meanings = new Map<string, Partial<Meanings>>();
@@ -423,12 +436,18 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
     }
 
     const pool = { words, sentences: sentencePool, meanings };
+    const playable: HearPool['texts'] = [];
+    for (const t of texts) {
+      await breathe();
+      const stages = stagesFor(t, pool);
+      if (stages.length > 0) playable.push({ ...t, stages });
+    }
     return {
       ...pool,
       wordsByLength: lengthBuckets(words, letters),
       sentencesByLength: lengthBuckets(sentencePool, wordCount),
       meaningList: [...meanings.entries()].map(([key, m]) => ({ key, meanings: m })),
-      texts: texts.map((t) => ({ ...t, stages: stagesFor(t, pool) })).filter((t) => t.stages.length > 0),
+      texts: playable,
     };
   }
 

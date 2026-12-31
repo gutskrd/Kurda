@@ -33,6 +33,7 @@ import {
   type StoryValidationStage,
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
+import { bustGames } from '../games/availability.js';
 import { StoryAdminService, canonicalContent, reviewAfterChange, saveStory, tidyStory, type StoryDraft } from './admin-service.js';
 import { storyFileSchema, storyInputFrom } from './schema.js';
 import { bustStoryLists, type QuestionRow } from './service.js';
@@ -297,7 +298,7 @@ export async function importStories(pool: pg.Pool, raw: unknown, options: StoryI
   } finally {
     client.release();
   }
-  if (listChanged && !dryRun) await bustStoryLists(options.cache);
+  if (listChanged && !dryRun) await Promise.all([bustStoryLists(options.cache), bustGames(options.cache)]);
   return result;
 }
 
@@ -506,7 +507,7 @@ export async function seedStarterStories(
     if (refreshed.length > 0) log.info({ stories: refreshed }, `brought ${refreshed.length} starter stories up to their files`);
     if (published.length > 0) log.info({ stories: published }, `published ${published.length} starter stories`);
     // the library's cached lists were made before these were out or changed
-    if (refreshed.length + published.length > 0) await bustStoryLists(cache);
+    if (refreshed.length + published.length > 0) await Promise.all([bustStoryLists(cache), bustGames(cache)]);
     // a story read by itself is never cached, so a link shows in the reader at once and no list has to be forgotten for it
     const held = new Set(drafts.map((d) => d.slug));
     await linkStarterVersions(pool, log, versions.filter(([kurmanci, sorani]) => held.has(kurmanci) && held.has(sorani)));

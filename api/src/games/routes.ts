@@ -82,7 +82,7 @@ import { HearItGame } from './hear-it.js';
 import { DetectiveGame } from './detective.js';
 import { FlightGame } from './flight.js';
 import { registerGameClipRoute } from './clips.js';
-import { GameAvailabilityService } from './availability.js';
+import { GameAvailabilityService, type GameCounters } from './availability.js';
 import { lastLetterCounts } from '../mp/games/last-letter.js';
 import { answerBody, checksAsk, finishBody, triesBody, viewQuery } from './solo-asks.js';
 import { SoloService } from './solo.js';
@@ -148,6 +148,8 @@ const beginBody = z.object({ index: z.number().int().min(0).max(SOLO_ROUND_ITEMS
  * every item, and nobody plays a round in three seconds.
  */
 const ROUNDS_PER_MINUTE = 20;
+/** After a start the server first answers whoever waited for it. */
+const READY_AFTER_MS = 20_000;
 const linesQuery = z.object({ dialect: z.enum(GAME_DIALECTS), q: z.preprocess(absentIfEmpty, z.string().max(80).optional()) });
 const translationParams = z.object({ id: lowerUuid(), locale: z.enum(APP_LOCALE_CODES) });
 const translationBody = z.object({ payload: z.unknown() });
@@ -161,7 +163,7 @@ export interface LearnGameDeps {
   xp: XpService;
   milestones?: MilestoneRecorder;
   /** where a dictionary pronunciation may be fetched from, for a round's clips */
-  config?: Pick<AppConfig, 'CDN_BASE_URL'>;
+  config?: Pick<AppConfig, 'CDN_BASE_URL'> & Partial<Pick<AppConfig, 'NODE_ENV'>>;
   /** test seams for reading a recording from another site */
   recordingFiles?: RecordingFileOptions;
 }
@@ -173,7 +175,7 @@ export function learnGameServices(app: FastifyInstance, deps: LearnGameDeps) {
   const sentences = new BuildSentenceGame(sources);
   const memory = new MemoryThiefGame(sources);
   const hearing = new HearItGame(sources);
-  const availability = new GameAvailabilityService(app.db, sources, sentences, cache, {
+  const counters: GameCounters = {
     'memory-thief': { count: async (dialect) => ({ levels: await memory.levels(dialect) }) },
     'hear-it': { count: (dialect) => hearing.availability(dialect) },
     // a word chain is offered by its own rule (a dictionary big enough to check words fairly), the same one its page asks
@@ -185,7 +187,8 @@ export function learnGameServices(app: FastifyInstance, deps: LearnGameDeps) {
         return { levels: { 1: n, 2: n, 3: n, 4: n, 5: n }, difficulties: lastLetterAvailability(dialect, words, hevalo).group ? [...GAME_DIFFICULTIES] : [] };
       },
     },
-  });
+  };
+  const availability = new GameAvailabilityService(app.db, sources, sentences, counters, cache);
   const solo = new SoloService(app.db, {
     xp: deps.xp,
     streaks: new StreakService(app.db),
@@ -220,6 +223,16 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
   registerCouchRoutes(server, services.sources);
   // the colouring game, played on the phone alone: its day's round
   registerColouringRoutes(server);
+
+  // What the rounds are made of takes seconds to read: worked out soon after a start, before somebody's first round waits.
+  if (deps.config?.NODE_ENV === 'production') {
+    const ready = async (): Promise<void> => {
+      for (const dialect of GAME_DIALECTS) for (const game of [services.sentences, services.memory, services.hearing]) await game.pool(dialect);
+    };
+    const soon = setTimeout(() => void ready().catch((err) => app.log.warn({ err }, 'the learning games could not be made ready')), READY_AFTER_MS);
+    soon.unref?.();
+    app.addHook('onClose', async () => clearTimeout(soon));
+  }
 
   // housekeeping: every 6 hours, and once 5 minutes after boot, like the other sweeps
   const sweep = () =>

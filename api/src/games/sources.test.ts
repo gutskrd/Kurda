@@ -5,12 +5,12 @@
  * game may play and their own meanings, what a lesson attests its words mean (exactly as written), and the pools' memo
  * following the cache generation.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LEARN_GAME_XP_SOURCES, conversationLineKey, lessonAudioKey } from '@kurda/shared';
 import { parseLessonCatalogue, useLessonCatalogues } from '../content/lesson-i18n.js';
 import { GAME_XP_SOURCES, isGameSource, isLearningSource } from '../xp/rules.js';
 import {
-  DERIVED_TTL_MS,
+  DERIVED_LIFE,
   TrustedSources,
   bustGamePools,
   conversationLinesOf,
@@ -230,7 +230,7 @@ describe('the learning games’ XP', () => {
   });
 });
 
-describe('the recordings a game may play', () => {
+describe('the recordings a game may play', async () => {
   const lessons = [
     { type: 'translate', payload: { prompt: 'In Kurdish: “Good morning.”', accepted: ['Rojbaş!'] } },
     { type: 'match_pairs', payload: { pairs: [{ left: 'sêv', right: 'apple' }] } },
@@ -249,7 +249,7 @@ describe('the recordings a game may play', () => {
       },
     },
   ];
-  const published = publishedRecordingTexts(lessons, ['Pisîk li malê ye. Ew radize.']);
+  const published = await publishedRecordingTexts(lessons, ['Pisîk li malê ye. Ew radize.']);
 
   it('are of texts published lessons and approved stories say, keyed as the studio files them, with what their own item says they mean', () => {
     expect(published.get(lessonAudioKey('Rojbaş!'))).toEqual({ text: 'Rojbaş!', meanings: { en: 'Good morning.' } });
@@ -259,8 +259,8 @@ describe('the recordings a game may play', () => {
     expect(published.get(lessonAudioKey('Ew radize.'))).toEqual({ text: 'Ew radize.', meanings: null });
   });
 
-  it('give a text two items mean differently no meaning at all', () => {
-    const torn = publishedRecordingTexts(
+  it('give a text two items mean differently no meaning at all', async () => {
+    const torn = await publishedRecordingTexts(
       [
         { type: 'match_pairs', payload: { pairs: [{ left: 'ne', right: 'not' }, { left: 'sêv', right: 'apple' }] } },
         { type: 'match_pairs', payload: { pairs: [{ left: 'ne', right: 'are' }, { left: 'nan', right: 'bread' }] } },
@@ -278,7 +278,7 @@ describe('the recordings a game may play', () => {
   });
 });
 
-describe('what a lesson attests its words mean', () => {
+describe('what a lesson attests its words mean', async () => {
   // two lessons: one teaches the sentence, the other words that only look like some of its words
   const rows = [
     { lesson_id: 'L1', type: 'translate', payload: { prompt: 'In Kurdish: “Baran comes, they are decorated.”', accepted: ['Baran tê, ew xemlandî ne.'] } },
@@ -297,7 +297,7 @@ describe('what a lesson attests its words mean', () => {
       },
     },
   ];
-  const taught = lessonWordMeanings(rows, 'kmr');
+  const taught = await lessonWordMeanings(rows, 'kmr');
 
   it('is by lesson, each word exactly as the lesson writes it', () => {
     expect(taught.get('L1')).toEqual(new Map([['xemlandî', { en: 'decorated' }], ['tê', { en: 'comes' }]]));
@@ -315,8 +315,8 @@ describe('what a lesson attests its words mean', () => {
     expect(taughtIn('Baran tê.', undefined)).toEqual([]);
   });
 
-  it('drops a word one lesson, or two lessons of one sentence, give different meanings', () => {
-    const twice = lessonWordMeanings([{ lesson_id: 'L3', type: 'match_pairs', payload: { pairs: [{ left: 'ne', right: 'not' }, { left: 'ne', right: 'are' }] } }], 'kmr');
+  it('drops a word one lesson, or two lessons of one sentence, give different meanings', async () => {
+    const twice = await lessonWordMeanings([{ lesson_id: 'L3', type: 'match_pairs', payload: { pairs: [{ left: 'ne', right: 'not' }, { left: 'ne', right: 'are' }] } }], 'kmr');
     expect(twice.get('L3')!.has('ne')).toBe(false);
     expect(mergeAttested([{ word: 'ne', meanings: { en: 'not' } }], [{ word: 'ne', meanings: { en: 'are' } }, { word: 'tê', meanings: { en: 'comes' } }])).toEqual([
       { word: 'tê', meanings: { en: 'comes' } },
@@ -361,7 +361,7 @@ describe('what a game works out from the pools', () => {
     };
   };
 
-  it('is built once while the pools stand, again once a publish bumps them or it grows old', async () => {
+  it('is built once while the pools stand, and again once a publish bumps them', async () => {
     const cache = memoryCache();
     let now = 1_000;
     const sources = new TrustedSources({ query: async () => ({ rows: [] }) } as never, cache as never, () => now);
@@ -373,8 +373,30 @@ describe('what a game works out from the pools', () => {
     expect(await sources.derived('hear-it:pool', 'ckb', build)).toBe(2);
     await bustGamePools(cache as never);
     expect(await sources.derived('hear-it:pool', 'kmr', build)).toBe(3);
-    now += DERIVED_TTL_MS;
+    now += DERIVED_LIFE.keptMs;
     expect(await sources.derived('hear-it:pool', 'kmr', build)).toBe(4);
+  });
+
+  it('is given at once when it has grown old, while one new build is made behind it', async () => {
+    let now = 1_000;
+    const sources = new TrustedSources({ query: async () => ({ rows: [] }) } as never, memoryCache() as never, () => now);
+    let builds = 0;
+    let fails = false;
+    const build = async () => {
+      if (fails) throw new Error('away');
+      return ++builds;
+    };
+    const ask = () => sources.derived('x', 'kmr', build);
+    expect(await ask()).toBe(1);
+    now += DERIVED_LIFE.freshMs;
+    // a build that fails leaves the one before it, and the next round tries again
+    fails = true;
+    expect(await ask()).toBe(1);
+    await new Promise((done) => setImmediate(done));
+    fails = false;
+    expect(await Promise.all([ask(), ask()])).toEqual([1, 1]);
+    await vi.waitFor(async () => expect(await ask()).toBe(2));
+    expect(builds).toBe(2);
   });
 
   it('is built every time where there is no cache to follow', async () => {

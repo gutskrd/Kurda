@@ -1,5 +1,7 @@
 import type pg from 'pg';
 import type { LessonLang } from '@kurda/shared';
+import type { Cache } from '../cache/cache.js';
+import { bustGames } from '../games/availability.js';
 import { validateExercisePayload, InvalidExercisePayloadError } from './exercises.js';
 import { untranslatedTexts } from './lesson-i18n.js';
 import { varietyOf } from './item-words.js';
@@ -118,7 +120,10 @@ interface LessonRow {
  */
 export class ContentAdminService {
   private readonly repo: ContentRepository;
-  constructor(private readonly pool: pg.Pool) {
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly cache: Cache | null = null,
+  ) {
     this.repo = new ContentRepository(pool);
   }
 
@@ -377,6 +382,7 @@ export class ContentAdminService {
       }
       await client.query(`UPDATE lessons SET status = 'published', published_at = now() WHERE id = $1`, [lessonId]);
       await client.query('COMMIT');
+      await bustGames(this.cache);
       return { ok: true };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

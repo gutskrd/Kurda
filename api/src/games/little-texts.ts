@@ -17,9 +17,9 @@ import type { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 import { GAME_DIALECTS, SENTENCE_WORDS, checkGameContent, foldForDialect, gameWords, sentenceShape, type GameDialect } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import { archiveGoneDeckRows, putDeckRows, type DeckContentRow } from './deck-rows.js';
-import { bustGamePools, sentenceKey } from './sources.js';
+import { sentenceKey } from './sources.js';
 
 export const LITTLE_TEXT_THEMES = ['home', 'village', 'town', 'friends', 'nature', 'tales', 'table', 'hands', 'road'] as const;
 export const LITTLE_TEXT_FILES: readonly URL[] = LITTLE_TEXT_THEMES.map((theme) => new URL(`../../content/games/little-texts/${theme}.json`, import.meta.url));
@@ -164,8 +164,7 @@ export async function seedLittleTexts(
       }
     }
     if (results.length > 0) {
-      await bustGamePools(cache);
-      await bustAvailability(cache);
+      await bustGames(cache);
       for (const r of results) log.info({ ...r }, 'the little texts are in');
     }
   } catch (err) {

@@ -58,6 +58,7 @@ import {
 } from '@kurda/shared';
 import { gradingKey } from '../content/exercises.js';
 import { inEveryLanguage } from '../content/lesson-i18n.js';
+import { breathe } from './breathe.js';
 import { drawFor } from './draw.js';
 import { editDistance } from './hear-it.js';
 import { freshestFirst, ofDay, seenFor } from './seen.js';
@@ -572,6 +573,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
       byKey.set(key, { ...p, key, candidates, meanings: hasMeaning(p.meanings) ? p.meanings : null });
     };
     for (const row of rows) {
+      await breathe();
       const lines = row.payload.text.split(/\n+/u).map((l) => l.trim()).filter((l) => l !== '');
       const kind = row.payload.origin?.type === 'conversation' ? 'conversation' : 'story';
       add(
@@ -587,10 +589,12 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
       );
     }
     for (const s of storyWindows(stories)) {
+      await breathe();
       const level = Math.min(5, Math.max(1, s.level)) as GameLevel;
       add({ kind: 'story', source: `story:${s.storyId}`, title: s.title, lines: s.lines.map((text) => ({ text, speaker: null })), level, meanings: s.meanings }, s.glossary);
     }
     for (const c of conversations) {
+      await breathe();
       const taught = new Map((c.taught ?? []).map((t) => [t.word, t.meanings]));
       let from = 0;
       for (const size of conversationWindows(c.lines.length)) {
@@ -604,6 +608,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
     const passages = [...byKey.values()];
     const words = new Map<string, string>();
     for (const term of [...passages.flatMap((p) => p.candidates.map((c) => c.term)), ...vocabulary.map((w) => w.ku)]) {
+      await breathe();
       const key = foldForDialect(term, dialect);
       if (!words.has(key)) words.set(key, tileOf(term, dialect));
     }

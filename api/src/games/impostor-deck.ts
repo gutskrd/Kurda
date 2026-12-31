@@ -34,9 +34,8 @@ import {
   type WordCategoryContent,
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import { archiveGoneDeckRows, putDeckRows } from './deck-rows.js';
-import { bustGamePools } from './sources.js';
 import { STARTER_CATEGORIES } from './word-categories.js';
 
 export const IMPOSTOR_DECK_FILE = new URL('../../content/games/impostor.json', import.meta.url);
@@ -161,8 +160,7 @@ export async function supersedeImpostorStarters(
     const marked = new Set(done.rows.map((r) => r.name));
     for (const dialect of dialects) if (marked.has(seedName(dialect))) archived += await archiveSuperseded(pool, dialect);
     if (archived > 0) {
-      await bustGamePools(cache);
-      await bustAvailability(cache);
+      await bustGames(cache);
       log.info({ archived }, 'the Impostor deck superseded the starter cards made after it');
     }
   } catch (err) {
@@ -254,8 +252,7 @@ export async function seedImpostorDeck(
     }
     if (result.made + result.refreshed + result.archived > 0) {
       // what learners can be dealt changed: every pool and every count is read afresh
-      await bustGamePools(cache);
-      await bustAvailability(cache);
+      await bustGames(cache);
       log.info({ ...result }, 'the Impostor deck is in: curated cards published, the starter cards it replaces archived');
     }
   } catch (err) {

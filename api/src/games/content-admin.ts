@@ -60,8 +60,8 @@ import { AuditService } from '../admin/audit-service.js';
 import type { Cache } from '../cache/cache.js';
 import { escapeLike } from '../db/like.js';
 import { AppError } from '../plugins/errors.js';
-import { bustAvailability, type GameAvailabilityService } from './availability.js';
-import { bustGamePools, type TrustedSources, type VocabularyWord } from './sources.js';
+import { bustGames, type GameAvailabilityService } from './availability.js';
+import { type TrustedSources, type VocabularyWord } from './sources.js';
 import { passageDrafts, sentenceDrafts, wordCardDrafts, type ContentDraft } from './content-drafts.js';
 import type { GameContentTranslations } from './content-translations.js';
 
@@ -245,8 +245,7 @@ export class GameContentAdminService {
 
   /** What learners can be shown changed: every pool and availability count is read afresh. */
   private async liveChanged(): Promise<void> {
-    await bustGamePools(this.cache);
-    await bustAvailability(this.cache);
+    await bustGames(this.cache);
   }
 
   async list(filter: GameContentFilter = {}): Promise<{ rows: GameContentRow[]; total: number }> {

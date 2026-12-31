@@ -25,8 +25,8 @@ export interface SearchResult {
   results: SearchHit[];
 }
 
-/** Hot-query cache TTL. */
-export const SEARCH_CACHE_TTL_SECONDS = 300;
+/** An answer is given again for hours, and looked up again behind it once it is a few minutes old. */
+const SEARCH_KEPT = { freshSeconds: 300, keptSeconds: 6 * 60 * 60 } as const;
 const MAX_LIMIT = 50;
 const FUZZY_CANDIDATES = 400;
 /** The shortest query looked for inside a headword; two letters are inside most of them. */
@@ -80,7 +80,7 @@ export class DictionarySearchService {
     }
 
     // `v3` in the key keeps answers cached under the previous ranking from outliving a deploy.
-    return this.cache.withCache('dict-search', `v3|${norm}|${english}|${cap}|${prefer ?? ''}`, SEARCH_CACHE_TTL_SECONDS, () =>
+    return this.cache.withKept('dict-search', `v3|${norm}|${english}|${cap}|${prefer ?? ''}`, SEARCH_KEPT, () =>
       this.compute(rawQuery, norm, english, cap, prefer),
     );
   }

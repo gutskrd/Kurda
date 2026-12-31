@@ -13,10 +13,10 @@ import type pg from 'pg';
 import type { FastifyBaseLogger } from 'fastify';
 import { GAME_DIALECTS, type GameDialect } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import { sentenceDrafts } from './content-drafts.js';
 import { archiveGoneDeckRows, putDeckRows, type DeckContentRow } from './deck-rows.js';
-import { TrustedSources, bustGamePools } from './sources.js';
+import { TrustedSources } from './sources.js';
 
 /** Where a lesson's sentence is filed: its exercise, or its line of a conversation. */
 const ORIGINS = ['lesson:', 'conversation:'] as const;
@@ -66,7 +66,7 @@ export async function refreshLessonSentences(
     }
   }
   if (results.some((r) => r.made + r.refreshed + r.archived > 0)) {
-    await Promise.all([bustGamePools(cache), bustAvailability(cache)]).catch(() => undefined);
+    await bustGames(cache).catch(() => undefined);
     for (const r of results) log.info({ ...r }, 'the games’ lesson sentences are as the course has them');
   }
   return results;

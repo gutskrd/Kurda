@@ -26,9 +26,9 @@ import type { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 import { GAME_DIALECTS, PASSAGE_HIDDEN, checkGameContent, foldForDialect, gameWords, storySpelling, type GameDialect, type Meanings } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import { candidatesIn, conversationWindows, passageKey, storyWindows } from './memory-thief.js';
-import { TrustedSources, bustGamePools, type StoryPassage } from './sources.js';
+import { TrustedSources, type StoryPassage } from './sources.js';
 
 export const MEMORY_THIEF_DECK_FILES: Readonly<Record<GameDialect, URL>> = {
   kmr: new URL('../../content/games/memory-thief/kmr.json', import.meta.url),
@@ -316,7 +316,7 @@ export async function seedMemoryThiefDeck(
       log.warn({ err, dialect }, 'memory thief deck could not be seeded');
     }
   }
-  if (changed) await Promise.all([bustGamePools(cache), bustAvailability(cache)]).catch(() => undefined);
+  if (changed) await bustGames(cache).catch(() => undefined);
   return results;
 }
 

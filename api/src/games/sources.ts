@@ -29,8 +29,8 @@
  *
  * Each reader is cached in Redis per variety for a few minutes, so Postgres is read at most once per variety in that
  * time; admin changes show within those minutes (game content also busts the cache: `bustGamePools`). What a game
- * derives from the pools (word and meaning maps, decoy buckets) is kept in-process under the same generation
- * (`derived`).
+ * derives from the pools (the sentences and passages it plays, word and meaning maps, decoy buckets) is kept in-process
+ * under the same generation (`derived`), renewed behind the rounds that use it.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
@@ -62,6 +62,7 @@ import type { Cache } from '../cache/cache.js';
 import { conversationPayloadSchema, gradingKey, translatePayloadSchema } from '../content/exercises.js';
 import { itemWords } from '../content/item-words.js';
 import { inEveryLanguage } from '../content/lesson-i18n.js';
+import { breathe } from './breathe.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -69,8 +70,17 @@ type Executor = Pick<pg.Pool, 'query'>;
 export const POOL_TTL_SECONDS = 300;
 /** A dictionary sense longer than this explains rather than translates: it is no meaning to show beside a word. */
 const DICTIONARY_GLOSS_MAX = 40;
-/** How long what a game works out from the pools is kept in this process: a fraction of a pool's life, so it follows the pools closely. */
-export const DERIVED_TTL_MS = 60_000;
+/**
+ * How long what a game works out from the pools stands in this process: past `freshMs` it is still given at once and
+ * worked out again behind it, past `keptMs` a round waits for the new one.
+ */
+export interface DerivedLife {
+  freshMs: number;
+  keptMs: number;
+}
+export const DERIVED_LIFE: DerivedLife = { freshMs: 10 * 60_000, keptMs: 6 * 60 * 60_000 };
+/** The kinds read only to be worked out into a game's pool, which is what is kept: megabytes the cache need not hold too. */
+const ONLY_DERIVED: ReadonlySet<GameContentKind> = new Set(['sentence', 'passage']);
 const CACHE_DOMAIN = 'games-pool';
 /** The pools' generation: bumping it retires every cached pool at once. */
 const GENERATION_ID = 'generation';
@@ -288,9 +298,13 @@ const meaningKeyOf = (m: Partial<Meanings>): string => (m.en ?? '').trim().toLow
  * translations, one-word questions and answers, by lesson, each word exactly as written (NFC, marks and capitals kept).
  * A word one lesson gives two meanings has none there.
  */
-export function lessonWordMeanings(rows: ReadonlyArray<Pick<ExerciseRow, 'type' | 'payload' | 'lesson_id'>>, dialect: GameDialect): Map<string, Map<string, Partial<Meanings>>> {
+export async function lessonWordMeanings(
+  rows: ReadonlyArray<Pick<ExerciseRow, 'type' | 'payload' | 'lesson_id'>>,
+  dialect: GameDialect,
+): Promise<Map<string, Map<string, Partial<Meanings>>>> {
   const found = new Map<string, Map<string, Partial<Meanings> | null>>();
   for (const row of rows) {
+    await breathe();
     if (!(PAIRING_TYPES as readonly string[]).includes(row.type)) continue;
     const lesson = found.get(row.lesson_id) ?? new Map<string, Partial<Meanings> | null>();
     found.set(row.lesson_id, lesson);
@@ -434,11 +448,11 @@ export function conversationLinesOf(row: Pick<ExerciseRow, 'id' | 'type' | 'payl
  * own key, `conversationClips`), and every sentence of an approved published story (`storyAudioSentences`), keyed as
  * the studio files them. Any other key is a draft's, a story's in review or rejected, or a since-corrected text's.
  */
-export function publishedRecordingTexts(
+export async function publishedRecordingTexts(
   exercises: ReadonlyArray<Pick<ExerciseRow, 'type' | 'payload'>>,
   paragraphs: readonly string[],
   dialect: GameDialect = 'kmr',
-): Map<string, { text: string; meanings: Partial<Meanings> | null }> {
+): Promise<Map<string, { text: string; meanings: Partial<Meanings> | null }>> {
   const out = new Map<string, { text: string; meanings: Partial<Meanings> | null }>();
   const add = (key: string, text: string, meanings: Partial<Meanings> | null): void => {
     if (key === '') return;
@@ -450,6 +464,7 @@ export function publishedRecordingTexts(
   };
   const english = (en: string | null | undefined): Partial<Meanings> | null => (en && en.trim() !== '' && !fitsDialect(en, 'ckb') ? inEveryLanguage(en) : null);
   for (const row of exercises) {
+    await breathe();
     if (row.type === 'conversation') {
       const lines = conversationPayloadSchema.safeParse(row.payload);
       for (const clip of conversationClips(row.payload)) add(clip.key, clip.text, english(lines.success ? lines.data.lines[clip.index]?.en : null));
@@ -471,7 +486,10 @@ export function publishedRecordingTexts(
     }
     for (const text of lessonAudioTargets(row.type, row.payload)) add(lessonAudioKey(text), text, own.get(lessonAudioKey(text)) ?? null);
   }
-  for (const paragraph of paragraphs) for (const sentence of storyAudioSentences(paragraph)) add(lessonAudioKey(sentence), sentence, null);
+  for (const paragraph of paragraphs) {
+    await breathe();
+    for (const sentence of storyAudioSentences(paragraph)) add(lessonAudioKey(sentence), sentence, null);
+  }
   return out;
 }
 
@@ -484,7 +502,7 @@ export function publishedRecordingTexts(
 export type SourceScope = 'published' | 'course';
 
 export class TrustedSources {
-  private readonly memo = new Map<string, { at: number; value: Promise<unknown> }>();
+  private readonly memo = new Map<string, { at: number; value: Promise<unknown>; renewing: boolean }>();
 
   constructor(
     private readonly db: Executor,
@@ -507,25 +525,42 @@ export class TrustedSources {
   }
 
   /**
-   * Something a game derives from the pools (`name` says which game and what), kept in-process for DERIVED_TTL_MS under
-   * the pools' generation, so a publish retires it on every instance at once. Concurrent rounds share one build.
-   * Without a cache there is no generation, and it is built every time.
+   * Something a game derives from the pools (`name` says which game and what), kept in-process under the pools'
+   * generation, so a publish retires it on every instance at once. Concurrent rounds share one build, and one that has
+   * grown old is given while the next is built. Without a cache there is no generation, and it is built every time.
    */
-  async derived<T>(name: string, dialect: GameDialect, build: () => Promise<T>): Promise<T> {
+  async derived<T>(name: string, dialect: GameDialect, build: () => Promise<T>, life: DerivedLife = DERIVED_LIFE): Promise<T> {
     if (!this.cache) return build();
     const generation = (await this.cache.get<string>(CACHE_DOMAIN, GENERATION_ID)) ?? '0';
     const key = `${generation}:${this.scope === 'course' ? 'course:' : ''}${name}:${dialect}`;
     const now = this.clock();
     const hit = this.memo.get(key);
-    if (hit && now - hit.at < DERIVED_TTL_MS) return hit.value as Promise<T>;
-    for (const [k, v] of this.memo) if (now - v.at >= DERIVED_TTL_MS) this.memo.delete(k);
+    if (hit && now - hit.at < life.freshMs) return hit.value as Promise<T>;
+    if (hit && now - hit.at < life.keptMs) {
+      if (!hit.renewing) this.renew(key, hit, build);
+      return hit.value as Promise<T>;
+    }
+    for (const k of this.memo.keys()) if (!k.startsWith(`${generation}:`)) this.memo.delete(k);
     const value = build();
-    this.memo.set(key, { at: now, value });
+    this.memo.set(key, { at: now, value, renewing: false });
     // a build that failed is not kept: the next round tries again
     value.catch(() => {
       if (this.memo.get(key)?.value === value) this.memo.delete(key);
     });
     return value;
+  }
+
+  private renew(key: string, hit: { renewing: boolean }, build: () => Promise<unknown>): void {
+    hit.renewing = true;
+    const at = this.clock();
+    build().then(
+      (value) => {
+        if (this.memo.get(key) === hit) this.memo.set(key, { at, value: Promise.resolve(value), renewing: false });
+      },
+      () => {
+        hit.renewing = false;
+      },
+    );
   }
 
   /**
@@ -557,9 +592,10 @@ export class TrustedSources {
     return this.pooled('lesson-sentences-attested', dialect, async () => {
       const byKey = new Map<string, LessonSentence>();
       const rows = await this.publishedExercises(dialect, ['translate', 'conversation', ...PAIRING_TYPES]);
-      const taught = lessonWordMeanings(rows, dialect);
+      const taught = await lessonWordMeanings(rows, dialect);
       for (const row of rows) {
         if (row.type !== 'translate' && row.type !== 'conversation') continue;
+        await breathe();
         for (const s of sentencesOf(row, dialect)) {
           s.glosses = taughtIn(s.ku, taught.get(row.lesson_id));
           const had = byKey.get(s.key);
@@ -592,7 +628,7 @@ export class TrustedSources {
     return this.pooled('conversation-texts-attested', dialect, async () => {
       const byKey = new Map<string, ConversationText>();
       const rows = await this.publishedExercises(dialect, ['conversation', ...PAIRING_TYPES]);
-      const taught = lessonWordMeanings(rows, dialect);
+      const taught = await lessonWordMeanings(rows, dialect);
       for (const row of rows) {
         if (row.type !== 'conversation') continue;
         const text = conversationOf(row, dialect);
@@ -614,6 +650,7 @@ export class TrustedSources {
     return this.pooled('vocabulary-marked', dialect, async () => {
       const byKey = new Map<string, VocabularyWord>();
       for (const row of await this.publishedExercises(dialect, ['match_pairs', 'translate', 'multiple_choice'])) {
+        await breathe();
         for (const w of wordsOfExercise(row, dialect)) if (!byKey.has(w.key)) byKey.set(w.key, w);
       }
       for (const passage of await this.storyPassages(dialect)) {
@@ -647,6 +684,7 @@ export class TrustedSources {
       );
       const out: StoryPassage[] = [];
       for (const story of res.rows) {
+        await breathe();
         const paragraphs = storyParagraphs(story.body);
         // a translation is used only where it keeps the body's paragraphs, so each one lines up with its own
         const translated = Object.entries(story.translations ?? {})
@@ -693,13 +731,14 @@ export class TrustedSources {
         this.publishedExercises(dialect, null),
         this.storyPassages(dialect),
       ]);
-      const published = publishedRecordingTexts(
+      const published = await publishedRecordingTexts(
         exercises,
         stories.map((p) => p.text),
         dialect,
       );
       const out: HumanRecording[] = [];
       for (const r of lesson.rows) {
+        await breathe();
         // a recording is played only of a text published content says now, shown as it says it, with the meaning it gives it
         const found = published.get(r.key);
         if (found !== undefined && fitsDialect(found.text, dialect)) {
@@ -729,7 +768,7 @@ export class TrustedSources {
    * a rule tightened is left out.
    */
   content<K extends GameContentKind>(kind: K, dialect: GameDialect): Promise<Array<PublishedContent<K>>> {
-    return this.pooled(`content-${kind}`, dialect, async () => {
+    const read = async (): Promise<Array<PublishedContent<K>>> => {
       const res = await this.db.query<{ id: string; level: number; payload: unknown }>(
         `SELECT id, level, payload FROM game_content
           WHERE kind = $1 AND dialect = $2 AND status = 'published' AND review_status = 'approved'
@@ -738,13 +777,15 @@ export class TrustedSources {
       );
       const out: Array<PublishedContent<K>> = [];
       for (const row of res.rows) {
+        await breathe();
         const checked = checkGameContent(kind, dialect, row.payload);
         if (!checked.ok) continue;
         const key = kind === 'sentence' ? sentenceKey(dialect, (checked.payload as GameContentByKind['sentence']).ku) : `gc:${row.id}`;
         out.push({ id: row.id, key, level: row.level, payload: checked.payload as GameContentByKind[K] });
       }
       return out;
-    });
+    };
+    return ONLY_DERIVED.has(kind) ? read() : this.pooled(`content-${kind}`, dialect, read);
   }
 
   /**
