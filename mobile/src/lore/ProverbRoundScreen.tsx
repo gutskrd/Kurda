@@ -373,9 +373,11 @@ function RoundItem({
           <Text {...ku.props} style={[styles.correctionText, { color: colors.textPrimary }, ku.style]}>
             {correction.text}
           </Text>
-          <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textSecondary }, textIn(correction.locale).style]}>
-            {correction.translation}
-          </Text>
+          {correction.translation ? (
+            <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textSecondary }, textIn(correction.locale).style]}>
+              {correction.translation}
+            </Text>
+          ) : null}
           <Text {...textIn(correction.locale).props} style={[styles.correctionLine, { color: colors.textPrimary }, textIn(correction.locale).style]}>
             {correction.meaning}
           </Text>

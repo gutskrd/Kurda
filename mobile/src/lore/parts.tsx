@@ -112,10 +112,11 @@ export function EnglishNote({ lang, dialect }: { lang: AppLocale; dialect: GameD
 
 /**
  * Where a riddle or proverb was found: each source's title, author, what it gives, and a link where it is online.
- * Titles and authors are written as printed, in their own language.
+ * Titles and authors are written as printed, in their own language; what each gives is written in English only, for its
+ * readers.
  */
 export function SourcesList({ sources }: { sources: readonly LoreSource[] }): React.JSX.Element | null {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const openableSourceUrl = useOpenableSourceUrl();
@@ -130,7 +131,7 @@ export function SourcesList({ sources }: { sources: readonly LoreSource[] }): Re
             <>
               <Text style={[styles.sourceTitle, dir.free, { color: url ? colors.primary : colors.textPrimary }]}>{s.title}</Text>
               {s.author ? <Text style={[styles.sourceMeta, dir.free, { color: colors.textSecondary }]}>{s.author}</Text> : null}
-              {s.note ? <Text style={[styles.sourceMeta, dir.free, { color: colors.textSecondary }]}>{s.note}</Text> : null}
+              {s.note && locale === 'en' ? <Text style={[styles.sourceMeta, dir.free, { color: colors.textSecondary }]}>{s.note}</Text> : null}
             </>
           );
           return url ? (

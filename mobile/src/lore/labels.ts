@@ -2,6 +2,7 @@ import type { TextStyle } from 'react-native';
 import {
   isAppLocale,
   localeDir,
+  originalLocale,
   storySpelling,
   type AppLocale,
   type GameDialect,
@@ -94,11 +95,15 @@ export function traditionLine(kind: 'riddle' | 'proverb', tradition: LoreTraditi
   return t(kind === 'riddle' ? 'lore.riddle.from.traditional' : 'lore.proverb.from.traditional');
 }
 
+/** The reader's app is in the very Kurdish this is written in, so nothing is translated for them. */
+export const readsAsWritten = (dialect: GameDialect, locale: string): boolean => locale === originalLocale(dialect);
+
 /**
- * What a row says in the reader's language: their translation, else the English one, else nothing. `lang` is the
- * language it turned out to be, so it can be set and read in it.
+ * What a row says in the reader's language: their translation, else the English one, else nothing, as for whoever reads
+ * its own Kurdish. `lang` is the language it turned out to be, so it can be set and read in it.
  */
-export function inReaderLanguage<T>(translations: Partial<Record<AppLocale, T>>, locale: string): { value: T; lang: AppLocale } | null {
+export function inReaderLanguage<T>(translations: Partial<Record<AppLocale, T>>, locale: string, dialect: GameDialect): { value: T; lang: AppLocale } | null {
+  if (readsAsWritten(dialect, locale)) return null;
   const own = isAppLocale(locale) ? translations[locale] : undefined;
   if (own !== undefined && own !== null) return { value: own, lang: locale as AppLocale };
   const en = translations.en;
@@ -106,8 +111,8 @@ export function inReaderLanguage<T>(translations: Partial<Record<AppLocale, T>>,
 }
 
 /** A proverb's translation for this reader, by the same rule. */
-export function proverbTranslation(proverb: Pick<ProverbView, 'translations'>, locale: string): { value: ProverbTranslation; lang: AppLocale } | null {
-  return inReaderLanguage(proverb.translations, locale);
+export function proverbTranslation(proverb: Pick<ProverbView, 'translations' | 'dialect'>, locale: string): { value: ProverbTranslation; lang: AppLocale } | null {
+  return inReaderLanguage(proverb.translations, locale, proverb.dialect);
 }
 
 /**

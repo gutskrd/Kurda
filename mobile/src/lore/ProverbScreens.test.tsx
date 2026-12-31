@@ -99,6 +99,21 @@ describe('a proverb’s page', () => {
     }
   });
 
+  it('tells whoever reads the app in its Kurdish what it means in that Kurdish, with no English on the page', async () => {
+    localStorage.setItem('kurda_locale_v1', 'ku');
+    const meaningKu = 'Hewldanên biçûk di dawiyê de dibin tiştekî mezin.';
+    const own = proverb({ meaningKu });
+    testAuth.client = fakeClient({ 'GET /proverbs/kmr-av-dilop': ok({ proverb: own }), 'GET /proverbs?dialect=kmr': ok({ ...PROVERBS, proverbs: [own], today: own.slug }) });
+    const page = renderWithProviders(<ProverbScreen slug="kmr-av-dilop" onExit={() => undefined} />);
+    expect(await screen.findByText(meaningKu)).toBeTruthy();
+    for (const english of [/Drop by drop/, /Small, steady/, /counterpart/, /Many a little/]) expect(screen.queryByText(english)).toBeNull();
+    page.unmount();
+    renderWithProviders(<ProverbsScreen dialect="kmr" onExit={() => undefined} />);
+    const today = await screen.findByTestId('proverb-today');
+    expect(today.textContent).toContain(meaningKu);
+    expect(screen.queryByText(/Drop by drop/)).toBeNull();
+  });
+
   it('leaves out what a proverb has nothing for, rather than an empty heading', async () => {
     testAuth.client = fakeClient({ 'GET /proverbs/kmr-av-dilop': ok({ proverb: proverb({ variants: [], sources: [] }) }) });
     renderWithProviders(<ProverbScreen slug="kmr-av-dilop" onExit={() => undefined} />);

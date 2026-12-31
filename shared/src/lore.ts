@@ -464,6 +464,8 @@ export interface ProverbView {
   tradition: LoreTradition;
   region: string | null;
   variants: ProverbVariant[];
+  /** What it means, in its own Kurdish, for whoever reads the app in it. */
+  meaningKu?: string;
   exampleKu: string;
   translations: Partial<Record<AppLocale, ProverbTranslation>>;
   sources: LoreSource[];
@@ -523,6 +525,7 @@ export interface ProverbRoundCorrection {
   slug: string;
   text: string;
   locale: AppLocale;
+  /** Empty where `locale` is the proverb's own Kurdish. */
   translation: string;
   meaning: string;
 }

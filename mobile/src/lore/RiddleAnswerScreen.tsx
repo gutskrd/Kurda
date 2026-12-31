@@ -102,8 +102,8 @@ export function RiddleAnswerScreen({ slug, onExit }: { slug: string; onExit: () 
 
   const a = answer.answer;
   const ku = kurdishIn(dialect);
-  const said = inReaderLanguage(a.translations, locale);
-  const question = card ? inReaderLanguage(card.translations, locale) : null;
+  const said = inReaderLanguage(a.translations, locale, dialect);
+  const question = card ? inReaderLanguage(card.translations, locale, dialect) : null;
 
   return (
     <GradientBackground>

@@ -229,7 +229,8 @@ describe('a proverb', () => {
     await type(page.querySelector('input:not([type])[required]'), 'kmr-av-dilop');
     const saying = fieldset(page, 'The proverb').querySelectorAll('textarea');
     await type(saying[0], 'Av dilop dilop dibe gol.');
-    await type(saying[1], 'Dapîr got: “Av dilop dilop dibe gol.”');
+    // What it means in its own Kurdish stands between the two, and may wait.
+    await type(saying[2], 'Dapîr got: “Av dilop dilop dibe gol.”');
     await pick(page, 'new');
     const boxes = [...page.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
     expect(boxes).toHaveLength(12);

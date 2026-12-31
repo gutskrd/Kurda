@@ -34,8 +34,8 @@ export interface Proverb {
 const LIVE = `kind = 'proverb' AND status = 'published' AND review_status = 'approved'`;
 
 export function proverbView(p: Proverb): ProverbView {
-  const { slug, text, themes, tradition, region, variants, exampleKu, sources } = p.payload;
-  return { slug, dialect: p.dialect, text, themes, tradition, region: region ?? null, variants, exampleKu, translations: p.translations, sources };
+  const { slug, text, themes, tradition, region, variants, meaningKu, exampleKu, sources } = p.payload;
+  return { slug, dialect: p.dialect, text, themes, tradition, region: region ?? null, variants, ...(meaningKu ? { meaningKu } : {}), exampleKu, translations: p.translations, sources };
 }
 
 /** Published proverbs of a variety, or the one with a slug, in slug order. */
