@@ -6244,4 +6244,7 @@ export const tr: Catalog = {
   'games.wordle.overThen': 'O zaman bu kelime senin için biter.',
   'games.battle.waiting': 'Diğerleri bekleniyor…',
   'badges.unlock.several': 'Yeni rozetler',
+  'press.why.nameFirst': 'Önce bir ad yaz',
+  'press.why.birthFirst': 'Önce doğum ayını ve yılını seç',
+  'press.why.tickFirst': 'Önce yukarıdaki kutuyu işaretle',
 };

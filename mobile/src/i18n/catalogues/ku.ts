@@ -6250,4 +6250,7 @@ export const ku: Catalog = {
   'games.wordle.overThen': 'Wê demê ev peyv ji bo te diqede.',
   'games.battle.waiting': 'Li benda yên din…',
   'badges.unlock.several': 'Nîşanên nû',
+  'press.why.nameFirst': 'Pêşî navekî binivîse',
+  'press.why.birthFirst': 'Pêşî meh û sala jidayikbûnê hilbijêre',
+  'press.why.tickFirst': 'Pêşî qutiya jorîn nîşan bike',
 };

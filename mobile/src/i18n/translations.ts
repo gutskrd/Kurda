@@ -6269,7 +6269,10 @@ export type TranslationKey =
   | 'games.hint'
   | 'games.wordle.overThen'
   | 'games.battle.waiting'
-  | 'badges.unlock.several';
+  | 'badges.unlock.several'
+  | 'press.why.nameFirst'
+  | 'press.why.birthFirst'
+  | 'press.why.tickFirst';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

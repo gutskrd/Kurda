@@ -129,7 +129,10 @@ describe('starting one', () => {
     const at = start({ friends: [friend('u-rojda', 'Rojda'), friend('u-baran', 'Baran', 'switch')] });
     fireEvent.click(await screen.findByRole('checkbox', { name: /Baran/ }));
     expect(screen.getByText('Can’t join right now')).toBeTruthy();
-    expect(screen.getByTestId('joint-start-go').getAttribute('aria-disabled')).toBe('true');
+    // Pressed with nobody picked, it says what comes first.
+    tap('joint-start-go');
+    expect(screen.getByText('Choose a friend first')).toBeTruthy();
+    expect(at.calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: /Rojda/ }));
     tap('joint-start-go');
     await waitFor(() => expect(news.onOpen).toHaveBeenCalledWith(BOARD, true));

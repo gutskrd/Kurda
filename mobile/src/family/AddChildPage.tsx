@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
@@ -62,20 +62,27 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
   const [made, setMade] = useState<ChildSummary | null>(null);
   const years = useMemo(() => childBirthYearChoices(new Date(), until), [until]);
 
-  useEffect(() => {
-    let live = true;
+  const loadAvatars = useCallback((): void => {
     void client.get<{ avatars: Array<{ key: string; requiresPremium: boolean }> }>('/cosmetics/avatars').then((res) => {
-      if (live && res.ok) setAvatars((res.data.avatars ?? []).filter((a) => !a.requiresPremium).map((a) => a.key));
+      if (!res.ok) return;
+      const free = (res.data.avatars ?? []).filter((a) => !a.requiresPremium).map((a) => a.key);
+      setAvatars(free);
+      // One is chosen already, so a picture is a wish and never a thing still to do.
+      setAvatar((chosen) => chosen ?? free[0] ?? null);
     });
-    return () => {
-      live = false;
-    };
   }, [client]);
+  useEffect(loadAvatars, [loadAvatars]);
 
   const birthOk = month !== null && year !== null && isChildAgeUntil({ year, month }, until);
   // Said as soon as both are chosen, so a parent is not sent to the end of the form to learn it.
   const ageProblem = month !== null && year !== null && !birthOk ? t('family.add.ageInvalid', { min: MIN_CHILD_PROFILE_AGE, max: until - 1 }) : null;
   const ready = name.trim().length > 0 && birthOk && avatar !== null && consent;
+  // The first thing still missing, which the button at the foot of this long form says when pressed.
+  const missing = !name.trim()
+    ? t('press.why.nameFirst')
+    : month === null || year === null
+      ? t('press.why.birthFirst')
+      : (ageProblem ?? (consent ? (avatar === null ? t('error.offline') : null) : t('press.why.tickFirst')));
 
   const create = async (): Promise<void> => {
     if (!ready || month === null || year === null || avatar === null) return;
@@ -205,14 +212,24 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
           style={[styles.consent, { flexDirection: dir.row }]}
           testID="child-consent"
         >
-          <View style={[styles.box, { backgroundColor: consent ? colors.primary : colors.controlTrack }]}>
+          <View style={[styles.box, { borderColor: consent ? colors.primary : colors.textSecondary, backgroundColor: consent ? colors.primary : 'transparent' }]}>
             {consent ? <Icon name="check" size={18} color={colors.textOnPrimary} /> : null}
           </View>
           <Text style={[styles.pointText, dir.text, { color: colors.textPrimary }]}>{t('family.add.consent')}</Text>
         </PressableScale>
 
         {error ? <FormError text={error} testID="child-error" /> : null}
-        <ClayButton label={t('family.add.create')} tone="primary" size="large" busy={busy} disabled={!ready} onPress={() => void create()} testID="child-create" />
+        <ClayButton
+          label={t('family.add.create')}
+          tone="primary"
+          size="large"
+          busy={busy}
+          disabled={!ready}
+          whyDisabled={missing}
+          onWhy={avatar === null ? loadAvatars : undefined}
+          onPress={() => void create()}
+          testID="child-create"
+        />
       </View>
     </SettingsPage>
   );
@@ -244,5 +261,5 @@ const styles = StyleSheet.create({
   point: { alignItems: 'flex-start', gap: spacing.ms },
   pointText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   consent: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET },
-  box: { width: 28, height: 28, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 28, height: 28, borderRadius: radii.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

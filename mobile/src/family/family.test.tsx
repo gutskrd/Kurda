@@ -215,15 +215,19 @@ describe('making a child’s profile', () => {
     page('familyAddChild');
     expect(screen.getByText(t('family.add.notice.kept'))).toBeTruthy();
     expect(screen.getByText(t('family.add.notice.use'))).toBeTruthy();
+    // One avatar is chosen already; a members' avatar is not offered to a child.
+    expect((await screen.findByTestId('child-avatar-default-03')).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByTestId('child-avatar-default-99')).toBeNull();
+    // Pressed too early, the button says the first thing still missing.
+    const create = screen.getByTestId('child-create');
+    fireEvent.click(create);
+    expect(screen.getByText(t('press.why.nameFirst'))).toBeTruthy();
     fireEvent.change(screen.getByTestId('child-name'), { target: { value: 'Rojîn' } });
+    expect(screen.getByText(t('press.why.birthFirst'))).toBeTruthy();
     fireEvent.click(screen.getByText(t('age.month.3')));
     const years = screen.getByTestId('child-years');
     fireEvent.click(years.firstElementChild!);
-    fireEvent.click(await screen.findByTestId('child-avatar-default-03'));
-    // a members' avatar is not offered to a child
-    expect(screen.queryByTestId('child-avatar-default-99')).toBeNull();
-    const create = screen.getByTestId('child-create');
-    fireEvent.click(create);
+    expect(screen.getByText(t('press.why.tickFirst'))).toBeTruthy();
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(screen.getByTestId('child-consent'));
     fireEvent.click(create);

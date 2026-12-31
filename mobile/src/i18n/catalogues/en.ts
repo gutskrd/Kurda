@@ -6244,4 +6244,7 @@ export const en: Catalog = {
   'games.wordle.overThen': 'This word is over for you then.',
   'games.battle.waiting': 'Waiting for the others…',
   'badges.unlock.several': 'New badges',
+  'press.why.nameFirst': 'Type a name first',
+  'press.why.birthFirst': 'Choose the birth month and year first',
+  'press.why.tickFirst': 'Tick the box above first',
 };

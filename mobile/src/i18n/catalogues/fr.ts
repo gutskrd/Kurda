@@ -6252,4 +6252,7 @@ export const fr: Catalog = {
   'games.wordle.overThen': 'Ce mot sera alors terminé pour toi.',
   'games.battle.waiting': 'En attente des autres…',
   'badges.unlock.several': 'Nouveaux badges',
+  'press.why.nameFirst': 'Saisis d’abord un prénom',
+  'press.why.birthFirst': 'Choisis d’abord le mois et l’année de naissance',
+  'press.why.tickFirst': 'Coche d’abord la case ci-dessus',
 };

@@ -6257,4 +6257,7 @@ export const de: Catalog = {
   'games.wordle.overThen': 'Dann ist dieses Wort für dich vorbei.',
   'games.battle.waiting': 'Warten auf die anderen…',
   'badges.unlock.several': 'Neue Abzeichen',
+  'press.why.nameFirst': 'Gib zuerst einen Namen ein',
+  'press.why.birthFirst': 'Wähle zuerst Geburtsmonat und Geburtsjahr',
+  'press.why.tickFirst': 'Setze zuerst das Häkchen oben',
 };

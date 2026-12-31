@@ -6252,4 +6252,7 @@ export const nl: Catalog = {
   'games.wordle.overThen': 'Dan is dit woord voor jou klaar.',
   'games.battle.waiting': 'Wachten op de anderen…',
   'badges.unlock.several': 'Nieuwe badges',
+  'press.why.nameFirst': 'Vul eerst een naam in',
+  'press.why.birthFirst': 'Kies eerst de geboortemaand en het geboortejaar',
+  'press.why.tickFirst': 'Vink eerst het vakje hierboven aan',
 };

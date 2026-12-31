@@ -6256,4 +6256,7 @@ export const ckb: Catalog = {
   'games.wordle.overThen': 'ئەو کاتە ئەم وشەیە بۆ تۆ تەواو دەبێت.',
   'games.battle.waiting': 'چاوەڕوانی ئەوانی تر…',
   'badges.unlock.several': 'نیشانە نوێیەکان',
+  'press.why.nameFirst': 'سەرەتا ناوێک بنووسە',
+  'press.why.birthFirst': 'سەرەتا مانگ و ساڵی لەدایکبوون هەڵبژێرە',
+  'press.why.tickFirst': 'سەرەتا خانەکەی سەرەوە نیشانە بکە',
 };
