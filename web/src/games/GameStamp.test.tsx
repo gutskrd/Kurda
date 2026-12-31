@@ -12,7 +12,7 @@ function drawn(container: HTMLElement, scheme: 'day' | 'night' = 'day'): { stamp
 }
 
 /** How much of each stroke of the light shows, from the widest in. */
-const light = (svg: SVGSVGElement): number[] => [...svg.querySelectorAll('path[stroke]')].map((ring) => Number(ring.getAttribute('stroke-opacity')));
+const light = (svg: SVGSVGElement): number[] => [...svg.querySelectorAll('use[stroke]')].map((ring) => Number(ring.getAttribute('stroke-opacity')));
 
 describe('a game’s stamp', () => {
   it('is the game’s cover, its name as a heading, and what the name means under it', () => {
@@ -48,9 +48,8 @@ describe('a game’s stamp', () => {
       const { paper, svg } = drawn(container, scheme);
       expect(paper).toHaveAttribute('aria-hidden', 'true');
       expect(svg).toHaveAttribute('aria-hidden', 'true');
-      const paths = [...svg.querySelectorAll('path')];
-      expect(paths.map((path) => path.getAttribute('fill')).filter((fill) => fill !== 'none')).toEqual(['var(--game-stamp-paper)']);
-      expect(new Set(paths.map((path) => path.getAttribute('stroke')).filter(Boolean))).toEqual(new Set(['var(--game-stamp-glow)']));
+      expect([...svg.querySelectorAll('path[fill]')].map((path) => path.getAttribute('fill'))).toEqual(['var(--game-stamp-paper)']);
+      expect(new Set([...svg.querySelectorAll('use')].map((ring) => `${ring.getAttribute('fill')} ${ring.getAttribute('stroke')}`))).toEqual(new Set(['none var(--game-stamp-glow)']));
       expect(svg.outerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
   });

@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { ApiClient } from './client';
 import { FIRST_QUESTIONS, firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf } from './firstQuestions';
+import { todayPath } from '../daily/todayPath';
+import { FIRST_HOME } from '../feed/api';
 import { memoryStore as memory } from '../keyboard/deviceStore';
 import { MemoryTokenStorage } from './types';
 
@@ -63,21 +65,25 @@ describe('the first questions by who signed in last', () => {
   it('asks a child’s profile only what it may read, and a guest nothing meant for an account', async () => {
     const store = memory();
     await rememberSessionKind('kid-1', sessionKindOf({ kind: 'child' }), store);
-    expect(firstQuestionsFor(tokenFor('kid-1'), await rememberedSessionKind(store))).toEqual(['/me/badges/unseen', '/me/inventory', '/events/active']);
+    expect(firstQuestionsFor(tokenFor('kid-1'), await rememberedSessionKind(store), 'en')).toEqual(['/me', '/me/badges/unseen', '/me/inventory', '/events/active']);
     await rememberSessionKind('guest-1', sessionKindOf({ guest: true }), store);
-    const guest = firstQuestionsFor(tokenFor('guest-1'), await rememberedSessionKind(store));
+    const guest = firstQuestionsFor(tokenFor('guest-1'), await rememberedSessionKind(store), 'en');
     expect(guest).toContain('/me/quests');
+    expect(guest).not.toContain('/roj');
+    expect(guest.filter((path) => path.startsWith('/me/today'))).toEqual([]);
     expect(guest).not.toContain('/me/social');
     expect(guest).not.toContain('/me/league');
   });
 
   it('asks the full set for an account, for another account than the one remembered, and with nothing remembered', async () => {
     const store = memory();
-    expect(firstQuestionsFor(tokenFor('a'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+    const all = [...FIRST_QUESTIONS, '/me/today?weekStart=6'].sort();
+    const asked = async (sub: string) => [...firstQuestionsFor(tokenFor(sub), await rememberedSessionKind(store), 'ku')].sort();
+    expect(await asked('a')).toEqual(all);
     await rememberSessionKind('kid-1', 'child', store);
-    expect(firstQuestionsFor(tokenFor('parent-1'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+    expect(await asked('parent-1')).toEqual(all);
     await rememberSessionKind('p', sessionKindOf({ kind: 'person', guest: false }), store);
-    expect(firstQuestionsFor(tokenFor('p'), await rememberedSessionKind(store))).toBe(FIRST_QUESTIONS);
+    expect(await asked('p')).toEqual(all);
   });
 
   it('ignores a remembered value it cannot read', async () => {
@@ -86,5 +92,12 @@ describe('the first questions by who signed in last', () => {
     expect(await rememberedSessionKind(store)).toBeNull();
     await store.set('hevalo:first-questions:kind', JSON.stringify({ id: 'x', kind: 'admin' }));
     expect(await rememberedSessionKind(store)).toBeNull();
+  });
+
+  it('asks who is signed in first, then what Home shows, with the week as the reader’s language has it', async () => {
+    const first = (locale: string) => firstQuestionsFor(tokenFor('a'), null, locale).slice(0, 4);
+    expect(first('ku')).toEqual(['/me', FIRST_HOME, todayPath('ku'), '/roj']);
+    expect(first('de')[2]).toBe(todayPath('de'));
+    expect(first('de')[2]).not.toBe(first('ku')[2]);
   });
 });

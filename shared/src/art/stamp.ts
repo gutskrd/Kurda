@@ -121,7 +121,6 @@ export interface StampOptions extends StampShape {
   reach?: number;
   /** A hairline along the perforations, for pale pages where the paper would vanish; omitted when not given. */
   edge?: string;
-  idPrefix?: string;
   title?: string;
 }
 
@@ -138,11 +137,15 @@ export function stampSvg(opts: StampOptions): string {
   const reach = opts.reach ?? STAMP_GLOW_REACH;
   const box = stampBox(width, height, strength, reach);
   const d = stampOutline(width, height, opts);
+  // The outline is long, and a page of stamps would have it read a dozen times for each: it is written once and drawn again.
+  // Its name comes from its shape, so on a page two stamps that share a name share the outline too.
+  const id = `stamp${[width, height, opts.bite, opts.pitch, opts.corner].map((n) => String(n ?? '').replace('.', '_')).join('-')}`;
   const light =
     strength > 0
-      ? stampGlow(reach).map(
+      ? `<defs><path id="${id}" d="${d}"/></defs>` +
+        stampGlow(reach).map(
           (ring) =>
-            `<path d="${d}" fill="none" stroke="${glow}" stroke-width="${ring.width}" stroke-linejoin="round" stroke-opacity="${n3(ring.opacity * strength)}"/>`,
+            `<use href="#${id}" fill="none" stroke="${glow}" stroke-width="${ring.width}" stroke-linejoin="round" stroke-opacity="${n3(ring.opacity * strength)}"/>`,
         ).join('')
       : '';
   const line = edge ? `<path d="${d}" fill="none" stroke="${edge}" stroke-width="1" stroke-opacity="0.35"/>` : '';

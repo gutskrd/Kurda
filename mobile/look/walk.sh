@@ -59,7 +59,10 @@ for number in "$@"; do
     before=$(wc -l <"$RUNNER_TEMP/look-api.log" 2>/dev/null || echo 0)
     # The program that taps keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
-    within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
+    within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 && ended=well || ended=badly
+    # A step counts as done once it is tapped, so Hevalo closing at the very last one has to be looked for.
+    [ "$ended" = well ] && sleep 2 && { still_open || { ended=badly && echo 'Hevalo was no longer open at the end.' >>"$name.log"; }; }
+    [ "$ended" = well ] || {
       failed=1 left=1
       echo "failed: $name"
       tail -25 "$name.log"

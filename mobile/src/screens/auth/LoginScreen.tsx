@@ -58,10 +58,11 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
       // One sentence with the action in it, as on the website; and a child's own phone signs in with a parent's code.
       footer: (
         <>
-          <OtherWaysIn />
+          {/* Once an address is being typed they would stand between it and its own button, and be pressed for it. */}
+          {email.address ? null : <OtherWaysIn />}
           <LinkText label={`${t('auth.login.noAccount')} ${t('auth.login.createAccount')}`} onPress={() => navigation.navigate('Register')} />
           <LinkText label={t('child.code.entry')} onPress={() => navigation.navigate('ChildCode')} />
-          {offersProvider() ? <AgreeLine style={styles.agree} /> : null}
+          {offersProvider() && !email.address ? <AgreeLine style={styles.agree} /> : null}
         </>
       ),
     },

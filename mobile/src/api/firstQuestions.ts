@@ -1,12 +1,18 @@
+import { todayPath } from '../daily/todayPath';
 import { FIRST_HOME } from '../feed/api';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
- * The questions a signed-in phone asks as soon as its first screen opens: the frame's (the social panel, unread
- * counts, invites, gifts, standing, events) and Home's first pages. They are asked beside the session check
- * (`ApiClient.prefetch`), so the first screen does not wait for that check before asking them.
+ * The questions a signed-in phone asks as soon as its first screen opens, in the order the screen needs them, since a
+ * phone may send only a few at a time: who is signed in, which everything waits for, then Home's first pages and the
+ * rows above them, then the frame's (the social panel, unread counts, invites, gifts, standing, events). They go out
+ * together (`ApiClient.prefetch`), so no screen waits for the first of them before asking its own.
  */
 export const FIRST_QUESTIONS: readonly string[] = [
+  '/me',
+  FIRST_HOME,
+  '/roj',
+  '/me/quests',
   '/me/social',
   '/chat/unread',
   '/me/followers/new',
@@ -18,13 +24,12 @@ export const FIRST_QUESTIONS: readonly string[] = [
   '/me/badges/unseen',
   '/me/inventory',
   '/events/active',
-  FIRST_HOME,
-  '/me/quests',
   '/me/league',
 ];
 
 /** Asked by an account only: a guest or a child's profile would be refused each one. */
 const ACCOUNT_ONLY: ReadonlySet<string> = new Set([
+  '/roj',
   '/me/social',
   '/chat/unread',
   '/me/followers/new',
@@ -35,7 +40,7 @@ const ACCOUNT_ONLY: ReadonlySet<string> = new Set([
 ]);
 
 /** A child's profile reads only its own learning (api/src/family/child-gate.ts), so it asks only these. */
-const CHILD_QUESTIONS: readonly string[] = ['/me/badges/unseen', '/me/inventory', '/events/active'];
+const CHILD_QUESTIONS: readonly string[] = ['/me', '/me/badges/unseen', '/me/inventory', '/events/active'];
 
 const GUEST_QUESTIONS: readonly string[] = FIRST_QUESTIONS.filter((path) => !ACCOUNT_ONLY.has(path));
 
@@ -93,10 +98,13 @@ export async function rememberedSessionKind(store: DeviceStore = deviceStore): P
 
 /**
  * The first questions for this token: an account's full set unless the phone remembers this very account as a guest or
- * a child's profile, which ask only what they may read, so a launch sends nothing the server will refuse.
+ * a child's profile, which ask only what they may read, so a launch sends nothing the server will refuse. Today's row
+ * starts its week where the reader's language does.
  */
-export function firstQuestionsFor(accessToken: string, remembered: { id: string; kind: SessionKind } | null): readonly string[] {
-  if (!remembered || remembered.id !== payloadOf(accessToken)?.sub) return FIRST_QUESTIONS;
-  if (remembered.kind === 'child') return CHILD_QUESTIONS;
-  return remembered.kind === 'guest' ? GUEST_QUESTIONS : FIRST_QUESTIONS;
+export function firstQuestionsFor(accessToken: string, remembered: { id: string; kind: SessionKind } | null, locale: string): readonly string[] {
+  const kind = remembered && remembered.id === sessionOf(accessToken) ? remembered.kind : 'person';
+  if (kind === 'child') return CHILD_QUESTIONS;
+  if (kind === 'guest') return GUEST_QUESTIONS;
+  const [who, home, ...rest] = FIRST_QUESTIONS as [string, string, ...string[]];
+  return [who, home, todayPath(locale), ...rest];
 }

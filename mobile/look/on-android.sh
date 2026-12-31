@@ -47,6 +47,7 @@ bring_back() {
 }
 picture() { limit 60 adb -s "$phone" exec-out screencap -p >"$1"; }
 close_app() { on_phone am force-stop "$hevalo"; }
+still_open() { on_phone pidof "$hevalo" >/dev/null; }
 # appearance <light|dark>
 appearance() { on_phone cmd uimode night "$([ "$1" = dark ] && echo yes || echo no)"; }
 # letters <usual|large>

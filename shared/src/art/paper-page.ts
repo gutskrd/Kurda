@@ -6,6 +6,7 @@
 import { EDGE_DEEP, PAPER_EDGE, PAPER_MARGIN_X, PAPER_PRINT, PAPER_W, isDarkTone, luminance, paperColors, printBelow } from '../letter-paper.js';
 import type { LetterPaper, PaperTone } from '../letter-paper.js';
 import { WANDER, paperEdge } from './paper-edge.js';
+import { paperSpecks, specksSvg } from './paper-specks.js';
 import { mix, n, n3, seeded } from './svg.js';
 
 export interface PaperPageOptions {
@@ -26,6 +27,8 @@ export interface PaperPageOptions {
   fold?: number;
   /** The page is read from the right, so what is printed on it is turned round. */
   mirrored?: boolean;
+  /** A typewriter's coarse paper: how far in from its sides the page is free of words, in page units. */
+  flecked?: number;
 }
 
 /** A phone's page, on which print is drawn a little larger than on a sheet, and larger still on a tile. */
@@ -221,13 +224,17 @@ function edgeOf(paper: LetterPaper, width: number, height: number, top: number, 
   return paperEdge(paper, { head: top * unit + cut.head, foot: h - bed * unit - cut.foot, height: h, left: -beside * unit, right: PAPER_W + beside * unit, scale: edgeScale(width) });
 }
 
-function pageDocument(inner: string, width: number, height: number, beside: number, mirrored: boolean, unit: number): string {
+function pageDocument(inner: string, width: number, height: number, beside: number, mirrored: boolean, unit: number, over = ''): string {
   const turned = mirrored ? `<g transform="translate(${PAPER_W} 0) scale(-1 1)">${inner}</g>` : inner;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width + 2 * beside)}" height="${n(height)}" viewBox="${n(-beside * unit)} 0 ${n(PAPER_W + 2 * beside * unit)} ${n(height * unit)}">${turned}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width + 2 * beside)}" height="${n(height)}" viewBox="${n(-beside * unit)} 0 ${n(PAPER_W + 2 * beside * unit)} ${n(height * unit)}">${turned}${over}</svg>`;
 }
 
+/** Whether a page is its paper's colour and nothing more, so that it need not be drawn over a ground of that colour. */
+export const isPlainSheet = ({ paper, fold = 0, flecked }: Pick<PaperPageOptions, 'paper' | 'fold' | 'flecked'>, edged = true): boolean =>
+  paper.style === 'plain' && flecked === undefined && (paper.edge ? !edged : fold <= 0);
+
 /** A page of paper, without its words, as an SVG document; `edged` false leaves its ends for `paperPageEdgeSvg`. */
-export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions, edged = true): string {
+export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false, flecked }: PaperPageOptions, edged = true): string {
   if (!(width > 0) || !(height > 0)) throw new RangeError(`a page needs a size, got ${width} by ${height}`);
   const colors = paperColors(paper);
   const unit = PAPER_W / width;
@@ -276,7 +283,10 @@ export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, ra
       path(`M${n(x)} ${n(h)}L${PAPER_W} ${n(y)}H${n(x + f * 0.16)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + f * 0.16)}Z`, mix(colors.sheet, dark ? '#ffffff' : '#000000', dark ? 0.2 : 0.09)),
     );
   }
-  return pageDocument(parts.join(''), width, height, beside, mirrored, unit);
+  if (flecked === undefined) return pageDocument(parts.join(''), width, height, beside, mirrored, unit);
+  // The grain is the sheet's own, whichever way the page is read, and spread over all of it where it goes on past its sides.
+  const grain = specksSvg(paperSpecks(colors, (h * PAPER_W) / all, flecked));
+  return pageDocument(parts.join(''), width, height, beside, mirrored, unit, out > 0 ? `<g transform="translate(${n(-out)} 0) scale(${n3(all / PAPER_W)})">${grain}</g>` : grain);
 }
 
 /** How far apart a page without words is ruled, in points. */

@@ -33,6 +33,7 @@ import { setLastWayIn } from './lastWayIn';
 import { forgetCodeSent, noteCodeSent } from './codeSent';
 import { noteLogoTimes } from '../theme/dayLogo';
 import { showNotice } from '../theme/notice';
+import { useNewest } from '../theme/useNewest';
 import { ageStopLineRemembered, ageStopRemembered, PLAIN_AGE_LINE, rememberAgeStop } from './ageStop';
 import { accountChanged } from './accountReset';
 
@@ -355,6 +356,8 @@ export function AuthProvider({
   };
 
   const { t, locale } = useI18n();
+  const readsIn = useRef(locale);
+  useNewest(readsIn, locale);
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ended, setEnded] = useState<'account' | 'guest' | null>(null);
@@ -468,8 +471,8 @@ export function AuthProvider({
         if (!cancelled) setStatus('signedOut');
         return;
       }
-      // The first screen's questions go out with the session check rather than after it (api/firstQuestions.ts).
-      if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind), tokens.accessToken);
+      // The session check goes out with the first screen's questions rather than before them (api/firstQuestions.ts).
+      if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind, readsIn.current), tokens.accessToken);
       let answered = false;
       const openKept = async (): Promise<void> => {
         const kept = shownId.current === null ? await keptAccount(sessionOf(tokens.accessToken)) : null;

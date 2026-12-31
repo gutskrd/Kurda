@@ -865,7 +865,8 @@ export * from './home-feed.js';
 export * from './road-book.js';
 export * from './post-page.js';
 export * from './post-paper.js';
-export { paperPageEdgeSvg, paperPageSvg, paperPrint, paperPrintRoom, paperSheetRoom, type PaperPageOptions } from './art/paper-page.js';
+export { paperSpecks, type SpeckStroke } from './art/paper-specks.js';
+export { isPlainSheet, paperPageEdgeSvg, paperPageSvg, paperPrint, paperPrintRoom, paperSheetRoom, type PaperPageOptions } from './art/paper-page.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';

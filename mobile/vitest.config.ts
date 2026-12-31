@@ -1,5 +1,6 @@
 import { transformAsync } from '@babel/core';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { remembering } from './babel.config.cjs';
 
 /** Screens are tested as they ship: with what they drew remembered by the build (`experiments.reactCompiler` in app.json). */
 const remembered = (): Plugin => ({
@@ -13,7 +14,7 @@ const remembered = (): Plugin => ({
       configFile: false,
       sourceMaps: true,
       parserOpts: { plugins: ['typescript', ...(id.endsWith('x') ? (['jsx'] as const) : [])] },
-      plugins: ['babel-plugin-react-compiler'],
+      plugins: [['babel-plugin-react-compiler', remembering]],
     });
     return out?.code ? { code: out.code, map: out.map } : null;
   },

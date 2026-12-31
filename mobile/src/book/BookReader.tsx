@@ -18,7 +18,7 @@ import { layout, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useWritingFaces } from '../writing/faces';
 import { heightOf, pageWith, pagesOf } from './flow';
-import { BOOK_LEAF } from './paper';
+import { BOOK_LEAF, BOOK_PAPER } from './paper';
 import { BookVoice, Covered, type BookPiece } from './pieces';
 import { useBookVoice } from './useBookVoice';
 
@@ -90,7 +90,12 @@ export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: rea
                     ))}
                   </View>
                 );
-                return <View style={{ width, height }}>{heights && heightOf(page, heights) > room ? <ScrollView showsVerticalScrollIndicator={false}>{words}</ScrollView> : words}</View>;
+                // Its own paper: a leaf in the air would be letters without a page.
+                return (
+                  <View style={{ width, height, backgroundColor: BOOK_PAPER[scheme].background }}>
+                    {heights && heightOf(page, heights) > room ? <ScrollView showsVerticalScrollIndicator={false}>{words}</ScrollView> : words}
+                  </View>
+                );
               }}
               width={width}
               height={height}
