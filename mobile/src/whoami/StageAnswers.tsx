@@ -3,14 +3,17 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { GameDialect, WhoAmIAnswer, WhoAmIAnswerCount, WhoAmISays } from '@kurda/shared';
+import { useFontScale, useLargeText } from '../a11y/useFontScale';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { AnimatedText, Text } from '../theme/Text';
+import { usePageWidth } from '../theme/pageWidth';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
+import { wordsCap } from '../theme/wordWidth';
 import { answerWord, dialectRow, gloss, kurdish } from './answerWords';
 import { FILL, WORD_ON_PAGE } from './paper';
 
@@ -76,11 +79,14 @@ export function AnswerMark({ answer, size, color }: { answer: WhoAmISays; size: 
 function AnswerKey({
   dialect,
   answer,
+  cap,
   disabled,
   onAnswer,
 }: {
   dialect: GameDialect;
   answer: WhoAmISays;
+  /** How far the reader's word under it may grow. */
+  cap?: number;
   disabled: boolean;
   onAnswer: (says: WhoAmISays) => void;
 }): React.JSX.Element {
@@ -107,7 +113,11 @@ function AnswerKey({
         <View style={[face, { backgroundColor: paint.face }, pressed ? styles.down : null]}>
           <AnswerMark answer={answer} size={quiet ? 18 : 22} color={paint.ink} />
           <Text style={[quiet ? styles.unsureText : styles.answerText, kurdish(dialect), { color: paint.ink }]}>{word}</Text>
-          {own ? <Text style={[styles.answerGloss, { color: paint.soft }]}>{own}</Text> : null}
+          {own ? (
+            <Text style={[styles.answerGloss, { color: paint.soft }]} maxFontSizeMultiplier={cap}>
+              {own}
+            </Text>
+          ) : null}
         </View>
       )}
     </Pressable>
@@ -130,13 +140,20 @@ export function AnswerButtons({
   disabled?: boolean;
   onAnswer: (says: WhoAmISays) => void;
 }): React.JSX.Element {
+  const { t } = useI18n();
+  const big = useLargeText();
+  const fontScale = useFontScale({ max: Infinity });
   // The keys' order, as the rules list them (WHO_AM_I_SAYS); not sure is its own key below the row.
   const row: readonly WhoAmISays[] = answers === 4 ? ['yes', 'sometimes', 'no'] : ['yes', 'no'];
+  const face = (usePageWidth() - layout.gutter * 2 - spacing.sm * (row.length - 1)) / row.length - spacing.xs * 2;
+  // The word in the game's language leads on a key; the reader's own stays low, so the question above keeps its room.
+  const whole = wordsCap(row.map((answer) => gloss(dialect, answer, t) ?? ''), face, fontScale);
+  const cap = big ? Math.min(fontScaleCap.heading, whole ?? Infinity) : whole;
   return (
     <View style={styles.answers}>
       <View style={[styles.answerRow, { flexDirection: dialectRow(dialect) }]}>
         {row.map((answer) => (
-          <AnswerKey key={answer} dialect={dialect} answer={answer} disabled={disabled} onAnswer={onAnswer} />
+          <AnswerKey key={answer} dialect={dialect} answer={answer} cap={cap} disabled={disabled} onAnswer={onAnswer} />
         ))}
       </View>
       {answers === 4 ? <AnswerKey dialect={dialect} answer="unsure" disabled={disabled} onAnswer={onAnswer} /> : null}

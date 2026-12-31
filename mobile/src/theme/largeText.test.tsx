@@ -16,7 +16,8 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { SettingsRow } from '../settings/list';
+import { SettingsRow, SettingsSwitch } from '../settings/list';
+import { phoneProps } from '../testing/phoneProps';
 import { Icon } from './Icon';
 import { titleCap } from './Text';
 import { fontScaleCap, typography } from './tokens';
@@ -65,5 +66,22 @@ describe('large letters', () => {
     const pictures = { icon: 'image', title: 'Bilder und Töne', subtitle: 'Gespeichert, damit Hevalo schneller öffnet.', value: '0 KB' } as const;
     expect(under(1, pictures)).toBe(false);
     expect(under(2, pictures)).toBe(true);
+  });
+
+  it('let a setting’s name grow only as far as its longest word stays whole beside what the row ends in', () => {
+    letters(2);
+    const cap = (title: string, row: React.JSX.Element): number | undefined => {
+      renderWithProviders(row);
+      const most = phoneProps(screen.getByText(title), 'maxFontSizeMultiplier').maxFontSizeMultiplier as number | undefined;
+      cleanup();
+      return most;
+    };
+    const title = 'Datenschutzerklärung';
+    const opens = cap(title, <SettingsRow icon="lock" title={title} onPress={() => undefined} />)!;
+    const switches = cap(title, <SettingsSwitch icon="lock" title={title} value onValueChange={() => undefined} />)!;
+    expect(opens).toBeLessThan(2);
+    expect(switches).toBeLessThan(opens);
+    expect(switches).toBeGreaterThanOrEqual(1);
+    expect(cap('Konto', <SettingsRow icon="lock" title="Konto" onPress={() => undefined} />)).toBeUndefined();
   });
 });

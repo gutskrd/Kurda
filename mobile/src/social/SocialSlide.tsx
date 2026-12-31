@@ -8,13 +8,13 @@ import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { unreadLabel } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useEdgePanel } from '../navigation/edgePanel';
 import type { RootNavigation } from '../navigation/rootStack';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { sectionLabel } from '../theme/fonts';
+import { CountDisc } from '../theme/CountDisc';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Avatar } from '../profile/Avatar';
@@ -153,9 +153,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
         </Text>
       </View>
       {g.unread > 0 ? (
-        <View style={[styles.unread, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.unreadText, { color: colors.textOnPrimary }]}>{digits(unreadLabel(g.unread))}</Text>
-        </View>
+        <CountDisc count={g.unread} />
       ) : null}
     </PressableScale>
   );
@@ -288,8 +286,6 @@ const styles = StyleSheet.create({
   rowMain: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   detail: { fontSize: typography.sizes.text },
-  unread: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.pill, alignItems: 'center' },
-  unreadText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });
 
 /*

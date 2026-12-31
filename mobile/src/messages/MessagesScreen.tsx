@@ -19,6 +19,7 @@ import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Chips } from '../theme/Chips';
+import { CountDisc } from '../theme/CountDisc';
 import { RojRow } from '../roj/RojRow';
 import { useRojOpen } from '../roj/store';
 import { SearchField } from '../theme/SearchField';
@@ -564,11 +565,12 @@ function ConversationRow({
           {/* a muted group: its bell crossed out, and its count in grey, as it will not buzz the phone */}
           {muted ? <Icon name="bell-slash" size={16} color={colors.textSecondary} /> : null}
           {unread ? (
-            <View style={[styles.count, { backgroundColor: muted ? colors.textSecondary : colors.primary }]} testID={muted ? `muted-count-${row.key}` : undefined}>
-              <Text style={[styles.countText, { color: muted ? colors.background : colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-                {digits(unreadLabel(row.unread))}
-              </Text>
-            </View>
+            <CountDisc
+              count={row.unread}
+              disc={muted ? colors.textSecondary : undefined}
+              ink={muted ? colors.background : undefined}
+              testID={muted ? `muted-count-${row.key}` : undefined}
+            />
           ) : null}
         </View>
       </View>
@@ -615,7 +617,7 @@ function ConversationsSkeleton(): React.JSX.Element {
  */
 function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, digits } = useI18n();
+  const { t } = useI18n();
   const dir = useDirection();
   const large = useLargeText();
   const unread = home.penPals.reduce((n, p) => n + p.unread, 0);
@@ -651,11 +653,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
         </Text>
       </View>
       {unread > 0 ? (
-        <View style={[styles.count, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-            {digits(unreadLabel(unread))}
-          </Text>
-        </View>
+        <CountDisc count={unread} />
       ) : null}
       <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} grows />
     </PressableScale>
@@ -695,8 +693,6 @@ const styles = StyleSheet.create({
   when: { fontSize: typography.sizes.text },
   // The same dot as on the conversation's header face, scaled to the row's larger face.
   online: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: radii.pill, borderWidth: 2 },
-  count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // A guest's tab: the offer, centred under the title with room above it.
   guest: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xl },
   guestMark: { width: 64, height: 64, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },

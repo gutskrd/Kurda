@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useLargeText } from '../a11y/useFontScale';
 import { Text } from '../theme/Text';
 import {
   WHO_AM_I_ANSWER_SECONDS,
@@ -268,6 +269,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const reader = useReader();
+  const big = useLargeText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The tile of a wrong guess just made, said once under the tiles until the next move.
@@ -494,11 +496,12 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
           </View>
         ) : (
           <View style={[styles.panel, { backgroundColor: colors.glassFill }]}>
-            <Text style={[styles.panelHeading, { color: colors.textSecondary }]}>{t('games.whoAmI.asks', { name: asker })}</Text>
+            {/* The banner says who asks: in large letters the question itself takes this line's room. */}
+            {big ? null : <Text style={[styles.panelHeading, { color: colors.textSecondary }]}>{t('games.whoAmI.asks', { name: asker })}</Text>}
             <QuestionCard key={pending.question.id} dialect={dialect} question={pending.question} ink={colors.textPrimary} soft={colors.textSecondary} plain={beginner} />
             {askerCard ? (
               <View accessible accessibilityLabel={askerCardSpoken}>
-                <WornCard dialect={dialect} card={askerCard} name={asker} photo={photo(pending.seat)} face={84} large />
+                <WornCard dialect={dialect} card={askerCard} name={asker} photo={photo(pending.seat)} face={84} large={!big} />
               </View>
             ) : null}
             {answered ? (

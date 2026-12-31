@@ -22,6 +22,7 @@ import { ReachReset } from '../theme/Pressable';
 import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Modal } from '../theme/Modal';
+import { MomentBody } from '../theme/MomentBody';
 import { WornFace, partOf } from './Bundles';
 
 /** The frame round your face, and the disc of the background behind it, wider so it shows round the frame. */
@@ -57,13 +58,36 @@ export function BundleMoment({
   }, [bundle.name, pop, reduce, t]);
 
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const ways = (
+    <View style={styles.actions}>
+      {worn === 'yes' ? (
+        <View style={[styles.done, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
+          <Icon name="check" size={18} color={colors.textPrimary} grows />
+          <Text style={[styles.line, { color: colors.textPrimary }]}>{t('bundle.wearing')}</Text>
+        </View>
+      ) : (
+        <ClayButton
+          label={t('bundle.wearAll')}
+          tone="primary"
+          size="large"
+          busy={worn === 'busy'}
+          onPress={() => {
+            setWorn('busy');
+            void onWear().then((ok) => setWorn(ok ? 'yes' : 'failed'));
+          }}
+        />
+      )}
+      {worn === 'failed' ? <Text style={[styles.line, { color: colors.danger }]}>{t('common.tryAgain')}</Text> : null}
+      <ClayButton label={t('common.done')} variant="outline" onPress={onClose} />
+    </View>
+  );
   return (
     <Modal visible transparent animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose}>
       <ReachReset>
         <DarkScheme>
           <View style={styles.backdrop}>
             <View style={[styles.fill, styles.dim, { backgroundColor: colors.background }]} pointerEvents="none" />
-            <View style={styles.panel} accessibilityViewIsModal testID="bundle-moment">
+            <MomentBody ways={ways} columnStyle={styles.panel} testID="bundle-moment">
               <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
                 {t('bundle.isYours', { name: bundle.name })}
               </Text>
@@ -82,28 +106,7 @@ export function BundleMoment({
                 ))}
               </View>
               {bundle.gifts.length > 0 ? <Text style={[styles.line, { color: colors.textSecondary }]}>{t('bundle.giftsLanded')}</Text> : null}
-              <View style={styles.actions}>
-                {worn === 'yes' ? (
-                  <View style={[styles.done, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
-                    <Icon name="check" size={18} color={colors.textPrimary} grows />
-                    <Text style={[styles.line, { color: colors.textPrimary }]}>{t('bundle.wearing')}</Text>
-                  </View>
-                ) : (
-                  <ClayButton
-                    label={t('bundle.wearAll')}
-                    tone="primary"
-                    size="large"
-                    busy={worn === 'busy'}
-                    onPress={() => {
-                      setWorn('busy');
-                      void onWear().then((ok) => setWorn(ok ? 'yes' : 'failed'));
-                    }}
-                  />
-                )}
-                {worn === 'failed' ? <Text style={[styles.line, { color: colors.danger }]}>{t('common.tryAgain')}</Text> : null}
-                <ClayButton label={t('common.done')} variant="outline" onPress={onClose} />
-              </View>
-            </View>
+            </MomentBody>
           </View>
         </DarkScheme>
       </ReachReset>
@@ -112,10 +115,10 @@ export function BundleMoment({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  backdrop: { flex: 1 },
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  dim: { opacity: 0.9 },
-  panel: { width: '100%', maxWidth: 420, alignItems: 'center', gap: spacing.sm },
+  dim: { opacity: 0.95 },
+  panel: { gap: spacing.sm },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
   set: { width: SET, height: SET, alignItems: 'center', justifyContent: 'center' },
   disc: { position: 'absolute', top: 0, left: 0, width: SET, height: SET, borderRadius: radii.pill },

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { leagueWin, tierAbove, tierBelow, type LeagueTier, type LeagueWeekResult } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -20,11 +19,8 @@ import { ConfettiBurst, GlowRing, PaleDisc } from '../theme/CelebrationParts';
 import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { duration } from '../theme/motion';
-import { ReachReset } from '../theme/Pressable';
 import { radii, spacing, typography } from '../theme/tokens';
-import { Modal } from '../theme/Modal';
-import { ScrollView } from '../theme/Scroll';
-import { FullStage } from './Stage';
+import { StagePage } from './StagePage';
 import { STAGE } from './stagePalette';
 import { ceremonyLine, leagueLabel, leagueMeaning, leagueName, moveUpRule, type Ceremony } from './format';
 
@@ -170,86 +166,76 @@ export function LeagueCeremony({
   );
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
-      <ReachReset>
-        <FullStage style={styles.fill}>
-          {/* Light at the top over the green, whatever the app's own scheme. */}
-          <StatusBar style="light" />
-          <ScrollView style={styles.fill} contentContainerStyle={styles.backdrop} alwaysBounceVertical={false} accessibilityViewIsModal>
-            <View style={[styles.column, { maxWidth: 420 }]}>
-              <View style={[styles.artStage, { width: stage, height: artSize }]}>
-                <PaleDisc size={artSize * 0.88} />
-                {plan.travel && burstKind ? <GlowRing progress={ring} colour={STAGE.textSecondary} size={artSize * 0.75} testID="league-ring" /> : null}
-                {plan.travel && burstKind ? (
-                  <ConfettiBurst
-                    progress={burst}
-                    count={BURST.league}
-                    seed={week.weekKey.length * 53 + now.length}
-                    colours={[light, strong, '#ffffff']}
-                    reach={Math.min(stage * 0.48, 190)}
-                    testID="league-burst"
-                  />
-                ) : null}
-                <Animated.View style={[styles.strip, { flexDirection: dir.row, transform: [{ translateX }] }]} testID="league-strip">
-                  {side(below, kind === 'promoted', false)}
-                  <View style={[styles.slot, { width: slot }]}>
-                    <Animated.View style={{ transform: [{ scale: middleScale }] }}>
-                      <LeagueEmblem tier={now} size={BASE} label={leagueLabel(t, now)} />
-                    </Animated.View>
-                  </View>
-                  {side(above, kind === 'demoted', true)}
-                </Animated.View>
-              </View>
+    <StagePage
+      onClose={onClose}
+      ways={
+        <Animated.View style={[styles.actions, { opacity: said }]}>
+          <ClayButton label={t('common.continue')} tone="primary" size="large" onPress={beat === 1 && kind !== 'stayed' ? () => setBeat(2) : onClose} />
+          {beat === 1 && win ? <ShareWin text={leagueShare(t, locale, win, leagueName(t, win.tier))} testID="league-share" /> : null}
+        </Animated.View>
+      }
+    >
+      <View style={[styles.artStage, { width: stage, height: artSize }]}>
+        <PaleDisc size={artSize * 0.88} />
+        {plan.travel && burstKind ? <GlowRing progress={ring} colour={STAGE.textSecondary} size={artSize * 0.75} testID="league-ring" /> : null}
+        {plan.travel && burstKind ? (
+          <ConfettiBurst
+            progress={burst}
+            count={BURST.league}
+            seed={week.weekKey.length * 53 + now.length}
+            colours={[light, strong, '#ffffff']}
+            reach={Math.min(stage * 0.48, 190)}
+            testID="league-burst"
+          />
+        ) : null}
+        <Animated.View style={[styles.strip, { flexDirection: dir.row, transform: [{ translateX }] }]} testID="league-strip">
+          {side(below, kind === 'promoted', false)}
+          <View style={[styles.slot, { width: slot }]}>
+            <Animated.View style={{ transform: [{ scale: middleScale }] }}>
+              <LeagueEmblem tier={now} size={BASE} label={leagueLabel(t, now)} />
+            </Animated.View>
+          </View>
+          {side(above, kind === 'demoted', true)}
+        </Animated.View>
+      </View>
 
-              <Animated.View style={[styles.words, { opacity: said, transform: [{ translateY: lift }] }]}>
-                {beat === 1 ? (
-                  <>
-                    {kicker ? <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{kicker}</Text> : null}
-                    <Text style={styles.line} accessibilityRole="header">
-                      {line}
-                    </Text>
-                    <View style={styles.detail}>
-                      <Text style={styles.detailText}>{detail}</Text>
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{t('leagues.thisWeek')}</Text>
-                    <Text style={styles.title} accessibilityRole="header">
-                      {title}
-                    </Text>
-                    {meaning ? <Text style={styles.subtitle}>{meaning}</Text> : null}
-                    {rule ? <Text style={styles.rule}>{rule}</Text> : null}
-                  </>
-                )}
-                <View style={styles.actions}>
-                  <ClayButton label={t('common.continue')} tone="primary" size="large" onPress={beat === 1 && kind !== 'stayed' ? () => setBeat(2) : onClose} />
-                  {beat === 1 && win ? <ShareWin text={leagueShare(t, locale, win, leagueName(t, win.tier))} testID="league-share" /> : null}
-                </View>
-              </Animated.View>
+      <Animated.View style={[styles.words, { opacity: said, transform: [{ translateY: lift }] }]}>
+        {beat === 1 ? (
+          <>
+            {kicker ? <Text style={[sectionLabel, styles.kicker]}>{kicker}</Text> : null}
+            <Text style={styles.line} accessibilityRole="header">
+              {line}
+            </Text>
+            <View style={styles.detail}>
+              <Text style={styles.detailText}>{detail}</Text>
             </View>
-          </ScrollView>
-        </FullStage>
-      </ReachReset>
-    </Modal>
+          </>
+        ) : (
+          <>
+            <Text style={[sectionLabel, styles.kicker]}>{t('leagues.thisWeek')}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
+            {meaning ? <Text style={styles.subtitle}>{meaning}</Text> : null}
+            {rule ? <Text style={styles.rule}>{rule}</Text> : null}
+          </>
+        )}
+      </Animated.View>
+    </StagePage>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  // Centred where it fits; on a short phone or with large letters it scrolls.
-  backdrop: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  column: { width: '100%', alignItems: 'center' },
   artStage: { alignItems: 'center', justifyContent: 'center' },
   strip: { alignItems: 'center' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
+  kicker: { color: STAGE.textSecondary, textAlign: 'center' },
   line: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center', paddingHorizontal: spacing.sm },
   title: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center' },
   rule: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
   detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: STAGE.controlTrack },
   detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: STAGE.textPrimary, textAlign: 'center' },
-  actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
+  actions: { gap: spacing.sm },
 });

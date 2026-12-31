@@ -16,6 +16,7 @@ import {
 import type { ApiResult } from '../api/types';
 import type { Translate } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useFontScale } from '../a11y/useFontScale';
 import { useAuth } from '../auth/AuthContext';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -30,7 +31,9 @@ import { PartyComposer } from '../party/Composer';
 import { partyTextError, slipText } from '../party/text';
 import { QuietLink } from '../theme/QuietLink';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { usePageWidth } from '../theme/pageWidth';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
+import { wordsCap } from '../theme/wordWidth';
 import { PULSE_MS, pressedDim } from '../theme/motion';
 import { timing, turnCard } from '../theme/animate';
 import { Avatar } from '../profile/Avatar';
@@ -312,7 +315,7 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
               style={({ pressed }) => [styles.option, styles.face, { flexDirection: dir.row, borderColor: colors.clayBorder, backgroundColor: colors.glassFill, opacity: pressed || busy ? 0.7 : 1 }]}
             >
               <Avatar name={name(s.seat)} size={32} photoUrl={view.players.find((p) => p.seat === s.seat)?.avatarUrl} />
-              <Text style={[styles.optionText, styles.who, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.optionText, styles.who, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.heading}>
                 {name(s.seat)}
               </Text>
             </Pressable>
@@ -326,7 +329,9 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
             onPress={() => void vote(IMPOSTOR_UNSURE_VOTE)}
             style={({ pressed }) => [styles.option, styles.unsure, { borderColor: colors.clayBorder, opacity: pressed || busy ? 0.7 : 1 }]}
           >
-            <Text style={[styles.optionText, { color: colors.textSecondary }]}>{t('games.impostor.vote.unsure')}</Text>
+            <Text style={[styles.optionText, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.heading}>
+              {t('games.impostor.vote.unsure')}
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -343,9 +348,11 @@ function Guess({ board, move }: { board: ImpostorBoard; move: Move }): React.JSX
   const dir = useDirection();
   const [busy, setBusy] = useState(false);
   const script = kurdishStyle(board.dialect);
+  const options = board.guess?.options ?? [];
+  const cap = wordsCap(options, (usePageWidth() - layout.gutter * 2 - spacing.sm) / 2 - (spacing.md + 2) * 2, useFontScale({ max: Infinity }));
   return (
     <View style={[styles.options, { flexDirection: dir.row }]}>
-      {(board.guess?.options ?? []).map((o, i) => (
+      {options.map((o, i) => (
         <Pressable
           key={`${o}:${i}`}
           disabled={busy || !board.yourGuess}
@@ -361,7 +368,9 @@ function Guess({ board, move }: { board: ImpostorBoard; move: Move }): React.JSX
           // Edged in the ink of what can be pressed, as on one phone; gold is kept for what is earned.
           style={({ pressed }) => [styles.option, { borderColor: colors.primary, backgroundColor: colors.glassFill, opacity: !board.yourGuess ? 0.6 : pressed ? pressedDim : 1 }]}
         >
-          <Text style={[styles.guessText, script, { color: colors.textPrimary }]}>{o}</Text>
+          <Text style={[styles.guessText, script, { color: colors.textPrimary }]} maxFontSizeMultiplier={cap}>
+            {o}
+          </Text>
         </Pressable>
       ))}
     </View>

@@ -1,15 +1,13 @@
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { useLargeText } from '../a11y/useFontScale';
 import { Text } from '../theme/Text';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { Pressable } from '../theme/Pressable';
 import { display, sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { ConfettiBurst, GlowRing, PaleDisc, useCelebration } from '../theme/CelebrationParts';
-import { Modal } from '../theme/Modal';
-import { ScrollView } from '../theme/Scroll';
 import { useI18n } from '../i18n/I18nContext';
-import { FullStage } from '../leagues/Stage';
+import { StagePage } from '../leagues/StagePage';
 import { STAGE } from '../leagues/stagePalette';
 
 /**
@@ -68,7 +66,7 @@ export function Celebration({
   const { width, height } = useWindowDimensions();
   const moment = useCelebration({ feel: felt });
   const stage = Math.min(width, 420);
-  const artSize = Math.min(stage, 300, Math.round(height * 0.32));
+  const artSize = Math.min(stage, 300, Math.round(height * (useLargeText() ? 0.26 : 0.32)));
 
   // Said once, as it opens.
   const opened = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(announce));
@@ -79,65 +77,50 @@ export function Celebration({
   const lift = moment.plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) : 0;
 
   return (
-    // The scrim fades either way; under Reduce Motion the moment is that fade and nothing else.
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
-      <ReachReset>
-        <FullStage style={styles.fill}>
-          {/* Light at the top over the green, whatever the app's own scheme. */}
-          <StatusBar style="light" />
-          <ScrollView style={styles.fill} contentContainerStyle={styles.backdrop} alwaysBounceVertical={false} accessibilityViewIsModal>
-            <View style={[styles.column, { maxWidth: 420 }]}>
-              <Pressable
-                onPress={moment.playing ? moment.skip : undefined}
-                disabled={!moment.playing}
-                // A skip while it plays; afterwards only the picture, not a nameless button.
-                accessible={moment.playing}
-                accessibilityRole={moment.playing ? 'button' : undefined}
-                accessibilityLabel={moment.playing ? t('common.skip') : undefined}
-                style={[styles.artStage, { width: stage, height: artSize }]}
-              >
-                <PaleDisc size={artSize * 0.92} />
-                {moment.plan.travel ? <GlowRing progress={moment.ring} colour={STAGE.textSecondary} size={artSize * 0.75} /> : null}
-                {moment.plan.travel ? (
-                  <ConfettiBurst progress={moment.burst} count={flecks} seed={seed} colours={fleckColours} reach={Math.min(stage * 0.48, 190)} />
-                ) : null}
-                <Animated.View style={{ opacity, transform: [{ scale }] }}>{art}</Animated.View>
-              </Pressable>
-              <Animated.View style={[styles.words, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
-                <Text style={[sectionLabel, { color: STAGE.textSecondary }]}>{kicker}</Text>
-                <Text style={styles.title} accessibilityRole="header">
-                  {title}
-                </Text>
-                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-                {detail ? (
-                  <View style={styles.detail}>
-                    <Text style={styles.detailText}>{detail}</Text>
-                  </View>
-                ) : null}
-                {note ? <Text style={styles.note}>{note}</Text> : null}
-                {beside}
-                <View style={styles.actions}>{actions}</View>
-              </Animated.View>
-            </View>
-          </ScrollView>
-        </FullStage>
-      </ReachReset>
-    </Modal>
+    // The page fades in either way; under Reduce Motion the moment is that fade and nothing else.
+    <StagePage onClose={onClose} ways={<Animated.View style={[styles.actions, { opacity: moment.details }]}>{actions}</Animated.View>}>
+      <Pressable
+        onPress={moment.playing ? moment.skip : undefined}
+        disabled={!moment.playing}
+        // A skip while it plays; afterwards only the picture, not a nameless button.
+        accessible={moment.playing}
+        accessibilityRole={moment.playing ? 'button' : undefined}
+        accessibilityLabel={moment.playing ? t('common.skip') : undefined}
+        style={[styles.artStage, { width: stage, height: artSize }]}
+      >
+        <PaleDisc size={artSize * 0.92} />
+        {moment.plan.travel ? <GlowRing progress={moment.ring} colour={STAGE.textSecondary} size={artSize * 0.75} /> : null}
+        {moment.plan.travel ? (
+          <ConfettiBurst progress={moment.burst} count={flecks} seed={seed} colours={fleckColours} reach={Math.min(stage * 0.48, 190)} />
+        ) : null}
+        <Animated.View style={{ opacity, transform: [{ scale }] }}>{art}</Animated.View>
+      </Pressable>
+      <Animated.View style={[styles.words, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
+        <Text style={[sectionLabel, styles.kicker]}>{kicker}</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        {detail ? (
+          <View style={styles.detail}>
+            <Text style={styles.detailText}>{detail}</Text>
+          </View>
+        ) : null}
+        {note ? <Text style={styles.note}>{note}</Text> : null}
+        {beside}
+      </Animated.View>
+    </StagePage>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  // Centred where it fits; on a short phone or with large letters it scrolls.
-  backdrop: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  column: { width: '100%', alignItems: 'center' },
   artStage: { alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs },
+  kicker: { color: STAGE.textSecondary, textAlign: 'center' },
   title: { ...display(typography.sizes.title), color: STAGE.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center' },
   detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: STAGE.controlTrack },
   detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: STAGE.textPrimary, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, color: STAGE.textSecondary, textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
-  actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
+  actions: { gap: spacing.sm },
 });

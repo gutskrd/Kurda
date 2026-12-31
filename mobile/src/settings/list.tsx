@@ -13,6 +13,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
+import { CountDisc } from '../theme/CountDisc';
 import { GradientBackground } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { KeyboardScrollView } from '../theme/KeyboardScrollView';
@@ -21,7 +22,7 @@ import { ToggleRow } from '../theme/Toggle';
 import { cardLift } from '../theme/floating';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
-import { lettersWidth, longestWord } from '../theme/wordWidth';
+import { lineWidth, widestWord, wordsCap } from '../theme/wordWidth';
 import { AskWhenBack } from '../net/backOnline';
 
 /**
@@ -91,7 +92,7 @@ interface RowLook {
  * inside a word. The name takes at most three fifths of the row, so the value always keeps some.
  */
 export function titleRoom(title: string, fontScale: number, rowWidth: number): number {
-  return Math.min(Math.ceil(lettersWidth(longestWord([title]), fontScale)), Math.floor(rowWidth * 0.6));
+  return Math.min(Math.ceil(widestWord([title], fontScale)), Math.floor(rowWidth * 0.6));
 }
 
 /** A row's inset inside its card, and the room between its icon, words and end: a little under the page's gutter, so names keep their line. */
@@ -99,6 +100,9 @@ const ROW_INSET = spacing.ms;
 
 /** What else shares a row with its name and value: the icon, the chevron and the gaps between them. */
 const ROW_REST = 24 + 18 + ROW_INSET * 3;
+/** The widest thing a row ends in, a switch; and a chevron alone. */
+const END_ROOM = 52;
+const CHEVRON_ROOM = 18;
 
 /**
  * Whether a row's value fits whole on one line beside its name. When it does not (long names and values in Soranî or
@@ -106,11 +110,11 @@ const ROW_REST = 24 + 18 + ROW_INSET * 3;
  */
 export function valueBeside(title: string, value: string, fontScale: number, rowWidth: number): boolean {
   const room = rowWidth - titleRoom(title, fontScale, rowWidth) - ROW_REST;
-  return Math.ceil(lettersWidth([...value].length, fontScale)) <= room;
+  return Math.ceil(lineWidth(value, fontScale)) <= room;
 }
 
 /** The inside of a row: icon, name and what is under it, then whatever ends the row. */
-function RowBody({ icon, title, subtitle, value, destructive, attention, end }: RowLook & { end?: ReactNode }): React.JSX.Element {
+function RowBody({ icon, title, subtitle, value, destructive, attention, end, endRoom = END_ROOM }: RowLook & { end?: ReactNode; endRoom?: number }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   // The phone's own size: a row's words are never capped, so a smaller guess would break them.
@@ -121,13 +125,26 @@ function RowBody({ icon, title, subtitle, value, destructive, attention, end }: 
   const rowWidth = Math.min(width, layout.column) - layout.gutter * 2 - ROW_INSET * 2;
   const words = subtitle ? `${title} ${subtitle}` : title;
   const beside = value ? valueBeside(words, value, fontScale, rowWidth) : false;
+  // A line whose longest word is wider than the row lets it (long German words in the largest letters) grows only as far as it stays whole.
+  const room = rowWidth - (icon ? 24 + ROW_INSET : 0) - (end ? endRoom + ROW_INSET : 0);
+  const cap = (text: string): number | undefined => wordsCap([text], room, fontScale);
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
       {icon ? <Icon name={icon} size={24} color={attention ? colors.primary : ink} /> : null}
       <View style={[styles.words, beside ? { minWidth: titleRoom(words, fontScale, rowWidth) } : null]}>
-        <Text style={[styles.title, dir.text, { color: ink }]}>{title}</Text>
-        {value && !beside ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{value}</Text> : null}
-        {subtitle ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{subtitle}</Text> : null}
+        <Text style={[styles.title, dir.text, { color: ink }]} maxFontSizeMultiplier={cap(title)}>
+          {title}
+        </Text>
+        {value && !beside ? (
+          <Text style={[styles.subtitle, dir.text, { color: note }]} maxFontSizeMultiplier={cap(value)}>
+            {value}
+          </Text>
+        ) : null}
+        {subtitle ? (
+          <Text style={[styles.subtitle, dir.text, { color: note }]} maxFontSizeMultiplier={cap(subtitle)}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {value && beside ? (
         <Text style={[styles.value, { color: note }]} numberOfLines={1}>
@@ -164,13 +181,7 @@ export function SettingsRow({
   const { colors } = useTheme();
   const dir = useDirection();
   const chevron = onPress && opens ? <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null;
-  const count = badge ? (
-    <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-      <Text style={[styles.badgeText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-        {badge.count > 99 ? '99+' : badge.count}
-      </Text>
-    </View>
-  ) : null;
+  const count = badge ? <CountDisc count={badge.count} /> : null;
   const end = trailing ?? (count ? (
     <>
       {count}
@@ -195,7 +206,7 @@ export function SettingsRow({
       testID={testID}
       style={({ pressed }) => pressed && { backgroundColor: colors.controlTrack }}
     >
-      <RowBody {...look} end={end} />
+      <RowBody {...look} end={end} endRoom={trailing || count ? undefined : CHEVRON_ROOM} />
     </Pressable>
   );
 }
@@ -486,8 +497,6 @@ const styles = StyleSheet.create({
   // The value takes whatever the name leaves, since the name already keeps its longest word (`titleRoom`).
   value: { fontSize: typography.sizes.text, flexShrink: 1 },
   check: { width: 22, alignItems: 'center' },
-  badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   note: { fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   disabled: { opacity: 0.45 },
   // Inset by a step so the held fill keeps clear of the screen's edges, the words still on the gutter.

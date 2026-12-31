@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { FOREHEAD, deerSilhouetteSvg, meaningShown, type GameDialect, type Meanings } from '@kurda/shared';
+import { useFontScale, useLargeText } from '../a11y/useFontScale';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { TONES } from '../coursemap/path';
 import { Counter } from '../party/Counter';
@@ -12,8 +13,10 @@ import { turnCard } from '../theme/animate';
 import { PIECE } from '../games/pieces';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
+import { usePageWidth } from '../theme/pageWidth';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { wordsCap } from '../theme/wordWidth';
 import { kindOf, kurdish } from './answerWords';
 import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './paper';
 import { useReader } from '../games/reader';
@@ -140,7 +143,7 @@ export function ForeheadCard({
  * A friend wearing their card: the paper on the brow of their own picture, or round one phone, where nobody has a
  * picture, on their counter.
  */
-export function WornCard({ dialect, card, kind = null, name, photo, counter, face, large = false, lit = false }: {
+export function WornCard({ dialect, card, kind = null, name, photo, counter, face, room, large = false, lit = false }: {
   dialect: GameDialect;
   /** The card's face, where the reader may see it; null draws the hidden mark. */
   card: CardFace | null;
@@ -151,23 +154,40 @@ export function WornCard({ dialect, card, kind = null, name, photo, counter, fac
   counter?: number;
   /** How big the picture is. */
   face: number;
+  /** How wide the seat's words may stand, where seats share a row: in large letters they grow only as far as they stay whole. */
+  room?: number;
   large?: boolean;
   /** It is their turn: their picture is ringed. */
   lit?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const reader = useReader();
+  const fontScale = useFontScale({ max: Infinity });
+  const big = useLargeText();
+  const cap = (words: string): number | undefined => (room === undefined ? undefined : wordsCap([words], room - spacing.sm * 2, fontScale));
   const meaning = card ? (meaningShown(card.meanings, reader) ?? card.meanings.en) : kind;
   // A small card has room for the word itself, not for what its dictionary adds in brackets.
   const under = large ? meaning : meaning?.replace(/\s*\([^)]*\)$/, '');
   return (
     <View style={styles.worn}>
       <View style={[styles.note, large && styles.noteLarge, !card && styles.noteHidden]}>
-        <Text style={[large ? styles.noteWordLarge : styles.noteWord, card && kurdish(dialect)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        <Text
+          style={[large ? styles.noteWordLarge : styles.noteWord, card && kurdish(dialect)]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          maxFontSizeMultiplier={card ? cap(card.word) : undefined}
+        >
           {card ? card.word : '?'}
         </Text>
         {under ? (
-          <Text style={[styles.noteUnder, !card && styles.noteUnderHidden]} numberOfLines={large || !card ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text
+            style={[styles.noteUnder, !card && styles.noteUnderHidden]}
+            numberOfLines={big || !card ? 3 : large ? 2 : 1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            maxFontSizeMultiplier={cap(under)}
+          >
             {under}
           </Text>
         ) : null}
@@ -208,21 +228,31 @@ export interface TableSeat {
 }
 
 /** How big the pictures are: the fewer sit at the table, the bigger. */
-const faceFor = (seats: number): number => (seats <= 2 ? 92 : seats <= 4 ? 72 : 56);
+const FACE_LEAST = 56;
+/** The mark beside the name of somebody who has their card, or is out. */
+const BADGE = 20;
+const faceFor = (seats: number): number => (seats <= 2 ? 92 : seats <= 4 ? 72 : FACE_LEAST);
 
 /**
  * Everyone round the table: each with their card, their name, and the one thing worth saying about them now (their
  * answer, that they have their card), else their points. Whoever's turn it is wears a ring. Three to a row, and four as two
- * and two, so six fit a phone.
+ * and two, so six fit a phone; always two in large letters, whose words need the width.
  */
 export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; seats: readonly TableSeat[]; label: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const reader = useReader();
   const dir = useDirection();
-  const width = seats.length <= 2 || seats.length === 4 ? styles.seatWide : styles.seatThird;
+  const big = useLargeText();
+  const fontScale = useFontScale({ max: Infinity });
+  const two = big || seats.length <= 2 || seats.length === 4;
+  // The pages round the table are padded differently, so it goes by its own width; until that is known, by the narrowest.
+  const [measured, setMeasured] = useState<number | null>(null);
+  const narrowest = usePageWidth() - spacing.xl * 2;
+  const room = (measured ?? narrowest) * (two ? 0.47 : 0.31) - spacing.xs * 2;
+  const face = big && seats.length > 2 ? FACE_LEAST : faceFor(seats.length);
   return (
-    <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]}>
+    <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
       {seats.map((s) => {
         const meaning = s.card ? (meaningShown(s.card.meanings, reader) ?? s.card.meanings.en) : null;
         const hidden = s.mine ? t('games.whoAmI.card') : t('games.whoAmI.hidden');
@@ -248,15 +278,15 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
           .join(', ');
         const lit = s.onTurn && !s.left;
         return (
-          <View key={s.seat} accessible accessibilityLabel={spoken} accessibilityState={{ selected: s.onTurn }} style={[styles.seat, width, { opacity: s.left ? 0.5 : 1 }]}>
-            <WornCard dialect={dialect} card={s.card} kind={s.kind} name={s.name} photo={s.photo} counter={s.counter} face={faceFor(seats.length)} lit={lit} />
+          <View key={s.seat} accessible accessibilityLabel={spoken} accessibilityState={{ selected: s.onTurn }} style={[styles.seat, two ? styles.seatWide : styles.seatThird, { opacity: s.left ? 0.5 : 1 }]}>
+            <WornCard dialect={dialect} card={s.card} kind={s.kind} name={s.name} photo={s.photo} counter={s.counter} face={face} room={room} lit={lit} />
             <View style={[styles.seatNamed, { flexDirection: dir.row }]}>
               {s.solved || s.out ? (
                 <View style={[styles.badge, { backgroundColor: s.solved ? FILL.yes.face : FILL.no.face }]}>
                   <Icon name={s.solved ? 'check' : 'close'} size={12} color={ON_ANSWER} />
                 </View>
               ) : null}
-              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.seatName, { color: colors.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={wordsCap([s.name], s.solved || s.out ? room - BADGE - spacing.xs : room, fontScale)}>
                 {s.name}
               </Text>
             </View>
@@ -308,7 +338,7 @@ const styles = StyleSheet.create({
   noteWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
   noteWordLarge: { fontSize: typography.sizes.title, lineHeight: 38, fontWeight: typography.weights.bold, textAlign: 'center', color: PAPER_INK },
   noteUnder: { fontSize: typography.sizes.text, textAlign: 'center', color: PAPER_SOFT },
-  badge: { width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: BADGE, height: BADGE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   seatNamed: { alignItems: 'center', gap: spacing.xs, maxWidth: '100%', marginTop: 2 },
   seatName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   seatTag: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

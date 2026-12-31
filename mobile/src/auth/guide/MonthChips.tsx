@@ -9,7 +9,7 @@ import { useDirection } from '../../reports/direction';
 import { PressableScale } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
-import { lettersWidth, longestWord } from '../../theme/wordWidth';
+import { widestWord } from '../../theme/wordWidth';
 import { MONTH_KEYS } from '../birthMonth';
 
 /**
@@ -83,7 +83,7 @@ const PAD = spacing.sm;
 export function monthColumns(width: number, fontScale: number, labels: readonly string[]): 2 | 3 {
   if (width <= 0) return 3;
   const room = (width - GAP * 2) / 3 - PAD * 2;
-  return lettersWidth(longestWord(labels), fontScale) <= room ? 3 : 2;
+  return widestWord(labels, fontScale) <= room ? 3 : 2;
 }
 
 const styles = StyleSheet.create({

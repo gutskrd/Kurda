@@ -190,9 +190,9 @@ describe('Settings', () => {
 
   /* A row's name keeps room for its longest word: the value ends in an ellipsis before the name breaks inside a word. */
   it('keeps a row’s longest word whole beside its value, and leaves the value some of the row', () => {
-    // "Gebruikersnaam" (14 letters) at 17 points: kept whole, even on a 320-point phone.
+    // As wide as they are drawn at 17 points: "Gebruikersnaam" 132, "Sichtbarkeit" 99. Kept whole, even on a 320-point phone.
     expect(titleRoom('Gebruikersnaam', 1, 288)).toBeGreaterThanOrEqual(132);
-    expect(titleRoom('Sichtbarkeit des Profils', 1, 288)).toBeGreaterThanOrEqual(110);
+    expect(titleRoom('Sichtbarkeit des Profils', 1, 288)).toBeGreaterThanOrEqual(99);
     // A short name asks for little, so the value keeps what it had.
     expect(titleRoom('Theme', 1, 288)).toBeLessThan(60);
     // Larger text needs more room, and the name never takes more than three fifths of the row.

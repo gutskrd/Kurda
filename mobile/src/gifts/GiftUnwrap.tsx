@@ -46,6 +46,7 @@ import { countedAround, countedName } from './quantity';
 import { heldDim } from '../theme/MotionParts';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
 import { Modal } from '../theme/Modal';
+import { MomentBody } from '../theme/MomentBody';
 import { PLUS_LENGTH, plusTermOf, plusTimeLine } from './plusGift';
 import { PlusUnwrapStage } from './PlusUnwrap';
 
@@ -227,6 +228,77 @@ export function GiftUnwrap({
     });
   };
 
+  const ways = (
+    <Animated.View
+      style={[styles.details, { opacity: details }]}
+      pointerEvents={revealed ? 'auto' : 'none'}
+      // Both platforms: VoiceOver's elements-hidden and TalkBack's no-hide-descendants.
+      aria-hidden={!revealed}
+    >
+      {openError ? (
+        <Text style={[styles.error, dir.text, { color: colors.danger }]} accessibilityRole="alert">
+          {openError}
+        </Text>
+      ) : (
+        <View style={styles.actions}>
+          {onThanks ? (
+            <ClayButton
+              label={thanked === 'done' ? t('gift.unwrap.thanked') : t('gift.unwrap.thanks')}
+              icon={thanked === 'done' ? 'check' : 'heart'}
+              tone="primary"
+              size="large"
+              busy={thanked === 'busy'}
+              disabled={thanked === 'done'}
+              onPress={thank}
+              style={styles.stretch}
+            />
+          ) : (
+            <ClayButton label={t('social.close')} tone="primary" size="large" onPress={onClose} style={styles.stretch} />
+          )}
+          {equippable ? (
+            <ClayButton
+              label={wearShown ? t('gift.unwrap.wearing') : t('gift.unwrap.wear')}
+              icon={wearShown ? 'check' : undefined}
+              tone="neutral"
+              variant="outline"
+              size="large"
+              disabled={wearShown}
+              onPress={wear}
+              style={styles.stretch}
+            />
+          ) : null}
+          {onSendBack ? (
+            <ClayButton
+              label={t('gift.sendBack')}
+              icon="gift"
+              tone="neutral"
+              variant="outline"
+              size="large"
+              onPress={() => {
+                onClose();
+                onSendBack();
+              }}
+              style={styles.stretch}
+            />
+          ) : null}
+        </View>
+      )}
+      {actionError ? (
+        <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">
+          {actionError}
+        </Text>
+      ) : null}
+      {/* A refused thank-you (a chat mute, the automatic pause) says why here; the way to Account standing closes
+         this first. */}
+      <SendErrorNotice error={thanksError} onDismiss={() => setThanksError(null)} onNavigate={onClose} style={styles.notice} />
+      {/* Also where the gift would not open: nothing else leaves the page then. */}
+      {onThanks || openError ? (
+        <Pressable onPress={onClose} accessibilityRole="button" style={({ pressed }) => [styles.close, pressed && heldDim]}>
+          <Text style={[styles.closeText, { color: colors.textSecondary }]}>{t('social.close')}</Text>
+        </Pressable>
+      ) : null}
+    </Animated.View>
+  );
   return (
     <Modal visible transparent animationType={reduce ? 'none' : 'fade'} onRequestClose={onClose}>
       <ReachReset>
@@ -239,7 +311,7 @@ export function GiftUnwrap({
                 <NightSky width={sky.width} height={sky.height} gold={colors.gold} />
               </View>
             ) : null}
-            <View style={styles.panel} accessibilityViewIsModal testID={`gift-moment-${card.tier}`}>
+            <MomentBody ways={ways} columnStyle={styles.panel} testID={`gift-moment-${card.tier}`}>
               <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
                 {target.fromName ? t('gift.from', { name: target.fromName }) : t('gift.fromMember')}
               </Text>
@@ -302,69 +374,8 @@ export function GiftUnwrap({
                     {meaning ? `${factsGap(locale)}${meaning}` : ''}
                   </Text>
                 )}
-                {openError ? (
-                  <Text style={[styles.error, dir.text, { color: colors.danger }]} accessibilityRole="alert">
-                    {openError}
-                  </Text>
-                ) : (
-                  <View style={styles.actions}>
-                    {onThanks ? (
-                      <ClayButton
-                        label={thanked === 'done' ? t('gift.unwrap.thanked') : t('gift.unwrap.thanks')}
-                        icon={thanked === 'done' ? 'check' : 'heart'}
-                        tone="primary"
-                        size="large"
-                        busy={thanked === 'busy'}
-                        disabled={thanked === 'done'}
-                        onPress={thank}
-                        style={styles.stretch}
-                      />
-                    ) : (
-                      <ClayButton label={t('social.close')} tone="primary" size="large" onPress={onClose} style={styles.stretch} />
-                    )}
-                    {equippable ? (
-                      <ClayButton
-                        label={wearShown ? t('gift.unwrap.wearing') : t('gift.unwrap.wear')}
-                        icon={wearShown ? 'check' : undefined}
-                        tone="neutral"
-                        variant="outline"
-                        size="large"
-                        disabled={wearShown}
-                        onPress={wear}
-                        style={styles.stretch}
-                      />
-                    ) : null}
-                    {onSendBack ? (
-                      <ClayButton
-                        label={t('gift.sendBack')}
-                        icon="gift"
-                        tone="neutral"
-                        variant="outline"
-                        size="large"
-                        onPress={() => {
-                          onClose();
-                          onSendBack();
-                        }}
-                        style={styles.stretch}
-                      />
-                    ) : null}
-                  </View>
-                )}
-                {actionError ? (
-                  <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">
-                    {actionError}
-                  </Text>
-                ) : null}
-                {/* A refused thank-you (a chat mute, the automatic pause) says why here; the way to Account standing closes
-                   this first. */}
-                <SendErrorNotice error={thanksError} onDismiss={() => setThanksError(null)} onNavigate={onClose} style={styles.notice} />
-                {onThanks ? (
-                  <Pressable onPress={onClose} accessibilityRole="button" style={({ pressed }) => [styles.close, pressed && heldDim]}>
-                    <Text style={[styles.closeText, { color: colors.textSecondary }]}>{t('social.close')}</Text>
-                  </Pressable>
-                ) : null}
               </Animated.View>
-            </View>
+            </MomentBody>
           </View>
         </DarkScheme>
       </ReachReset>
@@ -431,11 +442,11 @@ function Landed({ card, size, look, gold }: { card: GiftCard; size: number; look
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  backdrop: { flex: 1 },
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  // most of the way to the night's own page, so the chat behind is still felt
-  dim: { opacity: 0.88 },
-  panel: { width: '100%', maxWidth: 420, alignItems: 'center', gap: spacing.sm },
+  // nearly the night's own page: the chat behind is felt, and its words do not mix with these
+  dim: { opacity: 0.95 },
+  panel: { gap: spacing.sm },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   landed: { alignItems: 'center', justifyContent: 'center' },

@@ -18,6 +18,8 @@ import { QuizScreen } from './QuizScreen';
  * built by `quizRules` and seen from the reader's seat, so the tests show what a real room would.
  */
 
+const reader = vi.hoisted(() => ({ large: false }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -131,6 +133,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  reader.large = false;
   cleanup();
   forgetMpAvailability();
   testAuth.user = { ...ME };
@@ -300,6 +303,27 @@ describe('QuizScreen, a player’s phone', () => {
     expect(screen.getByRole('radio', { name: 'water' }).getAttribute('aria-checked')).toBe('true');
     expect(client.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/moves')).map((c) => c.body)).toEqual([{ choice: 1 }]);
     for (const label of ['bread', 'water', 'house', 'tree']) expect(screen.getByRole('radio', { name: label }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('leaves the question its room in large letters: who has answered is told once this answer is given', async () => {
+    let state = night();
+    const room = {
+      ...quiet,
+      'GET /mp/quiz/r1': () => ok(view(state, 2)),
+      'POST /mp/quiz/r1/moves': (body: unknown) => {
+        const res = quizRules.apply(state, 2, body as { choice: number }, state.opensAt + 1000);
+        if (!res.ok) return fail({ status: 409, code: 'MOVE_REFUSED' });
+        state = res.state;
+        return ok({ view: view(state, 2, { version: 2 }), outcome: res.outcome });
+      },
+    };
+    testAuth.client = fakeClient(room);
+    reader.large = true;
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    expect(await screen.findByText('Pick the meaning')).toBeTruthy();
+    expect(screen.queryByText(/have answered/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'water' }));
+    expect(await screen.findByText(/1 of \d+ have answered/)).toBeTruthy();
   });
 
   it('says what a right answer scored, a wrong one, and a question missed', async () => {
