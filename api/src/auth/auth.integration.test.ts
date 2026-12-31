@@ -198,8 +198,8 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
       expect(afterRevoke.statusCode).toBe(401);
     });
 
-    const onDevice = (refreshToken: string, device: string, ip: string) =>
-      app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken }, headers: { 'x-device-id': device }, remoteAddress: ip });
+    const onDevice = (refreshToken: string, device: string, ip: string, more: Record<string, string> = {}) =>
+      app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken }, headers: { 'x-device-id': device, ...more }, remoteAddress: ip });
 
     async function deviceTokens(name: string, device: string, ip: string) {
       const res = await app.inject({
@@ -212,6 +212,10 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
       expect(res.statusCode).toBe(201);
       return res.json().tokens as { accessToken: string; refreshToken: string };
     }
+
+    /** The token was rotated longer ago than two refreshes racing each other. */
+    const passed = (refreshToken: string) =>
+      pool.query(`UPDATE refresh_tokens SET revoked_at = now() - interval '11 seconds' WHERE token_hash = encode(digest($1, 'sha256'), 'hex')`, [refreshToken]);
 
     // One browser's tabs share a session and can refresh it together; the loser must not sign everyone out.
     describe('a refresh racing another from the same device', () => {
@@ -255,14 +259,71 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
         const t0 = await deviceTokens('raced', device, '10.3.1.5');
         const won = await onDevice(t0.refreshToken, device, '10.3.1.5');
         expect(won.statusCode).toBe(200);
-        await pool.query(
-          `UPDATE refresh_tokens SET revoked_at = now() - interval '11 seconds' WHERE token_hash = encode(digest($1, 'sha256'), 'hex')`,
-          [t0.refreshToken],
-        );
+        const next = await onDevice(won.json().refreshToken, device, '10.3.1.5');
+        expect(next.statusCode).toBe(200);
+        await passed(t0.refreshToken);
 
         const late = await onDevice(t0.refreshToken, device, '10.3.1.5');
         expect(late.json().code).toBe('REFRESH_REUSED');
-        expect((await onDevice(won.json().refreshToken, device, '10.3.1.5')).statusCode).toBe(401);
+        expect((await onDevice(next.json().refreshToken, device, '10.3.1.5')).statusCode).toBe(401);
+      });
+    });
+
+    // A weak connection loses answers too; the phone must not be signed out for one it never got.
+    describe('an answer the phone never got', () => {
+      it('is made again for the token it still holds, as often as it is lost', async () => {
+        const device = `lost-${suffix}-a`;
+        const t0 = await deviceTokens('losta', device, '10.3.3.1');
+        for (let i = 0; i < 2; i += 1) {
+          expect((await onDevice(t0.refreshToken, device, '10.3.3.1')).statusCode).toBe(200);
+          await passed(t0.refreshToken);
+        }
+        const heard = await onDevice(t0.refreshToken, device, '10.3.3.1');
+        expect(heard.statusCode).toBe(200);
+        expect((await onDevice(heard.json().refreshToken, device, '10.3.3.1')).statusCode).toBe(200);
+      });
+
+      it('is made again at once for the phone app, which never renews twice at the same time', async () => {
+        const device = `lost-${suffix}-f`;
+        const t0 = await deviceTokens('lostf', device, '10.3.3.7');
+        const phone = { 'x-app-version': 'android/1.1.0' };
+        expect((await onDevice(t0.refreshToken, device, '10.3.3.7', phone)).statusCode).toBe(200);
+        const heard = await onDevice(t0.refreshToken, device, '10.3.3.7', phone);
+        expect(heard.statusCode).toBe(200);
+        expect((await onDevice(heard.json().refreshToken, device, '10.3.3.7', phone)).statusCode).toBe(200);
+      });
+
+      it('is worth nothing afterwards: whoever presents it ends the session', async () => {
+        const device = `lost-${suffix}-b`;
+        const t0 = await deviceTokens('lostb', device, '10.3.3.2');
+        const lost = await onDevice(t0.refreshToken, device, '10.3.3.2');
+        await passed(t0.refreshToken);
+        const heard = await onDevice(t0.refreshToken, device, '10.3.3.2');
+        expect(heard.statusCode).toBe(200);
+
+        expect((await onDevice(lost.json().refreshToken, device, '10.3.3.2')).json().code).toBe('REFRESH_REUSED');
+        expect((await onDevice(heard.json().refreshToken, device, '10.3.3.2')).statusCode).toBe(401);
+      });
+
+      it('is not made again for another device, one unnamed, or the admin console', async () => {
+        const asks: [string, (token: string) => Promise<{ json(): { code?: string } }>][] = [
+          ['c', (token) => onDevice(token, `elsewhere-${suffix}`, '10.3.3.4')],
+          ['d', (token) => refresh(token, '10.3.3.5')],
+        ];
+        for (const [name, again] of asks) {
+          const device = `lost-${suffix}-${name}`;
+          const t0 = await deviceTokens(`lost${name}`, device, '10.3.3.3');
+          expect((await onDevice(t0.refreshToken, device, '10.3.3.3')).statusCode).toBe(200);
+          await passed(t0.refreshToken);
+          expect((await again(t0.refreshToken)).json().code).toBe('REFRESH_REUSED');
+        }
+
+        const device = `lost-${suffix}-e`;
+        const t0 = await deviceTokens('loste', device, '10.3.3.6');
+        await pool.query(`UPDATE refresh_tokens SET console = true WHERE token_hash = encode(digest($1, 'sha256'), 'hex')`, [t0.refreshToken]);
+        expect((await onDevice(t0.refreshToken, device, '10.3.3.6')).statusCode).toBe(200);
+        await passed(t0.refreshToken);
+        expect((await onDevice(t0.refreshToken, device, '10.3.3.6')).json().code).toBe('REFRESH_REUSED');
       });
     });
 

@@ -83,27 +83,40 @@ export interface ApiClientOptions {
    */
   deviceId?: () => Promise<string | null>;
   /**
-   * Per-request timeout in ms. Without one, a request to an unreachable API hangs and the UI spins forever. On
-   * timeout the request aborts and returns a `network` failure, which the offline banner and retry recover from.
+   * Per-request timeout in ms, instead of READ_WAIT_MS and CHANGE_WAIT_MS. Without one, a request to an unreachable API
+   * hangs and the UI spins forever. On timeout the request aborts and returns a `network` failure, which the offline
+   * banner and retry recover from.
    */
   timeoutMs?: number;
 }
 
-// 30 s because a free-tier host can take 20–40 s to cold-start after idle; a shorter timeout would abort a real wake-up.
-const DEFAULT_TIMEOUT_MS = 30_000;
+/** How long a change waits for its answer: the server may still be doing it, and asking again could do it twice. */
+const CHANGE_WAIT_MS = 30_000;
+/** How long something read waits: it may be asked again, and a connection that went silent is only left by asking anew. */
+export const READ_WAIT_MS = 15_000;
 /** What stands in front of Hevalo answers with these while Hevalo itself does not. */
 const NOBODY_THERE: ReadonlySet<number> = new Set([502, 503, 504]);
 /** A request failing sooner than this was lost on its way, rather than waited out. */
 export const LOST_WITHIN_MS = 4000;
 /** The moment a connection is given before a lost request goes again. */
-export const LOST_PAUSE_MS = 600;
+const LOST_PAUSE_MS = 600;
+/** The same after an answer that never came: the phone's network library takes a second to find its connection dead. */
+export const SILENT_PAUSE_MS = 1200;
 /** An early answer older than this when the screen asks is left, and the screen asks for itself. */
 const EARLY_STALE_MS = 5000;
+
+/** What came back, read to its end: a connection can be lost between an answer's first line and its last. */
+interface Answer {
+  ok: boolean;
+  status: number;
+  headers: Headers;
+  body: unknown;
+}
 
 /** A GET asked before the screen that wants it exists (`ApiClient.prefetch`). */
 interface Early {
   token: string;
-  response: Promise<Response | null>;
+  response: Promise<Answer | null>;
   /** When the answer arrived, once it has. */
   arrived: number | null;
 }
@@ -159,6 +172,8 @@ function passHumanCheck(): Promise<boolean> {
 /** The result of asking for a new access token: a token, the session refused, or Hevalo unreachable. */
 type Refresh = 'fresh' | 'refused' | 'unreachable';
 
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * A unique id for the Idempotency-Key header. Uses `crypto.randomUUID` where available, but React Native/Hermes
  * has no global `crypto` and would throw before every mutating request, so it falls back to a Math.random UUID:
@@ -192,7 +207,6 @@ export function generateRequestId(): string {
 export class ApiClient {
   private readonly fetchFn: FetchLike;
   private readonly idGenerator: () => string;
-  private readonly timeoutMs: number;
   private refreshInFlight: Promise<Refresh> | null = null;
   private pendingSend: Promise<void> | null = null;
   private readonly early = new Map<string, Early>();
@@ -200,19 +214,23 @@ export class ApiClient {
   constructor(private readonly opts: ApiClientOptions) {
     this.fetchFn = opts.fetchFn ?? ((url, init) => fetch(url, init));
     this.idGenerator = opts.idGenerator ?? generateRequestId;
-    this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
-  /** Fetch that aborts on timeout, so an unreachable host fails fast as a network error. */
-  private async timedFetch(url: string, init: RequestInit): Promise<Response> {
+  /** Fetch that aborts on timeout, before the answer or in the middle of it, so an unreachable host fails as a network error. */
+  private async timedFetch(url: string, init: RequestInit, wait = this.opts.timeoutMs ?? (init.method === 'GET' ? READ_WAIT_MS : CHANGE_WAIT_MS)): Promise<Answer> {
     const device = this.opts.deviceId ? await this.opts.deviceId().catch(() => null) : null;
     const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
     if (device) headers['x-device-id'] = device;
     if (this.opts.appVersion) headers[APP_VERSION_HEADER] = this.opts.appVersion;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    let timer = setTimeout(() => controller.abort(), wait);
     try {
-      return await this.fetchFn(url, { ...init, headers, signal: controller.signal });
+      const res = await this.fetchFn(url, { ...init, headers, signal: controller.signal });
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), wait);
+      // A refusal says enough by its status; anything else is only an answer once it can be read.
+      const body = res.status === 204 ? undefined : await (res.ok ? res.json() : res.json().catch(() => null));
+      return { ok: res.ok, status: res.status, headers: res.headers, body };
     } finally {
       clearTimeout(timer);
     }
@@ -255,7 +273,7 @@ export class ApiClient {
   }
 
   /** The early answer to `path` if it was asked with `accessToken` and is still fresh, handed over once. */
-  private takeEarly(path: string, accessToken: string | undefined): Promise<Response | null> | null {
+  private takeEarly(path: string, accessToken: string | undefined): Promise<Answer | null> | null {
     const entry = this.early.get(path);
     if (!entry) return null;
     this.early.delete(path);
@@ -310,7 +328,7 @@ export class ApiClient {
         ? { ...headers, authorization: `Bearer ${tokens.accessToken}` }
         : headers;
 
-      let res: Response;
+      let res: Answer;
       try {
         // A plain GET may already have been asked beside the session check (`prefetch`).
         const early = method === 'GET' && !options.headers ? this.takeEarly(path, tokens?.accessToken) : null;
@@ -341,17 +359,19 @@ export class ApiClient {
       return this.toResult<T>(res);
     };
 
-    // Asked for once more: what was lost on its way, and what is being read when the server's database was away for a moment.
+    // Asked for once more: what was lost on its way, what is being read when no answer came, and when the server's database
+    // was away for a moment.
     let waited = false;
     const mayRepeat = method !== 'POST' || options.repeatable === true;
     const attempt = async (): Promise<ApiResult<T> | 'unauthorized'> => {
       const sent = Date.now();
       const result = await ask();
       if (options.once || waited || result === 'unauthorized' || result.ok) return result;
-      const lost = result.error.kind === 'network' && mayRepeat && Date.now() - sent < LOST_WITHIN_MS && (await this.countsAsOnline());
+      const soon = Date.now() - sent < LOST_WITHIN_MS;
+      const lost = result.error.kind === 'network' && (method === 'GET' || (mayRepeat && soon)) && (await this.countsAsOnline());
       if (!lost && (method !== 'GET' || result.error.code !== BRIEF_OUTAGE_CODE)) return result;
       waited = true;
-      await new Promise((resolve) => setTimeout(resolve, lost ? LOST_PAUSE_MS : briefOutageWaitMs()));
+      await pause(!lost ? briefOutageWaitMs() : soon ? LOST_PAUSE_MS : SILENT_PAUSE_MS);
       return ask();
     };
 
@@ -419,33 +439,40 @@ export class ApiClient {
     return this.refreshInFlight;
   }
 
+  /** Renews the session. An answer lost on its way is asked for once more: the server makes it again for the token it was sent. */
   private async doRefresh(): Promise<Refresh> {
+    let said = await this.renew();
+    if (said === 'lost' && (await this.countsAsOnline())) {
+      await pause(SILENT_PAUSE_MS);
+      said = await this.renew();
+    }
+    return said === 'lost' ? 'unreachable' : said;
+  }
+
+  private async renew(): Promise<Refresh | 'lost'> {
     const tokens = await this.opts.storage.get();
     if (!tokens) return 'refused';
-    let res: Response;
+    let res: Answer;
     try {
-      res = await this.timedFetch(`${this.opts.baseUrl}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ refreshToken: tokens.refreshToken }),
-      });
+      // Everything asked meanwhile waits for this, and it may be asked again, so it waits no longer than a read.
+      const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: tokens.refreshToken }) };
+      res = await this.timedFetch(`${this.opts.baseUrl}/auth/refresh`, init, this.opts.timeoutMs ?? READ_WAIT_MS);
     } catch {
-      // No network, or a server waking past the timeout: tapping a notification offline must not sign anybody out.
-      return 'unreachable';
+      // No network, or no answer in time: tapping a notification offline must not sign anybody out.
+      return 'lost';
     }
     // Hevalo down, busy or rate-limiting has not refused the session, nor has an app too old; only its answer about the token counts.
     if (res.status >= 500 || res.status === 429 || res.status === 426) return 'unreachable';
     if (!res.ok) {
-      if (res.status === 403) {
-        const body = (await res.json().catch(() => null)) as { code?: string; details?: unknown } | null;
-        const details = body?.code === 'ACCOUNT_SUSPENDED' ? suspendedDetails(body.details) : null;
-        if (details) this.opts.onSuspended?.(details);
-      }
+      const body = res.body as { code?: string; details?: unknown } | null;
+      // Two at once: the session itself is not refused.
+      if (body?.code === 'REFRESH_RACED') return 'unreachable';
+      const details = res.status === 403 && body?.code === 'ACCOUNT_SUSPENDED' ? suspendedDetails(body.details) : null;
+      if (details) this.opts.onSuspended?.(details);
       return 'refused';
     }
-    const next = (await res.json().catch(() => null)) as TokenPair | null;
-    if (!next) return 'unreachable';
-    await this.opts.storage.set(next);
+    if (!res.body) return 'unreachable';
+    await this.opts.storage.set(res.body as TokenPair);
     return 'fresh';
   }
 
@@ -458,18 +485,11 @@ export class ApiClient {
     };
   }
 
-  private async toResult<T>(res: Response): Promise<ApiResult<T>> {
-    if (res.ok) {
-      const data = res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-      return { ok: true, data };
-    }
+  private toResult<T>(res: Answer): ApiResult<T> {
+    if (res.ok) return { ok: true, data: res.body as T };
 
-    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; problem?: unknown; maintenance?: unknown; update?: unknown } = {};
-    try {
-      envelope = (await res.json()) as typeof envelope;
-    } catch {
-      // non-JSON error body — envelope fields stay undefined.
-    }
+    // Without a body that can be read, the envelope's fields stay undefined.
+    const envelope = (res.body ?? {}) as { code?: string; message?: string; requestId?: string; details?: unknown; problem?: unknown; maintenance?: unknown; update?: unknown };
 
     // Maintenance: its notice goes up over the app. Only a 503 that carries one; a proxy's own 503 is an ordinary server error.
     if (res.status === 503) {

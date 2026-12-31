@@ -23,7 +23,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { edgeCountry } from '../plugins/client-ip.js';
 import { readProof, refreshKey } from './session-key.js';
 import { sessionName } from './session-name.js';
-import { APP_LOCALE_CODES, isClosedRegion, REGION_UNAVAILABLE, ruleCountry } from '@kurda/shared';
+import { APP_LOCALE_CODES, APP_VERSION_HEADER, isClosedRegion, parseAppVersionHeader, REGION_UNAVAILABLE, ruleCountry } from '@kurda/shared';
 import { safeTimeZone } from '../streaks/streak-logic.js';
 import { storableTimeZone } from '../streaks/time-zones.js';
 import { assertOldEnough, birthMonthSchema, birthYearSchema } from '../users/birth-month.js';
@@ -530,6 +530,7 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
         deviceName: sessionName(undefined, req.headers['user-agent']),
         ip: req.ip,
         keyThumbprint: await refreshKey(req),
+        app: parseAppVersionHeader(req.headers[APP_VERSION_HEADER]) !== null,
       });
       // rotation bookkeeping ids stay server-side
       return {

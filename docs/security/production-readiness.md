@@ -19,7 +19,11 @@ secrets. Limit resources. Log important security events. Fail safely.
 - Passwords hashed with **argon2id** (OWASP params); login is timing-equalized so
   latency never reveals whether an account exists.
 - **Refresh-token rotation** with reuse/theft detection: presenting a rotated
-  token revokes the whole family.
+  token revokes the whole family. One exception keeps people signed in on weak
+  connections: when the answer was lost on its way, the session's own device
+  (and key, where it has one) may present the last token again while the one
+  made for it is unused. That one is then retired, and presenting it later
+  revokes the family. Console sessions have no such exception.
 - **Sessions bound to their device**: a session keeps the keyed hash of the
   `X-Device-Id` it was opened with. Its refresh token presented from any other
   device ends the session, logs `session.moved` and emails the owner

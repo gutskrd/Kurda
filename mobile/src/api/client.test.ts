@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClient, LOST_PAUSE_MS, LOST_WITHIN_MS, generateRequestId, onHumanCheck } from './client';
+import { ApiClient, LOST_WITHIN_MS, READ_WAIT_MS, SILENT_PAUSE_MS, generateRequestId, onHumanCheck } from './client';
 import { apiBaseUrl } from './env';
 import { MemoryTokenStorage, memoryPendingLogouts, PENDING_LOGOUTS_MAX } from './types';
 
@@ -79,7 +79,7 @@ describe('ApiClient', () => {
         online: () => Promise.resolve(online),
       });
       const answer = ask(client);
-      await vi.advanceTimersByTimeAsync(after + LOST_PAUSE_MS);
+      await vi.advanceTimersByTimeAsync(after + SILENT_PAUSE_MS);
       return { answer: await answer, keys: fetchFn.mock.calls.map(([, init]) => init.headers['idempotency-key']) };
     }
 
@@ -97,11 +97,83 @@ describe('ApiClient', () => {
       expect((await lose((client) => client.post('/like', { on: true }, { repeatable: true }))).keys).toHaveLength(2);
     });
 
-    it('fails at once while the phone has no connection, and after a long wait', async () => {
+    it('fails at once while the phone has no connection, and a change after a long wait', async () => {
       const offline = await lose((client) => client.get('/x'), false);
       expect(offline.answer).toMatchObject({ ok: false, error: { kind: 'network' } });
       expect(offline.keys).toHaveLength(1);
-      expect((await lose((client) => client.get('/x'), true, LOST_WITHIN_MS)).keys).toHaveLength(1);
+      expect((await lose((client) => client.put('/x', { on: true }), true, LOST_WITHIN_MS)).keys).toHaveLength(1);
+      expect((await lose((client) => client.get('/x'), true, LOST_WITHIN_MS)).keys).toHaveLength(2);
+    });
+  });
+
+  describe('an answer that never comes, or not to its end', () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** The first answer as given, every later one a good one. */
+    function answering(first: (signal: AbortSignal) => Promise<unknown>, online = true) {
+      vi.useFakeTimers();
+      const fetchFn = vi.fn((_url: string, init: { signal: AbortSignal }) => (fetchFn.mock.calls.length > 1 ? Promise.resolve(jsonResponse(200, { read: true })) : first(init.signal)));
+      const client = new ApiClient({ baseUrl: 'https://api.test', storage: new MemoryTokenStorage(), onLogout: vi.fn(), fetchFn: fetchFn as never, online: () => Promise.resolve(online) });
+      return { client, fetchFn };
+    }
+    const never = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+    const begun = (json: () => Promise<unknown>) => Promise.resolve({ ok: true, status: 200, headers: new Headers(), json });
+
+    it('is left after fifteen seconds and asked for once more', async () => {
+      const { client, fetchFn } = answering(never);
+      const answer = client.get('/x');
+      await vi.advanceTimersByTimeAsync(READ_WAIT_MS - 1);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1 + SILENT_PAUSE_MS);
+      expect(await answer).toEqual({ ok: true, data: { read: true } });
+    });
+
+    it('is a failure like any other when the connection breaks in the middle of it', async () => {
+      const { client } = answering(() => begun(() => Promise.reject(new TypeError('lost'))), false);
+      expect(await client.get('/x')).toMatchObject({ ok: false, error: { kind: 'network' } });
+    });
+
+    it('is left when its middle never comes', async () => {
+      const { client } = answering((signal) => begun(() => never(signal)));
+      const answer = client.get('/x');
+      await vi.advanceTimersByTimeAsync(READ_WAIT_MS + SILENT_PAUSE_MS);
+      expect(await answer).toEqual({ ok: true, data: { read: true } });
+    });
+  });
+
+  describe('a renewal whose answer was lost', () => {
+    afterEach(() => vi.useRealTimers());
+
+    async function renewing(...answers: (() => Promise<Response>)[]) {
+      vi.useFakeTimers();
+      const storage = new MemoryTokenStorage();
+      await storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+      const onLogout = vi.fn();
+      const fetchFn = vi.fn((url: string, init: { headers: Record<string, string> }) =>
+        url.endsWith('/auth/refresh') ? answers.shift()!() : Promise.resolve(init.headers.authorization === 'Bearer acc-2' ? jsonResponse(200, { ok: 1 }) : jsonResponse(401, {})),
+      );
+      return { onLogout, client: new ApiClient({ baseUrl: 'https://api.test', storage, onLogout, fetchFn: fetchFn as never, online: () => Promise.resolve(true) }) };
+    }
+    const lost = () => Promise.reject(new TypeError('lost'));
+    const raced = () => Promise.resolve(jsonResponse(401, { code: 'REFRESH_RACED', message: 'refresh token was just rotated' }));
+    const fresh = () => Promise.resolve(jsonResponse(200, { accessToken: 'acc-2', refreshToken: 'ref-2' }));
+
+    it('is asked for once more, before anything else fails', async () => {
+      const { client, onLogout } = await renewing(lost, fresh);
+      const answer = client.get('/me');
+      await vi.advanceTimersByTimeAsync(SILENT_PAUSE_MS);
+      expect(await answer).toEqual({ ok: true, data: { ok: 1 } });
+      expect(onLogout).not.toHaveBeenCalled();
+    });
+
+    it('signs nobody out while nothing gets through, or while the server takes it for two at once', async () => {
+      for (const second of [lost, raced]) {
+        const { client, onLogout } = await renewing(lost, second);
+        const answer = client.get('/me');
+        await vi.advanceTimersByTimeAsync(SILENT_PAUSE_MS);
+        expect(await answer).toMatchObject({ ok: false, error: { kind: 'network' } });
+        expect(onLogout).not.toHaveBeenCalled();
+      }
     });
   });
 
