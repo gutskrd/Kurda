@@ -117,6 +117,7 @@ import { GardenSays, SAYS_TALL, type GoButton } from './GardenSays';
 import { GardenScene, SHOWER_MS, buildPoint, cartPoint, pictureOf, thingPoint, type MeadowPlace, type SceneThing } from './GardenScene';
 import { Keeper } from './Keeper';
 import { LandCard } from './LandCard';
+import { useLastGarden } from './lastGarden';
 import { useMoment } from './moment';
 import { buildLabel, buildNamed, cardNamed, cartLabel, cartNamed, counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel, visitorNamed, wantLabel, wantNamed, wantsLine, withMeaning } from './names';
 import { PathsTray } from './PathsTray';
@@ -128,6 +129,7 @@ import { ThingDetail } from './ThingDetail';
 import { arrivingVisitor, localDay, useGardenSeen } from './visits';
 import { useWellFull } from './well';
 import { GardenWays, WayArt, type GardenWay } from './GardenWays';
+import { WaitingGarden } from './WaitingGarden';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
 
 /** A phone this short has its hill close under the header. */
@@ -289,7 +291,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const short = useWindowDimensions().height < SHORT_SCREEN;
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const { answer, at, error, missing, load, act, arrange } = useGarden();
-  const light = useGardenLight(answer?.garden.theme ?? 'default');
+  const last = useLastGarden(user?.id ?? null, answer?.garden ?? null);
+  const theme = answer?.garden.theme ?? last?.theme ?? 'default';
+  const light = useGardenLight(theme);
   const seen = useGardenSeen(user?.id ?? null);
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
@@ -383,7 +387,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const purseTop = head - PURSE_TALL - (inTab ? spacing.sm : 0);
   const foot = inTab ? tabRoom + spacing.sm : pageInset;
   const room = useWorldRoom({
-    level: answer?.garden.level ?? 1,
+    level: answer?.garden.level ?? last?.level ?? 1,
     head,
     foot: foot + SAYS_TALL + spacing.sm,
     tray: paths || placing ? tray : null,
@@ -1414,9 +1418,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     <LandCard next={garden.next} gems={garden.gewher} glows={step === 'land'} busy={busy === 'open'} number={number} onOpen={() => void openLand()} />
   ) : null;
 
-  const theme = garden?.theme ?? 'default';
   const sky = seenIn(GARDEN_THEME_KINDS[theme].sky, light);
-  // While the garden is read its sky and hill stand there bare; a garden that cannot be read has a plain page.
+  // While the garden is read it stands there as it last looked; one that cannot be read has a plain page.
   const state = answer || missing ? 'ready' : deriveAsyncState({ loading: !error, online, error, t }).kind;
   const world = !missing && (state === 'ready' || state === 'loading');
   const ink = world ? skyInk(sky) : undefined;
@@ -1441,7 +1444,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
           loading={!answer && !error && !missing}
           error={!answer ? error : null}
           onRetry={load}
-          skeleton={<World room={room} theme={theme} light={light} shade={shade} scene={<GardenScene level={1} things={[]} width={room.side} label={title} light={light} beyond={room.beyond} />} />}
+          skeleton={<WaitingGarden garden={last} label={title} room={room} light={light} shade={shade} />}
         >
           {() =>
             missing ? (

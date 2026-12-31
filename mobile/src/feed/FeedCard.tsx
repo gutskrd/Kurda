@@ -54,6 +54,7 @@ import { SidesCard } from './SidesCard';
 import { firstPage, openingPicture, openingPoll } from './mixed';
 import { sidesOf } from './postSides';
 import { SealedName } from '../social/SealedName';
+import { openPerson } from '../social/openPerson';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -179,7 +180,7 @@ export const FeedCard = memo(function FeedCard({
   const people = usePeopleActions();
   const look = { color: colors.accentText };
   const blocked = useHiddenByBlock();
-  const openAuthor = (): void => (makers ? makers.open() : navigation.navigate('UserProfile', { userId: item.author.id }));
+  const openAuthor = (): void => (makers ? makers.open() : openPerson(navigation, item.author.id, item.author));
 
   /*
    * One tap opens the post; two quick taps react to it, so the first tap waits briefly for a second. A double tap on

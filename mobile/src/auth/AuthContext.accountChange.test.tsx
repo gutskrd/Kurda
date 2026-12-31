@@ -105,6 +105,18 @@ describe('caches kept for the signed-in person', () => {
     expect(rememberedAnswer('kmr-mum')).toBeNull();
   });
 
+  it('opening the app is no change, so what the phone kept for the account stays', async () => {
+    const reset = vi.fn();
+    const stop = onAccountChange(reset);
+    const { result } = await parentWithAHint();
+    expect(reset).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(reset).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('reading the same account again keeps them', async () => {
     const { result } = await parentWithAHint();
     await act(async () => {

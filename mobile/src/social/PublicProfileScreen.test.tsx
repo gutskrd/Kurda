@@ -18,6 +18,7 @@ import type { HapticEvent } from '../feedback/hapticPacing';
 import { en } from '../i18n/catalogues/en';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { PersonRow } from './PersonRow';
 import { PublicProfileScreen } from './PublicProfileScreen';
 import { watchNotices } from '../testing/notices';
 import { atHandle } from '../profile/handle';
@@ -99,6 +100,18 @@ describe('who somebody is', () => {
     await openAbout();
     expect(screen.queryByTestId('about-joined')).toBeNull();
     expect(screen.queryByTestId('friend-sign')).toBeNull();
+  });
+
+  it('opens with the face and name just tapped, while the rest is read', async () => {
+    const person = { userId: 'u9', username: 'zerya', displayName: 'Zerya Amed', avatarUrl: null };
+    renderWithProviders(<PersonRow person={person} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /Zerya Amed/ }));
+    cleanup();
+    testAuth.client = fakeClient({ 'GET /users/u9': () => new Promise(() => undefined) });
+    renderWithProviders(<PublicProfileScreen userId="u9" onExit={() => undefined} />);
+    expect(await screen.findByText('Zerya Amed')).toBeTruthy();
+    expect(screen.getByText(atHandle('zerya'))).toBeTruthy();
+    expect(screen.queryByTestId('profile-follow')).toBeNull();
   });
 
   it('shows the same three figures as every profile, the posts below them and the people behind them', async () => {

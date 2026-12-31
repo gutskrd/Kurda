@@ -39,6 +39,7 @@ import { RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojShe
 import { useAnswering } from './useAnswering';
 import { useClosedAccount, useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
 import { findDay, noteGone, noteSeen, noteWatched, noteWho, readRoj, useDayOf, useRoj } from './store';
+import { openPerson } from '../social/openPerson';
 
 /**
  * A day opened from its face: a friend's, with the friends after them one swipe away, or one person's alone; your own,
@@ -183,7 +184,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
             still={still}
             person={shown.day.user}
             line={elapsed(shown.item.createdAt, t)}
-            onPerson={() => navigation.navigate('UserProfile', { userId: shown.day.user.id })}
+            onPerson={() => openPerson(navigation, shown.day.user.id, shown.day.user)}
             onMore={() => setMore(shown)}
             onClose={onExit}
           />
@@ -514,7 +515,7 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
             person={shown.day.user}
             title={open.memory.title}
             line={nameOf(shown.day.user)}
-            onPerson={mine ? undefined : () => navigation.navigate('UserProfile', { userId: shown.day.user.id })}
+            onPerson={mine ? undefined : () => openPerson(navigation, shown.day.user.id, shown.day.user)}
             onMore={() => setMore(shown)}
             onClose={onExit}
           />

@@ -81,6 +81,7 @@ import { PageFoot } from '../theme/PageFoot';
 import { duration } from '../theme/motion';
 import { linkUrl } from '../feed/api';
 import { useOlderPages } from './olderPages';
+import { openPerson } from '../social/openPerson';
 
 const MAX_LEN = 2000;
 /** The first page of a chat, which brings its background and whether stickers people made may be sent in it. */
@@ -585,7 +586,7 @@ export function ChatScreen({
               {other?.online ? <View style={[styles.online, { backgroundColor: colors.success, borderColor: colors.background }]} testID="header-online" /> : null}
             </View>
           }
-          onTitlePress={() => navigation.navigate('UserProfile', { userId })}
+          onTitlePress={() => openPerson(navigation, userId, { username, displayName: name, avatarUrl: face })}
           titleHint={t('chat.viewProfile')}
           onBack={onExit}
           hairline

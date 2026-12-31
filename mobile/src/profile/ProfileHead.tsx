@@ -112,12 +112,19 @@ export function ProfileHead({
 /** The head while a profile loads, in `ProfileHead`'s own layout; each screen passes what sits under it. */
 export function ProfileHeadSkeleton({
   width,
+  face,
+  name,
+  handle,
   stats,
   handleAside,
   children,
   actions,
 }: {
   width: number;
+  /** What the page before this one already showed of them. */
+  face?: ReactNode;
+  name?: string | null;
+  handle?: string | null;
   stats?: ReactNode;
   /** The badge row's place beside the handle. */
   handleAside?: ReactNode;
@@ -133,17 +140,29 @@ export function ProfileHeadSkeleton({
       <View style={[styles.banner, { width, height: bareBanner(false) }]} />
       <View style={[styles.top, styles.beside, { flexDirection: dir.row, marginTop: -overlap(false) }]}>
         <View style={[styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>
-          <Skeleton width={FACE} height={FACE} radius={radii.pill} />
+          {face ?? <Skeleton width={FACE} height={FACE} radius={radii.pill} />}
         </View>
         {stats && !large ? <View style={styles.stats}>{stats}</View> : null}
       </View>
       {stats && large ? stats : null}
       <View style={styles.names}>
         <View style={[styles.nameRow, { flexDirection: dir.row }]}>
-          <SkeletonText size={typography.sizes.title} width={160} />
+          {name ? (
+            <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
+              {name}
+            </Text>
+          ) : (
+            <SkeletonText size={typography.sizes.title} width={160} />
+          )}
         </View>
         <View style={[styles.handleRow, { flexDirection: dir.row }]}>
-          <SkeletonText size={typography.sizes.text} width={72} />
+          {handle ? (
+            <Text style={[styles.handle, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
+              {handle}
+            </Text>
+          ) : (
+            <SkeletonText size={typography.sizes.text} width={72} />
+          )}
           {handleAside}
         </View>
       </View>

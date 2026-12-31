@@ -9,6 +9,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
+import { meet } from './openPerson';
 
 export interface Person {
   userId: string;
@@ -52,7 +53,10 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
     <View style={[styles.row, { backgroundColor: colors.glassFill }, stacked ? styles.stacked : { flexDirection: dir.row }]}>
       <PressableScale
         style={[styles.who, face === SNUG_FACE && styles.snug, !stacked && styles.beside, { flexDirection: dir.row }]}
-        onPress={onOpen}
+        onPress={() => {
+          meet(person.userId, person);
+          onOpen();
+        }}
         accessibilityRole="button"
         accessibilityLabel={
           person.displayName

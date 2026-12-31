@@ -57,6 +57,7 @@ import { MINE_SIZE, PageRail, RAIL, besidePost, railHeight } from './PageRail';
 import { REPOSTED, RepostedBy } from './RepostedBy';
 import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
 import { SealedName } from '../../social/SealedName';
+import { openPerson } from '../../social/openPerson';
 
 /**
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
@@ -275,7 +276,7 @@ export const PostPage = memo(function PostPage({
   );
 
   const who = madeBy(item, t);
-  const openAuthor = (): void => (makers ? makers.open() : navigation.navigate('UserProfile', { userId: item.author.id }));
+  const openAuthor = (): void => (makers ? makers.open() : openPerson(navigation, item.author.id, item.author));
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
   const runs = spoken ? t('voice.label', { time: digits(clock(spokenFor(speakers))) }) : null;
   const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');

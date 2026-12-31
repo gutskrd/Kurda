@@ -58,6 +58,7 @@ import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import { atHandle } from '../profile/handle';
+import { met } from './openPerson';
 
 interface Profile {
   userId: string;
@@ -288,7 +289,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
               postsAt.current = e.nativeEvent.layout.height;
             }}
           >
-            <AsyncBoundary loading={!profile || waiting} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton width={windowWidth} />}>
+            <AsyncBoundary loading={!profile || waiting} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton userId={userId} width={windowWidth} />}>
               {() => {
                 if (!profile) return null;
                 const framed = wearsFrame(profile);
@@ -431,14 +432,19 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
 }
 
 /** The profile while it loads, in the shape it arrives in: the same three figures as every profile. */
-function PublicProfileSkeleton({ width }: { width: number }): React.JSX.Element {
+function PublicProfileSkeleton({ userId, width }: { userId: string; width: number }): React.JSX.Element {
   const { t } = useI18n();
+  const [shown] = useState(() => met(userId));
+  const name = shown?.displayName || shown?.username;
   const dir = useDirection();
   const figures = usePeopleFacts(NOBODY, null, () => undefined);
   return (
     <View accessibilityLabel={t('common.loading')}>
       <ProfileHeadSkeleton
         width={width}
+        face={name ? <Avatar name={name} size={FACE} photoUrl={shown?.avatarUrl} /> : undefined}
+        name={name}
+        handle={shown?.username ? atHandle(shown.username) : null}
         stats={<ProfileFacts facts={figures} head />}
         handleAside={<BadgePillSkeleton />}
         actions={
