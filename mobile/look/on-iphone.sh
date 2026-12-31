@@ -3,6 +3,7 @@ hevalo=app.hevalo.mobile
 find_phone() { limit 60 xcrun simctl list devices booted | sed -nE 's/^ *Look \(([0-9A-F-]+)\).*/\1/p' | head -1; }
 picture() { limit 60 xcrun simctl io "$phone" screenshot "$1"; }
 close_app() { limit 60 xcrun simctl terminate "$phone" "$hevalo"; }
+still_open() { limit 60 xcrun simctl spawn "$phone" launchctl list | awk -v app="UIKitApplication:$hevalo[" 'index($3, app) == 1 && $1 != "-" { found = 1 } END { exit !found }'; }
 # appearance <light|dark>
 appearance() { limit 60 xcrun simctl ui "$phone" appearance "$1"; }
 # letters <usual|large>
