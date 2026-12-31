@@ -193,7 +193,8 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       const reader = await person();
       await some(20);
       const twice = await day('first');
-      await day('first again', { by: twice, age: 5 });
+      // Old enough that the chance mixed into the order never puts it before the one of an hour ago.
+      await day('first again', { by: twice, age: 9 });
       await day('second', { age: 6 });
       const pages = await readOn(reads(reader), { days: true });
       expect(pages.map((p) => (/^p\d+$/.test(p) ? '.' : p)).slice(0, 14)).toEqual(['.', '.', '.', 'first', '.', '.', '.', '.', '.', 'L', '.', '.', '.', 'second']);
