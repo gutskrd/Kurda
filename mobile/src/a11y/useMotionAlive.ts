@@ -3,7 +3,14 @@ import { AppState } from 'react-native';
 // The core package, not the native one: the native entry pulls in modules component tests cannot load, and the
 // context lives in core either way.
 import { NavigationContext } from '@react-navigation/core';
+import { phoneSetting, usePhoneSetting } from './phoneSetting';
 import { useReducedMotion } from './useReducedMotion';
+
+const IN_FRONT = phoneSetting(
+  AppState.currentState !== 'background',
+  (tell) => tell(AppState.currentState !== 'background'),
+  (tell) => AppState.addEventListener('change', (state) => tell(state !== 'background')),
+);
 
 /**
  * Whether decorative motion on this part of the screen has anyone to move for. Tabs keep every screen mounted, so
@@ -23,7 +30,7 @@ import { useReducedMotion } from './useReducedMotion';
 export function useScreenAwake(): boolean {
   const navigation = useContext(NavigationContext);
   const [focused, setFocused] = useState(() => (navigation ? navigation.isFocused() : true));
-  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
+  const foreground = usePhoneSetting(IN_FRONT);
 
   useEffect(() => {
     if (!navigation) {
@@ -39,11 +46,6 @@ export function useScreenAwake(): boolean {
       onBlur();
     };
   }, [navigation]);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => setForeground(state !== 'background'));
-    return () => sub.remove();
-  }, []);
 
   return focused && foreground;
 }

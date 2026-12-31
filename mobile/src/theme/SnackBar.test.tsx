@@ -20,7 +20,7 @@ import { NO_ENGAGEMENT, type FeedItem } from '../feed/types';
 import { showSnack } from './snack';
 import { SNACK_ACTION_MS, SNACK_MS, SnackBar } from './SnackBar';
 
-patchReactNativeWeb({ reduceMotion: true });
+patchReactNativeWeb({ reduceMotion: true, screenReader: false });
 beforeEach(() => navigation.navigate.mockReset());
 afterEach(() => {
   cleanup();

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
+import { phoneSetting, usePhoneSetting } from './phoneSetting';
 
 /**
  * The system's ask for stronger contrast: Increase Contrast on iPhone, high-contrast text on Android; none elsewhere.
@@ -12,25 +12,13 @@ const SETTING =
       ? { read: () => AccessibilityInfo.isHighTextContrastEnabled?.() ?? Promise.resolve(false), event: 'highTextContrastChanged' as const }
       : null;
 
+const MORE = phoneSetting(
+  false,
+  (tell) => void SETTING?.read().then(tell, () => undefined),
+  (tell) => (SETTING ? AccessibilityInfo.addEventListener?.(SETTING.event, tell) : undefined),
+);
+
 /** The live setting, updated if it changes while the app is open. */
 export function useIncreasedContrast(): boolean {
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    if (!SETTING) return undefined;
-    let mounted = true;
-    SETTING.read().then(
-      (value) => {
-        if (mounted) setOn(value);
-      },
-      () => undefined,
-    );
-    const subscription = AccessibilityInfo.addEventListener?.(SETTING.event, (value: boolean) => setOn(value));
-    return () => {
-      mounted = false;
-      subscription?.remove();
-    };
-  }, []);
-
-  return on;
+  return usePhoneSetting(MORE);
 }

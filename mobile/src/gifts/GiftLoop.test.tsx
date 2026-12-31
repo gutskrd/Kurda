@@ -71,6 +71,7 @@ describe('a gift’s living picture on the phone', () => {
     expect(screen.queryByTestId('held-parts')).toBeNull();
     render(<GiftArt path="/cosmetics/icons/made-01-hinar.png" size={64} testID="icon" />);
     expect(screen.queryByTestId('icon-parts')).toBeNull();
+    cleanup();
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     render(<GiftArt path={stillOf(LOOPING[0]!)} size={64} testID="calm" />);
     await waitFor(() => expect(screen.queryByTestId('calm-parts')).toBeNull());

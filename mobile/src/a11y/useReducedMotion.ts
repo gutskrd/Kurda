@@ -1,44 +1,19 @@
-import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { phoneSetting, usePhoneSetting } from './phoneSetting';
 
-/** The setting as last read, so a component mounted later starts from it rather than from "no" for a frame. */
-let lastKnown = false;
+const REDUCED = phoneSetting(
+  false,
+  (tell) => void AccessibilityInfo.isReduceMotionEnabled().then(tell, () => undefined),
+  // react-native-web returns no subscription where the browser has no matchMedia.
+  (tell) => AccessibilityInfo.addEventListener('reduceMotionChanged', tell),
+);
 
 /** Reads the setting as the app starts (index.ts), so the first screens already know it rather than animating in full. */
-export function readReducedMotion(): void {
-  AccessibilityInfo.isReduceMotionEnabled().then(
-    (value) => {
-      lastKnown = value;
-    },
-    () => undefined,
-  );
-}
+export const readReducedMotion = (): void => REDUCED.ask();
 
 /** The live Reduce Motion setting, updated if it changes while the app is open. */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(lastKnown);
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      lastKnown = value;
-      if (mounted) setReduced(value);
-    });
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      (value: boolean) => {
-        lastKnown = value;
-        setReduced(value);
-      },
-    );
-    return () => {
-      mounted = false;
-      // react-native-web returns no subscription where the browser has no matchMedia.
-      subscription?.remove();
-    };
-  }, []);
-
-  return reduced;
+  return usePhoneSetting(REDUCED);
 }
 
 /** How a Modal page comes up: sliding from the bottom, or fading in under Reduce Motion. */

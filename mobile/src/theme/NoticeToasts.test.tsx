@@ -24,7 +24,7 @@ import { ARRIVAL_MS } from '../notifications/ArrivalToasts';
 import { announceArrival, arrivalsShown, toastsInApp } from '../notifications/arrivals';
 import { navigation } from '../play/testing/navigation';
 
-patchReactNativeWeb({ reduceMotion: true });
+patchReactNativeWeb({ reduceMotion: true, screenReader: false });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

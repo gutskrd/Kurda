@@ -764,7 +764,7 @@ describe('saying who you are', () => {
     expect(screen.queryByTestId('who-am-i-found-burst')).toBeNull();
     press('Next');
 
-    patchReactNativeWeb({ reduceMotion: false });
+    act(() => patchReactNativeWeb({ reduceMotion: false }));
     try {
       await take('Berfîn');
       await sayWho('Berfîn', 'Yes, that’s it!');
@@ -773,7 +773,7 @@ describe('saying who you are', () => {
       expect(screen.getByText('çûk')).toBeTruthy();
       expect(screen.getByText('Your points: 10')).toBeTruthy();
     } finally {
-      patchReactNativeWeb({ reduceMotion: true });
+      act(() => patchReactNativeWeb({ reduceMotion: true }));
     }
   });
 });
