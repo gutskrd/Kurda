@@ -363,9 +363,7 @@ function BadgeTile({ badge, width, fresh = false, onPress }: { badge: BadgeView;
         <BadgeMedal badgeKey={badge.key} tier={badge.tier} tierCount={badge.tierCount} hidden={badge.hidden} size={size} label={label} />
         {fresh && badge.tier > 0 ? <NewChip /> : null}
       </View>
-      <Text style={[styles.tileName, { color: badge.tier > 0 ? colors.textPrimary : colors.textSecondary }]} numberOfLines={/\s/.test(name) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-        {name}
-      </Text>
+      <TileName name={name} earned={badge.tier > 0} />
       {tier ? <Text style={[styles.tileTier, { color: colors.textSecondary }]}>{tier}</Text> : null}
       {!badge.hidden && badge.next !== null ? (
         <Meter fraction={nextFraction(badge)} tint={badgeTint(badge.tier + 1, scheme)} height={TILE_METER} style={styles.tileMeter} />
@@ -516,6 +514,22 @@ function BadgeSheet({
   );
 }
 
+/** A badge's name under its medal, three to a row: whole, on two lines where it has two words. */
+function TileName({ name, earned }: { name: string; earned: boolean }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <Text
+      style={[styles.tileName, { color: earned ? colors.textPrimary : colors.textSecondary }]}
+      numberOfLines={/\s/.test(name) ? 2 : 1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      maxFontSizeMultiplier={fontScaleCap.fixedBox}
+    >
+      {name}
+    </Text>
+  );
+}
+
 /** Choosing the profile's three, in order: tap to add, tap again to take out. */
 function ShowcasePicker({ data, onClose, onSaved }: { data: BadgesResponse; onClose: () => void; onSaved: (keys: string[]) => void }): React.JSX.Element {
   const { t } = useI18n();
@@ -568,9 +582,7 @@ export function ShowcaseChoices({ badges, keys, onChange }: { badges: readonly B
               ]}
             >
               <BadgeMedal badgeKey={b.key} tier={b.tier} tierCount={b.tierCount} size={56} label={badgeLabel(t, b)} />
-              <Text style={[styles.pickName, { color: colors.textPrimary }]} numberOfLines={1}>
-                {badgeName(t, b.key)}
-              </Text>
+              <TileName name={badgeName(t, b.key)} earned />
               {on ? (
                 <View style={[styles.order, dir.rtl ? styles.orderRtl : null, { backgroundColor: colors.primary }]}>
                   <Text style={[styles.orderText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
@@ -637,8 +649,7 @@ const styles = StyleSheet.create({
   rungFact: { fontSize: typography.sizes.text },
   showcaseAction: { gap: spacing.xs },
   pickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  pick: { width: '31%', alignItems: 'center', gap: spacing.xs, borderRadius: radii.md, borderWidth: 1.5, padding: spacing.sm, minHeight: MIN_TOUCH_TARGET },
-  pickName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  pick: { width: '31%', alignItems: 'center', borderRadius: radii.md, borderWidth: 1.5, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, minHeight: MIN_TOUCH_TARGET },
   order: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // The place's number in the corner the row starts from, on the right in Soranî and Arabic.
   orderRtl: { right: undefined, left: 6 },

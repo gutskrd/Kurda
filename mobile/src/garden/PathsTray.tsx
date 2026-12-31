@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { FadeEdges } from '../theme/FadeEdges';
 import { ScrollView } from '../theme/Scroll';
+import { CountDisc } from '../theme/CountDisc';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { pressedDim } from '../theme/motion';
@@ -107,11 +108,7 @@ export function PathsTray({
         </View>
         {/* Tiles kept from taking up are laid again for nothing, so their count sits on the tile's corner. */}
         {kept > 0 ? (
-          <View style={[styles.kept, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.keptText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-              {kept > 99 ? '99+' : number(kept)}
-            </Text>
-          </View>
+          <CountDisc count={kept} style={styles.kept} />
         ) : null}
       </Pressable>
     );
@@ -217,8 +214,7 @@ const styles = StyleSheet.create({
   tilePicture: { width: 56, height: 30 },
   price: { alignItems: 'center', gap: 2 },
   priceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  kept: { position: 'absolute', top: 2, end: 2, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  keptText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 18 },
+  kept: { position: 'absolute', top: 2, end: 2 },
   // On a narrow phone the count takes its own line above the buttons rather than squeezing them.
   bar: { alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, minHeight: 44 },
   count: { flexGrow: 1, flexBasis: 140 },

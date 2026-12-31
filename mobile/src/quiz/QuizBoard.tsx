@@ -17,6 +17,7 @@ import {
 import type { ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useFontScale, useLargeText } from '../a11y/useFontScale';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
@@ -30,7 +31,9 @@ import { PAPER_SOFT, PIECE, Piece, type PieceTone } from '../games/pieces';
 import { ClayButton } from '../theme/glass';
 import { TILE_BUTTON_HEIGHT, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { usePageWidth } from '../theme/pageWidth';
+import { layout, radii, spacing, typography } from '../theme/tokens';
+import { wordsCap } from '../theme/wordWidth';
 import { pressedDim } from '../theme/motion';
 import { springTo } from '../theme/animate';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -154,15 +157,30 @@ function said(option: QuizOptionText, more: ReadonlyArray<string | null>): strin
   return [option.text, option.other, ...more].filter((x) => x !== null).join(', ');
 }
 
+/** The four answers with how far their words may grow, all alike, for the longest to stay whole on its tile. */
+function useOptions(question: QuizQuestionView | null | undefined): { options: QuizOptionText[]; cap: number | undefined } {
+  const { locale } = useI18n();
+  const fontScale = useFontScale({ max: Infinity });
+  const room = (usePageWidth() - layout.gutter * 2 - spacing.sm) / 2 - spacing.sm * 2;
+  const options = question ? quizOptions(question, locale) : [];
+  return { options, cap: wordsCap(options.flatMap((o) => [o.text, o.other ?? '']), room, fontScale) };
+}
+
 /** One of the four answers, a tile as on the game's cover: green once it is the right one, red under a wrong pick. */
-function AnswerTile({ tone, option, count = null }: { tone: PieceTone; option: QuizOptionText; count?: number | null }): React.JSX.Element {
+function AnswerTile({ tone, option, cap, count = null }: { tone: PieceTone; option: QuizOptionText; cap: number | undefined; count?: number | null }): React.JSX.Element {
   const { digits } = useI18n();
   const dir = useDirection();
   const ink = { color: PIECE[tone].ink };
   return (
     <Piece tone={tone} radius={radii.lg} style={styles.grow} faceStyle={styles.answer}>
-      <Text style={[styles.choiceText, dir.free, ink]}>{option.text}</Text>
-      {option.other !== null ? <Text style={[styles.body, styles.centre, dir.free, tone === 'cream' ? styles.soft : ink]}>{option.other}</Text> : null}
+      <Text style={[styles.choiceText, dir.free, ink]} maxFontSizeMultiplier={cap}>
+        {option.text}
+      </Text>
+      {option.other !== null ? (
+        <Text style={[styles.body, styles.centre, dir.free, tone === 'cream' ? styles.soft : ink]} maxFontSizeMultiplier={cap}>
+          {option.other}
+        </Text>
+      ) : null}
       {count !== null ? <Text style={[styles.tally, ink]}>{digits(String(count))}</Text> : null}
     </Piece>
   );
@@ -170,10 +188,11 @@ function AnswerTile({ tone, option, count = null }: { tone: PieceTone; option: Q
 
 function HostView({ view, board, skew, move }: { view: QuizView; board: QuizBoard; skew: number; move: Move }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale, digits } = useI18n();
+  const { t, digits } = useI18n();
   const dir = useDirection();
   const name = useSeatName(view);
   const faceOf = useFaces(view.players);
+  const { options, cap } = useOptions(board.question);
   const revealed = board.phase === 'reveal';
   const { busy, done } = useDone(board, move);
   const next = useNextLabel(board);
@@ -187,12 +206,13 @@ function HostView({ view, board, skew, move }: { view: QuizView; board: QuizBoar
         )
       }
     >
-      {board.role === 'host' ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.quiz.hosting')}</Text> : null}
+      {/* Said with the first question alone: by the second the room is looking at it. */}
+      {board.role === 'host' && board.index === 0 ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.quiz.hosting')}</Text> : null}
       <QuestionHead board={board} skew={skew} />
       {board.question ? <Question view={view} question={board.question} answer={board.answer} /> : null}
       {/* The same four tiles, in the same places, as on every player's phone. */}
       <View style={[styles.choices, { flexDirection: dir.row }]}>
-        {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => {
+        {options.map((option, i) => {
           const right = revealed && board.answer === i;
           const count = revealed && board.tally ? (board.tally[i] ?? 0) : null;
           return (
@@ -203,7 +223,7 @@ function HostView({ view, board, skew, move }: { view: QuizView; board: QuizBoar
               accessibilityLabel={said(option, [right ? t('games.quiz.rightAnswer') : null, count === null ? null : String(count)])}
               style={[styles.choice, revealed && !right ? styles.passed : null]}
             >
-              <AnswerTile tone={right ? 'green' : 'cream'} option={option} count={count} />
+              <AnswerTile tone={right ? 'green' : 'cream'} option={option} cap={cap} count={count} />
             </View>
           );
         })}
@@ -234,8 +254,10 @@ function HostView({ view, board, skew, move }: { view: QuizView; board: QuizBoar
 
 function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBoard; skew: number; move: Move }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const dir = useDirection();
+  const large = useLargeText();
+  const { options, cap } = useOptions(board.question);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const mine = board.mine;
@@ -269,6 +291,8 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   const me = board.standings.find((s) => s.seat === view.me?.seat);
   const { busy: leaving, done } = useDone(board, move);
   const next = useNextLabel(board);
+  // In large letters the points and who has answered wait until this answer is given: the question needs their room.
+  const spare = !(large && open);
 
   return (
     <GamePage
@@ -277,12 +301,12 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
         <>
           <Text
             accessibilityLiveRegion="polite"
-            style={[styles.verdict, { color: wasRight ? colors.success : revealed && chosen !== null ? colors.danger : verdict ? colors.textPrimary : colors.textSecondary }]}
+            style={[styles.verdict, spare ? null : styles.verdictLess, { color: wasRight ? colors.success : revealed && chosen !== null ? colors.danger : verdict ? colors.textPrimary : colors.textSecondary }]}
           >
-            {verdict ?? (me ? t('games.party.points', { count: me.score }) : '')}
+            {verdict ?? (me && spare ? t('games.party.points', { count: me.score }) : '')}
           </Text>
           <View style={[styles.choices, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t(ASK[board.question?.kind ?? 'meaning'])}>
-            {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => {
+            {options.map((option, i) => {
               const right = revealed && board.answer === i;
               const picked = chosen === i;
               // a wrong pick, once the answer is shown, reads as wrong rather than as still chosen
@@ -300,24 +324,26 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
                   testID={`quiz-choice-${i}`}
                   style={({ pressed }) => [styles.choice, pressed ? styles.pressed : !open && !right && !picked ? styles.passed : null]}
                 >
-                  <AnswerTile tone={right ? 'green' : wrong ? 'red' : picked ? 'night' : 'cream'} option={option} />
+                  <AnswerTile tone={right ? 'green' : wrong ? 'red' : picked ? 'night' : 'cream'} option={option} cap={cap} />
                 </Pressable>
               );
             })}
           </View>
           {notice ? <Text style={[styles.body, styles.centre, { color: colors.danger }]}>{notice}</Text> : null}
           {/* One height for both, so the answers stay under the thumb that chose one. */}
-          <View style={styles.after}>
-            {revealed && !board.ready?.mine ? (
-              <TileButton label={next} busy={leaving} onPress={done} testID="quiz-next" />
-            ) : (
-              <Text accessibilityLiveRegion="polite" style={[styles.body, styles.centre, { color: colors.textSecondary }]}>
-                {board.ready
-                  ? t('stories.reveal.waiting', { done: board.ready.done, total: board.ready.of })
-                  : t('games.quiz.answered', { count: board.answered, total: board.players })}
-              </Text>
-            )}
-          </View>
+          {spare ? (
+            <View style={styles.after}>
+              {revealed && !board.ready?.mine ? (
+                <TileButton label={next} busy={leaving} onPress={done} testID="quiz-next" />
+              ) : (
+                <Text accessibilityLiveRegion="polite" style={[styles.body, styles.centre, { color: colors.textSecondary }]}>
+                  {board.ready
+                    ? t('stories.reveal.waiting', { done: board.ready.done, total: board.ready.of })
+                    : t('games.quiz.answered', { count: board.answered, total: board.players })}
+                </Text>
+              )}
+            </View>
+          ) : null}
         </>
       }
     >
@@ -408,6 +434,7 @@ const styles = StyleSheet.create({
   rank: { width: 28 },
   over: { opacity: 0 },
   verdict: { minHeight: typography.sizes.text * 1.4, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  verdictLess: { minHeight: 0, height: 0 },
   choices: { flexWrap: 'wrap', gap: spacing.sm },
   choice: { flexBasis: '47%', flexGrow: 1, minHeight: 92 },
   answer: { alignItems: 'center', justifyContent: 'center', padding: spacing.sm },

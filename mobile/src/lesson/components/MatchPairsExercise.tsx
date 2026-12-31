@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { pairKey, tapLive, type MatchPair, type PickedCard } from '@kurda/shared';
 import { usePageWidth } from '../../theme/pageWidth';
 import { layout, spacing, typography } from '../../theme/tokens';
-import { lettersWidth, longestWord } from '../../theme/wordWidth';
+import { wordsCap } from '../../theme/wordWidth';
 import { display } from '../../theme/fonts';
 import { isLeftMatched, isRightMatched, tapLeft, tapRight, type MatchState } from '../match';
 import type { Exercise } from '../types';
@@ -37,9 +37,7 @@ const CARD_SIDES = (spacing.sm + 2) * 2;
 
 /** How far the words on the cards may grow, all alike, for the longest to stay whole; undefined where it does at the reader's own text size. */
 export function cardCap(texts: readonly string[], fontScale: number, pageWidth: number): number | undefined {
-  const room = (pageWidth - layout.gutter * 2 - spacing.md) / 2 - CARD_SIDES;
-  const cap = room / Math.max(1, lettersWidth(longestWord(texts)));
-  return cap < fontScale ? Math.max(1, cap) : undefined;
+  return wordsCap(texts, (pageWidth - layout.gutter * 2 - spacing.md) / 2 - CARD_SIDES, fontScale);
 }
 
 /** A just-tried pair, still showing its result. */

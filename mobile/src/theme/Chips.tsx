@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { CountDisc } from './CountDisc';
 import { Icon, type IconName } from './Icon';
 import { ScrollView } from './Scroll';
 import { Text } from './Text';
 import { reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { Pressable, ReachGroup } from './Pressable';
-import { fontScaleCap, layout, radii, spacing, typography } from './tokens';
+import { layout, radii, spacing, typography } from './tokens';
 import { useTheme } from './ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { haptic } from '../feedback/haptics';
@@ -126,11 +127,7 @@ export function Chips<T extends string>({
                 </Text>
                 {/* The count turns over on the chosen chip, so it stays a mark of its own. */}
                 {count ? (
-                  <View style={[styles.count, { backgroundColor: active ? colors.chosenInk : colors.primary }]}>
-                    <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-                      {count > 9 ? '9+' : count}
-                    </Text>
-                  </View>
+                  <CountDisc count={count} most={9} disc={active ? colors.chosenInk : undefined} />
                 ) : null}
               </Pressable>
             );
@@ -173,6 +170,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   text: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  count: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

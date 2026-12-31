@@ -3,10 +3,10 @@ import { useFontScale } from '../a11y/useFontScale';
 import { useDirection } from '../reports/direction';
 import { usePageWidth } from '../theme/pageWidth';
 import { layout, spacing } from '../theme/tokens';
-import { lettersWidth } from '../theme/wordWidth';
+import { lineWidth } from '../theme/wordWidth';
 
-/** The letters a field shows at once, enough for most Kurdish words. */
-const FIELD_LETTERS = 8;
+/** What a field shows whole at once: as long as most Kurdish words are. */
+const FIELD_WORD = 'pirtûkek';
 /** A button's own room round its words. */
 const BUTTON_PAD = spacing.lg * 2;
 
@@ -15,8 +15,8 @@ const BUTTON_PAD = spacing.lg * 2;
  * so the row does not change its shape while somebody writes.
  */
 export function entryBeside(buttons: readonly string[], fontScale: number, rowWidth: number): boolean {
-  const button = lettersWidth(Math.max(0, ...buttons.map((label) => [...label].length)), fontScale) + BUTTON_PAD;
-  return lettersWidth(FIELD_LETTERS, fontScale) + spacing.md * 2 + spacing.sm + button <= rowWidth;
+  const button = Math.max(0, ...buttons.map((label) => lineWidth(label, fontScale))) + BUTTON_PAD;
+  return lineWidth(FIELD_WORD, fontScale) + spacing.md * 2 + spacing.sm + button <= rowWidth;
 }
 
 /** A game's word field with its button beside it, or under it where the button's words would squeeze the field (a long language, large letters). */

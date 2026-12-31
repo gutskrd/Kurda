@@ -5,11 +5,12 @@ import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { CountDisc } from '../theme/CountDisc';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
 import { MenuIn } from '../theme/MotionParts';
-import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { usePlate } from './ground/ChatGround';
 
 /**
@@ -124,11 +125,7 @@ export function JumpToLatest({ unseen, onPress }: { unseen: number; onPress: () 
           <Icon name="chevron-down" size={20} color={colors.textPrimary} />
         </View>
         {unseen > 0 ? (
-          <View style={[styles.count, { backgroundColor: colors.bubbleMine }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={[styles.countText, { color: colors.bubbleMineInk }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-              {unseen > 99 ? '99+' : unseen}
-            </Text>
-          </View>
+          <CountDisc count={unseen} disc={colors.bubbleMine} ink={colors.bubbleMineInk} style={styles.count} />
         ) : null}
       </Pressable>
     </MenuIn>
@@ -136,7 +133,6 @@ export function JumpToLatest({ unseen, onPress }: { unseen: number; onPress: () 
 }
 
 const DISC = 40;
-const COUNT = 20;
 
 const styles = StyleSheet.create({
   unread: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs },
@@ -167,17 +163,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  count: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: COUNT,
-    height: COUNT,
-    paddingHorizontal: 5,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  count: { position: 'absolute', top: -2, right: -2 },
   pressed: { opacity: pressedDim },
 });
