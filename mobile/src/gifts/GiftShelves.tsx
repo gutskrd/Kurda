@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { giftMeaning, giftShelves, type BagEntry, type GiftCatalogItem, type GiftShelf, type GiftLock, type PlusGift } from '@kurda/shared';
+import { useLargeText } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
@@ -103,13 +105,14 @@ export function GiftShelves({
                 {bag.map((entry) => {
                   const item = items.find((i) => i.sku === entry.sku)!;
                   return (
-                    <BagTile
-                      key={entry.sku}
-                      entry={entry}
-                      meaning={giftMeaning(entry.sku, locale)}
-                      selected={picked?.fromBag === true && picked.item.sku === entry.sku}
-                      onPress={() => onChoose({ item, fromBag: true })}
-                    />
+                    <Cell key={entry.sku}>
+                      <BagTile
+                        entry={entry}
+                        meaning={giftMeaning(entry.sku, locale)}
+                        selected={picked?.fromBag === true && picked.item.sku === entry.sku}
+                        onPress={() => onChoose({ item, fromBag: true })}
+                      />
+                    </Cell>
                   );
                 })}
               </View>
@@ -157,6 +160,23 @@ const TIER_LABEL: Record<'rare' | 'legendary' | 'grand', TranslationKey> = {
   grand: 'gift.tier.grand',
 };
 
+/** A place on a shelf: two to a row, one in large letters, whose words need the width. */
+function Cell({ children }: { children: ReactNode }): React.JSX.Element {
+  return <View style={[styles.cell, useLargeText() && styles.cellWide]}>{children}</View>;
+}
+
+/** A gift's picture with its words under it, or beside it in large letters. */
+function TileBody({ art, children }: { art: ReactNode; children: ReactNode }): React.JSX.Element {
+  const dir = useDirection();
+  const large = useLargeText();
+  return (
+    <View style={large ? [styles.itemRow, { flexDirection: dir.row }] : styles.itemWords}>
+      <View style={[styles.itemArt, styles.itemArtSquare, large && styles.itemArtBeside]}>{art}</View>
+      {large ? <View style={[styles.itemWords, styles.itemWordsBeside]}>{children}</View> : children}
+    </View>
+  );
+}
+
 /** One kind of gift in the bag: free to give, with how many are left; Send says when there are too few for everyone. */
 function BagTile({
   entry,
@@ -187,14 +207,13 @@ function BagTile({
         { backgroundColor: colors.background, borderColor: selected ? colors.gold : 'transparent', opacity: pressed ? pressedDim : 1 },
       ]}
     >
-      <View style={[styles.itemArt, styles.itemArtSquare]}>
-        <ItemArt category="gift" path={entry.assetUrl} width={64} />
-      </View>
-      <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
-        {entry.name}
-      </Text>
-      {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-      <Text style={[pickerStyles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(entry.count, locale) })}</Text>
+      <TileBody art={<ItemArt category="gift" path={entry.assetUrl} width={64} />}>
+        <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
+          {entry.name}
+        </Text>
+        {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
+        <Text style={[pickerStyles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(entry.count, locale) })}</Text>
+      </TileBody>
     </Pressable>
   );
 }
@@ -228,7 +247,7 @@ function PlusTile({
   const length = t(PLUS_LENGTH[gift.id]);
   const count = held > 0 ? t('gift.bag.count', { count: formatNumber(held, locale) }) : null;
   return (
-    <View style={styles.cell}>
+    <Cell>
       <Pressable
         onPress={onPress}
         disabled={lock !== null}
@@ -243,23 +262,22 @@ function PlusTile({
           { backgroundColor: wash(colors.gold), borderColor: selected ? colors.gold : 'transparent', opacity: lock ? 0.45 : pressed ? pressedDim : 1 },
         ]}
       >
-        <View style={[styles.itemArt, styles.itemArtSquare]}>
-          <PlusGiftArt term={gift.id} path={item.assetUrl} size={68} play={selected} />
-        </View>
-        <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
-          {item.name}
-        </Text>
-        <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{length}</Text>
-        {count ? (
-          <Text style={[pickerStyles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(held, locale) })}</Text>
-        ) : price ? (
-          <Text style={[pickerStyles.price, dir.text, { color: colors.goldText }]} testID={`gift-plus-${gift.id}-price`}>
-            {price}
+        <TileBody art={<PlusGiftArt term={gift.id} path={item.assetUrl} size={68} play={selected} />}>
+          <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
+            {item.name}
           </Text>
-        ) : null}
-        {lock ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{lock}</Text> : null}
+          <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{length}</Text>
+          {count ? (
+            <Text style={[pickerStyles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(held, locale) })}</Text>
+          ) : price ? (
+            <Text style={[pickerStyles.price, dir.text, { color: colors.goldText }]} testID={`gift-plus-${gift.id}-price`}>
+              {price}
+            </Text>
+          ) : null}
+          {lock ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{lock}</Text> : null}
+        </TileBody>
       </Pressable>
-    </View>
+    </Cell>
   );
 }
 
@@ -291,12 +309,20 @@ function GiftTile({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
+  const large = useLargeText();
+  const place = large ? ({ alignSelf: dir.rtl ? 'flex-end' : 'flex-start' } as const) : [styles.tierCorner, dir.rtl ? styles.tierLeft : styles.tierRight];
+  const tier =
+    item.tier === 'common' ? null : (
+      <View style={[styles.tier, place, { backgroundColor: colors.gold }]}>
+        <Text style={[styles.tierText, { color: colors.textOnGold }]}>{t(TIER_LABEL[item.tier])}</Text>
+      </View>
+    );
   const everyone = owned >= recipients;
   const ruled = everyone || lock !== null;
   const why = lock === 'over_limit' ? t('gift.lock.overLimit', { zer: formatNumber(maxPrice ?? 0, locale) }) : lock === 'spend_limit' ? t('gift.lock.spendLimit') : null;
   const ownedLine = everyone ? (recipients > 1 ? t('gift.picker.allHaveIt') : t('gift.picker.hasIt')) : owned > 0 ? t('gift.picker.someHaveIt', { count: owned }) : null;
   return (
-    <View style={styles.cell}>
+    <Cell>
       <Pressable
         onPress={onPress}
         disabled={ruled}
@@ -310,30 +336,32 @@ function GiftTile({
           { backgroundColor: colors.controlTrack, borderColor: selected ? colors.gold : 'transparent', opacity: ruled ? 0.45 : pressed ? pressedDim : 1 },
         ]}
       >
-        <View style={[styles.itemArt, styles.itemArtSquare]}>
-          <ItemArt category={item.category} path={item.assetUrl} width={64} loop={selected} />
-          {item.tier !== 'common' ? (
-            <View style={[styles.tier, dir.row === 'row-reverse' ? styles.tierLeft : styles.tierRight, { backgroundColor: colors.gold }]}>
-              <Text style={[styles.tierText, { color: colors.textOnGold }]}>{t(TIER_LABEL[item.tier])}</Text>
-            </View>
-          ) : null}
-        </View>
-        {/* A Kurmancî name, read in its own direction whatever the app language. */}
-        <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
-          {item.name}
-        </Text>
-        {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-        <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>
-          <Icon name={lock ? 'lock' : 'coin'} size={14} color={lock ? colors.textSecondary : colors.gold} grows />
-          <Text style={[pickerStyles.price, { color: colors.textPrimary }]} accessibilityLabel={formatNumber(item.price, locale)}>
-            {formatCompact(item.price, locale)}
+        <TileBody
+          art={
+            <>
+              <ItemArt category={item.category} path={item.assetUrl} width={64} loop={selected} />
+              {large ? null : tier}
+            </>
+          }
+        >
+          {large ? tier : null}
+          {/* A Kurmancî name, read in its own direction whatever the app language. */}
+          <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
+            {item.name}
           </Text>
-        </View>
-        <ZerValue zer={item.price} style={dir.text} />
-        {why ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{why}</Text> : null}
-        {ownedLine ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{ownedLine}</Text> : null}
+          {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
+          <View style={[pickerStyles.priceRow, { flexDirection: dir.row }]}>
+            <Icon name={lock ? 'lock' : 'coin'} size={14} color={lock ? colors.textSecondary : colors.gold} grows />
+            <Text style={[pickerStyles.price, { color: colors.textPrimary }]} accessibilityLabel={formatNumber(item.price, locale)}>
+              {formatCompact(item.price, locale)}
+            </Text>
+          </View>
+          <ZerValue zer={item.price} style={dir.text} />
+          {why ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{why}</Text> : null}
+          {ownedLine ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{ownedLine}</Text> : null}
+        </TileBody>
       </Pressable>
-    </View>
+    </Cell>
   );
 }
 
@@ -346,6 +374,7 @@ const styles = StyleSheet.create({
   grid: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm, paddingHorizontal: layout.gutter },
   gridInset: { paddingHorizontal: 0 },
   cell: { width: '48.5%', gap: 4 },
+  cellWide: { width: '100%' },
   item: { width: '100%', borderRadius: radii.md, borderWidth: 2, padding: spacing.sm, gap: 4, minHeight: 150 },
   bag: { marginHorizontal: layout.gutter, padding: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderStyle: 'dashed', gap: spacing.sm },
   // The bag's corner, less its edge and padding, as its tiles reach into that corner.
@@ -353,7 +382,12 @@ const styles = StyleSheet.create({
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   itemArt: { alignItems: 'center', justifyContent: 'center' },
   itemArtSquare: { height: 72 },
-  tier: { position: 'absolute', top: 0, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.pill },
+  itemRow: { alignItems: 'center', gap: spacing.ms },
+  itemArtBeside: { width: 72 },
+  itemWords: { gap: 4 },
+  itemWordsBeside: { flex: 1 },
+  tier: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.pill },
+  tierCorner: { position: 'absolute', top: 0 },
   tierRight: { right: 0 },
   tierLeft: { left: 0 },
   tierText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

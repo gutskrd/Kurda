@@ -35,9 +35,8 @@ const PHONE_LABEL: Record<string, TranslationKey> = {
 
 /**
  * "Get the Kurmancî keyboard": Hevalo shows how to add a Kurdish keyboard in a few steps (`@kurda/shared`
- * KEYBOARD_GUIDES), then lets you try it. It opens by itself once before a first Kurmancî race (before the clock
- * starts), and from "Keyboard help" in the race settings and in Settings. Racing never requires it: the on-screen
- * keys and forgiving accents are always offered.
+ * KEYBOARD_GUIDES), then lets you try it. Offered after a race whose accents were left out, and from "Keyboard help"
+ * in the race settings and in Settings. It never opens by itself: a race takes plain letters for accented ones.
  */
 export function KeyboardGuide({
   visible,

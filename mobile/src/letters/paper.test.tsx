@@ -10,8 +10,8 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../widget/reload', () => ({ reloadLetterWidget: vi.fn() }));
-const reader = vi.hoisted(() => ({ large: false }));
-vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
+const reader = vi.hoisted(() => ({ large: false, scale: 1 }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large, useFontScale: () => reader.scale }));
 const check = vi.hoisted(() => ({ known: true, allows: true, asked: 0 }));
 vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => check.known, allowsPictureCheck: async () => { check.asked += 1; return check.allows; } }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -499,13 +499,18 @@ describe('a letter as it is read', () => {
     expect(screen.getByLabelText(/^Letter from Baran, .+\. Paper: Sky blue, Dotted\. There’s a drawing on it\. There’s a note on it\.$/)).toBeTruthy();
   });
 
-  it('has its words again below the sheet for whoever reads in large letters, said only once aloud', () => {
-    const { unmount } = renderWithProviders(<LetterSheet letter={letter()} from="Baran" />);
+  it('grows for whoever reads in large letters, or has its words again below where they were written beside a note', () => {
+    const beside = letter({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [note()] } });
+    const first = renderWithProviders(<LetterSheet letter={beside} from="Baran" />);
     expect(screen.queryByTestId('letter-words-l2')).toBeNull();
-    unmount();
-    reader.large = true;
-    renderWithProviders(<LetterSheet letter={letter()} from="Baran" />);
-    reader.large = false;
+    first.unmount();
+    Object.assign(reader, { large: true, scale: 2 });
+    const plain = renderWithProviders(<LetterSheet letter={letter()} from="Baran" />);
+    expect(parseFloat(screen.getByText('Silav Rojda! Ez Baran im, ji Hewlêrê.').style.fontSize)).toBeGreaterThan(typography.sizes.text * 1.6);
+    expect(screen.queryByTestId('letter-words-l2')).toBeNull();
+    plain.unmount();
+    renderWithProviders(<LetterSheet letter={beside} from="Baran" />);
+    Object.assign(reader, { large: false, scale: 1 });
     const words = screen.getByTestId('letter-words-l2');
     expect(words.textContent).toBe('Silav Rojda! Ez Baran im, ji Hewlêrê.');
     expect(screen.getAllByText('Silav Rojda! Ez Baran im, ji Hewlêrê.')).toHaveLength(2);

@@ -68,18 +68,26 @@ export const drawnOn = (decor: LetterDecor | null | undefined): decor is LetterD
 
 /** The size a letter's words are written in, as large on a phone as the app's own text. */
 export const LETTER_TEXT = 50;
+/** The sizes a letter's words grow to for somebody who reads everything larger. Larger still, a long word would not fit its line. */
+const GROWN_TEXTS = [86, 72, 60] as const;
 
-/** The paper a letter is read on. Where something is drawn on it the words keep the size they were written in, so the two stay together. */
-export function paperOfLetter(decor: LetterDecor | null | undefined): LetterPaper {
+/** The size of a letter's words where the app's own text stands `grown` times as large as usual. */
+export const letterSize = (grown = 1): number => GROWN_TEXTS.find((text) => text <= LETTER_TEXT * grown) ?? LETTER_TEXT;
+
+/** Whether a letter's words keep the size they were written in: a typewriter's do, and those something is drawn beside, so the two stay together. */
+export const keepsMeasure = (decor: LetterDecor | null | undefined): boolean => paperOf(decor).text !== undefined || drawnOn(decor);
+
+/** The paper a letter is read on. */
+export function paperOfLetter(decor: LetterDecor | null | undefined, grown = 1): LetterPaper {
   const paper = paperOf(decor);
-  return paper.text !== undefined || drawnOn(decor) ? paper : { ...paper, text: LETTER_TEXT };
+  return keepsMeasure(decor) ? paper : { ...paper, text: letterSize(grown) };
 }
 
-/** A letter's paper as it is sent: with the size only where something is drawn beside the words, since every other letter is read in it anyway. */
+/** A letter's paper as it is sent: with the size only where something is drawn beside the words, since each reader reads every other letter in their own. */
 export function letterToSend(decor: LetterDecor): LetterDecor {
   const { text, ...paper } = decor.paper;
   const bare = { ...decor, paper };
-  return text === LETTER_TEXT && !drawnOn(decor) ? bare : decor;
+  return !isTypedText(text) && !drawnOn(decor) ? bare : decor;
 }
 
 /** The sheet a post is read on: as it was written where something is drawn on it, else with its words as large as suits them. */

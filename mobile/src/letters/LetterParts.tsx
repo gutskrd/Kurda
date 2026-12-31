@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
-import { dateText, letterBirdSvg, type LetterItem } from '@kurda/shared';
+import { dateText, keepsMeasure, letterBirdSvg, type LetterItem } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
@@ -92,8 +92,8 @@ export function LetterSheet({
   return (
     <View style={styles.letter}>
       <LetterOnPaper body={letter.body} decor={letter.decor ?? null} from={from} when={when} pinned={widget?.pinned ?? false} testID={`letter-${letter.id}`} />
-      {/* The sheet keeps its measure, so its words stay small: whoever reads in large letters has them again below. */}
-      {large && letter.body.trim() !== '' ? (
+      {/* Where the sheet keeps its measure its words stay small: whoever reads in large letters has them again below. */}
+      {large && keepsMeasure(letter.decor) && letter.body.trim() !== '' ? (
         <Text {...HIDDEN} selectable style={[styles.words, dir.own, { color: colors.textPrimary }]} testID={`letter-words-${letter.id}`}>
           {letter.body}
         </Text>

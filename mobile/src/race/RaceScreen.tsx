@@ -37,7 +37,7 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { KeyboardGuide } from '../keyboard/KeyboardGuide';
 import { KeyboardSettingsSheet } from '../keyboard/KeyboardSettings';
 import { GUIDE_AFTER_MISSES } from '../keyboard/guide';
-import { keyboardPrefs, useKeyboardPrefs } from '../keyboard/prefs';
+import { useKeyboardPrefs } from '../keyboard/prefs';
 import { useDirection } from '../reports/direction';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { applyTypingChange } from './input';
@@ -85,7 +85,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const dir = useDirection();
   const { t, locale } = useI18n();
   const reduceMotion = useReducedMotion();
-  const [prefs, setPrefs, prefsReady] = useKeyboardPrefs();
+  const [prefs, setPrefs] = useKeyboardPrefs();
 
   const [game, setGame] = useState<RaceGame | null>(null);
   const [length, setLength] = useState<RaceLength>(1);
@@ -106,8 +106,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const typeAreaY = useRef(0);
   // A finish already on its way: auto-finish and "Give up" must not both send one.
   const finishingRef = useRef(false);
-  // Set when "Start" opened the guide, so closing it starts the race.
-  const startAfterGuide = useRef(false);
 
   // The variety to race in: the last one chosen here, else the one the app is read in.
   const dialect: TypingDialect = prefs.raceDialect ?? (locale === 'ckb' ? 'sorani' : 'kurmanci');
@@ -135,14 +133,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   const { refused } = round;
   const start = useCallback(async () => {
     if (starting) return;
-    // The first Kurmancî race on this device starts with the keyboard guide, before the clock (which starts when
-    // the server hands over the text).
-    if (dialect === 'kurmanci' && prefsReady && !prefs.guideShown) {
-      setPrefs({ guideShown: true });
-      startAfterGuide.current = true;
-      setGuideOpen(true);
-      return;
-    }
     haptic('tap');
     setStarting(true);
     setError(null);
@@ -156,9 +146,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     setTyped('');
     setStartedAt(null);
     finishingRef.current = false;
-    // The current mode, not this render's: "Make accents forgiving" in the guide changes it and starts the race
-    // in one tap.
-    const res = await startRace(client, { length, dialect, accentMode: keyboardPrefs.current.accentMode });
+    const res = await startRace(client, { length, dialect, accentMode: prefs.accentMode });
     setStarting(false);
     if (res.ok) {
       setGame(res.data);
@@ -166,7 +154,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     } else if (!refused(res.error)) {
       setError(res.error.code === 'EMPTY_RACE_POOL' ? t('games.race.emptyPool') : describeError(res.error, t));
     }
-  }, [starting, dialect, prefsReady, prefs.guideShown, setPrefs, client, length, refused, t]);
+  }, [starting, dialect, prefs.accentMode, client, length, refused, t]);
 
   /*
    * The clock is running when the text appears, so the field takes focus as soon as it exists, which also opens
@@ -184,10 +172,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
   const closeGuide = () => {
     setGuideOpen(false);
-    if (startAfterGuide.current) {
-      startAfterGuide.current = false;
-      void start();
-    } else refocus();
+    refocus();
   };
 
   const finish = useCallback(

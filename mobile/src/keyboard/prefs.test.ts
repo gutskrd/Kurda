@@ -17,7 +17,6 @@ describe('parseKeyboardPrefs', () => {
       accentMode: 'strict',
       wordleLayout: 'qwerty',
       raceDialect: 'sorani',
-      guideShown: false,
     });
   });
 

@@ -25,7 +25,7 @@ import {
 } from './letter-paper.js';
 import { linesOf } from './post-page.js';
 import {
-  LETTER_TEXT, READY_PAPERS, albumPaper, drawnOn, heldText, letterToSend, paperOfLetter, paperOfPost, paperText, samePaper, sheetOfPost, underSheet,
+  LETTER_TEXT, READY_PAPERS, albumPaper, drawnOn, heldText, letterSize, letterToSend, paperOfLetter, paperOfPost, paperText, samePaper, sheetOfPost, underSheet,
 } from './post-paper.js';
 
 const ids = Array.from({ length: 1200 }, (_, i) => `post-${i}-${(i * 7919) % 997}`);
@@ -166,8 +166,18 @@ describe('the paper a letter is read on', () => {
     expect(paperOfLetter({ paper: { ...typed, text: TYPED_TEXT.latin }, strokes: [], notes: [] }).text).toBe(TYPED_TEXT.latin);
   });
 
+  it('grows with everything else a person reads, but not past its line, and is the same letter for everybody else', () => {
+    expect([0.85, 1, 1.15, 1.3, 1.5, 2, 3].map(letterSize)).toEqual([50, 50, 50, 60, 72, 86, 86]);
+    expect(isPaperText(letterSize(2))).toBe(true);
+    const large = paperOfLetter({ paper: kilim, strokes: [], notes: [] }, 2);
+    expect(large.text).toBe(letterSize(2));
+    expect(letterToSend({ paper: large, strokes: [], notes: [] }).paper).toEqual(kilim);
+    expect(paperOfLetter({ paper: { ...typed, text: TYPED_TEXT.latin }, strokes: [], notes: [] }, 2).text).toBe(TYPED_TEXT.latin);
+  });
+
   it('keeps the words at the size a drawing was made beside', () => {
     expect(paperOfLetter(drawn)).toBe(kilim);
+    expect(paperOfLetter(drawn, 2)).toBe(kilim);
     expect(paperOfLetter({ ...drawn, paper })).toBe(paper);
   });
 

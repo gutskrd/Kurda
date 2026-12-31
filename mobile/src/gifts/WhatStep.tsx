@@ -22,6 +22,7 @@ import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import { ZerPacks } from '../checkout/ZerPacks';
 import { haptic } from '../feedback/haptics';
 import type { ApiError } from '../api/types';
+import { useLargeText } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatExpectedAt, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
@@ -88,6 +89,7 @@ export function WhatStep({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const large = useLargeText();
   const dir = useDirection();
   // Keyed on who, not the array: the parent passes a fresh array every render, and each one would be a new catalogue
   // request.
@@ -331,7 +333,7 @@ export function WhatStep({
             <Icon name="gift" size={14} color={colors.gold} grows />
             <Text
               style={[styles.chipText, { color: colors.textPrimary }]}
-              numberOfLines={1}
+              numberOfLines={large ? undefined : 1}
               accessibilityLabel={t('gift.picker.freeGifts', { count: amount(catalog.freeGifts) })}
             >
               {t('gift.picker.freeGifts', { count: formatCompact(catalog.freeGifts, locale) })}
@@ -500,10 +502,10 @@ function ChosenFor({ name, names }: { name: string; names: string }): React.JSX.
 
 const styles = StyleSheet.create({
   spinner: { marginVertical: spacing.xl },
-  balance: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
+  balance: { alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   balanceLabel: { fontSize: typography.sizes.text },
-  chip: { alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
-  chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  chip: { flexShrink: 1, alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: spacing.sm, borderRadius: radii.lg },
+  chipText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   scroll: { paddingBottom: spacing.sm, gap: spacing.xs },
   plusFoot: { gap: 2 },
   freeRow: { justifyContent: 'center' },

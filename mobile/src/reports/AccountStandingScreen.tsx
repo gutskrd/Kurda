@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useLargeText } from '../a11y/useFontScale';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -99,14 +100,16 @@ function StandingSummary({ standing }: { standing: AccountStanding }): React.JSX
   const { t, locale } = useI18n();
   const dir = useDirection();
   const good = standing.status === 'good';
+  // The words are large already: grown, a long one needs the card's whole width, so the mark stands over them.
+  const over = useLargeText();
   const scopes = SCOPES.filter((s) => standing.restrictions[s]);
   return (
     <GlassCard>
-      <View style={[styles.summary, { flexDirection: dir.row }]}>
+      <View style={[styles.summary, over ? styles.summaryOver : { flexDirection: dir.row }]}>
         <View style={[styles.badge, { backgroundColor: good ? colors.successFill : colors.controlTrack }]}>
           <Icon name="shield" size={26} color={good ? colors.success : colors.textPrimary} />
         </View>
-        <Text style={[styles.summaryText, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+        <Text style={[styles.summaryText, over ? null : styles.summaryBeside, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
           {t(STANDING_STATUS_LABEL[standing.status])}
         </Text>
       </View>
@@ -313,8 +316,10 @@ export function AppealStatusLine({ appeal }: { appeal: AppealView }): React.JSX.
 const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.md, paddingBottom: spacing.xxl },
   summary: { alignItems: 'center', gap: spacing.md },
+  summaryOver: { alignItems: 'stretch', gap: spacing.sm },
   badge: { width: 52, height: 52, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23 },
+  summaryBeside: { flex: 1 },
+  summaryText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23 },
   limits: { marginTop: spacing.md, gap: spacing.xs },
   limitRow: { gap: 2, paddingVertical: spacing.xs },
   limitName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

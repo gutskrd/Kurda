@@ -88,11 +88,10 @@ interface RowLook {
 
 /**
  * The width a row's name keeps beside its value: its longest word, estimated from its letters since text cannot
- * be measured before layout. The value takes what is left and ends in an ellipsis, so the name is never broken
- * inside a word. The name takes at most three fifths of the row, so the value always keeps some.
+ * be measured before layout, so the name is never broken inside a word.
  */
-export function titleRoom(title: string, fontScale: number, rowWidth: number): number {
-  return Math.min(Math.ceil(widestWord([title], fontScale)), Math.floor(rowWidth * 0.6));
+export function titleRoom(title: string, fontScale: number): number {
+  return Math.ceil(widestWord([title], fontScale));
 }
 
 /** A row's inset inside its card, and the room between its icon, words and end: a little under the page's gutter, so names keep their line. */
@@ -109,7 +108,7 @@ const CHEVRON_ROOM = 18;
  * German on a small phone), the value goes under the name, whole, rather than being cut short.
  */
 export function valueBeside(title: string, value: string, fontScale: number, rowWidth: number): boolean {
-  const room = rowWidth - titleRoom(title, fontScale, rowWidth) - ROW_REST;
+  const room = rowWidth - titleRoom(title, fontScale) - ROW_REST;
   return Math.ceil(lineWidth(value, fontScale)) <= room;
 }
 
@@ -131,7 +130,7 @@ function RowBody({ icon, title, subtitle, value, destructive, attention, end, en
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
       {icon ? <Icon name={icon} size={24} color={attention ? colors.primary : ink} /> : null}
-      <View style={[styles.words, beside ? { minWidth: titleRoom(words, fontScale, rowWidth) } : null]}>
+      <View style={[styles.words, beside ? { minWidth: titleRoom(words, fontScale) } : null]}>
         <Text style={[styles.title, dir.text, { color: ink }]} maxFontSizeMultiplier={cap(title)}>
           {title}
         </Text>

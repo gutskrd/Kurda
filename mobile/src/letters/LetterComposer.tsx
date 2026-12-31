@@ -4,7 +4,6 @@ import { Text } from '../theme/Text';
 import {
   DEFAULT_PAPER,
   LETTER_MAX,
-  LETTER_TEXT,
   NOTES_MAX,
   NOTE_MAX,
   STICKERS_MAX,
@@ -12,6 +11,7 @@ import {
   drawnOn,
   isTypedText,
   letterProblem,
+  letterSize,
   letterToSend,
   typedText,
   type DecorProblem,
@@ -19,6 +19,7 @@ import {
   type LetterPaper,
   type LetterProblem,
 } from '@kurda/shared';
+import { useFontScale } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
@@ -139,7 +140,8 @@ function LetterPaperComposer({
   const [look, setLook] = useState<LetterPaper>(() => unsized(left?.paper ?? firstPaper ?? DEFAULT_PAPER));
   const setPaper = useCallback((next: LetterPaper): void => setLook(unsized(next)), []);
   // A typewriter writes in its own size, in a letter as in a post; every other face in a letter's. What was drawn on before letters had one stays beside its words.
-  const [sized] = useState(() => (drawnOn(left) && !isTypedText(left.paper.text) ? left.paper.text : LETTER_TEXT));
+  const grown = useFontScale({ max: Infinity });
+  const [sized] = useState(() => (drawnOn(left) && !isTypedText(left.paper.text) ? left.paper.text : letterSize(grown)));
   const text = look.font === 'typewriter' ? typedText(body) : sized;
   const paper = useMemo<LetterPaper>(() => (text === undefined ? look : { ...look, text }), [look, text]);
   const [drawing, setDrawing] = useState<Drawing>(() => (left && canDraw ? drawingFrom(left.strokes) : EMPTY_DRAWING));

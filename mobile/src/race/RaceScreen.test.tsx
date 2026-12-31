@@ -77,7 +77,7 @@ async function startRaceWith(routes: Parameters<typeof fakeClient>[0]) {
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'forgiving', guideShown: true, raceDialect: 'kurmanci' });
+  keyboardPrefs.update({ accentMode: 'forgiving', raceDialect: 'kurmanci' });
   vi.mocked(reportGameFinished).mockClear();
 });
 afterEach(cleanup);
@@ -207,17 +207,6 @@ describe('RaceScreen', () => {
     expect(screen.getByRole('button', { name: 'Race again' })).toBeTruthy();
   });
 
-  it('starts in the accent mode chosen in the guide that opened before it', async () => {
-    keyboardPrefs.update({ guideShown: false, accentMode: 'strict' });
-    const client = fakeClient({ 'POST /race': ok(game()) });
-    testAuth.client = client;
-    renderWithProviders(<RaceScreen onExit={() => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start race' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Make accents forgiving' }));
-    await screen.findByLabelText('Type the text');
-    expect(client.calls.find((c) => c.path === '/race')?.body).toMatchObject({ accentMode: 'forgiving' });
-  });
-
   it('gives a screen reader a way back to typing', async () => {
     await startRaceWith({ 'POST /race': ok(game()) });
     field().blur();
@@ -256,18 +245,15 @@ describe('RaceScreen', () => {
     expect(await screen.findByText('There are no texts of this length here yet. Try another length, or switch between Kurmancî and Soranî.')).toBeTruthy();
   });
 
-  it('opens the keyboard guide before the first Kurmancî race, and starts the race when it closes', async () => {
-    keyboardPrefs.update({ guideShown: false });
+  it('starts the first race at once, in the accent mode this phone keeps', async () => {
+    keyboardPrefs.update({ accentMode: 'strict' });
     const client = fakeClient({ 'POST /race': ok(game()) });
     testAuth.client = client;
     renderWithProviders(<RaceScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start race' }));
-    expect(await screen.findByText('Get the Kurmancî keyboard')).toBeTruthy();
-    // The clock has not started, so nothing was asked of the server yet.
-    expect(client.calls.filter((c) => c.path === '/race')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await screen.findByLabelText('Type the text');
-    expect(keyboardPrefs.current.guideShown).toBe(true);
+    expect(screen.queryByText('Get the Kurmancî keyboard')).toBeNull();
+    expect(client.calls.find((c) => c.path === '/race')?.body).toMatchObject({ accentMode: 'strict' });
   });
 
   it('offers the keyboard guide after a race with accents left out', async () => {

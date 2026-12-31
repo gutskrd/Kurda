@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   track: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   card: { borderRadius: radii.lg, overflow: 'hidden' },
   cardBody: { padding: spacing.md, gap: 4 },
-  cardHead: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  cardHead: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
   name: { ...display(typography.sizes.title), flexShrink: 1 },
   best: { borderWidth: 1, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 1 },
   bestText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

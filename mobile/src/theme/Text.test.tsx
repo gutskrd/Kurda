@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 /* A stand-in that records what each text is drawn with, so the sizes are read as the phone receives them. */
 const drawn = vi.hoisted(() => [] as Array<Record<string, unknown>>);
-const phone = vi.hoisted(() => ({ OS: 'ios' }));
+const phone = vi.hoisted(() => ({ OS: 'ios', fontScale: 1 }));
 vi.mock('react-native', () => {
   const flatten = (style: unknown): unknown =>
     Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : ((style ?? undefined) as Record<string, unknown> | undefined);
@@ -10,11 +10,11 @@ vi.mock('react-native', () => {
     drawn.push({ kind, ...props, style: flatten(props.style) });
     return props.children ?? null;
   };
-  const PixelRatio = { getFontScale: () => 1 };
+  const PixelRatio = { getFontScale: () => phone.fontScale };
   return { Text: host('text'), TextInput: host('field'), StyleSheet: { flatten }, PixelRatio, Platform: phone, Animated: { createAnimatedComponent: (c: unknown) => c } };
 });
 vi.mock('./ThemeProvider', () => ({ useTheme: () => ({ colors: { accent: '#32D46B', textSecondary: '#B6C2C8' } }) }));
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { figureDigits } from '@kurda/shared';
 import { ArabicScript, ARABIC, OwnDigits, Text, TextInput } from './Text';
 
@@ -22,9 +22,54 @@ afterEach(() => {
   cleanup();
   drawn.length = 0;
   phone.OS = 'ios';
+  phone.fontScale = 1;
 });
 
 const arabic = (node: React.ReactNode) => render(<ArabicScript.Provider value>{node}</ArabicScript.Provider>);
+
+type Drawn = { maxFontSizeMultiplier?: number; onTextLayout?: (e: { nativeEvent: { lines: Array<{ text: string }> } }) => void };
+const lastDrawn = (): Drawn => drawn.at(-1) as Drawn;
+const broken = (...lines: string[]): void => act(() => lastDrawn().onTextLayout?.({ nativeEvent: { lines: lines.map((text) => ({ text })) } }));
+
+describe('long words in large letters', () => {
+  it('stay whole: a text whose word the phone tore grows only as far as the word fits', () => {
+    phone.fontScale = 2;
+    const heard = vi.fn();
+    const { rerender } = render(<Text onTextLayout={heard}>Einstellungen</Text>);
+    expect(lastDrawn().maxFontSizeMultiplier).toBeUndefined();
+    broken('Einstellung', 'en');
+    const first = lastDrawn().maxFontSizeMultiplier!;
+    expect(first).toBeLessThan(1.8);
+    expect(first).toBeGreaterThan(1.6);
+    // Still torn, since a phone's own letters may be a little wider: once more.
+    broken('Einstellunge', 'n');
+    expect(lastDrawn().maxFontSizeMultiplier).toBeLessThan(first);
+    const settled = lastDrawn().maxFontSizeMultiplier;
+    broken('Einstellungen');
+    expect(lastDrawn().maxFontSizeMultiplier).toBe(settled);
+    expect(heard).toHaveBeenCalledTimes(3);
+    // Other words in the same place start from the reader's own size again.
+    rerender(<Text onTextLayout={heard}>Abzeichen</Text>);
+    expect(lastDrawn().maxFontSizeMultiplier).toBeUndefined();
+  });
+
+  it('never shrink under their written size, nor past the cap they were given', () => {
+    phone.fontScale = 2;
+    render(<Text maxFontSizeMultiplier={1.3}>Datenschutzerklärung</Text>);
+    broken('Datens', 'chutze', 'rkläru', 'ng');
+    expect(lastDrawn().maxFontSizeMultiplier).toBe(1);
+  });
+
+  it('cost nothing at the usual size, on one line, or where every word is short', () => {
+    render(<Text>Einstellungen</Text>);
+    expect(lastDrawn().onTextLayout).toBeUndefined();
+    phone.fontScale = 2;
+    render(<Text numberOfLines={1}>Einstellungen</Text>);
+    expect(lastDrawn().onTextLayout).toBeUndefined();
+    render(<Text>Ez li vir im</Text>);
+    expect(lastDrawn().onTextLayout).toBeUndefined();
+  });
+});
 
 describe('the app’s text', () => {
   it('leaves Latin-script text exactly as written', () => {

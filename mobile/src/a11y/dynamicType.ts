@@ -6,6 +6,8 @@
 /** Default clamp: a little shrink, and growth up to 1.6×. Dense UI can pass a tighter `max`. */
 export const MIN_FONT_SCALE = 0.85;
 export const MAX_FONT_SCALE = 1.6;
+/** Past this the phone's letters are large: a row of words side by side gives each a line of its own. */
+export const LARGE_TEXT = 1.3;
 
 export interface FontScaleOptions {
   min?: number;
