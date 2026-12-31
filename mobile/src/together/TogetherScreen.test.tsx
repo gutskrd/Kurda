@@ -401,6 +401,35 @@ describe('the Learn screen’s together card', () => {
     expect(screen.queryByTestId('learn-together-card')).toBeNull();
   });
 
+  it('opens as it last stood, telling the page at once, and follows the answer', async () => {
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()] })) });
+    renderWithProviders(<TogetherCard />);
+    await screen.findByRole('button', { name: 'Learn together, 4 of 9 pieces' });
+    await waitFor(() => expect(localStorage.getItem('hevalo_together_last_v1')).toContain('uncheered'));
+    cleanup();
+
+    let answer = (_: unknown): void => {};
+    testAuth.client = fakeClient({ 'GET /me/together': () => new Promise((done) => (answer = done)) as never });
+    const told = vi.fn();
+    renderWithProviders(<TogetherCard onAnswered={told} />);
+    expect(await screen.findByRole('button', { name: 'Learn together, 4 of 9 pieces' })).toBeTruthy();
+    expect(told).toHaveBeenCalled();
+    act(() => answer(ok(view({ circles: [circle({ work: work({ pieces: 5 }) })] }))));
+    expect(await screen.findByRole('button', { name: 'Learn together, 5 of 9 pieces' })).toBeTruthy();
+  });
+
+  it('keeps that there was nothing to see too, so the page waits for nothing', async () => {
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view()) });
+    renderWithProviders(<TogetherCard />);
+    await waitFor(() => expect(localStorage.getItem('hevalo_together_last_v1')).toContain('"news":null'));
+    cleanup();
+    testAuth.client = fakeClient({ 'GET /me/together': () => new Promise(() => {}) as never });
+    const told = vi.fn();
+    renderWithProviders(<TogetherCard onAnswered={told} />);
+    await waitFor(() => expect(told).toHaveBeenCalled());
+    expect(screen.queryByTestId('learn-together-card')).toBeNull();
+  });
+
   it('says a milestone is waiting for a cheer', async () => {
     testAuth.client = fakeClient({ 'GET /me/together': ok(view({ milestones: [milestone] })) });
     renderWithProviders(<TogetherCard />);
