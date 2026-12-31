@@ -5,6 +5,7 @@ import { decorative, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { lastSeen } from '../social/time';
@@ -148,7 +149,7 @@ export function SeenLine({ person, onPerson, onFace }: { person: Reactor; onPers
   const dir = useDirection();
   const name = person.user.displayName || person.user.username;
   const { reacted, seenAt } = person;
-  const when = seenAt ? lastSeen(seenAt, t) : null;
+  const when = useClock((now) => (seenAt ? lastSeen(seenAt, t, now) : null));
   return (
     <View style={[styles.line, { flexDirection: dir.row }]}>
       <Pressable

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TranslationKey } from '../i18n/translations';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Both halves of a typing indicator and its sentence, against the same shapes as `web/src/chat/useTyping.ts` (a
@@ -21,7 +22,7 @@ export const EXPIRE_MS = 5000;
 export function useTypingSignal(send: () => void): () => void {
   const lastSent = useRef(0);
   const sendRef = useRef(send);
-  sendRef.current = send;
+  useNewest(sendRef, send);
 
   return useCallback(() => {
     const now = Date.now();

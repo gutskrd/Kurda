@@ -15,6 +15,7 @@ import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
 import { Modal } from './Modal';
+import { useAnimated } from './useAnimated';
 
 /** One way on from the button: its words, its picture, and what it does. */
 export interface PlusMenuItem {
@@ -70,7 +71,7 @@ export function PlusMenu({
   const insets = useSafeAreaInsets();
   const [up, setUp] = useState(false);
   const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
-  const open = useRef(new Animated.Value(0)).current;
+  const open = useAnimated(0);
   // One for each way; a page may have more ways once it is read.
   const count = items.length;
   const each = useMemo(() => Array.from({ length: count }, () => new Animated.Value(0)), [count]);

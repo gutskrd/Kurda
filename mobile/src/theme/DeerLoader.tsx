@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
@@ -16,6 +16,7 @@ import {
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useTheme } from './ThemeProvider';
+import { useAnimated } from './useAnimated';
 
 /** The loop sampled for the native driver's table: its moments and the turn at each, finely enough to stay smooth. */
 const TRACK = deerLoopTrack();
@@ -35,8 +36,8 @@ export function DeerLoader({ size = 48, style }: { size?: number; style?: StyleP
   const { colors } = useTheme();
   const awake = useScreenAwake();
   const reduce = useReducedMotion();
-  const phase = useRef(new Animated.Value(0)).current;
-  const breath = useRef(new Animated.Value(1)).current;
+  const phase = useAnimated(0);
+  const breath = useAnimated(1);
   const [form, setForm] = useState<DeerLoopPose>(REST);
   const small = size < DEER_MARK_FULL_FROM;
 

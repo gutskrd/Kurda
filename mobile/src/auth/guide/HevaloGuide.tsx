@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AnimatedText } from '../../theme/Text';
 import type { CharacterPoint } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
@@ -10,6 +10,7 @@ import { timing } from '../../theme/animate';
 import { duration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 
 /** How tall Hevalo and the tear he looks through stand beside his bubble, from his antlers to the tear's foot. */
 const GUIDE_HEIGHT = 96;
@@ -82,7 +83,7 @@ export function SpeechBubble({
   const face = tone === 'inset' ? colors.controlTrack : colors.glassFill;
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const fade = useRef(new Animated.Value(1)).current;
+  const fade = useAnimated(1);
   const first = useRef(true);
 
   useEffect(() => {

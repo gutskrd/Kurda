@@ -1,12 +1,13 @@
 import { CLOUD_BANK, PLUS_SKY, cloudBankSvg, type CloudBank } from '@kurda/shared';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { usePageWidth } from '../theme/pageWidth';
 import { DarkScheme, useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How far each bank drifts to either side, in points, and how long it takes there and back. */
 const DRIFT: Readonly<Record<CloudBank, { by: number; ms: number }>> = { far: { by: 16, ms: 34_000 }, mid: { by: -11, ms: 26_000 }, near: { by: 5, ms: 20_000 } };
@@ -22,7 +23,7 @@ function Bank({ bank }: { bank: CloudBank }): React.JSX.Element {
   const { scheme } = useTheme();
   const alive = useMotionAlive();
   const page = usePageWidth();
-  const at = useRef(new Animated.Value(0)).current;
+  const at = useAnimated(0);
   const { by, ms } = DRIFT[bank];
   useEffect(() => {
     if (!alive) {

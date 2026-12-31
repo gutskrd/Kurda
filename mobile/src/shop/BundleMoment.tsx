@@ -4,7 +4,7 @@
  * shoulder, the tag under you — with what came and where the gifts went. Wear the set puts it all on at once. Under
  * Reduce Motion the light is there and nothing moves.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
@@ -23,6 +23,7 @@ import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Modal } from '../theme/Modal';
 import { MomentBody } from '../theme/MomentBody';
+import { useAnimated } from '../theme/useAnimated';
 import { WornFace, partOf } from './Bundles';
 
 /** The frame round your face, and the disc of the background behind it, wider so it shows round the frame. */
@@ -45,7 +46,7 @@ export function BundleMoment({
   // The moment is night in either scheme.
   const colors = useDarkColors();
   const [worn, setWorn] = useState<'no' | 'busy' | 'yes' | 'failed'>('no');
-  const pop = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const pop = useAnimated(reduce ? 1 : 0);
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
   const tag = partOf(bundle, 'tag');
 

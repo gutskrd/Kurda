@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode, useRef } from 'react';
 import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, type PlusFrom } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isKnownAdult } from '../gifts/nudges';
 import { Checkout, CLOSED, type CheckoutState } from './checkout';
 import { phoneStore } from './store';
 import { setStoreRate } from '../shop/value';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * The checkout for the signed-in account, while it is open in the app: one for each known adult, made when they sign
@@ -56,7 +57,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
   const accountId = mayBuy ? (user?.id ?? null) : null;
   // the account is read again through the latest way to read it, since the checkout outlives the render that made it
   const reread = useRef(refreshUser);
-  reread.current = refreshUser;
+  useNewest(reread, refreshUser);
   const checkout = useMemo(
     () => (accountId ? new Checkout({ client, store: phoneStore(), onMembership: () => void reread.current() }) : null),
     // one checkout per account, so a purchase under way is never torn down; the client lasts as long as the app does

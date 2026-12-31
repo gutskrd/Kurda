@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { COLOURING_OUTLINE, type PaintId } from '@kurda/shared';
@@ -6,6 +5,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from '../theme/animate';
 import { PressableScale } from '../theme/MotionParts';
 import { radii, spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { PAINT, PAPER } from './paints';
 
 /**
@@ -48,7 +48,7 @@ export function Pot({ paint, size }: { paint: PaintId; size: number }): React.JS
 /** A pot that tips over as it is chosen. */
 function Tipping({ paint, size, name, onPot }: { paint: PaintId; size: number; name: string; onPot: () => void }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const tip = useRef(new Animated.Value(0)).current;
+  const tip = useAnimated(0);
   const press = (): void => {
     onPot();
     if (reduce) return;

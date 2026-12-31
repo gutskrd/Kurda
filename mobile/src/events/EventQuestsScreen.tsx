@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Animated, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -37,6 +37,7 @@ import {
   type QuestView,
 } from './quests.js';
 import { heldDim } from '../theme/MotionParts';
+import { useAnimated } from '../theme/useAnimated';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../navigation/rootStack';
 
@@ -266,7 +267,7 @@ function ClaimedMark({ fresh, seed }: { fresh: boolean; seed: number }): React.J
   const { colors } = useTheme();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const sparks = useRef(new Animated.Value(0)).current;
+  const sparks = useAnimated(0);
   const burst = fresh && !reduce;
   useEffect(() => {
     if (!burst) return;

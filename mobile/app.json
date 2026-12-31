@@ -229,6 +229,9 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
+    "experiments": {
+      "reactCompiler": true
+    },
     "plugins": [
       "expo-iap",
       [

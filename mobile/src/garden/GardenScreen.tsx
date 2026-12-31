@@ -132,6 +132,7 @@ import { useWellFull } from './well';
 import { GardenWays, WayArt, type GardenWay } from './GardenWays';
 import { WaitingGarden } from './WaitingGarden';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
+import { useGardenDay } from './useGardenDay';
 
 /** A phone this short has its hill close under the header. */
 const SHORT_SCREEN = 640;
@@ -1252,7 +1253,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   /** What he stands with: the ask something is on its way for, else the one something can be done for, else the oldest. */
   const asked = (doing ? asking?.waiting.find((a) => a.n === doing.ask.n) : null) ?? (live ? askShown(live) : null);
   // Who stands on the hill keeps standing there for the day: the newly come and the one that asks join them, in the place of the last.
-  const today = localDay();
+  const today = useGardenDay();
   const standsBy = visitorsOn(animalsCame, today, stay.day === today ? stay.kinds : []);
   const joining = [guest, asked?.who].filter((k): k is GardenVisitorKey => !!k && animalsCame.includes(k) && !standsBy.includes(k));
   const onHill = joining.length > 0 ? visitorsOn(animalsCame, today, [...joining, ...standsBy]) : standsBy;

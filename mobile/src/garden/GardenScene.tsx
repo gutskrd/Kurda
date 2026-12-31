@@ -79,6 +79,7 @@ import { MailPigeon } from './MailPigeon';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import { VillageCart } from './VillageCart';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
 export type SceneThing = GardenSpot & { id?: string; pays?: number };
@@ -533,7 +534,7 @@ export function GardenScene({
   const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
-  const bob = useRef(new Animated.Value(0)).current;
+  const bob = useAnimated(0);
   useEffect(() => {
     if (!alive || !signed || still) return;
     const loop = Animated.loop(
@@ -604,7 +605,7 @@ export function GardenScene({
     return out;
   }, [level]);
 
-  const movers = useRef(new Map<string, Mover>()).current;
+  const movers = useRef(new Map<string, Mover>());
   /** The middle of the square each thing stood on when last drawn. */
   const spots = useRef<Map<string, { x: number; y: number }> | null>(null);
   /** The id something on its way in was last drawn by, until the garden's own id takes its square. */
@@ -612,8 +613,8 @@ export function GardenScene({
   /** Keeps how each piece moves, by what it is and whose. */
   const keep = (part: string, id: string | undefined) => (m: Mover | null) => {
     if (!id) return;
-    if (m) movers.set(`${part}:${id}`, m);
-    else movers.delete(`${part}:${id}`);
+    if (m) movers.current.set(`${part}:${id}`, m);
+    else movers.current.delete(`${part}:${id}`);
   };
 
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
@@ -638,21 +639,21 @@ export function GardenScene({
       const from = known.get(id);
       // Set down where it already stood waiting, it only settles into the ground.
       if (!from && left && left.x === to.x && left.y === to.y) {
-        movers.get(`thing:${id}`)?.land?.();
+        movers.current.get(`thing:${id}`)?.land?.();
         continue;
       }
       if (!from) {
-        for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive(sprout?.has(id));
+        for (const part of ['thing', 'shadow', 'ground']) movers.current.get(`${part}:${id}`)?.arrive(sprout?.has(id));
         continue;
       }
       if (from.x === to.x && from.y === to.y) continue;
       const move = { dx: (from.x - to.x) * k, dy: (from.y - to.y) * k, r: depthScale(from.y) / depthScale(to.y), settle: !held };
-      movers.get(`thing:${id}`)?.glide(move);
-      movers.get(`shadow:${id}`)?.glide(move);
+      movers.current.get(`thing:${id}`)?.glide(move);
+      movers.current.get(`shadow:${id}`)?.glide(move);
       // The ground keeps its size, filling its square.
-      movers.get(`ground:${id}`)?.glide({ ...move, r: 1 });
+      movers.current.get(`ground:${id}`)?.glide({ ...move, r: 1 });
     }
-  }, [laid, held, away, k, reduce, movers, sprout, coming]);
+  }, [laid, held, away, k, reduce, sprout, coming]);
 
   /** Shows a square red for a moment, where something else stands, and says no. */
   const refuse = (id: string | null | undefined, u: number, v: number): void => {
@@ -733,7 +734,7 @@ export function GardenScene({
       case 'land':
         // Should the garden have it elsewhere after all, it glides there from here.
         spots.current?.set(e.id, { x: e.x, y: e.y });
-        if (!reduce) movers.get(`thing:${e.id}`)?.land?.();
+        if (!reduce) movers.current.get(`thing:${e.id}`)?.land?.();
         return setCarry((c) => (c?.id === e.id && c.stage === 'landing' ? { ...c, stage: 'down' } : c));
       case 'draw':
         return onPainting?.(e.on);
@@ -1524,7 +1525,7 @@ function SquareUnder({ flight, view, k, when, children }: { flight: Flight; view
 /** A thing's sign, its middle at `x` and its top at `top` in the view: popping up when it comes, then bobbing to the scene's beat. */
 function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; bob: Animated.Value | null }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const pop = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const pop = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) return;
     Animated.timing(pop, { toValue: 1, duration: SIGN_POP_MS, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
@@ -1571,7 +1572,7 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
   // A calm garden keeps it still, as it keeps the wind and the critters.
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const pulse = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     const loop = Animated.loop(
@@ -1620,7 +1621,7 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
 function PointerMarker({ id, x, tip }: { id: string; x: number; tip: number }): React.JSX.Element {
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const bounce = useRef(new Animated.Value(0)).current;
+  const bounce = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     const loop = Animated.loop(
@@ -1677,8 +1678,8 @@ function RedSquare({ u, v, k }: { u: number; v: number; k: number }): React.JSX.
 /** A refused square, red for a moment: one soft pulse, popping in about its middle, then fading; colour alone under Reduce Motion. */
 function RedFlash({ u, v, view, k }: { u: number; v: number; view: GardenBox; k: number }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const seen = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(reduce ? 1 : 0.9)).current;
+  const seen = useAnimated(0);
+  const pop = useAnimated(reduce ? 1 : 0.9);
   useEffect(() => {
     const pulse = Animated.parallel([
       Animated.sequence([
@@ -1746,8 +1747,8 @@ function Guest({
   light?: GardenLight | null;
   testID?: string;
 }): React.JSX.Element {
-  const seen = useRef(new Animated.Value(arriving ? 0 : 1)).current;
-  const go = useRef(new Animated.Value(0)).current;
+  const seen = useAnimated(arriving ? 0 : 1);
+  const go = useAnimated(0);
   const stood = useRef(arriving ? '' : at);
   useLayoutEffect(() => {
     if (stood.current === at) return;
@@ -1799,7 +1800,7 @@ const FIRE_MS = { 1: 850, 2: 1600 } as const;
 function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
   const alive = useMotionAlive();
   const still = useGardenStill();
-  const breath = useRef(new Animated.Value(0)).current;
+  const breath = useAnimated(0);
   useEffect(() => {
     if (!alive || still) return;
     const loop = Animated.loop(
@@ -1833,7 +1834,7 @@ const lower = (box: GardenBox, by: number): GardenBox => ({ ...box, top: box.top
 
 /** A tile on the ground, fading in when laid or tried out. */
 function Tile({ source, box }: { source: ImageSourcePropType; box: Placed }): React.JSX.Element {
-  const seen = useRef(new Animated.Value(0)).current;
+  const seen = useAnimated(0);
   useEffect(() => {
     Animated.timing(seen, { toValue: 1, duration: TILE_MS, useNativeDriver: true }).start();
   }, [seen]);
@@ -1992,12 +1993,12 @@ function Thing({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const g = useGlide(hidden);
-  const grow = useRef(new Animated.Value(1)).current;
-  const wide = useRef(new Animated.Value(1)).current;
-  const tall = useRef(new Animated.Value(1)).current;
-  const hop = useRef(new Animated.Value(0)).current;
-  const wind = useRef(new Animated.Value(0)).current;
-  const bend = useRef(new Animated.Value(0)).current;
+  const grow = useAnimated(1);
+  const wide = useAnimated(1);
+  const tall = useAnimated(1);
+  const hop = useAnimated(0);
+  const wind = useAnimated(0);
+  const bend = useAnimated(0);
   const plant = sway !== null;
   const lean = windy ? (sway?.lean ?? 0) : 0;
   const period = sway?.period ?? 0;
@@ -2174,7 +2175,7 @@ function Rain({ width, height, wait }: { width: number; height: number; wait: nu
 
 /** A picked thing's sign bursting up from the top middle of its picture, `width` wide, and a few gems flying out of it. */
 export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number }): React.JSX.Element {
-  const t = useRef(new Animated.Value(0)).current;
+  const t = useAnimated(0);
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [t]);

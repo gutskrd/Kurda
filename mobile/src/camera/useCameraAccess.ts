@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useI18n } from '../i18n/I18nContext';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Whether the camera may be used for a picture that will be shared. The person first agrees, once ever, to pictures
@@ -40,7 +41,7 @@ export function useCameraAccess({
   const asked = useRef(false);
   const alive = useRef(true);
   const refusedCheck = useRef(onNoCheck);
-  refusedCheck.current = onNoCheck;
+  useNewest(refusedCheck, onNoCheck);
   useEffect(() => {
     alive.current = true;
     return () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { FOREHEAD, deerSilhouetteSvg, meaningShown, type GameDialect, type Meanings } from '@kurda/shared';
@@ -17,6 +17,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { wordsCap } from '../theme/wordWidth';
+import { useAnimated } from '../theme/useAnimated';
 import { kindOf, kurdish } from './answerWords';
 import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './paper';
 import { useReader } from '../games/reader';
@@ -83,7 +84,7 @@ export function ForeheadCard({
   const reduce = useReducedMotion();
   const tone = TONES[night ? 'dark' : scheme][WHO_AM_I_TONE];
   const svg = useMemo(() => deerSilhouetteSvg(tone.lip, size), [tone.lip, size]);
-  const turn = useRef(new Animated.Value(identity && !reduce ? 0 : 1)).current;
+  const turn = useAnimated(identity && !reduce ? 0 : 1);
   const shown = !!identity;
   useEffect(() => {
     if (!shown || reduce) {

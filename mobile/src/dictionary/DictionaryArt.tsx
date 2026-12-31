@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { DICTIONARY_CANVAS, dictionaryStillSvg, dictionaryTileSvg, dictionaryTiles, type DictionaryTile } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useTheme } from '../theme/ThemeProvider';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The picture's size on the page. */
 const SIZE = 232;
@@ -43,7 +44,7 @@ function FloatingTile({ tile, beat }: { tile: DictionaryTile; beat: number }): R
     () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cx - BOX / 2} ${cy - BOX / 2} ${BOX} ${BOX}">${dictionaryTileSvg(tile)}</svg>`,
     [tile, cx, cy],
   );
-  const rise = useRef(new Animated.Value(0)).current;
+  const rise = useAnimated(0);
   useEffect(() => {
     if (reduce || !awake) {
       rise.setValue(0);

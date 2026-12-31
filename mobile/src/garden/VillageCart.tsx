@@ -3,7 +3,7 @@
  * is loaded. Full, it drives off past the stepping stones and down behind the clouds; it comes back from behind those on
  * the right. The donkey's steps and the wheel follow the way it has gone. Under Reduce Motion and in a calm garden it only fades.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { GARDEN_CART_LAID, GARDEN_SHADOW_ALPHA, gardenCartOver, type GardenBox, type GardenCart, type GardenLight } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -12,6 +12,7 @@ import { useGardenStill } from './calm';
 import { Lit, UNSEEN } from './Lit';
 import type { PlacedBox } from './MailPigeon';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The way off and the way back, in units of the scene from where it stands, and how much of it is walked before it has faded in or begins to fade out. */
 const OFF = { ms: 4600, x: -124, y: 54, fade: 0.9 } as const;
@@ -45,7 +46,7 @@ export function VillageCart({
   const stands = cart.at !== 'away';
   const [was, setWas] = useState(stands);
   const [drives, setDrives] = useState<'off' | 'back' | null>(null);
-  const gone = useRef(new Animated.Value(0)).current;
+  const gone = useAnimated(0);
   // Set while it is drawn, so it is never seen standing there for a moment before it comes.
   if (was !== stands) {
     setWas(stands);

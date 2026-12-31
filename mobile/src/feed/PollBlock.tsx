@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { linesOf, pollLeaders, pollPercents, pollResultsShown, pollTimeLeft, type PostPollView } from '@kurda/shared';
 import { Text } from '../theme/Text';
@@ -11,6 +11,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber, sideBySide } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
+import { useClock } from '../i18n/useClock';
 import { getPost } from '../library/api';
 import { useDirection } from '../reports/direction';
 import { ease } from '../theme/animate';
@@ -21,6 +22,7 @@ import { Pressable } from '../theme/Pressable';
 import { useSteady } from '../theme/useSteady';
 import { useTheme } from '../theme/ThemeProvider';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { keepPoll, usePoll, votePoll } from './postAnswers';
 
 /**
@@ -109,7 +111,9 @@ export function PollBlock({
     if (res.ok && res.data.poll && user) keepPoll(user.id, postId, res.data.poll);
   });
   // Closed since it was read: its counts may be seen now.
-  const late = !poll.ended && pollTimeLeft(poll.endsAt) === null;
+  const late = useClock((now) => !poll.ended && pollTimeLeft(poll.endsAt, now) === null);
+  const foot = useClock((now) => pollFoot(shown, t, locale, (n) => formatCompact(n, locale), now));
+  const saidFoot = useClock((now) => pollFoot(shown, t, locale, (n) => formatNumber(n, locale), now));
   useEffect(() => {
     if (late) void reread();
   }, [late, reread]);
@@ -170,10 +174,10 @@ export function PollBlock({
         maxFontSizeMultiplier={onPage ? fontScaleCap.page : undefined}
         numberOfLines={2}
         style={[styles.foot, dir.text, { color: onPage ? inked(strong, SOFT) : colors.textSecondary }]}
-        accessibilityLabel={pollFoot(shown, t, locale, (n) => formatNumber(n, locale))}
+        accessibilityLabel={saidFoot}
         testID="post-poll-foot"
       >
-        {pollFoot(shown, t, locale, (n) => formatCompact(n, locale))}
+        {foot}
       </Text>
     </View>
   );
@@ -239,7 +243,7 @@ function Result({ percent, leading, mine, ...said }: Said & { percent: number | 
 function Bar({ percent, colour }: { percent: number; colour: string }): React.JSX.Element {
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const grown = useRef(new Animated.Value(percent)).current;
+  const grown = useAnimated(percent);
   useEffect(() => {
     if (reduce) {
       grown.setValue(percent);

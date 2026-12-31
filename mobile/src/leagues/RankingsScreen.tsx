@@ -7,6 +7,7 @@ import type { ApiError } from '../api/types';
 import { useKept } from '../api/kept';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { getLeague } from '../ranks/api';
@@ -155,23 +156,26 @@ function LeagueTitle({ league, onOpen }: { league: LeagueView | null; onOpen: ()
 /** How long the week still runs: the league's own end, or the same Monday where the league has not answered. */
 function WeekLeft({ endsAt }: { endsAt: string | undefined }): React.JSX.Element {
   const { t, locale } = useI18n();
-  return <StagePill icon="timer">{weekLeftText(t, endsAt ?? weekEndsAt(weekStart(new Date())).toISOString(), locale)}</StagePill>;
+  const left = useClock((now) => weekLeftText(t, endsAt ?? weekEndsAt(weekStart(new Date(now))).toISOString(), locale, now));
+  return <StagePill icon="timer">{left}</StagePill>;
 }
 
 /** What "this season" is: its first and last day, which turn at 00:00 UTC and so are named there. */
 function SeasonDates(): React.JSX.Element {
   const { locale } = useI18n();
   const { colors } = useTheme();
-  const season = leagueSeasonOf(new Date());
-  const day = (at: Date): string => dateText(at, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  // The last day is the one before the next season opens.
-  return <Text style={[styles.line, { color: colors.textPrimary }]} testID="rankings-season">{`${day(seasonStartsAt(season))} – ${day(new Date(seasonEndsAt(season).getTime() - 1))}`}</Text>;
+  const dates = useClock((now) => {
+    const season = leagueSeasonOf(new Date(now));
+    const day = (at: Date): string => dateText(at, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    // The last day is the one before the next season opens.
+    return `${day(seasonStartsAt(season))} – ${day(new Date(seasonEndsAt(season).getTime() - 1))}`;
+  });
+  return <Text style={[styles.line, { color: colors.textPrimary }]} testID="rankings-season">{dates}</Text>;
 }
 
 function SeasonLeft(): React.JSX.Element {
   const { t } = useI18n();
-  const now = new Date();
-  const days = weekDaysLeft(seasonEndsAt(leagueSeasonOf(now)).toISOString(), now.getTime()) ?? 0;
+  const days = useClock((now) => weekDaysLeft(seasonEndsAt(leagueSeasonOf(new Date(now))).toISOString(), now) ?? 0);
   return <StagePill icon="timer">{days === 0 ? t('rankings.season.lastDay') : days === 1 ? t('leagues.dayLeft') : t('leagues.daysLeft', { count: days })}</StagePill>;
 }
 

@@ -13,6 +13,7 @@ import { useRealtimeReconnect } from '../realtime/RealtimeProvider';
 import { deliver, same, withoutFirst, type Outgoing, type Said, type Told } from './sending';
 import { keepSent } from './voice/files';
 import { VOICE_SENT } from './voice/send';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Messages sent and not yet answered by the server, by conversation (`dmDraft` and `groupDraft` name them, chat/drafts.ts).
@@ -132,7 +133,7 @@ function settled(who: string, place: string, id: string, as?: string): void {
 }
 
 /** Whether a message that did not go will go out by itself. */
-export const goesByItself = ({ refused, createdAt }: { refused?: boolean; createdAt: string }): boolean => !refused && Date.now() - Date.parse(createdAt) < BY_ITSELF_MS;
+export const goesByItself = ({ refused, createdAt }: { refused?: boolean; createdAt: string }, now: number = Date.now()): boolean => !refused && now - Date.parse(createdAt) < BY_ITSELF_MS;
 
 /** One conversation's messages on their way, for its screen; `newest` is when the newest message it has from the server was sent. */
 export function useOutgoing(
@@ -217,7 +218,7 @@ const tell = (place: string, copy: Copy | null): void => {
 /** For an open thread: `heard` for each of its messages that went out by itself. */
 export function useSentByItself(place: string, heard: Heard): void {
   const handler = useRef(heard);
-  handler.current = heard;
+  useNewest(handler, heard);
   useEffect(() => {
     const own: Heard = (copy) => handler.current(copy);
     const here = hearing.get(place) ?? new Set<Heard>();

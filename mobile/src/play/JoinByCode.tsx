@@ -35,6 +35,7 @@ import { tileTone, type TileState } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { SheetSlot } from '../theme/SheetSlot';
+import { useAnimated } from '../theme/useAnimated';
 import { Sheet, useAnnouncer } from '../stories/ui';
 import { joinByCode } from './api';
 import { Face } from './CodeTicket';
@@ -252,7 +253,7 @@ function CodeBoxes({ code, phase, focused, flipped }: { code: string; phase: Pha
 
   // A box's flip to green: over on its edge and back, the colour changing when side-on.
   const flips = useRef(Array.from({ length: JOIN_CODE_LENGTH }, () => new Animated.Value(0))).current;
-  const burst = useRef(new Animated.Value(0)).current;
+  const burst = useAnimated(0);
   useEffect(() => {
     if (phase !== 'success' || reduce) return;
     const run = Animated.parallel([
@@ -267,7 +268,7 @@ function CodeBoxes({ code, phase, focused, flipped }: { code: string; phase: Pha
   }, [phase, reduce, flips, burst]);
 
   // The caret in the next box, blinking; still under Reduce Motion.
-  const caret = useRef(new Animated.Value(1)).current;
+  const caret = useAnimated(1);
   useEffect(() => {
     if (active < 0 || reduce || !awake) {
       caret.setValue(1);

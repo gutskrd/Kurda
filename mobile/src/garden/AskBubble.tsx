@@ -24,6 +24,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import type { Point } from './arc';
 
@@ -96,7 +97,7 @@ export function AskBubble({
 }): React.JSX.Element | null {
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(ask);
-  const pop = useRef(new Animated.Value(0)).current;
+  const pop = useAnimated(0);
   // The same ask with one thing more handed over only gains its tick.
   if (ask !== null && ask !== shown && ask.n === shown?.n) setShown(ask);
   const n = ask?.n ?? null;

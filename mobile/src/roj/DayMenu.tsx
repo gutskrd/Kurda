@@ -9,6 +9,7 @@ import { shownName } from '../social/format';
 import { useFollow } from '../social/useFollow';
 import { useRoj, dropPerson } from './store';
 import { RojActions, type RojAction } from './RojSheets';
+import { useNewest } from '../theme/useNewest';
 
 /** The “⋯” of somebody's day: reporting it, who they are, and hearing no more of them. */
 
@@ -74,7 +75,7 @@ export function DayMenu({
   // Unfollowed, after the question asked of a friend: seen here as the button is, before the server has answered.
   const before = useRef(follows);
   const left = useRef(leave);
-  left.current = leave;
+  useNewest(left, leave);
   useEffect(() => {
     if (before.current && !follows) left.current();
     before.current = follows;

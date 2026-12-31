@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { timing } from './animate';
 import { Icon, type IconName } from './Icon';
 import { duration } from './motion';
+import { useAnimated } from './useAnimated';
 
 /**
  * Two icons in one place that trade softly, so a change of state (copied, playing) reads as one icon turning into the
@@ -12,7 +13,7 @@ import { duration } from './motion';
  */
 export function IconSwap({ swapped, from, to, size, color }: { swapped: boolean; from: IconName; to: IconName; size: number; color: string }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const t = useRef(new Animated.Value(swapped ? 1 : 0)).current;
+  const t = useAnimated(swapped ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       t.setValue(swapped ? 1 : 0);

@@ -22,6 +22,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { ringOf, ringRoom, RojFace } from './RojFace';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
@@ -224,7 +225,7 @@ function Badge({ icon, testID }: { icon: 'plus' | 'send' | 'alert'; testID: stri
 
 /** Springs in from slightly smaller, `delay` after the row arrives; null is simply there. */
 function SpringIn({ delay, children }: { delay: number | null; children: ReactNode }): React.JSX.Element {
-  const arrive = useRef(new Animated.Value(delay === null ? 1 : 0)).current;
+  const arrive = useAnimated(delay === null ? 1 : 0);
   const springIn = useEffectEvent(() => {
     if (delay === null) return;
     const run = springTo(arrive, 1, 'bouncy', delay);

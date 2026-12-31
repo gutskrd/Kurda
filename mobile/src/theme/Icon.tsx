@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { HEVALO_GLYPHS, coinSvg, facesForward, gemSvg, waterDropSvg, type HevaloGlyph } from '@kurda/shared';
@@ -10,6 +10,7 @@ import { timing } from './animate';
 import { PULSE_MS } from './motion';
 import { useTheme } from './ThemeProvider';
 import { ICON_PATHS, ICON_VIEWBOX, type IconName as FamilyIconName } from './icon-paths';
+import { useAnimated } from './useAnimated';
 
 /**
  * A glyph from the icon family, or one Hevalo draws in its weight where the family has none (shared `HEVALO_GLYPHS`),
@@ -119,7 +120,7 @@ export function BreathingIcon({
   breaths?: number;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
+  const opacity = useAnimated(1);
 
   // Only while its screen is in front.
   const alive = useMotionAlive();

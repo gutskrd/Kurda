@@ -17,6 +17,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { TileButton } from '../../theme/Tile';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
 import { useSteady } from '../../theme/useSteady';
+import { useAnimated } from '../../theme/useAnimated';
 import { useAnswerMode } from '../answerModePref';
 import { keepToldTips, tipsFor, toldTips, type LessonTip as Tip, type SpotName } from '../tips';
 import type { Exercise } from '../types';
@@ -156,8 +157,8 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<{ w: number; h: number } | null>(null);
   const [body, setBody] = useState(TIP_GUESS);
-  const shown = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(1)).current;
+  const shown = useAnimated(0);
+  const rise = useAnimated(1);
   const words = useRef<View>(null);
 
   const leaving = useRef(false);

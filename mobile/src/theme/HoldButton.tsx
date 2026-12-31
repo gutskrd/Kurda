@@ -15,6 +15,8 @@ import { useTheme } from './ThemeProvider';
 import { blend } from './tileTones';
 import { radii, spacing, typography } from './tokens';
 import { WhyBubble } from './WhyBubble';
+import { useAnimated } from './useAnimated';
+import { useNewest } from './useNewest';
 
 /** How long a press must last to confirm. */
 export const HOLD_MS = 800;
@@ -65,11 +67,11 @@ export function HoldButton({
   const dir = useDirection();
   const reduce = useReducedMotion();
   const reader = useScreenReader();
-  const fill = useRef(new Animated.Value(0)).current;
+  const fill = useAnimated(0);
   const progress = useRef(0);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
   const confirmed = useRef(onConfirm);
-  confirmed.current = onConfirm;
+  useNewest(confirmed, onConfirm);
   const [full, setFull] = useState(false);
   const fired = useRef(false);
   const [tip, setTip] = useState(0);

@@ -26,6 +26,7 @@ import { ROW_HEIGHT, RowsSkeleton, StandingRow, ZoneLine } from './StandingRow';
 import { PODIUM, fromBoard, fromLeague, linesAfterPodium, type Line, type Standing } from './standing';
 import type { BoardRead, BoardScope } from './useBoard';
 import { EmptyState } from '../theme/EmptyState';
+import { useNewest } from '../theme/useNewest';
 
 /** Where your own row is against the screen: on it, scrolled past, still below, or not on the page yet. */
 type MeAt = 'shown' | 'above' | 'below' | 'absent';
@@ -174,7 +175,7 @@ export function Leaderboard({
   }, [table.id]);
   // The rows on screen say where yours is; kept in a ref, since the list reads its handler once.
   const mineRef = useRef(mineLine);
-  mineRef.current = mineLine;
+  useNewest(mineRef, mineLine);
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const at = mineRef.current;
     if (at < 0) return;

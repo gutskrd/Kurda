@@ -17,7 +17,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { HeaderButton } from './HeaderButton';
 import { useEdgePanel } from './edgePanel';
-import { pageWidth } from '../theme/pageWidth';
+import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
 
 /**
@@ -69,7 +69,7 @@ export function SideMenu({
   const fromRight = (side === 'end') !== (dir.row === 'row-reverse');
   const sign = fromRight ? 1 : -1;
   const insets = useSafeAreaInsets();
-  const width = Math.round(pageWidth() * WIDTH_RATIO);
+  const width = Math.round(usePageWidth() * WIDTH_RATIO);
   // The motion every edge panel shares: the interface spring, a drag to close, and Android's back.
   const { drag, slide, scrim } = useEdgePanel({ open, onClose, width, sign });
 

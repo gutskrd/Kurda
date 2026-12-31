@@ -103,7 +103,7 @@ export function PageStrip({
             {on.length > 0 ? (
               <View style={[styles.faces, dir.rtl ? { marginRight: -FACE / 2 } : { marginLeft: -FACE / 2 }, { width: FACE + 2 * RIM + (on.length - 1) * FACE_STEP }]}>
                 {on.map((person, n) => (
-                  <View key={person.id} style={[styles.face, { [dir.rtl ? 'right' : 'left']: n * FACE_STEP, backgroundColor: colors.background }]} testID={`joint-page-${i}-${person.username}`}>
+                  <View key={person.id} style={[styles.face, dir.rtl ? { right: n * FACE_STEP } : { left: n * FACE_STEP }, { backgroundColor: colors.background }]} testID={`joint-page-${i}-${person.username}`}>
                     <Avatar name={shownName(person)} size={FACE} photoUrl={person.avatarUrl} />
                   </View>
                 ))}

@@ -8,6 +8,7 @@ import { springTo, timing } from '../../theme/animate';
 import { duration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 
 /** How tall a box is: a digit somebody is copying out of an email wants room. */
 const BOX_HEIGHT = 60;
@@ -101,8 +102,8 @@ function Box({
   colors: ReturnType<typeof useTheme>['colors'];
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const settle = useRef(new Animated.Value(digit ? 1 : 0)).current;
-  const pulse = useRef(new Animated.Value(1)).current;
+  const settle = useAnimated(digit ? 1 : 0);
+  const pulse = useAnimated(1);
   const alive = useMotionAlive();
 
   // A digit arrives with a small settle; one taken back is simply gone.

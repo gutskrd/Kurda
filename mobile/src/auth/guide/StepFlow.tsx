@@ -24,6 +24,8 @@ import { GAZE_AT_FIELD, HevaloGuide } from './HevaloGuide';
 import { PageDots } from './PageDots';
 import { useGuideReaction } from './reaction';
 import { KEYBOARD_ROOM } from '../../theme/keyboard';
+import { useAnimated } from '../../theme/useAnimated';
+import { useNewest } from '../../theme/useNewest';
 
 /**
  * How a step's turn with the server ended: on to the next (after `hold` milliseconds on this step, for a moment such as a
@@ -242,7 +244,7 @@ export function StepFlow({
   }, [seq]);
 
   const onStepRef = useRef(onStep);
-  onStepRef.current = onStep;
+  useNewest(onStepRef, onStep);
   useEffect(() => {
     onStepRef.current?.(step.key);
   }, [step.key]);
@@ -471,7 +473,7 @@ export function StepFlow({
 /** A step's picture behind the page, fading in over the plain background as the step arrives; at once under Reduce Motion. */
 function Backdrop({ children }: { children: ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const opacity = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const opacity = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (!reduce) timing(opacity, 1, duration.slow).start();
   }, [opacity, reduce]);

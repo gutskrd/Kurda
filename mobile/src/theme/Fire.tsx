@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import {
@@ -45,6 +45,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useTheme } from './ThemeProvider';
 import { shareOrigin } from './turnPoint';
+import { useAnimated } from './useAnimated';
 
 /**
  * The streak's fire (shared `art/fire.ts`), the same drawing as the website, at its stage (`level`), from cold logs to
@@ -103,8 +104,8 @@ export function Fire({
   const [grownFrom, setGrownFrom] = useState<FireGrowth | null>(null);
   const growing = growth && grownFrom !== growth ? growth : null;
   const moving = !reduce && !still && drawing.moving;
-  const clock = useRef(new Animated.Value(0)).current;
-  const grow = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
+  const grow = useAnimated(0);
 
   useEffect(() => {
     if (!moving || !awake) return;

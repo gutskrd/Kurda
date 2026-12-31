@@ -2,7 +2,7 @@
  * What a circle builds, as it stands (shared circle-works.ts): the pieces laid so far on their patch of meadow, with the
  * finished thing faint behind them. Pieces laid since this phone last showed it come down onto it and are felt once.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { circleWorkSvg, workPartsAt, workPartsOf, type CircleWorkArtOptions, type CircleWorkKey, type TogetherWork } from '@kurda/shared';
@@ -14,6 +14,7 @@ import { timing } from '../theme/animate';
 import { ConfettiBurst, useCelebration } from '../theme/CelebrationParts';
 import { BURST } from '../theme/celebration';
 import { useTheme } from '../theme/ThemeProvider';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How strongly the finished thing shows behind what stands. */
 const GHOST = 0.24;
@@ -135,7 +136,7 @@ export function WorkSite({ circleId, work, kind, width }: { circleId: string; wo
   const { size } = room;
   const reduce = useReducedMotion();
   const coming = useComing(circleId, work.n, workPartsAt(kind, work.pieces, work.of));
-  const fall = useRef(new Animated.Value(0)).current;
+  const fall = useAnimated(0);
   const [landed, setLanded] = useState<Coming | null>(null);
   const { built } = work;
 

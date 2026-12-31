@@ -4,6 +4,7 @@ import type { GardenPictureName } from '@kurda/shared';
 import { ARC_STEPS, arcOf, type Point } from './arc';
 import { UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How high something handed over arcs over the straight way. */
 const LIFT = 56;
@@ -22,7 +23,7 @@ export interface Passing {
 /** The one thing being handed over the garden, in one arc from where it was to where it goes. */
 export function GardenPassing({ passing, onLanded }: { passing: Passing; onLanded: () => void }): React.JSX.Element {
   const { picture, from, to, size, ms } = passing;
-  const way = useRef(new Animated.Value(0)).current;
+  const way = useAnimated(0);
   const landed = useRef(onLanded);
   useEffect(() => {
     landed.current = onLanded;

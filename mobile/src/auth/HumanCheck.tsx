@@ -13,6 +13,7 @@ import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { useAuth } from './AuthContext';
 import { useChallenge } from './challenge/useChallenge';
 
@@ -97,7 +98,7 @@ function CheckRound({ onPassed, onFailed }: { onPassed: () => void; onFailed: ()
   const { scheme } = useTheme();
   const { view, token, spend } = useChallenge('lesson', { dark: scheme === 'dark' });
   const said = useRef({ onPassed, onFailed, client, token, spend });
-  said.current = { onPassed, onFailed, client, token, spend };
+  useNewest(said, { onPassed, onFailed, client, token, spend });
 
   // Once per try: a new round is a new mount (its key), so nothing that re-renders the sheet sends the check again.
   useEffect(() => {

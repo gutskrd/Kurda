@@ -10,6 +10,7 @@ import { duration } from '../theme/motion';
 import { NOTICE_MS, onNotice } from '../theme/notice';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useNoteCovered, useOfflineSaidHere } from './saysOffline';
 import { useIsOnline } from './useNetworkStatus';
 import { useI18n } from '../i18n/I18nContext';
@@ -32,7 +33,7 @@ export function OfflineBanner(): React.JSX.Element {
   const card = useSolidCard();
   const [height, setHeight] = useState(0);
   const place = useFootStyle('offline', said ? height : 0);
-  const anim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = shown.
+  const anim = useAnimated(0); // 0 = hidden, 1 = shown.
 
   useEffect(() => {
     const run = timing(anim, said ? 1 : 0, duration.base);

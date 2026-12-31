@@ -33,7 +33,7 @@ import { useBlock } from '../social/blocks';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { BirdBadge, LetterSheet } from './LetterParts';
-import { LetterComposer, rememberedPaper, type ComposedLetter } from './LetterComposer';
+import { LetterComposer, useRememberedPaper, type ComposedLetter } from './LetterComposer';
 import { usePaperScroll } from './usePaperScroll';
 import { useWidgetPin } from './widgetPin';
 import { letterErrorText } from './errors';
@@ -42,6 +42,7 @@ import { onLetterNotice } from './letterPushes';
 import { HeldNote, PictureRefusal } from '../pictures/PictureReview';
 import { isHeld, rejectionOf } from '../pictures/review';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { useNewest } from '../theme/useNewest';
 
 /** The minimum gap between re-reads when the app returns to the front. */
 const FRONT_GAP_MS = 5000;
@@ -109,7 +110,7 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
   // While in view, re-read on server changes and on notifications for this correspondence.
   const focused = useIsFocused();
   const inView = useRef(focused);
-  inView.current = focused;
+  useNewest(inView, focused);
   const again = useCallback(() => {
     if (!inView.current) return;
     shownAt.current = Date.now();
@@ -212,7 +213,8 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
   // The newest letter is yours and its drawing waits for a person: it has not gone yet.
   const held = letters.length > 0 && letters[letters.length - 1]!.mine && isHeld(letters[letters.length - 1]);
   // The paper you last wrote on anywhere, else the one you last wrote to them on.
-  const ownPaper = rememberedPaper() ?? [...letters].reverse().find((l) => l.mine && l.decor)?.decor?.paper ?? null;
+  const lastPaper = useRememberedPaper();
+  const ownPaper = lastPaper ?? [...letters].reverse().find((l) => l.mine && l.decor)?.decor?.paper ?? null;
 
   return (
     <GradientBackground>

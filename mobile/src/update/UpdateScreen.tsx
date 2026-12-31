@@ -23,6 +23,8 @@ import { duration } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { mayOffer, snoozeOffer, useAppUpdate } from './appUpdate';
 
 /** A newer version is asked about on coming back to the app at most this often; a required one every time. */
@@ -54,7 +56,7 @@ export function UpdateHost(): React.JSX.Element | null {
   const launched = useRef(false);
   const required = update?.required === true;
   const requiredRef = useRef(required);
-  requiredRef.current = required;
+  useNewest(requiredRef, required);
 
   useEffect(() => {
     const ask = (): void => {
@@ -120,7 +122,7 @@ export function RequiredUpdate({ update }: { update: AppUpdate }): React.JSX.Ele
   const versions = useVersionLine(update.latest);
 
   // A gentle fade in; nothing at all for somebody who has asked for less motion.
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enter = useAnimated(reduceMotion ? 1 : 0);
   useEffect(() => {
     if (reduceMotion) {
       enter.setValue(1);

@@ -6,6 +6,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useGardenStill } from './calm';
 import { Lit, UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How a building springs when a stone is laid on it. */
 const LAID_MS = 460;
@@ -41,7 +42,7 @@ export function GardenBuilding({
   testID: string;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const size = useRef(new Animated.Value(1)).current;
+  const size = useAnimated(1);
   const was = useRef(picture);
   useEffect(() => {
     if (was.current === picture) return;
@@ -72,7 +73,7 @@ export function GardenBuilding({
 function AtWork({ picture, box }: { picture: GardenPictureName; box: Placed }): React.JSX.Element {
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const breath = useRef(new Animated.Value(0)).current;
+  const breath = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     const ease = Easing.inOut(Easing.sin);

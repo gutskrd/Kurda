@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -6,6 +6,7 @@ import { springTo } from '../theme/animate';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * "New" on a badge earned since the app last opened (keys from `useFreshBadges`): a small gold pill at the tile's
@@ -16,7 +17,7 @@ export function NewChip({ delayMs = 0, style }: { delayMs?: number; style?: Styl
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const scale = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       scale.setValue(1);

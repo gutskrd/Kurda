@@ -57,7 +57,7 @@ export function HeaderButton({
   const { colors } = useTheme();
   const grouped = useContext(InPill);
   // A menu this opens stands beside the button, inside a pill too.
-  const origin = usePressOrigin();
+  const { ref: placeRef, note } = usePressOrigin();
   const glass = useGlassShape('control');
   const bare = useContext(InSystemBar);
   const marks = (
@@ -75,9 +75,9 @@ export function HeaderButton({
   if (grouped) {
     return (
       <Pressable
-        ref={origin.ref}
+        ref={placeRef}
         onPress={onPress}
-        onPressIn={() => origin.note()}
+        onPressIn={note}
         accessibilityRole="button"
         accessibilityLabel={label}
         testID={testID}

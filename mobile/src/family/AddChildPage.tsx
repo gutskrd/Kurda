@@ -27,6 +27,7 @@ import { useOpenLegal } from '../legal/links';
 import { addChild, type ChildSummary } from './api';
 import { forgetFamily } from './overview';
 import { FormError } from './parts';
+import { useArtOverrides } from '../art/overrides';
 
 /** What the notice before consent says, each with its glyph: what is kept, what for, who handles it, and the parent's rights. */
 const NOTICE: ReadonlyArray<{ key: TranslationKey; icon: IconName }> = [
@@ -48,6 +49,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
   // A child profile is for 6 to 12, or to 13 where the country starts an account of one's own at 14 (shared/src/country-rules.ts).
   const until = user?.here?.childProfileUntil ?? MIN_SIGNUP_AGE;
   const { colors } = useTheme();
+  const art = useArtOverrides();
   const { t, locale } = useI18n();
   const openLegal = useOpenLegal();
   const dir = useDirection();
@@ -182,7 +184,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
                 style={[styles.avatarTile, { borderColor: avatar === key ? colors.primary : 'transparent', backgroundColor: colors.controlTrack }]}
                 testID={`child-avatar-${key}`}
               >
-                <Avatar name="" size={44} photoUrl={avatarAssetUrl(key)} />
+                <Avatar name="" size={44} photoUrl={avatarAssetUrl(key, art)} />
               </PressableScale>
             ))}
           </View>

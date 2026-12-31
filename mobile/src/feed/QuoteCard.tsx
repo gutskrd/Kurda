@@ -8,7 +8,7 @@ import { useLargeText } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import { sideBySide } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
-import { noticeTime } from '../notifications/inbox';
+import { useAgo } from '../notifications/useAgo';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { MakerFaces, madeBy, makersOf } from '../social/Makers';
@@ -79,6 +79,7 @@ export function QuoteCard({
   const soft = ink ? inked(ink, SOFT) : colors.textSecondary;
   const edge = { borderColor: ink ? inked(ink, EDGE) : colors.separator };
   const ground = ink ? inked(ink, GROUND) : colors.controlTrack;
+  const ago = useAgo(quoted.gone ? null : quoted.at);
   if (quoted.gone) {
     return (
       <View style={[styles.card, styles.goneCard, { flexDirection: dir.row, backgroundColor: under }, edge, style]} testID="quote-card">
@@ -107,7 +108,7 @@ export function QuoteCard({
             </Text>
           </SealedName>
           <Text maxFontSizeMultiplier={most} style={[styles.meta, large && styles.metaUnder, { color: soft }]} numberOfLines={1}>
-            {gone || makers || under ? noticeTime(quoted.at, t, locale) : sideBySide([`@${quoted.author.username}`, noticeTime(quoted.at, t, locale)], locale)}
+            {gone || makers || under ? ago : sideBySide([`@${quoted.author.username}`, ago], locale)}
           </Text>
         </View>
       </View>

@@ -38,6 +38,12 @@ function watchSweep(): () => void {
 
 /** How many blocks are grey now. */
 let grey = 0;
+function turnGrey(): () => void {
+  grey += 1;
+  return () => {
+    grey -= 1;
+  };
+}
 
 /**
  * A skeleton placeholder: a soft block in the shape of what is coming, with a narrow band of light passing over it
@@ -73,10 +79,7 @@ export function Skeleton({
       const id = setTimeout(() => setShown(true), REVEAL_AFTER_MS);
       return () => clearTimeout(id);
     }
-    grey++;
-    return () => {
-      grey--;
-    };
+    return turnGrey();
   }, [shown]);
 
   // A skeleton behind another tab, or in a backgrounded app, does not keep the shared sweep running.

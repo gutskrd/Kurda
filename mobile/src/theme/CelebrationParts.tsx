@@ -7,6 +7,7 @@ import { playSound } from '../feedback/sounds';
 import { springTo, timing } from './animate';
 import { burstPlan, celebrationPlan, type CelebrationPlan, type Fleck } from './celebration';
 import { radii } from './tokens';
+import { useAnimated } from './useAnimated';
 
 /**
  * A celebration's parts (celebration.ts says how it goes): the art's arrival, the ring, the burst and the words, on
@@ -37,10 +38,10 @@ interface Celebrating {
 export function useCelebration({ feel = true, sound = 'reward', delayMs = 0 }: { feel?: boolean; sound?: 'complete' | 'reward'; delayMs?: number } = {}): Celebrating {
   const reduce = useReducedMotion();
   const plan = useMemo(() => celebrationPlan(reduce), [reduce]);
-  const art = useRef(new Animated.Value(0)).current;
-  const ring = useRef(new Animated.Value(0)).current;
-  const burst = useRef(new Animated.Value(0)).current;
-  const details = useRef(new Animated.Value(0)).current;
+  const art = useAnimated(0);
+  const ring = useAnimated(0);
+  const burst = useAnimated(0);
+  const details = useAnimated(0);
   const [playing, setPlaying] = useState(true);
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const felt = useRef(false);

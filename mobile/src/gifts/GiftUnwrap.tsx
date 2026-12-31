@@ -47,6 +47,8 @@ import { heldDim } from '../theme/MotionParts';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
 import { Modal } from '../theme/Modal';
 import { MomentBody } from '../theme/MomentBody';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { PLUS_LENGTH, plusTermOf, plusTimeLine } from './plusGift';
 import { PlusUnwrapStage } from './PlusUnwrap';
 
@@ -115,7 +117,7 @@ export function GiftUnwrap({
   const box = Math.round(art * 1.05);
   // The moment is night in either scheme.
   const colors = useDarkColors();
-  const details = useRef(new Animated.Value(0)).current;
+  const details = useAnimated(0);
   const [revealed, setRevealed] = useState(false);
   const [equippable, setEquippable] = useState<EquippableCategory | null>(card.equippable);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -127,13 +129,13 @@ export function GiftUnwrap({
   const sky = useWindowDimensions();
   // Held in a ref: a parent passing a fresh one on every render must not reopen the gift.
   const opened = useRef(onOpened);
-  opened.current = onOpened;
+  useNewest(opened, onOpened);
 
   // Whether it was opened before this moment, read once: the card is replaced by the opened one.
   const openedBefore = useRef(target.card.myOpened);
   const isPlus = useRef(term !== null);
   const refresh = useRef(refreshUser);
-  refresh.current = refreshUser;
+  useNewest(refresh, refreshUser);
   // Open it on the server as the moment starts, so "Opened" reaches the sender.
   useEffect(() => {
     let alive = true;
@@ -391,7 +393,7 @@ export function PostGiftOpen({ giftId, onDone }: { giftId: string; onDone: () =>
   const { client } = useAuth();
   const [card, setCard] = useState<GiftCard | null>(null);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
   useEffect(() => {
     let alive = true;
     void openGift(client, giftId).then((res) => {

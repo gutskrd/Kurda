@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -39,6 +39,7 @@ import { timing, turnCard } from '../theme/animate';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
+import { useAnimated } from '../theme/useAnimated';
 import { PIECE, Piece } from '../games/pieces';
 import { EmblemArt } from './art';
 import { Cloth } from './parts';
@@ -77,7 +78,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
   const dir = useDirection();
   const reader = useReader();
   const board = view.board;
-  const glow = useRef(new Animated.Value(1)).current;
+  const glow = useAnimated(1);
   const speaking = board?.phase === 'clues' ? (board.turn?.seat ?? null) : null;
   // The mark on whose turn it is breathes only while the table is the screen in front.
   const alive = useMotionAlive();
@@ -496,7 +497,7 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
   const { user } = useAuth();
   const reduce = useReducedMotion();
   const board = view.board;
-  const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const turn = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       turn.setValue(1);

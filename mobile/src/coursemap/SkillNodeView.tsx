@@ -32,6 +32,8 @@ import { duration } from '../theme/motion';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { FACE_INK, REST, barAt, barOf, stopLook, type ToneColors } from './path';
 import { MilestoneArt, STOP_FACE, StopArt } from './PathWorld';
 import { WaxSeal, stampTrack } from './WaxSeal';
@@ -160,11 +162,11 @@ export function SkillNodeView({
   const shutLook: PathStopLook = stop.kind === 'story' ? 'storyLocked' : 'chest';
 
   // A pop as it finishes or opens; an opened stop's padlock gives way to its number.
-  const pop = useRef(new Animated.Value(1)).current;
-  const lock = useRef(new Animated.Value(opening ? 1 : 0)).current;
-  const shut = useRef(new Animated.Value(unlocking ? 1 : 0)).current;
-  const before = useRef(new Animated.Value(was ? 1 : 0)).current;
-  const wobble = useRef(new Animated.Value(0)).current;
+  const pop = useAnimated(1);
+  const lock = useAnimated(opening ? 1 : 0);
+  const shut = useAnimated(unlocking ? 1 : 0);
+  const before = useAnimated(was ? 1 : 0);
+  const wobble = useAnimated(0);
   // A stop already drawn when the change arrives starts from its old look, from the first frame.
   const seen = useRef(change);
   if (seen.current !== change) {
@@ -205,10 +207,10 @@ export function SkillNodeView({
   }, [change, finishing, before]);
 
   // The stamping moment, once: the tile squashes under the stamp as it lands, felt as a light tap.
-  const moment = useRef(new Animated.Value(0)).current;
+  const moment = useAnimated(0);
   const pressing = !!stamp?.pressing;
   const stamped = useRef(stamp?.onStamped);
-  stamped.current = stamp?.onStamped;
+  useNewest(stamped, stamp?.onStamped);
   const pressDelay = stamp?.delay ?? 0;
   // Sealed in its moment just now: with three apples, fire gilds its wax.
   const [fresh, setFresh] = useState(false);
@@ -252,7 +254,7 @@ export function SkillNodeView({
   const roundDone = !!moved && moved.to.rounds > moved.from.rounds;
   // A round made whole on a stop already sealed: the stamp comes back as the stop finishes and presses the new apple in,
   // felt as a light tap; until then it shows the apples it had.
-  const again = useRef(new Animated.Value(0)).current;
+  const again = useAnimated(0);
   const three = (n: number): number => Math.min(TOPIC_STARS, Math.max(1, n));
   const pressFrom = roundDone && moved && moved.from.rounds >= 1 && !!stamp && !pressing && !reduce ? three(moved.from.rounds) : null;
   const [pressingAgain, setPressingAgain] = useState(pressFrom !== null);
@@ -490,7 +492,7 @@ const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
  */
 function Shine(): React.JSX.Element | null {
   const alive = useMotionAlive();
-  const sweep = useRef(new Animated.Value(0)).current;
+  const sweep = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     // Back in sight, the glint starts again from its side rather than where it stopped.
@@ -526,7 +528,7 @@ const GLOW = { rx: 66, ry: 32 } as const;
  */
 function Glow({ fill }: { fill: string }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const pulse = useRef(new Animated.Value(1)).current;
+  const pulse = useAnimated(1);
   const swell = useEffectEvent(() => {
     if (reduce) return;
     const run = Animated.sequence([Animated.delay(PULSE_AT_MS), timing(pulse, PULSE + 0.06, duration.quick + 40), springTo(pulse, 1, 'bouncy')]);
@@ -558,7 +560,7 @@ function Glow({ fill }: { fill: string }): React.JSX.Element {
  */
 function useSquish(flat: boolean): { style: object; onPressIn: () => void; onPressOut: () => void } {
   const reduce = useReducedMotion();
-  const press = useRef(new Animated.Value(0)).current;
+  const press = useAnimated(0);
   const to = (value: number): Animated.AnimatedInterpolation<number> => press.interpolate({ inputRange: [0, 1], outputRange: [0, value] });
   const squish = (wide: number, tall: number): object[] => [
     { scaleX: press.interpolate({ inputRange: [0, 1], outputRange: [1, reduce ? 1 : wide] }) },
@@ -605,8 +607,8 @@ function Callout({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const shown = useRef(new Animated.Value(arriving && !reduce ? 0 : 1)).current;
-  const float = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(arriving && !reduce ? 0 : 1);
+  const float = useAnimated(0);
   useEffect(() => {
     if (reduce || !arriving) {
       shown.setValue(1);

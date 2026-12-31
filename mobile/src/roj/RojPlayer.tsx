@@ -343,7 +343,7 @@ export function RojPlayer({
                       {head({ day: d, item: one, n: n + 1 }, !live)}
                     </View>
                     {one.video?.url && lost !== one.id ? (
-                      <FilmSound still={!live} style={{ top: stage.top + SOUND_TOP, [rtl ? 'left' : 'right']: stage.left + spacing.ms }} />
+                      <FilmSound still={!live} style={[{ top: stage.top + SOUND_TOP }, rtl ? { left: stage.left + spacing.ms } : { right: stage.left + spacing.ms }]} />
                     ) : null}
                   </>
                 )}

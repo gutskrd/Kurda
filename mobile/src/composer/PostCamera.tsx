@@ -22,6 +22,8 @@ import { Pressable, ReachReset } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePageSize } from '../theme/pageWidth';
 import { layout, radii, spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import type { PickedPicture } from './picked';
 
 /**
@@ -76,7 +78,7 @@ export function PostCamera({
   );
   // The composer's callbacks change as it draws; the print's moment must reach the latest ones.
   const latest = useRef({ onPicture, onDone, onClose });
-  latest.current = { onPicture, onDone, onClose };
+  useNewest(latest, { onPicture, onDone, onClose });
 
   const access = useCameraAccess({ onNoCheck: () => latest.current.onClose() });
   const lens = useLens({ live: access.state === 'on', side, light, onButton: () => void shoot() });
@@ -86,7 +88,7 @@ export function PostCamera({
   // A face in the dark is lit by the screen itself.
   const screenLit = light && front && lens.dark;
 
-  const flashLight = useRef(new Animated.Value(0)).current;
+  const flashLight = useAnimated(0);
   const shoot = useCallback(async () => {
     if (!ready || shooting.current) return;
     shooting.current = true;
@@ -112,8 +114,8 @@ export function PostCamera({
   };
 
   // The print's moment: a flash, the frame shrinking into a white-bordered print, a rest, and up into the post.
-  const shrink = useRef(new Animated.Value(0)).current;
-  const away = useRef(new Animated.Value(0)).current;
+  const shrink = useAnimated(0);
+  const away = useAnimated(0);
   const print = useEffectEvent(() => {
     AccessibilityInfo.announceForAccessibility?.(t('postCamera.added'));
     let stopped = false;

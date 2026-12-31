@@ -24,6 +24,7 @@ import { Text } from '../theme/Text';
 import { usePageWidth } from '../theme/pageWidth';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { WordRuler } from '../theme/WordRuler';
+import { useAnimated } from '../theme/useAnimated';
 import type { Film } from './film/films';
 import { FilmButton, FilmPicture, useFilmLens } from './film/FilmLens';
 import { RojLens, otherSide } from './RojLens';
@@ -141,7 +142,7 @@ export function RojCamera({
   const alone = done || film.recording;
   const tight = stage.width < SHUTTER_ROW;
 
-  const flash = useRef(new Animated.Value(0)).current;
+  const flash = useAnimated(0);
   const shoot = useCallback(async () => {
     if (!ready || shooting.current || done) return;
     shooting.current = true;
@@ -354,7 +355,7 @@ function RojWays({ starts, way, onWay, stage }: { starts: readonly Start[]; way:
 
 /** One number of the count, landing and fading as the next one comes. */
 function Count({ n, size, reduce }: { n: number; size: number; reduce: boolean }): React.JSX.Element {
-  const beat = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const beat = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) return undefined;
     const run = Animated.timing(beat, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true });

@@ -7,6 +7,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
 import { Alert } from '../theme/Alert';
+import { useNewest } from '../theme/useNewest';
 
 /** Whom a tap is about, with where the reader stands with them as the server last said. */
 export interface Followed {
@@ -43,7 +44,7 @@ export function useFollow(onStanding: (userId: string, status: FriendStatus) => 
   const { counts, refresh } = useUnread();
 
   const heard = useRef(onStanding);
-  heard.current = onStanding;
+  useNewest(heard, onStanding);
   useEffect(() => {
     const listener = (userId: string, status: FriendStatus): void => heard.current(userId, status);
     listeners.add(listener);

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
+import { useEffect, useEffectEvent, useState, type Ref, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AnySticker, RojCard, RojCorner, RojGround, RojPage, RojText } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
@@ -11,6 +11,7 @@ import { useDirection } from '../reports/direction';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, type NewText, type Thing } from './make';
 import { useFilms, type Film } from './film/films';
 import { RojFilm } from './film/RojFilm';
@@ -109,7 +110,7 @@ export function RojEdit({
   const [picking, setPicking] = useState(false);
   const [holding, setHolding] = useState(false);
   const latest = useRef(things);
-  latest.current = things;
+  useNewest(latest, things);
 
   const photo = swapped && face ? face : picture;
   const sides: Side[] = page && photo ? [{ picture: photo.uri, anyShape: true }, { page }] : [picture, face].flatMap((shot) => (shot ? [{ picture: shot.uri }] : []));

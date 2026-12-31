@@ -11,6 +11,7 @@ import { featuredCard } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
 import { useKeptGameCards } from '../games/learnGames';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
 import { display } from '../theme/fonts';
 import { PressableScale } from '../theme/MotionParts';
@@ -39,7 +40,9 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dir = useDirection();
-  const today = featuredCard(useKeptGameCards(), Date.now());
+  const cards = useKeptGameCards();
+  const todays = useClock((now) => featuredCard(cards, now)?.key ?? null);
+  const today = cards.find((c) => c.key === todays) ?? null;
   const width = doorWide(small);
   const picture = width - 2 * PAD;
   const fontScale = useFontScale({ max: TEXT_MAX });

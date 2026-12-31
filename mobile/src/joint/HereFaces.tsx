@@ -43,7 +43,7 @@ export function HereFaces({ people, here, onOpen }: { people: readonly JointPers
       testID="joint-people"
     >
       {people.map((person, i) => (
-        <View key={person.id} style={i > 0 ? { [dir.rtl ? 'marginRight' : 'marginLeft']: STEP - FACE - 2 * RIM } : null}>
+        <View key={person.id} style={i > 0 ? (dir.rtl ? { marginRight: STEP - FACE - 2 * RIM } : { marginLeft: STEP - FACE - 2 * RIM }) : null}>
           <One person={person} here={where.has(person.id)} ground={colors.background} />
           {person.voice ? (
             <View style={[styles.tick, styles.speaks, { backgroundColor: colors.textPrimary, borderColor: colors.background }, dir.rtl ? { right: 0 } : { left: 0 }]} testID={`joint-speaks-${person.username}`}>

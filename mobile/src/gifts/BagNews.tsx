@@ -25,6 +25,7 @@ import { duration } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useCheckout } from '../checkout/CheckoutProvider';
 import { bagSeen, giftBag } from './api';
 import { canGiveGifts } from './access';
@@ -130,7 +131,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const place = useFootStyle('bag', height);
   const card = useSolidCard();
   const [touching, setTouching] = useState(false);
-  const shown = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(0);
   const leaving = useRef(false);
 
   const first = arrivals[0]!;

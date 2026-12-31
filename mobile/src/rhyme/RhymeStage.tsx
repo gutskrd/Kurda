@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { RHYME_BIRD, RHYME_BOUGH, RHYME_ENDING, rhymeBirdSvg, rhymeBoughSvg } from '@kurda/shared';
@@ -9,6 +9,7 @@ import { display } from '../theme/fonts';
 import { duration } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { wordDirection, wordLanguage } from '../wordle/WordAnswer';
 import type { Dialect } from './matchApi';
 import { promptHelp, usePromptMeaning, type FoundRhyme } from './rhymeParts';
@@ -119,7 +120,7 @@ function Birds({ width, scale, says }: { width: number; scale: number; says: rea
 /** A bird that crouches, springs up as it sings and lands, each time it has something new to say. */
 function Hopper({ says, style, children }: { says: string; style: React.ComponentProps<typeof Animated.View>['style']; children: ReactNode }): React.JSX.Element {
   const still = useReducedMotion();
-  const up = useRef(new Animated.Value(0)).current;
+  const up = useAnimated(0);
   useEffect(() => {
     if (still || !says) return;
     up.setValue(0);
@@ -139,7 +140,7 @@ function Hopper({ says, style, children }: { says: string; style: React.Componen
 /** A word on a paper card, its tail to the bird under it. It pops in when what it says changes. */
 function Bubble({ side, says, style, children }: { side: 'left' | 'right'; says: string; style: React.ComponentProps<typeof Animated.View>['style']; children: ReactNode }): React.JSX.Element {
   const still = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useAnimated(1);
   useEffect(() => {
     if (still || !says) return;
     scale.setValue(0.7);

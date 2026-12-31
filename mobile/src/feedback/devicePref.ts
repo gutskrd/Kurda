@@ -11,7 +11,7 @@ export interface DeviceSwitch {
   load(store?: DeviceStore): Promise<void>;
   set(next: boolean, store?: DeviceStore): Promise<void>;
   /** The switch's state, kept current if it changes somewhere else while the screen is open. */
-  use(): [boolean, (next: boolean) => void];
+  useSwitch(): [boolean, (next: boolean) => void];
   /** Back to a phone that has never been told anything, for tests. */
   reset(): void;
 }
@@ -57,7 +57,7 @@ export function deviceSwitch(key: string): DeviceSwitch {
     isOn: () => on,
     load,
     set,
-    use: useSwitch,
+    useSwitch,
     reset: () => {
       on = true;
       loaded = null;

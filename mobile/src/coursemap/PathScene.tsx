@@ -40,6 +40,7 @@ import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { springTo, timing } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
 import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The road's living touches, drawn from @kurda/shared (art/chapter-art.ts, art/path-scenes.ts) as on the website: each
@@ -53,7 +54,7 @@ const OVER = 16;
 
 /** A native-driver loop of `value` from 0 to 1 over `ms`, while `on`; at rest otherwise. */
 function useLoop(on: boolean, ms: number, easing: (t: number) => number = Easing.linear): Animated.Value {
-  const value = useRef(new Animated.Value(0)).current;
+  const value = useAnimated(0);
   useEffect(() => {
     if (!on) {
       value.setValue(0);
@@ -68,7 +69,7 @@ function useLoop(on: boolean, ms: number, easing: (t: number) => number = Easing
 
 /** A value run once from 0 to 1 over `ms` after `delay` when mounted (with `on`), or left at 1. */
 function useOnce(on: boolean, ms: number, delay = 0, easing?: (t: number) => number): Animated.Value {
-  const value = useRef(new Animated.Value(on ? 0 : 1)).current;
+  const value = useAnimated(on ? 0 : 1);
   useEffect(() => {
     if (!on) return;
     const run = timing(value, 1, ms, { delay, easing });
@@ -192,7 +193,7 @@ function Pigeon({ moving, hop, t }: { moving: boolean; hop: number; t: Animated.
   const down = useMemo(() => letterBirdSvg({ bird: 0, pose: 'wings-down', letter: true, size, shadow: false }), [size]);
   const perched = useMemo(() => letterBirdSvg({ bird: 0, pose: 'perched', letter: true, size, shadow: false }), [size]);
   const flap = useLoop(moving, PATH_SCENE_MOTION.flapMs * 2);
-  const jump = useRef(new Animated.Value(0)).current;
+  const jump = useAnimated(0);
   useEffect(() => {
     if (hop === 0 || !moving) return;
     const run = Animated.sequence([timing(jump, 1, 160), springTo(jump, 0, 'bouncy')]);
@@ -342,7 +343,7 @@ function Moment({ kind, x, y, sprite, dark }: { kind: 'offer' | 'hic'; x: number
 
 /** One of the slate's letters, chalked in and wiped away. */
 function Chalk({ sprite, x, y, shown, moving, flip }: { sprite: PathSceneSprite; x: number; y: number; shown: boolean; moving: boolean; flip: boolean }): React.JSX.Element {
-  const value = useRef(new Animated.Value(shown ? 1 : 0)).current;
+  const value = useAnimated(shown ? 1 : 0);
   useEffect(() => {
     if (!moving) {
       value.setValue(shown ? 1 : 0);
@@ -411,7 +412,7 @@ export function PathScene({
     return () => clearTimeout(id);
   }, [moving, now.bites, now.crumbs]);
   // Each bite: he draws back, stretches in to the apple and bites, and the bough gives as he tugs.
-  const reach = useRef(new Animated.Value(0)).current;
+  const reach = useAnimated(0);
   useEffect(() => {
     if (!moving || scene !== 'apple' || !now.crumbs) return;
     reach.setValue(0);
@@ -540,9 +541,9 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
   const body = useMemo(() => pathChestSvg({ open, part: 'body', dark, size }), [open, dark, size]);
   const lid = useMemo(() => pathChestSvg({ open, part: open ? 'open' : 'lid', dark, size }), [open, dark, size]);
   const coin = useMemo(() => pathCoinSvg({ dark, size: 18 }), [dark]);
-  const shiver = useRef(new Animated.Value(0)).current;
-  const lidUp = useRef(new Animated.Value(0)).current;
-  const hop = useRef(new Animated.Value(0)).current;
+  const shiver = useAnimated(0);
+  const lidUp = useAnimated(0);
+  const hop = useAnimated(0);
   const [burst, setBurst] = useState(0);
   // Bursts open on the beat it is won, if that happens while it is on the screen.
   const was = useRef(open);

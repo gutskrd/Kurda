@@ -11,6 +11,7 @@ import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 
 /**
  * A stamp with a small toy standing in its window and rising out over its top: a book with Hevalo's apple, a
@@ -43,10 +44,10 @@ export function ToyStamp({
   const art = useMemo(() => canDoArt(toy, { size }), [toy, size]);
 
   const [entering] = useState(after !== null && !reduce);
-  const land = useRef(new Animated.Value(entering ? 0 : 1)).current;
-  const out = useRef(new Animated.Value(entering ? 0 : 1)).current;
-  const hold = useRef(new Animated.Value(0)).current;
-  const play = useRef(new Animated.Value(0)).current;
+  const land = useAnimated(entering ? 0 : 1);
+  const out = useAnimated(entering ? 0 : 1);
+  const hold = useAnimated(0);
+  const play = useAnimated(0);
   const playing = useRef(false);
 
   // Only once, on mount: the stamp is pressed onto the page, and once it is down the toy pops up out of it.

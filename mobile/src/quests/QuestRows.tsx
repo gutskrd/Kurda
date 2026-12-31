@@ -11,6 +11,7 @@ import { timing, useCountUp } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { ChestArt } from './ChestArt';
 import { QUEST_WORDS } from './model';
 
@@ -99,7 +100,7 @@ function Row({ row, arrive, delayMs }: { row: QuestRow; arrive: boolean; delayMs
   // Where the bar starts: at nothing as the list opens, or where it stands.
   const from = moving ? 0 : row.to;
   const share = (n: number) => Math.min(1, n / Math.max(1, row.target));
-  const fill = useRef(new Animated.Value(share(from))).current;
+  const fill = useAnimated(share(from));
   const [width, setWidth] = useState(0);
   const count = useCountUp(row.to, { from, delayMs, ms: FILL_MS });
   const finished = row.to >= row.target;

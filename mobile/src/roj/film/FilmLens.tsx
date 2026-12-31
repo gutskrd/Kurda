@@ -16,6 +16,7 @@ import { heldDim } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { radii } from '../../theme/tokens';
 import { useSteady } from '../../theme/useSteady';
+import { useAnimated } from '../../theme/useAnimated';
 import type { Film } from './films';
 
 /**
@@ -177,8 +178,8 @@ export function FilmButton({ lens, testID }: { lens: FilmLens; testID: string })
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const { recording, ready } = lens;
-  const filled = useRef(new Animated.Value(0)).current;
-  const pressed = useRef(new Animated.Value(0)).current;
+  const filled = useAnimated(0);
+  const pressed = useAnimated(0);
   useEffect(() => {
     if (!recording) {
       filled.setValue(0);

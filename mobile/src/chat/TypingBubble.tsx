@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Reveal } from '../theme/Reveal';
@@ -8,6 +8,7 @@ import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { Bubble, RUN_FACE } from './Bubble';
 import { usePlate } from './ground/ChatGround';
 import { typingLabel } from './typing';
@@ -51,7 +52,7 @@ function WritingBubble({ names, face, named = false }: Writing): React.JSX.Eleme
   const { t } = useI18n();
   const dir = useDirection();
   const alive = useMotionAlive();
-  const turn = useRef(new Animated.Value(0)).current;
+  const turn = useAnimated(0);
 
   useEffect(() => {
     if (!alive) {

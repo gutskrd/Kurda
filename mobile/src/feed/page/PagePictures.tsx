@@ -89,7 +89,7 @@ export function PagePictures({
   front,
   under,
   rail = true,
-  dots = room.top - DOTS_OVER,
+  dots: dotsAt,
   land,
   onShown,
 }: {
@@ -105,13 +105,14 @@ export function PagePictures({
   under: LetterPaper;
   /** Buttons stand at the page's side, so there is shade for them. */
   rail?: boolean;
-  /** Where the dots of several pictures stand, from the top; null for none. */
+  /** Where the dots of several pictures stand, from the top, rather than in the page's room; null for none. */
   dots?: number | null;
   /** The one to go to at once, each time another is given. */
   land?: { at: number } | null;
   /** Told which of them is shown. */
   onShown?: (index: number) => void;
 }): React.JSX.Element {
+  const dots = dotsAt === undefined ? room.top - DOTS_OVER : dotsAt;
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const { arrived, onArrived } = useArrived();

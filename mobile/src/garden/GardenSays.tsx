@@ -4,7 +4,7 @@
  * by pressing it. A quieter button may stand before the green one. In the learner's own garden Hevalo's head stands before
  * the line, and a tap on it opens what he asks for. After a line break comes what a Kurdish line means, set quieter.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { GardenVisitorKey } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
@@ -16,6 +16,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { AnimalFace, KeeperFace } from './Keeper';
 import { FLOATS } from './World';
 
@@ -58,8 +59,8 @@ export function GardenSays({
   const { colors } = useTheme();
   const dir = useDirection();
   // Either button may open a menu, which grows out of it.
-  const asideAt = usePressOrigin();
-  const goAt = usePressOrigin();
+  const { ref: asideRef, note: noteAside } = usePressOrigin();
+  const { ref: goRef, note: noteGo } = usePressOrigin();
   const [line, meaning] = words.split('\n');
   return (
     <View style={[styles.plate, FLOATS, { flexDirection: dir.row, backgroundColor: colors.panel, shadowColor: colors.softShadow }]} testID="garden-says">
@@ -86,8 +87,8 @@ export function GardenSays({
       </Text>
       {aside ? (
         <Pressable
-          ref={asideAt.ref}
-          onPressIn={() => asideAt.note()}
+          ref={asideRef}
+          onPressIn={noteAside}
           onPress={aside.onPress}
           disabled={aside.busy}
           accessibilityRole="button"
@@ -101,8 +102,8 @@ export function GardenSays({
       ) : null}
       {go ? (
         <Pressable
-          ref={goAt.ref}
-          onPressIn={() => goAt.note()}
+          ref={goRef}
+          onPressIn={noteGo}
           onPress={go.onPress}
           disabled={go.busy}
           accessibilityRole="button"
@@ -125,7 +126,7 @@ export function GardenSays({
 export function NextGlow({ style }: { style: StyleProp<ViewStyle> }): React.JSX.Element {
   const { colors } = useTheme();
   const alive = useMotionAlive();
-  const glow = useRef(new Animated.Value(0)).current;
+  const glow = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     const loop = Animated.loop(

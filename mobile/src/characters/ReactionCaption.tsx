@@ -12,6 +12,7 @@ import { duration } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { loadReactions, onReaction, type Speaking } from './reactions';
 import { SpeakingCharacter } from './SpeakingCharacter';
 
@@ -50,7 +51,7 @@ export function ReactionCaption(): React.JSX.Element | null {
   const opened = useRef(false);
   const since = useRef(0);
   const hide = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const arrive = useRef(new Animated.Value(0)).current;
+  const arrive = useAnimated(0);
 
   useEffect(() => {
     const off = onReaction((s) => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Picture } from '../theme/Picture';
@@ -16,6 +16,7 @@ import { Icon } from '../theme/Icon';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { withStickers } from '../letters/stickerKit';
 
@@ -38,7 +39,7 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
   const dir = useDirection();
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const counted = useRef(onCount);
-  counted.current = onCount;
+  useNewest(counted, onCount);
 
   // Asked once, when Search first opens; a pull on the wall is where fresh pictures come from.
   useEffect(() => {

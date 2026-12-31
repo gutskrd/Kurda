@@ -4,6 +4,7 @@ import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ease } from './animate';
 import { duration } from './motion';
+import { useAnimated } from './useAnimated';
 
 /**
  * Something that comes and goes in the middle of a page. Room opens for it as it fades in and closes as it fades out,
@@ -24,7 +25,7 @@ export function Reveal({
   children: React.ReactNode;
 }): React.JSX.Element | null {
   const reduce = useReducedMotion();
-  const share = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const share = useAnimated(open ? 1 : 0);
   const [stage, setStage] = useState<'shut' | 'moving' | 'open'>(open ? 'open' : 'shut');
   const [tall, setTall] = useState(0);
   const last = useRef(children);

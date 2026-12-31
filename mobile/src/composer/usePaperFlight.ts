@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Animated, Keyboard, View, useWindowDimensions } from 'react-native';
+import { Keyboard, View, useWindowDimensions } from 'react-native';
 import { timing } from '../theme/animate';
+import { useAnimated } from '../theme/useAnimated';
 import type { PlaneStage } from './PaperPlane';
 
 /** How long a sheet may take to say where it is before it goes without the plane, and the longest a flight or an unfold may take. */
@@ -19,7 +20,7 @@ export function usePaperFlight(alive: RefObject<boolean>) {
   const sheetRef = useRef<View>(null);
   const window = useWindowDimensions();
   const [plane, setPlane] = useState<{ from: Place; stage: PlaneStage } | null>(null);
-  const deskFade = useRef(new Animated.Value(1)).current;
+  const deskFade = useAnimated(1);
   const afterFlight = useRef<(() => void) | null>(null);
 
   /** Folds the part of the sheet on screen into a plane: true once it is folding, false when it cannot be measured. */

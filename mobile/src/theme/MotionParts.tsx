@@ -4,9 +4,11 @@ import { Pressable, type AppPressableProps } from './Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing, useEnter, usePop, usePressScale, useShake } from './animate';
 import { ENTRANCE, duration, pressedDim } from './motion';
+import { handTo } from './handTo';
 import { usePressOrigin } from './origin';
 import { Icon } from './Icon';
 import { radii, spacing } from './tokens';
+import { useAnimated } from './useAnimated';
 
 /**
  * Shared moving parts: list rows rising in, pressable cards, a drawn check, menus arriving, answers popping or
@@ -49,12 +51,11 @@ export function PressableScale({
   const reduce = useReducedMotion();
   const press = usePressScale(!disabled);
   const [held, setHeld] = useState(false);
-  const origin = usePressOrigin();
+  const { ref: placeRef, note } = usePressOrigin();
   // One view, two refs: the caller's if given, and the one its place is read from.
   const hold = (node: View | null): void => {
-    origin.ref.current = node;
-    if (typeof ref === 'function') ref(node);
-    else if (ref) ref.current = node;
+    placeRef.current = node;
+    handTo(ref, node);
   };
   return (
     <AnimatedPressable
@@ -62,7 +63,7 @@ export function PressableScale({
       ref={hold}
       disabled={disabled}
       onPressIn={(e) => {
-        origin.note();
+        note();
         press.onPressIn();
         if (reduce) setHeld(true);
         onPressIn?.(e);
@@ -97,7 +98,7 @@ export const heldDim: ViewStyle = { opacity: pressedDim };
  */
 export function DrawnCheck({ size, color, delayMs = 60 }: { size: number; color: string; delayMs?: number }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const p = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       p.setValue(1);
@@ -132,7 +133,7 @@ export function MenuIn({
   ...rest
 }: Pick<ViewProps, 'accessibilityRole' | 'accessibilityLiveRegion' | 'testID'> & { children: ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useAnimated(0);
   useEffect(() => {
     const run = reduce ? timing(p, 1, duration.base) : springTo(p, 1, 'chrome');
     run.start();
@@ -199,8 +200,8 @@ const SPARKS = Array.from({ length: 6 }, (_, i) => {
  */
 export function HeartBurst({ fired, color, size, children }: { fired: number; color: string; size: number; children: ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
-  const spark = useRef(new Animated.Value(1)).current;
+  const scale = useAnimated(1);
+  const spark = useAnimated(1);
   const seen = useRef(fired);
   useEffect(() => {
     if (fired === seen.current) return;

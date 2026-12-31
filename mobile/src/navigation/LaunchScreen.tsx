@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,6 +12,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { LaunchOrchard, noteTop, orchardPage } from './launch/LaunchOrchard';
 import { LAUNCH, SPLASH_BACKGROUND } from './launch/splash';
 import type { LaunchPhase } from './launch/useLaunch';
@@ -58,9 +59,9 @@ export function LaunchScreen({
   const [laid, setLaid] = useState(0);
   const height = laid || window;
   const page = useMemo(() => orchardPage(width, height), [width, height]);
-  const ground = useRef(new Animated.Value(0)).current;
-  const waiting = useRef(new Animated.Value(0)).current;
-  const leave = useRef(new Animated.Value(0)).current;
+  const ground = useAnimated(0);
+  const waiting = useAnimated(0);
+  const leave = useAnimated(0);
 
   useEffect(() => {
     if (!begun) return;
@@ -136,7 +137,7 @@ export function LaunchScreen({
 export function Entrance({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const cover = useRef(new Animated.Value(1)).current;
+  const cover = useAnimated(1);
   const [arrived, setArrived] = useState(reduceMotion);
 
   useEffect(() => {

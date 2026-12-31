@@ -32,6 +32,7 @@ import { AnimatedText } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
 import { POINT, fontScaleCap, typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
 import { LAUNCH, SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 import type { Track } from './track';
@@ -82,9 +83,9 @@ export function LaunchOrchard({
   onDrawn?: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const clock = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
   /** The still scene over the splash's picture. */
-  const shown = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(0);
   const [icon, setIcon] = useState(true);
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [eating, setEating] = useState(false);
@@ -98,7 +99,7 @@ export function LaunchOrchard({
     read[which] = true;
     if (read.splash && read.tile) onDrawn?.();
   };
-  const dressed = useRef(new Animated.Value(0)).current;
+  const dressed = useAnimated(0);
   useEffect(() => {
     if (!plays) setFace(mood);
   }, [mood, plays]);

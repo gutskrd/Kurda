@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useRealtimeReconnect } from './RealtimeProvider';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Merge the server's latest page into a thread on screen: shared messages take the server's copy (they may have
@@ -35,7 +36,7 @@ export function appendOnce<T extends { id: string }>(held: T[], message: T): T[]
  */
 export function useCatchUp(refetch: () => void): void {
   const handler = useRef(refetch);
-  handler.current = refetch;
+  useNewest(handler, refetch);
   useRealtimeReconnect(() => handler.current());
   const shown = useRef(false);
   useFocusEffect(

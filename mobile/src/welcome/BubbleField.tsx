@@ -1,7 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { usePageSize } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { FIELD_PICTURES } from './art';
 import { Bubble } from './Bubble';
 
@@ -92,9 +94,9 @@ const Slot = memo(function Slot({
   const n = k0(k, turn);
   // The first turn starts part-way, so the field is full from the first frame.
   const start = turn === 0 ? (SLOTS - 1 - k) / SLOTS : 0;
-  const u = useRef(new Animated.Value(start)).current;
+  const u = useAnimated(start);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
   useEffect(() => {
     u.setValue(start);
     if (!alive) return;

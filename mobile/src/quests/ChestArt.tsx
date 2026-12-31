@@ -41,6 +41,7 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { pointOrigin, type Origin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
@@ -156,8 +157,8 @@ export function ChestArt({
   const knocking = waiting && alive;
 
   // The column breathes, dimming and brightening, and so does the light over the rim, only while somebody is looking.
-  const rise = useRef(new Animated.Value(0)).current;
-  const breath = useRef(new Animated.Value(0)).current;
+  const rise = useAnimated(0);
+  const breath = useAnimated(0);
   useEffect(() => {
     if (!breathing) {
       rise.setValue(0);
@@ -175,7 +176,7 @@ export function ChestArt({
   }, [breathing, rise, breath]);
 
   // The knock: one value through the shared loop, which the lid, the seam's light and the box all read.
-  const knock = useRef(new Animated.Value(0)).current;
+  const knock = useAnimated(0);
   useEffect(() => {
     if (!knocking) {
       knock.setValue(0);

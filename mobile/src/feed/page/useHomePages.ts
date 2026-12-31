@@ -16,6 +16,7 @@ import { onEngaged } from '../engaged';
 import { firstPage, openingPicture } from '../mixed';
 import { sidesOf, wordsLarge } from '../postSides';
 import { feedImages, type FeedItem } from '../types';
+import { useNewest } from '../../theme/useNewest';
 
 /**
  * Home's pages as the server lays them out, and what is told back: which posts were looked at. The pages never change
@@ -146,7 +147,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   }, [first]);
 
   const now = useRef({ pages, next, error });
-  now.current = { pages, next, error };
+  useNewest(now, { pages, next, error });
   useFocusEffect(
     useCallback(() => {
       let here = true;
@@ -297,7 +298,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   }, [cleared, next, loadMore]);
 
   const list = useRef(shown);
-  list.current = shown;
+  useNewest(list, shown);
   const still = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(still.current), []);
   const standing = useCallback(
@@ -313,7 +314,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
         told.current.add(key);
         untold.current.push(key);
         if (untold.current.length >= TELL_AT) tell();
-        else later.current ??= setTimeout(tell, TELL_AFTER_MS);
+        else if (later.current === undefined) later.current = setTimeout(tell, TELL_AFTER_MS);
       }, SEEN_AFTER_MS);
     },
     [isGuest, loadMore, tell],

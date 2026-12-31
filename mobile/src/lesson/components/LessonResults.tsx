@@ -72,6 +72,7 @@ import { PlayDisc } from './ModelButton';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { usePageWidth } from '../../theme/pageWidth';
+import { useAnimated } from '../../theme/useAnimated';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { reportGameFinished } from '../../feedback/gameFinished';
 import { HeartRow } from '../../hearts/art';
@@ -587,7 +588,7 @@ function StatCard({
   }, [widest, room, index, onLabelFit]);
   const delayMs = RESULTS_TIMING.tilesAtMs + index * RESULTS_TIMING.tileStaggerMs;
   const shown = useCountUp(to, { delayMs: travel ? delayMs : 0 });
-  const rise = useRef(new Animated.Value(travel ? 0 : 1)).current;
+  const rise = useAnimated(travel ? 0 : 1);
   useEffect(() => {
     // Under Reduce Motion (the answer may arrive just after the results open) it is simply there.
     if (!travel) {
@@ -673,7 +674,7 @@ function Rows({
   const league = moments.league && tier ? moments.league : null;
   const opened = useRef(Date.now());
   const [goalXp, setGoalXp] = useState<number | null>(goal ? (travel ? goal.from : goal.to) : null);
-  const rows = useRef(new Animated.Value(travel ? 0 : 1)).current;
+  const rows = useAnimated(travel ? 0 : 1);
 
   // The goal ring moves on once the tiles are in, or as soon as the numbers arrive after that.
   const from = goal?.from ?? null;

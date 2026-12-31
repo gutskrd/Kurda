@@ -2,7 +2,7 @@
  * The pigeon that brings a postcard: it stands on the hill with the card in its bill and nods a few times to be seen, and
  * once the card has been put away it flies off over the hill into the clouds. Under Reduce Motion and in a calm garden it only fades.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { GARDEN_MAIL_FLYING, GARDEN_MAIL_LAID, type GardenBox, type GardenLight } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -11,6 +11,7 @@ import { byTurns } from './beats';
 import { useGardenStill } from './calm';
 import { Lit, UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { useAnimated } from '../theme/useAnimated';
 
 const NOD = ANIMAL_MOVES.hoopoe;
 /** The nods after it is first seen, and the wait before each. */
@@ -37,9 +38,9 @@ export function MailPigeon({ here, placed, light, lively }: { here: boolean; pla
   const calm = useGardenStill();
   const still = reduce || calm;
   const [stands, setStands] = useState(here);
-  const seen = useRef(new Animated.Value(here ? 1 : 0)).current;
-  const nod = useRef(new Animated.Value(0)).current;
-  const away = useRef(new Animated.Value(0)).current;
+  const seen = useAnimated(here ? 1 : 0);
+  const nod = useAnimated(0);
+  const away = useAnimated(0);
   // Seen on the first frame it is due, so it is never drawn a beat late.
   if (here && !stands) setStands(true);
 

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { springTo } from '../../theme/animate';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 
 /** A dot, the slot each dot has (the capsule's width), and the air between slots. */
 const DOT = 8;
@@ -64,8 +65,8 @@ export function PageDots({
   const reduce = useReducedMotion();
   const shown = Math.min(count, DOTS_SHOWN);
   const first = from ?? index;
-  const strip = useRef(new Animated.Value(-dotsStart(first, count) * PITCH)).current;
-  const capsule = useRef(new Animated.Value(first * PITCH)).current;
+  const strip = useAnimated(-dotsStart(first, count) * PITCH);
+  const capsule = useAnimated(first * PITCH);
   // The values follow `index` below; they are made again only for a flow of another length.
   const [scales, setScales] = useState(() => dotScales(first, count));
   if (scales.length !== count) setScales(dotScales(first, count));

@@ -15,6 +15,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import type { Lens } from './useLens';
 
 /** What the app's cameras share: the shutter, the light, how near it looks, the photos on the phone and the page for a camera that is off. */
@@ -96,7 +97,7 @@ const SQUISH = 0.84;
 export function Shutter({ ready, onShoot, testID }: { ready: boolean; onShoot: () => void; testID: string }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const squish = useRef(new Animated.Value(0)).current;
+  const squish = useAnimated(0);
   const landed = useRef(false);
   const press = (to: number): void => {
     if (reduce) return;

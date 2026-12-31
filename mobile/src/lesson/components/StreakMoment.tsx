@@ -54,6 +54,8 @@ import { layout, radii, spacing, typography } from '../../theme/tokens';
 import type { Streak } from '../types';
 import { usePageWidth } from '../../theme/pageWidth';
 import { RollingNumber } from '../../theme/RollingNumber';
+import { useAnimated } from '../../theme/useAnimated';
+import { useNewest } from '../../theme/useNewest';
 import { TodayScene } from '../../home/TodayScene';
 
 /** Room the flame screen keeps for the day's number, its words and the line under them; and the fire's maximum size. */
@@ -157,12 +159,12 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
   const frame = fireFrame(fire.level.stage);
   const stage = { width: (frame.w * size) / FIRE_VIEW.h, height: (frame.h * size) / FIRE_VIEW.h };
   // Its lighting (shared FLAME_IGNITE): the pop, the number's roll, and the warm light flooding out.
-  const lit = useRef(new Animated.Value(0)).current;
-  const flood = useRef(new Animated.Value(0)).current;
-  const line = useRef(new Animated.Value(0)).current;
+  const lit = useAnimated(0);
+  const flood = useAnimated(0);
+  const line = useAnimated(0);
   const felt = useRef(false);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
 
   const feelGrowth = useCallback(() => {
     if (felt.current) return;
@@ -433,9 +435,9 @@ function StreakWeekScreen({
   const plan = useMemo(() => streakReveal(reduce), [reduce]);
   // The app's one celebration bursts from the medal as it turns gold, with haptic and sound once.
   const moment = useCelebration({ sound: 'reward', feel: !afterFlame, delayMs: plan.burstAtMs });
-  const clock = useRef(new Animated.Value(0)).current;
-  const leave = useRef(new Animated.Value(0)).current;
-  const float = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
+  const leave = useAnimated(0);
+  const float = useAnimated(0);
   const playing = useRef<Animated.CompositeAnimation | null>(null);
   const going = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [settled, setSettled] = useState(false);
@@ -608,7 +610,7 @@ function StreakWeekScreen({
 /** A spark rising off the lit medal now and then: up, out to its side, and gone. It waits `afterMs` past `startMs` and repeats while in front. */
 function Spark({ dx, size, afterMs, startMs, colour }: { dx: number; size: number; afterMs: number; startMs: number; colour: string }): React.JSX.Element {
   const alive = useMotionAlive();
-  const rise = useRef(new Animated.Value(0)).current;
+  const rise = useAnimated(0);
   const since = useRef(Date.now()).current;
   useEffect(() => {
     if (!alive) return;

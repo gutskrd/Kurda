@@ -25,6 +25,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_TABS, isShareable, sectionOf, type ProfileSections, type ProfileTab } from './sections';
 import { EmptyState } from '../theme/EmptyState';
+import { useAnimated } from '../theme/useAnimated';
 import { AskWhenBack } from '../net/backOnline';
 
 /** How many tiles a page brings. */
@@ -150,7 +151,7 @@ export function useProfileActivity({
         setLoading(false);
       });
     },
-    [client, userId],
+    [client, userId, setHalf],
   );
 
   useEffect(() => {
@@ -174,7 +175,7 @@ export function useProfileActivity({
     (tab: ProfileTab) => {
       if (tab !== active) setChosen(tab);
     },
-    [active],
+    [active, setChosen],
   );
 
   return {
@@ -206,7 +207,7 @@ export function ActivityTabs({ activity, width }: { activity: ProfileActivitySta
   const at = active ? shown.indexOf(active) : 0;
   // Right to left, the first tab is on the right, and so is its line.
   const x = (dir.row === 'row-reverse' ? n - 1 - at : at) * tab;
-  const ink = useRef(new Animated.Value(x)).current;
+  const ink = useAnimated(x);
   useEffect(() => {
     if (reduce) ink.setValue(x);
     else timing(ink, x, duration.slow).start();

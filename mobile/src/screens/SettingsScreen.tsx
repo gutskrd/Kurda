@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { foldForSearch } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -26,6 +26,7 @@ import { SearchField } from '../theme/SearchField';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { EmptyState } from '../theme/EmptyState';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The appearance tile's word for each choice: "Automatic" fits a tile where "Match this device" does not. */
 const TILE_LABEL: Record<ThemePreference, 'settings.quick.auto' | (typeof PREFERENCE_LABEL)[ThemePreference]> = {
@@ -198,7 +199,7 @@ function SearchResults({
 }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const enter = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const enter = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (!reduce) timing(enter, 1, duration.base).start();
   }, [enter, reduce]);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { onAccountChange } from '../auth/accountReset';
 import { useI18n } from '../i18n/I18nContext';
 import { showNotice } from '../theme/notice';
+import { useNewest } from '../theme/useNewest';
 import { describeError, isMaintenance, type Translate } from './errors';
 import type { ApiError, ApiResult } from './types';
 
@@ -113,27 +114,25 @@ export function useIntents<K, S, T = unknown>(
   options: Pick<IntentsOptions<K, S, T>, 'answered' | 'same'> & { failed?: IntentsOptions<K, S, T>['failed'] } = {},
 ): Intents<K, S> {
   const say = useSayNotSaved();
-  const [, setVersion] = useState(0);
   const latest = useRef({ send, answered: options.answered, failed: options.failed ?? say });
-  latest.current = { send, answered: options.answered, failed: options.failed ?? say };
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  const [intents] = useState(() =>
+  useNewest(latest, { send, answered: options.answered, failed: options.failed ?? say });
+  const redraw = useRef<() => void>(() => undefined);
+  // Another object after every change, so what was drawn from `shown` is drawn again.
+  const [intents, setIntents] = useState<Intents<K, S>>(() =>
     createIntents<K, S, T>({
       send: (key, wanted, confirmed) => latest.current.send(key, wanted, confirmed),
       answered: (data, sent) => (latest.current.answered ? latest.current.answered(data, sent) : sent),
       failed: (error, key, confirmed) => latest.current.failed(error, key, confirmed),
-      changed: () => {
-        if (alive.current) setVersion((v) => v + 1);
-      },
+      changed: () => redraw.current(),
       same: options.same,
     }),
   );
+  useEffect(() => {
+    redraw.current = () => setIntents((now) => ({ ...now }));
+    return () => {
+      redraw.current = () => undefined;
+    };
+  }, []);
   return intents;
 }
 

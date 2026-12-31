@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -7,6 +7,7 @@ import { springTo } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { fontScaleCap } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The welcome's main words on white, in a deep green that reads at a glance against it. */
 export const PILL_INK = '#17763c';
@@ -43,7 +44,7 @@ export function Pill({
 }): React.JSX.Element {
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const press = useRef(new Animated.Value(1)).current;
+  const press = useAnimated(1);
   const still = disabled || busy;
   // A white way on that cannot be taken yet turns to clear glass with dimmed words, so it never reads as half lit.
   const quiet = disabled && tone === 'white';

@@ -9,6 +9,7 @@ import { learnedToday, useToday, type Today, type TodayView } from '../daily/tod
 import { thisWeek } from '../daily/WeekRow';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useQuestToday, type QuestToday } from '../quests/useQuestToday';
 import { useDirection } from '../reports/direction';
@@ -104,6 +105,7 @@ export function useHomeDay(): HomeDay | null {
     }, [reload]),
   );
 
+  const hour = useClock((now) => new Date(now).getHours());
   const view = today.view;
   const welcome = useWelcomeBack(member ? view : null);
   const adult = user?.knownAdult === true;
@@ -119,7 +121,7 @@ export function useHomeDay(): HomeDay | null {
           questsLeft: quests.day ? Math.max(0, quests.day.quests.length - quests.done) : 0,
           daysLearned: view.streak.daysLearned ?? (view.streak.longest > 0 ? 1 : 0),
           young: !adult,
-          hour: new Date().getHours(),
+          hour,
         })
       : null;
   // Early in a new week, a look back at the last one; a return after a gap is greeted first, and someone new not at all.

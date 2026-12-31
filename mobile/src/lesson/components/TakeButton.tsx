@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { voiceLoudness } from '@kurda/shared';
@@ -12,6 +12,7 @@ import { PressableScale } from '../../theme/MotionParts';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing, typography, wash } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 import { MAX_TAKE_MS, type RecorderState } from '../recording';
 import { TipSpot } from './TipSpot';
 
@@ -43,7 +44,7 @@ export function TakeButton({
   const reduce = useReducedMotion();
   const { recording, busy, durationMs, levels } = recorder;
   const loud = recording && !reduce ? voiceLoudness(levels[levels.length - 1] ?? -Infinity) : 0;
-  const halo = useRef(new Animated.Value(0)).current;
+  const halo = useAnimated(0);
   useEffect(() => {
     const run = timing(halo, loud, FOLLOW_MS);
     run.start();

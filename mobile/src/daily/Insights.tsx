@@ -118,7 +118,7 @@ export function Insights({ weeks, insights }: { weeks: TodayWeeks; insights: rea
                 <Circle cx={x(last)} cy={y(now[last] ?? 0)} r={4} fill={tone.now} stroke={colors.background} strokeWidth={2} />
               </Svg>
               {[0, axis.mid, axis.top].map((v) => (
-                <Text key={v} style={[styles.tick, { top: y(v) - 8, [dir.rtl ? 'right' : 'left']: 0, color: colors.textSecondary }]}>
+                <Text key={v} style={[styles.tick, dir.rtl ? { right: 0 } : { left: 0 }, { top: y(v) - 8, color: colors.textSecondary }]}>
                   {n(v)}
                 </Text>
               ))}

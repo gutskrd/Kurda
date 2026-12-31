@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * A progress bar that fills (to the next division, a badge's next tier, the weekly goal): a gradient in the emblem's
@@ -41,7 +42,7 @@ export function Meter({
   const clamp = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
   const target = clamp(fraction);
   const start = from === undefined ? target : clamp(from);
-  const value = useRef(new Animated.Value(start)).current;
+  const value = useAnimated(start);
 
   useEffect(() => {
     if (reduce || start === target) {

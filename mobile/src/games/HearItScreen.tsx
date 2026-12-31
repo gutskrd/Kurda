@@ -31,6 +31,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
@@ -75,7 +76,7 @@ const BARS = [0.5, 0.8, 0.6, 1, 0.7, 0.9, 0.55, 0.75, 0.45];
  */
 function Bar({ peak, i, playing, awake, color }: { peak: number; i: number; playing: boolean; awake: boolean; color: string }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const level = useRef(new Animated.Value(0.18)).current;
+  const level = useAnimated(0.18);
   useEffect(() => {
     if (!playing || reduce || !awake) {
       level.setValue(playing ? 0.6 * peak : 0.18);

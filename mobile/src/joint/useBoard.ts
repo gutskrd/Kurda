@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useRef } from 'react';
 import { jointRoom, type JointEvent, type JointLive, type JointRefusal } from '@kurda/shared';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtime, useRealtimeListener, useRealtimeReconnect, useRealtimeRoom, useRealtimeState } from '../realtime/RealtimeProvider';
 import { boardSession, type BoardSession, type BoardState } from './session';
 import { teller, together, type Together } from './together';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * A board open on a screen: what lies on it (session.ts) and what the others' hands are doing (together.ts), both over
@@ -30,7 +31,7 @@ export function useBoard(id: string, me: string, page: string | null, news: { on
   const realtime = useRealtime();
   const connection = useRealtimeState();
   const latest = useRef({ news, realtime });
-  latest.current = { news, realtime };
+  useNewest(latest, { news, realtime });
   const [{ session, here, own }] = useState(() => {
     const others = together();
     return {
@@ -62,7 +63,7 @@ export function useBoard(id: string, me: string, page: string | null, news: { on
   });
 
   const on = useRef(page);
-  on.current = page;
+  useNewest(on, page);
   const greet = useCallback((): void => {
     if (on.current) own.say({ page: on.current, doing: 'look', hello: true });
   }, [own]);
@@ -75,16 +76,19 @@ export function useBoard(id: string, me: string, page: string | null, news: { on
     if (page) own.say({ page, doing: 'look', at: undefined });
   }, [page, own]);
 
+  const leave = useCallback((): void => {
+    if (on.current) own.say({ bye: true });
+    own.stop();
+  }, [own]);
   useEffect(() => {
     void session.read();
     const tidy = setInterval(here.tidy, TIDIES_MS);
     return () => {
       clearInterval(tidy);
-      if (on.current) own.say({ bye: true });
-      own.stop();
+      leave();
       session.close();
     };
-  }, [session, here, own]);
+  }, [session, here, leave]);
   const live = connection === 'open';
   useEffect(() => {
     if (!live) here.clear();

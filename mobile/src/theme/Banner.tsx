@@ -10,6 +10,7 @@ import { glide, letGo, settle } from './settle';
 import { SolidEdge, useSolidCard } from './SolidCard';
 import { radii } from './tokens';
 import { useSteady } from './useSteady';
+import { useNewest } from './useNewest';
 
 /** How far down a banner is pulled before letting go sends it away. */
 const FLING_PX = 28;
@@ -54,7 +55,7 @@ export function Banner({
   const clock = useRef<ReturnType<typeof setTimeout>>(undefined);
   const gone = useRef<ReturnType<typeof setTimeout>>(undefined);
   const done = useRef(onGone);
-  done.current = onGone;
+  useNewest(done, onGone);
   const stay = stayMs === undefined ? undefined : reader ? Math.max(stayMs, BANNER_READER_MS) : stayMs;
 
   const leave = useCallback(() => {

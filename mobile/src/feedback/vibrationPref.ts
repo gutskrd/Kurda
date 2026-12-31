@@ -10,5 +10,5 @@ const vibration = deviceSwitch('hevalo_vibration');
 export const vibrationOn = vibration.isOn;
 export const loadVibrationPref = vibration.load;
 export const setVibration = vibration.set;
-export const useVibrationPref = vibration.use;
+export const useVibrationPref = vibration.useSwitch;
 export const resetVibrationPref = vibration.reset;

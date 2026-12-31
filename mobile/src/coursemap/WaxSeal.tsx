@@ -22,6 +22,7 @@ import { Icon } from '../theme/Icon';
 import { radii } from '../theme/tokens';
 import { STOP_FACE } from './PathWorld';
 import { shareOrigin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * A finished stop's round wax seal (shared `pathWaxSvg`) in its tile's place, an apple pressed in it for each full round, as
@@ -76,7 +77,7 @@ export function WaxSeal({
   }, [stopKey, worn, dark, gold, apples, moving, pressing, again]);
   // Once the stamp has lifted from its third apple, one flame passes up over the seal and leaves it gold (`SealFlame`), felt
   // as a light tap as it lights and a firmer one as it goes out.
-  const warm = useRef(new Animated.Value(warmAt === null ? 1 : 0)).current;
+  const warm = useAnimated(warmAt === null ? 1 : 0);
   // The flame is drawn only while it burns, so its flicker does not run on behind a seal already gold.
   const [burning, setBurning] = useState(true);
   useEffect(() => {
@@ -248,7 +249,7 @@ const LAYERS = ['shell', 'body', 'heart'] as const;
  * gilded it, the first one follows at once. Clipped to the seal's face.
  */
 function WaxGlint({ stopKey, warmAt }: { stopKey: string; warmAt: number | null }): React.JSX.Element {
-  const across = useRef(new Animated.Value(0)).current;
+  const across = useAnimated(0);
   useEffect(() => {
     const { everyMs, glintMs, afterMs } = PATH_WAX_GOLD;
     across.setValue(0);

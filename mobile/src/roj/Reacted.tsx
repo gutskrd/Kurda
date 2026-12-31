@@ -18,7 +18,8 @@ export function Reacted({ count, latest, size, ink, line = 'rgba(12,16,20,0.9)',
   const dir = useDirection();
   const { locale } = useI18n();
   const more = count - latest.length;
-  const over = { [dir.rtl ? 'marginRight' : 'marginLeft']: ground ? -EDGE : -size * 0.34 };
+  const under = ground ? -EDGE : -size * 0.34;
+  const over = dir.rtl ? { marginRight: under } : { marginLeft: under };
   return (
     <View style={{ flexDirection: dir.row }} testID="roj-reacted">
       {latest.map((r, i) => (

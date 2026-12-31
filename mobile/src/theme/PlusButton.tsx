@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,6 +8,7 @@ import { useTheme } from './ThemeProvider';
 import { Icon } from './Icon';
 import { radii, spacing, typography } from './tokens';
 import { usePressScale } from './animate';
+import { useAnimated } from './useAnimated';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
 
@@ -44,7 +45,7 @@ export function PlusButton({
   const press = usePressScale(true);
   const dir = useDirection();
   const [width, setWidth] = useState(0);
-  const shine = useRef(new Animated.Value(0)).current;
+  const shine = useAnimated(0);
 
   // One pass of light across the button once it has a width, a moment after it arrives.
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -32,6 +32,7 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useLargeText } from '../a11y/useFontScale';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { SvgXml } from 'react-native-svg';
@@ -161,7 +162,7 @@ function Landmark({
 
 /** A landmark's loop, repeating while its unit is in view. */
 function Loop({ kind, xml, left, top, width, height, live }: { kind: string; xml: string; left: number; top: number; width: number; height: number; live: boolean }): React.JSX.Element {
-  const t = useRef(new Animated.Value(0)).current;
+  const t = useAnimated(0);
   useEffect(() => {
     if (!live) {
       t.setValue(0);

@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { PARENTAL_SWITCHES, type Bedtime, type ParentalControls } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError, isMaintenance, type Translate } from '../api/errors';
@@ -39,12 +39,10 @@ export function loosens<K extends ControlKey>(key: K, was: ParentalControls[K], 
 const details = new Map<string, TeenDetail>();
 const intents = new Map<string, Intents<ControlKey, unknown>>();
 const listeners = new Set<() => void>();
-let version = 0;
 /** The session and language of whoever last drew a teen, for the requests and words sent after they have moved on. */
 const latest: { client: ApiClient | null; t: Translate | null } = { client: null, t: null };
 
 function changed(): void {
-  version += 1;
   for (const l of [...listeners]) l();
 }
 
@@ -72,7 +70,12 @@ function intentsFor(teenId: string): Intents<ControlKey, unknown> {
         haptic('error');
         if (latest.t) sayNotSaved(error, latest.t);
       },
-      changed,
+      // Another object after each change, so what was drawn from the last one is drawn again.
+      changed: () => {
+        const now = intents.get(teenId);
+        if (now) intents.set(teenId, { ...now });
+        changed();
+      },
       same,
     });
     intents.set(teenId, found);
@@ -101,9 +104,12 @@ export interface TeenState {
 export function useTeen(teenId: string): TeenState {
   const { client } = useAuth();
   const { t } = useI18n();
-  latest.client = client;
-  latest.t = t;
-  useSyncExternalStore(subscribe, () => version, () => version);
+  useEffect(() => {
+    latest.client = client;
+    latest.t = t;
+  }, [client, t]);
+  const detail = useSyncExternalStore(subscribe, () => details.get(teenId) ?? null);
+  const wishes = useSyncExternalStore(subscribe, () => intentsFor(teenId));
   const [failed, setFailed] = useState<string | null>(null);
 
   const reload = useFocusRead(
@@ -129,19 +135,18 @@ export function useTeen(teenId: string): TeenState {
     ),
   );
 
-  const detail = details.get(teenId) ?? null;
-  const wishes = intentsFor(teenId);
   const controls = detail
     ? (Object.fromEntries(CONTROL_KEYS.map((key) => [key, wishes.shown(key, detail.controls[key])])) as unknown as ParentalControls)
     : null;
 
   // The row that changed it has already ticked; the request follows in the background.
+  const { want } = wishes;
   const change = useCallback(
     <K extends ControlKey>(key: K, value: ParentalControls[K]) => {
       const now = details.get(teenId);
-      if (now) wishes.want(key, value, now.controls[key]);
+      if (now) want(key, value, now.controls[key]);
     },
-    [teenId, wishes],
+    [teenId, want],
   );
 
   const amend = useCallback(

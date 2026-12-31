@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { dateText } from '@kurda/shared';
 import { ScrollView } from '../theme/Scroll';
@@ -19,6 +19,7 @@ import { BreathingIcon } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useSupervision, type PauseNow } from './supervision';
 
 /** Where a pause waits: a lesson already started is finished first, as the server lets it be. */
@@ -65,7 +66,7 @@ export function PauseScreen({ state, pause, onOpenControls }: { state: Supervisi
   const bedtime = pause.paused === 'bedtime';
 
   // A slow fade and a small settle, as night comes; nothing moves under Reduce Motion.
-  const enter = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const enter = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       enter.setValue(1);

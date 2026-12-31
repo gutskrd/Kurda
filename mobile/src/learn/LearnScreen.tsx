@@ -5,6 +5,7 @@ import { type ScrollView } from '../theme/Scroll';
 import { GradientBackground, Segmented } from '../theme/glass';
 import { SwipePager } from '../theme/SwipePager';
 import { layout, spacing } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { TabHeader } from '../navigation/TopBar';
@@ -51,7 +52,7 @@ export function LearnScreen({
   const lessonsRef = useRef<ScrollView>(null);
   const storiesRef = useRef<ScrollView>(null);
   const shown = useRef(view);
-  shown.current = view;
+  useNewest(shown, view);
   const top = useMemo(
     () => ({
       current: {

@@ -28,6 +28,7 @@ import { assetUrl } from '../api/env';
 import { useArtOverride } from '../art/overrides';
 import { Picture as OnlinePicture } from '../theme/Picture';
 import { useTheme } from '../theme/ThemeProvider';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The phone's half of the rank art: the same SVG strings the browser inlines, drawn with `SvgXml`, so an emblem is the
@@ -287,7 +288,7 @@ export function SeasonFramed({
     () => (turns && !reduce && !picture ? seasonFrameShineSvg({ tier, size, idPrefix: `${idPrefix}s` }) : null),
     [tier, size, turns, reduce, picture, idPrefix],
   );
-  const spin = useRef(new Animated.Value(0)).current;
+  const spin = useAnimated(0);
   // The glint goes round the ring only while somebody can see it.
   const awake = useScreenAwake();
   useEffect(() => {

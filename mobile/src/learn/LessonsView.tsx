@@ -41,6 +41,8 @@ import { lastRoad } from './lastRoad';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { pressedDim } from '../theme/motion';
 import { RefreshControl } from '../theme/RefreshControl';
+import { handTo } from '../theme/handTo';
+import { useNewest } from '../theme/useNewest';
 import { TogetherCard } from '../together/TogetherCard';
 
 /**
@@ -182,8 +184,7 @@ export function LessonsView({
   const setScroller = useCallback(
     (node: ScrollView | null) => {
       scroller.current = node;
-      if (typeof scrollRef === 'function') scrollRef(node);
-      else if (scrollRef) (scrollRef as { current: ScrollView | null }).current = node;
+      handTo(scrollRef, node);
     },
     [scrollRef],
   );
@@ -205,7 +206,7 @@ export function LessonsView({
   const touched = useRef(false);
   const centredAt = useRef<{ target: number; since: number } | null>(null);
   const onFocus = useCallback((next: PathFocus | null) => {
-    setFocus((was) => (was?.key === next?.key && was?.y === next?.y && was?.current === next?.current ? was : next));
+    setFocus((was) => (was && next && was.key === next.key && was.y === next.y && was.current === next.current ? was : next));
   }, []);
   // A course whose map did not load has no path, and so nothing to scroll to.
   const focusY = entry?.map && focus && courseTop !== null && pathInCourse !== null ? courseTop + pathInCourse + focus.y : null;
@@ -293,7 +294,7 @@ export function LessonsView({
   const nearUnits = useMemo(() => (nearKey === null ? undefined : new Set(nearKey.split(','))), [nearKey]);
   const seenUnits = useMemo(() => (seenKey === null ? null : new Set(seenKey.split(','))), [seenKey]);
   const [rail, setRail] = useState(false);
-  const openRail = useCallback(() => setRail(true), []);
+  const openRail = useCallback(() => setRail(true), [setRail]);
   // Every unit of the course in its section, as the path tells it, for the rail.
   const [railSections, setRailSections] = useState<RailSection[]>([]);
   // A unit picked on the rail: the path opens its section, then says where it is.
@@ -303,7 +304,7 @@ export function LessonsView({
     setReveal({ unitId, at: Date.now() });
   };
   const pathTopRef = useRef(pathTopOnPage);
-  pathTopRef.current = pathTopOnPage;
+  useNewest(pathTopRef, pathTopOnPage);
   const onReveal = useCallback(
     (y: number) => {
       const top = pathTopRef.current;
@@ -316,7 +317,7 @@ export function LessonsView({
 
   // A stop's card opening low on the screen, or under the pinned unit, scrolls until it and its stop are both in view.
   const scrollAt = useRef(0);
-  scrollAt.current = scrollY;
+  useNewest(scrollAt, scrollY);
   const onCard = useCallback(
     (from: number, to: number) => {
       const top = pathTopRef.current;

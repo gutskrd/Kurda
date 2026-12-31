@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
 import { lensAt, magnifier, planSwitch, retarget, type LensFrame, type SelectorMove } from '@kurda/shared';
+import { useAnimated } from './useAnimated';
 
 /**
  * The phone's selectors moving as the website's do (shared selector-lens.ts): one run of the shared motion sampled
@@ -64,8 +65,8 @@ export type SelectorPieces = ReturnType<typeof useSelectorLens>;
  * `place` (counted from the left). Placed without a move until it has been measured and on its first draw.
  */
 export function useSelectorLens(place: number, slot: number, height: number, count: number, reduce: boolean) {
-  const progress = useRef(new Animated.Value(1)).current;
-  const fade = useRef(new Animated.Value(1)).current;
+  const progress = useAnimated(1);
+  const fade = useAnimated(1);
   const state = useRef<{ move: SelectorMove | null; at: number | null; began: number; ms: number }>({ move: null, at: null, began: 0, ms: 1 });
   const run = useRef<{ frames: LensFrame[]; ms: number }>({ frames: [lensAt(planSwitch(place, place, 0), 0)], ms: 1 });
   const width = slot * count;

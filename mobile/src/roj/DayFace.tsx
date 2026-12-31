@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { RojSign } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import type { RootNavigation } from '../navigation/rootStack';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
@@ -21,10 +22,11 @@ import { dropDay, useDayOf, useRojOpen } from './store';
 function useRing(userId: string, sign: RojSign | undefined): { ring: Ring | null; newer: boolean } {
   const open = useRojOpen();
   const day = useDayOf(userId);
+  const running = useClock((now) => !!sign && Date.parse(sign.until) > now);
   if (!open) return { ring: null, newer: false };
   const last = day?.items.at(-1);
   if (day && (!last || !sign || Date.parse(sign.until) <= Date.parse(last.expiresAt))) return { ring: ringOf(day.items), newer: false };
-  return { ring: sign && Date.parse(sign.until) > Date.now() ? { fresh: sign.fresh } : null, newer: day !== undefined };
+  return { ring: sign && running ? { fresh: sign.fresh } : null, newer: day !== undefined };
 }
 
 export function DayFace({

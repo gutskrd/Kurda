@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import type { QuestDay } from '@kurda/shared';
@@ -12,6 +12,7 @@ import { ease, timing, useCountUp } from '../theme/animate';
 import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { monthProgress } from './model';
 
 /** When the count starts climbing and the bar filling after the screen appears, and how long they take. */
@@ -35,7 +36,7 @@ export function MonthlyQuests({ day, cheer }: { day: QuestDay; cheer: boolean })
   const tone = TONES[scheme].saffron;
   const { done, possible, share } = monthProgress(day);
   const count = useCountUp(done, { delayMs: FILL_AT_MS, ms: FILL_MS });
-  const fill = useRef(new Animated.Value(reduce ? share : 0)).current;
+  const fill = useAnimated(reduce ? share : 0);
   const [width, setWidth] = useState(0);
   useEffect(() => {
     if (reduce) {

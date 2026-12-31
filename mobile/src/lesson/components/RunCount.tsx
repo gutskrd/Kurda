@@ -16,6 +16,8 @@ import { display } from '../../theme/fonts';
 import { duration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, spacing, typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
+import { useNewest } from '../../theme/useNewest';
 
 /** How tall the line over the bar is: it fits between the bar and the phone's clock. */
 const LABEL = 22;
@@ -30,7 +32,7 @@ export function RunLabel({ count, end }: { count: number; end: boolean }): React
   const dir = useDirection();
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useAnimated(1);
   const was = useRef(count);
   useEffect(() => {
     const grew = count > was.current;
@@ -62,9 +64,9 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const [fire] = useState(() => runMoment(count));
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useAnimated(0);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
   const words = t('lesson.run.milestone', { count: formatNumber(count, locale) });
 
   // Only once, as it arrives.

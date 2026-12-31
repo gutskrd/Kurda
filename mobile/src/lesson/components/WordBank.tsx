@@ -17,6 +17,8 @@ import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
 import type { AnswerMode } from '../answerModePref';
 import { pressedDim } from '../../theme/motion';
+import { useAnimated } from '../../theme/useAnimated';
+import { useNewest } from '../../theme/useNewest';
 import { useShortPhone } from '../shortPhone';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
@@ -89,7 +91,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
 
   // What is on the line now, for a flight that lands after something else was laid or removed.
   const latest = useRef(placed);
-  latest.current = placed;
+  useNewest(latest, placed);
 
   /** A view's position relative to the bank's corner; null when it is not on screen to measure. */
   const where = useCallback((view: View | null | undefined, then: (rect: Rect | null) => void): void => {
@@ -224,10 +226,10 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
 
 /** A copy of a tile carried on a spring from where it was to where it goes, over everything. */
 function FlyingTile({ word, from, to, rtl, onLand }: { word: string; from: Rect; to: Rect; rtl: boolean; onLand: () => void }): React.JSX.Element {
-  const x = useRef(new Animated.Value(from.x)).current;
-  const y = useRef(new Animated.Value(from.y)).current;
+  const x = useAnimated(from.x);
+  const y = useAnimated(from.y);
   const landed = useRef(onLand);
-  landed.current = onLand;
+  useNewest(landed, onLand);
   useEffect(() => {
     const run = Animated.parallel([springTo(x, to.x, 'release', 0, 'points'), springTo(y, to.y, 'release', 0, 'points')]);
     run.start(({ finished }) => {

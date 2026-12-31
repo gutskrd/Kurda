@@ -10,6 +10,7 @@ import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber, sideBySide } from '../i18n/format';
+import { useClock } from '../i18n/useClock';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
@@ -166,6 +167,7 @@ function LeagueOnStage({ league, line }: { league: LeagueView; line: string | un
   const { t, locale } = useI18n();
   const navigation = useNavigation<RootNavigation>();
   const tier = knownTier(league.tier) ?? FIRST_LEAGUE_TIER;
+  const left = useClock((now) => weekLeftText(t, league.endsAt, locale, now));
   return (
     <>
       <View style={styles.arc}>
@@ -183,7 +185,7 @@ function LeagueOnStage({ league, line }: { league: LeagueView; line: string | un
           onPress={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
         />
       )}
-      <StagePill icon="timer">{weekLeftText(t, league.endsAt, locale)}</StagePill>
+      <StagePill icon="timer">{left}</StagePill>
     </>
   );
 }
@@ -333,6 +335,7 @@ function PersonalWeek({
 function OwnGoalOnStage({ league, before }: { league: LeagueView; before: number | null }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const left = useClock((now) => weekLeftText(t, league.endsAt, locale, now));
   return (
     <>
       <Text style={[styles.name, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.heading} accessibilityRole="header">
@@ -342,7 +345,7 @@ function OwnGoalOnStage({ league, before }: { league: LeagueView; before: number
       {before === null ? null : (
         <Text style={[styles.line, { color: colors.textPrimary }]}>{t('leagues.personal.lastWeek', { xp: formatNumber(before, locale) })}</Text>
       )}
-      <StagePill icon="timer">{weekLeftText(t, league.endsAt, locale)}</StagePill>
+      <StagePill icon="timer">{left}</StagePill>
     </>
   );
 }

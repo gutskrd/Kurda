@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { PEEK_PLACE, PEEK_POP, PEEK_VIEW, peekArt, type BrowState, type CharacterPoint } from '@kurda/shared';
@@ -11,6 +11,7 @@ import { SpeakingCharacter, type CharacterReaction } from './SpeakingCharacter';
 import { StillHead } from './StillHead';
 import { usePeekMotion } from './usePeekMotion';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The share of his coming through at which he is through enough to cheer. */
 const GLAD_AT = 0.55;
@@ -60,8 +61,8 @@ export function HevaloPeek({
   const { figure } = PEEK_PLACE;
   const figureWidth = figure.width * width;
   const showing = pop && !reduce;
-  const tear = useRef(new Animated.Value(showing ? 0 : 1)).current;
-  const come = useRef(new Animated.Value(showing ? 0 : 1)).current;
+  const tear = useAnimated(showing ? 0 : 1);
+  const come = useAnimated(showing ? 0 : 1);
   const alive = useMotionAlive();
   const { lean, turn } = usePeekMotion(alive);
   // Mirrored, his head turns the other way in the drawing to turn the same way on screen.

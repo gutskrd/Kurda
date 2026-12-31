@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, listText, meaningShown, type CouchState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -19,6 +19,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { TileButton } from '../theme/Tile';
 import { CouchStep } from './CouchSteps';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { EmblemArt } from './art';
 import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
@@ -67,7 +68,7 @@ export function CouchReveal({
   const reader = useReader();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const turn = useAnimated(reduce ? 1 : 0);
   const reveal = couchReveal(game);
   const won = reveal ? reveal.endedBy !== 'escaped' : false;
   useEffect(() => {

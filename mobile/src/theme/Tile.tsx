@@ -19,6 +19,7 @@ import { springTo, timing } from './animate';
 import { useTheme } from './ThemeProvider';
 import { LIP, TILE_EDGE, tileButtonTone, tileTone, type TileButtonTone, type TileState, type TileTone } from './tileTones';
 import { radii, spacing, typography } from './tokens';
+import { useAnimated } from './useAnimated';
 
 export { LIP, type TileState } from './tileTones';
 
@@ -47,7 +48,7 @@ export const SHINE = 'rgba(255,255,255,0.75)';
  */
 function useSink(enabled: boolean): { translateY: Animated.AnimatedInterpolation<number>; onPressIn: () => void; onPressOut: () => void } {
   const reduce = useReducedMotion();
-  const sink = useRef(new Animated.Value(0)).current;
+  const sink = useAnimated(0);
   const to = useCallback(
     (value: number) => {
       sink.stopAnimation();
@@ -181,7 +182,7 @@ export function Tile({
   const sink = useSink(pressable);
 
   // The light across a pair just made: once, as the tile turns right.
-  const light = useRef(new Animated.Value(0)).current;
+  const light = useAnimated(0);
   const [width, setWidth] = useState(0);
   const before = useRef(state);
   useEffect(() => {

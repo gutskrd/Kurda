@@ -19,6 +19,7 @@ import { duration, pressedDim } from '../theme/motion';
 import { heldRow } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { type ToneColors } from './path';
 import { AppleRow } from './TopicBar';
 import type { SkillNode } from './types';
@@ -201,7 +202,7 @@ function StartButton({ label, xp, tone, onPress }: { label: string; xp: string |
   const live = useMotionAlive();
   const words = tone.ink;
   const [width, setWidth] = useState(0);
-  const glint = useRef(new Animated.Value(0)).current;
+  const glint = useAnimated(0);
   useEffect(() => {
     if (!live || width === 0) return;
     const run = Animated.loop(

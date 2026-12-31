@@ -6,6 +6,7 @@ import { onPermissionGranted } from './device';
 import { registerDevice, removeDevice } from './pushClient';
 import { registeredPushToken, rememberPushToken, takePushToken } from './thisDevice';
 import { getPushToken } from './tokenSource';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Registers this device for push while signed in and unregisters it when the signed-in tree goes away. Renders
@@ -22,7 +23,7 @@ export function PushRegistration(): null {
   const { t } = useI18n();
   // Read when a token is fetched, so a language change renames the Android channel next time without re-registering.
   const channelNames = useRef({ all: t('notifications.title'), messages: t('notifications.pref.messages') });
-  channelNames.current = { all: t('notifications.title'), messages: t('notifications.pref.messages') };
+  useNewest(channelNames, { all: t('notifications.title'), messages: t('notifications.pref.messages') });
 
   useEffect(() => {
     if (status !== 'signedIn' || isGuest || childQuiet) return;

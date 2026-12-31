@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { GAME_EMBLEM_OPEN, GAME_EMBLEM_SAMPLES, gameEmblemLayers, gameEmblemLoopMs, gameEmblemSvg, type CoverName, type GamePose } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * A game's cover on the phone, drawn from the shared art (shared/src/art/games.ts) so the website shows the same
@@ -69,7 +70,7 @@ const MOMENTS = Array.from({ length: GAME_EMBLEM_SAMPLES + 1 }, (_, i) => i / GA
 function MovingArt({ game, size, radius, idPrefix, after, open }: { game: CoverName; size: number; radius: number; idPrefix: string; after: number; open: boolean }): React.JSX.Element {
   const layers = useMemo(() => gameEmblemLayers({ game, size, idPrefix, open }), [game, size, idPrefix, open]);
   const sheet = sheetOf(size, open);
-  const clock = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
 
   useEffect(() => {
     const loop = gameEmblemLoopMs(game);

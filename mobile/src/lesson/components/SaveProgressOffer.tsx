@@ -20,6 +20,7 @@ import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, spacing, typography } from '../../theme/tokens';
+import { useNewest } from '../../theme/useNewest';
 
 /** How tall Hevalo's window stands on the screen, as on the other screens after a lesson. */
 const WINDOW = 180;
@@ -77,7 +78,7 @@ export function SaveProgressOffer({
   const bottom = useScreenBottomInset(spacing.lg);
   const title = t('lesson.save.title');
   const onward = useRef(onNotNow);
-  onward.current = onNotNow;
+  useNewest(onward, onNotNow);
   const noted = useRef(false);
   const left = useRef(false);
 

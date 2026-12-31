@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { radii } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { timing } from '../../theme/animate';
 import { duration } from '../../theme/motion';
+import { useAnimated } from '../../theme/useAnimated';
 import { useDirection } from '../../reports/direction';
 
 /**
@@ -20,8 +21,8 @@ export function ProgressBar({ value, warm = false }: { value: number; warm?: boo
   const mirrored = useDirection().row === 'row-reverse';
   const v = Math.max(0, Math.min(1, value));
   const [width, setWidth] = useState(0);
-  const p = useRef(new Animated.Value(v)).current;
-  const gold = useRef(new Animated.Value(warm ? 1 : 0)).current;
+  const p = useAnimated(v);
+  const gold = useAnimated(warm ? 1 : 0);
 
   useEffect(() => {
     if (reduce) {

@@ -5,6 +5,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { timing } from '../theme/animate';
 import { duration } from '../theme/motion';
 import { spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useCurrentRoute } from './currentRoute';
 import { useFootRoomTaken } from './footRoom';
 import { useKeyboardHeight, useTabBarRoom } from './tabBarLayout';
@@ -84,7 +85,7 @@ export interface FootStyle {
 export function useFootStyle(layer: FootLayer, height: number): FootStyle {
   const bottom = useFootPlace(layer, height);
   const reduce = useReducedMotion();
-  const shift = useRef(new Animated.Value(0)).current;
+  const shift = useAnimated(0);
   const last = useRef(bottom);
   useLayoutEffect(() => {
     const from = last.current;

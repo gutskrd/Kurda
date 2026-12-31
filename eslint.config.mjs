@@ -85,6 +85,11 @@ export default tseslint.config(
           selector: 'CallExpression[callee.name=/^(createAudioPlayer|useAudioPlayer)$/][arguments.length<2]',
           message: 'Make a player with PLAYER from recording/audioSession, so its end does not silence a take or a video on an iPhone.',
         },
+        {
+          // What is drawn is remembered by the build, which knows a hook by its name alone and would keep this one's first answer.
+          selector: "CallExpression > MemberExpression.callee[property.name='use']",
+          message: 'Name a hook kept in an object as one (`useSwitch`): called `use`, it is asked once and never again.',
+        },
         ...readersText,
         ...phonesLack,
       ],

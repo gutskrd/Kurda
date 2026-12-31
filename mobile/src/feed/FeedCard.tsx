@@ -18,7 +18,7 @@ import { fontScaleCap, layout, radii, spacing, typography } from '../theme/token
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { noticeTime } from '../notifications/inbox';
+import { useAgo } from '../notifications/useAgo';
 import { formatCompact, sideBySide } from '../i18n/format';
 import { springTo } from '../theme/animate';
 import { useDirection } from '../reports/direction';
@@ -43,6 +43,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
 import { DEFAULT_WRITING_FONT, drawnOn, mentionInk, paperOfPost, type LetterDecor } from '@kurda/shared';
 import { SeveralMark } from './PostArt';
 import { PostOnPaper, PostStrip, decorated, madeWhole, sheetFor, useStripType } from './PostPaper';
@@ -218,7 +219,7 @@ export const FeedCard = memo(function FeedCard({
   // Of a post whose pages are of several kinds the first page alone, as on a small card (mixed.ts).
   const pictures = withStickers(feedImages(item), item.decor).slice(0, !firstPage(item) ? undefined : openingPicture(item) ? 1 : 0);
   const poll = openingPoll(item);
-  const when = noticeTime(item.at, t, locale);
+  const when = useAgo(item.at);
   // A picture's words are its caption, under it; a written post's words are the post, on their sheet, as is a drawing alone.
   const pictured = pictures.length > 0;
   const strip = pictured && decorated(item.decor) ? item.decor : null;
@@ -532,7 +533,7 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
   const { locale } = useI18n();
   const reduce = useReducedMotion();
   const [tick, setTick] = useState<{ now: number; was: number | null; up: boolean }>({ now: value, was: null, up: true });
-  const p = useRef(new Animated.Value(1)).current;
+  const p = useAnimated(1);
   const changed = useEffectEvent((to: number) => {
     if (to === tick.now) return;
     if (reduce) {

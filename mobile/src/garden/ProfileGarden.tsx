@@ -14,7 +14,8 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { GardenScene, pictureOf } from './GardenScene';
 import { gardenLabel } from './names';
-import { animalsOn, localDay } from './visits';
+import { animalsOn } from './visits';
+import { useGardenDay } from './useGardenDay';
 
 /** The picture a garden is known by, its most grown tree, small enough for a badge row or a card. */
 export function GardenEmblem({ garden, size }: { garden: GardenGlimpse | null; size: number }): React.JSX.Element {
@@ -40,7 +41,8 @@ export function ProfileGarden({ garden: sent, own = false, name }: { garden: Gar
   const dir = useDirection();
   const width = usePageWidth();
   const garden = useMemo(() => (sent ? knownGarden(sent) : null), [sent]);
-  const animals = useMemo(() => (garden ? animalsOn(garden, localDay()) : []), [garden]);
+  const today = useGardenDay();
+  const animals = useMemo(() => (garden ? animalsOn(garden, today) : []), [garden, today]);
   if (!garden || (garden.things.length === 0 && !own)) return null;
   return (
     <View style={styles.block} testID="profile-garden">
