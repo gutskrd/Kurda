@@ -3,13 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AppState } from 'react-native';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { EventThemeProvider, MAX_WAIT_MS, nextAskIn } from './EventThemeContext';
+import { forgetOpening, readOpening } from '../api/opening';
+import { APP_VERSION } from '../feedback/appInfo';
+import { EventThemeProvider, MAX_WAIT_MS, nextAskIn, useEventTheme } from './EventThemeContext';
 
 afterEach(() => {
   cleanup();
+  forgetOpening();
+  localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -51,6 +55,26 @@ async function mount(ahead: number | null | undefined) {
 }
 
 describe('the event theme', () => {
+  it('is there at once as earlier today, until the server has said what is on now', async () => {
+    const seen = { at: Date.now(), parts: { events: [{ key: 'newroz', name: 'Newroz', theme: null }] } };
+    localStorage.setItem('hevalo_opening_v1', JSON.stringify({ userId: testAuth.user.id, app: APP_VERSION, seen }));
+    await readOpening(testAuth.user.id);
+    let answer: () => void = () => undefined;
+    testAuth.client = fakeClient({ 'GET /events/active': () => new Promise((done) => (answer = () => done(ok({ events: [], nextChangeAt: null })))) });
+    const On = (): React.JSX.Element => {
+      const { event, read } = useEventTheme();
+      return <span>{read ? (event?.name ?? 'nothing on') : 'not known'}</span>;
+    };
+    render(
+      <EventThemeProvider>
+        <On />
+      </EventThemeProvider>,
+    );
+    await screen.findByText('Newroz');
+    await act(async () => answer());
+    await screen.findByText('nothing on');
+  });
+
   it('asks again just after the next boundary, and not before', async () => {
     const { asked, pass } = await mount(10 * MINUTE);
     await pass(10 * MINUTE - 1_000);

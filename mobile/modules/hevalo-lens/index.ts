@@ -34,7 +34,7 @@ export interface LensCamera {
   openAsync(sides: readonly LensSide[]): Promise<Partial<Record<LensSide, LensZoom>>>;
   closeAsync(): Promise<void>;
   /** One photo from every open side at the same moment, lit where it is dark when `light` is wanted. */
-  takeAsync(options: { light: boolean }): Promise<Partial<Record<LensSide, LensShot>>>;
+  takeAsync(light: boolean): Promise<Partial<Record<LensSide, LensShot>>>;
   zoom(side: LensSide, factor: number): void;
   /** Sharp and rightly lit at a point of the side's picture, from 0 to 1 across and down. */
   focus(side: LensSide, x: number, y: number): void;

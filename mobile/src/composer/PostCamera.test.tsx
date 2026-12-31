@@ -28,6 +28,8 @@ vi.mock('react-native', async () => {
   const rn = (await import('../play/testing/native')) as unknown as Record<string, object> & { Linking: object };
   return { ...rn, Linking: { ...rn.Linking, openSettings: phone.openSettings } };
 });
+const lost = vi.hoisted(() => vi.fn());
+vi.mock('../errors/crashReporting', () => ({ reportLostPhoto: lost }));
 vi.mock('../../modules/hevalo-lens', () => ({ lensCamera: null, LensView: null }));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -37,6 +39,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { watchNotices } from '../testing/notices';
 import { PostCamera } from './PostCamera';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -157,5 +160,34 @@ describe('the camera for a post', () => {
     expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Choose from photos' }));
     expect(ways.onLibrary).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when no photo came, tells Hevalo why, and takes the next one', async () => {
+    const said = watchNotices();
+    const ways = open();
+    ready();
+    const why = new Error('The photo could not be taken');
+    camera.take.mockRejectedValueOnce(why);
+    fireEvent.click(shutter());
+    await waitFor(() => expect(said).toHaveBeenCalledWith('The photo couldn’t be saved. Please try again.'));
+    expect(lost).toHaveBeenCalledWith(why);
+    expect(ways.onPicture).not.toHaveBeenCalled();
+    fireEvent.click(shutter());
+    await waitFor(() => expect(ways.onPicture).toHaveBeenCalledTimes(1));
+    expect(said).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing of a photo that stopped because its page was left', async () => {
+    const said = watchNotices();
+    lost.mockClear();
+    open();
+    ready();
+    let stop = (_why: Error): void => undefined;
+    camera.take.mockReturnValueOnce(new Promise((_, no) => (stop = no)));
+    fireEvent.click(shutter());
+    cleanup();
+    await act(async () => stop(new Error('gone')));
+    expect(said).not.toHaveBeenCalled();
+    expect(lost).not.toHaveBeenCalled();
   });
 });

@@ -1,21 +1,13 @@
-import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { phoneSetting, usePhoneSetting } from './phoneSetting';
+
+const LESS = phoneSetting(
+  false,
+  (tell) => void AccessibilityInfo.isReduceTransparencyEnabled?.().then(tell, () => undefined),
+  (tell) => AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', tell),
+);
 
 /** Whether the reader asked for less transparency (iOS): glass is then drawn solid, and nothing lenses what is under it. */
 export function useReduceTransparency(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceTransparencyEnabled?.()
-      .then((on) => {
-        if (live) setReduce(on);
-      })
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', setReduce);
-    return () => {
-      live = false;
-      sub?.remove();
-    };
-  }, []);
-  return reduce;
+  return usePhoneSetting(LESS);
 }

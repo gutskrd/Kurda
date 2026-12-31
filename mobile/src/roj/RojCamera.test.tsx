@@ -122,10 +122,10 @@ describe('a phone that runs both cameras', () => {
     open();
     await settle();
     await press('roj-camera-shutter');
-    expect(phone.take).toHaveBeenLastCalledWith({ light: true });
+    expect(phone.take).toHaveBeenLastCalledWith(true);
     await press('roj-camera-light');
     await press('roj-camera-shutter');
-    expect(phone.take).toHaveBeenLastCalledWith({ light: false });
+    expect(phone.take).toHaveBeenLastCalledWith(false);
   });
 
   it('goes nearer with a tap, on the large one', async () => {

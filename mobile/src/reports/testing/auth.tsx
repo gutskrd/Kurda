@@ -95,6 +95,8 @@ export const testAuth: {
     /** Set for a test of a country's rule (shared/src/country-rules.ts, parental/supervision.tsx useClosedHere). */
     here?: HereView;
   };
+  /** Set for a test of the app opened on the account the phone kept. */
+  fromPhone?: boolean;
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */
   refreshUser: () => Promise<void>;

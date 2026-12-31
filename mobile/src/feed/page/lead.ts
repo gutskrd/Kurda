@@ -4,11 +4,11 @@ import type { HomePageItem } from './useHomePages';
 
 /**
  * Home opens on today with the first post already under it, wherever there is room: which of the pages that follow goes
- * there. One of the first few that fits is taken, so a poll in front does not leave the place empty.
+ * there. The first that fits is taken, so polls and answers to others in front do not leave the place empty.
  */
 
-/** How far down a page is looked for. */
-const AMONG = 3;
+/** How far down a page is looked for: about as many as come at once. */
+const AMONG = 8;
 
 /** How high each kind of page has to be, clear of the tab bar, to be read and answered whole. A day has the friends' own over it there, and takes a whole screen. */
 const LEAST = { loading: 200, state: 400, rest: 320, learn: 400, post: 300, sides: 400, asked: 560, day: Infinity } as const;

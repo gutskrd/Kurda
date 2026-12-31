@@ -39,8 +39,8 @@ public final class HevaloLensModule: Module {
       LensRun.shared.close { promise.resolve(nil) }
     }
 
-    AsyncFunction("takeAsync") { (options: TakeOptions, promise: Promise) in
-      LensRun.shared.take(light: options.light) { [weak self] result in
+    AsyncFunction("takeAsync") { (light: Bool, promise: Promise) in
+      LensRun.shared.take(light: light) { [weak self] result in
         guard case let .success(photos) = result else {
           promise.reject(LensNotTakenException())
           return
@@ -71,10 +71,6 @@ public final class HevaloLensModule: Module {
       }
     }
   }
-}
-
-struct TakeOptions: Record {
-  @Field var light: Bool = false
 }
 
 final class LensNotOpenException: Exception, @unchecked Sendable {

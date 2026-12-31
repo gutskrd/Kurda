@@ -2,7 +2,7 @@
  * The ways into learning together from elsewhere, as on the website (web/src/together/TogetherCard.tsx): a card on Learn
  * while there is something to see, and a row on Friends.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { workPartsAt, type TogetherView } from '@kurda/shared';
@@ -19,6 +19,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { WorkFill } from './CircleCard';
+import { lastNews, newsOf } from './lastNews';
 import { viewOf } from './words';
 import { WorkStanding, WorkWhole } from './WorkArt';
 
@@ -29,11 +30,11 @@ const ART = 72;
  * Learning together on Learn, shown only while there is something to see: an ask to answer, what a circle is building,
  * or a friend's milestone not cheered yet. The way in when there is nothing is the tools' button beside it. Read again
  * each time Learn comes back from a page over it, so a circle joined there shows here. `onAnswered` says that whether
- * there is a card is known, or cannot be.
+ * there is a card is known, from last time or by the answer, or cannot be.
  */
 export function TogetherCard({ onAnswered }: { onAnswered?: () => void }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -52,19 +53,20 @@ export function TogetherCard({ onAnswered }: { onAnswered?: () => void }): React
   );
   useTabFocusLoad(load);
 
-  if (!view) return null;
-  const asked = view.circles.find((c) => c.asked);
-  const mine = view.circles.filter((c) => !c.asked);
-  const finished = mine.find((c) => c.work?.built);
-  // What waits for the learner comes first: a finished work, then a pick to make, then whatever is being built.
-  const work = (finished ?? mine.find((c) => c.work && !c.work.kind) ?? mine.find((c) => c.work))?.work ?? null;
-  const uncheered = view.milestones.some((m) => m.mine === null);
-  if (!asked && mine.length === 0 && !uncheered) return null;
+  // Until the answer, the card as it last stood here, or none where there was none.
+  const now = useMemo(() => (view ? { news: newsOf(view) } : null), [view]);
+  const last = lastNews.useLast(user?.id ?? null, now);
+  useEffect(() => {
+    if (last) onAnswered?.();
+  }, [last, onAnswered]);
 
-  const news = Boolean(asked) || Boolean(finished);
+  const news = (now ?? last)?.news;
+  if (!news) return null;
+  const { asked, work, uncheered } = news;
+  const waits = Boolean(asked) || Boolean(work?.built);
   const line = asked
-    ? asked.askedBy
-      ? t('together.asked', { name: asked.askedBy })
+    ? asked.by
+      ? t('together.asked', { name: asked.by })
       : t('together.askedSomeone')
     : work
       ? work.built
@@ -85,8 +87,8 @@ export function TogetherCard({ onAnswered }: { onAnswered?: () => void }): React
         styles.strip,
         {
           flexDirection: dir.row,
-          backgroundColor: news ? colors.accentSoft : colors.surface,
-          borderColor: news ? colors.accent : 'transparent',
+          backgroundColor: waits ? colors.accentSoft : colors.surface,
+          borderColor: waits ? colors.accent : 'transparent',
           opacity: pressed ? pressedDim : 1,
         },
       ]}

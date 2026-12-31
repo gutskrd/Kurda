@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { ScrollView } from '../theme/Scroll';
+import { FlatList } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale } from '../theme/MotionParts';
@@ -49,6 +49,12 @@ import {
 import { pressedDim } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
+
+/** What stands on the page from its top to its foot. */
+type Part = 'showcase' | 'nearest' | ReturnType<typeof byFamily>[number] | 'legacy';
+/** As many as fill a tall phone. The medals below are drawn once those stand, so the page opens at once. */
+const FIRST_PARTS = 3;
+const Between = (): React.JSX.Element => <View style={styles.between} />;
 
 /**
  * Badges: every badge by family, the tier reached, progress to the next ("7 / 30 days"), secrets as "???" until
@@ -103,6 +109,54 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const columns = width >= 600 ? 5 : width >= 360 ? 3 : 2;
   const tile = Math.floor((Math.min(width, 720) - layout.gutter * 2 - spacing.sm * (columns - 1)) / columns);
   const nearest = data ? nearestBadges(data.badges) : [];
+  const parts: Part[] = data
+    ? [...(isChild ? [] : ['showcase' as const]), ...(nearest.length > 0 ? ['nearest' as const] : []), ...byFamily(data.badges), ...(data.legacy.length > 0 ? ['legacy' as const] : [])]
+    : [];
+
+  const medals = (badges: readonly BadgeView[]): React.JSX.Element => (
+    <View style={[styles.grid, { flexDirection: dir.row }]}>
+      {badges.map((b) => (
+        <BadgeTile key={b.key} badge={b} width={tile} fresh={fresh.has(b.key)} onPress={() => setOpen(b)} />
+      ))}
+    </View>
+  );
+  const draw = (part: Part, all: BadgesResponse): React.JSX.Element => {
+    if (part === 'showcase') return <Showcase data={shown ?? all} onPick={() => setPicking(true)} onOpen={setOpen} />;
+    if (part === 'nearest' || part === 'legacy') {
+      return (
+        <View style={styles.family}>
+          <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+            {t(part === 'nearest' ? 'badges.nearest' : 'badges.legacy')}
+          </Text>
+          {part === 'nearest'
+            ? medals(nearest)
+            : all.legacy.map((l) => (
+                <View key={l.key} style={[styles.legacy, { flexDirection: dir.row }, { backgroundColor: colors.controlTrack }]}>
+                  <Icon name="trophy" size={20} color={colors.gold} grows />
+                  <Text style={[styles.legacyText, dir.text, { color: colors.textPrimary }]}>{t('badges.legacy.tournamentWin')}</Text>
+                </View>
+              ))}
+        </View>
+      );
+    }
+    return (
+      <View style={styles.family}>
+        <View style={[styles.familyHead, { flexDirection: dir.row }]}>
+          <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+            {t(FAMILY_KEY[part.family])}
+          </Text>
+          <Text style={[styles.familyCount, { color: colors.textSecondary }]}>
+            {t('badges.familyCount', {
+              earned: formatNumber(part.badges.filter((b) => b.tier > 0).length, locale),
+              total: formatNumber(part.badges.length, locale),
+            })}
+          </Text>
+        </View>
+        {part.family === 'events' ? <MonthlyChallenge month={all.monthlyChallenge} /> : null}
+        {medals(part.badges)}
+      </View>
+    );
+  };
 
   return (
     <GradientBackground>
@@ -110,60 +164,19 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       <AsyncBoundary loading={!data && !error} error={!data ? error : null} onRetry={load} skeleton={<BadgesSkeleton columns={columns} tile={tile} />}>
         {() =>
           data ? (
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={pull}>
-              {isChild ? null : <Showcase data={shown ?? data} onPick={() => setPicking(true)} onOpen={setOpen} />}
-
-              {nearest.length > 0 ? (
-                <View style={styles.family}>
-                  <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                    {t('badges.nearest')}
-                  </Text>
-                  <View style={[styles.grid, { flexDirection: dir.row }]}>
-                    {nearest.map((b) => (
-                      <BadgeTile key={b.key} badge={b} width={tile} fresh={fresh.has(b.key)} onPress={() => setOpen(b)} />
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-
-              {byFamily(data.badges).map((group) => (
-                <View key={group.family} style={styles.family}>
-                  <View style={[styles.familyHead, { flexDirection: dir.row }]}>
-                    <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                      {t(FAMILY_KEY[group.family])}
-                    </Text>
-                    <Text style={[styles.familyCount, { color: colors.textSecondary }]}>
-                      {t('badges.familyCount', {
-                        earned: formatNumber(group.badges.filter((b) => b.tier > 0).length, locale),
-                        total: formatNumber(group.badges.length, locale),
-                      })}
-                    </Text>
-                  </View>
-                  {group.family === 'events' ? (
-                    <MonthlyChallenge month={data.monthlyChallenge} />
-                  ) : null}
-                  <View style={[styles.grid, { flexDirection: dir.row }]}>
-                    {group.badges.map((b) => (
-                      <BadgeTile key={b.key} badge={b} width={tile} fresh={fresh.has(b.key)} onPress={() => setOpen(b)} />
-                    ))}
-                  </View>
-                </View>
-              ))}
-
-              {data.legacy.length > 0 ? (
-                <View style={styles.family}>
-                  <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                    {t('badges.legacy')}
-                  </Text>
-                  {data.legacy.map((l) => (
-                    <View key={l.key} style={[styles.legacy, { flexDirection: dir.row }, { backgroundColor: colors.controlTrack }]}>
-                      <Icon name="trophy" size={20} color={colors.gold} grows />
-                      <Text style={[styles.legacyText, dir.text, { color: colors.textPrimary }]}>{t('badges.legacy.tournamentWin')}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </ScrollView>
+            <FlatList
+              data={parts}
+              keyExtractor={(part) => (typeof part === 'string' ? part : part.family)}
+              renderItem={({ item }) => draw(item, data)}
+              ItemSeparatorComponent={Between}
+              contentContainerStyle={styles.content}
+              showsVerticalScrollIndicator={false}
+              refreshControl={pull}
+              initialNumToRender={FIRST_PARTS}
+              maxToRenderPerBatch={1}
+              windowSize={5}
+              testID="badges-list"
+            />
           ) : null
         }
       </AsyncBoundary>
@@ -605,7 +618,8 @@ function dateOf(iso: string | null | undefined, locale: string): string {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: layout.gutter, paddingVertical: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  content: { paddingHorizontal: layout.gutter, paddingVertical: spacing.lg, paddingBottom: spacing.xxl, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  between: { height: spacing.lg },
   flex: { flex: 1, gap: 2 },
   wholeRow: { flexBasis: '100%' },
   showHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },

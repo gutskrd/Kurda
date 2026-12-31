@@ -10,7 +10,8 @@
 const remembering = { environment: { enableFunctionOutlining: false } };
 
 module.exports = (api) => {
-  api.cache(true);
-  return { presets: [[require('expo/internal/babel-preset'), { 'react-compiler': remembering }]] };
+  // While it is worked on, the shared index is asked, so that a new name is there without building everything again.
+  const forPhones = !api.caller((caller) => caller?.isDev);
+  return { presets: [[require('expo/internal/babel-preset'), { 'react-compiler': remembering }]], plugins: forPhones ? [require('./shared-names.cjs').fromItsFile] : [] };
 };
 module.exports.remembering = remembering;

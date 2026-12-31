@@ -359,14 +359,19 @@ describe('Home’s pages', () => {
     const client = openHome([post('a'), post('b')], { [`GET ${nextAfter('n1')}`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: [post('c')], next: null })) }, { next: 'n1' });
     await screen.findByText('Words a');
     act(() => turnTo(2));
-    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // A page of its own after the last one, clear of the tab bar.
+    const foot = await screen.findByTestId('civak-foot');
+    expect(foot.style.height).toBe(`${SIZE.height}px`);
+    expect(within(foot).getByText('You’re offline')).toBeTruthy();
     // Not asked for again by itself as the pages settle.
     act(() => turnTo(1));
+    act(() => turnTo(3));
     expect(gets(client, nextAfter('n1'))).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(gets(client, nextAfter('n1'))).toBe(2));
-    act(() => turnTo(3));
+    // What comes takes its place, under the reader's eyes.
     expect(await screen.findByText('Words c')).toBeTruthy();
+    expect(gets(client, nextAfter('n1'))).toBe(2);
+    expect(screen.queryByTestId('civak-foot')).toBeNull();
   });
 
   it('goes on with what is new when the server no longer knows where these pages stood', async () => {
@@ -380,7 +385,7 @@ describe('Home’s pages', () => {
     await waitFor(() => expect(first).toBe(2));
     act(() => turnTo(3));
     expect(await screen.findByText('Words c')).toBeTruthy();
-    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
+    expect(screen.queryByTestId('civak-foot')).toBeNull();
   });
 
   it('keeps its pages when it is come back to, and offers newer ones after a while', async () => {
