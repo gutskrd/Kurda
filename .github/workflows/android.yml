@@ -8,6 +8,9 @@ on:
       flows:
         description: Only these walks, by their numbers (40, or 17 26)
         type: string
+      learn:
+        description: Also write down which code opening the app needs
+        type: boolean
   pull_request:
     paths:
       - 'mobile/**'
@@ -88,6 +91,10 @@ jobs:
       - name: How fast it opens and how much memory it holds
         run: mobile/look/android-pace.sh
         timeout-minutes: 6
+      - name: Which code opening it needs
+        if: inputs.learn
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-learn.sh
+        timeout-minutes: 20
       - name: The walks asked for
         if: inputs.flows
         env:
