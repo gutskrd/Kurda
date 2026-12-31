@@ -84,6 +84,7 @@ function thread(state: ThreadState, failed: string | null = null): CommentThread
     send: vi.fn(async () => true),
     retry: vi.fn(),
     discard: vi.fn(),
+    unsentNow: () => 0,
   };
 }
 

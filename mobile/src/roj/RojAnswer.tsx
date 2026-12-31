@@ -5,6 +5,7 @@ import { ROJ_NOW, type AnySticker, type RojItem, type RojMark } from '@kurda/sha
 import { StickerButton } from '../chat/StickerButton';
 import { decorative, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
+import { keep, useKept } from '../api/kept';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useBarRoom } from '../navigation/tabBarLayout';
@@ -164,7 +165,9 @@ function Writing({
   const { t } = useI18n();
   const dir = useDirection();
   const { bottom, behind } = useBarRoom(spacing.sm);
-  const [text, setText] = useState('');
+  // A tap beside the field closes it, and what was begun is still there the next time.
+  const begun = `roj-answer:${id}`;
+  const [text, setText] = useKept(begun, '');
   const [sending, setSending] = useState(false);
   const ready = text.trim() !== '' && !sending;
 
@@ -177,6 +180,7 @@ function Writing({
       onSaid(describeError(res.error, t));
       return;
     }
+    if ('body' in said) keep(begun, '');
     onSaid(t('roj.sent'));
     onDone();
   };

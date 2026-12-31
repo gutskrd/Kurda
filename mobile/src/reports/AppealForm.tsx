@@ -4,6 +4,7 @@ import { Text, TextInput } from '../theme/Text';
 import { MAX_APPEAL_LEN, type AppealView, type FileAppealRequest } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError } from '../api/errors';
+import { keep, useKept } from '../api/kept';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
@@ -29,7 +30,9 @@ export function AppealForm({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [text, setText] = useState('');
+  // Held while the app runs, so leaving the page half-way costs nobody their words.
+  const begun = `appeal:${subject.caseId ?? subject.sanctionId ?? ''}`;
+  const [text, setText] = useKept(begun, '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = t('appeal.label');
@@ -42,6 +45,7 @@ export function AppealForm({
     void fileAppeal(client, { ...subject, text: body }).then((res) => {
       setBusy(false);
       if (res.ok) {
+        keep(begun, '');
         onFiled(res.data);
         return;
       }

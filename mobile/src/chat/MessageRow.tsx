@@ -31,13 +31,14 @@ import { SentSticker, stickerOf } from './SentSticker';
 import { RojQuote } from './RojQuote';
 import { DayPill } from './ThreadParts';
 import { UnsentNote } from './UnsentNote';
+import { goesByItself } from './outbox';
 import { ThanksLine } from '../gifts/ThanksLine';
 import { stickerName } from '../letters/StickerArt';
 import { usePeopleActions } from '../social/mentions';
 import { useKeepSticker } from '../letters/favouriteStickers';
 
 /** A message as a thread shows it: the server's, or one sent from here that is on its way or was not sent. */
-export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
+export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed'; refused?: boolean };
 
 /**
  * One message of a thread, drawn where it sits in the conversation (`placeMessages`), shared by DMs and group chats.
@@ -303,7 +304,7 @@ function MessageRowView<M extends RowMessage>({
         <MessageMenu anchor={held} side={side} preview={drawn} react={options.react} actions={messageActions(t, options)} onClose={() => setHeld(null)} />
       ) : null}
       {message.pending === 'failed' && onRetry && onDiscard ? (
-        <UnsentNote onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
+        <UnsentNote waits={goesByItself(message)} onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
       ) : null}
       {time ? (
         <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, plate, { color: colors.textSecondary }]}>

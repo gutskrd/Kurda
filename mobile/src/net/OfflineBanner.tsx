@@ -9,18 +9,21 @@ import { SolidEdge, useSolidCard } from '../theme/SolidCard';
 import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useOfflineSaidHere } from './saysOffline';
 import { useIsOnline } from './useNetworkStatus';
 import { useI18n } from '../i18n/I18nContext';
 
 /**
- * A slim pill that rises in at the foot of the screen once the device has been offline a moment, lowest in the column every notice
- * shares (navigation/footStack.ts), so notices raised meanwhile stand above it. It says so for a few seconds, and again on
- * each page opened meanwhile, rather than lying over a page's buttons for as long as the connection is gone. Mounted once
- * over the whole app and informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and fades
- * in place under Reduce Motion. Being offline is not a failure, so it looks as the notices do rather than an error's red.
+ * A slim pill that rises in at the foot of the screen once the device has been offline a moment, lowest in the column every
+ * notice shares (navigation/footStack.ts), so notices raised meanwhile stand above it. It says so for a few seconds, and again
+ * on each page opened meanwhile, rather than lying over a page's buttons for as long as the connection is gone, and not at all
+ * where the page says it already (net/saysOffline.ts). Mounted once over the whole app and informational only; screens handle
+ * their own retries. It moves in `duration.base` on the shared out-curve, and fades in place under Reduce Motion. Being
+ * offline is not a failure, so it looks as the notices do rather than an error's red.
  */
 export function OfflineBanner(): React.JSX.Element {
-  const said = useSaid(useGone());
+  const here = useOfflineSaidHere();
+  const said = useSaid(useGone() && !here);
   const { colors } = useTheme();
   const { t } = useI18n();
   const reduce = useReducedMotion();

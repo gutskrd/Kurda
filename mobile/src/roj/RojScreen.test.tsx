@@ -342,6 +342,24 @@ describe('a day opened from an answer in a chat', () => {
   });
 });
 
+describe('words begun in answer to a day', () => {
+  it('are still in the field after a tap beside it closed it, and gone once they were sent', async () => {
+    open({ userId: 'u3' }, { 'POST /chat/u3/messages': ok({ id: 'm1' }) });
+    expect(await said()).toMatch(/bawer/);
+    const field = () => screen.getByTestId('roj-write-field') as HTMLTextAreaElement;
+    fireEvent.click(screen.getByTestId('roj-write'));
+    fireEvent.change(field(), { target: { value: 'Çi xweş e' } });
+    fireEvent.click(screen.getByTestId('roj-write-away'));
+    await waitFor(() => expect(screen.queryByTestId('roj-write-field')).toBeNull());
+    fireEvent.click(screen.getByTestId('roj-write'));
+    expect(field().value).toBe('Çi xweş e');
+    fireEvent.click(screen.getByTestId('roj-send'));
+    await waitFor(() => expect(screen.queryByTestId('roj-write-field')).toBeNull());
+    fireEvent.click(screen.getByTestId('roj-write'));
+    expect(field().value).toBe('');
+  });
+});
+
 describe('answering a day with a sticker', () => {
   it('sends it to the friend as the answer to that picture, and goes back to the day', async () => {
     const { client } = open({ userId: 'u3' }, { 'POST /chat/u3/messages': ok({ id: 'm1' }) });

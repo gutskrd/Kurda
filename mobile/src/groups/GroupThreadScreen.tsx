@@ -32,6 +32,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
+import { useIsOnline } from '../net/useNetworkStatus';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { askFirst } from '../comments/askFirst';
@@ -76,7 +77,8 @@ import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { discardRecording } from '../recording/useMicRecorder';
-import { deliver, restoredDraft, useOutgoing, type Said } from '../chat/sending';
+import { useOutgoing, useSentByItself } from '../chat/outbox';
+import { deliver, restoredDraft, type Said } from '../chat/sending';
 import { ChatVoices, type VoiceMessage } from '../chat/voice/ChatVoices';
 import { keepSent } from '../chat/voice/files';
 import { VOICE_SENT, type VoiceTake } from '../chat/voice/send';
@@ -161,6 +163,8 @@ export function GroupThreadScreen({
   // A held account reads the group as usual; the field waits until a person has checked the account.
   const accountHeld = useAccountHeld();
   const me = user?.id ?? '';
+  const connected = useRef(true);
+  connected.current = useIsOnline();
 
   const [messages, setMessages] = useKept<Message[]>(`group:${groupId}:thread`, NO_MESSAGES);
   // The first message not read before the room opened, under a line; gone once the reader writes.
@@ -172,7 +176,7 @@ export function GroupThreadScreen({
   const held = useRef<Message[]>([]);
   held.current = messages;
   // Messages sent from here that the server has not answered for yet, drawn after the ones it has.
-  const { outgoing, begin, settle, echoed, keyOf, hold, resend, discard } = useOutgoing();
+  const { outgoing, begin, settle, echoed, keyOf, hold, resend, discard } = useOutgoing(me, groupDraft(groupId), messages.at(-1)?.createdAt);
   const thread = useMemo<Message[]>(
     () => [
       ...messages,
@@ -367,6 +371,10 @@ export function GroupThreadScreen({
     });
   }, [client, groupId, setMessages, goOutside]);
   useCatchUp(catchUp);
+  useSentByItself(
+    groupDraft(groupId),
+    useCallback((copy) => (copy ? setMessages((prev) => appendOnce(prev, copy as Message)) : catchUp()), [setMessages, catchUp]),
+  );
 
   /** A clear made on this phone (here or on the group's page): what is held from before it goes at once. */
   const applyCleared = useCallback((next: GroupChatCleared) => {
@@ -540,7 +548,8 @@ export function GroupThreadScreen({
       const res = await deliver(client, said, (saying) => sendToGroup(client, groupId, saying));
       if (!res.ok && notReached(res.error)) {
         hold(sending);
-        haptic('error');
+        // Without a connection it only waits its turn, and nothing went wrong.
+        if (connected.current) haptic('error');
         return null;
       }
       settle(sending, res.ok ? res.data.id : undefined);

@@ -6262,4 +6262,5 @@ export const ckb: Catalog = {
   'leagues.rules.promote.one': 'کەسی یەکەم بە {goal} XP یان زیاتر بەرز دەبێتەوە.',
   'leagues.rules.demote.one': 'لەوانەی ئامانج بەدی نەهێنن، کەسی کۆتایی دادەبەزێت.',
   'suspension.delete.scheduled.one': 'هەژمارەکەت دەسڕدرێتەوە. لە ماوەی ڕۆژێکدا بە یەکجاری نامێنێت.',
+  'chat.waits': 'کاتێک ئینتەرنێت گەڕایەوە دەنێردرێت',
 };

@@ -6258,4 +6258,5 @@ export const nl: Catalog = {
   'leagues.rules.promote.one': 'Plaats 1 stijgt, vanaf {goal} XP.',
   'leagues.rules.demote.one': 'Van wie het doel mist, zakt de laatste.',
   'suspension.delete.scheduled.one': 'Je account wordt verwijderd. Binnen een dag is het definitief weg.',
+  'chat.waits': 'Wordt verzonden zodra je online bent',
 };

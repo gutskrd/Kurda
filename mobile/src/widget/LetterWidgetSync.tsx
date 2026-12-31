@@ -10,6 +10,8 @@ import { ensureWidgetToken, forgetWidgetToken } from './tokens';
 import { clearWindowDay, leaveWindowLocale } from './windowDay';
 import { forgetLetterDrafts } from '../letters/drafts';
 import { forgetChatDrafts } from '../chat/drafts';
+import { forgetOutbox } from '../chat/outbox';
+import { forgetWaitingComments } from '../comments/waiting';
 import { SEARCH_RECENTS_KEY } from '../dictionary/recents';
 import { deviceStore } from '../keyboard/deviceStore';
 
@@ -57,6 +59,8 @@ export function LetterWidgetSync(): null {
     if (status !== 'signedOut') return;
     void forgetLetterDrafts();
     void forgetChatDrafts();
+    void forgetOutbox();
+    void forgetWaitingComments();
     void clearWindowDay();
     void deviceStore.remove(SEARCH_RECENTS_KEY).catch(() => undefined);
   }, [status]);

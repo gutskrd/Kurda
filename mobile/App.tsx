@@ -126,6 +126,7 @@ import { openBoardFrom, showPostFrom } from './src/joint/ways';
 import { RojMakeScreen } from './src/roj/RojMakeScreen';
 import { RojScreen } from './src/roj/RojScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
+import { OutboxHost } from './src/chat/outbox';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
 import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
 import { GroupEditScreen } from './src/groups/GroupEditScreen';
@@ -1090,6 +1091,8 @@ function SignedInRoot() {
       <PushHost />
       {/* A limit given or lifted, a hold included, shows as soon as the server says so. */}
       <AccountWatch />
+      {/* Messages written without a connection go out once there is one, whichever screen is open. */}
+      <OutboxHost />
       {/* Over every screen: an invite to play waits here until answered. */}
       <InviteBanner />
       {/* Over every screen: an arriving gift, a warning to read once. */}

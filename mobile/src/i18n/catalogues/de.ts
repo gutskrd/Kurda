@@ -6263,4 +6263,5 @@ export const de: Catalog = {
   'leagues.rules.promote.one': 'Platz 1 steigt auf, ab {goal} XP.',
   'leagues.rules.demote.one': 'Von denen, die das Ziel verfehlen, steigt der letzte Platz ab.',
   'suspension.delete.scheduled.one': 'Dein Konto wird gelöscht. Innerhalb eines Tages ist es endgültig weg.',
+  'chat.waits': 'Wird gesendet, sobald du online bist',
 };

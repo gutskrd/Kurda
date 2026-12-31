@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { askFirst } from '../../comments/askFirst';
 import { CommentComposer, CommentList } from '../../comments/CommentList';
 import { howManyComments } from '../../comments/howMany';
+import { useCommentDraft } from '../../comments/draft';
 import { useCommentThread, type CommentDraft } from '../../comments/useCommentThread';
 import { useSeenWhenSent } from '../../comments/useSeenWhenSent';
 import { repliesClosedKey } from '../../composer/ReplyRule';
@@ -37,7 +38,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const written = item.targetType === 'library';
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useCommentDraft(written ? 'library' : 'images', item.id);
   const [voice, setVoice] = useState<PostVoice | null>(null);
   const [count, setCount] = useState(item.commentCount);
   const [closed, setClosed] = useState(item.canReply === false);
@@ -46,7 +47,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
   const wordsBack = useCallback((back: CommentDraft) => {
     setDraft((now) => now || back.body || '');
     if (back.voice) setVoice((now) => now ?? back.voice ?? null);
-  }, []);
+  }, [setDraft]);
   const thread = useCommentThread(written ? 'library' : 'images', item.id, countBy, wordsBack);
   const list = useRef<ScrollView>(null);
   useSeenWhenSent(thread, list);
@@ -58,7 +59,8 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
 
   const leave = (): void => {
     const given = gifts.count !== (item.gifts?.count ?? 0);
-    if (count !== item.commentCount || given) onChanged({ ...item, commentCount: count, ...(given ? { gifts } : {}) });
+    const arrived = count - thread.unsentNow();
+    if (arrived !== item.commentCount || given) onChanged({ ...item, commentCount: arrived, ...(given ? { gifts } : {}) });
     onClose();
   };
 

@@ -5,6 +5,7 @@ import { Pressable } from '../theme/Pressable';
 import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type AnySticker, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
+import { useIsOnline } from '../net/useNetworkStatus';
 import type { RootNavigation } from '../navigation/rootStack';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -63,7 +64,8 @@ import { useMessageActions } from './reactions';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { discardRecording } from '../recording/useMicRecorder';
-import { deliver, restoredDraft, useOutgoing, type Said } from './sending';
+import { useOutgoing, useSentByItself } from './outbox';
+import { deliver, restoredDraft, type Said } from './sending';
 import { ChatVoices, type VoiceMessage } from './voice/ChatVoices';
 import { keepSent } from './voice/files';
 import { VOICE_SENT, type VoiceTake } from './voice/send';
@@ -152,6 +154,8 @@ export function ChatScreen({
   // A held account reads the chat as usual; the field waits until a person has checked the account.
   const held = useAccountHeld();
   const me = user?.id ?? '';
+  const connected = useRef(true);
+  connected.current = useIsOnline();
   const [messages, setMessages] = useKept<ChatMessage[]>(`dm:${userId}`, NO_MESSAGES);
   // The first message not read before the thread opened, under a line; gone once the reader writes back.
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
@@ -211,7 +215,7 @@ export function ChatScreen({
   const giftFriends = useMemo(() => [{ userId, name }], [userId, name]);
   const withWhom = useMemo(() => ({ id: userId, name }), [userId, name]);
   // The messages sent from here that the server has not answered for yet.
-  const { outgoing, begin, settle, keyOf, hold, resend, discard } = useOutgoing();
+  const { outgoing, begin, settle, keyOf, hold, resend, discard } = useOutgoing(me, dmDraft(userId), messages.at(-1)?.createdAt);
   // The thread as it is read, oldest first, with what is still on its way, or did not go, after what the server has.
   const thread = useMemo<ShownMessage[]>(
     () => [
@@ -303,6 +307,10 @@ export function ChatScreen({
     });
   }, [client, userId, setMessages, markRead]);
   useCatchUp(catchUp);
+  useSentByItself(
+    dmDraft(userId),
+    useCallback((copy) => (copy ? setMessages((prev) => appendOnce(prev, copy as ChatMessage)) : catchUp()), [setMessages, catchUp]),
+  );
 
   // Reactions and unsending, shown at once and settled by the server; a refusal is said where a refused send is.
   const actions = useMessageActions<ChatMessage>({
@@ -395,7 +403,8 @@ export function ChatScreen({
       const res = await deliver(client, said, (saying) => client.post<ChatMessage>(`/chat/${userId}/messages`, saying));
       if (!res.ok && notReached(res.error)) {
         hold(sending);
-        haptic('error');
+        // Without a connection it only waits its turn, and nothing went wrong.
+        if (connected.current) haptic('error');
         return null;
       }
       settle(sending, res.ok ? res.data.id : undefined);
