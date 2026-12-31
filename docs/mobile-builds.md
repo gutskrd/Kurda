@@ -97,3 +97,9 @@ things says the same thing, so a few habits matter:
 
 A component that breaks one of these is mostly left as it was written, which
 is safe but slower. The clock is the exception: nothing notices it.
+
+What the app takes from the shared workspace is asked of the very file that
+holds it (`mobile/shared-names.cjs`). Code is woken where it is first used,
+and the workspace's index would wake all it hands on, at every opening of the
+app. Nothing is written differently for it: `import { … } from '@kurda/shared'`
+stays the way to ask.
