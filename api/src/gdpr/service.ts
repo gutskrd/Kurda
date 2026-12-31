@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
+import { GUEST_IDLE_DAYS } from '@kurda/shared';
 import { sendEmailJob } from '../jobs/email.js';
 import { emailLocaleFor } from '../email/templates.js';
 import type { JobQueue } from '../jobs/queue.js';
@@ -25,7 +26,6 @@ import { childrenOf, deleteChildRows, exportFamily, leaveFamilyOnErase } from '.
 import { requestQuarantine, runQuarantine } from '../moderation/quarantine.js';
 import { userHash } from '../moderation/pseudonym.js';
 import type { AppleTokens } from '../auth/apple-tokens.js';
-import { GUEST_IDLE_DAYS } from '../auth/guest.js';
 import { UNCONFIRMED_SIGNUP, UNCONFIRMED_SIGNUP_DAYS, forgetOldSends } from '../auth/pending-signups.js';
 import { exportGifts } from '../gifts/gdpr.js';
 import { eraseChatBackgrounds } from '../chat/backgrounds.js';

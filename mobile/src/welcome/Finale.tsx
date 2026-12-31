@@ -4,7 +4,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GARDEN_FIRST_PATCH, GARDEN_FIRST_WELL, GARDEN_MIDDLE, gardenCamera, offersJump, squareMiddle, stageOf, treeSvg, type RoadPlan } from '@kurda/shared';
+import { GARDEN_FIRST_PATCH, GARDEN_FIRST_WELL, GARDEN_MIDDLE, GUEST_IDLE_DAYS, gardenCamera, offersJump, squareMiddle, stageOf, treeSvg, type RoadPlan } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -19,6 +19,7 @@ import { Tagged, useSocialSignIn } from '../screens/auth/SocialSignIn';
 import { GoogleMark } from '../theme/BrandMark';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { usePageSize } from '../theme/pageWidth';
 import { radii } from '../theme/tokens';
@@ -55,6 +56,8 @@ const LAND = 0.6;
 /** The largest of the ring's pictures, and how much lower than wide the ring lies. */
 const RING_PICTURE = 52;
 const RING_FLAT = 0.92;
+/** Less room than this between the words and the ways on, with the largest letters on a small phone, and the page goes without its picture. */
+const LEAST_SPAN = 160;
 /** How far the acorn hangs under the bee, and how it hangs when still, in degrees. */
 const HANG = 40;
 const UPRIGHT = 70;
@@ -86,6 +89,7 @@ function tween(ms: number, step: (u: number) => void, alive: { current: boolean 
  */
 export function Finale({
   road,
+  ended = null,
   onEmail,
   onSignIn,
   onGuest,
@@ -97,6 +101,8 @@ export function Finale({
   onBack,
 }: {
   road: RoadPlan | null;
+  /** The server ended the session of whoever was here: the page says so, and is theirs to use at once. */
+  ended?: 'account' | 'guest' | null;
   onEmail: () => void;
   onSignIn: () => void;
   onGuest: () => void;
@@ -117,8 +123,10 @@ export function Finale({
   const { appleAvailable, onApple, onGoogle } = useSocialSignIn();
   const last = useLastWayIn();
   const tagFor = (way: WayIn): string | null => (last === way ? t('welcome.lastUsed') : null);
+  const gone =
+    ended === 'account' ? t('error.sessionExpired') : ended === 'guest' ? `${t('settings.delete.guestDone')} ${t('guest.idle', { days: GUEST_IDLE_DAYS })}` : null;
   const lesson = road && onFirstLesson ? { level: road.level, start: onFirstLesson } : null;
-  const grown = world.grown.current || reduce;
+  const grown = world.grown.current || reduce || ended !== null;
 
   // The garden stands between the words at the top and the ways on at the foot, as large as the room between allows.
   const [room, setRoom] = useState<{ top: number; bottom: number } | null>(null);
@@ -128,6 +136,7 @@ export function Finale({
     if (headBottom.current !== null && actionsTop.current !== null) setRoom({ top: headBottom.current, bottom: actionsTop.current });
   };
   const span = room ? room.bottom - room.top : H * 0.4;
+  const crowded = room !== null && span < LEAST_SPAN;
   const cy = room ? (room.top + room.bottom) / 2 : H * 0.45;
   // On a short phone the ring draws in, so its pictures keep off the words over it and the button under it.
   const ringR = Math.max(76, Math.min(150, W / 2 - 34, (span / 2 - RING_PICTURE / 2 - 8) / RING_FLAT));
@@ -181,9 +190,9 @@ export function Finale({
       void world.hive.flyTo(guide, hover(W / 2, bubble.top + 8, D * 0.4, 16, 0.95, 0.6), 1100, 40);
       setTimeout(() => live.current && void world.hive.flyTo(guide, hover(W / 2, bubble.top - 10, Math.min(128, ringR * 0.85), 26, 0.8, 2), 1400, 30), 1300);
     };
-    if (grown) {
+    if (grown || crowded) {
       [...v.head, ...v.actions, v.bubble, v.glow, ...v.ring].forEach((x) => x.setValue(1));
-      if (!reduce) circle();
+      if (!reduce && !crowded) circle();
       return;
     }
     await wait(260);
@@ -299,197 +308,207 @@ export function Finale({
   const next = (): Animated.Value => v.actions[Math.min(part++, v.actions.length - 1)]!;
   return (
     <View style={StyleSheet.absoluteFill} testID="welcome-end">
-      {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={[styles.back, { top: insets.top + 10 }, dir.rtl ? { right: 18 } : { left: 18 }]} testID="step-back">
-          <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} grows />
-        </Pressable>
-      ) : null}
-
-      <View style={[styles.head, { top: insets.top + 44 }]} onLayout={onHead} pointerEvents="none">
-        <Animated.View style={partStyle(v.head[0]!, 18, -30)}>
-          <Emphasis text={t('welcome.end.title')} style={styles.title} accessibilityRole="header" />
-        </Animated.View>
-        <Animated.View style={partStyle(v.head[1]!, 18, -30)}>
-          <Text style={styles.lead}>{lesson ? t('welcome.end.lead') : t('welcome.title')}</Text>
-        </Animated.View>
-      </View>
-
       {/* The garden's world: the glow, the ring of pictures, the bubble with the garden in it and the acorn, all pictures only. */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={[styles.glow, { left: W / 2 - 150, top: cy - 150, opacity: v.glow, transform: [{ scale: v.glow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
-          <Svg width={300} height={300}>
-            <Defs>
-              <RadialGradient id="finaleGlow" cx="50%" cy="50%" rx="50%" ry="50%">
-                <Stop offset="0" stopColor="#ffe2a0" stopOpacity={0.5} />
-                <Stop offset="0.4" stopColor="#ffbe6e" stopOpacity={0.18} />
-                <Stop offset="0.7" stopColor="#ffbe6e" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Ellipse cx={150} cy={150} rx={150} ry={150} fill="url(#finaleGlow)" />
-          </Svg>
-        </Animated.View>
-        <Animated.View style={[styles.ring, { left: W / 2, top: cy, transform: [{ rotate: turn }] }]}>
-          {RING_PICTURES.map((picture, i) => {
-            const a = (i / RING_PICTURES.length) * Math.PI * 2 - Math.PI / 2;
-            const s = i % 3 === 0 ? RING_PICTURE : 42;
-            const x = Math.cos(a) * ringR;
-            const y = Math.sin(a) * ringR * RING_FLAT;
-            const k = v.ring[i]!;
-            return (
-              <Animated.View
-                key={picture}
-                style={[
-                  styles.ringOne,
-                  {
-                    left: x - s / 2,
-                    top: y - s / 2,
-                    opacity: k.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
-                    transform: [
-                      { translateX: k.interpolate({ inputRange: [0, 1], outputRange: [-x, 0] }) },
-                      { translateY: k.interpolate({ inputRange: [0, 1], outputRange: [-y, 0] }) },
-                      { scale: k.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
-                      { rotate: unturn },
-                    ],
-                  },
-                ]}
-              >
-                <Bubble picture={picture} size={s} />
-              </Animated.View>
-            );
-          })}
-        </Animated.View>
-        {/* The garden on its hill, seen through a bubble: the painting clipped round, its things coming as they grow. */}
-        <Animated.View style={[styles.bubble, round, swell]}>
-          <View style={[styles.inside, { borderRadius: D / 2 }]}>
-            <View style={[styles.scene, { left: scene.left, top: scene.top }]}>
-              <GardenScene level={1} things={things} width={scene.width} label={t('garden.scene')} grew={grew} sprout={PLANTED} />
+      {crowded ? null : (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Animated.View style={[styles.glow, { left: W / 2 - 150, top: cy - 150, opacity: v.glow, transform: [{ scale: v.glow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+            <Svg width={300} height={300}>
+              <Defs>
+                <RadialGradient id="finaleGlow" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop offset="0" stopColor="#ffe2a0" stopOpacity={0.5} />
+                  <Stop offset="0.4" stopColor="#ffbe6e" stopOpacity={0.18} />
+                  <Stop offset="0.7" stopColor="#ffbe6e" stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Ellipse cx={150} cy={150} rx={150} ry={150} fill="url(#finaleGlow)" />
+            </Svg>
+          </Animated.View>
+          <Animated.View style={[styles.ring, { left: W / 2, top: cy, transform: [{ rotate: turn }] }]}>
+            {RING_PICTURES.map((picture, i) => {
+              const a = (i / RING_PICTURES.length) * Math.PI * 2 - Math.PI / 2;
+              const s = i % 3 === 0 ? RING_PICTURE : 42;
+              const x = Math.cos(a) * ringR;
+              const y = Math.sin(a) * ringR * RING_FLAT;
+              const k = v.ring[i]!;
+              return (
+                <Animated.View
+                  key={picture}
+                  style={[
+                    styles.ringOne,
+                    {
+                      left: x - s / 2,
+                      top: y - s / 2,
+                      opacity: k.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+                      transform: [
+                        { translateX: k.interpolate({ inputRange: [0, 1], outputRange: [-x, 0] }) },
+                        { translateY: k.interpolate({ inputRange: [0, 1], outputRange: [-y, 0] }) },
+                        { scale: k.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
+                        { rotate: unturn },
+                      ],
+                    },
+                  ]}
+                >
+                  <Bubble picture={picture} size={s} />
+                </Animated.View>
+              );
+            })}
+          </Animated.View>
+          {/* The garden on its hill, seen through a bubble: the painting clipped round, its things coming as they grow. */}
+          <Animated.View style={[styles.bubble, round, swell]}>
+            <View style={[styles.inside, { borderRadius: D / 2 }]}>
+              <View style={[styles.scene, { left: scene.left, top: scene.top }]}>
+                <GardenScene level={1} things={things} width={scene.width} label={t('garden.scene')} grew={grew} sprout={PLANTED} />
+              </View>
             </View>
+          </Animated.View>
+          <View style={[styles.acorn, { left: box.left, top: box.top, width: A, height: A }]}>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  opacity: v.acorn.on,
+                  transformOrigin: shareOrigin(SEED.x, SEED.y),
+                  transform: [{ translateX: v.acorn.x }, { translateY: v.acorn.y }, { rotate: v.acorn.r.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
+                },
+              ]}
+            >
+              <SvgXml xml={acornSvg()} width={A} height={A} />
+            </Animated.View>
+            {v.crumbs.map((c, n) => {
+              const dx = (n - 2.5) * 9 + (n % 2 ? 3 : -3);
+              const up = 10 + (n % 3) * 5;
+              return (
+                <Animated.View
+                  key={n}
+                  style={[
+                    styles.crumb,
+                    {
+                      left: SEED.x * A + (n - 2.5) * 3,
+                      top: (164 / 200) * A,
+                      opacity: c.interpolate({ inputRange: [0, 0.01, 0.45, 1], outputRange: [0, 1, 1, 0] }),
+                      transform: [
+                        { translateX: c.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, dx * 0.6, dx] }) },
+                        { translateY: c.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, -up, 4] }) },
+                      ],
+                    },
+                  ]}
+                />
+              );
+            })}
           </View>
-        </Animated.View>
-        <View style={[styles.acorn, { left: box.left, top: box.top, width: A, height: A }]}>
+          {/* The bubble's skin over the garden and over the acorn as it falls in. */}
+          <Animated.View style={[styles.skin, round, swell]}>
+            <GlassSkin size={D} seed={seedOf('garden')} />
+          </Animated.View>
+          {/* The thread the acorn hangs from, under the bee. */}
           <Animated.View
             style={[
-              StyleSheet.absoluteFill,
+              styles.thread,
               {
-                opacity: v.acorn.on,
-                transformOrigin: shareOrigin(SEED.x, SEED.y),
-                transform: [{ translateX: v.acorn.x }, { translateY: v.acorn.y }, { rotate: v.acorn.r.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
+                opacity: v.thread.on,
+                transformOrigin: 'top',
+                transform: [{ translateX: v.thread.x }, { translateY: v.thread.y }, { rotate: v.thread.r.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
               },
             ]}
-          >
-            <SvgXml xml={acornSvg()} width={A} height={A} />
-          </Animated.View>
-          {v.crumbs.map((c, n) => {
-            const dx = (n - 2.5) * 9 + (n % 2 ? 3 : -3);
-            const up = 10 + (n % 3) * 5;
-            return (
-              <Animated.View
-                key={n}
-                style={[
-                  styles.crumb,
-                  {
-                    left: SEED.x * A + (n - 2.5) * 3,
-                    top: (164 / 200) * A,
-                    opacity: c.interpolate({ inputRange: [0, 0.01, 0.45, 1], outputRange: [0, 1, 1, 0] }),
-                    transform: [
-                      { translateX: c.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, dx * 0.6, dx] }) },
-                      { translateY: c.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, -up, 4] }) },
-                    ],
-                  },
-                ]}
-              />
-            );
-          })}
+          />
         </View>
-        {/* The bubble's skin over the garden and over the acorn as it falls in. */}
-        <Animated.View style={[styles.skin, round, swell]}>
-          <GlassSkin size={D} seed={seedOf('garden')} />
-        </Animated.View>
-        {/* The thread the acorn hangs from, under the bee. */}
-        <Animated.View
-          style={[
-            styles.thread,
-            {
-              opacity: v.thread.on,
-              transformOrigin: 'top',
-              transform: [{ translateX: v.thread.x }, { translateY: v.thread.y }, { rotate: v.thread.r.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
-            },
-          ]}
-        />
-      </View>
+      )}
 
-      <View style={[styles.actions, { bottom: Math.max(insets.bottom, 20) }]} onLayout={onActions} pointerEvents="box-none">
-        {lesson ? (
-          <Animated.View style={partStyle(next(), 20, -30)}>
-            <Pill
-              // Someone who knows some Kurdish starts on the path, offered the test to skip ahead, rather than lesson one.
-              label={offersJump(lesson.level) ? t('guide.guest.start') : t('welcome.firstLesson')}
-              onPress={lesson.start}
-              busy={starting}
-              testID="welcome-first-lesson"
-            />
-            {startError ? (
-              <Text style={styles.error} accessibilityLiveRegion="polite">
-                {startError}
-              </Text>
-            ) : null}
-          </Animated.View>
+      {/* The words and the ways on, which scroll where the largest letters need more than the page. */}
+      <ScrollView
+        style={StyleSheet.absoluteFill}
+        contentContainerStyle={[styles.page, { paddingTop: insets.top + 44, paddingBottom: Math.max(insets.bottom, 20) }]}
+        alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
+      >
+        {onBack ? (
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={[styles.back, { top: insets.top + 10 }, dir.rtl ? { right: 18 } : { left: 18 }]} testID="step-back">
+            <Icon name="chevron-left" size={16} color="rgba(255,255,255,0.85)" weight="bold" style={dir.flip ?? undefined} grows />
+          </Pressable>
         ) : null}
-        {appleAvailable ? (
-          <Animated.View style={partStyle(next(), 20, -30)}>
-            <Tagged tag={tagFor('apple')} colors={TAG}>
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                // White on the dark of the sky, as Apple asks of its button on a dark page.
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-                cornerRadius={METHOD / 2}
-                style={styles.apple}
-                onPress={() => {
-                  haptic('tap');
-                  beforeProvider();
-                  void onApple();
-                }}
-              />
-            </Tagged>
+
+        <View style={styles.head} onLayout={onHead} pointerEvents="none">
+          <Animated.View style={partStyle(v.head[0]!, 18, -30)}>
+            <Emphasis text={t('welcome.end.title')} style={styles.title} accessibilityRole="header" />
           </Animated.View>
-        ) : null}
-        {/* Only in builds with Google client ids: a button that leads nowhere reads as an unfinished app. */}
-        {isGoogleConfigured ? (
-          <Animated.View style={partStyle(next(), 20, -30)}>
-            <Tagged tag={tagFor('google')} colors={TAG}>
+          <Animated.View style={partStyle(v.head[1]!, 18, -30)}>
+            <Text style={styles.lead}>{gone ?? (lesson ? t('welcome.end.lead') : t('welcome.title'))}</Text>
+          </Animated.View>
+        </View>
+
+        <View style={styles.actions} onLayout={onActions}>
+          {lesson ? (
+            <Animated.View style={partStyle(next(), 20, -30)}>
               <Pill
-                label={t('welcome.google')}
-                tone="dark"
-                felt
-                height={METHOD}
-                mark={<GoogleMark size={18} />}
-                onPress={() => {
-                  beforeProvider();
-                  void onGoogle();
-                }}
+                // Someone who knows some Kurdish starts on the path, offered the test to skip ahead, rather than lesson one.
+                label={offersJump(lesson.level) ? t('guide.guest.start') : t('welcome.firstLesson')}
+                onPress={lesson.start}
+                busy={starting}
+                testID="welcome-first-lesson"
               />
+              {startError ? (
+                <Text style={styles.error} accessibilityLiveRegion="polite">
+                  {startError}
+                </Text>
+              ) : null}
+            </Animated.View>
+          ) : null}
+          {appleAvailable ? (
+            <Animated.View style={partStyle(next(), 20, -30)}>
+              <Tagged tag={tagFor('apple')} colors={TAG}>
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                  // White on the dark of the sky, as Apple asks of its button on a dark page.
+                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                  cornerRadius={METHOD / 2}
+                  style={styles.apple}
+                  onPress={() => {
+                    haptic('tap');
+                    beforeProvider();
+                    void onApple();
+                  }}
+                />
+              </Tagged>
+            </Animated.View>
+          ) : null}
+          {/* Only in builds with Google client ids: a button that leads nowhere reads as an unfinished app. */}
+          {isGoogleConfigured ? (
+            <Animated.View style={partStyle(next(), 20, -30)}>
+              <Tagged tag={tagFor('google')} colors={TAG}>
+                <Pill
+                  label={t('welcome.google')}
+                  tone="dark"
+                  felt
+                  height={METHOD}
+                  mark={<GoogleMark size={18} />}
+                  onPress={() => {
+                    beforeProvider();
+                    void onGoogle();
+                  }}
+                />
+              </Tagged>
+            </Animated.View>
+          ) : null}
+          <Animated.View style={partStyle(next(), 20, -30)}>
+            <Tagged tag={tagFor('email')} colors={TAG}>
+              <Pill label={t('welcome.email')} tone="glass" felt height={METHOD} onPress={onEmail} testID="welcome-email" />
             </Tagged>
           </Animated.View>
-        ) : null}
-        <Animated.View style={partStyle(next(), 20, -30)}>
-          <Tagged tag={tagFor('email')} colors={TAG}>
-            <Pill label={t('welcome.email')} tone="glass" felt height={METHOD} onPress={onEmail} testID="welcome-email" />
-          </Tagged>
-        </Animated.View>
-        <Animated.View style={[styles.links, partStyle(next(), 20, -30)]}>
-          <View style={[styles.linkRow, { flexDirection: dir.row }]}>{link(t('welcome.haveAccount'), onSignIn, true, 'welcome-sign-in')}</View>
-          <View style={[styles.linkRow, { flexDirection: dir.row }]}>
-            {/* Small beside the ways in: for someone not ready to choose, and a child's own phone. */}
-            {lesson ? null : link(t('welcome.tryFirst'), onGuest, false, 'welcome-guest')}
-            {link(t('child.code.entry'), onChildCode, false, 'welcome-child-code')}
-          </View>
-        </Animated.View>
-        <Animated.View style={partStyle(next(), 20, -30)}>
-          {/* Terms and privacy: guest sessions, Apple and Google make accounts too. */}
-          <AgreeLine style={styles.agree} linkStyle={styles.agreeLink} />
-          {__DEV__ ? <ApiCheck /> : null}
-        </Animated.View>
-      </View>
+          <Animated.View style={[styles.links, partStyle(next(), 20, -30)]}>
+            <View style={[styles.linkRow, { flexDirection: dir.row }]}>{link(t('welcome.haveAccount'), onSignIn, true, 'welcome-sign-in')}</View>
+            <View style={[styles.linkRow, { flexDirection: dir.row }]}>
+              {/* Small beside the ways in: for someone not ready to choose, and a child's own phone. */}
+              {lesson ? null : link(t('welcome.tryFirst'), onGuest, false, 'welcome-guest')}
+              {link(t('child.code.entry'), onChildCode, false, 'welcome-child-code')}
+            </View>
+          </Animated.View>
+          <Animated.View style={partStyle(next(), 20, -30)}>
+            {/* Terms and privacy: guest sessions, Apple and Google make accounts too. */}
+            <AgreeLine style={styles.agree} linkStyle={styles.agreeLink} />
+            {__DEV__ ? <ApiCheck /> : null}
+          </Animated.View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -535,9 +554,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  head: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  page: { flexGrow: 1, justifyContent: 'space-between', gap: 24, paddingHorizontal: 24 },
+  head: { alignItems: 'center' },
   title: { fontSize: 30, lineHeight: 33, fontWeight: '600', letterSpacing: -0.6, color: '#FFFFFF', textAlign: 'center' },
-  lead: { marginTop: 10, maxWidth: 300, fontSize: 14, lineHeight: 20, fontWeight: '500', color: '#FFFFFF', textAlign: 'center', textShadowColor: 'rgba(84,22,4,0.6)', textShadowRadius: 8 },
+  lead: { marginTop: 10, maxWidth: 320, fontSize: 14, lineHeight: 20, fontWeight: '500', color: '#FFFFFF', textAlign: 'center', textShadowColor: 'rgba(84,22,4,0.6)', textShadowRadius: 8 },
   glow: { position: 'absolute', width: 300, height: 300 },
   ring: { position: 'absolute', width: 0, height: 0 },
   ringOne: { position: 'absolute' },
@@ -548,7 +568,7 @@ const styles = StyleSheet.create({
   skin: { position: 'absolute' },
   crumb: { position: 'absolute', width: 4, height: 3, borderRadius: radii.pill, backgroundColor: '#7a5131' },
   thread: { position: 'absolute', left: 0, top: 0, width: 0.9, height: HANG - 9, backgroundColor: 'rgba(52,30,18,0.85)' },
-  actions: { position: 'absolute', left: 24, right: 24, gap: 10 },
+  actions: { gap: 10 },
   apple: { height: METHOD, width: '100%' },
   error: { marginTop: 8, fontSize: 13.5, lineHeight: 19, color: '#ffb4a8', textAlign: 'center' },
   links: { gap: 4, marginTop: 2 },

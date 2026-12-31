@@ -1141,7 +1141,7 @@ function Root() {
 
 /** Where this account is: held up, signing in, or in the app. */
 function Screens({ onboarding }: { onboarding: ReturnType<typeof useOnboarding> }) {
-  const { status, user, ageStop, ageStopLine, suspension, clearSuspension, baseUrl } = useAuth();
+  const { status, user, ageStop, ageStopLine, suspension, clearSuspension, ended, baseUrl } = useAuth();
   const { locale } = useI18n();
   // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
   const introSeen = (): void => onboarding.complete({ completed: true, preferredLanguage: locale });
@@ -1177,9 +1177,9 @@ function Screens({ onboarding }: { onboarding: ReturnType<typeof useOnboarding> 
         // Each form once, and a way to sign-up goes back to its step of the first-run flow.
         UNSTABLE_router={firstRunRouter}
       >
-        {/* The first launch opens on the welcome; after the intro, on the sign-in choice, with Back into the rest. */}
+        {/* The first launch opens on the welcome; after the intro, or signed out by the server, on the sign-in choice, with Back into the rest. */}
         <AuthStack.Screen name="Welcome">
-          {(props) => <FirstRunFlow {...props} opensOn={onboarding.needsOnboarding ? 'welcome' : 'choice'} onIntroSeen={introSeen} />}
+          {(props) => <FirstRunFlow {...props} opensOn={onboarding.needsOnboarding && !ended ? 'welcome' : 'choice'} onIntroSeen={introSeen} />}
         </AuthStack.Screen>
         <AuthStack.Screen name="Login" component={LoginScreen} />
         <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

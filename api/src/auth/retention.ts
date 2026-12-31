@@ -1,6 +1,7 @@
 /**
- * The daily retention of sign-in rows nothing can use again. A rotated or ended refresh token is kept until its own
- * expiry, so presenting it again is still caught as reuse; a week after that, it and spent email links go.
+ * The daily retention of sign-in rows nothing can use again. A rotated or ended refresh token is kept until its expiry,
+ * which a rotation brings forward (ROTATED_KEPT_DAYS), so presenting it again is still caught as reuse; a week after
+ * that, it and spent email links go.
  */
 import type pg from 'pg';
 import { deleteInBatches } from '../db/batches.js';

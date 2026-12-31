@@ -141,6 +141,23 @@ describe('ApiClient', () => {
     });
   });
 
+  it('tells an end the server made from one asked for on this phone', async () => {
+    const ended = async (signedOutHere: boolean): Promise<number> => {
+      const storage = new MemoryTokenStorage();
+      await storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+      const onEnded = vi.fn();
+      const fetchFn = vi.fn(async (url: string) => {
+        if (signedOutHere && url.endsWith('/auth/refresh')) await storage.clear();
+        return jsonResponse(401, { code: 'REFRESH_EXPIRED', message: 'no' });
+      });
+      const client = new ApiClient({ baseUrl: 'https://api.test', storage, onLogout: vi.fn(), onEnded, fetchFn: fetchFn as never });
+      await client.get('/me');
+      return onEnded.mock.calls.length;
+    };
+    expect(await ended(false)).toBe(1);
+    expect(await ended(true)).toBe(0);
+  });
+
   describe('a renewal whose answer was lost', () => {
     afterEach(() => vi.useRealTimers());
 

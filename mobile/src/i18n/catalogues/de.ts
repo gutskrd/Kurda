@@ -6264,4 +6264,5 @@ export const de: Catalog = {
   'leagues.rules.demote.one': 'Von denen, die das Ziel verfehlen, steigt der letzte Platz ab.',
   'suspension.delete.scheduled.one': 'Dein Konto wird gelöscht. Innerhalb eines Tages ist es endgültig weg.',
   'chat.waits': 'Wird gesendet, sobald du online bist',
+  'guest.idle': 'Ein Gastkonto, das {days} Tage nicht benutzt wird, wird gelöscht.',
 };

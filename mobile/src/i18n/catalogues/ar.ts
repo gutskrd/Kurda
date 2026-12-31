@@ -6248,4 +6248,5 @@ export const ar: Catalog = {
   'leagues.rules.demote.one': 'من الذين لم يحققوا الهدف، ينزل المركز الأخير.',
   'suspension.delete.scheduled.one': 'حسابك مجدول للحذف. سيُحذف نهائيًا خلال يوم.',
   'chat.waits': 'سيتم الإرسال عند عودتك إلى الإنترنت',
+  'guest.idle': 'يُحذف حساب الضيف الذي لا يُستخدم لمدة {days} يومًا.',
 };

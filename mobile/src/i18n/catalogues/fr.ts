@@ -6259,4 +6259,5 @@ export const fr: Catalog = {
   'leagues.rules.demote.one': 'Parmi ceux qui manquent l’objectif, la dernière place descend.',
   'suspension.delete.scheduled.one': 'Ton compte va être supprimé. Il aura définitivement disparu d’ici un jour.',
   'chat.waits': 'Envoi dès que tu seras en ligne',
+  'guest.idle': 'Un compte invité qui n’est pas utilisé pendant {days} jours est supprimé.',
 };

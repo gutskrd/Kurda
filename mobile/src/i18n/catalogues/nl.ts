@@ -6259,4 +6259,5 @@ export const nl: Catalog = {
   'leagues.rules.demote.one': 'Van wie het doel mist, zakt de laatste.',
   'suspension.delete.scheduled.one': 'Je account wordt verwijderd. Binnen een dag is het definitief weg.',
   'chat.waits': 'Wordt verzonden zodra je online bent',
+  'guest.idle': 'Een gastaccount dat {days} dagen niet wordt gebruikt, wordt verwijderd.',
 };

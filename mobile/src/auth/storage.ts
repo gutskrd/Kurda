@@ -44,7 +44,9 @@ function afterInstallCheck(): Promise<unknown> {
 export class SecureTokenStorage implements TokenStorage {
   async get(): Promise<TokenPair | null> {
     await afterInstallCheck();
-    const raw = await SecureStore.getItemAsync(KEY);
+    // A keystore that cannot be read just now holds no session for this start, rather than a start that never ends. What it
+    // holds stays there for the next.
+    const raw = await SecureStore.getItemAsync(KEY).catch(() => null);
     if (!raw) return null;
     try {
       return JSON.parse(raw) as TokenPair;

@@ -6251,4 +6251,5 @@ export const tr: Catalog = {
   'leagues.rules.demote.one': 'Hedefi tutturamayanlardan sonuncu düşer.',
   'suspension.delete.scheduled.one': 'Hesabın silinecek. Bir gün içinde tamamen kaldırılacak.',
   'chat.waits': 'Çevrimiçi olunca gönderilecek',
+  'guest.idle': '{days} gün kullanılmayan misafir hesabı silinir.',
 };

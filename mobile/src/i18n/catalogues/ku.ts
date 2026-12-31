@@ -6257,4 +6257,5 @@ export const ku: Catalog = {
   'leagues.rules.demote.one': 'Ji yên ku armancê bi cih neanîn, kesê dawî dadikeve.',
   'suspension.delete.scheduled.one': 'Tomara te dê were jêbirin. Di nav rojekê de ew ê bi tevahî nemîne.',
   'chat.waits': 'Gava înternet vegere dê were şandin',
+  'guest.idle': 'Tomara mêvan a ku {days} rojan neyê bikaranîn tê jêbirin.',
 };

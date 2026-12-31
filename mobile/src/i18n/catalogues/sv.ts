@@ -6259,4 +6259,5 @@ export const sv: Catalog = {
   'leagues.rules.demote.one': 'Av dem som inte når målet flyttas den sista ner.',
   'suspension.delete.scheduled.one': 'Ditt konto ska tas bort. Inom ett dygn är det borta för gott.',
   'chat.waits': 'Skickas när du är online igen',
+  'guest.idle': 'Ett gästkonto som inte används på {days} dagar tas bort.',
 };
