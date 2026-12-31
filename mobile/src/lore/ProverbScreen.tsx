@@ -112,6 +112,12 @@ export function ProverbScreen({ slug, onExit }: { slug: string; onExit: () => vo
             <InLanguage text={v.meaning} lang={lang} style={[styles.lead, { color: colors.textPrimary }]} />
             <InLanguage text={v.explanation} lang={lang} style={[styles.body, { color: colors.textPrimary }]} />
           </Section>
+        ) : proverb.meaningKu ? (
+          <Section label={t('lore.proverb.meaning')}>
+            <Text {...ku.props} style={[styles.lead, { color: colors.textPrimary }, ku.style]}>
+              {proverb.meaningKu}
+            </Text>
+          </Section>
         ) : null}
 
         <Section label={t('lore.proverb.example')}>
@@ -140,7 +146,7 @@ export function ProverbScreen({ slug, onExit }: { slug: string; onExit: () => vo
                       {variant.text}
                     </Text>
                     <Text style={[styles.meta, dir.text, { color: colors.textSecondary }]}>{[t(dialectNameKey(variant.dialect)), variant.region].filter(Boolean).join(' · ')}</Text>
-                    {variant.note ? <Text style={[styles.meta, dir.free, { color: colors.textSecondary }]}>{variant.note}</Text> : null}
+                    {variant.note && locale === 'en' ? <Text style={[styles.meta, dir.free, { color: colors.textSecondary }]}>{variant.note}</Text> : null}
                   </View>
                 );
               })}

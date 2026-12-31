@@ -11,6 +11,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Hewldanên biçûk û berdewam di dawiyê de dibin tiştekî mezin.",
       "exampleKu": "Rêzan her êvar pênc peyvên nû hîn dibe û dibêje ku ev pir kêm e. Dapîra wî dikene: “Kurê min, av dilop dilop dibe gol. Sala bê tu yê pirtûkeke kurdî bixwînî.”",
       "translations": {
         "ckb": {
@@ -154,6 +155,7 @@
           "note": "Soranî form recorded by Alaaddin Sajadi, who explains that with a sweet tongue a person can get past every obstacle."
         }
       ],
+      "meaningKu": "Tiştê ku bi zorê û bi hêrsê nabe, bi gotina nerm dibe.",
       "exampleKu": "Baran ji ber dengê bilind ê muzîkê bi hêrs li deriyê cîran xist, lê kesî derî venekir. Diya wî got: “Bi aramî silav bide û rica bike. Zimanê şîrîn mar ji qulê derdixe.” Baran careke din bi nermî li derî xist, û cîran bi rûkenî deng nizm kir.",
       "translations": {
         "ckb": {
@@ -290,6 +292,7 @@
           "note": "Amed Tîgrîs, entry 1038 (scanned text, normalised here): “one day a person’s road will still pass over it”."
         }
       ],
+      "meaningKu": "Tu asteng ne ewqas mezin e ku mirov nikaribe jê derbas bibe.",
       "exampleKu": "Xezal du caran ji ezmûna ajotinê derbas nebû û dixwaze dev jê berde. Bavê wê dibêje: “Keça min, çiya çiqas bilind be, wê rê pê keve. Hefteya bê dîsa biceribîne.”",
       "translations": {
         "ckb": {
@@ -421,6 +424,7 @@
           "note": "A related saying: when guests come, they bring their own share with them, so no host need fear the cost."
         }
       ],
+      "meaningKu": "Divê her kesê ku tê ber deriyê te bi rûmet bê pêşwazîkirin.",
       "exampleKu": "Nîvê şevê rêwiyekî ku trimbêla wî li rê têk çûbû li derî xist. Dapîrê berê xwe da bûka xwe: “Ka xwarinê germ bike, mêvan mêvanê Xwedê ye.”",
       "translations": {
         "ckb": {
@@ -533,6 +537,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Wêrekî û jêhatîbûn li zayendê nanêrin.",
       "exampleKu": "Dema ku agir bi axurê ket, Nazê yekem kes bû ku bi satilekê avê bazda. Piştre cîranekî pîr got: “Şêr şêr e, çi jin e, çi mêr e.”",
       "translations": {
         "ckb": {
@@ -646,6 +651,7 @@
           "note": "Amed Tîgrîs records this as the form said in some areas (the water is muddied from the top); the areas are not named."
         }
       ],
+      "meaningKu": "Gava kar xera dibe, şaşî pirî caran ji jor dest pê dike.",
       "exampleKu": "Ji karmendan re tê gotin ku dereng nemînin, lê rêvebir bi xwe her roj di demjimêr dehan de tê. Hevkarekî kevin bi pistepist dibêje: “Av di serkaniyê de şêlû dibe.”",
       "translations": {
         "ckb": {
@@ -773,6 +779,7 @@
           "note": "Another ending: “the tree would not fall”."
         }
       ],
+      "meaningKu": "Ziyana herî mezin ji hundir tê, ji kesekî ji yên xwe.",
       "exampleKu": "Firoşkar nedizanî çima pere ji kasê winda dibin, heta ku dît ku diz şagirtê wî yê herî bawerpêkirî bû. Jina wî got: “Kurmê darê ne ji darê be, dar narize.”",
       "translations": {
         "ckb": {
@@ -898,6 +905,7 @@
           "note": "Quoted in a blog essay, which notes that Armenian and Turkish have the same saying."
         }
       ],
+      "meaningKu": "Gotinên xerab ji lêdanê kûrtir û dirêjtir diêşînin.",
       "exampleKu": "Di nav pevçûnê de Dilanê gotineke dilşikên ji birayê xwe re got. Bavê wan got: “Birîna xeberan ji birîna şûr xirabtir e. Here, lêborînê jê bixwaze.”",
       "translations": {
         "ckb": {
@@ -1005,6 +1013,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Xizmayetî bi tenê têrê nake; kesê ku li ba te radiweste, ji xizmê ku te bi tenê dihêle hêjatir e.",
       "exampleKu": "Dema ku Azad nexweş ket, birayê wî yê li bajêr carekê jî telefon nekir, lê hevalê wî yê zarokatiyê her roj xwarin jê re anî. Diya Azad got: “Dostê bi xêr ji birayê bêxêr çêtir e.”",
       "translations": {
         "ckb": {
@@ -1110,6 +1119,7 @@
           "note": "Wîkîferheng’s proverb appendix: good friendship shows itself on a black day (royê is a regional pronunciation of rojê)."
         }
       ],
+      "meaningKu": "Kî bi rastî li ba te ye, tu tenê gava rewş zehmet dibe fêm dikî.",
       "exampleKu": "Dema ku lehiyê zeviyên wan wêran kirin, gelek kesan tenê telefon kir, lê Şêro bi traktora xwe hat û sê rojan alîkarî kir. Bavê Rêzan got: “Dost di roja teng de belû dibe.”",
       "translations": {
         "ckb": {
@@ -1221,6 +1231,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Dilê dêûbavan her tim li ba zarokên wan e, lê dilê zarokan li dinyaya fireh e.",
       "exampleKu": "Dapîr her hefte xwarinê çêdike û ji neviyê xwe yê li zanîngehê re dişîne, lê ew hefteyê carekê jî bi zorê telefon dike. Dapîr dikene û dibêje: “Bav ber bi zarok diçe, zarok ber bi çiya diçe.”",
       "translations": {
         "ckb": {
@@ -1304,6 +1315,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Bav ew kes e ku mirov xwe dispêre wî û ku mirov diparêze.",
       "exampleKu": "Dema ku Hejar firoşgeha xwe ya yekem vekir, bavê wî her sibe pê re diçû firoşgehê û pere jî deyn dabûyê. Hejar ji hevalên xwe re got: “Bavê mirov pişta mirov e.”",
       "translations": {
         "ckb": {
@@ -1391,6 +1403,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Tiştê ku bi durustî tê qezenckirin dimîne, çiqas hindik be jî; yê ku bi xapandinê tê, belav dibe, çiqas zêde be jî.",
       "exampleKu": "Cîranê wan bi xapandinê zû zengîn bû, lê di nav du salan de her tiştê xwe winda kir. Kalo got: “Keda helal dibe mû naqete, keda heram bibe werîs jî diqete.”",
       "translations": {
         "ckb": {
@@ -1494,6 +1507,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Kesê ku kar dike birçî namîne.",
       "exampleKu": "Hemû havînê Berfîn li bostanê xebitî, dema ku hevalên wê li ber deryayê bûn. Zivistanê, dema ku wê bi pereyên xwe kompîturek kirî, diya wê got: “Destê xebitî li ser zikê têr e.”",
       "translations": {
         "ckb": {
@@ -1586,7 +1600,7 @@
         "patience"
       ],
       "tradition": "regional",
-      "region": "Kurds of Central Anatolia",
+      "region": "Anatolyaya Navîn",
       "variants": [
         {
           "text": "Xwedanê sebrê bûye mîrê Misrê.",
@@ -1595,6 +1609,7 @@
           "note": "The same words in standard Kurmancî spelling, for learners; not found in this form in the sources."
         }
       ],
+      "meaningKu": "Kesê ku li bendê dimîne, di dawiyê de xelata xwe dibîne, carinan ji hêviya xwe zêdetir.",
       "exampleKu": "Mîrza sê salan li benda destûra xebatê ma û her car dosya wî vegeriya. Roja ku nameya erênî hat, apê wî yê ji Konyayê got: “Min ji te re negotibû? Xudanê sebrê bîye mîrê Misirê.”",
       "translations": {
         "ckb": {
@@ -1714,6 +1729,7 @@
           "note": "Another form: mountains do not meet mountains, but eyes meet eyes; given in a Kurmancî–Turkish dictionary entry."
         }
       ],
+      "meaningKu": "Kesên ku ji hev vediqetin rojekê dîsa hev dibînin, loma bi xweşî ji hev veqetin.",
       "exampleKu": "Li balafirgeha Hewlêrê Sîpan rastî mamosteyê xwe yê dibistana seretayî hat, ku bîst sal bû ew nedîtibû. Mamoste ew hembêz kir û got: “Çiya rastî çiya nayê, meriv rastî merivan tê!”",
       "translations": {
         "ckb": {
@@ -1818,6 +1834,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Qedr û wêrekiya rast di demên zehmet de diyar dibe, ne di demên hêsan de.",
       "exampleKu": "Dema ku bahoz li gund rabû, her kes reviya malan, lê Cemîl ma û pez yek bi yek xist axurê. Pîrejinekê got: “Mêrê çê di roja teng de fêm dibe.”",
       "translations": {
         "ckb": {
@@ -1914,6 +1931,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "Jiyan kurt e: kêfê jê bibîne û bihêle ku yên din jî jê kêfê bibînin.",
       "exampleKu": "Rênas dixwest gîtara xwe ya kevin bifiroşe, lê dît ku kurê cîranan dixwaze fêrî lêxistinê bibe. Wî gîtar diyarî wî kir û got: “Dinya gulek e, bêhn bike û bide hevalê xwe.”",
       "translations": {
         "ckb": {
@@ -1998,6 +2016,7 @@
       "tradition": "regional",
       "region": "Behdînan",
       "variants": [],
+      "meaningKu": "Çavbirçîtî di jiyanê de dawî nabe; tenê mirin dawiyê lê tîne.",
       "exampleKu": "Apê Fewzî xwediyê sê firoşgehan e û dîsa jî dixwaze ya çaran veke. Jina wî serê xwe dihejîne: “Mirov bes bi axê têr dibe.”",
       "translations": {
         "ckb": {
@@ -2094,6 +2113,7 @@
       "tradition": "regional",
       "region": "Behdînan",
       "variants": [],
+      "meaningKu": "Mirov kêfê tenê ji tiştê ku bi keda xwe bi dest xistiye dibîne.",
       "exampleKu": "Zozan gazinan dike ku divê ew jî di berhevkirina gûzan de alîkariyê bike. Dapîra wê destên xwe yên reşbûyî nîşanî wê dide: “Heta nîva destî reş nebe, tama devî xweş nabe.” Êvarê, nanê bi gûz tameke din dide.",
       "translations": {
         "ckb": {
@@ -2193,6 +2213,7 @@
       "tradition": "regional",
       "region": "Behdînan",
       "variants": [],
+      "meaningKu": "Zêde axaftin mirov dixe belayê.",
       "exampleKu": "Bawer di dîlanê de hemû razên malbatê ji mêvanan re gotin, û niha bi xizmên xwe re li hev nayê. Xaltîka wî dibêje: “Min ji te re negot? Ezmanê dirêj darkukê serê xwedanî ye.”",
       "translations": {
         "ckb": {
@@ -2289,6 +2310,7 @@
       "tradition": "regional",
       "region": "Behdînan",
       "variants": [],
+      "meaningKu": "Cihekî biyanî çiqas xweş be jî, cihê ku mirov jê ye ji her derê xweştir e.",
       "exampleKu": "Rojan bîst sal in li Almanyayê dijî, lê her havîn vedigere gundê xwe yê nêzî Zaxoyê. Dema ku heval dipirsin çima, ew dikene: “Şam şekir e, belê welat şîrîntir e.”",
       "translations": {
         "ckb": {
@@ -2401,6 +2423,7 @@
           "note": "Badînî Kurmancî: every stone is valued in its own place (ھەر بەرەك ل جھێ خو بقەدرە)."
         }
       ],
+      "meaningKu": "مرۆڤ لە شوێنی خۆی و لەناو کەسانی خۆیدا ڕێزی هەیە.",
       "exampleKu": "لە شارە گەورەکەدا کەس ئاراسی نەدەناسی، بەڵام لە گوندەکەی خۆی هەموو کەس بۆ ڕاوێژ دێنە لای. باپیری زەردەخەنەیەک دەکات و دەڵێت: «بەرد لە جێی خۆی سەنگینە.»",
       "translations": {
         "ku": {
@@ -2511,6 +2534,7 @@
           "note": "Kurmancî counterpart: the sun cannot be hidden with a sieve; its own entry in the Kurdish Wiktionary, which also gives the spelling bêjinkê."
         }
       ],
+      "meaningKu": "ڕاستییەکی ئاشکرا ناشاردرێتەوە، هەرچەند هەوڵی بۆ بدرێت.",
       "exampleKu": "دارا دەڵێت با پەنجەرەکەی شکاند، بەڵام تۆپەکەی لە ناو ژوورەکەدا کەوتووە. دایکی سەیرێکی تۆپەکە دەکات: «کوڕم، بەری ڕۆژ بە بێژنگ ناگیرێت.» دارا سەری دادەخات و ڕاستییەکە دەڵێت.",
       "translations": {
         "ku": {
@@ -2651,6 +2675,7 @@
           "note": "Within a longer saying in a Kurdipedia title: بە دو کەس دەکرێ خراپە و چاکە…."
         }
       ],
+      "meaningKu": "هەندێک کار تەنها بە هاوکاریی یەکتر دەکرێن.",
       "exampleKu": "لانا دەیەوێت بە تەنیا هەموو پۆلەکە پاک بکاتەوە و زۆر ماندوو بووە. باران گسکێک هەڵدەگرێت و دەڵێت: «چەپڵە بە یەک دەست لێ نادرێت. با پێکەوە بیکەین.»",
       "translations": {
         "ku": {
@@ -2758,6 +2783,7 @@
           "note": "Short verb form, in the Kurdwatanee and Lajan titles."
         }
       ],
+      "meaningKu": "مرۆڤ بە دەگمەن دان بە کەموکووڕیی شتەکانی خۆیدا دەنێت.",
       "exampleKu": "کاک ئازاد لە بازاڕ هەنگوین دەفرۆشێت و دەڵێت: «هەنگوینی من لە هی هەمووان باشترە!» تارا پێدەکەنێت و بە دایکی دەڵێت: «کەس بە دۆی خۆی ناڵێت ترشە. با سەرەتا تامی بکەین.»",
       "translations": {
         "ku": {
@@ -2881,6 +2907,7 @@
           "note": "Used in verse by Mela Xefûrî Debbaxî; the excerpt spells it پی."
         }
       ],
+      "meaningKu": "بە پێی داهات و توانای خۆت بژی.",
       "exampleKu": "کاروان دەیەوێت بە قەرز مۆبایلێکی زۆر گران بکڕێت. باوکی دەڵێت: «کوڕم، بە قەد بەڕەکەی خۆت قاچ ڕاکێشە. یەکێکی هەرزانتریش هەمان کار دەکات.»",
       "translations": {
         "ku": {
@@ -3005,6 +3032,7 @@
           "note": "Quoted from Sheikh Muhammad Khal’s collection: the one who makes you cry is a friend, the one who laughs at you is your enemy."
         }
       ],
+      "meaningKu": "ئەوەی بەڕاستی خێری تۆی دەوێت، ڕاستییە تاڵەکەت پێ دەڵێت؛ ئەوەی تەنها ستایشت دەکات، لەوانەیە چاکەی تۆی نەوێت.",
       "exampleKu": "تارا چیرۆکێکی نووسیوە. هەموو دەڵێن زۆر جوانە، تەنیا هانا هەڵەکانی پێ دەڵێت و تارا دڵی دەشکێت. داپیری دەڵێت: «دۆست ئەوەیە ئەمگرێنێ، دوژمن ئەوەیە ئەمکەنێنێ. هانا دۆستی ڕاستەقینەتە.»",
       "translations": {
         "ku": {
@@ -3108,6 +3136,7 @@
           "note": "Longer rhymed form in the Xelk list."
         }
       ],
+      "meaningKu": "ئەوەی هاوڕێیەتی دەوێت، دەبێت خۆی دەست پێ بکات.",
       "exampleKu": "سۆران لە قوتابخانەی نوێ بە تەنیا دانیشتووە و دەڵێت کەس قسەی لەگەڵ ناکات. خوشکی دەڵێت: «تا خۆت دۆست نەبی، کەس نابێ بە دۆست. بڕۆ، سڵاویان لێ بکە.»",
       "translations": {
         "ku": {
@@ -3225,6 +3254,7 @@
           "note": "Short form in a proverb list on the Xeyal forum."
         }
       ],
+      "meaningKu": "یارمەتیی کەسێکی بێئاگا دەتوانێت لە نەیارێکی ژیر زیاتر زیان بگەیەنێت.",
       "exampleKu": "مۆبایلەکەی زانا تەڕ بووە. هاوڕێکەی بۆ ئەوەی یارمەتی بدات، دەیخاتە ناو فڕنەوە و دەیسووتێنێت. باپیری زانا پێدەکەنێت: «دوژمنی دانا لە دۆستی نادان باشترە.»",
       "translations": {
         "ku": {
@@ -3339,6 +3369,7 @@
           "note": "Badînî Kurmancî, transliterated by the editor from “چ بچینى دێ وى هەلینى”."
         }
       ],
+      "meaningKu": "هەرچی بکەیت، هەمان شتت بۆ دەگەڕێتەوە: چاکە بە چاکە و خراپە بە خراپە.",
       "exampleKu": "ڕۆژین هەموو ئێوارەیەک نیو کاتژمێر ئینگلیزی خوێندووە. لە تاقیکردنەوەکەدا نمرەیەکی زۆر باش دەهێنێت. مامۆستاکەی دەڵێت: «چی بچێنی ئەوە ئەدووریتەوە. ئەمە ڕەنجی خۆتە.»",
       "translations": {
         "ku": {
@@ -3445,6 +3476,7 @@
           "note": "Spelling with the standard دەـ in one of the lists found."
         }
       ],
+      "meaningKu": "ژیان لەسەر یەک کەس ناوەستێت؛ کەس بەو ڕادەیە پێویست نییە کە خۆی پێی وایە.",
       "exampleKu": "دیار پێی وایە تیمەکە بێ ئەو ناتوانێت یاری بکات. هەفتەیەک نەخۆش دەکەوێت، کەچی تیمەکە دەیباتەوە. ڕاهێنەرەکە بە پێکەنینەوە دەڵێت: «کەڵەشێریش نەبێت ڕۆژ ئەبێتەوە، دیار گیان.»",
       "translations": {
         "ku": {
@@ -3549,6 +3581,7 @@
           "note": "Title of the Kurdipedia entry, with پیس for گڵاو."
         }
       ],
+      "meaningKu": "قسەی ناڕەوا ناوی مرۆڤی باش لەکەدار ناکات.",
       "exampleKu": "کەسێک لە ئینتەرنێت قسەی ناڕاستی بە مامۆستا نازدار وتووە و ئەو زۆر دڵگرانە. هاوکارەکەی دەڵێت: «دەریا بە دەمی سەگ گڵاو نابێت. هەموو قوتابییەکان دەزانن تۆ چەند باشیت.»",
       "translations": {
         "ku": {
@@ -3645,6 +3678,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "مرۆڤ بە کەوتن و هەستانەوە فێر دەبێت؛ هەڵە بەشێکە لە فێربوون.",
       "exampleKu": "هیوا فێری پاسکیل دەبێت، دەکەوێت و ئەژنۆی دەڕووشێت. دەڵێت: «ئیتر سواری نابمەوە!» باوکی هەڵیدەستێنێتەوە: «سوار تا نەگلێ نابێت بە سوار. وەرە، جارێکی تر.»",
       "translations": {
         "ku": {
@@ -3751,6 +3785,7 @@
           "note": "Badînî Kurmancî, transliterated by the editor from “ژهەمی عەوران باران ژێ ناهێن”."
         }
       ],
+      "meaningKu": "هەموو بەڵێنێک و هەموو نیشانەیەکی باش نایەتە دی، بۆیە زوو پشتی پێ مەبەستە.",
       "exampleKu": "پیاوێک لە بازاڕ بە کاوە دەڵێت کە کارێکی زۆر باشی بۆ دەدۆزێتەوە. کاوە خۆشحاڵە، بەڵام دایکی دەڵێت: «لە هەموو هەورێک باران نابارێت، کوڕم. تا کارەکەت دەست دەکەوێت، بگەڕێ.»",
       "translations": {
         "ku": {
@@ -3848,6 +3883,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "ئەگەر ناتوانیت چاکە بکەیت، هیچ نەبێت خراپە مەکە.",
       "exampleKu": "سارا وێنەیەک بۆ ماڵەوە دەکێشێت. ڕێبین یارمەتی نادات، بەڵام بە وێنەکە پێدەکەنێت. دایکیان دەڵێت: «ڕێبین، ئەگەر گوڵ نیت دڕکیش مەبە. یان یارمەتی بدە، یان لێی گەڕێ.»",
       "translations": {
         "ku": {
@@ -3959,6 +3995,7 @@
           "note": "Title of the Kurdipedia entry."
         }
       ],
+      "meaningKu": "ئەوانەی پاڵپشتی یەکترن لە هیچ ناترسن، جگە لەوەی لە دەستی کەسدا نییە.",
       "exampleKu": "بەفر سەربانی ماڵی شوانی ڕووخاندووە. ئازادی برای هەر ئەو ڕۆژە دێت و پێکەوە چاکی دەکەنەوە. باوکیان سەیریان دەکات و دەڵێت: «برا لە پشت برا بێ، مەگەر قەزا لای خودا بێ.»",
       "translations": {
         "ku": {
@@ -4067,6 +4104,7 @@
           "note": "Listed beside the main form in the same village-sayings list: a big stone is a sign of not striking."
         }
       ],
+      "meaningKu": "ئەوەی هەڕەشەی زۆر گەورە دەکات یان بەڵێنی زۆر گەورە دەدات، زۆربەی جار جێبەجێی ناکات.",
       "exampleKu": "شوان دەڵێت لەم هەفتەیەدا سەد کتێب دەخوێنێتەوە. خوشکی پێدەکەنێت: «بەردی گەورە نیشانەی نەهاویشتنە. بە یەک کتێب دەست پێ بکە.»",
       "translations": {
         "ku": {
@@ -4172,6 +4210,7 @@
           "note": "Wording in the Mewda Media article."
         }
       ],
+      "meaningKu": "کارێکی بچووکیش لە دانیشتنی بێسوود باشترە.",
       "exampleKu": "پشووی هاوینە و هێمن هەموو ڕۆژێک لەسەر قەنەفەکە پاڵ دەکەوێت. باپیری دەڵێت: «بەردی تل بدە، بێکار مەبە. وەرە، با پێکەوە باخچەکە ئاو بدەین.»",
       "translations": {
         "ku": {
@@ -4270,6 +4309,7 @@
           "note": "Form given by Kurdipedia, with verses by three poets."
         }
       ],
+      "meaningKu": "یارمەتی یان ئامادەکاریی درەنگ سوودی نییە.",
       "exampleKu": "ئاڤان دوای تاقیکردنەوەکە کتێبەکەی دەکاتەوە و دەست بە خوێندن دەکات. براکەی پێدەکەنێت: «لە پاش باران کەپەنک! جاری داهاتوو زووتر دەست پێ بکە.»",
       "translations": {
         "ku": {
@@ -4376,6 +4416,7 @@
           "note": "The full form: a guest does not ask for a colourful table; let your bread be barley and your manner wheat."
         }
       ],
+      "meaningKu": "ڕووی خۆش لە سفرەی دەوڵەمەند گرنگترە.",
       "exampleKu": "میوانێکی لەناکاو دێت و ژیان شەرم دەکات، چونکە تەنیا نان و ماستیان هەیە. دایکی دەڵێت: «نانت جۆیین بێ و خوڵقت گەنمین بێ. با بێتە ژوورەوە، چایەکی گەرمی بۆ لێ دەنێین.»",
       "translations": {
         "ku": {
@@ -4470,6 +4511,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "پێش ئەوەی قسە بکەیت، باش بیری لێ بکەرەوە.",
       "exampleKu": "چیا لە کۆبوونەوەکەدا خێرا وەڵام دەداتەوە و دواتر پەشیمان دەبێتەوە. مامۆستاکەی دەڵێت: «پاروو هەتا نەجورێ، قووت نادرێ. پێش قسەکردن کەمێک بیر بکەرەوە.»",
       "translations": {
         "ku": {
@@ -4561,6 +4603,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "ئەوەی لە کارەکانیدا خێرا و بێ بیرکردنەوە بێت، زیان بە خۆی دەگەیەنێت.",
       "exampleKu": "بەفر باریوە و سەرهەنگ بۆ قوتابخانە ڕادەکات. لەبەر دەرگاکە دەخلیسکێت و دەکەوێت. خوشکی دەستی دەگرێت و دەڵێت: «خلیسکان تۆڵەی پەلەکەرە. با بە هێواشی بڕۆین.»",
       "translations": {
         "ku": {
@@ -4658,6 +4701,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "خەڵک لە یەکتر جیاوازن، تەنانەت لەناو یەک خێزانیشدا.",
       "exampleKu": "لاوین زۆر قسە دەکات، بەڵام براکەی زۆر بێدەنگە. میوانێک بەمە سەرسام دەبێت. دایکیان پێدەکەنێت: «پەنجەی دەستان هەمووی چوون یەک نین.»",
       "translations": {
         "ku": {
@@ -4748,6 +4792,7 @@
       "tradition": "traditional",
       "region": null,
       "variants": [],
+      "meaningKu": "زۆر جار هەر لە سەرەتاوە دیارە کە شتێک باش دەبێت.",
       "exampleKu": "ئەمە یەکەم مانگی دوکانەکەی نەرمینە و زۆر کڕیار دێن. هاوسێکەی بە خۆشحاڵییەوە دەڵێت: «ساڵی خۆش لە بەهارەکەیدا دیارە.»",
       "translations": {
         "ku": {
@@ -4862,6 +4907,7 @@
           "note": "Used in verse by Mela Xefûrî Debbaxî."
         }
       ],
+      "meaningKu": "کاتێک بارودۆخ خۆی قورسە، بارێکی تریش زیاد دەبێت.",
       "exampleKu": "ئۆتۆمبێلەکەی کامەران تێکچووە و پارەی چاککردنەوەی نییە. هەر ئەو ئێوارەیە ساردکەرەوەکەش لە کار دەکەوێت. هاوسەرەکەی بە پێکەنینەوە دەڵێت: «ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد!»",
       "translations": {
         "ku": {

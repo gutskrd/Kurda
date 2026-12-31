@@ -79,8 +79,34 @@ describe('a round of proverbs to finish', () => {
       const gap = proverbGap(item.text)!;
       expect(view.options[game.correction(item, null, 'kmr').choice]).toBe(gap.word);
       expect(game.grade(item, { choice: game.correction(item, null, 'kmr').choice }, 'kmr')).toBe(true);
-      // a Kurdish interface has no translation of a Kurmancî proverb: the correction is in English
+      // these say nothing in their own Kurdish, so the correction is in English
       expect(game.correction(item, null, 'kmr').locale).toBe('en');
+    }
+  });
+
+  it('is played in the proverbs’ own Kurdish by whoever reads the app in it', async () => {
+    const told = rows.map((r) => ({ ...r, payload: { ...r.payload, meaningKu: `Wate ${r.id}`, exampleKu: `Dapîrê got: “${r.payload.text}”` } }));
+    const own = {
+      query: async (sql: string) => {
+        if (sql.includes('FROM game_content_translations')) return { rows: [] };
+        if (sql.includes('FROM game_content')) return { rows: told };
+        return { rows: sql.includes('FROM users') ? [{ locale: 'ku' }] : [] };
+      },
+    } as never;
+    const ask = { userId: 'u1', dialect: 'kmr', difficulty: 'intermediate', seed: 's1' } as const;
+    const meaning = await new ProverbRound('meaning').build(ask, own);
+    const scene = await new ProverbRound('situation').build(ask, own);
+    const finish = await new ProverbRound('complete').build(ask, own);
+    for (const [round, mode] of [[meaning, 'meaning'], [scene, 'situation'], [finish, 'complete']] as const) {
+      if (!round) throw new Error(`no ${mode} round`);
+      const game = new ProverbRound(mode);
+      for (const item of round.items) {
+        const right = game.correction(item, null, 'kmr');
+        expect(right).toMatchObject({ locale: 'ku', translation: '' });
+        expect(right.meaning).toMatch(/^Wate p\d$/);
+        if (mode === 'meaning') expect(item.options.every((o) => o.startsWith('Wate '))).toBe(true);
+        if (mode === 'situation') expect(item.prompt).toBe('Dapîrê got: “….”');
+      }
     }
   });
 

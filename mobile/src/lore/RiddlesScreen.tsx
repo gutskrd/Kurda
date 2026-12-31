@@ -32,7 +32,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { getRiddles } from './api';
 import { rememberList } from './store';
-import { DIFFICULTY_KEY, RIDDLES_NAME, STATE_KEY, defaultLoreDialect, inReaderLanguage, kurdishIn, textIn } from './labels';
+import { DIFFICULTY_KEY, RIDDLES_NAME, STATE_KEY, defaultLoreDialect, inReaderLanguage, kurdishIn, readsAsWritten, textIn } from './labels';
 import { CollectionTitle, VarietySwitch } from './parts';
 import { dialectNameKey } from '../i18n/dialectName';
 import { EmptyNote } from '../theme/EmptyState';
@@ -138,16 +138,18 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
           <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
             {t('lore.riddles.all')}
           </Text>
-          <Pressable
-            onPress={() => setTranslated((v) => !v)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: translated }}
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={({ pressed }) => [styles.toggle, { flexDirection: dir.row }, pressed && heldDim]}
-          >
-            <Icon name="translate" size={16} color={colors.primary} grows />
-            <Text style={[styles.toggleText, { color: colors.primary }]}>{translated ? t('lore.translations.hide') : t('lore.translations.show')}</Text>
-          </Pressable>
+          {readsAsWritten(dialect, locale) ? null : (
+            <Pressable
+              onPress={() => setTranslated((v) => !v)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: translated }}
+              hitSlop={{ top: 4, bottom: 4 }}
+              style={({ pressed }) => [styles.toggle, { flexDirection: dir.row }, pressed && heldDim]}
+            >
+              <Icon name="translate" size={16} color={colors.primary} grows />
+              <Text style={[styles.toggleText, { color: colors.primary }]}>{translated ? t('lore.translations.hide') : t('lore.translations.show')}</Text>
+            </Pressable>
+          )}
         </View>
         {offered.length > 1 ? (
           <Chips<Filter>
@@ -242,7 +244,7 @@ function DailyRiddle({ riddle, translated, onOpen }: { riddle: RiddleCard; trans
   const { t, locale } = useI18n();
   const dir = useDirection();
   const ku = kurdishIn(riddle.dialect);
-  const translation = inReaderLanguage(riddle.translations, locale);
+  const translation = inReaderLanguage(riddle.translations, locale, riddle.dialect);
   const facts = [t(DIFFICULTY_KEY[riddle.difficulty]), riddle.state === 'new' ? null : t(STATE_KEY[riddle.state])].filter(Boolean).join(', ');
   return (
     <PressableScale
@@ -296,7 +298,7 @@ function RiddleRow({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const ku = kurdishIn(riddle.dialect);
-  const translation = inReaderLanguage(riddle.translations, locale);
+  const translation = inReaderLanguage(riddle.translations, locale, riddle.dialect);
   const icon = STATE_ICON[riddle.state];
   const value = [t(STATE_KEY[riddle.state]), daily ? t('lore.riddles.daily') : null].filter(Boolean).join(', ');
   return (

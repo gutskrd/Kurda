@@ -55,9 +55,16 @@ describe('the collections’ words', () => {
 
   it('shows the reader’s translation, else the English one, else nothing', () => {
     const translations = { en: { question: 'What is it?' }, de: { question: 'Was ist das?' } };
-    expect(inReaderLanguage(translations, 'de')).toEqual({ value: { question: 'Was ist das?' }, lang: 'de' });
-    expect(inReaderLanguage(translations, 'fr')).toEqual({ value: { question: 'What is it?' }, lang: 'en' });
-    expect(inReaderLanguage({}, 'fr')).toBeNull();
+    expect(inReaderLanguage(translations, 'de', 'kmr')).toEqual({ value: { question: 'Was ist das?' }, lang: 'de' });
+    expect(inReaderLanguage(translations, 'fr', 'kmr')).toEqual({ value: { question: 'What is it?' }, lang: 'en' });
+    expect(inReaderLanguage({}, 'fr', 'kmr')).toBeNull();
+  });
+
+  it('puts no English under Kurdish the reader’s own app is in', () => {
+    const translations = { en: { question: 'What is it?' } };
+    expect(inReaderLanguage(translations, 'ku', 'kmr')).toBeNull();
+    expect(inReaderLanguage(translations, 'ckb', 'ckb')).toBeNull();
+    expect(inReaderLanguage(translations, 'ckb', 'kmr')).toMatchObject({ lang: 'en' });
   });
 
   it('sets a translation in its own direction, whatever the interface', () => {

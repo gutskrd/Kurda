@@ -226,6 +226,12 @@ function TodayProverb({ proverb, onOpen }: { proverb: ProverbView; onOpen: () =>
       <Text {...ku.props} style={[styles.todayText, { color: colors.textPrimary }, ku.style]}>
         {proverb.text}
       </Text>
+      {/* Whoever reads the saying itself is told what it means instead. */}
+      {!translation && proverb.meaningKu ? (
+        <Text {...ku.props} style={[styles.todayTranslation, { color: colors.textSecondary }, ku.style]}>
+          {proverb.meaningKu}
+        </Text>
+      ) : null}
       {translation ? (
         <Text {...textIn(translation.lang).props} style={[styles.todayTranslation, { color: colors.textSecondary }, textIn(translation.lang).style]}>
           {translation.value.translation}

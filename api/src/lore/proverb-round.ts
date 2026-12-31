@@ -8,14 +8,14 @@
  * Five items from different published proverbs of the variety, least recently seen first (`game_seen`). Wrong
  * options are other proverbs', preferably sharing no theme, so two sayings about patience never both fit. A round is
  * in one language: the interface language when at least five proverbs are translated into it, else English, so no
- * option stands out. Kurmancî and Soranî proverbs have no translation into their own language, so those learners play
- * meaning and situation in English.
+ * option stands out. Whoever reads the app in the proverbs' own Kurdish plays in it, with the meaning and the scene
+ * each proverb has there (`meaningKu`, `exampleKu`).
  *
  * A scene is the translation's own; where it quotes the proverb, the quote becomes …, matched ignoring Arabic short
  * vowels, the stretching mark and punctuation. Completion is all Kurdish, so Kurdish-interface learners get a round in
  * their language: the word removed is the last of three letters or more, and the other options are other proverbs'
  * missing words, nearest in final letter and length, never one that would make a variant of the proverb. The
- * correction is in the learner's language where translated, else English.
+ * correction is in the learner's language where there is one, else English.
  *
  * Answers stay on the server; items go without their answer or, in a scene, the proverb. Pay follows the solo rules
  * with this round's own `rules`: no XP, and the streak and daily goal when at least half was right first time.
@@ -30,6 +30,7 @@ import {
   PROVERB_ROUND_OPTIONS,
   foldForDialect,
   isAppLocale,
+  originalLocale,
   proverbJudge,
   type AppLocale,
   type GameDialect,
@@ -67,6 +68,23 @@ const answerSchema = z.object({ choice: z.number().int().min(0).max(PROVERB_ROUN
 
 /** The fallback language every proverb is first translated into. */
 const FALLBACK: AppLocale = 'en';
+
+/** What a proverb says in one language: a rendering (empty in its own Kurdish), its meaning, and a scene without it. */
+interface Telling {
+  locale: AppLocale;
+  translation: string;
+  meaning: string;
+  scene: string;
+}
+
+function tellingOf(p: Proverb, locale: AppLocale): Telling | null {
+  if (locale === originalLocale(p.dialect)) {
+    const { meaningKu, exampleKu, text } = p.payload;
+    return meaningKu ? { locale, translation: '', meaning: meaningKu, scene: sceneWithout(exampleKu, text) } : null;
+  }
+  const t = p.translations[locale];
+  return t ? { locale, translation: t.translation, meaning: t.meaning, scene: sceneWithout(t.example, t.translation) } : null;
+}
 
 /** Text compared as a reader would: case and spacing aside. */
 const plainKey = (s: string): string => s.normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
@@ -191,10 +209,10 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
       db.query<{ locale: string | null }>(`SELECT locale FROM users WHERE id = $1`, [ask.userId]),
     ]);
     const wanted = user.rows[0]?.locale;
-    const enough = (locale: AppLocale) => proverbs.filter((p) => p.translations[locale]).length >= Math.max(PROVERB_ROUND_ITEMS, PROVERB_ROUND_OPTIONS);
+    const enough = (locale: AppLocale) => proverbs.filter((p) => tellingOf(p, locale)).length >= Math.max(PROVERB_ROUND_ITEMS, PROVERB_ROUND_OPTIONS);
     const locale = isAppLocale(wanted) && enough(wanted) ? wanted : enough(FALLBACK) ? FALLBACK : null;
     if (!locale) return null;
-    const pool = proverbs.filter((p) => p.translations[locale]);
+    const pool = proverbs.filter((p) => tellingOf(p, locale));
 
     const draw = drawFor(`${ask.seed}:proverbs`);
     const ordered = freshestFirst(
@@ -240,14 +258,14 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
     const picked = gapDecoys(p, gap, words, PROVERB_ROUND_OPTIONS - 1, draw);
     if (!picked) return null;
     const options = draw.shuffle([gap.word, ...picked]);
-    const t = p.translations[locale] ?? p.translations[FALLBACK];
+    const t = tellingOf(p, locale) ?? tellingOf(p, FALLBACK);
     return {
       key: p.id,
       level: p.level,
       repeat,
       mode: this.mode,
       dialect: p.dialect,
-      locale: p.translations[locale] ? locale : FALLBACK,
+      locale: t?.locale ?? FALLBACK,
       slug: p.payload.slug,
       text: p.payload.text,
       prompt: `${gap.before} …${gap.after}`,
@@ -262,8 +280,8 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
 
   /** One item: the proverb, two other proverbs' options beside its own, in a drawn order. */
   private item(p: Proverb, pool: readonly Proverb[], locale: AppLocale, seed: string, repeat: boolean): ProverbItem | null {
-    const t = p.translations[locale]!;
-    const optionOf = (q: Proverb): string => (this.mode === 'meaning' ? q.translations[locale]!.meaning : q.payload.text);
+    const t = tellingOf(p, locale)!;
+    const optionOf = (q: Proverb): string => (this.mode === 'meaning' ? tellingOf(q, locale)!.meaning : q.payload.text);
     const own = optionOf(p);
     const themes = new Set(p.payload.themes);
     const draw = drawFor(`${seed}:options`);
@@ -289,7 +307,7 @@ export class ProverbRound implements SoloEngine<ProverbItem, ProverbRoundItemVie
       locale,
       slug: p.payload.slug,
       text: p.payload.text,
-      prompt: this.mode === 'meaning' ? p.payload.text : sceneWithout(t.example, t.translation),
+      prompt: this.mode === 'meaning' ? p.payload.text : t.scene,
       options,
       answer: options.indexOf(own),
       translation: t.translation,

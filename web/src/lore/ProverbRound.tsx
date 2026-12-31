@@ -375,9 +375,11 @@ function Correction({ correction, dialect }: { correction: ProverbRoundCorrectio
       <p className="lore-correction-text lore-display" lang={lang} dir={dir}>
         {correction.text}
       </p>
-      <p className="lore-translated" lang={correction.locale} dir="auto">
-        {correction.translation}
-      </p>
+      {correction.translation && (
+        <p className="lore-translated" lang={correction.locale} dir="auto">
+          {correction.translation}
+        </p>
+      )}
       <p className="solo-why" lang={correction.locale} dir="auto">
         {correction.meaning}
       </p>
@@ -403,7 +405,7 @@ function MetInRound({ corrections, dialect }: { corrections: ProverbRoundCorrect
                   {c.text}
                 </span>
                 <span className="lore-row-translation" lang={c.locale} dir="auto">
-                  {c.translation}
+                  {c.translation || c.meaning}
                 </span>
               </span>
             </Link>

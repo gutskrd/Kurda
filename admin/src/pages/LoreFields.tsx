@@ -293,6 +293,9 @@ export function ProverbFields({ payload, onChange, dialect, readOnly }: { payloa
         <Field label="The saying" hint="As it is said, in the row’s variety." required>
           <textarea rows={2} value={String(payload.text ?? '')} lang={script.lang} dir={script.dir} readOnly={readOnly} onChange={(e) => onChange({ ...payload, text: e.target.value })} />
         </Field>
+        <Field label="What it means" hint="One plain sentence in the row’s variety, shown to whoever reads the app in it: they get no translation.">
+          <textarea rows={2} value={String(payload.meaningKu ?? '')} lang={script.lang} dir={script.dir} readOnly={readOnly} onChange={(e) => onChange({ ...payload, meaningKu: e.target.value || undefined })} />
+        </Field>
         <Field label="A little scene with it" hint="An everyday moment where someone says it, in the row’s variety, with the proverb said in it." required>
           <textarea rows={4} value={String(payload.exampleKu ?? '')} lang={script.lang} dir={script.dir} readOnly={readOnly} onChange={(e) => onChange({ ...payload, exampleKu: e.target.value })} />
         </Field>

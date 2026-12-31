@@ -5,7 +5,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { translationLocales, type LoreKind } from '@kurda/shared';
+import { translationLocales, type LoreKind, type ProverbContent } from '@kurda/shared';
+import { sceneWithout } from './proverb-round.js';
 import { STARTER_LORE_FILES, starterLore } from './starters.js';
 
 const read = (kind: LoreKind): unknown => JSON.parse(readFileSync(STARTER_LORE_FILES[kind], 'utf8'));
@@ -26,6 +27,20 @@ describe('the starter files', () => {
       expect(new Set(slugs).size).toBe(slugs.length);
     });
   }
+
+  it('say what each proverb means in its own Kurdish, and quote it in a scene it can be taken out of', () => {
+    const out = starterLore('proverb', read('proverb'));
+    if ('unreadable' in out) throw new Error(out.unreadable);
+    const meanings: string[] = [];
+    for (const e of out.entries) {
+      if (!e.ok) continue;
+      const { meaningKu, exampleKu, text } = e.payload as ProverbContent;
+      expect(meaningKu, e.slug).toBeTruthy();
+      expect(sceneWithout(exampleKu, text), e.slug).not.toBe(exampleKu);
+      meanings.push(meaningKu!);
+    }
+    expect(new Set(meanings).size).toBe(meanings.length);
+  });
 });
 
 describe('reading a starter entry', () => {

@@ -192,7 +192,7 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
   }
 
   const ku = kurdishIn(riddle.dialect);
-  const translation = inReaderLanguage(riddle.translations, locale);
+  const translation = inReaderLanguage(riddle.translations, locale, riddle.dialect);
   const before = solved ? 'solved' : riddle.state === 'solved' || riddle.state === 'revealed' ? riddle.state : null;
   const xp = riddleXp(riddle.difficulty, { hintsUsed: hints.length, guesses: 0, revealed: false });
   const moreHints = hints.length < riddle.hintCount;
@@ -327,7 +327,7 @@ function HintCard({ hint, dialect }: { hint: RiddleHint; dialect: RiddleDetail['
   const { t, locale } = useI18n();
   const dir = useDirection();
   const ku = kurdishIn(dialect);
-  const translation = inReaderLanguage(hint.translations, locale);
+  const translation = inReaderLanguage(hint.translations, locale, dialect);
   return (
     <View style={[styles.hint, { backgroundColor: colors.controlTrack }]} testID={`riddle-hint-${hint.index}`}>
       <View style={[styles.hintHead, { flexDirection: dir.row }]}>

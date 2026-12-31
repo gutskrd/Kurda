@@ -273,6 +273,8 @@ function build() {
       .array(z.strictObject({ text: plain(LORE_LIMITS.proverb), dialect: z.enum(GAME_DIALECTS), region, note: plain(LORE_LIMITS.note).optional() }))
       .max(LORE_COUNTS.variants.max)
       .default([]),
+    /** what it means, in the row's own Kurdish, for whoever reads the app in it: they get no translation */
+    meaningKu: kurdish(LORE_LIMITS.translationShort).optional(),
     /** a short scene in the row's variety with the proverb said in it */
     exampleKu: kurdish(LORE_LIMITS.example),
     sources,
@@ -391,6 +393,7 @@ export function kurdishTexts(kind: GameContentKind, payload: GameContentPayload)
       const p = payload as ProverbContent;
       add('text', p.text);
       (p.variants ?? []).forEach((v, i) => add(`variants.${i}.text`, v.text, v.dialect));
+      if (p.meaningKu) add('meaningKu', p.meaningKu);
       add('exampleKu', p.exampleKu);
       break;
     }
