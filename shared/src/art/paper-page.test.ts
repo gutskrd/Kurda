@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_DEEP, PAPER_EDGE, PAPER_EDGES, PAPER_STYLES, PAPER_TONES, type LetterPaper } from '../letter-paper.js';
 import { READY_PAPERS } from '../post-paper.js';
-import { paperPageEdgeSvg, paperPageSvg, paperPrintRoom, paperSheetRoom } from './paper-page.js';
+import { isPlainSheet, paperPageEdgeSvg, paperPageSvg, paperPrintRoom, paperSheetRoom } from './paper-page.js';
 
 const PHONE = { width: 390, height: 844, top: 100, bed: 120, rail: 60 };
 const TILE = { width: 130, height: 163, bed: 32, fold: 22 };
@@ -14,6 +14,15 @@ describe('a page of paper', () => {
         expect(paperPageSvg({ paper, ...PHONE, lines: { step: 40, from: 300, above: true } }).length, `${style} ${tone}`).toBeLessThan(12_000);
         expect(paperPageSvg({ paper, ...TILE }).length, `${style} ${tone}`).toBeLessThan(12_000);
       }
+    }
+  });
+
+  it('is known to be bare exactly where its drawing holds nothing but its colour', () => {
+    const ends = [undefined, ...PAPER_EDGES];
+    for (const style of PAPER_STYLES) for (const edge of ends) for (const fold of [0, 22]) for (const edged of [true, false]) {
+      const paper: LetterPaper = { style, tone: 'cream', ink: 'navy', ...(edge ? { edge } : {}) };
+      const inside = paperPageSvg({ paper, ...PHONE, fold }, edged).replace(/^<svg[^>]*>/, '').replace('</svg>', '');
+      expect(isPlainSheet({ paper, fold }, edged), `${style} ${edge} ${fold} ${edged}`).toBe(/^<rect [^>]*\/>$/.test(inside));
     }
   });
 

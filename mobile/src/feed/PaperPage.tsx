@@ -8,6 +8,7 @@ import {
   TITLE_LEADING,
   fitWords,
   isDarkTone,
+  isPlainSheet,
   mentionInk,
   isRtlText,
   paperColors,
@@ -50,7 +51,8 @@ export const PaperArt = memo(function PaperArt({ paper, width, height, lines, to
   const [xml, edge] = useMemo(() => {
     if (!(width > 0) || !(height > 0)) return [null, null];
     const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored };
-    return [paperPageSvg(page, !paper.feel), paper.feel ? paperPageEdgeSvg(page) : null];
+    // A drawing as large as the screen is kept in memory whole, so a page with nothing on it goes without one.
+    return [isPlainSheet(page, !paper.feel) ? null : paperPageSvg(page, !paper.feel), paper.feel ? paperPageEdgeSvg(page) : null];
   }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored]);
   const whole = width + 2 * beside;
   const cut = paperSheetRoom(paper, width);

@@ -226,6 +226,10 @@ function pageDocument(inner: string, width: number, height: number, beside: numb
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width + 2 * beside)}" height="${n(height)}" viewBox="${n(-beside * unit)} 0 ${n(PAPER_W + 2 * beside * unit)} ${n(height * unit)}">${turned}</svg>`;
 }
 
+/** Whether a page is its paper's colour and nothing more, so that it need not be drawn over a ground of that colour. */
+export const isPlainSheet = ({ paper, fold = 0 }: Pick<PaperPageOptions, 'paper' | 'fold'>, edged = true): boolean =>
+  paper.style === 'plain' && (paper.edge ? !edged : fold <= 0);
+
 /** A page of paper, without its words, as an SVG document; `edged` false leaves its ends for `paperPageEdgeSvg`. */
 export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions, edged = true): string {
   if (!(width > 0) || !(height > 0)) throw new RangeError(`a page needs a size, got ${width} by ${height}`);
