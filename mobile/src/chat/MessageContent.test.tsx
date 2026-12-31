@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aboutPost, type PostQuoteView, type SharedDay } from '@kurda/shared';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { renderWithProviders } from '../reports/testing/harness';
 import type { ChatMessage } from '../gifts/api';
 import { MessageContent, hasControls, isCardMessage } from './MessageContent';
@@ -100,6 +101,16 @@ describe('a post sent to a friend from the wall', () => {
     fireEvent.click(await screen.findByTestId('post-card'));
     expect(screen.getByText('Look!')).toBeTruthy();
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: POST });
+  });
+
+  it('is asked for again by itself once there is a connection', async () => {
+    let answer: ReturnType<typeof ok> = fail({ status: 0, kind: 'network' });
+    goOffline();
+    show(message({ kind: 'text', body: `Look!\n/app/library/${POST}` }), false, { [`GET /chat/shared?posts=${POST}`]: () => answer });
+    expect(await screen.findByTestId('post-card')).toBeTruthy();
+    answer = shared([{ gone: true, id: POST }]);
+    act(() => goOnline());
+    expect(await screen.findByText(TRANSLATIONS.en['quote.gone'], undefined, { timeout: 3000 })).toBeTruthy();
   });
 
   it('is somebody’s day too, which opens by itself, or says only that it cannot', async () => {

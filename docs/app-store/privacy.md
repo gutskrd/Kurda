@@ -92,6 +92,7 @@ asking; the last column is where each app says it.
 | Friend search | Friends | finding people | — | nobody; not stored | not kept | — |
 | Crash reports | release builds, on their own | fixing crashes | automatic | the team | in server logs, with no account or device id | — |
 | The under-13 stop | kept on the device when sign-up is refused for an age under 13 | the same device is not offered sign-up again with another date | automatic | nobody; never sent | 30 days, on the device only | the stop screen itself |
+| The newest chats, a second time | the conversations and up to eight chats last open, thirty messages each, as the app is left (`mobile/src/messages/onPhone.ts`); never for a child or a supervised teen | Messages opens at once, and without a connection | automatic | nobody; never sent, and left out of the phone’s backups | on the device only, until sign-out or 30 days unused | sign out |
 | Phone number | neither app asks; the optional route (`api/src/auth/phone-routes.ts`) is not served in production | — | — | — | — | — |
 
 ### Pictures are checked before others see them

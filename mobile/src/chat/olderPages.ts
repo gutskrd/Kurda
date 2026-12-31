@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ApiError, ApiResult } from '../api/types';
+import { useIsOnline } from '../net/useNetworkStatus';
 
 /**
  * Older messages of a thread, read a page at a time as it is scrolled back (ChatScreen, groups/GroupThreadScreen). The
@@ -34,12 +35,13 @@ export function useOlderPages<T extends { id: string; createdAt: string }>({
   const [exhausted, setExhausted] = useState(false);
   const [olderFailed, setOlderFailed] = useState(false);
   const paging = useRef(false);
+  const online = useIsOnline();
 
-  /** The next older page; one that did not come waits for Try again (`again`). */
+  /** The next older page; one that did not come waits for Try again (`again`). None is asked for without a connection, which the page says itself. */
   const loadOlder = useCallback(
     async (again = false) => {
       const oldest = messages[0];
-      if (paging.current || exhausted || !oldest || (olderFailed && !again)) return;
+      if (paging.current || exhausted || !oldest || (!again && (olderFailed || !online))) return;
       paging.current = true;
       setLoadingOlder(true);
       setOlderFailed(false);
@@ -53,7 +55,7 @@ export function useOlderPages<T extends { id: string; createdAt: string }>({
       if (isLastPage(res.data.messages.length)) setExhausted(true);
       setMessages((prev) => mergeOlder(prev, res.data.messages));
     },
-    [messages, exhausted, olderFailed, readBefore, isLastPage, refused, setMessages],
+    [messages, exhausted, olderFailed, online, readBefore, isLastPage, refused, setMessages],
   );
 
   return { loadOlder, loadingOlder, olderFailed, exhausted, setExhausted };

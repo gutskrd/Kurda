@@ -4,7 +4,8 @@ import type { ApiError } from './types';
 
 /**
  * What a screen last showed, held while the app runs, so opening the screen again shows it at once and the read behind
- * it only brings it up to date. None of it is written to the phone, and all of it goes when the account changes.
+ * it only brings it up to date. All of it goes when the account changes. Only the chats are written to the phone
+ * (messages/onPhone.ts).
  */
 
 /** How many are held; the one shown longest ago makes room for a new one. */
@@ -26,6 +27,18 @@ export function keep(key: string, value: unknown): void {
 /** What was last shown under `key`; undefined when nothing was. */
 export function kept<T>(key: string): T | undefined {
   return held.get(key) as T | undefined;
+}
+
+/** All that is held, the one shown last at the end. */
+export const heldNow = (): ReadonlyMap<string, unknown> => held;
+
+/** Told when something was brought back, for screens that opened before it came. */
+const waiting = new Set<() => void>();
+
+/** Holds these again from an earlier time the app ran, never over what is held already. */
+export function bringBack(earlier: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(earlier)) if (!held.has(key)) held.set(key, value);
+  for (const look of waiting) look();
 }
 
 /** The server says this is not there, or not this reader's any more, so what was shown of it goes too. */
@@ -50,6 +63,11 @@ export function useKept<T>(key: string, empty: T, hold?: (value: T) => T): [T, D
     if (value === nothing) held.delete(key);
     else holds(value);
   }, [key, value, nothing]);
+  useEffect(() => {
+    const look = (): void => setState((was) => (was.key === key && was.value === nothing && held.has(key) ? { key, value: held.get(key) as T } : was));
+    waiting.add(look);
+    return () => void waiting.delete(look);
+  }, [key, nothing]);
   const set = useCallback((next: SetStateAction<T>) => {
     setState((was) => {
       const to = typeof next === 'function' ? (next as (value: T) => T)(was.value) : next;

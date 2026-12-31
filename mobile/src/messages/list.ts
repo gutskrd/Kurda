@@ -8,6 +8,8 @@ import type { TranslationKey } from '../i18n/translations';
 
 /** Where the conversations last listed are held (api/kept.ts), for the list and for a chat opened from it. */
 export const KEPT_CHATS = 'chats';
+/** And the groups beside them. */
+export const KEPT_GROUPS = 'chats:groups';
 
 export interface DirectConversation {
   userId: string;

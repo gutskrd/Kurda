@@ -17,6 +17,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { listMoves } from '../../theme/wheelFinger';
 import { PAGE_INK, inkOver } from '../PaperPage';
+import { BUILT_AFTER_TURN } from '../page/afterTurn';
 import { HOME_HEADER } from '../page/HomeHeader';
 import { PageComments } from '../page/PageComments';
 import { PostPage, type PagePost, type PageRoom } from '../page/PostPage';
@@ -122,6 +123,7 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
           initialNumToRender={1}
           maxToRenderPerBatch={2}
           windowSize={5}
+          {...BUILT_AFTER_TURN}
           onScroll={onScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}

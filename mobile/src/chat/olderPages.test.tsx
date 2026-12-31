@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiResult } from '../api/types';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { mergeOlder, useOlderPages } from './olderPages';
 
 type M = { id: string; createdAt: string };
@@ -33,6 +34,18 @@ describe('older pages of a thread', () => {
     expect(result.current.messages.map((m) => m.id)).toEqual(['a', 'b', 'c', 'd']);
     expect(result.current.loadingOlder).toBe(false);
     expect(result.current.exhausted).toBe(false);
+  });
+
+  it('asks for nothing without a connection until there is one', async () => {
+    const readBefore = vi.fn(() => Promise.resolve({ ok: true as const, data: { messages: [at('a', 10)] } }));
+    goOffline();
+    const { result } = thread(readBefore);
+    await act(() => result.current.loadOlder());
+    expect(readBefore).not.toHaveBeenCalled();
+    expect(result.current.olderFailed).toBe(false);
+    act(() => goOnline());
+    await act(() => result.current.loadOlder());
+    expect(result.current.messages.map((m) => m.id)).toEqual(['a', 'c', 'd']);
   });
 
   it('stops at a short page, and a failed one waits for Try again', async () => {

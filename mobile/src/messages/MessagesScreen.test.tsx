@@ -34,13 +34,15 @@ import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@t
 import { DEFAULT_PAPER, type LettersHome } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
+import { forgetKept, keep } from '../api/kept';
 import { cover, navigation, refocus } from '../play/testing/navigation';
 import { useOpenChat } from '../chat/openChat';
 import { en } from '../i18n/catalogues/en';
 import { MessagesScreen } from './MessagesScreen';
 import { useTellLatest } from './latest';
-import { listTime, type DirectConversation } from './list';
+import { KEPT_CHATS, KEPT_GROUPS, listTime, type DirectConversation } from './list';
 import { resetRoj } from '../roj/store';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 import { UnreadProvider } from './unread';
@@ -438,6 +440,23 @@ describe('Messages, when the conversations cannot be read', () => {
     renderWithProviders(<MessagesScreen />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByText('No messages yet')).toBeNull();
+  });
+
+  it('keeps the list it had, groups too, and reads it again by itself once there is a connection', async () => {
+    keep(KEPT_CHATS, CHATS);
+    keep(KEPT_GROUPS, [{ ...GROUPS[0], unread: 0 }]);
+    const lost = fail({ status: 0, kind: 'network' });
+    let chats: ReturnType<typeof ok> = lost;
+    goOffline();
+    const client = open({}, { 'GET /chat/conversations': () => chats, 'GET /me/groups': lost, 'GET /me/groups/unread': lost, 'GET /me/followers/new': lost });
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/groups')).toBe(true));
+    await act(async () => undefined);
+    expect(rowNames().sort()).toEqual(['dm:u-azad', 'dm:u-rojhat', 'group:g1']);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    chats = ok({ conversations: [{ ...CHATS[0]!, lastMessage: 'Ez hatim' }] });
+    act(() => goOnline());
+    expect(await screen.findByText('Ez hatim', undefined, { timeout: 3000 })).toBeTruthy();
+    forgetKept();
   });
 });
 
