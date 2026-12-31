@@ -404,8 +404,6 @@ export function CivakScreen({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
-          // Android would paint a page's drawings as the finger brings it in, and throw them away as it leaves.
-          removeClippedSubviews={false}
           refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={refreshFelt(onPull)} progressViewOffset={room.top} />}
           onScroll={tabScroll}
           scrollEventThrottle={16}

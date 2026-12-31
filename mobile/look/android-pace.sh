@@ -39,7 +39,15 @@ open_often() {
   done
 }
 
+# counts: how long this phone takes to count to 200,000. The computers it is lent run up to a third apart: weigh two runs by it.
+counts() {
+  local from to
+  read -r from to < <(on_phone 'a=$(date +%s%N); i=0; while [ $i -lt 200000 ]; do i=$((i + 1)); done; echo $a $(date +%s%N)' | tr -d '\r') || return 0
+  echo "counts to 200,000 in $(((to - from) / 1000000)) ms"
+}
+
 close_app
+counts
 on_phone cmd package compile --reset "$hevalo"
 open_often 'just installed'
 on_phone cmd package compile -m speed-profile -f "$hevalo"
