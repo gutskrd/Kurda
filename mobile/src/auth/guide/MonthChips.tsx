@@ -9,6 +9,7 @@ import { useDirection } from '../../reports/direction';
 import { PressableScale } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
+import { lettersWidth, longestWord } from '../../theme/wordWidth';
 import { MONTH_KEYS } from '../birthMonth';
 
 /**
@@ -30,7 +31,7 @@ export function MonthChips({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const fontScale = useFontScale();
+  const fontScale = useFontScale({ max: fontScaleCap.heading });
   const [width, setWidth] = useState(0);
   const months = useMemo(() => MONTH_KEYS.map((key, i) => ({ month: i + 1, label: t(key) })), [t]);
   const columns = monthColumns(width, fontScale, months.map((m) => m.label));
@@ -71,8 +72,6 @@ export function MonthChips({
   );
 }
 
-/** A letter at the chips' size, taken a little wide, so the estimate errs on the side of the word. */
-const LETTER = 0.6;
 const GAP = spacing.sm;
 const PAD = spacing.sm;
 
@@ -84,8 +83,7 @@ const PAD = spacing.sm;
 export function monthColumns(width: number, fontScale: number, labels: readonly string[]): 2 | 3 {
   if (width <= 0) return 3;
   const room = (width - GAP * 2) / 3 - PAD * 2;
-  const longest = Math.max(0, ...labels.flatMap((label) => label.split(/\s+/).map((word) => [...word].length)));
-  return longest * typography.sizes.text * LETTER * fontScale <= room ? 3 : 2;
+  return lettersWidth(longestWord(labels), fontScale) <= room ? 3 : 2;
 }
 
 const styles = StyleSheet.create({

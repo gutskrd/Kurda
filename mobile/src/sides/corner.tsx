@@ -8,7 +8,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { Pressable } from '../theme/Pressable';
-import { letGo, settle } from '../theme/settle';
+import { letGo, settle, untilCaught } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { cornerBeside, cornerNear, type Beside, type SidesFrame } from './frame';
@@ -136,7 +136,7 @@ export function useCorner({
           cancelAnimation(x);
           cancelAnimation(y);
           held.set(true);
-          from.set({ x: x.get() - e.translationX, y: y.get() - e.translationY });
+          from.set({ x: x.get() - untilCaught(e.translationX, TAP_REACH), y: y.get() - untilCaught(e.translationY, TAP_REACH) });
         })
         .onUpdate((e) => {
           movedAt.set(Date.now());

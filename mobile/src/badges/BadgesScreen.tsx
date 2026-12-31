@@ -573,7 +573,9 @@ export function ShowcaseChoices({ badges, keys, onChange }: { badges: readonly B
               </Text>
               {on ? (
                 <View style={[styles.order, dir.rtl ? styles.orderRtl : null, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.orderText, { color: colors.textOnPrimary }]}>{formatNumber(at + 1, locale)}</Text>
+                  <Text style={[styles.orderText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                    {formatNumber(at + 1, locale)}
+                  </Text>
                 </View>
               ) : null}
             </Pressable>

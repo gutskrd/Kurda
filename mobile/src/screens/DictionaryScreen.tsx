@@ -287,8 +287,8 @@ const SAVED_ROW_REACH = spacing.sm + spacing.xs / 2;
 const SAVED_WORD_REACH = reachSlop(null, null, { edge: SAVED_ROW_REACH });
 
 const styles = StyleSheet.create({
-  // The app's gutter, so the field lines up with the back button above.
-  screen: { flex: 1, paddingHorizontal: layout.gutter, paddingVertical: spacing.lg, gap: spacing.sm },
+  // The app's gutter, so the field lines up with the back button above. The list keeps its own room at the foot, so its rows run on under the edge.
+  screen: { flex: 1, paddingHorizontal: layout.gutter, paddingTop: spacing.xs, gap: spacing.sm },
   banner: { fontSize: typography.sizes.text, fontStyle: 'italic' },
   recents: { gap: spacing.xs },
   idle: { gap: spacing.md, paddingBottom: spacing.md },

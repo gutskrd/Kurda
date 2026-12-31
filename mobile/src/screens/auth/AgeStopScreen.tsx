@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { MIN_SIGNUP_AGE, type SignupRefusal } from '@kurda/shared';
 import { Text } from '../../theme/Text';
-import { radii } from '../../theme/tokens';
+import { fontScaleCap, radii } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
 import { useDirection } from '../../reports/direction';
@@ -70,7 +70,7 @@ function AskParent({ kind, line, onCode }: { kind: AgeStopKind; line: SignupRefu
                 {STEPS.map((step, i) => (
                   <View key={step} style={[styles.step, { flexDirection: dir.row }]} accessibilityRole="text">
                     <View style={styles.number}>
-                      <Text style={styles.numberText}>{i + 1}</Text>
+                      <Text style={styles.numberText} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
                     </View>
                     <Text style={[styles.stepText, dir.text]}>{t(step, menu)}</Text>
                   </View>

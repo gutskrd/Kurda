@@ -5,7 +5,7 @@ import { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, w
 import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { duration } from '../theme/motion';
-import { glide, letGo, settle } from '../theme/settle';
+import { glide, letGo, settle, untilCaught } from '../theme/settle';
 import { leaveMs } from '../theme/sheetMotion';
 import { useSteady } from '../theme/useSteady';
 import { SWIPE, SWIPE_FALLBACK_WIDTH, swipeOffset, swipeRest } from './swipe';
@@ -169,7 +169,7 @@ export function useRowSwipe({
         .onStart((e) => {
           // From where the finger caught it, even mid-flight, without the few points it took to decide.
           cancelAnimation(offset);
-          from.set(offset.get() - e.translationX * sign);
+          from.set(offset.get() - untilCaught(e.translationX, SWIPE.slop) * sign);
           scheduleOnRN(took);
         })
         .onUpdate((e) => {

@@ -21,7 +21,7 @@ import { leaveMs } from '../theme/sheetMotion';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { fetchAhead } from '../theme/Picture';
 import { Pressable, ReachReset } from '../theme/Pressable';
-import { glide, letGo, settle } from '../theme/settle';
+import { glide, letGo, settle, untilCaught } from '../theme/settle';
 import { radii, spacing } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
@@ -413,7 +413,7 @@ function usePullAway({ height, onPull, onAway }: { height: number; onPull: (pull
         .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
         .onStart((e) => {
           cancelAnimation(pull);
-          from.set(pull.get() - e.translationY);
+          from.set(pull.get() - untilCaught(e.translationY, DRAG_SLOP));
           scheduleOnRN(say, true);
         })
         .onUpdate((e) => {

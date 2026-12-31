@@ -26,6 +26,7 @@ import { dialectNameKey } from '../i18n/dialectName';
 import { multiSeatName } from '../play/GameRoom';
 import { TurnRing } from '../games/GameClock';
 import { GamePage } from '../games/GamePage';
+import { useEntryRow } from '../games/entryRow';
 import { HOLLOW, PIECE, Piece } from '../games/pieces';
 import { EndCard, WordRow } from '../play/EndCard';
 import { useFaces } from '../play/Rivals';
@@ -134,6 +135,9 @@ export function LastLetterBoardView({
   const before = board.chain.slice(0, -1);
   const words = rtl ? before.reverse() : before;
   const letters = [...(last?.word ?? '')];
+  // Two or three at the table share its whole width, so a longer name or larger letters are not cut.
+  const across = Math.min(board.seats.length, SEATS_ACROSS);
+  const seatRoom = Math.max(SEAT_LEAST, Math.floor((width - spacing.md * (across - 1)) / across));
   // The letter the next word begins with, where it stands in the last one; a soft ending passes it to the letter before.
   const goldAt = Math.max(...[board.required ?? '', ...board.requiredSpellings].map((x) => (x ? letters.lastIndexOf(x) : -1)));
 
@@ -157,7 +161,7 @@ export function LastLetterBoardView({
           const theirs = turn?.seat === s.seat;
           const face = p?.bot ? <HevaloIcon size={FACE} round /> : <Avatar name={name(s.seat)} size={FACE} photoUrl={p ? faceOf(p.userId, p.isMe) : null} />;
           return (
-            <Animated.View key={s.seat} style={[styles.seat, { opacity: s.out ? 0.5 : 1, transform: struck === s.seat && !reduce ? [{ translateX: shake }] : [] }]}>
+            <Animated.View key={s.seat} style={[styles.seat, { maxWidth: seatRoom, opacity: s.out ? 0.5 : 1, transform: struck === s.seat && !reduce ? [{ translateX: shake }] : [] }]}>
               {/* The clock runs round the face of whoever is to play. */}
               {turn && theirs ? (
                 <TurnRing size={FACE + 16} startedAt={turn.startedAt} endsAt={turn.endsAt} skew={skew} urgent={board.yourTurn} label={(count) => t('games.lastLetter.timeLeft', { count })}>
@@ -298,7 +302,7 @@ function WordBox({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
+  const entry = useEntryRow([t('games.lastLetter.pass'), t('games.lastLetter.send')]);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -358,7 +362,7 @@ function WordBox({
           {t(told.key, { word: told.word })}
         </Text>
       ) : null}
-      <View style={[styles.wordRow, { flexDirection: dir.row }]}>
+      <View style={entry.row}>
         <TextInput
           value={word}
           onChangeText={(text) => {
@@ -376,7 +380,7 @@ function WordBox({
           autoFocus
           maxLength={40}
           returnKeyType="send"
-          style={[styles.input, scriptStyle(board.dialect), { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: slip ? colors.danger : 'transparent' }]}
+          style={[styles.input, entry.field, scriptStyle(board.dialect), { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: slip ? colors.danger : 'transparent' }]}
         />
         {board.yourTurn && !word.trim() ? (
           <ClayButton label={t('games.lastLetter.pass')} busy={busy} onPress={() => void pass()} testID="last-letter-pass" />
@@ -389,6 +393,9 @@ function WordBox({
 }
 
 const FACE = 52;
+const SEAT_LEAST = 92;
+/** The most seats side by side before the names get too little room. */
+const SEATS_ACROSS = 3;
 const TILE_MOST = 52;
 const TILE_GAP = 5;
 
@@ -401,7 +408,7 @@ const styles = StyleSheet.create({
   hollow: { borderRadius: radii.md, backgroundColor: HOLLOW },
   letter: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, color: PIECE.cream.ink },
   small: { fontSize: typography.sizes.text, lineHeight: 22 },
-  whose: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  whose: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   starts: { fontSize: typography.sizes.text, textAlign: 'center' },
   // The chain runs off both sides of the screen, as something longer than it.
   chainRoom: { flexGrow: 0, marginHorizontal: -layout.gutter },
@@ -409,15 +416,13 @@ const styles = StyleSheet.create({
   card: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.ms, borderRadius: radii.pill, backgroundColor: PIECE.cream.face },
   word: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: PIECE.cream.ink },
   seats: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
-  seat: { alignItems: 'center', width: 92 },
+  seat: { alignItems: 'center', minWidth: SEAT_LEAST },
   faceRoom: { width: FACE + 16, height: FACE + 16, alignItems: 'center', justifyContent: 'center' },
   seatName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   strikes: { flexDirection: 'row', gap: 2 },
   tag: { fontSize: typography.sizes.text, textAlign: 'center' },
   announce: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   compose: { gap: spacing.sm },
-  wordRow: { alignItems: 'center', gap: spacing.sm },
-  // minWidth: a text field will not shrink below its own idea of a width, and pushed the button off the screen.
-  input: { flex: 1, minWidth: 0, minHeight: 54, fontSize: typography.sizes.text, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12 },
+  input: { minHeight: 54, fontSize: typography.sizes.text, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12 },
   hint: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

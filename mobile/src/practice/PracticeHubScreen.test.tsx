@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+/** Whether the phone is set to large letters. */
+const reader = vi.hoisted(() => ({ large: false }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -53,6 +56,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   stopFeeling();
+  reader.large = false;
   cleanup();
 });
 
@@ -83,6 +87,16 @@ describe('the practice hub', () => {
     expect(within(hero).getByText('+5–10 XP')).toBeTruthy();
     fireEvent.click(within(hero).getByRole('button', { name: 'Start, 8 words due, +5–10 XP' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Practice', { mode: 'review' });
+  });
+
+  it('gives the words the whole card in large letters, where Hamo stands beside them otherwise', async () => {
+    open(learned);
+    expect(await screen.findByTestId('practice-hamo')).toBeTruthy();
+    cleanup();
+    reader.large = true;
+    open(learned);
+    await screen.findByText('8 words due');
+    expect(screen.queryByTestId('practice-hamo')).toBeNull();
   });
 
   it('offers the unit finished last when nothing is due', async () => {

@@ -11,7 +11,7 @@ import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { SheetKeyboardRoom } from '../theme/SheetKeyboardRoom';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -140,7 +140,7 @@ export function KeyboardGuide({
               {steps.map((step, i) => (
                 <View key={step.key} style={[styles.step, { flexDirection: dir.row }]}>
                   <View style={[styles.stepNo, { backgroundColor: colors.controlTrack }]}>
-                    <Text style={[styles.stepNoText, { color: colors.textPrimary }]}>{i + 1}</Text>
+                    <Text style={[styles.stepNoText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
                   </View>
                   <Text style={[styles.stepText, dir.text, { color: colors.textPrimary }]}>
                     {stepParts(step, t(step.key as TranslationKey)).map((part, j) =>
@@ -170,7 +170,7 @@ export function KeyboardGuide({
                       style={[styles.tryLetter, { backgroundColor: lit ? colors.success : colors.controlTrack }]}
                       accessibilityLabel={t(lit ? 'keyboard.guide.letterDone' : 'keyboard.guide.letterToGo', { letter: l })}
                     >
-                      <Text style={[styles.tryLetterText, { color: lit ? colors.textOnPrimary : colors.textPrimary }]}>
+                      <Text style={[styles.tryLetterText, { color: lit ? colors.textOnPrimary : colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
                         {l}
                       </Text>
                     </View>

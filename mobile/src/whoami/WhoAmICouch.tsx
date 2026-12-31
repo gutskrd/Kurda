@@ -301,7 +301,7 @@ function Setup({
           {HOW.map((key, i) => (
             <View key={key} accessible accessibilityLabel={`${i + 1}. ${t(key)}`} style={[styles.howRow, { flexDirection: dir.row }]}>
               <View style={styles.howN}>
-                <Text style={styles.howNText}>{i + 1}</Text>
+                <Text style={styles.howNText} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
               </View>
               <Text style={[styles.howText, { color: colors.textPrimary }, dir.text]}>{t(key)}</Text>
             </View>

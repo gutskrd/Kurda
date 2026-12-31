@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as Clipboard from 'expo-clipboard';
 import { buildJoinLink, formatJoinCode, type PlayGame } from '@kurda/shared';
+import { useLargeText } from '../a11y/useFontScale';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -52,6 +53,8 @@ export function CodeTicket({ game, code, note, storyTitle, children }: TicketPro
   const { t, rtl } = useI18n();
   const { user } = useAuth();
   const dir = useDirection();
+  // Two buttons with their pictures do not fit side by side in large letters.
+  const large = useLargeText();
   const { announce, region } = useAnnouncer();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,15 +93,15 @@ export function CodeTicket({ game, code, note, storyTitle, children }: TicketPro
       </View>
       <TicketTear ground={ground} />
       <View style={styles.bottom}>
-        <View style={[styles.actions, { flexDirection: dir.row }]}>
+        <View style={large ? styles.actions : [styles.actions, { flexDirection: dir.row }]}>
           <ClayButton
             label={t(copied ? 'play.code.copied' : 'chat.copy')}
             accessibilityLabel={t(copied ? 'play.code.copied' : 'play.code.copy')}
             icon={copied ? 'check' : 'copy'}
             onPress={copy}
-            style={styles.action}
+            style={large ? undefined : styles.action}
           />
-          <ClayButton label={t('share.title')} icon="share" onPress={share} style={styles.action} />
+          <ClayButton label={t('share.title')} icon="share" onPress={share} style={large ? undefined : styles.action} />
         </View>
         {note ? <Text style={[styles.note, words, { color: colors.textPrimary }]}>{note}</Text> : null}
         <Text style={[styles.hint, words, { color: colors.textSecondary }]}>{t('play.code.hint', { path: codePath(t) })}</Text>

@@ -12,7 +12,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { sectionLabel } from '../theme/fonts';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { noteIn, reflectionIn } from './legend';
 import { storyTextProps, storyTextStyle } from './storyText';
 
@@ -60,7 +60,7 @@ export function Reflections({ story }: { story: Story }): React.JSX.Element | nu
           return (
             <View key={i} style={[styles.reflection, { flexDirection: dir.row }]}>
               <View style={[styles.number, { backgroundColor: colors.controlTrack }]}>
-                <Text style={[styles.numberText, { color: colors.textSecondary }]}>{i + 1}</Text>
+                <Text style={[styles.numberText, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
               </View>
               <View style={styles.flex}>
                 <Text {...ku.props} style={[styles.reflectionText, { color: colors.textPrimary }, ku.style]}>

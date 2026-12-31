@@ -25,7 +25,7 @@ import { ScrollView } from '../theme/Scroll';
 import { useTheme } from '../theme/ThemeProvider';
 import { DRAG_SLOP } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { letGo } from '../theme/settle';
+import { letGo, untilCaught } from '../theme/settle';
 import { layout, radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useStampSize } from './GameStamp';
@@ -243,7 +243,7 @@ export function StampRing<T extends RingItem>({
         .onStart((e) => {
           cancelAnimation(position);
           heading.set(null);
-          from.set(position.get() + (e.translationX / stampPx) * sign);
+          from.set(position.get() + (untilCaught(e.translationX, DRAG_SLOP) / stampPx) * sign);
           scheduleOnRN(lieFlat);
         })
         .onUpdate((e) => {

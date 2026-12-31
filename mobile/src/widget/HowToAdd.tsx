@@ -4,7 +4,7 @@ import { formatNumber } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 
 /** One phone's way to add the widget, in a few numbered steps. */
 export function HowToAdd({ title, steps }: { title: string; steps: string[] }): React.JSX.Element {
@@ -19,7 +19,9 @@ export function HowToAdd({ title, steps }: { title: string; steps: string[] }): 
       {steps.map((step, i) => (
         <View key={step} style={[styles.step, { flexDirection: dir.row }]}>
           <View style={[styles.stepNumber, { backgroundColor: colors.controlTrack }]}>
-            <Text style={[styles.stepNumberText, { color: colors.textPrimary }]}>{formatNumber(i + 1, locale)}</Text>
+            <Text style={[styles.stepNumberText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+              {formatNumber(i + 1, locale)}
+            </Text>
           </View>
           <Text style={[styles.stepText, dir.text, { color: colors.textSecondary }]}>{step}</Text>
         </View>

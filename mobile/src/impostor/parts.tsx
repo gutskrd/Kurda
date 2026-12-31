@@ -9,7 +9,7 @@ import { useDirection } from '../reports/direction';
 import { GlassCard } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
 
@@ -45,7 +45,7 @@ export function StepTitle({ n, children }: { n: number; children: string }): Rea
   return (
     <View style={[styles.step, { flexDirection: dir.row }]}>
       <View style={[styles.stepN, { backgroundColor: colors.textPrimary }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[styles.stepNText, { color: colors.background }]}>{n}</Text>
+        <Text style={[styles.stepNText, { color: colors.background }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{n}</Text>
       </View>
       <Text accessibilityRole="header" style={[styles.stepText, { color: colors.textPrimary }]}>
         {children}

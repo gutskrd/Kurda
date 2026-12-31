@@ -6,13 +6,28 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('./ThemeProvider', () => ({ useTheme: () => ({ colors: { accent: '#32D46B' } }) }));
 
 import { StyleSheet } from 'react-native';
-import { OWN_WAY, ownWay, withOwnWay } from './ownWay';
+import { hintWay, OWN_WAY, ownWay, withOwnWay } from './ownWay';
 import { ArabicScript, Text, TextInput } from './Text';
 
 afterEach(cleanup);
 
 const LEFT = { writingDirection: 'auto', textAlign: 'left' };
 const RIGHT = { writingDirection: 'auto', textAlign: 'right' };
+
+describe('the words of an empty field', () => {
+  it('keep their own way where the field is written the other one, so that their dots stay at their end', () => {
+    expect(hintWay('Schreib auf Kurdisch…', 'rtl')).toBe('\u2066Schreib auf Kurdisch…\u2069');
+    expect(hintWay('بە کوردی بنووسە…', 'ltr')).toBe('\u2067بە کوردی بنووسە…\u2069');
+    for (const [hint, field] of [['Write in Kurdish…', 'ltr'], ['بە کوردی بنووسە…', 'rtl'], ['Write…', undefined], ['بنووسە…', 'auto'], ['…', 'rtl']] as const) {
+      expect(hintWay(hint, field)).toBe(hint);
+    }
+  });
+
+  it('reach the phone that way from any field of the app', () => {
+    render(<TextInput testID="field" placeholder="Schreib auf Kurdisch…" style={[{ fontSize: 17 }, { writingDirection: 'rtl' }]} />);
+    expect(screen.getByTestId('field').getAttribute('placeholder')).toBe('\u2066Schreib auf Kurdisch…\u2069');
+  });
+});
 
 describe('which way a person’s words are read', () => {
   it('is decided by the words in either app, and by the app only while there are none', () => {

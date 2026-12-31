@@ -18,7 +18,7 @@ import { useDirection } from '../../reports/direction';
 import { ClayButton } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { display } from '../../theme/fonts';
 import type { Feedback } from '../player';
 import { useShortPhone } from '../shortPhone';
@@ -215,7 +215,9 @@ function Face({ id, who, yours, name, tint }: { id: string; who: ConversationSpe
         <Avatar name="" size={FACE} photoUrl={ownAvatarUrl(user)} />
       ) : (
         <View style={[styles.initial, { backgroundColor: ensureContrast(tint, AVATAR_TEXT_COLOR, AAA_NORMAL) }]}>
-          <Text style={[styles.initialText, { color: AVATAR_TEXT_COLOR }]}>{Array.from(deriveInitials(name))[0]}</Text>
+          <Text style={[styles.initialText, { color: AVATAR_TEXT_COLOR }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            {Array.from(deriveInitials(name))[0]}
+          </Text>
         </View>
       )}
     </View>

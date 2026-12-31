@@ -22,7 +22,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
 import { ScrollView } from './Scroll';
 import { DRAG_SLOP, duration } from './motion';
-import { glide, land, letGo, settle } from './settle';
+import { glide, land, letGo, settle, untilCaught } from './settle';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
 import { InSheet, useSheetFoot, useSlot } from './SheetSlot';
 import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet, type SheetLimits } from './sheetMotion';
@@ -297,7 +297,7 @@ export function BottomSheet({
           if (!takes) return;
           // From where the finger caught it, even in mid-flight.
           cancelAnimation(y);
-          from.set(y.get() - e.translationY);
+          from.set(y.get() - untilCaught(e.translationY, DRAG_SLOP));
           scheduleOnRN(setDragging, true);
         })
         .onUpdate((e) => {

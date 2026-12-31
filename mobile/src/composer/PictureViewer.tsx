@@ -15,7 +15,7 @@ import { MediaGlassButton } from '../theme/MediaGlass';
 import { reachRoom } from '../a11y/a11y';
 import { DRAG_SLOP, duration } from '../theme/motion';
 import { leaveMs } from '../theme/sheetMotion';
-import { glide, land, letGo, settle } from '../theme/settle';
+import { glide, land, letGo, settle, untilCaught } from '../theme/settle';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { Modal } from '../theme/Modal';
@@ -275,7 +275,7 @@ function Zoomable({
       .onStart((e) => {
         cancelAnimation(x);
         cancelAnimation(y);
-        held.set({ scale: scale.get(), x: x.get(), y: y.get(), atX: e.translationX, atY: e.translationY });
+        held.set({ scale: scale.get(), x: x.get(), y: y.get(), atX: untilCaught(e.translationX, MOVE_SLOP), atY: untilCaught(e.translationY, MOVE_SLOP) });
       })
       .onUpdate((e) => {
         const from = held.get();
@@ -301,7 +301,7 @@ function Zoomable({
         cancelAnimation(x);
         cancelAnimation(pull);
         pulling.set(true);
-        held.set({ scale: 1, x: 0, y: 0, atX: e.translationX - x.get(), atY: e.translationY - pull.get() });
+        held.set({ scale: 1, x: 0, y: 0, atX: untilCaught(e.translationX, DRAG_SLOP) - x.get(), atY: untilCaught(e.translationY, DRAG_SLOP) - pull.get() });
       })
       .onUpdate((e) => {
         x.set(e.translationX - held.get().atX);
