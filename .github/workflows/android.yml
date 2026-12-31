@@ -88,9 +88,9 @@ jobs:
         id: person
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
         timeout-minutes: 25
-      - name: How fast it opens and how much memory it holds
-        run: mobile/look/android-pace.sh
-        timeout-minutes: 6
+      - name: How fast it opens, how much memory it holds and how smoothly its pages turn
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-pace.sh
+        timeout-minutes: 12
       - name: Which code opening it needs
         if: inputs.learn
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-learn.sh
