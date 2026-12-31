@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_WRITING_FONT,
-  PAPER_W,
   TEXT_LEADING,
   TITLE_LEADING,
   fitWords,
@@ -29,7 +28,6 @@ import { typography } from '../theme/tokens';
 import { PaperLayers } from '../letters/PaperLayers';
 import { faceStyle, fontOf, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { mostOnPage, wideOnPage } from '../writing/setting';
-import { SheetShade } from '../writing/SheetShade';
 
 /**
  * A post's words on a page of the paper its writer chose (shared post-paper.ts), at any size: the whole screen on Home,
@@ -47,13 +45,14 @@ const PAGE_MARGIN = 50;
 /** The paper alone, filling its box, or reaching `beside` past each side of it. */
 export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
   const { step, from, above } = lines ?? {};
+  const flecked = fontOf(paper) === 'typewriter' && !paper.feel ? PAGE_MARGIN : undefined;
   // Where the paper is painted, its ends are drawn over the painting; else they are a part of the page.
   const [xml, edge] = useMemo(() => {
     if (!(width > 0) || !(height > 0)) return [null, null];
-    const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored };
+    const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored, flecked };
     // A drawing as large as the screen is kept in memory whole, so a page with nothing on it goes without one.
     return [isPlainSheet(page, !paper.feel) ? null : paperPageSvg(page, !paper.feel), paper.feel ? paperPageEdgeSvg(page) : null];
-  }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored]);
+  }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored, flecked]);
   const whole = width + 2 * beside;
   const cut = paperSheetRoom(paper, width);
   const head = paper.edge ? top + cut.head : 0;
@@ -61,7 +60,6 @@ export const PaperArt = memo(function PaperArt({ paper, width, height, lines, to
     <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
       {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
       <PaperLayers paper={paper} width={whole} top={head} height={height - head - (paper.edge ? bed + cut.foot : 0)} />
-      {fontOf(paper) === 'typewriter' && !paper.feel && width > 0 ? <SheetShade colors={paperColors(paper)} length={(height * PAPER_W) / whole} width={whole} flecked={PAGE_MARGIN} /> : null}
       {edge ? <SvgXml xml={edge} width={whole} height={height} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );

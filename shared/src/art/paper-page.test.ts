@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_DEEP, PAPER_EDGE, PAPER_EDGES, PAPER_STYLES, PAPER_TONES, type LetterPaper } from '../letter-paper.js';
+import { EDGE_DEEP, PAPER_EDGE, PAPER_EDGES, PAPER_STYLES, PAPER_TONES, PAPER_W, type LetterPaper } from '../letter-paper.js';
 import { READY_PAPERS } from '../post-paper.js';
 import { isPlainSheet, paperPageEdgeSvg, paperPageSvg, paperPrintRoom, paperSheetRoom } from './paper-page.js';
 
@@ -24,6 +24,15 @@ describe('a page of paper', () => {
       const inside = paperPageSvg({ paper, ...PHONE, fold }, edged).replace(/^<svg[^>]*>/, '').replace('</svg>', '');
       expect(isPlainSheet({ paper, fold }, edged), `${style} ${edge} ${fold} ${edged}`).toBe(/^<rect [^>]*\/>$/.test(inside));
     }
+  });
+
+  it('carries a typewriter’s specks in the one drawing, the large ones beside the words', () => {
+    const paper: LetterPaper = { style: 'plain', tone: 'cream', ink: 'charcoal', font: 'typewriter' };
+    expect(isPlainSheet({ paper, flecked: 50 })).toBe(false);
+    const layers = [...paperPageSvg({ paper, ...PHONE, flecked: 50 }).matchAll(/<path d="([^"]+)"[^>]* stroke-linecap="round"\/>/g)].map((m) => [...m[1]!.matchAll(/M(\d+) /g)].map((x) => Number(x[1])));
+    expect(layers).toHaveLength(4);
+    expect(layers[0]!.some((x) => x > 200 && x < 800)).toBe(true);
+    expect(layers.slice(2).flat().every((x) => x < 50 || x > PAPER_W - 50)).toBe(true);
   });
 
   it('uses only what every app can draw', () => {
