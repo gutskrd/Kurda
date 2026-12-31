@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
+import { useLargeText } from '../a11y/useFontScale';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -32,10 +33,13 @@ export interface Rival {
   score: number | null;
 }
 
-/** Who plays against whom, every face with its points, which hop as they grow: two on either side of the clock, more under it. */
+/** Who plays against whom, every face with its points, which hop as they grow: two on either side of the clock, more under it, and two as well
+ * where the letters are large, since a clock between them would leave the points no room. */
 export function Rivals({ people, clock }: { people: readonly Rival[]; clock: ReactNode }): React.JSX.Element {
   const dir = useDirection();
-  if (people.length === 2) {
+  const large = useLargeText();
+  const duel = people.length === 2;
+  if (duel && !large) {
     return (
       <View style={[styles.duel, { flexDirection: dir.row }]}>
         <Side rival={people[0]!} />
@@ -47,16 +51,16 @@ export function Rivals({ people, clock }: { people: readonly Rival[]; clock: Rea
   return (
     <>
       <View style={styles.clock}>{clock}</View>
-      <View style={[styles.row, { flexDirection: dir.row }]}>
-        {people.map((p) => (
-          <Side key={p.key} rival={p} />
+      <View style={[styles.row, duel && styles.apart, { flexDirection: dir.row }]}>
+        {people.map((p, at) => (
+          <Side key={p.key} rival={p} far={duel && at === 1} wide={duel} />
         ))}
       </View>
     </>
   );
 }
 
-function Side({ rival, far = false }: { rival: Rival; far?: boolean }): React.JSX.Element {
+function Side({ rival, far = false, wide = false }: { rival: Rival; far?: boolean; wide?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { digits } = useI18n();
   const dir = useDirection();
@@ -68,7 +72,7 @@ function Side({ rival, far = false }: { rival: Rival; far?: boolean }): React.JS
   }, [rival.score, run]);
   const score = rival.score === null ? null : digits(String(rival.score));
   return (
-    <View accessible accessibilityLabel={rival.mark ? rival.name : `${rival.name}, ${score}`} accessibilityLiveRegion="polite" style={[styles.side, { flexDirection: far === dir.rtl ? 'row' : 'row-reverse' }]}>
+    <View accessible accessibilityLabel={rival.mark ? rival.name : `${rival.name}, ${score}`} accessibilityLiveRegion="polite" style={[styles.side, wide && styles.wide, { flexDirection: far === dir.rtl ? 'row' : 'row-reverse' }]}>
       {rival.mark ? (
         <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>
           <Icon name={rival.mark} size={26} color={colors.textPrimary} />
@@ -94,9 +98,11 @@ const FACE = 48;
 
 const styles = StyleSheet.create({
   row: { flexWrap: 'wrap', justifyContent: 'space-evenly', rowGap: spacing.sm, columnGap: spacing.md },
+  apart: { justifyContent: 'space-between' },
   duel: { alignItems: 'center', gap: spacing.ms },
   clock: { flexDirection: 'row' },
   side: { alignItems: 'center', gap: spacing.sm, flexShrink: 1, maxWidth: '36%' },
+  wide: { maxWidth: '46%' },
   mark: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: 'center', justifyContent: 'center' },
   words: { flexShrink: 1, minWidth: 0 },
   name: { fontSize: typography.sizes.text },
