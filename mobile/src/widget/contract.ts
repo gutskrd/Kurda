@@ -23,6 +23,9 @@ export const WIDGET_KEYS = {
   rejected: 'letterWidget.rejected',
 } as const;
 
+/** When the app made the widget's token, for the app alone: the widget never reads it. */
+export const WIDGET_MADE_KEY = 'letterWidget.made';
+
 /** What the widget needs to ask for its letter, as the app leaves it. */
 export interface WidgetConfig {
   token: string;

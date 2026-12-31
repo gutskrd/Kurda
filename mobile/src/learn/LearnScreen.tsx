@@ -45,7 +45,7 @@ export function LearnScreen({
   onEditRoadShown?: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const [view, setView] = useLearnView(requested, onViewShown);
+  const { view, choose: setView, turns } = useLearnView(requested, onViewShown);
 
   /* Tapping Learn while on Learn scrolls the visible view back to the top; the others stay where they were. */
   const lessonsRef = useRef<ScrollView>(null);
@@ -103,7 +103,7 @@ export function LearnScreen({
         testID="learn-pages"
         renderPage={(page, active) =>
           page === 'stories' ? (
-            <StoriesView scrollRef={storiesRef} inTab shown={active} />
+            <StoriesView scrollRef={storiesRef} inTab shown={active} ahead={turns} />
           ) : (
             <LessonsView
               scrollRef={lessonsRef}

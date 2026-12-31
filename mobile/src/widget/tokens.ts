@@ -3,7 +3,7 @@ import type { ApiClient } from '../api/client';
 import { WIDGET_TOKENS_PATH, WIDGET_TOKEN_CURRENT_PATH, widgetAuthorization, type WidgetConfig } from './contract';
 import { timedFetch, type FetchLike } from './feed';
 import { reloadLetterWidget } from './reload';
-import { clearWidgetConfig, readWidgetConfig, widgetTokenRejected, writeWidgetConfig, writeWidgetLocale } from './storage';
+import { clearWidgetConfig, readWidgetConfig, widgetTokenMadeAt, widgetTokenRejected, writeWidgetConfig, writeWidgetLocale } from './storage';
 
 /**
  * This device's widget token: created at sign-in, kept while signed in, and revoked at sign-out.
@@ -14,13 +14,16 @@ import { clearWidgetConfig, readWidgetConfig, widgetTokenRejected, writeWidgetCo
  * (storage.ts). Signing out revokes it with the token itself (`DELETE …/tokens/current`, which needs no session)
  * and removes it locally.
  *
- * A fresh token is made on each app start and sign-in, naming its predecessor as replaced, so a device never
+ * A fresh token is made at sign-in and once a week after it, naming its predecessor as replaced, so a device never
  * holds two. The server also ends a token with the session it was made in, with all the account's sessions (a new
  * password, signing out everywhere), and thirty days after creation. The widget then gets 401, records it in
  * storage and shows "Open Hevalo", and the app makes a new one next time it opens.
  */
 
 export type TokenOutcome = 'kept' | 'made' | 'failed';
+
+/** How old a token may get before the app makes the next, well within the thirty days the server gives it. */
+const RENEW_AFTER_MS = 7 * 86_400_000;
 
 /** After the server refused to make a token, how long before retrying; every foregrounding would be too often. */
 const RETRY_AFTER_FAILURE_MS = 30 * 60_000;
@@ -33,6 +36,12 @@ let making: Promise<TokenOutcome> | null = null;
 let failedAt: number | null = null;
 /** Whether the token was made in this app run (since startup or the last sign-out). */
 let madeThisRun = false;
+
+/** Whether the token is young enough to go on with. One from the future was made under a clock since put right. */
+async function isFresh(now: number): Promise<boolean> {
+  const madeAt = await widgetTokenMadeAt();
+  return madeAt !== null && madeAt <= now && now - madeAt < RENEW_AFTER_MS;
+}
 
 /** Revoke a token on its server with the token itself. Best effort: the device forgets it either way. */
 async function revoke(config: WidgetConfig, fetchFn: FetchLike): Promise<void> {
@@ -67,7 +76,7 @@ export function ensureWidgetToken(
       }
       return 'kept';
     };
-    if (usable && madeThisRun) return keep();
+    if (usable && (madeThisRun || (await isFresh(now)))) return keep();
     if (failedAt !== null && now - failedAt < RETRY_AFTER_FAILURE_MS) return keep();
     // A token for another server (from a build pointed elsewhere) is revoked there first; one from this server is
     // replaced as the new one is made.
@@ -81,7 +90,7 @@ export function ensureWidgetToken(
     }
     failedAt = null;
     madeThisRun = true;
-    await writeWidgetConfig({ token, apiBase, locale });
+    await writeWidgetConfig({ token, apiBase, locale }, now);
     reloadLetterWidget();
     return 'made';
   })().finally(() => {

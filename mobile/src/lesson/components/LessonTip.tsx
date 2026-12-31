@@ -25,6 +25,9 @@ import { useValley } from '../ValleyScope';
 /** Long enough for the question to have slid in and been looked at. */
 const TIP_AFTER_MS = 650;
 
+/** A tap on the page this soon was meant for the question the tip has just come over. */
+const UNREAD_MS = 600;
+
 /** The room the light leaves round what it is on, and its corners. */
 const ROUND = 6;
 const CORNER = radii.lg + ROUND;
@@ -137,8 +140,9 @@ export function useLessonTip(
 }
 
 /**
- * Hevalo at his window saying one short thing about the part of the page left lit, the rest of it dimmed. "Got it" or the
- * phone's back closes it, and so does touching the lit part, which answers the touch itself (`touched`, told by the page).
+ * Hevalo at his window saying one short thing about the part of the page left lit, the rest of it dimmed. "Got it", the
+ * phone's back or a tap on the dimmed page closes it, and so does touching the lit part, which answers the touch itself
+ * (`touched`, told by the page).
  * It stands under the lit part, or over it where there is more room.
  */
 export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Given; touched: boolean; onClose: () => void }): React.JSX.Element {
@@ -163,6 +167,15 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
     timing(shown, 0, duration.quick).start(onClose);
   });
   useHardwareBack(leave);
+  // The dimmed page takes the touch, so nothing under it is pressed.
+  const [since] = useState(Date.now);
+  const held = {
+    testID: 'lesson-tip-dim',
+    onStartShouldSetResponder: () => true,
+    onResponderRelease: () => {
+      if (Date.now() - since > UNREAD_MS) leave();
+    },
+  };
   useEffect(() => {
     if (touched) leave();
   }, [touched, leave]);
@@ -217,11 +230,10 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
               <Rect x={hole.x} y={hole.y} width={hole.w} height={hole.h} rx={corner} fill="none" stroke={colors.textOnScrim} strokeWidth={3} />
             </Svg>
           </View>
-          {/* The dimmed page takes no touches; the lit part does. */}
-          <View {...HELD} style={[styles.held, { left: 0, right: 0, top: 0, height: Math.max(0, hole.y) }]} />
-          <View {...HELD} style={[styles.held, { left: 0, right: 0, top: foot, bottom: 0 }]} />
-          <View {...HELD} style={[styles.held, { left: 0, width: Math.max(0, hole.x), top: hole.y, height: hole.h }]} />
-          <View {...HELD} style={[styles.held, { left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h }]} />
+          <View {...held} style={[styles.held, { left: 0, right: 0, top: 0, height: Math.max(0, hole.y) }]} />
+          <View {...held} style={[styles.held, { left: 0, right: 0, top: foot, bottom: 0 }]} />
+          <View {...held} style={[styles.held, { left: 0, width: Math.max(0, hole.x), top: hole.y, height: hole.h }]} />
+          <View {...held} style={[styles.held, { left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h }]} />
           <Animated.View
             style={[styles.tip, { top, transform: [{ translateY: Animated.multiply(rise, below ? spacing.lg : -spacing.lg) }] }]}
           >
@@ -244,9 +256,6 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
     </Animated.View>
   );
 }
-
-/** A piece of the page that keeps touches from what lies under it. */
-const HELD = { onStartShouldSetResponder: () => true } as const;
 
 /** Dark in both themes, and deeper than a sheet's dimming: only the lit part and the tip are to be seen. */
 const DIM = 'rgba(7,13,16,0.82)';

@@ -7,7 +7,11 @@ export async function readWidgetConfig(): Promise<WidgetConfig | null> {
   return null;
 }
 
-export async function writeWidgetConfig(_config: WidgetConfig): Promise<void> {}
+export async function widgetTokenMadeAt(): Promise<number | null> {
+  return null;
+}
+
+export async function writeWidgetConfig(_config: WidgetConfig, _madeAt: number): Promise<void> {}
 
 export async function writeWidgetLocale(_locale: string): Promise<void> {}
 

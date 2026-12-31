@@ -52,7 +52,7 @@ export function NextLessonScreen({
       const step = nextStep(
         list.data.courses.map((c, i) => {
           const map = maps[i]!;
-          return { course: { id: c.id, title: c.title, dialect: c.dialect }, map: map.ok ? map.data : null };
+          return { course: c, map: map.ok ? map.data : null };
         }),
       );
       // No step with a map unread: the next lesson is unknown, not missing.

@@ -14,11 +14,12 @@ export const TAB_REUSE_MS = 30_000;
  * keep; a failed or abandoned load is asked again at the next focus.
  *
  * `shown: false` is for a page lying beside the one on show (theme/SwipePager): it loads once, so that it is ready to be
- * turned to, and brings what it holds up to date only when it is turned to.
+ * turned to, and brings what it holds up to date only when it is turned to. With `ahead: false` as well it asks nothing
+ * until then, for a page this person may never turn to.
  *
  * Returns `again`, for news that makes what is held old: asked now if the tab is on show, else when it next is.
  */
-export function useTabFocusLoad(load: (live: () => boolean) => Promise<boolean>, round = 0, shown = true): () => void {
+export function useTabFocusLoad(load: (live: () => boolean) => Promise<boolean>, round = 0, shown = true, ahead = true): () => void {
   const navigation = useNavigation();
   const kept = useRef<{ load: typeof load; round: number; at: number } | null>(null);
   const ask = useRef<(() => void) | null>(null);
@@ -45,13 +46,13 @@ export function useTabFocusLoad(load: (live: () => boolean) => Promise<boolean>,
       };
       const was = kept.current;
       const enough = was && was.load === load && was.round === round && (!shown || Date.now() - was.at < TAB_REUSE_MS);
-      if (!enough) read();
+      if (!enough && (shown || ahead)) read();
       ask.current = shown ? read : null;
       return () => {
         live = false;
         ask.current = null;
       };
-    }, [load, round, shown]),
+    }, [load, round, shown, ahead]),
   );
 
   return useCallback(() => {
