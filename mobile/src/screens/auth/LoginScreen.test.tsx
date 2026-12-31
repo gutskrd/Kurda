@@ -197,6 +197,16 @@ describe('signing in', () => {
     expect(screen.queryByTestId('other-ways')).toBeNull();
   });
 
+  it('takes the other ways away once an address is being typed, so that its own button is the next one', async () => {
+    apple.available = true;
+    renderLogin();
+    expect(await screen.findByTestId('other-ways')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('email'), { target: { value: 'r' } });
+    expect(screen.queryByTestId('other-ways')).toBeNull();
+    fireEvent.change(screen.getByTestId('email'), { target: { value: '' } });
+    expect(await screen.findByTestId('other-ways')).toBeTruthy();
+  });
+
   it('asks only the address where the phone and the build have no other way', async () => {
     renderLogin();
     await act(async () => undefined);

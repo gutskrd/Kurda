@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { weekStartsOn, type StreakHolds, type TodayWeek } from '@kurda/shared';
+import { type StreakHolds, type TodayWeek } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyStatus } from '../rewards/daily';
 import type { Streak } from '../streak/format';
 import type { WindowDay } from '../widget/window';
 import { leaveWindowDay } from '../widget/windowDay';
+import { todayPath } from './todayPath';
 
 /** GET /me/today: the streak, last week and this one in the learner's zone, today's Zêr and the latest badge. */
 export interface TodayView extends TodayWeek {
@@ -69,7 +70,7 @@ export function useToday(enabled = true): Today {
   useEffect(() => {
     if (!enabled) return undefined;
     let live = true;
-    void client.get<TodayView>(`/me/today?weekStart=${weekStartsOn(locale)}`).then((res) => {
+    void client.get<TodayView>(todayPath(locale)).then((res) => {
       if (!live) return;
       if (res.ok && isView(res.data)) {
         setView(res.data);

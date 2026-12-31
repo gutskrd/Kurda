@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('react-native-web'));
 import { READ_WAIT_MS } from './client';
+import { FIRST_QUESTIONS } from './firstQuestions';
 
 /** Node's own part, which this workspace's types do not describe: the plugin is read as the build reads it. */
 const MODULE = 'node:module';
@@ -21,6 +23,13 @@ it('waits for what is read less long than the app does, so its dead connection i
   const seconds = Number(/withReadTimeout\((\d+), seconds\)/.exec(giveLimits('    super.onCreate()\n'))?.[1]);
   expect(seconds).toBeGreaterThanOrEqual(10);
   expect((seconds + 1) * 1000).toBeLessThan(READ_WAIT_MS);
+});
+
+it('sends many questions together, but only once one connection is known to carry them all', () => {
+  const limited = giveLimits('    super.onCreate()\n');
+  expect(limited).toContain('.dispatcher(sending)');
+  const raised = /if \(chain\.connection\(\)\?\.protocol\(\) == okhttp3\.Protocol\.HTTP_2 && .*\) sending\.maxRequestsPerHost = (\d+)/.exec(limited);
+  expect(Number(raised?.[1])).toBeGreaterThan(FIRST_QUESTIONS.length);
 });
 
 it('is part of the build', () => {
