@@ -6241,4 +6241,7 @@ export const ar: Catalog = {
   'games.wordle.overThen': 'عندها تنتهي هذه الكلمة بالنسبة لك.',
   'games.battle.waiting': 'في انتظار الآخرين…',
   'badges.unlock.several': 'شارات جديدة',
+  'press.why.nameFirst': 'اكتب اسمًا أولًا',
+  'press.why.birthFirst': 'اختر شهر الميلاد وسنته أولًا',
+  'press.why.tickFirst': 'ضع علامة في المربع أعلاه أولًا',
 };

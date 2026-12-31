@@ -15,12 +15,11 @@ import { FriendPicker, togglePick } from '../play/FriendPicker';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
-import { GradientBackground } from '../theme/glass';
+import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
-import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { friendsToAsk, listBoards, startBoard } from './api';
@@ -115,7 +114,16 @@ export function JointStart({ onOpen, onExit }: { /** Opens a board; `on` where t
               {problem}
             </Text>
           ) : null}
-          <TileButton label={t('practice.hub.start')} busy={busy} disabled={picked.length === 0} onPress={() => void start()} testID="joint-start-go" />
+          <ClayButton
+            label={t('practice.hub.start')}
+            tone="primary"
+            size="large"
+            busy={busy}
+            disabled={picked.length === 0}
+            whyDisabled={t('press.why.friendFirst')}
+            onPress={() => void start()}
+            testID="joint-start-go"
+          />
         </View>
       )}
     </GradientBackground>

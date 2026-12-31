@@ -6249,4 +6249,7 @@ export const es: Catalog = {
   'games.wordle.overThen': 'Entonces esta palabra se acaba para ti.',
   'games.battle.waiting': 'Esperando a los demás…',
   'badges.unlock.several': 'Nuevas insignias',
+  'press.why.nameFirst': 'Escribe primero un nombre',
+  'press.why.birthFirst': 'Elige primero el mes y el año de nacimiento',
+  'press.why.tickFirst': 'Marca primero la casilla de arriba',
 };

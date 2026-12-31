@@ -6241,4 +6241,7 @@ export const fa: Catalog = {
   'games.wordle.overThen': 'آن‌وقت این واژه برای شما تمام می‌شود.',
   'games.battle.waiting': 'منتظر بقیه هستیم…',
   'badges.unlock.several': 'نشان‌های تازه',
+  'press.why.nameFirst': 'اول یک نام وارد کنید',
+  'press.why.birthFirst': 'اول ماه و سال تولد را انتخاب کنید',
+  'press.why.tickFirst': 'اول کادر بالا را علامت بزنید',
 };

@@ -6252,4 +6252,7 @@ export const sv: Catalog = {
   'games.wordle.overThen': 'Då är det här ordet slut för dig.',
   'games.battle.waiting': 'Väntar på de andra…',
   'badges.unlock.several': 'Nya märken',
+  'press.why.nameFirst': 'Skriv ett namn först',
+  'press.why.birthFirst': 'Välj födelsemånad och födelseår först',
+  'press.why.tickFirst': 'Kryssa i rutan ovanför först',
 };
