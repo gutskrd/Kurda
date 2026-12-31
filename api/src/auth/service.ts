@@ -891,14 +891,14 @@ export class AuthService {
 
   /**
    * Rotate a refresh token: retire the presented one and issue a new one in the same family. Presenting a rotated or
-   * revoked token is treated as theft and revokes the whole family.
+   * revoked token is treated as theft and revokes the whole family, unless its own device never got the answer.
    *
    * The session keeps its device, name and lifetime. A session whose app sent neither takes them from this request
    * (`x-device-id`, and a name from the User-Agent).
    */
   async refresh(
     rawToken: string,
-    from: { deviceId?: string | null; deviceName?: string; ip?: string; keyThumbprint?: string | null } = {},
+    from: { deviceId?: string | null; deviceName?: string; ip?: string; keyThumbprint?: string | null; app?: boolean } = {},
   ): Promise<IssuedTokens> {
     const client = await this.pool.connect();
     // Everything after a COMMIT runs on the pool, so the transaction's connection goes back first: a refresh never holds
@@ -955,7 +955,8 @@ export class AuthService {
 
       // The session's own device refreshing a token it rotated a moment ago is two of its tabs racing, not a thief: the
       // later one is refused without ending the session and the app carries on with the tokens the first one got. From
-      // any other device, or later, it is reuse.
+      // any other device, or later, it is reuse. The phone app has no tabs and renews one at a time, so from it this is
+      // always an answer that was lost (`unheard`).
       const sameDevice = !!from.deviceId && !!row.device_hash && sessionDeviceHash(this.config, row.user_id, from.deviceId) === row.device_hash;
       // A session opened by an app that sent no id has no device yet; it takes the first one that refreshes it. A session
       // that has one is refused to a refresh naming no device, and ended by one naming another. A session bound to a key
@@ -963,12 +964,25 @@ export class AuthService {
       const unnamed = (!!row.device_hash && !from.deviceId) || (!!row.key_thumbprint && !from.keyThumbprint);
       const otherKey = !!row.key_thumbprint && !!from.keyThumbprint && from.keyThumbprint !== row.key_thumbprint;
       const otherDevice = (!!row.device_hash && !!from.deviceId && !sameDevice) || otherKey;
-      if (sameDevice && row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REFRESH_RACE_MS) {
+      if (sameDevice && !from.app && row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REFRESH_RACE_MS) {
         await client.query('ROLLBACK');
         throw new AppError('REFRESH_RACED', 401, 'refresh token was just rotated');
       }
 
-      if (row.revoked_at || row.replaced_by) {
+      // An answer can be lost on its way, and the phone then holds the token it sent and never saw the new one. While that
+      // new one has not been used, the session's own device is given another in its place. The unseen one is retired, so
+      // whoever presents it afterwards still ends the session. The admin console keeps the strict rule.
+      const unheard =
+        sameDevice && !unnamed && !otherKey && !row.console && row.replaced_by !== null
+          ? ((
+              await client.query(
+                `UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1 AND family_id = $2 AND revoked_at IS NULL AND replaced_by IS NULL`,
+                [row.replaced_by, row.family_id],
+              )
+            ).rowCount ?? 0) > 0
+          : false;
+
+      if ((row.revoked_at || row.replaced_by) && !unheard) {
         // reuse of a rotated token — assume the family is compromised
         await client.query(
           `UPDATE refresh_tokens SET revoked_at = now()

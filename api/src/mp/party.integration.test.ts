@@ -43,8 +43,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
   let app: FastifyInstance;
   let pool: pg.Pool;
   const suffix = Date.now().toString(36);
-  // a word of letters only, unique to this run, that every card of this suite is made of
-  const tag = `zq${suffix.replace(/[^a-z]/g, '')}`;
+  // a word of letters only, unique to this run, that every card of this suite is made of; no vowels, or it can spell what the word list refuses
+  const tag = `zq${suffix.replace(/[^a-z]/g, '').replace(/[aeiou]/g, 'z')}`;
   const letters = (i: number) => String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26));
   const courseIds: string[] = [];
   let ip = 0;

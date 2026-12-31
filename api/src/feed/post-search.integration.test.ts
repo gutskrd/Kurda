@@ -24,7 +24,7 @@ describe.skipIf(!DATABASE_URL)('Finding posts (integration)', () => {
   let writer: RojPersonRef;
   let reader: RojPersonRef;
   /** A word no other suite writes. */
-  const mark = `zq${Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 6)}`;
+  const mark = `zq${Math.random().toString(36).replace(/[^a-z]/g, '').replace(/[aeiou]/g, 'z').slice(0, 6)}`;
   let minutes = 0;
 
   const write = async (by: RojPersonRef, body: string, more: { title?: string; status?: string } = {}): Promise<string> => {

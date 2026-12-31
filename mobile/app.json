@@ -350,6 +350,7 @@
           ]
         }
       ],
+      "./plugins/withAnswerTimes.cjs",
       "./plugins/withLetterWidgetStrings.cjs",
       "./plugins/withLogoIcons.cjs",
       "./plugins/withPictureGuard.cjs",
