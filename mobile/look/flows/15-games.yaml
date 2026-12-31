@@ -1,4 +1,5 @@
-# The games as they are played: a front with its steps, the word game's keys and the detective's answers in their sheet.
+# The games as they are played: a front with its steps, the word game's keys, the detective's
+# answers in their sheet, and the ways on for whoever is stuck.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/games/who-am-i
@@ -14,13 +15,35 @@ appId: app.hevalo.mobile
 - tapOn: "Play today.*"
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 15-peyvok
+- tapOn: "Hint"
+- extendedWaitUntil: { visible: "Show the answer", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-peyvok-hint
+- tapOn: "Show the answer"
+- extendedWaitUntil: { visible: "Keep thinking", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-peyvok-asks
+- tapOn: "Keep thinking"
 - openLink: hevalo://app/games/detective
 - extendedWaitUntil: { visible: "Start", timeout: 60000 }
 - tapOn: "Start"
 - extendedWaitUntil: { visible: "Answer", timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 15-detective
+- tapOn: "Show the answer"
+- extendedWaitUntil: { visible: "Next", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-detective-shown
+- tapOn: "Next"
+- extendedWaitUntil: { visible: "Answer", timeout: 30000 }
 - tapOn: "Answer"
 - extendedWaitUntil: { visible: { id: detective-options }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 15-detective-answers
+- openLink: hevalo://app/games/rhyme
+- extendedWaitUntil: { visible: "Start.*", timeout: 60000 }
+- tapOn: "Start.*"
+- extendedWaitUntil: { visible: "Hint", timeout: 60000 }
+- tapOn: "Hint"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-rhyme-hint
