@@ -13,6 +13,9 @@ phone=$(find_phone)
 # at <words>: the second of the first line in the phone's log that holds them.
 at() { grep -m 1 -F -- "$1" <<<"$log" | awk '{ print $1 }'; }
 
+# held: the memory it holds now, in MB.
+held() { on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }'; }
+
 # open_often <words>: opens it five times over and says what each took.
 open_often() {
   for _ in 1 2 3 4 5; do
@@ -22,8 +25,7 @@ open_often() {
     on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 15
     log=$(on_phone logcat -d -v epoch '*:I')
-    held=$(on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }')
-    awk -v how="$1" -v start="$(at 'START u0')" -v shown="$(at "Displayed $hevalo")" -v code="$(at 'Running "main"')" -v held="$held" \
+    awk -v how="$1" -v start="$(at 'START u0')" -v shown="$(at "Displayed $hevalo")" -v code="$(at 'Running "main"')" -v held="$(held)" \
       'BEGIN { printf "opens, %s: first picture %.2f s, its own code %.2f s, holds %d MB\n", how, shown - start, code - start, held }'
   done
 }
@@ -39,13 +41,13 @@ open_often 'learned'
 smooth() {
   on_phone dumpsys gfxinfo "$hevalo" reset >/dev/null
   "${@:2}" >/dev/null 2>&1
-  on_phone dumpsys gfxinfo "$hevalo" framestats | tr -d '\r' | awk -F, -v what="$1" '
+  on_phone dumpsys gfxinfo "$hevalo" framestats | tr -d '\r' | awk -F, -v what="$1" -v held="$(held)" '
     /^Flags,/ { for (i = 1; i <= NF; i++) { if ($i == "HandleInputStart") from = i; if ($i == "SyncQueued") to = i } next }
     from && $1 == "0" && $to > $from && !seen[$from]++ { ms[++n] = ($to - $from) / 1000000 }
     END {
       for (i = 2; i <= n; i++) for (j = i; j > 1 && ms[j] > ms[j - 1]; j--) { t = ms[j]; ms[j] = ms[j - 1]; ms[j - 1] = t }
       for (i = 1; i <= n; i++) { all += ms[i]; late += ms[i] > 16 }
-      printf "smooth, %s: %d frames, %d late, the slowest %.0f, %.0f and %.0f ms, %.1f ms each\n", what, n, late, ms[1], ms[2], ms[3], n ? all / n : 0
+      printf "smooth, %s: %d frames, %d late, the slowest %.0f, %.0f and %.0f ms, %.1f ms each, holds %d MB\n", what, n, late, ms[1], ms[2], ms[3], n ? all / n : 0, held
     }'
 }
 next_post() { on_phone input swipe 540 1700 540 500 220; sleep 2; }

@@ -8,7 +8,10 @@ npx expo prebuild --platform android --no-install
 sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
 grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
 cd android
-./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs=-Xmx4g --build-cache --console=plain --warning-mode=none
+# WHOLE=true leaves nothing out of it (plugins/withSmallerAndroid.cjs).
+whole=()
+[ "${WHOLE:-}" = true ] && whole=(-Pandroid.enableMinifyInReleaseBuilds=false -Pandroid.enableShrinkResourcesInReleaseBuilds=false)
+./gradlew app:assembleRelease "${whole[@]}" -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs=-Xmx4g --build-cache --console=plain --warning-mode=none
 # The builder would stay behind with a third of the machine's memory, which the phone needs.
 ./gradlew --stop
 mkdir -p "$(dirname "$LOOK_APP")"

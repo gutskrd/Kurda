@@ -8,8 +8,8 @@ on:
       flows:
         description: Only these walks, by their numbers (40, or 17 26)
         type: string
-      learn:
-        description: Also write down which code opening the app needs
+      whole:
+        description: Leave nothing out of the app, to tell whether a fault comes from what is left out, and what that saves
         type: boolean
   pull_request:
     paths:
@@ -59,6 +59,8 @@ jobs:
       # The emulator needs the machine's own support for virtual machines, which only root may open.
       - run: sudo chmod 666 /dev/kvm && df -h / && free -g
       - run: mobile/look/android-build.sh
+        env:
+          WHOLE: ${{ inputs.whole }}
         timeout-minutes: 90
       - name: A new password for this run's made-up people
         run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
@@ -91,10 +93,6 @@ jobs:
       - name: How fast it opens, how much memory it holds and how smoothly its pages turn
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-pace.sh
         timeout-minutes: 12
-      - name: Which code opening it needs
-        if: inputs.learn
-        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-learn.sh
-        timeout-minutes: 20
       - name: The walks asked for
         if: inputs.flows
         env:

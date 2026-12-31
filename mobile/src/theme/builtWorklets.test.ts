@@ -12,7 +12,7 @@ const built = (file: string): string =>
   transformFileSync(file, {
     cwd: HOME,
     compact: false,
-    caller: { name: 'metro', bundler: 'metro', platform: 'ios', engine: 'hermes', isDev: false, supportsStaticESM: true, supportsReactCompiler: true, projectRoot: HOME } as never,
+    caller: { name: 'metro', bundler: 'metro', platform: 'ios', isDev: false, supportsStaticESM: true, supportsReactCompiler: true, projectRoot: HOME } as never,
   })?.code ?? '';
 
 /** The files where a worklet may hand a small function of its own to a list. */
