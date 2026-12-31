@@ -42,3 +42,16 @@ it('is part of the build', () => {
   const app = find('../../app.json') as { expo: { plugins: (string | [string, unknown])[] } };
   expect(app.expo.plugins).toContain('./plugins/withSmallerAndroid.cjs');
 });
+
+it('leaves nothing for our own Android parts to look up by its name, which a smaller build may no longer find', async () => {
+  const FILES = 'node:fs';
+  const { readdirSync, readFileSync } = (await import(/* @vite-ignore */ FILES)) as {
+    readdirSync(folder: string, how: { recursive: true }): string[];
+    readFileSync(file: string, how: 'utf8'): string;
+  };
+  const modules = decodeURIComponent(new URL('../../modules/', import.meta.url).pathname);
+  const code = readdirSync(modules, { recursive: true }).filter((file) => file.endsWith('.kt'));
+  expect(code.length).toBeGreaterThan(5);
+  // A record is filled in by its fields' names unless the build writes the filling in beforehand.
+  expect(code.filter((file) => /(?<!@OptimizedRecord\s+(?:data )?)class \w+[^{]*:\s*Record\b/.test(readFileSync(modules + file, 'utf8')))).toEqual([]);
+});

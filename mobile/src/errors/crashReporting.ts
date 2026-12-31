@@ -58,10 +58,20 @@ export function reportRenderError(error: unknown, componentStack: string | null 
   crashReporter.capture(error, { kind: 'render', fatal: false, componentStack: componentStack ?? undefined });
 }
 
-/** Kevok's page could not draw its valley: nothing threw, but which phones that happens on, and why, is known only from them. */
-export function reportUndrawnFlight(why: string): void {
+/** What went wrong without the app failing: which phones that happens on, and why, is known only from them. */
+function note(name: string, why: string): void {
   const error = new Error(why);
-  error.name = 'UndrawnFlight';
+  error.name = name;
   error.stack = undefined;
   crashReporter.capture(error, { kind: 'uncaught', fatal: false });
+}
+
+/** Kevok's page could not draw its valley. */
+export function reportUndrawnFlight(why: string): void {
+  note('UndrawnFlight', why);
+}
+
+/** The shutter was pressed and no photo came. */
+export function reportLostPhoto(why: unknown): void {
+  note('LostPhoto', why instanceof Error ? why.message : String(why));
 }

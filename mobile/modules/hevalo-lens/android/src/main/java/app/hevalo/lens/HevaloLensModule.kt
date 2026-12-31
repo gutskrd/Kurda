@@ -10,8 +10,6 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.records.Field
-import expo.modules.kotlin.records.Record
 
 /** Hevalo's own camera, as the app asks for it (index.ts says what each call does). */
 class HevaloLensModule : Module() {
@@ -52,9 +50,9 @@ class HevaloLensModule : Module() {
       LensRun.close()
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("takeAsync") { options: TakeOptions, promise: Promise ->
+    AsyncFunction("takeAsync") { light: Boolean, promise: Promise ->
       val activity = appContext.throwingActivity
-      LensRun.take(activity, options.light) { shots, fault ->
+      LensRun.take(activity, light) { shots, fault ->
         if (shots == null) {
           promise.reject(LensNotTakenException(fault))
         } else {
@@ -79,10 +77,6 @@ class HevaloLensModule : Module() {
       }
     }
   }
-}
-
-class TakeOptions : Record {
-  @Field val light: Boolean = false
 }
 
 class LensNotOpenException(cause: Throwable?) : CodedException("The camera did not start", cause)

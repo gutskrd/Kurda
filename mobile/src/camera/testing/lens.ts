@@ -21,7 +21,7 @@ export const phone = {
   together: true,
   zoom: NEAR as LensZoom | undefined,
   open: vi.fn(async (_sides: readonly LensSide[]): Promise<void> => undefined),
-  take: vi.fn(async (_options: { light: boolean }): Promise<void> => undefined),
+  take: vi.fn(async (_light: boolean): Promise<void> => undefined),
   close: vi.fn(async () => undefined),
   near: vi.fn(),
   focus: vi.fn(),
@@ -53,8 +53,8 @@ const camera: LensCamera = {
     return Object.fromEntries(wanted.map((side) => [side, phone.zoom ?? { steps: [1], least: 1, most: 1 }]));
   },
   closeAsync: phone.close,
-  takeAsync: async (options) => {
-    await phone.take(options);
+  takeAsync: async (light) => {
+    await phone.take(light);
     return Object.fromEntries(sides.map((side) => [side, SHOTS[side]]));
   },
   zoom: phone.near,

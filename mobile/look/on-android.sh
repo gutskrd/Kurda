@@ -95,5 +95,5 @@ end_strip() {
 
 # reports <flow>: what the phone wrote down as the app failed or closed.
 reports() {
-  { limit 60 adb -s "$phone" logcat -b crash -d -t 200; limit 60 adb -s "$phone" logcat -d -t 400 '*:E'; } >"$1-phone.log" 2>&1
+  { limit 60 adb -s "$phone" logcat -b crash -d -t 200; limit 60 adb -s "$phone" logcat -d -t 400 'System.err:W' 'ReactNativeJS:I' '*:E'; } >"$1-phone.log" 2>&1
 }

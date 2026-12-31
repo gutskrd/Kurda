@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react';
 import type { CameraView } from 'expo-camera';
 import { lensCamera, type LensShot, type LensSide, type LensZoom } from '../../modules/hevalo-lens';
+import { reportLostPhoto } from '../errors/crashReporting';
+import { useI18n } from '../i18n/I18nContext';
+import { showNotice } from '../theme/notice';
 import { SHOT } from './CameraParts';
 
 /**
@@ -32,7 +35,7 @@ export interface Lens {
   zooms: Partial<Record<LensSide, LensZoom>>;
   zoom: (side: LensSide, factor: number) => void;
   focus: (side: LensSide, x: number, y: number) => void;
-  /** One photo from every side that is on; null while it is not ready or another is being taken. */
+  /** One photo from every side that is on; null while it is not ready or another is being taken. A photo that fails is said here. */
   take: () => Promise<LensShots | null>;
   /** For `LensPicture` only: expo-camera's view when that is the camera. */
   spare: { light: boolean; view: RefObject<CameraView | null>; onReady: (side: LensSide) => void; onBroken: () => void } | null;
@@ -55,6 +58,7 @@ export function useLens({
   /** A volume button was pressed. */
   onButton: () => void;
 }): Lens {
+  const { t } = useI18n();
   const [own, setOwn] = useState(lensCamera !== null);
   /** The two would not run together after all. */
   const [apart, setApart] = useState(false);
@@ -109,18 +113,32 @@ export function useLens({
   const ready = live && !broken && (own ? open?.key === key : spareSide === side);
   const zooms = own && open ? open.zooms : {};
   const taking = useRef(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const take = useCallback(async (): Promise<LensShots | null> => {
     if (!ready || taking.current) return null;
     taking.current = true;
     try {
-      if (camera) return await camera.takeAsync({ light });
+      if (camera) return await camera.takeAsync(light);
       const shot = await view.current?.takePictureAsync(SHOT);
       if (!shot?.uri) throw new Error('no photo');
       return { [side]: { uri: shot.uri, width: shot.width, height: shot.height } };
+    } catch (error) {
+      // A page that was left stops its camera, and with it the photo.
+      if (here.current) {
+        reportLostPhoto(error);
+        showNotice(t('upload.notSaved'));
+      }
+      throw error;
     } finally {
       taking.current = false;
     }
-  }, [ready, camera, light, side]);
+  }, [ready, camera, light, side, t]);
 
   const zoom = (which: LensSide, factor: number): void => {
     const may = zooms[which];
