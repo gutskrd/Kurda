@@ -107,7 +107,8 @@ describe('a Rûbirû’s two pictures', () => {
     await drag(small, [230, 420]);
     const lift = await drag(small, [-40, -20], { steps: 4, lift: false });
     const [x, y] = corner('bottom-right');
-    near(stands(small), [x - 30, y - 15]);
+    // All of the way but the 6 points it took to tell a drag from a tap.
+    near(stands(small), [x - 34, y - 15]);
     act(lift);
     // It was in that corner already, so nothing new is told.
     expect(onCorner).toHaveBeenCalledTimes(1);

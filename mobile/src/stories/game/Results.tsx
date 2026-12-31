@@ -21,7 +21,7 @@ import { Text, type Text as TextNode } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { TileButton } from '../../theme/Tile';
 import { ClayButton } from '../../theme/glass';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { createGame, getStory } from '../api';
 import { StoryCover } from '../covers';
 import { createErrorMessage } from '../SetupSheet';
@@ -235,7 +235,9 @@ function PlayerRow({ row, gameId, total, layout }: { row: PlayerRowData; gameId:
     <View style={[styles.player, { flexDirection: ui.row }]}>
       {layout === 'podium' && standing ? (
         <View style={[styles.place, { backgroundColor: first ? colors.gold : colors.controlTrack }]}>
-          <Text style={[styles.placeText, { color: first ? colors.textOnGold : colors.textPrimary }]}>{formatNumber(standing.place, locale)}</Text>
+          <Text style={[styles.placeText, { color: first ? colors.textOnGold : colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            {formatNumber(standing.place, locale)}
+          </Text>
         </View>
       ) : null}
       <Avatar name={row.name ?? String(row.seat)} size={40} photoUrl={row.avatarUrl} />

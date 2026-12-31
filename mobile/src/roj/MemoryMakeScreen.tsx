@@ -25,7 +25,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { changeMemory, newMemory } from './memories';
 import { rojLabel } from './RojCard';
 import { RojStill } from './RojPicture';
@@ -177,7 +177,11 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
                   style={[styles.mark, dir.rtl ? styles.left : styles.right, place >= 0 ? { backgroundColor: colors.accent, borderColor: colors.accent } : styles.empty]}
                   pointerEvents="none"
                 >
-                  {place >= 0 ? <Text style={[styles.number, { color: colors.textOnAccent }]}>{formatNumber(place + 1, locale)}</Text> : null}
+                  {place >= 0 ? (
+                    <Text style={[styles.number, { color: colors.textOnAccent }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                      {formatNumber(place + 1, locale)}
+                    </Text>
+                  ) : null}
                 </View>
               </Pressable>
             );

@@ -11,9 +11,12 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
-import { cleanup } from '@testing-library/react';
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+import { cleanup, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { SettingsRow } from '../settings/list';
 import { Icon } from './Icon';
 import { titleCap } from './Text';
 import { fontScaleCap, typography } from './tokens';
@@ -46,5 +49,21 @@ describe('large letters', () => {
     expect(drawn(1.5, true)).toBe(30);
     expect(drawn(3, true)).toBe(32);
     expect(drawn(3)).toBe(20);
+  });
+
+  it('put a setting’s value under its name, where beside it would break a word of the name or of the line below', () => {
+    const under = (scale: number, row: Parameters<typeof SettingsRow>[0]): boolean => {
+      letters(scale);
+      renderWithProviders(<SettingsRow {...row} />);
+      const answer = screen.getByText(row.value!).parentElement === screen.getByText(row.title).parentElement;
+      cleanup();
+      return answer;
+    };
+    const language = { icon: 'translate', title: 'Sprache', value: 'Deutsch', onPress: () => undefined } as const;
+    expect(under(1, language)).toBe(false);
+    expect(under(2, language)).toBe(true);
+    const pictures = { icon: 'image', title: 'Bilder und Töne', subtitle: 'Gespeichert, damit Hevalo schneller öffnet.', value: '0 KB' } as const;
+    expect(under(1, pictures)).toBe(false);
+    expect(under(2, pictures)).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ import { GOAL_WORDS } from '../road/words';
 import { Icon } from '../theme/Icon';
 import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
-import { letGo } from '../theme/settle';
+import { letGo, untilCaught } from '../theme/settle';
 import { Text, TextInput } from '../theme/Text';
 import { fontScaleCap, radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
@@ -237,7 +237,7 @@ export function GoalDeck({ value, onChange }: { value: GoalOption | null; onChan
         .failOffsetY([-DRAG_SLOP, DRAG_SLOP])
         .onStart((e) => {
           cancelAnimation(at);
-          from.set(at.get() + (e.translationX * sign) / CARD_STEP);
+          from.set(at.get() + (untilCaught(e.translationX, DRAG_SLOP) * sign) / CARD_STEP);
         })
         .onUpdate((e) => {
           const next = from.get() - (e.translationX * sign) / CARD_STEP;

@@ -29,7 +29,7 @@ import { Icon } from '../theme/Icon';
 import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { usePageWidth } from '../theme/pageWidth';
-import { letGo } from '../theme/settle';
+import { letGo, untilCaught } from '../theme/settle';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -155,7 +155,7 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
       .onStart((e) => {
         cancelAnimation(position);
         heading.set(null);
-        from.set(position.get() + (e.translationX * way) / size.pitch);
+        from.set(position.get() + (untilCaught(e.translationX, DRAG_SLOP) * way) / size.pitch);
       })
       .onUpdate((e) => {
         // Drawn towards the start of the line, the books after the plinth come onto it.

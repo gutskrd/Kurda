@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { pairKey, tapLive, type MatchPair, type PickedCard } from '@kurda/shared';
-import { spacing, typography } from '../../theme/tokens';
+import { usePageWidth } from '../../theme/pageWidth';
+import { layout, spacing, typography } from '../../theme/tokens';
+import { lettersWidth, longestWord } from '../../theme/wordWidth';
 import { display } from '../../theme/fonts';
 import { isLeftMatched, isRightMatched, tapLeft, tapRight, type MatchState } from '../match';
 import type { Exercise } from '../types';
+import { useFontScale } from '../../a11y/useFontScale';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { haptic } from '../../feedback/haptics';
@@ -29,6 +32,16 @@ interface Props {
 /** How long a just-tried pair shows its result before settling: spent when right, waiting again when wrong. */
 export const PAIR_FLASH_MS = { right: 650, wrong: 550 } as const;
 
+/** A card's hairline edge and the room beside its words, on both sides. */
+const CARD_SIDES = (spacing.sm + 2) * 2;
+
+/** How far the words on the cards may grow, all alike, for the longest to stay whole; undefined where it does at the reader's own text size. */
+export function cardCap(texts: readonly string[], fontScale: number, pageWidth: number): number | undefined {
+  const room = (pageWidth - layout.gutter * 2 - spacing.md) / 2 - CARD_SIDES;
+  const cap = room / Math.max(1, lettersWidth(longestWord(texts)));
+  return cap < fontScale ? Math.max(1, cap) : undefined;
+}
+
 /** A just-tried pair, still showing its result. */
 interface Flash extends MatchPair {
   id: number;
@@ -51,6 +64,7 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
   const say = useCardSound();
   const lefts = useMemo(() => exercise.lefts ?? [], [exercise.lefts]);
   const rights = useMemo(() => exercise.rights ?? [], [exercise.rights]);
+  const cap = cardCap([...lefts, ...rights], useFontScale({ max: Infinity }), usePageWidth());
   // the meanings are in the lesson language, set its own way
   const meaning = meaningText(exercise.meaningLang);
   const key = useMemo(() => pairKey(lefts, rights, exercise.pairOf), [lefts, rights, exercise.pairOf]);
@@ -134,6 +148,7 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
           sweep={!!key}
           onPress={() => tap(side, text)}
           faceStyle={styles.card}
+          labelCap={cap}
           textStyle={side === 'left' ? styles.kurdish : [styles.meaning, meaning.style, styles.centred]}
         />
       </AnswerMotion>

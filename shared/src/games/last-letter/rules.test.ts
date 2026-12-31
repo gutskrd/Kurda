@@ -313,9 +313,19 @@ describe('Hevalo', () => {
 
   it('misses more often as the chain grows, never more than about a third of the time', () => {
     const rate = (len: number) => Array.from({ length: 2000 }, (_, i) => hevaloMisses('s', i, len)).filter(Boolean).length / 2000;
-    expect(rate(0)).toBeLessThan(rate(20));
+    expect(rate(0)).toBe(0);
+    expect(rate(3)).toBe(0);
+    expect(rate(4)).toBeLessThan(rate(20));
     expect(rate(200)).toBeLessThan(0.4);
     expect(seededUnit('a', 1)).toBe(seededUnit('a', 1));
+  });
+
+  it('passes when it has no word, and never “runs out of time”', () => {
+    const s = R.init({ dialect: 'kmr', turnSeconds: 30 }, seats(2, 2), { now: T0, seed: 'x' });
+    const turn = { n: 1, startedAt: T0, endsAt: T0 + 2_000 };
+    const reason = (seat: number) => R.timeout({ ...s, turn: { ...turn, seat } }, [seat], T0 + 2_000).strikes.at(-1)?.reason;
+    expect(reason(2)).toBe('passed');
+    expect(reason(1)).toBe('time');
   });
 });
 

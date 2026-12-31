@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useLargeText } from '../a11y/useFontScale';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -160,8 +161,8 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
 /**
  * The top card on the page’s warm wash: what it offers and how much, Hamo at its end, and one button saying what
  * a session pays. One ground and one main button every day, so the eye goes to the button. Hamo cheers on
- * arrival and greets a tap; the text says everything he would, so screen readers skip him. The button pops once
- * the card settles.
+ * arrival and greets a tap; the text says everything he would, so screen readers skip him. In large letters he makes
+ * room for the words. The button pops once the card settles.
  */
 function HeroCard({
   hero,
@@ -176,6 +177,7 @@ function HeroCard({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const violet = hueSteps(scheme, 'violet');
+  const large = useLargeText();
   const eyebrow = hero.kind === 'unit' ? t('practice.hub.unitReview', { n: formatNumber(hero.unit.number, locale) }) : hero.kind === 'none' ? null : t('learn.tools.review');
   const title =
     hero.kind === 'due'
@@ -221,9 +223,11 @@ function HeroCard({
           </Text>
           <Text style={[styles.heroBody, dir.text, { color: colors.textPrimary }]}>{body}</Text>
         </View>
-        <View style={styles.heroCharacter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <SpeakingCharacter speaker="hamo" player={null} playing={false} crop="half" height={CHARACTER_HEIGHT} flip={!dir.rtl} reaction="cheer" onPress={() => undefined} />
-        </View>
+        {large ? null : (
+          <View style={styles.heroCharacter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="practice-hamo">
+            <SpeakingCharacter speaker="hamo" player={null} playing={false} crop="half" height={CHARACTER_HEIGHT} flip={!dir.rtl} reaction="cheer" onPress={() => undefined} />
+          </View>
+        )}
       </View>
       <Animated.View style={{ transform: [{ scale: pop.scale }] }}>
         <ClayButton label={label} badge={pays ?? undefined} accessibilityLabel={spoken} tone="primary" size="large" onPress={go} />

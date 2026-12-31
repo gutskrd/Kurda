@@ -12,7 +12,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { lineRoom } from './lineRoom';
-import { withOwnWay } from './ownWay';
+import { hintWay, withOwnWay } from './ownWay';
 import { seeThrough, type Palette } from './palette';
 import { useTheme } from './ThemeProvider';
 import { fontScaleCap, typography } from './tokens';
@@ -121,8 +121,8 @@ export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
   const rtl = useContext(ArabicScript);
   const { colors } = useTheme();
-  const look = fieldLook(props, colors);
   const style = withOwnWay(props.style, () => props.value ?? props.defaultValue ?? '', rtl);
+  const look = { ...fieldLook(props, colors), ...(props.placeholder ? { placeholder: hintWay(props.placeholder, StyleSheet.flatten(style)?.writingDirection) } : {}) };
   if (!rtl) return <NativeTextInput {...props} {...look} style={[UNLINED, style]} />;
   return <NativeTextInput {...props} {...look} style={[UNLINED, arabic(style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }

@@ -15,7 +15,7 @@ import { Icon } from '../../theme/Icon';
 import { Tile } from '../../theme/Tile';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
@@ -230,7 +230,9 @@ export function Question({
                   {(ink) => (
                     <>
                       <View style={[styles.badge, { backgroundColor: on ? colors.pickedFill : colors.controlTrack }]}>
-                        <Text style={[styles.badgeText, { color: on ? colors.pickedInk : colors.textPrimary }]}>{i + 1}</Text>
+                        <Text style={[styles.badgeText, { color: on ? colors.pickedInk : colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                          {i + 1}
+                        </Text>
                       </View>
                       <View style={styles.optionMain}>
                         <Text {...storyTextProps(dialect)} style={[styles.optionText, { color: ink }, storyTextStyle(dialect)]}>

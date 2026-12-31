@@ -4,7 +4,7 @@ import { Gesture, type PanGesture } from 'react-native-gesture-handler';
 import { interpolate, useAnimatedStyle, useSharedValue, type AnimatedStyle } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '../feedback/haptics';
-import { letGo, settle } from '../theme/settle';
+import { letGo, settle, untilCaught } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
 
 /** How far a finger goes before it is a pull, and how far down or up before it is the thread scrolling. */
@@ -61,7 +61,7 @@ export function useReplySwipe(onReply: (() => void) | undefined): {
         .onBegin(() => scheduleOnRN(touched))
         .onStart((e) => {
           // From where the finger caught it, without the few points it took to decide.
-          from.set(e.translationX * sign);
+          from.set(untilCaught(e.translationX, SLOP) * sign);
           scheduleOnRN(took);
         })
         .onUpdate((e) => {

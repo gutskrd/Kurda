@@ -124,7 +124,7 @@ describe('meanings in the learner’s language', () => {
     play([{ id: 't1', type: 'translate', ask: 'to-english', prompt: 'Ez sêvê dixwim.', meaningLang: 'ar' }], {
       'POST /sessions/s1/answers': ok({ verdict: 'wrong', accepted: false, correction: 'أنا آكل التفاحة.', duplicate: false }),
     });
-    const field = await screen.findByPlaceholderText('Type your translation…');
+    const field = await screen.findByPlaceholderText(/Type your translation…/);
     expect(direction(field)).toBe('rtl');
     fireEvent.change(field, { target: { value: 'أنا آكل الخبز' } });
     await act(async () => {

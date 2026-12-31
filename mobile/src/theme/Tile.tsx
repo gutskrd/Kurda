@@ -131,6 +131,8 @@ interface TileProps {
   style?: StyleProp<ViewStyle>;
   faceStyle?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** The most its label grows with the reader's text size, where a long word would not fit it. */
+  labelCap?: number;
   testID?: string;
   ref?: Ref<View>;
   onLayout?: (e: LayoutChangeEvent) => void;
@@ -164,6 +166,7 @@ export function Tile({
   style,
   faceStyle,
   textStyle,
+  labelCap,
   testID,
   ref,
   onLayout,
@@ -217,7 +220,13 @@ export function Tile({
       style={[styles.tile, state === 'disabled' && styles.faded, style]}
     >
       <Chunk tone={tone} translateY={sink.translateY} faceStyle={faceStyle} onFaceLayout={sweep ? (e) => setWidth(e.nativeEvent.layout.width) : undefined}>
-        {label !== undefined ? <Text style={[styles.label, { color: tone.ink }, textStyle]}>{label}</Text> : content}
+        {label !== undefined ? (
+          <Text style={[styles.label, { color: tone.ink }, textStyle]} maxFontSizeMultiplier={labelCap}>
+            {label}
+          </Text>
+        ) : (
+          content
+        )}
         {sweep && width > 0 ? (
           <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Animated.View

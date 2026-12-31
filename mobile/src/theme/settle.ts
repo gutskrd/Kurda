@@ -10,6 +10,16 @@ import { curve, duration, spring } from './motion';
 /** A finger that has not moved for this long has stopped. */
 const STOPPED_MS = 80;
 
+/**
+ * The part of a drag's first movement that went before the thing began to follow: the `slop` points it takes to tell a
+ * drag from a tap, left out so that it does not jump. A busy phone tells a whole quick flick at once; what is past the
+ * slop is the flick itself, and is followed.
+ */
+export function untilCaught(translation: number, slop: number): number {
+  'worklet';
+  return Math.max(-slop, Math.min(slop, translation));
+}
+
 /** The speed something is let go of at: none when the finger had stopped before it lifted, which is still told as the speed it last moved at. */
 export function letGo(velocity: number, movedAt: number): number {
   'worklet';

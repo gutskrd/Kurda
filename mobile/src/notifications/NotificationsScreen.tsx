@@ -14,7 +14,7 @@ import { useIntents } from '../api/optimistic';
 import { haptic } from '../feedback/haptics';
 import { SendErrorNotice } from '../reports/SendError';
 import { AsyncBoundary } from '../net/AsyncBoundary';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { SettingsRow, SettingsSection, SettingsSwitch } from '../settings/list';
 import { GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
@@ -234,7 +234,7 @@ function TimeRow({ label, earlier, later, minute, onStep }: { label: string; ear
             accessibilityRole="button"
             accessibilityLabel={earlier}
           >
-            <Text style={[styles.stepText, { color: colors.textPrimary }]}>−</Text>
+            <Text style={[styles.stepText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>−</Text>
           </PressableScale>
           <Text style={[styles.time, { color: colors.textPrimary }]}>{formatMinute(minute, locale)}</Text>
           <PressableScale
@@ -244,7 +244,7 @@ function TimeRow({ label, earlier, later, minute, onStep }: { label: string; ear
             accessibilityRole="button"
             accessibilityLabel={later}
           >
-            <Text style={[styles.stepText, { color: colors.textPrimary }]}>+</Text>
+            <Text style={[styles.stepText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>+</Text>
           </PressableScale>
         </View>
       }

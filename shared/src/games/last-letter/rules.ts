@@ -169,8 +169,12 @@ export function hevaloThinkMs(seed: string, n: number): number {
   return Math.round(lo + (hi - lo) * seededUnit(seed, `think:${n}`));
 }
 
+/** The chain's first words, in which Hevalo never misses: with every word still free it would look like a fault. */
+export const HEVALO_SURE_WORDS = 4;
+
 /** Whether Hevalo, on turn `n`, misses a word that exists: more often as the chain grows, so a long game against him can be won. A miss is a strike. */
 export function hevaloMisses(seed: string, n: number, chainLength: number): boolean {
+  if (chainLength < HEVALO_SURE_WORDS) return false;
   const chance = Math.min(0.35, 0.05 + 0.012 * chainLength);
   return seededUnit(seed, `miss:${n}`) < chance;
 }
@@ -337,7 +341,9 @@ export const lastLetterRules: GameRules<LastLetterState, LastLetterMove, LastLet
   timeout(state: LastLetterState, seats: readonly number[], now: number): LastLetterState {
     if (!state.turn || state.finishedAt !== null || !seats.includes(state.turn.seat)) return state;
     const next = clone(state);
-    strike(next, next.turn!.seat, 'time');
+    const { seat } = next.turn!;
+    // Hevalo's turn ends when he has thought, long before the clock: he had no word, he did not run out of time.
+    strike(next, seat, next.seats.find((s) => s.seat === seat)?.bot ? 'passed' : 'time');
     nextTurn(next, now);
     return next;
   },

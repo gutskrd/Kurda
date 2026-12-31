@@ -179,14 +179,14 @@ describe('the bottom sheet', () => {
   });
 });
 
-/** A finger down on `from`, moved `dy` points in steps of 20, and up: `msPerStep` apart for a flick, else released slowly. */
-function drag(from: Element, dy: number, msPerStep?: number): void {
+/** A finger down on `from`, moved `dy` points in steps of 20 (or of `step`), and up: `msPerStep` apart for a flick, else released slowly. */
+function drag(from: Element, dy: number, msPerStep?: number, step = 20): void {
   let time = 1_000_000;
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => time);
   const at = (y: number) => ({ clientX: 100, clientY: y, pageX: 100, pageY: y, buttons: 1 });
   fireEvent.mouseDown(from, { ...at(300), button: 0 });
-  for (let y = 300; Math.abs(y - 300) < Math.abs(dy); y += Math.sign(dy) * 20) {
-    fireEvent.mouseMove(from, at(y));
+  for (let y = 300; Math.abs(y - 300) < Math.abs(dy); y += Math.sign(dy) * step) {
+    if (y !== 300) fireEvent.mouseMove(from, at(y));
     time += msPerStep ?? 1;
   }
   fireEvent.mouseMove(from, at(300 + dy));
@@ -217,6 +217,17 @@ describe('the bottom sheet under a finger', () => {
     );
     // 80 points in 40 ms is 2000 points a second, which would carry it about 1000 points.
     drag(screen.getByText('Name'), 80, 10);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on a pull a busy phone tells all at once, and lets go of a moment later', () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose} title="New club">
+        <Text>Name</Text>
+      </BottomSheet>,
+    );
+    drag(screen.getByText('Name'), 500, undefined, 500);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

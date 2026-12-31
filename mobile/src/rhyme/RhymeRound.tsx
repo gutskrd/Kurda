@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { Hand } from '../games/GamePage';
+import { useEntryRow } from '../games/entryRow';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -89,7 +90,7 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, digits } = useI18n();
-  const dir = useDirection();
+  const entry = useEntryRow(onHint ? [t('games.hint'), t('games.rhyme.add')] : [t('games.rhyme.add')]);
   const won = note?.startsWith('+') ?? false;
   return (
     <>
@@ -99,9 +100,9 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
         </Text>
       ) : null}
       <Animated.View style={shift ? { transform: [{ translateX: shift }] } : null}>
-        <View style={[styles.row, { flexDirection: dir.row }]}>
+        <View style={entry.row}>
           <TextInput
-            style={[styles.input, wordDirection(dialect), { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
+            style={[styles.input, entry.field, wordDirection(dialect), { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
             // The field's purpose for screen readers too, since not all read placeholders.
             accessibilityLabel={t('games.rhyme.yourRhyme')}
             placeholder={t('games.rhyme.yourRhyme')}
@@ -171,9 +172,8 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: PAPER, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm },
   tagWord: { color: PAPER_INK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  row: { gap: spacing.sm, alignItems: 'center' },
   // minWidth: a text field will not shrink below its own idea of a width, and pushed Add off the screen.
-  input: { minHeight: MIN_TOUCH_TARGET, flex: 1, minWidth: 0, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: typography.sizes.text },
+  input: { minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: typography.sizes.text },
   found: { gap: spacing.xs },
   foundRow: { alignItems: 'center', justifyContent: 'space-between', borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   foundWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

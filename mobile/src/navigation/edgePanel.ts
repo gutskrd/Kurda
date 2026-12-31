@@ -5,7 +5,7 @@ import { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useShare
 import { scheduleOnRN } from 'react-native-worklets';
 import { rubberBand, snapTarget } from '@kurda/shared';
 import { DRAG_SLOP } from '../theme/motion';
-import { letGo, settle } from '../theme/settle';
+import { letGo, settle, untilCaught } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
 
 /**
@@ -65,7 +65,7 @@ export function useEdgePanel({
         .onStart((e) => {
           // From where the finger caught it, even mid-flight.
           cancelAnimation(away);
-          from.set(away.get() - sign * e.translationX);
+          from.set(away.get() - sign * untilCaught(e.translationX, DRAG_SLOP));
         })
         .onUpdate((e) => {
           // Positive is towards the edge it came from.

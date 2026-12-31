@@ -25,7 +25,7 @@ import { DRAG_SLOP } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
 import { Pressable, ReachReset } from '../theme/Pressable';
-import { letGo, settle } from '../theme/settle';
+import { letGo, settle, untilCaught } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -93,7 +93,7 @@ function useDragDownToClose(onClose: () => void): { style: AnimatedStyle<ViewSty
         .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
         .onStart((e) => {
           cancelAnimation(down);
-          from.set(down.get() - e.translationY);
+          from.set(down.get() - untilCaught(e.translationY, DRAG_SLOP));
         })
         .onUpdate((e) => {
           down.set(Math.max(0, from.get() + e.translationY));

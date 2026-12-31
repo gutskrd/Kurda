@@ -9,6 +9,9 @@ import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { CodeTicket, LobbyShare } from './CodeTicket';
 
+/** Whether the phone is set to large letters. */
+const reader = vi.hoisted(() => ({ large: false }));
+vi.mock('../a11y/useFontScale', async (whole) => ({ ...(await whole<typeof import('../a11y/useFontScale')>()), useLargeText: () => reader.large }));
 vi.mock('react-native', () => import('./testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -27,6 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   stopFeeling();
+  reader.large = false;
   cleanup();
   vi.restoreAllMocks();
 });
@@ -49,6 +53,20 @@ describe('CodeTicket', () => {
     expect(screen.getByText('Code copied')).toBeTruthy();
     expect(felt).toEqual(['tap']);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy(), { timeout: 3000 });
+  });
+
+  it('sets Copy and Share one under the other in large letters, where they do not fit side by side', () => {
+    const way = (): string => {
+      renderWithProviders(<CodeTicket game="rhyme-match" code="ABC234" />);
+      const row = screen.getByRole('button', { name: 'Copy code' }).parentElement!;
+      expect(row.contains(screen.getByRole('button', { name: 'Share' }))).toBe(true);
+      const direction = getComputedStyle(row).flexDirection;
+      cleanup();
+      return direction;
+    };
+    expect(way()).toBe('row');
+    reader.large = true;
+    expect(way()).toBe('column');
   });
 
   it('copies it from a tap on the code itself', () => {

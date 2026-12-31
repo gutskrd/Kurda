@@ -18,7 +18,7 @@ import { Icon } from '../theme/Icon';
 import { duration, pressedDim } from '../theme/motion';
 import { heldRow } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { type ToneColors } from './path';
 import { AppleRow } from './TopicBar';
 import type { SkillNode } from './types';
@@ -397,7 +397,7 @@ function PanelCard({
                 </View>
               ) : state === 'next' ? (
                 <View style={[styles.mark, styles.markNext, { borderColor: tone.fill }]}>
-                  <Text style={[styles.markText, { color: tone.text }]}>{i + 1}</Text>
+                  <Text style={[styles.markText, { color: tone.text }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
                 </View>
               ) : (
                 <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>

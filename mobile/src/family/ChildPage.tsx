@@ -24,7 +24,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import {
   askChildExport,
   changeChild,
@@ -422,7 +422,7 @@ export function PairingPage({ teenId: childId, onExit }: { teenId: string; onExi
           {(['family.pair.step1', 'family.pair.step2', 'family.pair.step3'] as const).map((key, i) => (
             <View key={key} style={[styles.step, { flexDirection: dir.row }]}>
               <View style={[styles.stepNumber, { backgroundColor: colors.controlTrack }]}>
-                <Text style={[styles.stepDigit, { color: colors.textPrimary }]}>{i + 1}</Text>
+                <Text style={[styles.stepDigit, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{i + 1}</Text>
               </View>
               <Text style={[styles.lead, styles.stepText, dir.text, { color: colors.textPrimary }]}>{t(key)}</Text>
             </View>

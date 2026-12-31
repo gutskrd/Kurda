@@ -15,7 +15,7 @@ import { onHaptic, resetHaptics } from '../../feedback/haptics';
 import type { HapticEvent } from '../../feedback/hapticPacing';
 import { onSound, resetSounds } from '../../feedback/sounds';
 import type { Exercise } from '../types';
-import { MatchPairsExercise, PAIR_FLASH_MS } from './MatchPairsExercise';
+import { cardCap, MatchPairsExercise, PAIR_FLASH_MS } from './MatchPairsExercise';
 
 /** Kurdish cards and their meanings, each side shuffled; `pairOf` gives each card's meaning. */
 const pairs: Exercise = {
@@ -71,6 +71,18 @@ function tap(name: string): void {
   resetSounds();
   fireEvent.click(card(name));
 }
+
+describe('the words on the cards in large letters', () => {
+  it('grow with the reader’s text size, all alike, and only as far as the longest of them stays whole', () => {
+    expect(cardCap(['sêv', 'apple'], 2, 375)).toBeUndefined();
+    const cap = cardCap(['taştê', 'Frühstück', 'ein Ei'], 2, 375)!;
+    expect(cap).toBeGreaterThan(1.4);
+    expect(cap).toBeLessThan(2);
+    // The words round a space may stand on two lines, so only the longest single one counts.
+    expect(cardCap(['nanê sibê yê germ'], 2, 375)).toBeUndefined();
+    expect(cardCap(['Sehenswürdigkeiten'], 2, 375)).toBe(1);
+  });
+});
 
 describe('pairs answered as they are made', () => {
   it('opens with what to do, in words, as the heading of the screen', () => {

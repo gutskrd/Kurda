@@ -21,6 +21,7 @@ import { ToggleRow } from '../theme/Toggle';
 import { cardLift } from '../theme/floating';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
+import { lettersWidth, longestWord } from '../theme/wordWidth';
 import { AskWhenBack } from '../net/backOnline';
 
 /**
@@ -85,19 +86,12 @@ interface RowLook {
 }
 
 /**
- * Estimated width of a letter in a row's name, as a share of its size: a little over average for Latin at 17 pt,
- * well over for Arabic script, to err toward the name.
- */
-const LETTER = 0.6;
-
-/**
  * The width a row's name keeps beside its value: its longest word, estimated from its letters since text cannot
  * be measured before layout. The value takes what is left and ends in an ellipsis, so the name is never broken
  * inside a word. The name takes at most three fifths of the row, so the value always keeps some.
  */
 export function titleRoom(title: string, fontScale: number, rowWidth: number): number {
-  const longest = Math.max(0, ...title.split(/\s+/).map((word) => [...word].length));
-  return Math.min(Math.ceil(longest * typography.sizes.text * LETTER * fontScale), Math.floor(rowWidth * 0.6));
+  return Math.min(Math.ceil(lettersWidth(longestWord([title]), fontScale)), Math.floor(rowWidth * 0.6));
 }
 
 /** A row's inset inside its card, and the room between its icon, words and end: a little under the page's gutter, so names keep their line. */
@@ -112,23 +106,25 @@ const ROW_REST = 24 + 18 + ROW_INSET * 3;
  */
 export function valueBeside(title: string, value: string, fontScale: number, rowWidth: number): boolean {
   const room = rowWidth - titleRoom(title, fontScale, rowWidth) - ROW_REST;
-  return Math.ceil([...value].length * typography.sizes.text * LETTER * fontScale) <= room;
+  return Math.ceil(lettersWidth([...value].length, fontScale)) <= room;
 }
 
 /** The inside of a row: icon, name and what is under it, then whatever ends the row. */
 function RowBody({ icon, title, subtitle, value, destructive, attention, end }: RowLook & { end?: ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
-  const fontScale = useFontScale();
+  // The phone's own size: a row's words are never capped, so a smaller guess would break them.
+  const fontScale = useFontScale({ max: Infinity });
   const width = usePageWidth();
   const ink = destructive ? colors.destructive : colors.textPrimary;
   const note = attention ? colors.primary : colors.textSecondary;
   const rowWidth = Math.min(width, layout.column) - layout.gutter * 2 - ROW_INSET * 2;
-  const beside = value ? valueBeside(title, value, fontScale, rowWidth) : false;
+  const words = subtitle ? `${title} ${subtitle}` : title;
+  const beside = value ? valueBeside(words, value, fontScale, rowWidth) : false;
   return (
     <View style={[styles.row, { flexDirection: dir.row }]}>
       {icon ? <Icon name={icon} size={24} color={attention ? colors.primary : ink} /> : null}
-      <View style={[styles.words, beside ? { minWidth: titleRoom(title, fontScale, rowWidth) } : null]}>
+      <View style={[styles.words, beside ? { minWidth: titleRoom(words, fontScale, rowWidth) } : null]}>
         <Text style={[styles.title, dir.text, { color: ink }]}>{title}</Text>
         {value && !beside ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{value}</Text> : null}
         {subtitle ? <Text style={[styles.subtitle, dir.text, { color: note }]}>{subtitle}</Text> : null}
@@ -170,7 +166,9 @@ export function SettingsRow({
   const chevron = onPress && opens ? <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null;
   const count = badge ? (
     <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-      <Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>{badge.count > 99 ? '99+' : badge.count}</Text>
+      <Text style={[styles.badgeText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+        {badge.count > 99 ? '99+' : badge.count}
+      </Text>
     </View>
   ) : null;
   const end = trailing ?? (count ? (
