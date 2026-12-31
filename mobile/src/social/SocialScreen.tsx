@@ -243,6 +243,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             // The keyboard is up while results come in: a tap on one opens it, rather than only dismissing the
             // keyboard.
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             renderItem={({ item }) => row(item, <FollowButton person={asFollowed(item, item.status)} following={following} />)}
             ListEmptyComponent={
               searching ? (
@@ -263,6 +264,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             keyExtractor={(u) => u.userId}
             contentContainerStyle={[styles.list, { paddingBottom: tabBarInset }]}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             refreshControl={pull}
             ListHeaderComponent={
               <View style={styles.group}>

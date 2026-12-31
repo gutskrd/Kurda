@@ -232,6 +232,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
           contentContainerStyle={[styles.hitsBody, { paddingBottom: tabBarInset }]}
           renderItem={({ item }) => ('savedAt' in item ? savedRow(item) : hitRow(item))}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListHeaderComponent={isEmpty ? idleHeader : null}
           ListFooterComponent={<SourceLine />}
         />

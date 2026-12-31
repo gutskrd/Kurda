@@ -30,6 +30,7 @@ import { leftResults, reportGameFinished } from './gameFinished';
 import { FeedbackSession } from './session';
 import { requestStoreReview } from './storeReview';
 import { APP_VERSION } from './appInfo';
+import { forgetKept } from '../api/kept';
 import { DARK, LIGHT } from '../theme/palette';
 import { ReachGroup } from '../theme/Pressable';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
@@ -45,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   forgetReach();
+  forgetKept();
 });
 
 describe('RatingBox, as a choice is marked', () => {
@@ -182,6 +184,21 @@ describe('RatingBox after a first game', () => {
 });
 
 describe('Send feedback from Settings', () => {
+  it('still has the words begun when it is opened again, until they are sent', async () => {
+    testAuth.client = fakeClient({ 'POST /me/app-feedback': ok({ id: 'f5' }) });
+    const words = (): HTMLTextAreaElement => screen.getByRole<HTMLTextAreaElement>('textbox');
+    const first = renderWithProviders(<RatingBox source="settings" onClose={() => undefined} />);
+    fireEvent.change(words(), { target: { value: 'More poems, please' } });
+    first.unmount();
+    const second = renderWithProviders(<RatingBox source="settings" onClose={() => undefined} />);
+    expect(words().value).toBe('More poems, please');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('Thank you. We read every message.');
+    second.unmount();
+    renderWithProviders(<RatingBox source="settings" onClose={() => undefined} />);
+    expect(words().value).toBe('');
+  });
+
   it('is the same form, all at once, with the stars optional', async () => {
     const client = fakeClient({ 'POST /me/app-feedback': ok({ id: 'f4' }) });
     testAuth.client = client;

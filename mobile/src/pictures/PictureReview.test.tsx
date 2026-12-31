@@ -13,6 +13,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { TRANSLATIONS } from '../i18n/translations';
+import { forgetKept, kept } from '../api/kept';
 import { HeldNote, PendingPhoto, PictureRefusal } from './PictureReview';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -22,6 +23,7 @@ beforeEach(() => {
   open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
 });
 afterEach(() => {
+  forgetKept();
   cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -85,7 +87,7 @@ describe('a refused picture, said in place', () => {
     expect(await screen.findByText('You already asked. A person will let you know.')).toBeTruthy();
   });
 
-  it('keeps the note in the sheet when asking fails, with the usual words', async () => {
+  it('keeps the note when asking fails, with the usual words, also for the next time the sheet is opened', async () => {
     testAuth.client = fakeClient({ 'POST /me/picture-reviews/rv1': { ok: false, error: { kind: 'network', message: 'offline' } } });
     renderWithProviders(<PictureRefusal rejection={refused()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask a person to check' }));
@@ -93,7 +95,18 @@ describe('a refused picture, said in place', () => {
     fireEvent.change(note, { target: { value: 'A statue.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText(TRANSLATIONS.en['error.offline'])).toBeTruthy();
-    expect((screen.getByLabelText('Anything we should know? (optional)') as HTMLTextAreaElement).value).toBe('A statue.');
+    const written = (): string => (screen.getByLabelText('Anything we should know? (optional)') as HTMLTextAreaElement).value;
+    expect(written()).toBe('A statue.');
+
+    cleanup();
+    testAuth.client = fakeClient({ 'POST /me/picture-reviews/rv1': ok({ ok: true }) });
+    renderWithProviders(<PictureRefusal rejection={refused()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask a person to check' }));
+    await screen.findByLabelText('Anything we should know? (optional)');
+    expect(written()).toBe('A statue.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('Thanks. A person will look at it and let you know.');
+    expect(kept('picture-ask:rv1')).toBeFalsy();
   });
 
   it('speaks Soranî from the right', async () => {

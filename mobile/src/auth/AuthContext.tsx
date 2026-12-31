@@ -28,7 +28,7 @@ import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { forgetAccount, keepAccount, keptAccount } from './keptAccount';
-import { reachedAgain } from '../net/backOnline';
+import { noteReach, reachedAgain } from '../net/backOnline';
 import { setLastWayIn } from './lastWayIn';
 import { forgetCodeSent, noteCodeSent } from './codeSent';
 import { noteLogoTimes } from '../theme/dayLogo';
@@ -400,6 +400,7 @@ export function AuthProvider({
         onHeld: () => setUser((u) => (u && !u.accountHold ? { ...u, accountHold: { reason: 'possible_return', since: new Date().toISOString() } } : u)),
         // A parent's switch or pause met at a write: the teen's limits are read again (parental/supervision.tsx).
         onParental: noteParentalRefusal,
+        onReach: noteReach,
         deviceId: () => loadDeviceId(deviceStore),
       }),
     [baseUrl, storage, pendingLogouts, deviceStore, showUser],

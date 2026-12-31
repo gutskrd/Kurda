@@ -49,6 +49,18 @@ describe('ApiClient', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it('says of every request whether it reached Hevalo, a refusal too', async () => {
+    const onReach = vi.fn();
+    const fetchFn = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('no route'))
+      .mockResolvedValueOnce(jsonResponse(502, {}))
+      .mockResolvedValueOnce(jsonResponse(404, { code: 'NOT_FOUND', message: 'gone' }));
+    const client = new ApiClient({ baseUrl: 'https://api.test', storage: new MemoryTokenStorage(), onLogout: vi.fn(), fetchFn: fetchFn as never, onReach });
+    for (let i = 0; i < 3; i += 1) await client.get('/x');
+    expect(onReach.mock.calls).toEqual([[false], [false], [true]]);
+  });
+
   /**
    * Signing in is a 401 on a request without a token; it must keep the server's code (a wrong password) rather
    * than read as an expired session.
