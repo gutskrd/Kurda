@@ -176,13 +176,13 @@ export function NotificationList({
     setItems((list) => (list ? list.map((i) => (ids.has(i.id) ? { ...i, readAt: i.readAt ?? now } : i)) : list));
   }, []);
   const markedAll = useRef<ReadonlySet<string>>(new Set());
-  const readingAll = useIntents<'all', boolean>(() => client.post('/me/notifications/read-all'), {
+  const readingAll = useIntents<'all', boolean>(() => client.post('/me/notifications/read-all', undefined, { repeatable: true }), {
     failed: (error) => {
       unread(markedAll.current);
       say(error);
     },
   });
-  const reading = useIntents<string, boolean>((id) => client.post(`/me/notifications/${id}/read`), {
+  const reading = useIntents<string, boolean>((id) => client.post(`/me/notifications/${id}/read`, undefined, { repeatable: true }), {
     failed: (_error, id) => unread(new Set([id])),
   });
 

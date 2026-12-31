@@ -36,9 +36,9 @@ describe('the wall’s calls', () => {
   it('saves the post it was given or lets it go, on either half of the wall', async () => {
     const { client, post } = spyClient();
     await savePost(client, { targetType: 'library', id: 'abc' }, true);
-    expect(post).toHaveBeenCalledWith('/posts/library/abc/bookmark', { on: true });
+    expect(post).toHaveBeenCalledWith('/posts/library/abc/bookmark', { on: true }, { repeatable: true });
     await savePost(client, { targetType: 'image', id: 'xyz' }, false);
-    expect(post).toHaveBeenLastCalledWith('/posts/image/xyz/bookmark', { on: false });
+    expect(post).toHaveBeenLastCalledWith('/posts/image/xyz/bookmark', { on: false }, { repeatable: true });
   });
 
   it('pages the saved list', async () => {

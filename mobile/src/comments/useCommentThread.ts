@@ -15,6 +15,7 @@ import { COMMENTS_PAGE, THREAD_CALLS } from './api';
 import { keepForLater } from './draft';
 import { goesAgain, keepWaiting, threadOpened, waitingUnder, waitsNoLonger, type WaitingComment } from './waiting';
 import type { PageState } from '../theme/PageFoot';
+import { showNotice } from '../theme/notice';
 import { useSteady } from '../theme/useSteady';
 import {
   addToThread,
@@ -136,10 +137,13 @@ export function useCommentThread(
       const res = await calls.replies(client, commentId);
       setLoadingReplies((ids) => ids.filter((id) => id !== commentId));
       // A failed load leaves "View N replies" in place to try again.
-      if (!res.ok) return;
+      if (!res.ok) {
+        showNotice(describeError(res.error, t));
+        return;
+      }
       setState((prev) => ({ ...prev, replies: { ...prev.replies, [commentId]: mergeBranch(res.data.comments, prev.replies[commentId]) } }));
     },
-    [calls, client, setState],
+    [calls, client, setState, t],
   );
 
   const load = useCallback(async () => {

@@ -7,7 +7,9 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { pagesOpen } from '../navigation/frontPage';
 import { FormError } from '../screens/auth/AuthForm';
 import { ErrorRetry } from '../theme/glass';
+import { NOTICE_MS, showNotice } from '../theme/notice';
 import { GONE_MS, OfflineBanner, SAID_MS } from './OfflineBanner';
+import { useNoteAway } from './saysOffline';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -102,6 +104,55 @@ describe('the offline banner', () => {
     expect(after(GONE_MS)).toContain('opacity: 0');
     rerender(page(TRANSLATIONS.en['error.generic']));
     expect(after(500)).toContain('opacity: 1');
+  });
+
+  it('leaves it to a notice that says the same, whichever of the two comes first', () => {
+    vi.useFakeTimers();
+    patchReactNativeWeb({ reduceMotion: true });
+    net.online = false;
+    renderWithProviders(<OfflineBanner />);
+    const after = (ms: number): string => {
+      act(() => vi.advanceTimersByTime(ms));
+      act(() => vi.advanceTimersByTime(500));
+      return wrapper();
+    };
+    act(() => showNotice(TRANSLATIONS.en['error.offline']));
+    expect(after(GONE_MS)).toContain('opacity: 0');
+    after(NOTICE_MS);
+    act(() => pagesOpen(3));
+    expect(after(500)).toContain('opacity: 1');
+    act(() => showNotice(TRANSLATIONS.en['error.generic']));
+    expect(after(200)).toContain('opacity: 1');
+    act(() => showNotice(TRANSLATIONS.en['error.offline']));
+    expect(after(200)).toContain('opacity: 0');
+  });
+
+  it('stays off what opens over the whole page, without being said anew once that has gone', () => {
+    vi.useFakeTimers();
+    patchReactNativeWeb({ reduceMotion: true });
+    net.online = false;
+    const Menu = (): null => {
+      useNoteAway();
+      return null;
+    };
+    const page = (menu: boolean): React.JSX.Element => (
+      <>
+        {menu ? <Menu /> : null}
+        <OfflineBanner />
+      </>
+    );
+    const { rerender } = renderWithProviders(page(false));
+    const after = (ms: number): string => {
+      act(() => vi.advanceTimersByTime(ms));
+      act(() => vi.advanceTimersByTime(500));
+      return wrapper();
+    };
+    expect(after(GONE_MS)).toContain('opacity: 1');
+    rerender(page(true));
+    expect(after(200)).toContain('opacity: 0');
+    after(SAID_MS);
+    rerender(page(false));
+    expect(after(200)).toContain('opacity: 0');
   });
 
   it('leaves the page’s buttons free after a few seconds, and says it again on the next page', () => {

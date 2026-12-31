@@ -80,6 +80,7 @@ import { useScreenBottomInset, useTabBarInset, useTabBarRoom } from '../navigati
 import { TabHeader } from '../navigation/TopBar';
 import { deriveAsyncState } from '../net/asyncState';
 import { AsyncBoundary } from '../net/AsyncBoundary';
+import { useOfflineLine } from '../net/saysOffline';
 import { useIsOnline } from '../net/useNetworkStatus';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { HeaderButton } from '../navigation/HeaderButton';
@@ -339,6 +340,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [cameRead, setCameRead] = useState<Readonly<Record<string, string>>>({});
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
   // A word about the thing whose sheet is open, said in the sheet, where the eye is.
   const [said, setSaid] = useState<{ id: string; text: string } | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; n: number }>({ id: '', n: 0 });
@@ -1716,7 +1718,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       <SheetSlot>
         {gift && garden?.gift ? (
           <Sheet title={t('garden.gift.title')} onClose={() => setGift(false)}>
-            <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} />
+            <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} failed={failed} onChoose={(kind) => void plantGift(kind)} />
           </Sheet>
         ) : null}
       </SheetSlot>

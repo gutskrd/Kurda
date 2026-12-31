@@ -77,4 +77,4 @@ export function useReplyRule(postId: string, read: ReplyRule | undefined): Reply
 
 /** `POST /library/posts/:id/poll/vote`: one vote, by the choice's place; answered with the poll as it now stands. */
 export const votePoll = (client: ApiClient, postId: string, choice: number): Promise<ApiResult<{ poll: PostPollView }>> =>
-  client.post(`/library/posts/${encodeURIComponent(postId)}/poll/vote`, { choice });
+  client.post(`/library/posts/${encodeURIComponent(postId)}/poll/vote`, { choice }, { repeatable: true });

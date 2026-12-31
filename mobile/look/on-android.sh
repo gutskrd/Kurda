@@ -10,7 +10,7 @@ start_phone() {
   local help
   # The older way of drawing without a graphics card is no longer looked after, and now and then ends the phone as a game starts to draw.
   help=$("$ANDROID_HOME/emulator/emulator" -help-gpu 2>&1 | tee -a "$RUNNER_TEMP/look-emulator.log")
-  case "$help" in *swangle_indirect*) drawn=swangle_indirect ;; *) drawn=swiftshader_indirect ;; esac
+  case "$help" in *swangle*) drawn=swangle ;; *) drawn=swiftshader ;; esac
   echo "The phone is drawn with $drawn"
   nohup bash -c '"$@"; echo "The emulated phone ended with $?"' phone "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
     -gpu "$drawn" -camera-back emulated -camera-front emulated >>"$RUNNER_TEMP/look-emulator.log" 2>&1 </dev/null &

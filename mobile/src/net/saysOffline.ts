@@ -8,10 +8,18 @@ import { useI18n } from '../i18n/I18nContext';
  */
 
 let sayers = 0;
+let covers = 0;
 const watchers = new Set<() => void>();
+const changed = (): void => {
+  for (const watcher of [...watchers]) watcher();
+};
 const count = (by: 1 | -1): void => {
   sayers += by;
-  for (const watcher of [...watchers]) watcher();
+  changed();
+};
+const watch = (watcher: () => void): (() => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
 };
 
 /** For a piece that says so while `on`; one on a covered page or another tab does not count. */
@@ -31,11 +39,21 @@ export function useOfflineLine(line: string | null | undefined): void {
 }
 
 export function useOfflineSaidHere(): boolean {
-  return useSyncExternalStore(
-    (watcher) => {
-      watchers.add(watcher);
-      return () => void watchers.delete(watcher);
-    },
-    () => sayers > 0,
-  );
+  return useSyncExternalStore(watch, () => sayers > 0);
+}
+
+/** For what opens over the whole page, such as the round menu: the note would lie across it. */
+export function useNoteAway(): void {
+  useEffect(() => {
+    covers += 1;
+    changed();
+    return () => {
+      covers -= 1;
+      changed();
+    };
+  }, []);
+}
+
+export function useNoteCovered(): boolean {
+  return useSyncExternalStore(watch, () => covers > 0);
 }

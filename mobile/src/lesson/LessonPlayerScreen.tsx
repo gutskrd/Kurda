@@ -32,7 +32,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCelebrationHold } from '../badges/celebrationGate';
-import { describeError } from '../api/errors';
+import { describeError, isOffline } from '../api/errors';
 import { GrammarTips } from '../grammar/GrammarTips';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -102,6 +102,7 @@ import { isJudged, judgedTransport, withUnsent } from './judged';
 import { isClosed, serverTransport, type SessionPaths, type SessionTransport } from './transport';
 import { useIsOnline } from '../net/useNetworkStatus';
 import { AskWhenBack } from '../net/backOnline';
+import { useSaysOffline } from '../net/saysOffline';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
@@ -192,7 +193,7 @@ function LessonSession({
   // The unit it is played from, held until the lesson is left, so one begun as membership ends can be finished.
   const [onPhone, setOnPhone] = useState(() => (offline?.online === false ? kept : null));
   const [loaded, setLoaded] = useState<{ view: SessionView; memory: ResumeMemory } | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   // The lesson's name from its course map: null while loading, undefined if unavailable.
   const [title, setTitle] = useState<string | null | undefined>(courseId ? null : undefined);
@@ -219,8 +220,7 @@ function LessonSession({
   // Read as things are when the load fails (a download may have finished meanwhile), without asking again.
   const loadFailed = useEffectEvent((error: ApiError) => {
     if (error.kind === 'network' && kept) setOnPhone(kept);
-    // Offline on the phone app: said as what it is, a lesson that needs a connection, rather than a failure.
-    else setLoadError(error.kind === 'network' && canKeep ? t('offline.needsConnection') : describeError(error, t));
+    else setLoadError(error);
   });
   useEffect(() => {
     if (onPhone) return;
@@ -245,7 +245,14 @@ function LessonSession({
   if (loadError) {
     return (
       <GradientBackground>
-        <Stuck title={t('lesson.loadFailed')} detail={loadError} onRetry={() => setAttempt((n) => n + 1)} onExit={onExit} />
+        <Stuck
+          title={t('lesson.loadFailed')}
+          detail={describeError(loadError, t)}
+          // With no connection it is said as what it is, a lesson that needs one, rather than a failure.
+          offline={isOffline(loadError) ? t(canKeep ? 'offline.needsConnection' : 'net.offline.body') : undefined}
+          onRetry={() => setAttempt((n) => n + 1)}
+          onExit={onExit}
+        />
       </GradientBackground>
     );
   }
@@ -1198,26 +1205,31 @@ function SessionPlayerBody({
 function Stuck({
   title,
   detail,
+  offline,
   scene = 'stork',
   onRetry,
   onExit,
 }: {
   title: string;
   detail?: string;
+  /** What to say instead of `detail` while the phone has no connection, under the words that it has none. */
+  offline?: string;
   /** The stork for something that failed, `gone` for a session that simply ended. */
   scene?: 'stork' | 'gone';
   onRetry?: () => void;
   onExit: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const away = !useIsOnline() && offline !== undefined;
+  useSaysOffline(away);
   const back = { label: t('common.back'), onPress: onExit };
   return (
     <View style={styles.centered}>
       {onRetry ? <AskWhenBack ask={onRetry} /> : null}
       <EmptyState
         scene={scene}
-        title={title}
-        body={detail}
+        title={away ? t('net.offline.title') : title}
+        body={away ? offline : detail}
         action={onRetry ? { label: t('common.retry'), onPress: onRetry } : back}
         secondary={onRetry ? back : undefined}
       />

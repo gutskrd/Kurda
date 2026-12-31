@@ -3,6 +3,9 @@
  * raise one; NoticeToasts, mounted once at the root, shows them.
  */
 
+/** How long one stays, as on the website (web/src/chat/MessagesProvider.tsx). */
+export const NOTICE_MS = 6000;
+
 type Listener = (text: string) => void;
 
 const listeners = new Set<Listener>();

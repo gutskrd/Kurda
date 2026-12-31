@@ -2124,6 +2124,19 @@ describe('the gift flower', () => {
     await waitFor(() => expect(screen.getByTestId('garden-go').getAttribute('aria-label')).toContain('Gulala sor'));
   });
 
+  it('says in the flower’s own row when it could not be planted', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/garden': ok(answer(first(), { gift: true })),
+      'POST /me/garden/gift': fail({ kind: 'network', message: 'offline' }),
+    });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-step-gift');
+    fireEvent.click(screen.getByTestId('garden-go'));
+    const card = await screen.findByTestId('garden-gift');
+    fireEvent.click(within(card).getByTestId('garden-gift-narcissus'));
+    expect((await within(screen.getByTestId('garden-gift-narcissus')).findByTestId('garden-gift-failed')).textContent).toBe('Can’t reach Hevalo right now. Check your connection and try again.');
+  });
+
   it('says calmly when the gift was already planted, and reads the garden again', async () => {
     let reads = 0;
     const client = fakeClient({

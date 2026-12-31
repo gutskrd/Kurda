@@ -26,7 +26,7 @@ export function blockedUsers(client: ApiClient, offset = 0): Promise<ApiResult<B
 }
 
 export function blockUser(client: ApiClient, userId: string): Promise<ApiResult<unknown>> {
-  return client.post(`/friends/${userId}/block`);
+  return client.post(`/friends/${userId}/block`, undefined, { repeatable: true });
 }
 
 /**

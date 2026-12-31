@@ -156,6 +156,17 @@ describe('a lesson that cannot reach the server', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
   });
+
+  it('says that the phone is offline where that is why, and opens the lesson by itself once it is not', async () => {
+    const lost: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
+    testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session?hearts=1&checks=1': inTurn(lost, ok(view)) });
+    renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
+    act(goOffline);
+    expect(await screen.findByText('You’re offline')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load the lesson.')).toBeNull();
+    act(goOnline);
+    expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
+  });
 });
 
 describe('a session closed somewhere else', () => {
