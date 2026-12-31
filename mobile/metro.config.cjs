@@ -9,8 +9,12 @@
 // used rather than all at once as the app starts.
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
+const { fingerprint } = require('./shared-names.cjs');
 
 const config = getDefaultConfig(__dirname);
+
+// What was built under other names of the shared workspace's parts is built again.
+config.cacheVersion = `${config.cacheVersion}-${fingerprint()}`;
 
 // The web preview fetches the drawing engine the welcome's glass is drawn with as a file of its own.
 config.resolver.assetExts = [...config.resolver.assetExts, 'wasm'];
