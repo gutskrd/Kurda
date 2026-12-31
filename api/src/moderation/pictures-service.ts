@@ -13,6 +13,7 @@ import {
   type PictureCaseView,
   type PictureDecidedBy,
   type PictureDecision,
+  type PictureCheckMonth,
   type PictureRejectReason,
   type PictureScanCategory,
   type PictureScanLevel,
@@ -69,7 +70,7 @@ export type Intake =
   /** nothing was stored: too many of the account's pictures wait for a person (`waiting`), or it has had its checks for today */
   | { state: 'limited'; retryAfterSec: number; waiting: boolean }
   | { state: 'held'; scanId: string; caseId: string }
-  | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null }
+  | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null; asked?: boolean }
   | { state: 'failed' };
 
 export interface IntakeInput {
@@ -140,10 +141,19 @@ export interface UploadRefusal {
   reason: PictureRejectReason;
   reviewId: string | null;
   decidedBy: Extract<PictureDecidedBy, 'automatic'>;
+  asked?: true;
 }
 
-export function uploadRefusal(reason: PictureRejectReason, reviewId: string | null): UploadRefusal {
-  return { reason, reviewId, decidedBy: 'automatic' };
+export function uploadRefusal(reason: PictureRejectReason, reviewId: string | null, asked = false): UploadRefusal {
+  return { reason, reviewId, decidedBy: 'automatic', ...(asked ? { asked: true } : {}) };
+}
+
+/** A picture refused or removed before: why, and what the person sending it again may still ask about. */
+export interface RefusedBefore {
+  reason: PictureRejectReason;
+  reviewId: string | null;
+  /** they have asked, and nobody has answered yet */
+  asked: boolean;
 }
 
 /** Why an account is told to wait before its next picture: the upload's code, message and reason in the log. */
@@ -151,15 +161,6 @@ export const checkLimit = (waiting: boolean): [code: string, message: string, re
   waiting
     ? ['PICTURES_WAITING', 'some of your pictures still wait for a person; more can follow once they are checked', 'check-waiting']
     : ['RATE_LIMITED', 'you have shared as many new pictures as can be checked today', 'check-limit'];
-
-/** A refused picture's English words; the apps say it in their own language from `reason`. */
-export const REFUSAL_MESSAGES: Readonly<Record<PictureRejectReason, string>> = {
-  sexual: 'This picture looks like it shows nudity or sexual content, which isn’t allowed on Hevalo.',
-  violence: 'This picture looks violent or gory, which isn’t allowed on Hevalo.',
-  self_harm: 'This picture looks like it shows self-harm, so we can’t share it. If you’re going through something hard, you’re not alone.',
-  hate: 'This picture looks like it shows hateful symbols or words, which aren’t allowed on Hevalo.',
-  other: 'This picture can’t be shared on Hevalo.',
-};
 
 /** What a picture case keeps in `evidence`. */
 interface PictureEvidence {
@@ -204,8 +205,8 @@ function isOpen(c: Pick<CaseRowLite, 'status' | 'resolution'>): boolean {
 const isSensitive = (c: Pick<CaseRowLite, 'category' | 'evidence'>): boolean =>
   c.evidence.origin === 'child_safety' || c.category === 'child_safety';
 
-/** The report category a refusal reason stands for (they share their words). */
-const reasonRule = (reason: PictureRejectReason): ReportCategory => reason;
+/** The report category a refusal reason stands for (they share their words, but for `shocking`, which reports have no rule for). */
+const reasonRule = (reason: PictureRejectReason): ReportCategory => (reason === 'shocking' ? 'other' : reason);
 
 /** A refusal reason for a rule a person removed a picture under: the named ones, else `other`. */
 function reasonOfRule(rule: string | null | undefined): PictureRejectReason {
@@ -282,25 +283,31 @@ export class PictureReviewService {
   /**
    * Bytes moderation refused or removed before, under any key and kind (the stored bytes, or the file as it was sent,
    * which each kind resizes differently): refused again, with the reason they were refused for (or the rule they were
-   * removed under), and nothing to ask about.
+   * removed under). Whoever was refused it then, and has had no answer from a person, may still ask for one.
    */
-  async refusedBefore(contentHash: string, key: string, sourceHash?: string | null): Promise<PictureRejectReason | null> {
-    const r = await this.pool.query<{ reason: PictureRejectReason | null; rule: string | null; child: boolean | null }>(
-      `SELECT (SELECT s.reason FROM image_scans s WHERE s.media_key = m.key AND s.reason IS NOT NULL ORDER BY s.created_at DESC LIMIT 1) AS reason,
+  async refusedBefore(contentHash: string, key: string, sourceHash: string | null, uploaderId: string | null): Promise<RefusedBefore | null> {
+    const r = await this.pool.query<{ reason: PictureRejectReason | null; rule: string | null; child: boolean | null; review: string | null; asked: boolean | null }>(
+      `SELECT own.id AS review, own.asked_at IS NOT NULL AS asked,
+              (SELECT s.reason FROM image_scans s WHERE s.media_key = m.key AND s.reason IS NOT NULL ORDER BY s.created_at DESC LIMIT 1) AS reason,
               (SELECT c.policy FROM moderation_cases c
                 WHERE c.source = 'image_flag' AND c.evidence->>'mediaKey' = m.key AND c.status = 'actioned'
                 ORDER BY c.resolved_at DESC NULLS LAST LIMIT 1) AS rule,
               (SELECT bool_or(s.outcome = 'child_safety' OR s.csam_match) FROM image_scans s WHERE s.media_key = m.key) AS child
          FROM media_uploads m
+         LEFT JOIN LATERAL (
+           SELECT s.id, s.asked_at FROM image_scans s
+            WHERE s.media_key = m.key AND m.scan_status = 'refused' AND s.uploader_id = $4 AND s.outcome = 'refused'
+              AND (s.asked_at IS NULL OR s.status = 'pending') AND s.created_at > now() - make_interval(days => $5)
+            ORDER BY s.created_at DESC LIMIT 1) own ON true
         WHERE (m.content_sha256 = $1 OR m.key = $2 OR m.source_sha256 = $3)
           AND (m.scan_status IN ('blocked','refused') OR m.quarantine_state IS NOT NULL)
         ORDER BY m.created_at DESC LIMIT 1`,
-      [contentHash, key, sourceHash ?? null],
+      [contentHash, key, sourceHash, uploaderId, REFUSED_KEPT_DAYS],
     );
     const row = r.rows[0];
     if (!row) return null;
-    if (row.child) return 'other';
-    return row.reason ?? reasonOfRule(row.rule);
+    if (row.child) return { reason: 'other', reviewId: null, asked: false };
+    return { reason: row.reason ?? reasonOfRule(row.rule), reviewId: row.review, asked: row.review !== null && row.asked === true };
   }
 
   /** The same bytes are already public and clear, under any key: no need to ask again. */
@@ -344,8 +351,8 @@ export class PictureReviewService {
    */
   async intake(storage: MediaStorage | null | undefined, usage: Pick<MediaUsageService, 'recordOps'> | null, input: IntakeInput): Promise<Intake> {
     const surface = surfaceOfKind(input.kind);
-    const before = await this.refusedBefore(input.contentHash, input.key, input.sourceHash);
-    if (before) return { state: 'refused', reason: before, reviewId: null };
+    const before = await this.refusedBefore(input.contentHash, input.key, input.sourceHash ?? null, input.uploaderId);
+    if (before) return { state: 'refused', ...before };
 
     // the same bytes are never paid for twice: a picture already public is clear, and one checked before keeps its findings
     let check: PictureCheck;
@@ -507,7 +514,7 @@ export class PictureReviewService {
   ): Promise<
     | { state: 'clear' }
     | { state: 'held'; key: string }
-    | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null }
+    | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null; asked?: boolean }
     | { state: 'limited'; retryAfterSec: number; waiting: boolean }
   > {
     const contentHash = createHash('sha256').update(png).digest('hex');
@@ -768,7 +775,22 @@ export class PictureReviewService {
       items: rows.map((c) => ({ ...toItem(c), record: records.get(c.id) ?? null })),
       nextCursor: r.rows.length > PAGE && last ? encodeCursor(last.at, last.id) : null,
       counts: { waiting: n(['held', 'child_safety']), asked: n(['asked']), reported: n(['reported']) },
+      ...(after ? {} : { month: await this.month() }),
     };
+  }
+
+  /** How strict the automatic check has been, over the last 30 days. */
+  private async month(): Promise<PictureCheckMonth> {
+    const r = await this.pool.query<PictureCheckMonth>(
+      `SELECT count(*)::int AS checked,
+              count(*) FILTER (WHERE outcome = 'clear')::int AS clear,
+              count(*) FILTER (WHERE outcome IN ('held','child_safety'))::int AS held,
+              count(*) FILTER (WHERE outcome = 'refused')::int AS refused,
+              count(*) FILTER (WHERE outcome = 'refused' AND asked_at IS NOT NULL)::int AS asked,
+              count(*) FILTER (WHERE outcome = 'refused' AND status = 'reversed')::int AS overturned
+         FROM image_scans WHERE checked_by = 'auto' AND created_at > now() - interval '30 days'`,
+    );
+    return r.rows[0]!;
   }
 
   /**
@@ -848,7 +870,7 @@ export class PictureReviewService {
         adminId,
       ]);
       if (c.subject_user_id) {
-        await deliverNotice(client, c.subject_user_id, pictureReviewNotice('upheld', c.evidence.surface ?? 'post', null, true));
+        await deliverNotice(client, c.subject_user_id, pictureReviewNotice('upheld', c.evidence.surface ?? 'post', null, true, reasonOfRule(policy)));
       }
       await logAdminAction(client, {
         targetUserId: c.subject_user_id,

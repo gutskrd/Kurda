@@ -13,7 +13,8 @@ import {
 import type { MediaUsageService } from './mediaUsage.js';
 import { keepSmallCopy } from './small-picture.js';
 import type { PictureRejectReason, PictureReviewState } from '@kurda/shared';
-import { checkLimit, REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES } from '../moderation/notices.js';
+import { checkLimit, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
 export type StoreImageResult =
   | {
@@ -159,8 +160,8 @@ export async function storeImageMedia(
   // Bytes moderation refused or took down are refused again under any key, since owned keys include the owner and a
   // posted picture gets a fresh key below; otherwise the same bytes could return under another key.
   const sourceHash = createHash('sha256').update(raw).digest('hex');
-  const before = await pictures.refusedBefore(contentHash, key, sourceHash);
-  if (before) return refusal(before, null);
+  const before = await pictures.refusedBefore(contentHash, key, sourceHash, options.ownerId ?? null);
+  if (before) return refusal(before);
 
   const existing = await pool.query<{ scan_status: string; confirmed: boolean }>(
     `SELECT scan_status, confirmed_at IS NOT NULL AS confirmed FROM media_uploads WHERE key = $1`,
@@ -195,7 +196,7 @@ export async function storeImageMedia(
       log.error({ key }, 'image post storage write failed');
       return reject(502, 'MEDIA_UPLOAD_FAILED', 'could not store the image; please try again', 'put-failed');
     case 'refused':
-      return refusal(intake.reason, intake.reviewId);
+      return refusal(intake);
     case 'limited': {
       const [code, message, reason] = checkLimit(intake.waiting);
       return { ok: false, status: 429, code, message, reason, retryAfterSec: intake.retryAfterSec };
@@ -218,6 +219,6 @@ export async function storeImageMedia(
 }
 
 /** A picture the check refused, as the 422 the apps read (`PictureRejection`). */
-function refusal(reason: PictureRejectReason, reviewId: string | null): StoreImageResult {
-  return { ok: false, status: 422, code: 'IMAGE_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal: uploadRefusal(reason, reviewId) };
+function refusal({ reason, reviewId, asked }: { reason: PictureRejectReason; reviewId: string | null; asked?: boolean }): StoreImageResult {
+  return { ok: false, status: 422, code: 'IMAGE_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal: uploadRefusal(reason, reviewId, asked) };
 }

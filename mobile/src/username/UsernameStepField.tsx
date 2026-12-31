@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { GuideField } from '../auth/guide/GuideField';
@@ -13,7 +14,7 @@ import { usernameAsTyped } from './typing';
  * The username step of sign-up and of claiming a guest account: the field, lowercased as typed (./typing.tsx),
  * the five Kurdish letters as keys, and one line underneath. The line says what a username may contain until
  * there is something to say about the typed name, and then only what more typing cannot fix; the step's full
- * check runs on Continue (StepFlow), whose refusal then takes the line.
+ * check runs on Continue (StepFlow), whose refusal then takes the line, as `offer` does.
  */
 export function UsernameStepField({
   tools,
@@ -21,6 +22,7 @@ export function UsernameStepField({
   onChange,
   label,
   placeholder,
+  offer,
   testID,
 }: {
   tools: StepTools;
@@ -28,6 +30,8 @@ export function UsernameStepField({
   onChange: (next: string) => void;
   label: string;
   placeholder?: string;
+  /** Other names to tap, for one that is taken. */
+  offer?: ReactNode;
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -45,7 +49,9 @@ export function UsernameStepField({
         placeholder={placeholder}
         testID={testID}
       />
-      {tools.error ? null : (
+      {offer ? (
+        <View style={styles.offer}>{offer}</View>
+      ) : tools.error ? null : (
         <Text
           style={[styles.line, dir.text, { color: live && !live.ok ? colors.danger : colors.textSecondary }]}
           accessibilityLiveRegion="polite"
@@ -59,5 +65,6 @@ export function UsernameStepField({
 }
 
 const styles = StyleSheet.create({
+  offer: { marginTop: spacing.ms },
   line: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.sm },
 });

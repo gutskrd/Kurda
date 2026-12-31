@@ -12,6 +12,7 @@ export const REFUSED: Record<PictureRejectReason, MessageKey> = {
   violence: 'pictureCheck.refused.violence',
   self_harm: 'pictureCheck.refused.selfHarm',
   hate: 'pictureCheck.refused.hate',
+  shocking: 'pictureCheck.refused.shocking',
   other: 'pictureCheck.refused.other',
 };
 

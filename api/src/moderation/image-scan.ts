@@ -34,7 +34,7 @@ const REFUSING: ReadonlyArray<readonly [PictureScanCategory, PictureRejectReason
   ['violence', 'violence'],
   ['self_harm', 'self_harm'],
   ['hate', 'hate'],
-  ['shocking', 'other'],
+  ['shocking', 'shocking'],
 ];
 
 /** The policy from findings to an outcome (the table is in the module header of the tests too). */

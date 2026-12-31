@@ -12,7 +12,8 @@ import {
   type MediaLimits,
 } from './mediaLimits.js';
 import type { MediaUsageService } from './mediaUsage.js';
-import { checkLimit, REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES } from '../moderation/notices.js';
+import { checkLimit, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
 const PROFILE_KIND = 'profile-photo';
 
@@ -129,8 +130,8 @@ export async function storeScannedPhoto(
 
   // 5) Bytes moderation refused or took down are never written back, whoever uploads them and as whatever kind.
   const sourceHash = createHash('sha256').update(raw).digest('hex');
-  const before = await pictures.refusedBefore(contentHash, key, sourceHash);
-  if (before) return photoRefusal(before, null);
+  const before = await pictures.refusedBefore(contentHash, key, sourceHash, uploaderId);
+  if (before) return photoRefusal(before);
 
   // already this exact picture → idempotent no-op (retry-safe, no R2 write)
   if (current === key) return { ok: true, key, reused: true, review: 'clear' };
@@ -158,7 +159,7 @@ export async function storeScannedPhoto(
     case 'failed':
       return reject(502, 'MEDIA_UPLOAD_FAILED', 'could not store the image; please try again', 'put-failed');
     case 'refused':
-      return photoRefusal(intake.reason, intake.reviewId);
+      return photoRefusal(intake);
     case 'limited':
       return { ...reject(429, ...checkLimit(intake.waiting)), retryAfterSec: intake.retryAfterSec };
     case 'held':
@@ -169,8 +170,9 @@ export async function storeScannedPhoto(
 }
 
 /** A photo the check refused, as the 422 the apps read (`PictureRejection`). */
-function photoRefusal(reason: PictureRejectReason, reviewId: string | null): Refused {
-  return { ok: false, status: 422, code: 'PHOTO_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal: uploadRefusal(reason, reviewId) };
+function photoRefusal({ reason, reviewId, asked }: { reason: PictureRejectReason; reviewId: string | null; asked?: boolean }): Refused {
+  const refusal = uploadRefusal(reason, reviewId, asked);
+  return { ok: false, status: 422, code: 'PHOTO_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal };
 }
 
 /**

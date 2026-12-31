@@ -32,7 +32,8 @@ describe('a refused picture', () => {
       'This picture looks violent or gory, which isn’t allowed on Hevalo.',
       'This picture looks like it shows self-harm, so we can’t share it. If you’re going through something hard, you’re not alone.',
       'This picture looks like it shows hateful symbols or words, which aren’t allowed on Hevalo.',
-      'This picture can’t be shared on Hevalo.',
+      'This picture looks shocking or cruel, which isn’t allowed on Hevalo.',
+      'This picture seems to break one of our rules, so it can’t be shared on Hevalo.',
     ]);
   });
 
@@ -144,6 +145,14 @@ describe('a person’s decision in the inbox', () => {
       body: 'It can’t be shared on Hevalo.',
       link: null,
     });
+    // With the rule the person who looked chose, when it has a name.
+    expect(said({ outcome: 'upheld', surface: 'post', asked: true, reason: 'violence', target: null })?.body).toBe('This picture looks violent or gory, which isn’t allowed on Hevalo.');
+    expect(said({ outcome: 'upheld', surface: 'post', asked: true, reason: 'other', target: null })?.body).toBe('It can’t be shared on Hevalo.');
+  });
+
+  it('says a recording and a video in their own words too', () => {
+    expect(said({ outcome: 'approved', surface: 'voice', asked: false, target: null })?.title).toBe('Somebody listened to your recording and it’s fine.');
+    expect(said({ outcome: 'approved', surface: 'video', asked: false, target: null })?.title).toBe('Somebody watched your video and it’s fine.');
   });
 
   it('ignores what it does not know, and never follows a target that is not an id', () => {

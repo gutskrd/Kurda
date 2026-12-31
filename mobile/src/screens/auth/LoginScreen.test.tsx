@@ -6,8 +6,29 @@ vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navigation'));
-const auth = vi.hoisted(() => ({ login: vi.fn() }));
+const auth = vi.hoisted(() => ({ login: vi.fn(), oauthSignIn: vi.fn() }));
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
+// A build without Google client ids, unless a test says otherwise.
+const google = vi.hoisted(() => ({ configured: false, signIn: vi.fn() }));
+vi.mock('../../auth/google', () => ({
+  signInWithGoogle: google.signIn,
+  get isGoogleConfigured() {
+    return google.configured;
+  },
+}));
+const apple = vi.hoisted(() => ({ available: false, signInAsync: vi.fn() }));
+// Apple's sheet is native: the button is a plain one here, and the sheet answers as each test says.
+vi.mock('expo-apple-authentication', async () => {
+  const { createElement } = await import('react');
+  return {
+    isAvailableAsync: async () => apple.available,
+    signInAsync: apple.signInAsync,
+    AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+    AppleAuthenticationButtonType: { SIGN_IN: 0, CONTINUE: 1 },
+    AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
+    AppleAuthenticationButton: ({ onPress }: { onPress: () => void }) => createElement('button', { onClick: onPress }, 'Continue with Apple'),
+  };
+});
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -20,6 +41,12 @@ const en = TRANSLATIONS.en;
 afterEach(() => {
   cleanup();
   auth.login.mockReset();
+  auth.oauthSignIn.mockReset();
+  google.configured = false;
+  google.signIn.mockReset();
+  apple.available = false;
+  apple.signInAsync.mockReset();
+  localStorage.clear();
 });
 
 function renderLogin(params?: { email?: string }) {
@@ -81,6 +108,28 @@ describe('signing in', () => {
     expect(auth.login).not.toHaveBeenCalled();
   });
 
+  it('asks once about an address that is a slip of the finger away, and one tap goes on with the one meant', async () => {
+    renderLogin();
+    fireEvent.change(screen.getByTestId('email'), { target: { value: 'rojda@gmial.com' } });
+    expect(screen.queryByTestId('email-meant')).toBeNull();
+    await press(en['common.continue']);
+    expect(screen.getByText('Did you mean rojda@gmail.com?')).toBeTruthy();
+    // A question, not a mistake.
+    expect(screen.queryByTestId('step-error')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Did you mean rojda@gmail.com?' }));
+    expect(await screen.findByText(en['guide.password.question'])).toBeTruthy();
+    fireEvent.click(screen.getByTestId('step-back'));
+    expect(((await screen.findByTestId('email')) as HTMLInputElement).value).toBe('rojda@gmail.com');
+  });
+
+  it('keeps such an address as it was typed when it is given a second time', async () => {
+    renderLogin();
+    fireEvent.change(screen.getByTestId('email'), { target: { value: 'rojda@gmial.com' } });
+    await press(en['common.continue']);
+    await press(en['common.continue']);
+    expect(await screen.findByText(en['guide.password.question'])).toBeTruthy();
+  });
+
   // The server asks for a challenge that is not configured yet, so the screen says to wait and offers a reset.
   it('offers Reset password, carrying the address, when sign-in is held back after failed attempts', async () => {
     const message = 'There have been several failed sign-in attempts. For your safety, wait a few minutes and try again, or reset your password.';
@@ -126,5 +175,32 @@ describe('signing in', () => {
     const navigation = renderLogin();
     fireEvent.click(screen.getByRole('button', { name: en['child.code.entry'] }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('ChildCode');
+  });
+
+  it('offers the same other ways in as the first page, on one page with the address', async () => {
+    google.configured = true;
+    apple.available = true;
+    localStorage.setItem('kurda_last_way_in_v1', 'google');
+    google.signIn.mockResolvedValue({ kind: 'success', idToken: 'google-id-token' });
+    auth.oauthSignIn.mockResolvedValue(null);
+    renderLogin();
+    expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeTruthy();
+    // The way used last on this phone is marked, once.
+    expect(await screen.findByText(en['welcome.lastUsed'])).toBeTruthy();
+    // Nobody who came with Apple or Google meets a keyboard over their button.
+    expect(document.activeElement).not.toBe(screen.getByTestId('email'));
+    await press(en['welcome.google']);
+    expect(auth.oauthSignIn).toHaveBeenCalledWith('google', 'google-id-token');
+    expect(auth.login).not.toHaveBeenCalled();
+    // The password's page has the address to go with, so the other ways are gone.
+    await signIn('rojda@example.com');
+    expect(screen.queryByTestId('other-ways')).toBeNull();
+  });
+
+  it('asks only the address where the phone and the build have no other way', async () => {
+    renderLogin();
+    await act(async () => undefined);
+    expect(screen.queryByTestId('other-ways')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId('email'));
   });
 });

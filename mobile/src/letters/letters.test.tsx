@@ -468,7 +468,7 @@ describe('a correspondence', () => {
     renderWithProviders(<LetterThreadScreen threadId={THREAD} onExit={() => undefined} />);
     fireEvent.change(await screen.findByTestId('letters-reply-input'), { target: { value: 'Spas Baran!' } });
     fireEvent.click(screen.getByTestId('letters-reply-send'));
-    expect(await screen.findByText('This picture can’t be shared on Hevalo.')).toBeTruthy();
+    expect(await screen.findByText('This picture seems to break one of our rules, so it can’t be shared on Hevalo.')).toBeTruthy();
     // A person looks at it anyway, so there is nobody to ask.
     expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
     expect((screen.getByTestId('letters-reply-input') as HTMLTextAreaElement).value).toBe('Spas Baran!');

@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../auth/AuthContext';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
-import { GuideField } from '../../auth/guide/GuideField';
+import { useEmailAnswer } from '../../auth/guide/useEmailAnswer';
 import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
-import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { useI18n } from '../../i18n/I18nContext';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useChallenge } from '../../auth/challenge/useChallenge';
@@ -52,7 +50,7 @@ export function ForgotPasswordForm({
   const { t } = useI18n();
   const { scheme } = useTheme();
   const challenge = useChallenge('reset', { dark: sky || scheme === 'dark' });
-  const [email, setEmail] = useState(initialEmail ?? '');
+  const email = useEmailAnswer(initialEmail);
 
   const steps: FlowStep[] = [
     {
@@ -60,34 +58,21 @@ export function ForgotPasswordForm({
       question: t('guide.email.question'),
       says: t('guide.reset.says'),
       action: t('auth.reset.sendLink'),
-      check: () => {
-        const why = validateEmail(email);
-        return why ? t(FIELD_ERROR_COPY[why], FIELD_ERROR_VARS) : null;
-      },
+      check: email.check,
       commit: async () => {
         const captchaToken = await challenge.token();
-        const failure = await requestPasswordReset(cleanEmail(email), captchaToken ?? undefined);
+        const failure = await requestPasswordReset(email.given(), captchaToken ?? undefined);
         challenge.spend();
         if (failure) return { ok: false, error: failure };
         return challenge.present && !captchaToken ? { ok: false, error: t('auth.challenge.failed') } : { ok: true };
       },
       render: (tools) => (
         <View>
-          <GuideField
-            tools={tools}
-            value={email}
-            onChangeText={setEmail}
-            label={t('auth.email')}
-            keyboardType="email-address"
-            complete="email"
-            placeholder="you@example.com"
-            last
-            testID="email"
-          />
+          {email.field(tools, { label: t('auth.email'), last: true, testID: 'email' })}
           {challenge.view}
         </View>
       ),
-      footer: onBackToLogin ? <LinkText label={t('auth.reset.backToLogin')} onPress={() => onBackToLogin(cleanEmail(email))} /> : undefined,
+      footer: onBackToLogin ? <LinkText label={t('auth.reset.backToLogin')} onPress={() => onBackToLogin(email.given())} /> : undefined,
     },
     {
       key: 'sent',
@@ -97,7 +82,7 @@ export function ForgotPasswordForm({
       action: onBackToLogin ? t('auth.reset.backToLogin') : t('common.done'),
       render: () => (
         <View style={styles.sent}>
-          <AnswerSummary rows={[{ label: t('auth.email'), value: cleanEmail(email) }]} testID="reset-sent-to" />
+          <AnswerSummary rows={[{ label: t('auth.email'), value: email.address }]} testID="reset-sent-to" />
         </View>
       ),
     },
@@ -108,7 +93,7 @@ export function ForgotPasswordForm({
     <Flow
       steps={steps}
       progress={false}
-      onFinish={() => (onBackToLogin ? onBackToLogin(cleanEmail(email)) : onBack?.())}
+      onFinish={() => (onBackToLogin ? onBackToLogin(email.given()) : onBack?.())}
       onExit={onBack}
       testID="reset-flow"
     />

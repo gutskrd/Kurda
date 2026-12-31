@@ -782,7 +782,7 @@ describe('letters by bird', () => {
         ),
       );
       await userEvent.click(screen.getByRole('button', { name: /Send/ }));
-      expect(await screen.findByText('This picture can’t be shared on Hevalo.')).toBeInTheDocument();
+      expect(await screen.findByText('This picture seems to break one of our rules, so it can’t be shared on Hevalo.')).toBeInTheDocument();
       expect(screen.queryByText('image rejected')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
       // what was written stays on the paper

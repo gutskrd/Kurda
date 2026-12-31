@@ -17,6 +17,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { wordsCap } from '../theme/wordWidth';
 
 const WIDTH = 84;
 /** On a short screen, where the hill begins higher up. */
@@ -41,7 +42,8 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
   const today = featuredCard(useKeptGameCards(), Date.now());
   const width = doorWide(small);
   const picture = width - 2 * PAD;
-  const height = PAD + picture + Math.round(WORD * useFontScale({ max: TEXT_MAX }));
+  const fontScale = useFontScale({ max: TEXT_MAX });
+  const height = PAD + picture + Math.round(WORD * fontScale);
   const look = stampLook(scheme, gameEmblemHue(today?.emblem ?? 'peyvok'));
   const box = stampBox(width, height, look.strength, look.reach);
   const paper = useMemo(
@@ -64,7 +66,7 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
         <View style={styles.face}>
           {today ? <GameArt game={today.emblem} size={picture} /> : <View style={{ width: picture, height: picture }} />}
           <View style={styles.word}>
-            <Text style={[display(Math.min(typography.sizes.text, Math.round(width * 0.2))), { color: look.ink }]} maxFontSizeMultiplier={TEXT_MAX} numberOfLines={1}>
+            <Text style={[display(Math.min(typography.sizes.text, Math.round(width * 0.2))), { color: look.ink }]} maxFontSizeMultiplier={wordsCap([t('nav.games')], picture, fontScale) ?? TEXT_MAX} numberOfLines={1}>
               {t('nav.games')}
             </Text>
           </View>

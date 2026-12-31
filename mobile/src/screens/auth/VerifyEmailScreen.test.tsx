@@ -241,6 +241,17 @@ describe('a mistyped address', () => {
     expect(screen.queryByTestId('new-address')).toBeNull();
   });
 
+  it('sends the code to the address meant when a second slip is put right with a tap', async () => {
+    const session = unconfirmed();
+    renderWithProviders(<VerifyEmailScreen />);
+    fireEvent.click(screen.getByTestId('change-address'));
+    fireEvent.change(await screen.findByTestId('new-address'), { target: { value: 'rojda@hotmial.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send the code there' }));
+    fireEvent.click(await screen.findByTestId('email-meant'));
+    await waitFor(() => expect(session.changePendingEmail).toHaveBeenCalledWith('rojda@hotmail.com'));
+    expect(session.changePendingEmail).toHaveBeenCalledTimes(1);
+  });
+
   it('stays on the question and says why when the address cannot be used', async () => {
     unconfirmed({ changePendingEmail: vi.fn(async () => 'That address can’t be used.') });
     renderWithProviders(<VerifyEmailScreen />);

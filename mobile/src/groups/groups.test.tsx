@@ -477,9 +477,11 @@ describe('a group’s new picture being checked', () => {
     expect(screen.getByRole('button', { name: 'Ask a person to check' })).toBeTruthy();
 
     // An older server's refusal says no reason.
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByTestId('photo-refused')).toBeNull());
     upload(422, { code: 'PHOTO_REJECTED', message: 'rejected' });
     await choose();
-    expect(await screen.findByText('This picture can’t be shared on Hevalo.')).toBeTruthy();
+    expect(await screen.findByText('This picture seems to break one of our rules, so it can’t be shared on Hevalo.')).toBeTruthy();
     expect(screen.queryByText(/profile photo/)).toBeNull();
   });
 });

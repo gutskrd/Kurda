@@ -83,6 +83,21 @@ describe('changing the username', () => {
     expect(await screen.findByText('This username is available.', undefined, { timeout: 2000 })).toBeTruthy();
   });
 
+  it('offers free names in place of a taken one, and a tap writes one into the field', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/username': ok(STATUS),
+      [FREE]: ok({ available: false, reason: 'taken', instead: ['rojda_37', 'rojda_52', 'rojda_408'] }),
+      'GET /me/username/available?username=rojda_52': ok({ available: true, username: 'rojda_52' }),
+    });
+    renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
+    await screen.findByText('rojda');
+    fireEvent.change(screen.getByLabelText('New username'), { target: { value: NAME } });
+    fireEvent.click(await screen.findByRole('button', { name: 'rojda_52' }, { timeout: 2000 }));
+    expect((screen.getByLabelText('New username') as HTMLInputElement).value).toBe('rojda_52');
+    expect(screen.queryByTestId('name-instead')).toBeNull();
+    expect(await screen.findByText('This username is available.', undefined, { timeout: 2000 })).toBeTruthy();
+  });
+
   it('says a name somebody has, and will not send it', async () => {
     const client = fakeClient({ 'GET /me/username': ok(STATUS), [FREE]: ok({ available: false, reason: 'taken' }) });
     testAuth.client = client;

@@ -22,12 +22,18 @@ upload pictures at all. This page says what the check does and, as plainly, what
   | any of those at possible, suggestive at possible, or drugs at likely | held: only its owner sees it ("Being checked") until a person decides |
   | nothing | shown at once |
 
-- **Exact copies.** The same bytes as a picture already refused are refused again without a new check, and the same
+- **What its owner hears.** A refusal says why at once (`PICTURE_REJECT_REASONS`), that the automatic check decided and can
+  be wrong, and offers a person to look; a new profile or group photo says it in a sheet over the page. Only a refusal
+  under child safety names no reason, and leads to the rules instead. When a person keeps a refusal, their notice says
+  under which rule.
+- **Exact copies.** The same bytes as a picture already refused are refused again without a new check (whoever was refused
+  them can still ask a person, until one has answered), and the same
   bytes as a picture already cleared are not checked twice (`pictures-service.ts`). This compares Hevalo's own
   pictures with each other only. A face is cut to the middle square of the picture sent before it is checked and stored, so
   a clear one says nothing of the rest: the same file shared as anything else is checked whole.
 - **People.** Held pictures, refusals their owners ask about and reported pictures wait on the admin console's
-  Picture checks page for a moderator. A picture reported by three learners within a day is hidden until one decides.
+  Picture checks page for a moderator. That page also says what the check did in the last 30 days, and how many refusals
+  a person found nothing wrong with: the measure of whether it is too strict. A picture reported by three learners within a day is hidden until one decides.
 - **Faces.** While a face is held, refused or taken down, whoever would see it on a Roj or a post gets the emoji alone, and
   of a face taken on the spot nothing: only that the Roj was opened, or one more in the post's number
   (`api/src/roj/access.ts` `reactedJoinSql`).

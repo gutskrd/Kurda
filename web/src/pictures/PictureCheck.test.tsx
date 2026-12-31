@@ -52,7 +52,8 @@ const WHY: Record<PictureRejectReason, string> = {
   violence: 'This picture looks violent or gory, which isn’t allowed on Hevalo.',
   self_harm: 'This picture looks like it shows self-harm, so we can’t share it. If you’re going through something hard, you’re not alone.',
   hate: 'This picture looks like it shows hateful symbols or words, which aren’t allowed on Hevalo.',
-  other: 'This picture can’t be shared on Hevalo.',
+  shocking: 'This picture looks shocking or cruel, which isn’t allowed on Hevalo.',
+  other: 'This picture seems to break one of our rules, so it can’t be shared on Hevalo.',
 };
 
 describe('a refused picture', () => {
@@ -65,10 +66,20 @@ describe('a refused picture', () => {
 
   it('says when the automatic check decided, and nothing of the kind from an older server', () => {
     const { unmount } = renderApp(<PictureRefusal rejection={{ ...refused('violence'), decidedBy: 'automatic' }} />);
-    expect(screen.getByText('Our automatic check decided this.')).toBeInTheDocument();
+    expect(screen.getByText('Our automatic check decided this, and it can be wrong.')).toBeInTheDocument();
     unmount();
     renderApp(<PictureRefusal rejection={refused('violence')} />);
-    expect(screen.queryByText('Our automatic check decided this.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Our automatic check decided this, and it can be wrong.')).not.toBeInTheDocument();
+  });
+
+  it('leads to the rules when it can name no reason, and says when a person is asked already', () => {
+    const { unmount } = renderApp(<PictureRefusal rejection={refused('other')} />);
+    expect(screen.getByRole('link', { name: 'What isn’t allowed?' })).toHaveAttribute('href', '/terms#rules');
+    unmount();
+    renderApp(<PictureRefusal rejection={{ ...refused('shocking'), asked: true }} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('You already asked. A person will let you know.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask a person to check' })).not.toBeInTheDocument();
   });
 
   it('offers a helpline after self-harm, and only then', () => {

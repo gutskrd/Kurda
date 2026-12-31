@@ -272,8 +272,8 @@ export const de: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Dieses Bild scheint Selbstverletzung zu zeigen, deshalb können wir es nicht teilen. Wenn du gerade etwas Schweres durchmachst: Du bist nicht allein.',
   'pictureCheck.refused.hate': 'Dieses Bild scheint hasserfüllte Symbole oder Worte zu zeigen. Das ist auf Hevalo nicht erlaubt.',
-  'pictureCheck.refused.other': 'Dieses Bild kann auf Hevalo nicht geteilt werden.',
-  'pictureCheck.automatic': 'Das hat unsere automatische Prüfung entschieden.',
+  'pictureCheck.refused.other': 'Dieses Bild scheint gegen eine unserer Regeln zu verstoßen und kann deshalb auf Hevalo nicht geteilt werden.',
+  'pictureCheck.automatic': 'Das hat unsere automatische Prüfung entschieden, und sie kann sich irren.',
   'pictureCheck.ask': 'Von einem Menschen prüfen lassen',
   'pictureCheck.ask.note': 'Möchtest du uns noch etwas sagen? (optional)',
   'pictureCheck.ask.send': 'Senden',
@@ -6379,4 +6379,6 @@ export const de: Catalogue = {
   'limits.videosToday': 'Du hast heute {max} Videos geteilt, mehr geht an einem Tag nicht. Morgen kannst du wieder welche teilen.',
   'pictureCheck.notify.videoUpheld': 'Jemand aus unserem Team hat dein Video angesehen. Das kann auf Hevalo nicht geteilt werden.',
   'privacy.auto.videos': 'Ein Video in Mein Tag wird genauso geprüft: Zehn Einzelbilder daraus gehen an diese Prüfung, der Ton nie. Außerdem kann jemand aus unserem Team es ansehen, bevor oder nachdem andere es können. Wir entfernen, wo und mit welchem Handy es aufgenommen wurde. Wie viel du von einem Video angesehen hast, speichern wir so lange wie das Video, um auszuwählen, welche wir zeigen; das sieht nur unser Team.',
+  'pictureCheck.refused.shocking': 'Dieses Bild scheint etwas Verstörendes oder Grausames zu zeigen. Das ist auf Hevalo nicht erlaubt.',
+  'pictureCheck.rules': 'Was ist nicht erlaubt?',
 };

@@ -31,7 +31,6 @@ import { seedOf } from './glassShader';
 import { hover } from './hive';
 import { OUT, SOFT, SPRING, arrive, partStyle, run } from './motion';
 import { Pill } from './Pill';
-import { SKY_GREEN } from './SkyParts';
 import { guideBee, useWorld } from './world';
 import { shareOrigin } from '../theme/turnPoint';
 
@@ -455,7 +454,7 @@ export function Finale({
           ) : null}
           {appleAvailable ? (
             <Animated.View style={partStyle(next(), 20, -30)}>
-              <Tagged tag={tagFor('apple')} colors={TAG}>
+              <Tagged tag={tagFor('apple')}>
                 <AppleAuthentication.AppleAuthenticationButton
                   buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                   // White on the dark of the sky, as Apple asks of its button on a dark page.
@@ -474,7 +473,7 @@ export function Finale({
           {/* Only in builds with Google client ids: a button that leads nowhere reads as an unfinished app. */}
           {isGoogleConfigured ? (
             <Animated.View style={partStyle(next(), 20, -30)}>
-              <Tagged tag={tagFor('google')} colors={TAG}>
+              <Tagged tag={tagFor('google')}>
                 <Pill
                   label={t('welcome.google')}
                   tone="dark"
@@ -490,7 +489,7 @@ export function Finale({
             </Animated.View>
           ) : null}
           <Animated.View style={partStyle(next(), 20, -30)}>
-            <Tagged tag={tagFor('email')} colors={TAG}>
+            <Tagged tag={tagFor('email')}>
               <Pill label={t('welcome.email')} tone="glass" felt height={METHOD} onPress={onEmail} testID="welcome-email" />
             </Tagged>
           </Animated.View>
@@ -515,7 +514,6 @@ export function Finale({
 
 /** The sign-in methods are a little lower than the way on, all three alike. */
 const METHOD = 46;
-const TAG = { back: SKY_GREEN, ink: '#0A2A17' };
 
 /** Development only: which API this build talks to and whether it answers, so a silent sign-in has an obvious cause. */
 function ApiCheck(): React.JSX.Element {

@@ -35,6 +35,7 @@
    (a logical border, so it follows RTL; a card's cells have no border of their own). */
 .kit-table tr.is-urgent-row > td:first-child { border-inline-start: 3px solid var(--bad); }
 .table-wrap.is-cards > .kit-table tbody tr.is-urgent-row { border-inline-start: 3px solid var(--bad); }
+.pcheck-month { margin: 0 2px 12px; color: var(--text-dim); font-size: var(--fs-sm); }
 .keys-hint { display: none; margin: 4px 2px 0; color: var(--text-dim); font-size: var(--fs-sm); }
 @media (hover: hover) and (pointer: fine) { .keys-hint { display: block; } }
 

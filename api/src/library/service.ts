@@ -48,7 +48,8 @@ import {
 import { postLimits, type PostAsks } from './limits.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 import type { Executor } from '../moderation/tx.js';
-import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES } from '../moderation/notices.js';
+import { attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { tagsFrom } from './meetups.js';
@@ -424,7 +425,7 @@ export class LibraryService {
     if (!pictures) throw new AppError('MEDIA_UPLOAD_FAILED', 502, 'could not send the drawing; please try again');
     const checked = await pictures.checkDrawing(authorId, await postDrawingPng(decor), words || null, 'post');
     if (checked.state === 'refused') {
-      throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES[checked.reason], { ...uploadRefusal(checked.reason, checked.reviewId) });
+      throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES[checked.reason], { ...uploadRefusal(checked.reason, checked.reviewId, checked.asked) });
     }
     if (checked.state === 'limited') {
       throw new AppError('RATE_LIMITED', 429, 'you have posted as many drawings as can be checked today', { retryAfterSec: checked.retryAfterSec });

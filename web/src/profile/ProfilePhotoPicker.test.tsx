@@ -159,7 +159,7 @@ describe('ProfilePhotoPicker', () => {
     await pick();
     await userEvent.click(screen.getByRole('button', { name: 'Use this picture' }));
 
-    expect(await screen.findByText('This picture can’t be shared on Hevalo.')).toBeInTheDocument();
+    expect(await screen.findByText('This picture seems to break one of our rules, so it can’t be shared on Hevalo.')).toBeInTheDocument();
     expect(screen.queryByText(/rejected by moderation/)).not.toBeInTheDocument();
   });
 });

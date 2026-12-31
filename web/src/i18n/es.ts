@@ -272,8 +272,8 @@ export const es: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Parece que esta imagen muestra autolesiones, así que no podemos compartirla. Si estás pasando por un momento difícil, no tienes por qué afrontarlo a solas.',
   'pictureCheck.refused.hate': 'Parece que esta imagen muestra símbolos o palabras de odio, y eso no está permitido en Hevalo.',
-  'pictureCheck.refused.other': 'Esta imagen no se puede compartir en Hevalo.',
-  'pictureCheck.automatic': 'Esto lo ha decidido nuestra revisión automática.',
+  'pictureCheck.refused.other': 'Parece que esta imagen incumple una de nuestras normas, así que no se puede compartir en Hevalo.',
+  'pictureCheck.automatic': 'Esto lo ha decidido nuestra revisión automática, que puede equivocarse.',
   'pictureCheck.ask': 'Pedir que la revise una persona',
   'pictureCheck.ask.note': '¿Hay algo que debamos saber? (opcional)',
   'pictureCheck.ask.send': 'Enviar',
@@ -6368,4 +6368,6 @@ export const es: Catalogue = {
   'limits.videosToday': 'Hoy has compartido {max} vídeos, el máximo en un día. Mañana podrás compartir más.',
   'pictureCheck.notify.videoUpheld': 'Una persona ha visto tu vídeo. No se puede compartir en Hevalo.',
   'privacy.auto.videos': 'Un vídeo en Mi día se revisa igual: diez imágenes fijas del vídeo pasan por esa revisión, nunca su sonido. También puede verlo alguien de nuestro equipo, antes o después que los demás. Quitamos dónde y con qué teléfono se grabó. Cuánto has visto de un vídeo se guarda tanto tiempo como el vídeo, para elegir cuáles mostrar; solo nuestro equipo puede verlo.',
+  'pictureCheck.refused.shocking': 'Parece que esta imagen es muy desagradable o cruel, algo que no está permitido en Hevalo.',
+  'pictureCheck.rules': '¿Qué no está permitido?',
 };

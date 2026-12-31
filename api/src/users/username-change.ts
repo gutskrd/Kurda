@@ -9,6 +9,7 @@ import type { JobQueue } from '../jobs/queue.js';
 import type { SecurityRecorder } from '../security/log.js';
 import type { WalletService } from '../wallet/service.js';
 import { isKnownAdultRow, type BirthColumns } from './age.js';
+import { freeNames, namesLike } from './free-names.js';
 import { invalidUsername, validateUsername, type UsernameError } from './username.js';
 
 /**
@@ -31,10 +32,14 @@ import { invalidUsername, validateUsername, type UsernameError } from './usernam
 /** The ledger's reason for a paid change. */
 export const USERNAME_CHANGE_REASON = 'username_change';
 
-/** Whether a name could be taken now, and if not why, in terms a form can show (for disallowed characters, which ones). */
+/**
+ * Whether a name could be taken now, and if not why, in terms a form can show: for disallowed characters, which ones;
+ * for a taken name, free ones like it (`instead`).
+ */
 export type UsernameAvailability =
   | { available: true; username: string }
-  | { available: false; reason: UsernameError | 'taken' | 'same'; chars?: string[] };
+  | { available: false; reason: UsernameError | 'same'; chars?: string[] }
+  | { available: false; reason: 'taken'; instead: string[] };
 
 interface Deps {
   /** takes the Zêr a change costs; without one no paid change is made */
@@ -123,15 +128,9 @@ export class UsernameChangeService {
       const mine = await this.pool.query<{ username: string }>(`SELECT username FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId]);
       if (mine.rows[0]?.username === checked.value) return { available: false, reason: 'same' };
     }
-    const taken = await this.pool.query(
-      `SELECT 1 FROM users WHERE username = $1 AND deleted_at IS NULL AND id IS DISTINCT FROM $2::uuid
-       UNION ALL
-       SELECT 1 FROM username_history h LEFT JOIN users u ON u.id = h.user_id
-        WHERE h.username = $1 AND h.held_until > now() AND (h.user_id IS NULL OR (h.user_id IS DISTINCT FROM $2::uuid AND u.deleted_at IS NULL))
-       LIMIT 1`,
-      [checked.value, userId],
-    );
-    return (taken.rowCount ?? 0) > 0 ? { available: false, reason: 'taken' } : { available: true, username: checked.value };
+    const [free] = await freeNames(this.pool, [checked.value], 1, userId);
+    if (free !== undefined) return { available: true, username: checked.value };
+    return { available: false, reason: 'taken', instead: await namesLike(this.pool, checked.value) };
   }
 
   /**

@@ -314,8 +314,8 @@ export const en = {
   'pictureCheck.refused.selfHarm':
     'This picture looks like it shows self-harm, so we can’t share it. If you’re going through something hard, you’re not alone.',
   'pictureCheck.refused.hate': 'This picture looks like it shows hateful symbols or words, which aren’t allowed on Hevalo.',
-  'pictureCheck.refused.other': 'This picture can’t be shared on Hevalo.',
-  'pictureCheck.automatic': 'Our automatic check decided this.',
+  'pictureCheck.refused.other': 'This picture seems to break one of our rules, so it can’t be shared on Hevalo.',
+  'pictureCheck.automatic': 'Our automatic check decided this, and it can be wrong.',
   'pictureCheck.ask': 'Ask a person to check',
   'pictureCheck.ask.note': 'Anything we should know? (optional)',
   'pictureCheck.ask.send': 'Send',
@@ -6456,6 +6456,8 @@ export const en = {
   'limits.videosToday': 'You’ve shared {max} videos today, the most for one day. You can share more tomorrow.',
   'pictureCheck.notify.videoUpheld': 'A person watched your video. It can’t be shared on Hevalo.',
   'privacy.auto.videos': 'A video on My day is checked the same way: ten still pictures from it go to that check, never its sound. Someone on our team may also watch it, before or after others can. We remove where it was recorded and with which phone. How much of a video you watched is kept as long as the video, to choose which ones to show; only our team can see that.',
+  'pictureCheck.refused.shocking': 'This picture looks shocking or cruel, which isn’t allowed on Hevalo.',
+  'pictureCheck.rules': 'What isn’t allowed?',
 } as const;
 
 export type MessageKey = keyof typeof en;

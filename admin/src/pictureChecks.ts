@@ -10,6 +10,7 @@ import {
   type PictureCaseItem,
   type PictureCaseOrigin,
   type PictureCaseView,
+  type PictureCheckMonth,
   type PictureScanCategory,
   type PictureScanLevel,
   type PictureSurface,
@@ -98,6 +99,18 @@ export function findings(levels: PictureCaseItem['levels']): Finding[] {
   return PICTURE_SCAN_CATEGORIES.filter((c) => rank(levels[c]) >= rank('possible'))
     .map((c) => ({ category: c, level: levels[c]!, text: `${CATEGORY_NAME[c]} — ${levels[c]}` }))
     .sort((a, b) => rank(b.level) - rank(a.level));
+}
+
+const share = (n: number, of: number): string => (n === 0 ? 'none' : `${n} (${n / of < 0.01 ? 'under 1' : Math.round((100 * n) / of)}%)`);
+
+/**
+ * How strict the automatic check has been in the last 30 days, in one line. Refusals a person found nothing wrong with
+ * are the sign that it is too strict.
+ */
+export function monthText({ checked, clear, held, refused, asked, overturned }: PictureCheckMonth): string {
+  const line = `Last 30 days: ${checked} checked, ${share(clear, checked)} shown at once, ${share(held, checked)} held for a person, ${share(refused, checked)} refused.`;
+  if (asked === 0) return line;
+  return `${line} ${asked === 1 ? '1 owner' : `${asked} owners`} asked about a refusal; a person found ${overturned === 0 ? 'none' : overturned} of them fine.`;
 }
 
 /** The rule a finding falls under; what has no rule of its own starts at "something else". */

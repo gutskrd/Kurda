@@ -14,6 +14,8 @@ import { SUPPORT_EMAIL } from './support';
 /** The pages on hevalo.app the app links to instead of repeating them, so the app and the site never disagree. */
 export const LEGAL_URLS = {
   terms: 'https://hevalo.app/terms',
+  /** What may not be shared, in the terms. */
+  rules: 'https://hevalo.app/terms#rules',
   privacy: 'https://hevalo.app/privacy',
   copyright: 'https://hevalo.app/copyright',
   teaching: 'https://hevalo.app/how-hevalo-teaches',

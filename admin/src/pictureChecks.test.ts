@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PictureCaseItem } from '@kurda/shared';
-import { decidable, defaultRule, excerpt, findings, picturesPath, ruleSource, viewFrom, viewHref } from './pictureChecks';
+import { decidable, defaultRule, excerpt, findings, picturesPath, ruleSource, viewFrom, viewHref, monthText } from './pictureChecks';
 
 describe('what the check found', () => {
   it('lists only possible and above, surest first', () => {
@@ -52,5 +52,15 @@ describe('the list', () => {
   it('cuts a long post at a word', () => {
     expect(excerpt('short and sweet')).toBe('short and sweet');
     expect(excerpt(`${'word '.repeat(50)}end`, 24)).toBe('word word word word…');
+  });
+});
+
+describe('how strict the check has been', () => {
+  it('says the last 30 days in one line, and how often a person found a refusal wrong', () => {
+    const month = { checked: 400, clear: 390, held: 7, refused: 3, asked: 2, overturned: 1 };
+    expect(monthText(month)).toBe(
+      'Last 30 days: 400 checked, 390 (98%) shown at once, 7 (2%) held for a person, 3 (under 1%) refused. 2 owners asked about a refusal; a person found 1 of them fine.',
+    );
+    expect(monthText({ ...month, held: 0, asked: 0, overturned: 0 })).toBe('Last 30 days: 400 checked, 390 (98%) shown at once, none held for a person, 3 (under 1%) refused.');
   });
 });
