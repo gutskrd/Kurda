@@ -11,6 +11,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { cardLift } from '../theme/floating';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useOfflineLine } from '../net/saysOffline';
 
 /** The pieces the family pages share: a person as the parental rows take them, a code shown large, and a PIN field. */
 
@@ -77,6 +78,7 @@ export function PinField({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  useOfflineLine(error);
   return (
     <View style={styles.pinWrap}>
       <Text style={[styles.pinLabel, dir.text, { color: colors.textPrimary }]}>{label}</Text>
@@ -111,6 +113,7 @@ export function pinReady(pin: string): boolean {
 
 /** A sentence in the danger colour with the alert glyph, for what went wrong on a form. */
 export function FormError({ text, testID }: { text: string; testID?: string }): React.JSX.Element {
+  useOfflineLine(text);
   const { colors } = useTheme();
   const dir = useDirection();
   return (

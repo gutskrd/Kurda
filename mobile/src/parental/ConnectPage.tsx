@@ -25,6 +25,7 @@ import { keepParentalOverview } from './overview';
 import { SuccessMoment } from './parts';
 import { useSupervision } from './supervision';
 import { atHandle } from '../profile/handle';
+import { useOfflineLine } from '../net/saysOffline';
 
 /** What a parent will be able to do and see, and what never, as the confirming sheet lists it. */
 const PROMISES: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
@@ -49,6 +50,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
   const shake = useErrorShake();
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const [looking, setLooking] = useState(false);
   const [parent, setParent] = useState<PersonRef | null>(null);
   const [connecting, setConnecting] = useState(false);

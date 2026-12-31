@@ -97,6 +97,7 @@ import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../g
 import { BarSlot } from '../theme/BarField';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useOlderPages } from '../chat/olderPages';
+import { useOfflineLine } from '../net/saysOffline';
 
 const MAX_LEN = 2000;
 
@@ -216,6 +217,7 @@ export function GroupThreadScreen({
   const field = useRef<TextInput>(null);
   const [loading, setLoading] = useState(() => kept(`group:${groupId}:thread`) === undefined);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const [dressing, setDressing] = useState(false);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);

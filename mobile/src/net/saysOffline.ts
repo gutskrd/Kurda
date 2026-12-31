@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useScreenAwake } from '../a11y/useMotionAlive';
+import { useI18n } from '../i18n/I18nContext';
 
 /**
  * Whether the page in front says by itself that there is no connection, so that the app's own note at the foot
@@ -21,6 +22,12 @@ export function useSaysOffline(on: boolean): void {
     count(1);
     return () => count(-1);
   }, [says]);
+}
+
+/** The same for a page's own line about what went wrong, while that line is the one about the connection. */
+export function useOfflineLine(line: string | null | undefined): void {
+  const { t } = useI18n();
+  useSaysOffline(!!line && line === t('error.offline'));
 }
 
 export function useOfflineSaidHere(): boolean {

@@ -18,6 +18,7 @@ import { EmptyState } from '../theme/EmptyState';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
+import { useOfflineLine } from '../net/saysOffline';
 
 export interface ListedPerson {
   userId: string;
@@ -70,6 +71,7 @@ export function PeopleToUndo<P extends ListedPerson>({
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
 
   const load = useCallback(
     (offset = 0) =>

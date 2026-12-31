@@ -436,6 +436,13 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   const press = useSteady((i: number) => {
     if (Date.now() - fingered.current > SAME_TAP_MS) choose(seq, i);
   });
+  // The middle stays where it is as the rings change, so on a slow phone its button can hear a tap only after that tap has gone back a ring.
+  const landed = useRef<number | null>(null);
+  const pressMiddle = (): void => {
+    const on = landed.current ?? seq;
+    landed.current = null;
+    if (on === seq) press(MIDDLE);
+  };
   // What stands past the rim says what the first petal does better than its name would, in the same place.
   const name = past?.picture && (named === 0 || named === NOWHERE) ? undefined : named >= 0 ? ring[named]?.says : named === MIDDLE ? t(inside === null ? 'common.close' : 'common.back') : (opened?.says);
   // The name stands over the wheel, clear of the hand, as wide as the nearer edge lets it.
@@ -462,7 +469,7 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
             <Light key={`light-${seq}`} items={ring} radius={radius} rtl={rtl} calm={calm} lit={lit} turn={turn} shines={shines} hit={hit} />
             {page.old ? <Ring key={page.old.seq} items={page.old.items} radius={radius} rtl={rtl} calm={calm} lit={null} turn={turn} shines={shines} hit={hit} leaving /> : null}
             <Ring key={seq} items={ring} radius={radius} rtl={rtl} calm={calm} lit={lit} turn={turn} shines={shines} hit={hit} leaving={false} firstRef={first} onPress={press} />
-            <Hub radius={radius} rtl={rtl} inner={inside !== null} lit={lit} onPress={() => press(MIDDLE)} />
+            <Hub radius={radius} rtl={rtl} inner={inside !== null} lit={lit} onPressIn={() => (landed.current = seq)} onPress={pressMiddle} />
             {past?.picture ? <Past picture={past.picture} radius={radius} calm={calm} lit={lit} pull={pull} /> : null}
           </Animated.View>
         </Animated.View>
@@ -665,7 +672,7 @@ function useRingWords(items: readonly WheelItem[], radius: number, rtl: boolean)
 }
 
 /** The round middle: out of the menu, or back from a second ring. */
-function Hub({ radius, rtl, inner, lit, onPress }: { radius: number; rtl: boolean; inner: boolean; lit: SharedValue<number>; onPress: () => void }): React.JSX.Element {
+function Hub({ radius, rtl, inner, lit, onPressIn, onPress }: { radius: number; rtl: boolean; inner: boolean; lit: SharedValue<number>; onPressIn: () => void; onPress: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const disc = 2 * radius * RING.hub;
@@ -682,6 +689,7 @@ function Hub({ radius, rtl, inner, lit, onPress }: { radius: number; rtl: boolea
   const round = { width: disc, height: disc, borderRadius: disc / 2 };
   return (
     <Pressable
+      onPressIn={onPressIn}
       onPress={onPress}
       haptic={false}
       reach="none"

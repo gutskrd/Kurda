@@ -3,6 +3,7 @@ import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { HELPLINE_URL, MAX_REPORT_NOTE_LEN, REPORT_CATEGORIES, type ReportCategory, type ReportReceipt } from '@kurda/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { describeError } from '../api/errors';
+import { useKept } from '../api/kept';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -56,7 +57,7 @@ export function ReportReasonScreen({
   return (
     <GradientBackground>
       <ScreenHeader onBack={onExit} />
-      {step === 'help' ? <HelpFirst onContinue={() => setStep('note')} /> : <NoteStep ask={ask} why={why} onSent={setReceipt} />}
+      {step === 'help' ? <HelpFirst onContinue={() => setStep('note')} /> : <NoteStep id={id} ask={ask} why={why} onSent={setReceipt} />}
     </GradientBackground>
   );
 }
@@ -95,13 +96,14 @@ function HelpFirst({ onContinue }: { onContinue: () => void }): React.JSX.Elemen
   );
 }
 
-function NoteStep({ ask, why, onSent }: { ask: ReportAsk; why: ReportCategory; onSent: (receipt: ReportReceipt) => void }): React.JSX.Element {
+function NoteStep({ id, ask, why, onSent }: { id: string; ask: ReportAsk; why: ReportCategory; onSent: (receipt: ReportReceipt) => void }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const foot = useFoot();
-  const [note, setNote] = useState('');
+  // Going back for another reason keeps what was written.
+  const [note, setNote] = useKept(`report-note:${id}`, '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = t('report.noteLabel');

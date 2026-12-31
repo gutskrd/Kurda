@@ -35,6 +35,7 @@ import { GameFront } from '../games/GameFront';
 import { PersonalBest } from '../games/PersonalBest';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { dialectNameKey } from '../i18n/dialectName';
+import { useOfflineLine } from '../net/saysOffline';
 
 /** A dialect is called by its own name in every language, the way a language is. */
 
@@ -76,6 +77,7 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
   const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   // One round a day covers both ways, so once it is played one notice stands in the place of both.
   const round = useDailyRound('last-letter');
 

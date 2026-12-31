@@ -24,6 +24,7 @@ import { reactionLabel, type Reactor } from './RojFaces';
 import { MemoryRound, RoundButton } from './MemoryRound';
 import { EmptyState } from '../theme/EmptyState';
 import { AskWhenBack } from '../net/backOnline';
+import { useOfflineLine } from '../net/saysOffline';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
 
@@ -104,6 +105,7 @@ export function RojSeenSheet({
   const { colors } = useTheme();
   const [state, setState] = useState<{ id: string; people: RojSeenBy[] } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
 
   const read = useCallback(async (): Promise<void> => {
     if (!id) return;
@@ -197,6 +199,7 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
   const userId = user?.id;
 
   useEffect(() => {
@@ -329,6 +332,7 @@ export function MemoryNameSheet({
   const [title, setTitle] = useState(start);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
   const [wasUp, setWasUp] = useState(visible);
   if (wasUp !== visible) {
     setWasUp(visible);

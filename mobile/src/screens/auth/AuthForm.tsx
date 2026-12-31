@@ -10,6 +10,7 @@ import { radii, spacing, typography } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
+import { useOfflineLine } from '../../net/saysOffline';
 
 /**
  * One labelled field. `autoComplete` (Android) and `textContentType` (iOS) let the keychain and password managers
@@ -124,6 +125,7 @@ export function LinkText(props: { label: string; onPress: () => void }) {
 
 export function FormError({ message }: { message: string | null }) {
   const { colors } = useTheme();
+  useOfflineLine(message);
   if (!message) return null;
   return <Text style={[styles.formError, { color: colors.danger }]}>{message}</Text>;
 }

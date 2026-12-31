@@ -29,6 +29,7 @@ import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { allowsPictureCheck } from '../legal/pictureCheck';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * Change a group's picture, name and description, as its owner or an admin. The picture changes as soon as one is
@@ -51,6 +52,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
   const [refusal, setRefusal] = useState<PictureRejection | null>(null);
   // The group could not be read at all: said, with the way to ask again.

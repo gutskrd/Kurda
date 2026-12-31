@@ -15,6 +15,7 @@ import { NO_LAYERS, type RojItem } from '@kurda/shared';
 import { renderWithProviders, settle } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { navigation } from '../play/testing/navigation';
 import { RojRow } from './RojRow';
 import { resetSending, sendRoj, useSender, type Made, type Sender } from './sending';
@@ -30,6 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  act(goOnline);
   testAuth.user = me;
   vi.restoreAllMocks();
 });
@@ -164,6 +166,22 @@ describe('the row of days on Home', () => {
       await act(async () => arrive({ ok: true, item: item('new', { kind: 'photo' }) }));
       fireEvent.click(await screen.findByRole('button', { name: 'My day' }));
       expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: testAuth.user!.id });
+    });
+
+    it('says calmly that one without a connection waits, and lets it be changed or thrown away', async () => {
+      share.run.mockResolvedValue({ ok: false, error: 'Can’t reach Hevalo right now.', offline: true });
+      await sending();
+      act(goOffline);
+      expect(await screen.findByTestId('roj-waits')).toBeTruthy();
+      expect(screen.queryByTestId('roj-stuck')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'My day, Goes out once you’re online' }));
+      expect(await screen.findByText('Goes out once you’re online')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
+      share.run.mockResolvedValue({ ok: true, item: null });
+      act(goOnline);
+      await vi.waitFor(() => expect(screen.queryByTestId('roj-waits')).toBeNull());
+      expect(share.run).toHaveBeenCalledTimes(2);
     });
 
     it('keeps one that was refused, to be tried again, changed or thrown away', async () => {

@@ -109,6 +109,7 @@ import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 import { TagsChip, TagsSheet } from './TagPicker';
+import { useOfflineLine } from '../net/saysOffline';
 
 export type { PickedPicture } from './picked';
 
@@ -216,6 +217,7 @@ function Composer({
   const [showSource, setShowSource] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   /** A limit on the account: said with the way to Account standing (reports/SendError). */
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const [closing, setClosing] = useState(false);

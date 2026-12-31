@@ -10,6 +10,10 @@ service deciding who may act.
   then copy, favourites, unsend or report.
 - Pulling a message to the left answers it too. Pulling to the right is left to the system, which goes back with it.
 - The message being answered stands over the text field, and is kept with the draft.
+- A message the server was not reached for stays in its chat, also after the app was closed, and goes out by itself once there is a
+  connection (`mobile/src/chat/outbox.ts`): never twice, since the chat is read first, and not after a day, when it waits for the
+  writer. It is kept on the phone for the account that wrote it and removed at sign-out. Comments do the same
+  (`mobile/src/comments/waiting.ts`).
 - A tap on a quote goes to the message, through up to twelve older pages, and marks it for a moment.
 - A tap on the faces under a message opens who reacted.
 

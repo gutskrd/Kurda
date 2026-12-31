@@ -38,6 +38,7 @@ import { RojActions } from './RojSheets';
 import { useRojWho, WhoButton, WhoSheet } from './RojWho';
 import { sendRoj, useSender, type Made, type MadeCard } from './sending';
 import { stageFor } from './stage';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * Making one for your day: take it, put something on it if you like, share it. The picture keeps one place and size
@@ -202,6 +203,7 @@ function Maker({ start, card: brought, made, post = false, forPage = false, word
   const lain = useRef<readonly Thing[]>([]);
   const [writing, setWriting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  useOfflineLine(said);
   const [asking, setAsking] = useState(false);
   const { who, choose } = useRojWho(made?.who);
   const [choosing, setChoosing] = useState(false);

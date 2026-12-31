@@ -14,6 +14,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { useAuth } from './AuthContext';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * Deleting the account, for every place that offers it: Settings, the policy prompt, and the two screens a new account
@@ -35,6 +36,7 @@ function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: (
   const shake = useErrorShake();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   // A sign-up that never confirmed its address is closed at once too: there is nothing on it to come back for.
   const unconfirmed = !isGuest && user?.emailVerified === false;
   // A parent's child profiles are deleted with the account, so they are named before anything is asked.

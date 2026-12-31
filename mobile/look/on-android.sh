@@ -7,8 +7,13 @@ on_phone() { limit 60 adb -s "$phone" shell "$@"; }
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 # start_phone: starts the phone android-phone.sh made, with whatever is on it, ready to be walked, and names it in $phone.
 start_phone() {
-  nohup "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-    -gpu swiftshader_indirect -camera-back emulated -camera-front emulated >>"$RUNNER_TEMP/look-emulator.log" 2>&1 </dev/null &
+  local help
+  # The older way of drawing without a graphics card is no longer looked after, and now and then ends the phone as a game starts to draw.
+  help=$("$ANDROID_HOME/emulator/emulator" -help-gpu 2>&1 | tee -a "$RUNNER_TEMP/look-emulator.log")
+  case "$help" in *swangle_indirect*) drawn=swangle_indirect ;; *) drawn=swiftshader_indirect ;; esac
+  echo "The phone is drawn with $drawn"
+  nohup bash -c '"$@"; echo "The emulated phone ended with $?"' phone "$ANDROID_HOME/emulator/emulator" -avd Look -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+    -gpu "$drawn" -camera-back emulated -camera-front emulated >>"$RUNNER_TEMP/look-emulator.log" 2>&1 </dev/null &
   limit 300 adb wait-for-device || return 1
   for _ in $(seq 120); do
     [ "$(limit 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break

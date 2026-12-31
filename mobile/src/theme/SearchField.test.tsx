@@ -6,7 +6,8 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-import { useState } from 'react';
+import { useState, type ContextType } from 'react';
+import { NavigationContext } from '@react-navigation/core';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -37,5 +38,19 @@ describe('SearchField', () => {
     expect(field()).toHaveProperty('value', '');
     expect(document.activeElement).toBe(field());
     expect(clearButton()).toBeNull();
+  });
+
+  it('puts the keyboard away once a result is opened, so it is not over them on the way back', () => {
+    const left: (() => void)[] = [];
+    const page = { addListener: (event: string, then: () => void) => (event === 'blur' && left.push(then), () => undefined) } as unknown as ContextType<typeof NavigationContext>;
+    renderWithProviders(
+      <NavigationContext.Provider value={page}>
+        <Field start="silav" />
+      </NavigationContext.Provider>,
+    );
+    field().focus();
+    expect(document.activeElement).toBe(field());
+    left.forEach((leave) => leave());
+    expect(document.activeElement).not.toBe(field());
   });
 });

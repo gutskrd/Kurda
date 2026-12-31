@@ -19,6 +19,7 @@ import { AskWhenBack } from '../net/backOnline';
 import { FaceRound } from './FaceRound';
 import { RojFacesSheet, personName, type FacesOpen, type Reactor } from './RojFaces';
 import { SeenLine, type RojAction } from './RojSheets';
+import { useOfflineLine } from '../net/saysOffline';
 
 export interface Reactors {
   marks: readonly { reaction: MessageMark; count: number }[];
@@ -50,6 +51,7 @@ export function WhoReacted({
   const navigation = useNavigation<RootNavigation>();
   const [read, setRead] = useState<Reactors | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
   const [looking, setLooking] = useState<FacesOpen | null>(null);
   const report = useReport();
 

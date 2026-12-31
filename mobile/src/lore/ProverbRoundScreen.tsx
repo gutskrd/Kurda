@@ -43,6 +43,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { getProverbRound, openProverbRound, startProverbRound, type ProverbRoundResult, type ProverbRoundView } from './api';
 import { centred, kurdishIn, textIn } from './labels';
+import { useOfflineLine } from '../net/saysOffline';
 
 const MODE_KEY: Record<ProverbRoundMode, { name: TranslationKey; line: TranslationKey; ask: TranslationKey }> = {
   meaning: { name: 'lore.round.meaning', line: 'lore.round.meaningLine', ask: 'lore.round.askMeaning' },
@@ -80,6 +81,7 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
   const [struck, setStruck] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const play = useRef<SoloPlay<ProverbRoundItemView, ProverbRoundHint, ProverbRoundCorrection> | null>(null);
   useEffect(() => () => play.current?.leave(), []);
 

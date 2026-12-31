@@ -40,6 +40,7 @@ import { joinByCode } from './api';
 import { Face } from './CodeTicket';
 import { joinCodeError } from './joinCode';
 import { lobbyRoute } from './routes';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * Join with a code, the way into any game for someone a friend told a code to: on the Games hub, in the Stories
@@ -67,6 +68,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
   const [code, setCode] = useState(() => typedJoinCode(linked ?? ''));
   const [phase, setPhase] = useState<Phase>('typing');
   const [message, setMessage] = useState<string | null>(null);
+  useOfflineLine(message);
   const [focused, setFocused] = useState(false);
   // How many boxes have turned green; they turn one after another once the code is accepted.
   const [flipped, setFlipped] = useState(0);
