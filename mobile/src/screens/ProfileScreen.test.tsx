@@ -16,7 +16,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { uploadProfilePhoto, type UploadResult } from '../profile/photoUpload';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { navigation } from '../play/testing/navigation';
 import { UnreadProvider } from '../messages/unread';
 import { ProfileScreen } from './ProfileScreen';
@@ -24,11 +25,17 @@ import { atHandle } from '../profile/handle';
 import { en } from '../i18n/catalogues/en';
 
 patchReactNativeWeb({ reduceMotion: true });
-beforeEach(() => navigation.navigate.mockReset());
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  // What the phone kept of the profile the test before showed.
+  localStorage.clear();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+const KEPT = 'hevalo_profile_last_v1';
 
 function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmancî dibim.' as string | null, me = {} as Record<string, unknown>, followers = 0 } = {}) {
   testAuth.client = fakeClient({
@@ -222,6 +229,32 @@ describe('your profile', () => {
     expect(await screen.findByRole('button', { name: en['profile.about'] })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('profile-badge-row')).toBeNull());
     expect(screen.queryByText(/Badges/)).toBeNull();
+  });
+
+  it('opens on how it last stood, without a connection too, and is read again by itself once there is one', async () => {
+    open({ me: { email: 'rojda@example.com', kurdishSign: 'kurdish' } });
+    await screen.findByText('23');
+    await waitFor(() => expect(localStorage.getItem(KEPT)).toContain('Fêrî Kurmancî dibim.'));
+    // Only what the page draws is kept.
+    expect(localStorage.getItem(KEPT)).not.toMatch(/example\.com|kurdishSign/);
+    cleanup();
+    goOffline();
+    const lost = fail({ status: 0, kind: 'network' });
+    let me: ReturnType<typeof ok> = lost;
+    testAuth.client = fakeClient({ 'GET /me': () => me, 'GET /me/wallet': lost, 'GET /me/inventory': lost, 'GET /users/me': lost, 'GET /users/me/activity': lost });
+    renderWithProviders(
+      <UnreadProvider>
+        <ProfileScreen />
+      </UnreadProvider>,
+    );
+    expect(await screen.findByText('Fêrî Kurmancî dibim.')).toBeTruthy();
+    expect(screen.getByText('23')).toBeTruthy();
+    expect(screen.getByTestId('profile-badge-row')).toBeTruthy();
+    await act(async () => undefined);
+    me = ok({ user: { id: 'me', username: 'rojda', displayName: 'Rojda', bio: 'Ez vegeriyam.', xp: 0, streak: { current: 0, longest: 0, freezes: 0, lastActiveOn: null, daysLearned: 0 }, profilePhotoUrl: null } });
+    act(() => goOnline());
+    expect(await screen.findByText('Ez vegeriyam.', undefined, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText('23')).toBeTruthy();
   });
 
   // The menu holds Friends, where new followers stand first.
