@@ -201,6 +201,8 @@ describe('a chapter', () => {
     await laidOut(50, 200);
     expect(page().getByText('Hevalo brings you to a blue gate.')).toBeTruthy();
     expect(page().queryByText('An apple at the gate.')).toBeNull();
+    // Each on paper of its own, which is what turns.
+    expect((screen.getByTestId('book-pages').firstElementChild as HTMLElement).style.backgroundColor).toBe('rgb(27, 24, 19)');
     next();
     expect(page().getByText('An apple at the gate.')).toBeTruthy();
     expect(page().getByText('silav')).toBeTruthy();
