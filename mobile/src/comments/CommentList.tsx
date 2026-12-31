@@ -18,7 +18,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useFootBar } from '../navigation/footRoom';
 import type { VoiceNote } from '../library/VoiceRecorder';
 import { useBarRoom } from '../navigation/tabBarLayout';
-import { noticeTime } from '../notifications/inbox';
+import { useAgo } from '../notifications/useAgo';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
 import { ClayButton, ErrorRetry } from '../theme/glass';
@@ -120,6 +120,7 @@ function CommentRow({
   const held = useAccountHeld();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const ago = useAgo(c.failed || c.pending ? null : c.createdAt);
   // In Soranî and Arabic a comment starts on the right; what somebody wrote keeps its own direction.
   const dir = useDirection();
   const edge = dir.row === 'row-reverse' ? 'flex-end' : 'flex-start';
@@ -215,7 +216,7 @@ function CommentRow({
             </Pressable>
           )}
           <Text style={[styles.age, { color: colors.textSecondary }]} numberOfLines={1}>
-            {c.failed ? '' : c.pending ? t('comments.posting') : noticeTime(c.createdAt, t, locale)}
+            {c.failed ? '' : c.pending ? t('comments.posting') : ago}
           </Text>
         </View>
         {audio}

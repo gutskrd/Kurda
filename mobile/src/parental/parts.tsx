@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import type { StickerKind } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
@@ -15,6 +15,8 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { nameOf, type PersonRef } from './api';
 
 /** The pieces the parental pages share: a person's row, the page's opening, and the moment two accounts connect. */
@@ -96,9 +98,9 @@ const SUCCESS_REDUCED_MS = 900;
 export function SuccessMoment({ text, onDone }: { text: string; onDone: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useAnimated(0);
   const latest = useRef(onDone);
-  latest.current = onDone;
+  useNewest(latest, onDone);
   useEffect(() => {
     const run = reduce ? timing(p, 1, duration.base) : springTo(p, 1, 'release');
     run.start();
@@ -127,7 +129,7 @@ export function ThinBar({ share }: { share: number }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const p = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (!reduce) timing(p, 1, duration.progress).start();
   }, [p, reduce]);

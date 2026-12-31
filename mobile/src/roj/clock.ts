@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The time one Roj has on the screen, as a value from 0 to 1 that fills its bar. It waits while `running` is false (a
@@ -7,7 +8,7 @@ import { Animated, Easing } from 'react-native';
  * again. `onEnd` is called when it has run out by itself.
  */
 export function useRojClock(key: string, ms: number, running: boolean, onEnd: () => void): Animated.Value {
-  const value = useRef(new Animated.Value(0)).current;
+  const value = useAnimated(0);
   const played = useRef(0);
   const ended = useEffectEvent(onEnd);
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { roadTitleShown, type GoalOption, type RoadView } from '@kurda/shared';
@@ -17,6 +17,7 @@ import { Pressable } from '../theme/Pressable';
 import { pressedDim } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { RoadSeal } from './RoadSeal';
 import { FOR_WORDS, GOAL_WORDS } from './words';
 
@@ -34,8 +35,8 @@ const GLOW_DELAY_MS = 240;
  */
 function useSealPress(sealed: boolean): { seal: object; ring: object } {
   const reduce = useReducedMotion();
-  const press = useRef(new Animated.Value(sealed && !reduce ? 0 : 1)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const press = useAnimated(sealed && !reduce ? 0 : 1);
+  const glow = useAnimated(0);
   useEffect(() => {
     // Left before the press had finished, the seal is simply in place.
     if (!sealed) {

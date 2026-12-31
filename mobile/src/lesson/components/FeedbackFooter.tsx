@@ -29,6 +29,7 @@ import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useValley } from '../ValleyScope';
 import { CARD, PORTRAIT_PALETTES } from '../valley';
 import { usePageWidth } from '../../theme/pageWidth';
+import { useAnimated } from '../../theme/useAnimated';
 import { meaningText } from '../meaningText';
 import { TipsBulb } from './TipsBulb';
 
@@ -139,7 +140,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const valley = useValley();
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const slide = useRef(new Animated.Value(0)).current;
+  const slide = useAnimated(0);
   const [height, setHeight] = useState(0);
   const [barHeight, setBarHeight] = useState(0);
   const [stage, setStage] = useState<'away' | 'rising' | 'up' | 'leaving'>('away');
@@ -363,7 +364,7 @@ function Portrait({ good, end, children }: { good: boolean; end: boolean; childr
 function Badge({ good, size = 32, rim }: { good: boolean; size?: number; rim?: string }): React.JSX.Element {
   const valley = useValley();
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const p = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       p.setValue(1);

@@ -26,6 +26,7 @@ import { GAME_NAME_KEY } from './labels';
 import { codePath, codeTone, shareMessage, spelledCode } from './joinCode';
 import { TicketTear } from './Ticket';
 import { SheetSlot } from '../theme/SheetSlot';
+import { useAnimated } from '../theme/useAnimated';
 
 interface TicketProps {
   game: PlayGame;
@@ -176,7 +177,7 @@ function CodeTiles({ game, code, onPress }: { game: PlayGame; code: string; onPr
   }, [reduce, arrived, arrive]);
 
   // The shine, every few seconds once the tiles are in, and only while the screen is in front.
-  const glint = useRef(new Animated.Value(0)).current;
+  const glint = useAnimated(0);
   useEffect(() => {
     if (!alive || !arrived || width === 0) return;
     const loop = Animated.loop(Animated.sequence([Animated.delay(GLINT_EVERY_MS), timing(glint, 1, GLINT_MS, { easing: Easing.inOut(Easing.quad) })]));

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from './animate';
 import { ENTRANCE, duration } from './motion';
+import { useAnimated } from './useAnimated';
 
 /** Which way slides are turning: on to a later one, or back. */
 export type SlideDirection = 'forward' | 'back';
@@ -102,7 +103,7 @@ function Pane({
   children: ReactNode;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(role === 'in' && animate ? 0 : 1)).current;
+  const p = useAnimated(role === 'in' && animate ? 0 : 1);
   // Whether the slide is fully in: the first slide from the start; one that began leaving not until it has fully returned.
   const there = useRef(!(role === 'in' && animate));
 

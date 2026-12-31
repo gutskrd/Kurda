@@ -19,6 +19,7 @@ import {
   entranceDelay,
   spring,
 } from './motion';
+import { useAnimated } from './useAnimated';
 
 /**
  * The motion tokens (motion.ts) as React Native easings and springs, plus the small animations screens share: press,
@@ -80,7 +81,7 @@ export function usePressScale(enabled = true): {
   onPressOut: () => void;
 } {
   const reduce = useReducedMotion();
-  const value = useRef(new Animated.Value(1)).current;
+  const value = useAnimated(1);
   const pressedAt = useRef(0);
   const live = enabled && !reduce;
   const onPressIn = useCallback(() => {
@@ -108,7 +109,7 @@ export function usePressScale(enabled = true): {
  */
 export function usePressSink(depth: number, enabled = true): { sink: Animated.Value | number; onPressIn: () => void; onPressOut: () => void } {
   const reduce = useReducedMotion();
-  const value = useRef(new Animated.Value(0)).current;
+  const value = useAnimated(0);
   const live = enabled && !reduce;
   const onPressIn = useCallback(() => {
     if (!live) return;
@@ -128,7 +129,7 @@ const SINK_MS = 60;
 /** A wrong answer's short shake (about 300 ms, three diminishing swings); `run()` plays it, and under Reduce Motion the colour says it alone. */
 export function useShake(): { translateX: Animated.Value; run: () => void } {
   const reduce = useReducedMotion();
-  const translateX = useRef(new Animated.Value(0)).current;
+  const translateX = useAnimated(0);
   const run = useCallback(() => {
     if (reduce) return;
     translateX.stopAnimation();
@@ -156,7 +157,7 @@ export function useErrorShake(): { translateX: Animated.Value; run: () => void }
 /** A right answer's gentle pop on the spring; nothing under Reduce Motion. */
 export function usePop(): { scale: Animated.Value; run: () => void } {
   const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useAnimated(1);
   const run = useCallback(() => {
     if (reduce) return;
     scale.stopAnimation();
@@ -184,7 +185,7 @@ export function useCountUp(to: number, { from = 0, delayMs = 0, ms, over = false
     let began: number | null = null;
     const wait = setTimeout(() => {
       const tick = (now: number) => {
-        began ??= now;
+        if (began === null) began = now;
         const t = (now - began) / total;
         setValue(countAt(from, to, easeOut(t)));
         if (t < 1) frame = requestAnimationFrame(tick);
@@ -221,7 +222,7 @@ export function useListEntrance(ready: boolean): (index: number) => number | nul
 /** A value from 0 to 1, played once after `delayMs` when `play` is set at mount. */
 export function useEnter(play: boolean, delayMs = 0, ms: number = duration.slow): Animated.Value {
   const [initial] = useState(play ? 0 : 1);
-  const value = useRef(new Animated.Value(initial)).current;
+  const value = useAnimated(initial);
   // Plays only once, on mount, with the timing asked for then.
   const [first] = useState({ ms, delayMs });
   useEffect(() => {

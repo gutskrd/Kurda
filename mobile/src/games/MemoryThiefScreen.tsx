@@ -38,6 +38,7 @@ import { HOLLOW, OnPaper, PAPER_SOFT, PIECE, Piece } from './pieces';
 import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import { heldDim } from '../theme/MotionParts';
+import { useAnimated } from '../theme/useAnimated';
 import { useReader } from './reader';
 
 /**
@@ -103,7 +104,7 @@ export function memoryTokens(pieces: readonly MemoryStudyPiece[]): MemoryToken[]
 /** A word that will vanish: still while it is studied, lifting off like ink when the thief comes. */
 function InkWord({ text, lifting, order, style }: { text: string; lifting: boolean; order: number; style: object }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const lift = useRef(new Animated.Value(0)).current;
+  const lift = useAnimated(0);
   useEffect(() => {
     if (!lifting) return;
     if (reduce) {
@@ -131,7 +132,7 @@ function InkWord({ text, lifting, order, style }: { text: string; lifting: boole
  */
 function useGlow(on: boolean): Animated.Value {
   const alive = useMotionAlive();
-  const glow = useRef(new Animated.Value(0.45)).current;
+  const glow = useAnimated(0.45);
   useEffect(() => {
     if (!on || !alive) {
       glow.setValue(on ? 0.45 : 0);
@@ -147,7 +148,7 @@ function useGlow(on: boolean): Animated.Value {
 /** The study's time: a ribbon along the page's top edge that runs down to nothing. */
 function StudyRibbon({ seconds, color, rtl }: { seconds: number; color: string; rtl: boolean }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const left = useRef(new Animated.Value(1)).current;
+  const left = useAnimated(1);
   useEffect(() => {
     if (reduce) return;
     // Linear, since a clock runs at one speed; the default curve would misstate the time left.
@@ -190,7 +191,7 @@ function GapSlot({
   const waiting = look === 'empty' || look === 'again';
   const glow = useGlow(waiting);
   const reduce = useReducedMotion();
-  const settle = useRef(new Animated.Value(look === 'right' || look === 'typo' || look === 'wrong' ? 0 : 1)).current;
+  const settle = useAnimated(look === 'right' || look === 'typo' || look === 'wrong' ? 0 : 1);
   useEffect(() => {
     if (look !== 'right' && look !== 'typo' && look !== 'wrong') return;
     if (reduce) {

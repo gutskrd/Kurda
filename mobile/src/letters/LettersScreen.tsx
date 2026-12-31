@@ -60,7 +60,7 @@ import { playSound } from '../feedback/sounds';
 import { LetterWindow, letterViewHeight, type WindowScene } from './LetterWindow';
 import { BirdBadge, LetterSheet } from './LetterParts';
 import { LetterPage } from './LetterPage';
-import { LetterComposer, rememberPaper, rememberedPaper, type ComposedLetter } from './LetterComposer';
+import { LetterComposer, rememberPaper, useRememberedPaper, type ComposedLetter } from './LetterComposer';
 import { usePaperScroll } from './usePaperScroll';
 import { letterErrorText } from './errors';
 import { BirdPicker } from './BirdPicker';
@@ -73,6 +73,7 @@ import { isHeld, rejectionOf } from '../pictures/review';
 import { usePageWidth } from '../theme/pageWidth';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { EmptyState } from '../theme/EmptyState';
+import { useNewest } from '../theme/useNewest';
 
 /** A correspondence id as a notification names it (`bird`); anything else is ignored. */
 const THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -168,13 +169,14 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   }, []);
 
   // The paper you last wrote on, for this sheet and any correspondence opened from here.
+  const lastPaper = useRememberedPaper();
   useEffect(() => rememberPaper(data?.paper), [data?.paper]);
 
   // The correspondence a notification named, handled with a read made after it arrived, which knows its letter.
   const hint = bird && THREAD_ID.test(bird) ? bird : null;
   const [hintFrom, setHintFrom] = useState<{ id: string; seq: number } | null>(null);
   const readSoFar = useRef(home.read);
-  readSoFar.current = home.read;
+  useNewest(readSoFar, home.read);
   const { asked, reload } = home;
   useEffect(() => {
     if (!hint) {
@@ -207,7 +209,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
 
   // What became of a notification's bird: it lands here and is released, or its correspondence opens.
   const birdUsed = useRef(onBirdUsed);
-  birdUsed.current = onBirdUsed;
+  useNewest(birdUsed, onBirdUsed);
   useEffect(() => {
     if (!bird) return;
     if (!hint) {
@@ -762,7 +764,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   // Back from the paper is to the window, on every phone's own way back too.
   useGameBack(writing ? putAway : null);
 
-  if (writing) return <LetterPage paper={data.paper ?? rememberedPaper()} draft={NEW_LETTER} busy={busy} error={error} onSend={(letter) => void send(letter)} onBack={putAway} />;
+  if (writing) return <LetterPage paper={data.paper ?? lastPaper} draft={NEW_LETTER} busy={busy} error={error} onSend={(letter) => void send(letter)} onBack={putAway} />;
 
   return (
     <GradientBackground>
@@ -847,7 +849,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                       onSend={(letter) => void answer(letter)}
                       error={error}
                       canDraw
-                      paper={data.paper ?? rememberedPaper()}
+                      paper={data.paper ?? lastPaper}
                       host={page.host}
                       draft={visitorDraft(visitor.letter.id)}
                       testID="letters-visitor-answer"

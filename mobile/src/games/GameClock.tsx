@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Moving, { Easing as Linear, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -10,6 +10,7 @@ import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * A game's clocks. Each keeps its own time, so a second passing draws these few words again and not the game's whole
@@ -179,7 +180,7 @@ function Track({ endsAt, total, running, low, left }: { endsAt: number; total: n
   const dir = useDirection();
   const still = useReducedMotion();
   const share = (ms: number): number => Math.max(0, Math.min(1, ms / total));
-  const fill = useRef(new Animated.Value(share(endsAt - Date.now()))).current;
+  const fill = useAnimated(share(endsAt - Date.now()));
   useEffect(() => {
     if (still || !running) return;
     const rest = Math.max(0, endsAt - Date.now());

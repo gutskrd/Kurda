@@ -48,7 +48,7 @@ describe('a post’s pictures full screen', () => {
     expect(screen.getByTestId('picture-viewer-by').textContent).toContain('Rojda');
   });
 
-  it('turns page by page with a tick for each new picture, and closes on the one last shown', () => {
+  it('turns page by page with a tick for each new picture, and closes on the one last shown', async () => {
     vi.useFakeTimers();
     resetHaptics();
     const felt: HapticEvent[] = [];
@@ -62,8 +62,8 @@ describe('a post’s pictures full screen', () => {
     const pager = page.closest('[class*="overflowX"]') as HTMLElement;
     Object.defineProperty(pager, 'scrollLeft', { configurable: true, value: 390 * 2 });
     fireEvent.scroll(pager);
-    // The web scroller reports the scroll once more when it stops; that is settled here, never after the test.
-    act(() => vi.advanceTimersByTime(150));
+    // The web scroller reports the scroll once more when it stops, and lays out its pages after that; both are settled here, never after the test.
+    await act(() => vi.advanceTimersByTimeAsync(300));
     expect(vi.getTimerCount()).toBe(0);
     expect(screen.getByText('3/3')).toBeTruthy();
     expect(felt).toEqual(['select']);

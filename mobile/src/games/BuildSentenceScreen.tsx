@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -29,6 +29,7 @@ import { display } from '../theme/fonts';
 import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
@@ -86,8 +87,8 @@ export function difficultyForStep(step: number): GameDifficulty {
 /** A tile that has just been laid: it arrives lifted and snaps down onto the line, or dips when the line settles. */
 function SnapTile({ children, settle, order, onTall }: { children: React.ReactNode; settle: boolean; order: number; onTall: (height: number) => void }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const lift = useRef(new Animated.Value(reduce ? 0 : 1)).current;
-  const dip = useRef(new Animated.Value(0)).current;
+  const lift = useAnimated(reduce ? 0 : 1);
+  const dip = useAnimated(0);
   useEffect(() => {
     if (reduce) return;
     const run = springTo(lift, 0, 'bouncy');
@@ -127,7 +128,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
   const [tried, setTried] = useState<string | null>(null);
   const done = result?.done === true;
   const locked = done || busy;
-  const fill = useRef(new Animated.Value(0)).current;
+  const fill = useAnimated(0);
   // A shelf under every row the words fill: how tall a tile stands, and the rows together.
   const [tall, setTall] = useState(TILE);
   const [stack, setStack] = useState(TILE);

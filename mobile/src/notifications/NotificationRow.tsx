@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -29,6 +29,7 @@ import { NOTICE, NOTICE_ROW_HEIGHT } from './rowMetrics';
 import { SWIPE } from './swipe';
 import { useRowSwipe } from './useRowSwipe';
 import { pressedDim } from '../theme/motion';
+import { useAnimated } from '../theme/useAnimated';
 
 export interface NoticeRowProps {
   title: string;
@@ -100,7 +101,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
   const titleDir = dir.rtl && RTL_SCRIPT.test(title) ? dir.text : dir.free;
 
   // The dot fades out as the row is read.
-  const fresh = useRef(new Animated.Value(unread ? 1 : 0)).current;
+  const fresh = useAnimated(unread ? 1 : 0);
   useEffect(() => {
     const to = unread ? 1 : 0;
     if (reduce) {

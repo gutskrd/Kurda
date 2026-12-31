@@ -39,6 +39,7 @@ import { avatarAssetUrl } from './cosmetics';
 import { PendingPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { useArtOverrides } from '../art/overrides';
 
 interface Me {
   username: string;
@@ -71,6 +72,7 @@ const MAX_BIO = 1000;
 export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client, user, refreshUser } = useAuth();
   const { colors } = useTheme();
+  const art = useArtOverrides();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const topInset = useScreenTopInset();
@@ -378,7 +380,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
                       { borderColor: selected === a.key ? colors.primary : colors.glassBorder },
                     ]}
                   >
-                    <Avatar name="" size={44} photoUrl={avatarAssetUrl(a.key)} />
+                    <Avatar name="" size={44} photoUrl={avatarAssetUrl(a.key, art)} />
                   </PressableScale>
                 );
               })}

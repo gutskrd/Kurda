@@ -28,6 +28,7 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import { letGo, untilCaught } from '../theme/settle';
 import { layout, radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
+import { useNewest } from '../theme/useNewest';
 import { useStampSize } from './GameStamp';
 
 /** One card on the ring, its words already in the reader's language. */
@@ -275,7 +276,7 @@ export function StampRing<T extends RingItem>({
   // The page's drawings reach each card through one steady pair of functions, so a card is drawn again only when its
   // own item, place or front changes.
   const drawn = useRef({ face, backOf });
-  drawn.current = { face, backOf };
+  useNewest(drawn, { face, backOf });
   const drawFace = useCallback((item: RingItem, state: RingFace) => drawn.current.face(item as T, state), []);
   const drawBack = useCallback((item: RingItem, ink: string) => drawn.current.backOf(item as T, ink), []);
 
@@ -293,11 +294,11 @@ export function StampRing<T extends RingItem>({
     setFlipped((was) => !was);
   };
   const press = useRef((_index: number): void => undefined);
-  press.current = (index) => {
+  useNewest(press, (index) => {
     if (caught.get()) return;
     if (index === front) turnOver();
     else bring(index);
-  };
+  });
   const pressCard = useCallback((index: number) => press.current(index), []);
 
   const onAction = (e: AccessibilityActionEvent): void => {

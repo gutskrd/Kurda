@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { PATH_BAR, PATH_RETURN, TOPIC_STARS, applePath, barPieces } from '@kurda/shared';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { useTheme } from '../theme/ThemeProvider';
+import { useAnimated } from '../theme/useAnimated';
 import { TRACK } from './path';
 
 /**
@@ -45,8 +46,8 @@ export function TopicBar({
   const pieces = barPieces(bar.of);
   // A completed round fills all the way before the next begins.
   const target = from && roundDone ? bar.of : bar.filled;
-  const shown = useRef(new Animated.Value(from ? from.filled : bar.filled)).current;
-  const gold = useRef(new Animated.Value(from ? (from.whole ? 1 : 0) : bar.whole ? 1 : 0)).current;
+  const shown = useAnimated(from ? from.filled : bar.filled);
+  const gold = useAnimated(from ? (from.whole ? 1 : 0) : bar.whole ? 1 : 0);
   useEffect(() => {
     if (!from) {
       shown.setValue(bar.filled);

@@ -9,6 +9,7 @@ import { springTo } from '../theme/animate';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
+import { useAnimated } from '../theme/useAnimated';
 
 /** A round, and how tall the pile stands with the page round it. */
 const ROUND = 28;
@@ -64,7 +65,7 @@ export function MessagePile({
 function Coming({ spring, style, children }: { spring: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
   const play = spring && !reduce;
-  const p = useRef(new Animated.Value(play ? 0 : 1)).current;
+  const p = useAnimated(play ? 0 : 1);
   const arrive = useEffectEvent(() => {
     if (!play) return;
     const run = springTo(p, 1, 'release');

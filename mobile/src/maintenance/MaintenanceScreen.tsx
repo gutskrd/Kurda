@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { formatExpectedAt } from '../i18n/format';
+import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -19,6 +20,7 @@ import { display } from '../theme/fonts';
 import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { checkStatus, useMaintenance } from './maintenance';
 
 const POLL_MS = MAINTENANCE_POLL_SECONDS * 1000;
@@ -96,7 +98,7 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
   const picture = notice.pictureUrl && notice.pictureUrl !== brokenPicture ? notice.pictureUrl : null;
 
   // A gentle fade in; nothing at all for somebody who has asked for less motion.
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enter = useAnimated(reduceMotion ? 1 : 0);
   useEffect(() => {
     if (reduceMotion) {
       enter.setValue(1);
@@ -116,7 +118,7 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
   const titleDir = notice.title ? dir.free : dir.text;
   const messageDir = notice.message ? dir.free : dir.text;
   // A time already gone is no promise, so it is left out rather than shown in the past.
-  const backBy = notice.backBy && Date.parse(notice.backBy) > Date.now() ? formatExpectedAt(notice.backBy, locale) : null;
+  const backBy = useClock((now) => (notice.backBy && Date.parse(notice.backBy) > now ? formatExpectedAt(notice.backBy, locale, new Date(now)) : null));
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>

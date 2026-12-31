@@ -9,6 +9,7 @@ import { springTo, timing, useShake } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { Ticket, TicketBurst, ticketTone } from './Ticket';
 
 /**
@@ -106,7 +107,7 @@ function HolderTicket({
 
   // Written out: dropped into the row with a turn, settling on the bouncy spring.
   const writing = useRef(enter && !reduce).current;
-  const arrive = useRef(new Animated.Value(writing ? 0 : 1)).current;
+  const arrive = useAnimated(writing ? 0 : 1);
   // Only once, as it is written out: both are fixed at mount.
   useEffect(() => {
     if (!writing) return;
@@ -116,10 +117,10 @@ function HolderTicket({
   }, [writing, arrive]);
 
   // Lifted while the invites are sending, and set down again if refused.
-  const lift = useRef(new Animated.Value(0)).current;
-  const fly = useRef(new Animated.Value(0)).current;
+  const lift = useAnimated(0);
+  const fly = useAnimated(0);
   // Sideways on its own curve, ahead of the rise, so the ticket leaves on an arc like one flicked from a hand.
-  const across = useRef(new Animated.Value(0)).current;
+  const across = useAnimated(0);
   useEffect(() => {
     if (reduce) return;
     if (phase === 'sending') springTo(lift, 1, 'standard').start();
@@ -201,7 +202,7 @@ export function SentFan({ holders, text }: { holders: readonly TicketHolder[]; t
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const dir = useDirection();
-  const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const p = useAnimated(reduce ? 1 : 0);
   // Only once, as the sent tickets are laid down.
   const layDown = useEffectEvent(() => {
     if (reduce) return;

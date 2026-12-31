@@ -6,6 +6,7 @@ import { MovingPart, useLoopClocks } from '../gifts/loopParts';
 import { EMPTY_FILES } from './emptyFiles';
 import { ease } from './animate';
 import { duration } from './motion';
+import { useAnimated } from './useAnimated';
 
 /**
  * A small painted scene for a page with nothing on it yet (shared art/empty-scenes.ts): an animal of the garden up to
@@ -17,7 +18,7 @@ export function EmptyScene({ name, width, style, testID }: { name: EmptySceneNam
   const parts = useMemo(() => emptyScene(name), [name]);
   const [ready, setReady] = useState(false);
   const loaded = useRef(0);
-  const shown = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(0);
   const clocks = useLoopClocks(parts, useMotionAlive() && ready);
   const unit = width / EMPTY_FRAME.w;
 

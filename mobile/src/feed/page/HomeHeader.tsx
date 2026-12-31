@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HOME_SCOPES, type HomeScope } from '@kurda/shared';
@@ -15,6 +15,7 @@ import { Text } from '../../theme/Text';
 import { usePageWidth } from '../../theme/pageWidth';
 import { WordRuler } from '../../theme/WordRuler';
 import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { useAnimated } from '../../theme/useAnimated';
 
 /**
  * What stands over Home's pages: a new post at the start, whose posts in the middle, and search at the end. A tap on
@@ -83,7 +84,7 @@ export function HomeHeader({
   const forWords = room ? room.maxWidth - HOME_SCOPES.length * around : 0;
   const fit = needs > 0 && forWords > 0 ? Math.max(LEAST_WORD, Math.min(1, forWords / needs)) : 1;
   const drawn = share * fit;
-  const at = useRef(new Animated.Value(shown ? 1 : 0)).current;
+  const at = useAnimated(shown ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       at.setValue(shown ? 1 : 0);
@@ -94,7 +95,7 @@ export function HomeHeader({
     return () => run.stop();
   }, [shown, reduce, at]);
   const chosen = scopes ? HOME_SCOPES.indexOf(scopes.value) : 0;
-  const side = useRef(new Animated.Value(chosen)).current;
+  const side = useAnimated(chosen);
   useEffect(() => {
     if (reduce) {
       side.setValue(chosen);
@@ -201,12 +202,12 @@ export function HomeHeader({
 
 function HeadButton({ icon, label, onPress, testID, size, ink }: { icon: IconName; label: string; onPress: () => void; testID: string; size: number; ink: string }): React.JSX.Element {
   // The menu the "+" opens comes out of it, on whichever side of the page it stands.
-  const origin = usePressOrigin();
+  const { ref: placeRef, note } = usePressOrigin();
   return (
     <Pressable
-      ref={origin.ref}
+      ref={placeRef}
       onPress={onPress}
-      onPressIn={() => origin.note()}
+      onPressIn={note}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useHoldHeaderBack } from './headerBack';
 import { BackHandler, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Android's back (the button or the edge swipe) routed through a screen's own way out, so a lesson or a game under way
@@ -12,7 +13,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
  */
 export function useHardwareBack(onBack: (() => void) | null): void {
   const latest = useRef(onBack);
-  latest.current = onBack;
+  useNewest(latest, onBack);
   const on = onBack !== null;
   useFocusEffect(
     useCallback(() => {

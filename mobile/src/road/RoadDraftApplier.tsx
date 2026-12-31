@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { rememberRoadDialect } from '../learn/courseDialect';
 import { forgetRoadDraft, readRoadDraft } from './draft';
 import { noteRoadSealed } from './sealMoment';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Seals the road built before there was an account to the account once there is one, whether it was made then (a guest
@@ -15,7 +16,7 @@ export function RoadDraftApplier(): null {
   const { status, user, client } = auth;
   // The session's helpers are made afresh each render; the latest are read when needed rather than re-running for them.
   const helpers = useRef(auth);
-  helpers.current = auth;
+  useNewest(helpers, auth);
   const busy = useRef(false);
   const missed = useRef(false);
   const asked = useRef<string | null>(null);

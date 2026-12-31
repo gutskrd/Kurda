@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
@@ -15,6 +15,7 @@ import { ON_MEDIA } from '../theme/MediaGlass';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
+import { useAnimated } from '../theme/useAnimated';
 import { STEPS, drawOrder, limitsOf, moved, spotOf, steppedSpot, stepsFor, textWidth, type Step, type Thing } from './make';
 import { RojWords, around } from './RojPicture';
 
@@ -148,7 +149,7 @@ function Movable({
 }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const pop = useRef(new Animated.Value(1)).current;
+  const pop = useAnimated(1);
   const own = spotOf(thing);
   const limits = useMemo(() => limitsOf(thing.kind), [thing.kind]);
   // Its height, and at least as wide: a small word is no harder to take than a sticker.

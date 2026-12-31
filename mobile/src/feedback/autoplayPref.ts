@@ -12,5 +12,5 @@ const autoplay = deviceSwitch('hevalo_autoplay_audio');
 export const autoplayOn = autoplay.isOn;
 export const loadAutoplayPref = autoplay.load;
 export const setAutoplay = autoplay.set;
-export const useAutoplayPref = autoplay.use;
+export const useAutoplayPref = autoplay.useSwitch;
 export const resetAutoplayPref = autoplay.reset;

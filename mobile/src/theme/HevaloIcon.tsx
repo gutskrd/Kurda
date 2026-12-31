@@ -7,6 +7,7 @@ import { springTo, timing } from './animate';
 import { useDayLogo } from './dayLogo';
 import { LOGO_FACES } from './logoFaces';
 import { duration } from './motion';
+import { useAnimated } from './useAnimated';
 
 /**
  * Hevalo as on the app's icon, looking in from the side on its green, his neck running out of the frame: a rounded
@@ -37,7 +38,7 @@ export function HevaloIcon({
   const reduce = useReducedMotion();
   const today = useDayLogo();
   const mood = asked === undefined ? today : asked;
-  const up = useRef(new Animated.Value(0)).current;
+  const up = useAnimated(0);
   const last = useRef(hop);
   useEffect(() => {
     if (hop === last.current) return;

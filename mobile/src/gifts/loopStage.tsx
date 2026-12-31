@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ViewToken, ViewabilityConfigCallbackPairs } from 'react-native';
 import { giftLoopStage, type GiftLoopTurn } from '@kurda/shared';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Which gift loops on the phone play: only those on screen, as their list reports its rows in view, and of those only
@@ -18,7 +19,6 @@ export class GiftLoopViewport {
   private part = new Map<string, number>();
   private whole = new Set<string>();
   private readonly listeners = new Set<() => void>();
-  private version = 0;
 
   /** For the list's `viewabilityConfigCallbackPairs`; made once, as the list requires. */
   readonly pairs: ViewabilityConfigCallbackPairs = [
@@ -38,15 +38,10 @@ export class GiftLoopViewport {
     return (this.whole.has(key) ? 2 : 1) + 1 / (2 + index);
   }
 
-  changes(): number {
-    return this.version;
-  }
-
   private seen(kind: 'part' | 'whole', items: ViewToken[]): void {
     const keys = items.filter((t) => t.isViewable && typeof t.key === 'string');
     if (kind === 'part') this.part = new Map(keys.map((t) => [t.key, t.index ?? 0]));
     else this.whole = new Set(keys.map((t) => t.key));
-    this.version++;
     this.listeners.forEach((l) => l());
   }
 }
@@ -74,8 +69,7 @@ const never = (): (() => void) => () => {};
 export function useGiftLoopPlace(): number {
   const viewport = useContext(ViewportContext);
   const row = useContext(RowContext);
-  useSyncExternalStore(viewport?.subscribe ?? never, () => viewport?.changes() ?? 0);
-  return viewport && row !== null ? viewport.scoreOf(row) : ALONE;
+  return useSyncExternalStore(viewport?.subscribe ?? never, () => (viewport && row !== null ? viewport.scoreOf(row) : ALONE));
 }
 
 /** Whether a gift that `wants` to play gets a turn on the stage, standing by `score`. */
@@ -83,7 +77,7 @@ export function useGiftLoopTurn(wants: boolean, score: number): boolean {
   const [turn, setTurn] = useState(false);
   const held = useRef<GiftLoopTurn | null>(null);
   const latest = useRef(score);
-  latest.current = score;
+  useNewest(latest, score);
   useEffect(() => {
     if (!wants) return;
     const t = stage.join(latest.current, setTurn);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, useRef } from 'react';
 import { Keyboard, LayoutAnimation, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { characterArt, stageBackdrop, stageFigure } from '@kurda/shared';
@@ -9,6 +9,7 @@ import { radii, spacing } from '../theme/tokens';
 import { SpeakingCharacter, type SpeakingCharacterProps } from './SpeakingCharacter';
 import { stageHeight } from './voice';
 import { usePageWidth } from '../theme/pageWidth';
+import { useNewest } from '../theme/useNewest';
 
 export interface CharacterStageProps extends Omit<SpeakingCharacterProps, 'crop' | 'size' | 'height' | 'style'> {
   /** The buttons that play what the character says, standing beside it. */
@@ -50,7 +51,7 @@ export function CharacterStage({ children, reserve, height: fixed, flip, speaker
 
   // The stage eases between sizes as the keyboard opens and closes, unless motion is reduced.
   const reduced = useRef(reduce);
-  reduced.current = reduce;
+  useNewest(reduced, reduce);
   useEffect(() => {
     const ios = Platform.OS === 'ios';
     const to = (shown: boolean) => () => {

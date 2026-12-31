@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 
@@ -23,6 +23,7 @@ import { TABS, type TabName } from './tabs';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useAuth } from '../auth/AuthContext';
 import { GlassFill, LensGlass, useBarGround, useGlassShape } from '../theme/LiquidGlass';
+import { useAnimated } from '../theme/useAnimated';
 
 /** The glyphs, and your picture, as large as a glyph within its ring. */
 const GLYPH = 24;
@@ -73,7 +74,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
   }, [state.index, refresh]);
 
   const compact = useTabBarCompact() && !reduceMotion;
-  const size = useRef(new Animated.Value(1)).current;
+  const size = useAnimated(1);
   useEffect(() => {
     const run = springTo(size, compact ? TAB_BAR_SCROLL.compactScale : 1, 'arrive');
     run.start();
@@ -216,7 +217,7 @@ function TabFace({
   chosen: string;
   children: (color: string) => React.ReactNode;
 }): React.JSX.Element {
-  const shown = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const shown = useAnimated(focused ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       shown.setValue(focused ? 1 : 0);

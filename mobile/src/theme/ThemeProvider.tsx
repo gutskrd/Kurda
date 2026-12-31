@@ -31,6 +31,14 @@ function drawn(palette: Palette, contrast: boolean): Palette {
  * App-wide light and dark theming: resolves the stored preference against the OS scheme (appearance.ts) and provides
  * the active palette; `system` tracks the OS live.
  */
+function dressPhone(preference: ThemePreference): void {
+  try {
+    Appearance.setColorScheme?.(preference === 'system' ? 'unspecified' : preference);
+  } catch {
+    // An older system without the setting keeps its own look.
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const os = useColorScheme();
   const contrast = useIncreasedContrast();
@@ -53,12 +61,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
   // The phone's own pieces drawn over the app (keyboard, alerts, action sheets, Android's bars) follow the app's choice
   // rather than the phone's, so a dark app never opens a white keyboard.
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    try {
-      Appearance.setColorScheme?.(preference === 'system' ? 'unspecified' : preference);
-    } catch {
-      // An older system without the setting keeps its own look.
-    }
+    if (Platform.OS !== 'web') dressPhone(preference);
   }, [preference]);
 
   const setPreference = useCallback((p: ThemePreference) => {

@@ -7,6 +7,8 @@ import { springTo, timing } from '../theme/animate';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * A finger on the live picture: a tap makes it sharp and rightly lit there, with a ring to show where; two quick taps
@@ -87,10 +89,10 @@ export function LensTouch({
 /** Where it was made sharp: a ring that closes in on the place and goes. */
 function Ring({ x, y, onGone }: { x: number; y: number; onGone: () => void }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const near = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  const gone = useRef(new Animated.Value(0)).current;
+  const near = useAnimated(reduce ? 1 : 0);
+  const gone = useAnimated(0);
   const over = useRef(onGone);
-  over.current = onGone;
+  useNewest(over, onGone);
   useEffect(() => {
     const run = Animated.parallel([springTo(near, 1, 'chrome'), timing(gone, 1, 220, { delay: RING_STAYS_MS })]);
     run.start(({ finished }) => (finished ? over.current() : undefined));

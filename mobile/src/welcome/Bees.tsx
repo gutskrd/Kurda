@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import BODY_0 from '../../assets/welcome/bee-body-0.png';
@@ -8,6 +8,7 @@ import FORE from '../../assets/welcome/bee-fore.png';
 import HIND from '../../assets/welcome/bee-hind.png';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { POINT, radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import type { Bee, Hive } from './hive';
 
 /**
@@ -18,8 +19,7 @@ import type { Bee, Hive } from './hive';
  */
 export function Bees({ hive }: { hive: Hive }): React.JSX.Element | null {
   const alive = useMotionAlive();
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => hive.subscribe(redraw), [hive]);
+  const bees = useSyncExternalStore(useCallback((heard: () => void) => hive.subscribe(heard), [hive]), () => hive.bees);
   const sprites = useRef(new Map<number, Sprite>());
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function Bees({ hive }: { hive: Hive }): React.JSX.Element | null {
   if (!alive) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {hive.bees.map((bee) => (
+      {bees.map((bee) => (
         <BeeSprite
           key={bee.id}
           bee={bee}
@@ -110,8 +110,8 @@ function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Spr
   }).current;
 
   // The beat and the boil run on the native side, at their own pace whatever the flight does.
-  const beat = useRef(new Animated.Value((bee.phase % 1 + 1) % 1)).current;
-  const boil = useRef(new Animated.Value(0)).current;
+  const beat = useAnimated((bee.phase % 1 + 1) % 1);
+  const boil = useAnimated(0);
   useEffect(() => {
     const wings = Animated.loop(Animated.timing(beat, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true }));
     const body = Animated.loop(Animated.timing(boil, { toValue: 1, duration: BOIL_MS, easing: Easing.linear, useNativeDriver: true }));

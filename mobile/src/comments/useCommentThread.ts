@@ -17,6 +17,7 @@ import { goesAgain, keepWaiting, threadOpened, waitingUnder, waitsNoLonger, type
 import type { PageState } from '../theme/PageFoot';
 import { showNotice } from '../theme/notice';
 import { useSteady } from '../theme/useSteady';
+import { useNewest } from '../theme/useNewest';
 import {
   addToThread,
   authorOf,
@@ -117,11 +118,11 @@ export function useCommentThread(
   const inputRef = useRef<TextInput | null>(null);
   // Read inside the writes, which must see the current thread rather than the one at creation.
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useNewest(stateRef, state);
   const countRef = useRef(onCountChange);
-  countRef.current = onCountChange;
+  useNewest(countRef, onCountChange);
   const wordsBack = useRef(onWordsBack);
-  wordsBack.current = onWordsBack;
+  useNewest(wordsBack, onWordsBack);
   // Each comment not sent, with what it needs to go again: its request, and the comment it answers.
   const unsent = useRef(new Map<string, Unsent>());
   // The newest comments could not be read again, so what stands here is from before.
@@ -129,7 +130,7 @@ export function useCommentThread(
   // The comments were closed: what fails after that goes back in the box for the next visit.
   const left = useRef(false);
   const connected = useRef(true);
-  connected.current = useIsOnline();
+  useNewest(connected, useIsOnline());
 
   const showReplies = useCallback(
     async (commentId: string) => {

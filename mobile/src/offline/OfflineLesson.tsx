@@ -3,13 +3,14 @@
  * its own, which give the score and say the lesson counts once the phone is back online, when the server has graded it
  * again and awarded what an online lesson would.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { OfflineLesson as Lesson, OfflineUnit } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { useDirection } from '../reports/direction';
@@ -38,9 +39,9 @@ export function OfflineLesson({
   const { t } = useI18n();
   // Read once per lesson: the provider's value changes as downloads and sendings move, which must not restart it.
   const reader = useRef(offline);
-  reader.current = offline;
+  useNewest(reader, offline);
   const kept = useRef(unit);
-  kept.current = unit;
+  useNewest(kept, unit);
   const [ready, setReady] = useState<{ lesson: Lesson; view: SessionView; transport: SessionTransport } | 'damaged' | null>(null);
 
   useEffect(() => {

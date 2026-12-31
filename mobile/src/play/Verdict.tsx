@@ -6,6 +6,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { springTo, timing } from '../theme/animate';
 import { duration } from '../theme/motion';
+import { useAnimated } from '../theme/useAnimated';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -20,7 +21,7 @@ import { playSound } from '../feedback/sounds';
 export function Verdict({ won, live, best = false, children }: { won: boolean; live: boolean; best?: boolean; children: string }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const shown = useRef(new Animated.Value(won && live ? 0 : 1)).current;
+  const shown = useAnimated(won && live ? 0 : 1);
   const felt = useRef(false);
   useEffect(() => {
     if (!live || felt.current) return;

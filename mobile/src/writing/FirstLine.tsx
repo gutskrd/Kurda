@@ -7,6 +7,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { PressableScale } from '../theme/MotionParts';
 import { ArabicScript, Text } from '../theme/Text';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { haptic } from '../feedback/haptics';
 import { faceStyle, pastLines } from './faces';
 import { FIRST_LINES, typingPace } from './firstLines';
@@ -101,7 +102,7 @@ export function useTypeOut(write: (text: string) => void, onDone?: () => void): 
   const [typing, setTyping] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const live = useRef({ write, onDone });
-  live.current = { write, onDone };
+  useNewest(live, { write, onDone });
 
   const halt = (): void => {
     if (timer.current !== null) clearTimeout(timer.current);

@@ -1,5 +1,5 @@
 import { lessonPath } from '@kurda/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -12,6 +12,7 @@ import { duration } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How many lessons of their road somebody has finished, and how many it has. */
 interface Road {
@@ -56,7 +57,7 @@ export function RoadLead({ member }: { member: boolean }): React.JSX.Element {
   const dir = useDirection();
   const reduce = useReducedMotion();
   const road = useRoad(!member);
-  const seen = useRef(new Animated.Value(0)).current;
+  const seen = useAnimated(0);
   const settled = road !== null;
   useEffect(() => {
     if (settled) Animated.timing(seen, { toValue: 1, duration: reduce ? 0 : duration.slow, useNativeDriver: true }).start();

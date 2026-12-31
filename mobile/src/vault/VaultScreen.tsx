@@ -37,6 +37,7 @@ import { VaultDoor } from './VaultDoor';
 import { KEEP_WORDS, counted, percent, resetDay, saleDay, shortDay, useVaultEntry } from './words';
 import { useTakenAt } from './takenAt';
 import { EmptyNote } from '../theme/EmptyState';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * Xezîne, the gift vault (shared vault.ts, api/src/vault): where a Hevalo+ member sells gifts they were given back to
@@ -263,7 +264,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
   const dir = useDirection();
   const reduce = useReducedMotion();
   const share = 1 - vaultAllowanceShare(allowance);
-  const level = useRef(new Animated.Value(share)).current;
+  const level = useAnimated(share);
   const first = useRef(true);
   const n = (v: number): string => formatNumber(v, locale);
   const left = t('vault.allowance.left', { left: n(allowance.left), cap: n(allowance.cap) });

@@ -23,6 +23,7 @@ import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { sideBySide } from '../i18n/format';
+import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -31,6 +32,7 @@ import { ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
 import { WellStatus } from './WellParts';
@@ -121,7 +123,7 @@ function Folding({ open, gap, children }: { open: boolean; gap: number; children
   const [was, setWas] = useState(open);
   const [folding, setFolding] = useState(false);
   const [tall, setTall] = useState(0);
-  const fold = useRef(new Animated.Value(1)).current;
+  const fold = useAnimated(1);
   const held = useRef(children);
   if (open) held.current = children;
   if (was !== open) {
@@ -341,10 +343,10 @@ export function ThingDetail({
   const reached = thing.reached ?? thing.level;
   const minutes = (n: number): string => minutesWords(t, n, number);
   const reduce = useReducedMotion();
-  const wide = useRef(new Animated.Value(1)).current;
-  const tall = useRef(new Animated.Value(1)).current;
-  const rise = useRef(new Animated.Value(0)).current;
-  const seen = useRef(new Animated.Value(1)).current;
+  const wide = useAnimated(1);
+  const tall = useAnimated(1);
+  const rise = useAnimated(0);
+  const seen = useAnimated(1);
   // Picked, it gives a little and springs back while what it bore bursts out of it.
   useEffect(() => {
     if (!bursts || reduce) return;
@@ -397,7 +399,7 @@ export function ThingDetail({
   ].filter((x): x is string => x !== null && x !== fact);
   // A grown tree with gems to pick still drinks toward its next crop, once they are picked.
   const does = well ? (filled ? 'fetch' : null) : thing.ready ? 'pick' : placed && thing.toward !== null ? 'water' : null;
-  const fillsIn = !well && !filled && wait.readyIn !== null ? t('garden.well.in', { time: waitWords(t, Math.max(0, wait.readyIn - (Date.now() - wait.at)), number) }) : null;
+  const fillsIn = useClock((now) => (!well && !filled && wait.readyIn !== null ? t('garden.well.in', { time: waitWords(t, Math.max(0, wait.readyIn - (now - wait.at)), number) }) : null));
   const button =
     does === 'fetch' ? (
       <ClayButton

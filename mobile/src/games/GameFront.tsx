@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -20,6 +20,7 @@ import { ScrollView } from '../theme/Scroll';
 import { Text, type Text as TextNode } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { GameArt } from './GameArt';
 
 /**
@@ -143,7 +144,7 @@ export function FrontPage({
   useEffect(() => {
     if (measured !== null) lastRoom = measured;
   }, [measured]);
-  const shown = useRef(new Animated.Value(room === null ? 0 : 1)).current;
+  const shown = useAnimated(room === null ? 0 : 1);
   useEffect(() => {
     if (room !== null) timing(shown, 1, duration.base).start();
   }, [room, shown]);

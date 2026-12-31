@@ -74,3 +74,22 @@ It serves the correct JavaScript for real bundle paths, but answers any unknown
 path with the web page, so it is easy to mistake for the cause of the red
 screen. If a development build is misbehaving, stop it first and take it out of
 the picture.
+
+## What was drawn is remembered
+
+The build remembers what each component drew and only draws again what changed
+(`experiments.reactCompiler` in `mobile/app.json`; the tests run the same way,
+see `mobile/vitest.config.ts`). It assumes that a component given the same
+things says the same thing, so a few habits matter:
+
+- The time is read with `useClock`, never with `Date.now()` while drawing: a
+  page that read the clock itself would go on saying "5 min ago".
+- Anything kept outside of components is read with `useSyncExternalStore`, and
+  its answer is a new object whenever it changed.
+- `ref.current` is not written while drawing. `useNewest(ref, value)` does it
+  for handlers and effects, `useAnimated(from)` makes an animated value.
+- A hook is named `use…`, also when it is kept in an object: it is known by
+  its name alone.
+
+A component that breaks one of these is mostly left as it was written, which
+is safe but slower. The clock is the exception: nothing notices it.

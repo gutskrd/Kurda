@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { refreshFelt } from '../feedback/haptics';
 import { RefreshControl } from '../theme/RefreshControl';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Pull to refresh with the app's shared control, tint and haptic (`refreshFelt`), for a list's or scroller's
@@ -10,7 +11,7 @@ import { RefreshControl } from '../theme/RefreshControl';
 export function usePullRefresh(reload: () => unknown, tint?: string): React.JSX.Element {
   const [refreshing, setRefreshing] = useState(false);
   const latest = useRef(reload);
-  latest.current = reload;
+  useNewest(latest, reload);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;

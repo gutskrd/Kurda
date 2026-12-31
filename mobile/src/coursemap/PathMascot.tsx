@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { PATH_GEOMETRY, PATH_MASCOT } from '@kurda/shared';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { useMotionAlive } from '../a11y/useMotionAlive';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * Hevalo standing beside the current stop (`mascotSpot` places him), on the side away from the path's lean. He
@@ -27,8 +28,8 @@ export function PathMascot({
   onPress: () => void;
 }): React.JSX.Element {
   const live = useMotionAlive();
-  const rock = useRef(new Animated.Value(0)).current;
-  const hop = useRef(new Animated.Value(0)).current;
+  const rock = useAnimated(0);
+  const hop = useAnimated(0);
   const greeted = useRef(false);
   useEffect(() => {
     // A return from a lesson has its cheer, so it gets no greeting on top.

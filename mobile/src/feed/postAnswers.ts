@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import type { PostPollView, ReplyRule } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
@@ -50,29 +50,23 @@ export function fresherPoll(read: PostPollView | null | undefined, kept: PostPol
   return read;
 }
 
-function useKept(): void {
-  const [, setVersion] = useState(0);
-  useEffect(() => {
-    const l = () => setVersion((v) => v + 1);
-    listeners.add(l);
-    return () => {
-      listeners.delete(l);
-    };
-  }, []);
+function subscribe(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** A post's poll as this reader should see it now; one kept for another account on this phone is not theirs to see. */
 export function usePoll(postId: string, read: PostPollView | null | undefined): PostPollView | null {
-  useKept();
   const { status, user } = useAuth();
-  const kept = polls.get(postId);
+  const kept = useSyncExternalStore(subscribe, () => polls.get(postId));
   return fresherPoll(read, kept && status === 'signedIn' && kept.owner === user?.id ? kept.poll : undefined);
 }
 
 /** A post's rule for replies and quotes as its author last set it here, or as read. */
 export function useReplyRule(postId: string, read: ReplyRule | undefined): ReplyRule | undefined {
-  useKept();
-  return rules.get(postId) ?? read;
+  return useSyncExternalStore(subscribe, () => rules.get(postId)) ?? read;
 }
 
 /** `POST /library/posts/:id/poll/vote`: one vote, by the choice's place; answered with the poll as it now stands. */

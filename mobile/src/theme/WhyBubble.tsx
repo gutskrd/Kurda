@@ -7,6 +7,7 @@ import { usePageWidth } from './pageWidth';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
+import { useAnimated } from './useAnimated';
 
 /** How long a button shows its check after the work is done, before its words come back. */
 export const DONE_MS = 1200;
@@ -49,7 +50,7 @@ export function WhyBubble({ text, shown, place = 'above' }: { text: string; show
   const page = usePageWidth();
   const [open, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useAnimated(0);
   const anchor = useRef<View>(null);
   const lift = useContext(Lift);
 

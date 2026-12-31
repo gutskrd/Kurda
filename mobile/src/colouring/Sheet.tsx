@@ -1,9 +1,10 @@
-import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { COLOURING_OUTLINE, COLOURING_SHEET, type ColouringLayer, type ColouringPicture, type PaintId } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { PAINT, PAPER } from './paints';
 
 /**
@@ -54,7 +55,7 @@ const Painted = memo(function Painted({ layer, id, line, paint, from, asked, onP
   const [under, setUnder] = useState(colour);
   // The shade shows beyond the half of the outline that lies inside the shape.
   const shade = (line / 2 + 4) / s;
-  const run = useRef(new Animated.Value(FARTHEST)).current;
+  const run = useAnimated(FARTHEST);
   useEffect(() => {
     if (under === colour) return;
     // The wash of the part asked for comes and goes at once; only paint runs.
@@ -99,7 +100,7 @@ export function Sheet({ picture, paints, here = null, asked, finished = false, w
   const base = useId().replace(/[^a-z0-9]/gi, '');
   const press = useMemo(() => Object.fromEntries(picture.parts.map(({ id }) => [id, onPart ? () => onPart(id) : undefined])), [picture, onPart]);
   const reduce = useReducedMotion();
-  const sky = useRef(new Animated.Value(finished ? 1 : 0)).current;
+  const sky = useAnimated(finished ? 1 : 0);
   useEffect(() => {
     const come = Animated.timing(sky, { toValue: finished ? 1 : 0, duration: reduce ? 0 : SKY_MS, useNativeDriver: true });
     come.start();

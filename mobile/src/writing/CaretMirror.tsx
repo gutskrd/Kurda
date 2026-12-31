@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextLayoutEvent, type TextStyle } from 'react-native';
 import { Text } from '../theme/Text';
+import { useNewest } from '../theme/useNewest';
 import { caretPlace, caretSpan, caretX, linesIn, mirrorText, type CaretPlace } from './caret';
 
 /**
@@ -39,7 +40,7 @@ export function CaretMirror({ text, caret, style, step, inset, rtl, onCaret }: C
   const mark = useRef<Text>(null);
   // The handlers outlive a render; this keeps what they read current.
   const now = useRef({ span, inset, rtl, step, onCaret });
-  now.current = { span, inset, rtl, step, onCaret };
+  useNewest(now, { span, inset, rtl, step, onCaret });
 
   /** Tells the caret's place once both measures are of the text as it is, and only when the place has moved. */
   const report = (): void => {

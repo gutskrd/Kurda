@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Animated, Easing, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { pointOrigin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 type Motion = Animated.WithAnimatedObject<ViewStyle>;
 
@@ -38,8 +39,8 @@ export function VaultDoor({ state, size, play = false, testID }: { state: 'locke
   const unit = size / 120;
   const still = useMemo(() => (moving ? null : vaultDoorSvg({ state, size, title: '' })), [moving, state, size]);
   const drawing = useMemo(() => (moving ? vaultDoorDrawing({ idPrefix: 'vault-door-' }) : null), [moving]);
-  const clock = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(play && state === 'open' ? 0 : 1)).current;
+  const clock = useAnimated(0);
+  const fade = useAnimated(play && state === 'open' ? 0 : 1);
 
   useEffect(() => {
     if (moving) {

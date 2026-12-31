@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { clearGroupChat } from './api';
 import { groupError } from './groupError';
 import { Alert } from '../theme/Alert';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Clearing a group chat as the reader sees it. An admin's clear for everyone and the reader's own can both stand; the
@@ -53,7 +54,7 @@ const listeners = new Set<Listener>();
 /** Hear the clears made on this phone for `groupId` while mounted. */
 export function useClearedHere(groupId: string, onCleared: (cleared: GroupChatCleared) => void): void {
   const ref = useRef(onCleared);
-  ref.current = onCleared;
+  useNewest(ref, onCleared);
   useEffect(() => {
     const listen: Listener = (id, cleared) => id === groupId && ref.current(cleared);
     listeners.add(listen);

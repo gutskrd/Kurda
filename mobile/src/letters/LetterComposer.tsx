@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -69,11 +69,18 @@ const PROBLEM: Record<LetterProblem, TranslationKey> = {
  * each send, so a correspondence opened later starts on it too.
  */
 let lastPaper: LetterPaper | null = null;
+const watching = new Set<() => void>();
 export function rememberPaper(paper: LetterPaper | null | undefined): void {
-  if (paper) lastPaper = paper;
+  if (!paper || paper === lastPaper) return;
+  lastPaper = paper;
+  for (const heard of [...watching]) heard();
 }
-export function rememberedPaper(): LetterPaper | null {
-  return lastPaper;
+function watchPaper(heard: () => void): () => void {
+  watching.add(heard);
+  return () => watching.delete(heard);
+}
+export function useRememberedPaper(): LetterPaper | null {
+  return useSyncExternalStore(watchPaper, () => lastPaper);
 }
 
 interface LetterComposerProps {

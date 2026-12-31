@@ -8,6 +8,7 @@ import { duration } from '../theme/motion';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { goalFraction } from './format';
@@ -52,7 +53,7 @@ export function GoalRing({
   const c = 2 * Math.PI * r;
   const f = goalFraction(xp, goal);
   const reduce = useReducedMotion();
-  const shown = useRef(new Animated.Value(reduce ? f : 0)).current;
+  const shown = useAnimated(reduce ? f : 0);
   useEffect(() => {
     if (reduce) {
       shown.setValue(f);

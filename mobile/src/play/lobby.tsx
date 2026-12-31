@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { Alert } from '../theme/Alert';
 import { Text } from '../theme/Text';
@@ -17,6 +17,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { LobbyInvites } from './LobbyInvites';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
 import { heldDim, Rise } from '../theme/MotionParts';
+import { useNewest } from '../theme/useNewest';
 
 /** How often a battle or match polls when nothing has prompted it; `play_changed` events drive the screen otherwise. */
 const FALLBACK_POLL_MS = 10_000;
@@ -29,7 +30,7 @@ export const CHILD_POLL_MS = 3_000;
  */
 export function useLobbyRefresh(game: PlayGame, lobbyId: string, refresh: () => void, active: boolean, pollMs = FALLBACK_POLL_MS): void {
   const ref = useRef(refresh);
-  ref.current = refresh;
+  useNewest(ref, refresh);
   useUserEvents(
     useCallback(
       (ev) => {

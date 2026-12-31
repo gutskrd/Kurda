@@ -1,5 +1,5 @@
 /** Who Am I?'s answers: stamped on a question, as the keys a friend answers with, and the keys a room judges a guess by. */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { GameDialect, WhoAmIAnswer, WhoAmIAnswerCount, WhoAmISays } from '@kurda/shared';
@@ -14,6 +14,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { wordsCap } from '../theme/wordWidth';
+import { useAnimated } from '../theme/useAnimated';
 import { answerWord, dialectRow, gloss, kurdish } from './answerWords';
 import { FILL, WORD_ON_PAGE } from './paper';
 
@@ -25,7 +26,7 @@ export function Stamp({ dialect, answer, large = false }: { dialect: GameDialect
   const { t } = useI18n();
   const { colors, scheme } = useTheme();
   const reduce = useReducedMotion();
-  const land = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const land = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) return;
     const anim = Animated.spring(land, { toValue: 1, useNativeDriver: true, friction: 6 });

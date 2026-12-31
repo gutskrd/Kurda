@@ -7,6 +7,7 @@ import { useUserEvents } from '../realtime/useUserEvents';
 import { getGame, joinGame } from './api';
 import { StoryGameLoop } from './gameLoop';
 import { useStoryPrefs } from './prefs';
+import { useNewest } from '../theme/useNewest';
 
 /** Why a game cannot be shown: missing or not yours (the same to the player), already started, or full. */
 type GameGone = 'not-found' | 'started' | 'full';
@@ -41,7 +42,7 @@ export function useStoryGame(id: string): StoryGameHandle {
   const [asking, setAsking] = useState(false);
   const seated = useRef(false);
   const extraTime = useRef(prefs.extraTime);
-  extraTime.current = prefs.extraTime;
+  useNewest(extraTime, prefs.extraTime);
 
   const loop = useMemo(
     () =>

@@ -72,6 +72,7 @@ import { dialectNameKey } from '../i18n/dialectName';
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
 import { EmptyNote, EmptyState } from '../theme/EmptyState';
+import { handTo } from '../theme/handTo';
 
 /** Applies a `me` change to a story in a list, so a bookmark flips everywhere at once. */
 function withMe(list: StoryListItem[], id: string, patch: (me: StoryListItem['me']) => StoryListItem['me']): StoryListItem[] {
@@ -163,8 +164,7 @@ export function StoriesView({
   const holdScroller = useCallback(
     (node: ScrollView | null) => {
       scroller.current = node;
-      if (typeof scrollRef === 'function') scrollRef(node);
-      else if (scrollRef) scrollRef.current = node;
+      handTo(scrollRef, node);
     },
     [scrollRef],
   );

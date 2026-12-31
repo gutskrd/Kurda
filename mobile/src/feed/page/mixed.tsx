@@ -66,7 +66,8 @@ export function useSettledMixed(leaves: readonly MixedLeaf[], setting: MixedSett
     const wide = page.width - page.room.left - page.room.right;
     let poll: PollRoom | null = null;
     let cut = leaves.some((leaf) => leaf.goesOn);
-    const written = leaves.map((leaf) => {
+    const written: { text: string | null; fit: ReturnType<typeof settleWords>['fit'] }[] = [];
+    for (const leaf of leaves) {
       const { title, picture, drawn } = leaf;
       if (leaf.poll) poll = settlePoll({ poll: leaf.poll, foot: pollFoot(leaf.poll, t, locale, (n) => formatCompact(n, locale)), letters, more, page: { ...page, title, text: leaf.text } });
       if (picture && linesOf(captionOf(leaf), typography.sizes.text * letters, wide) > CAPTION_LINES) cut = true;
@@ -74,9 +75,9 @@ export function useSettledMixed(leaves: readonly MixedLeaf[], setting: MixedSett
       const text = picture || drawn || leaf.poll ? null : leaf.text;
       const { fit } = settleWords({ ...page, title: text ? title : null, text });
       if (text && fit.cut) cut = true;
-      return { text, fit };
-    });
-    return { textMost: evenText(written), poll, cut: cut || Boolean((poll as PollRoom | null)?.shortened) };
+      written.push({ text, fit });
+    }
+    return { textMost: evenText(written), poll, cut: cut || Boolean(poll?.shortened) };
   }, [leaves, setting, t, locale]);
 }
 

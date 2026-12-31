@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { Text } from '../theme/Text';
+import { useAnimated } from '../theme/useAnimated';
 import { Bubble } from './Bubble';
 import { SERIF } from './serif';
 import { useSerif } from './Emphasis';
@@ -52,8 +53,8 @@ export function HubWord({
   const alive = useMotionAlive();
   const serif = useSerif();
   const [at, setAt] = useState(first);
-  const fade = useRef(new Animated.Value(1)).current;
-  const swell = useRef(new Animated.Value(1)).current;
+  const fade = useAnimated(1);
+  const swell = useAnimated(1);
 
   useEffect(() => setAt(first), [first]);
   useEffect(() => {

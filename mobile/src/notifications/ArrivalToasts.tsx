@@ -17,6 +17,7 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { onArrival, type Arrival } from './arrivals';
 import { notificationText } from './followLink';
 import { noticeActor, noticeKind } from './inbox';
@@ -129,7 +130,7 @@ export function ArrivalBanner({ arrival, onGone }: { arrival: Arrival; onGone: (
 
 /** A reward's medal landing: it grows a little past its size and settles, once. */
 function Pop({ on, children }: { on: boolean; children: React.ReactNode }): React.JSX.Element {
-  const p = useRef(new Animated.Value(on ? 0 : 1)).current;
+  const p = useAnimated(on ? 0 : 1);
   useEffect(() => {
     if (!on) return;
     const run = springTo(p, 1, 'release');

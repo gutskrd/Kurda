@@ -105,6 +105,7 @@ import { QuoteCard } from '../feed/QuoteCard';
 import type { SheetAction } from '../theme/actionSheet';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { SheetSlot } from '../theme/SheetSlot';
+import { useNewest } from '../theme/useNewest';
 import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
@@ -320,7 +321,7 @@ function Composer({
   // not show one screen over another still on its way in.
   const pickedOnOpen = useRef(false);
   const addPicturesNow = useRef(addPictures);
-  addPicturesNow.current = addPictures;
+  useNewest(addPicturesNow, addPictures);
   useEffect(() => {
     if (!startWithPictures || !ready || mode !== 'new' || held || postsOff || pickedOnOpen.current) return;
     const timer = setTimeout(() => {
@@ -631,7 +632,7 @@ function Composer({
 
   // Left with no more than it was opened with, it is no draft to keep: the "+" screen still has it.
   const letGo = useRef<(() => void) | null>(null);
-  letGo.current = ready && mode === 'new' && bare ? () => [forgetDraft(), ...state.pictures.map((p) => dropPicture(p.localUri))] : null;
+  useNewest(letGo, ready && mode === 'new' && bare ? () => [forgetDraft(), ...state.pictures.map((p) => dropPicture(p.localUri))] : null);
   useEffect(() => () => letGo.current?.(), []);
 
   // A few plain words can go on the writer's day instead; anything a day cannot carry is a post's alone.

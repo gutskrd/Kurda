@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { useI18n } from '../i18n/I18nContext';
@@ -9,6 +9,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { springTo } from '../theme/animate';
 import { radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The room's light switch beside the faces, drawn as the reference's dimmer: a dark knob with a slot across it and a
@@ -19,7 +20,7 @@ export function LampSwitch({ on, onChange, testID }: { on: boolean; onChange: (o
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const turn = useRef(new Animated.Value(on ? 1 : 0)).current;
+  const turn = useAnimated(on ? 1 : 0);
   useEffect(() => {
     if (reduce) turn.setValue(on ? 1 : 0);
     else springTo(turn, on ? 1 : 0, 'release').start();

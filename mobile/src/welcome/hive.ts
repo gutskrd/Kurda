@@ -103,7 +103,7 @@ export class Hive {
 
   add(x: number, y: number, L: number, phase = 0): Bee {
     const bee: Bee = { id: ++this.count, x, y, L, sx: 1, face: 1, rot: 0, alpha: 1, phase, vx: 0, vy: 0, path: null, size: null, trail: [], lastDrop: 0 };
-    this.bees.push(bee);
+    this.bees = [...this.bees, bee];
     this.changed();
     return bee;
   }

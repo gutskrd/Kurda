@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, Switch, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { MIN_REACH } from '../a11y/a11y';
@@ -10,6 +10,7 @@ import { duration, pressedDim } from './motion';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
 import { spacing, typography } from './tokens';
+import { useAnimated } from './useAnimated';
 
 /**
  * The switch, in the app's colours (see `switchOn` in palette.ts). iOS keeps its own, whose knob already springs and
@@ -85,8 +86,8 @@ export function SpringSwitch({
   const { colors } = useTheme();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const at = useRef(new Animated.Value(value ? 1 : 0)).current;
-  const held = useRef(new Animated.Value(0)).current;
+  const at = useAnimated(value ? 1 : 0);
+  const held = useAnimated(0);
   useEffect(() => {
     at.stopAnimation();
     if (reduce) timing(at, value ? 1 : 0, duration.quick).start();

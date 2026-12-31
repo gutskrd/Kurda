@@ -16,6 +16,7 @@ import { followDeepLink, notificationText } from './followLink';
 import { NotificationHeading, NotificationListSkeleton, NotificationRow } from './NotificationRow';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
+import { useDayStart } from '../i18n/useClock';
 import type { Translate } from '../api/errors';
 import { noticeGiftCount } from '../gifts/quantity';
 import { PLUS_LENGTH, plusTermOf, plusTimeLine } from '../gifts/plusGift';
@@ -249,9 +250,11 @@ export function NotificationList({
   // A filter whose last notification was taken away falls back to everything.
   const current = filters.includes(filter) ? filter : 'all';
   const hasUnread = live.some((i) => !i.readAt && !leaving.has(i.id));
+  // Sorted into its stretches again as the day turns.
+  const today = useDayStart();
   const sections = useMemo(
-    () => groupNotices(live.filter((i) => noticeShows(i, current))).map((g) => ({ key: g.key, data: g.items })),
-    [live, current],
+    () => groupNotices(live.filter((i) => noticeShows(i, current)), Math.max(today, Date.now())).map((g) => ({ key: g.key, data: g.items })),
+    [live, current, today],
   );
   // Where each row stands in the whole list, for the stagger as it arrives.
   const order = useMemo(() => new Map(sections.flatMap((s) => s.data).map((i, n) => [i.id, n])), [sections]);

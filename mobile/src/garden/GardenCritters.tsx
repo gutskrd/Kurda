@@ -18,6 +18,8 @@ import {
 } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { POINT } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { lightOn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 
@@ -83,12 +85,12 @@ export function GardenCritters({
   const [phase, setPhase] = useState<Phase>('in');
   const [turned, setTurned] = useState(false);
   const spotsNow = useRef(spots);
-  spotsNow.current = spots;
+  useNewest(spotsNow, spots);
   const first = useRef(true);
   // How far through its flight or its fade the critter is, set back before each one so it never starts a frame late.
-  const t = useRef(new Animated.Value(0)).current;
-  const flap = useRef(new Animated.Value(0)).current;
-  const hover = useRef(new Animated.Value(0)).current;
+  const t = useAnimated(0);
+  const flap = useAnimated(0);
+  const hover = useAnimated(0);
 
   // The next visit, after a wait, while the garden is calm and in front.
   useEffect(() => {

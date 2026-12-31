@@ -14,6 +14,7 @@ import {
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
 import { pointOrigin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The lesson's hearts and the potion, drawn from the shared art (shared art/hearts.ts) as layers over one frame, as the
@@ -105,7 +106,7 @@ export function LessonHeart({
   // What it shows and what it is doing, changed in the render that changes `full` so the delay is the one asked then.
   const [shown, setShown] = useState<{ full: boolean; play: HeartPlay; delay: number }>(() => ({ full, play: filling && full ? 'fill' : 'rest', delay: delayMs }));
   if (shown.full !== full) setShown({ full, play: full ? 'fill' : 'break', delay: delayMs });
-  const p = useRef(new Animated.Value(shown.play === 'rest' ? 1 : 0)).current;
+  const p = useAnimated(shown.play === 'rest' ? 1 : 0);
   const { play, delay } = shown;
 
   useEffect(() => {
@@ -237,9 +238,9 @@ export function PotionArt({ size, testID }: { size: number; testID?: string }): 
 export function PotionFlask({ size, drinking = false, testID }: { size: number; drinking?: boolean; testID?: string }): React.JSX.Element {
   const reduce = useReducedMotion();
   const [level, setLevel] = useState(1);
-  const tip = useRef(new Animated.Value(0)).current;
-  const cork = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(0)).current;
+  const tip = useAnimated(0);
+  const cork = useAnimated(0);
+  const fade = useAnimated(0);
 
   useEffect(() => {
     if (!drinking) {

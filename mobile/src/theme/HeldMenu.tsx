@@ -12,6 +12,7 @@ import { PressAtOnce, Pressable, ReachReset } from './Pressable';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
+import { useAnimated } from './useAnimated';
 
 /** Where the held thing is drawn, in the window's points. */
 export interface HeldRect {
@@ -143,7 +144,7 @@ export function HeldMenu({
   const reduce = useReducedMotion();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const p = useAnimated(reduce ? 1 : 0);
   const leaving = useRef(false);
 
   const arrive = useEffectEvent(() => {

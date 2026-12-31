@@ -15,12 +15,12 @@ export const resetGardenMotion = motion.reset;
 
 /** Calm garden as a switch: on when the garden keeps still. */
 export function useCalmGarden(): [boolean, (calm: boolean) => void] {
-  const [moving, setMoving] = motion.use();
+  const [moving, setMoving] = motion.useSwitch();
   return [!moving, (calm) => setMoving(!calm)];
 }
 
 /** Whether the garden keeps still: asked for in Settings, or by the phone. */
 export function useGardenStill(): boolean {
-  const [moving] = motion.use();
+  const [moving] = motion.useSwitch();
   return useReducedMotion() || !moving;
 }

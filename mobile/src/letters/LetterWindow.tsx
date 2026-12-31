@@ -38,7 +38,10 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { playSound } from '../feedback/sounds';
 import { HIDDEN } from './PaperSheet';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { BRUSH_FILES, VIEW_FILES } from './viewFiles';
+import { useClock } from '../i18n/useClock';
 
 /**
  * Your window on the letters screen: the valley at this hour, painted, filling the width of the page down to a deep
@@ -103,7 +106,7 @@ const during = (clock: Animated.Value, from: number, to: number): Animated.WithA
 
 /** A clock swinging 0 to 1 and back, `ms` each way and starting `from` along, while the screen is in front. */
 function useSwing(alive: boolean, ms: number, from = 0): Animated.Value {
-  const value = useRef(new Animated.Value(from)).current;
+  const value = useAnimated(from);
   useEffect(() => {
     if (!alive) return;
     const way = (to: number, part = 1) => Animated.timing(value, { toValue: to, duration: ms * part, easing: Easing.inOut(Easing.sin), ...native });
@@ -119,7 +122,7 @@ function useSwing(alive: boolean, ms: number, from = 0): Animated.Value {
  * runs from wherever it started.
  */
 function useRound(alive: boolean, ms: number): Animated.Value {
-  const value = useRef(new Animated.Value(0)).current;
+  const value = useAnimated(0);
   useEffect(() => {
     if (!alive) return;
     value.setValue(0);
@@ -290,11 +293,11 @@ function Playing({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
-  const clock = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
   const shows = useMemo(() => letterPlayShows(play), [play]);
   const shadow = useMemo(() => letterPlayShadow(play), [play]);
   const ended = useRef(onEnd);
-  ended.current = onEnd;
+  useNewest(ended, onEnd);
   const dir = facingLeft ? -1 : 1;
 
   useEffect(() => {
@@ -412,10 +415,10 @@ interface Flight {
 function useFlight(life: Life, onGone: () => void): Flight {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>(life.kind === 'here' ? 'settled' : 'rest');
-  const clock = useRef(new Animated.Value(life.kind === 'arriving' ? 1 : 0)).current;
-  const beat = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(life.kind === 'arriving' ? 1 : 0);
+  const beat = useAnimated(0);
   const gone = useRef(onGone);
-  gone.current = onGone;
+  useNewest(gone, onGone);
   // Set before the next frame, so an arriving bird is never seen standing on the sill for a moment.
   useLayoutEffect(() => {
     if (life.kind === 'arriving') clock.setValue(1);
@@ -585,7 +588,7 @@ const HOP = { ms: 650, easing: Easing.bezier(0.3, 0, 0.3, 1), rise: 0.04 } as co
  */
 function useHop(spot: LetterSpot, size: number): { spot: LetterSpot; style: Animated.WithAnimatedValue<ViewStyle> | undefined } {
   const reduce = useReducedMotion();
-  const hop = useRef(new Animated.Value(1)).current;
+  const hop = useAnimated(1);
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const [place, setPlace] = useState<{ spot: LetterSpot; from: LetterSpot }>({ spot, from: spot });
   useLayoutEffect(() => {
@@ -636,7 +639,7 @@ function Drift({
   flap: Animated.Value;
   id: string;
 }): React.JSX.Element {
-  const clock = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
   const xml = useMemo(() => letterSpriteSvg({ sprite: drift.sprite, size: 60, idPrefix: id }), [drift.sprite, id]);
   useEffect(() => {
     // A single pass tells something and always runs; a loop waits until the screen is in front.
@@ -793,7 +796,8 @@ export function LetterWindow({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
-  const sky = treeSkyAt(new Date().getHours());
+  const sky = useClock((now) => treeSkyAt(new Date(now).getHours()));
+  const season = useClock((now) => treeSeasonAt(new Date(now)));
   const own = useMemo(() => ownLife(scene.own), [scene.own]);
   const visitor = useMemo(() => visitorLife(scene.visitor), [scene.visitor]);
   // With a visitor, your bird stands aside, facing it.
@@ -802,20 +806,20 @@ export function LetterWindow({
   const ownFlight = useFlight(own, () => onOwnGone?.());
   const visitorFlight = useFlight(visitor, () => onVisitorGone?.());
   const landed = useRef(onVisitorLanded);
-  landed.current = onVisitorLanded;
+  useNewest(landed, onVisitorLanded);
   useEffect(() => {
     if (visitor.kind === 'arriving' && visitorFlight.phase === 'settled') landed.current?.();
   }, [visitor.kind, visitorFlight.phase]);
   // Reported once it is down and has laid its letter (at once under Reduce Motion, where the flight shows its end).
   const ownLanded = useRef(onOwnLanded);
-  ownLanded.current = onOwnLanded;
+  useNewest(ownLanded, onOwnLanded);
   useEffect(() => {
     if (own.kind === 'arriving' && ownFlight.phase === 'settled') ownLanded.current?.();
   }, [own.kind, ownFlight.phase]);
   // The moment an arriving bird touches down, before it lays its letter: a screen left during that play has still
   // seen it land.
   const touchdown = useRef(onTouchdown);
-  touchdown.current = onTouchdown;
+  useNewest(touchdown, onTouchdown);
   useEffect(() => {
     if (own.kind === 'arriving' && ownFlight.phase === 'after') touchdown.current?.('own');
   }, [own.kind, ownFlight.phase]);
@@ -824,9 +828,9 @@ export function LetterWindow({
   }, [visitor.kind, visitorFlight.phase]);
   // The stars twinkle behind the clouds; everything else passes before them.
   const [stars, drifts] = useMemo(() => {
-    const all = letterViewDrifts(treeSeasonAt(new Date()), sky);
+    const all = letterViewDrifts(season, sky);
     return [all.filter((d) => d.sprite === 'star'), all.filter((d) => d.sprite !== 'star')];
-  }, [sky]);
+  }, [season, sky]);
   // The notes rise once each time two people become pen pals, then fade.
   const [song, setSong] = useState<number | null>(null);
   const seenSong = useRef(scene.song);

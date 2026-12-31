@@ -10,7 +10,7 @@ const sounds = deviceSwitch('hevalo_sounds');
 export const soundsOn = sounds.isOn;
 export const loadSoundPref = sounds.load;
 export const setSounds = sounds.set;
-export const useSoundPref = sounds.use;
+export const useSoundPref = sounds.useSwitch;
 
 /**
  * Settings → Sounds → Message sounds: a soft pop when a message is sent and two soft notes when one arrives in the open
@@ -21,4 +21,4 @@ const messageSounds = deviceSwitch('hevalo_message_sounds');
 export const messageSoundsOn = messageSounds.isOn;
 export const loadMessageSoundPref = messageSounds.load;
 export const setMessageSounds = messageSounds.set;
-export const useMessageSoundPref = messageSounds.use;
+export const useMessageSoundPref = messageSounds.useSwitch;

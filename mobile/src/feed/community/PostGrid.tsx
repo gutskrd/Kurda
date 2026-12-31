@@ -14,6 +14,7 @@ import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { radii, spacing } from '../../theme/tokens';
 import { listMoves } from '../../theme/wheelFinger';
+import { useNewest } from '../../theme/useNewest';
 import type { Bloomed } from '../Bloom';
 import { usePageLetters } from '../page/letters';
 import type { PageRoom } from '../page/PostPage';
@@ -72,7 +73,7 @@ export function useCardGrid({ name, read, width, most, onOpened }: { name: GridN
   const open = posts.filter((page) => !turnedDown(page.post)).map((page) => page.post);
   const openKeys = open.map((post) => post.key).join();
   const latest = useRef(open);
-  latest.current = open;
+  useNewest(latest, open);
   useEffect(() => {
     keepGrid(name, { posts: latest.current, more, loadMore: further, replace, standing: place });
   }, [name, openKeys, pages, more, further, replace, place]);

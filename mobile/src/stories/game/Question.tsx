@@ -17,6 +17,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { SheetSlot } from '../../theme/SheetSlot';
+import { useNewest } from '../../theme/useNewest';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { advanceGame, answerQuestion } from '../api';
@@ -99,7 +100,7 @@ export function Question({
 
   // The question on screen now, so an answer still in flight when the next arrives cannot apply "too late" or its choice to it.
   const shownIndex = useRef(q?.index);
-  shownIndex.current = q?.index;
+  useNewest(shownIndex, q?.index);
 
   const left = timed ? secondsLeft(view.phaseEndsAt, serverNow()) : null;
   useEffect(() => {

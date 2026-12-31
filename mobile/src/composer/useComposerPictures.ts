@@ -10,6 +10,7 @@ import { typeOf, type PickedPicture } from './picked';
 import { readyToSend } from './readyToSend';
 import { uploadPicture } from './upload';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
+import { useNewest } from '../theme/useNewest';
 
 /** The composer's pictures: chosen or taken, kept on the phone, checked against the day's allowance and uploaded. */
 
@@ -70,7 +71,7 @@ export function useComposerPictures({
   const [shown, setShown] = useState(0);
   const room = Math.min(roomForPictures(state, maxPictures), pageRoom);
   const maxRef = useRef(maxPictures);
-  maxRef.current = state.pictures.length + room;
+  useNewest(maxRef, state.pictures.length + room);
   // An upload that ends after the composer has closed changes nothing.
   const alive = useRef(true);
   const takenOff = useRef(new Set<string>());

@@ -7,7 +7,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { scriptLanguage, scriptText } from '../alphabet/parts';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
-import { noticeTime } from '../notifications/inbox';
+import { useAgo } from '../notifications/useAgo';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
@@ -82,12 +82,13 @@ export function WelcomeCard({
   onGreet: (greeting: string) => void;
   onAddFriends?: () => void;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const cleared = useAgo(view.kind === 'mine' ? view.at : null);
   const line =
     view.kind === 'none'
       ? t('groups.welcome.start', { group: group.name })
       : view.kind === 'mine'
-        ? t('groups.welcome.clearedForMe', { when: noticeTime(view.at, t, locale) })
+        ? t('groups.welcome.clearedForMe', { when: cleared })
         : null;
   const greet = canGreet && view.kind !== 'mine';
   return (
@@ -138,8 +139,8 @@ export function Greetings({ hint, onGreet }: { hint: string; onGreet: (greeting:
  */
 export function ClearedLine({ by, at, me }: { by: string | null; at: string; me: string }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
-  const when = noticeTime(at, t, locale);
+  const { t } = useI18n();
+  const when = useAgo(at);
   const text = by === null ? t('groups.cleared.byGone', { when }) : by === me ? t('groups.cleared.byYou', { when }) : t('groups.cleared.by', { name: by, when });
   return (
     <View style={styles.system}>

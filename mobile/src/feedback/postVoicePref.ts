@@ -8,4 +8,4 @@ const postVoices = deviceSwitch('hevalo_post_voices');
 
 export const loadPostVoicePref = postVoices.load;
 export const setPostVoices = postVoices.set;
-export const usePostVoicePref = postVoices.use;
+export const usePostVoicePref = postVoices.useSwitch;

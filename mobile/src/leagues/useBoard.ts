@@ -4,6 +4,7 @@ import { useFocusRead } from '../api/focusRead';
 import { useKept } from '../api/kept';
 import { useAuth } from '../auth/AuthContext';
 import type { PageState } from '../theme/PageFoot';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Reading one of the rankings' boards, a page at a time: the XP of this week, this season or all time, against everyone,
@@ -74,7 +75,7 @@ export function useBoard(span: XpSpan, scope: BoardScope | null): BoardRead {
   const [next, setNext] = useState<PageState>('more');
   // Which board is on screen, and how far it was read; an answer for one switched away from is dropped.
   const shown = useRef({ key, count: 0 });
-  shown.current = { key, count: read?.entries.length ?? 0 };
+  useNewest(shown, { key, count: read?.entries.length ?? 0 });
 
   const begin = useCallback(
     async (live: () => boolean): Promise<boolean> => {

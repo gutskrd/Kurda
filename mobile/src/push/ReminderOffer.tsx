@@ -13,6 +13,7 @@ import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
+import { useNewest } from '../theme/useNewest';
 import { readPermission, requestPermission } from './device';
 import { minorStatus, readOfferRecord, saveOfferShown, shouldOfferReminders } from './permission';
 
@@ -86,7 +87,7 @@ export function ReminderOffer({ onDone, store = deviceStore }: { onDone: () => v
   const allName = t('notifications.title');
   const messagesName = t('notifications.pref.messages');
   const onward = useRef(onDone);
-  onward.current = onDone;
+  useNewest(onward, onDone);
   const noted = useRef(false);
   const left = useRef(false);
   const askedAt = useRef<number | null>(null);

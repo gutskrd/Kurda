@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { COUCH_SECOND_VOTE_SECONDS, couchSpeaker, type CouchState, type GameDialect, type GameEmblem } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -19,6 +19,7 @@ import { Text } from '../theme/Text';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { EmblemArt } from './art';
 import { UNDO_MS } from './couchEvening';
 import { couchStyles } from './couchStyles';
@@ -67,7 +68,7 @@ export function UndoBar({ onUndo }: { onUndo: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const left = useRef(new Animated.Value(1)).current;
+  const left = useAnimated(1);
   useEffect(() => {
     if (reduce) return;
     const run = Animated.timing(left, { toValue: 0, duration: UNDO_MS, easing: (x) => x, useNativeDriver: true });

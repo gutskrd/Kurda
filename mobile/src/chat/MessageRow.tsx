@@ -14,6 +14,7 @@ import { Pressable } from '../theme/Pressable';
 import type { ChatMessage } from '../gifts/api';
 import { useI18n } from '../i18n/I18nContext';
 import { sideBySide } from '../i18n/format';
+import { useClock } from '../i18n/useClock';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
@@ -23,6 +24,7 @@ import { usePlate } from './ground/ChatGround';
 import { MessageContent, hasControls, isCardMessage, wordsBeside } from './MessageContent';
 import { MessageMenu } from './MessageMenu';
 import { atRest, type HeldRect } from '../theme/HeldMenu';
+import { useAnimated } from '../theme/useAnimated';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { MessagePile } from './MessagePile';
 import { MessageQuote } from './MessageQuote';
@@ -117,6 +119,7 @@ function MessageRowView<M extends RowMessage>({
   const { colors } = useTheme();
   const plate = usePlate();
   const { t, locale } = useI18n();
+  const waits = useClock((now) => goesByItself(message, now));
   const { user } = useAuth();
   const dir = useDirection();
   const ink = useBubbleInk(mine);
@@ -304,7 +307,7 @@ function MessageRowView<M extends RowMessage>({
         <MessageMenu anchor={held} side={side} preview={drawn} react={options.react} actions={messageActions(t, options)} onClose={() => setHeld(null)} />
       ) : null}
       {message.pending === 'failed' && onRetry && onDiscard ? (
-        <UnsentNote waits={goesByItself(message)} onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
+        <UnsentNote waits={waits} onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
       ) : null}
       {time ? (
         <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, plate, { color: colors.textSecondary }]}>
@@ -319,7 +322,7 @@ function MessageRowView<M extends RowMessage>({
 function Marked({ on }: { on: boolean }): React.JSX.Element | null {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const shown = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(0);
   useEffect(() => {
     if (reduce) return shown.setValue(on ? 1 : 0);
     const run = timing(shown, on ? 1 : 0, on ? duration.quick : duration.progress);

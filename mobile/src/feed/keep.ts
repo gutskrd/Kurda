@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Keeps a list's place when its screen is returned to (the wall, the library, pictures, saved posts), refreshing
@@ -60,7 +61,7 @@ export function useQuietRefocus<T>(opts: {
   showWaiting: () => void;
 } {
   const latest = useRef(opts);
-  latest.current = opts;
+  useNewest(latest, opts);
   const atTop = useRef(true);
   const waiting = useRef<T[]>([]);
   const [held, setHeld] = useState(0);

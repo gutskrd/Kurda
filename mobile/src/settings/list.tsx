@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, View, type AccessibilityRole } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type AccessibilityRole } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../theme/Pressable';
@@ -23,6 +23,7 @@ import { cardLift } from '../theme/floating';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { lineWidth, widestWord, wordsCap } from '../theme/wordWidth';
+import { useAnimated } from '../theme/useAnimated';
 import { AskWhenBack } from '../net/backOnline';
 
 /**
@@ -374,7 +375,7 @@ export function QuickTile({
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(value);
-  const fade = useRef(new Animated.Value(1)).current;
+  const fade = useAnimated(1);
   useEffect(() => {
     if (value === shown) return;
     if (reduce) {

@@ -31,6 +31,8 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
 import { listMoves } from '../theme/wheelFinger';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { CommunityGrid } from './community/CommunityGrid';
 import type { PostGridRef } from './community/PostGrid';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
@@ -129,6 +131,7 @@ export function CivakScreen({
   const way = useRef<Way>({ from: 0, back: false });
   // The page Home opens on, when one is asked for before the screen has been measured.
   const [start, setStart] = useState(0);
+  const [headed, setHeaded] = useState(true);
   const toPage = useCallback((to: number, animated: boolean) => {
     if (tall.current > 0) {
       // Being put on a page is no way on: the header whose side was just chosen stays.
@@ -171,9 +174,8 @@ export function CivakScreen({
 
   // Tapping Home while on Home goes back to today's page, or to the top of the grid.
   const gridUp = useRef(inGrid);
-  gridUp.current = inGrid;
+  useNewest(gridUp, inGrid);
   useScrollToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
-  const [headed, setHeaded] = useState(true);
   const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
@@ -450,7 +452,7 @@ export function CivakScreen({
 /** Lays one of Home's sides over the pages, which stay as they are under it; out of sight it takes no touch and says nothing. */
 function Over({ shown, children }: { shown: boolean; children: ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const at = useRef(new Animated.Value(0)).current;
+  const at = useAnimated(0);
   useEffect(() => {
     if (reduce) {
       at.setValue(shown ? 1 : 0);

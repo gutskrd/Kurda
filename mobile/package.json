@@ -70,7 +70,9 @@
   },
   "main": "index.ts",
   "devDependencies": {
+    "@babel/core": "^7.29.0",
     "@types/react": "~19.2.18",
+    "babel-plugin-react-compiler": "^1.0.0",
     "canvaskit-wasm": "0.41.0"
   }
 }

@@ -4,6 +4,7 @@ import { ACCOUNT_CHANGED } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { pushSupported } from '../push/device';
 import { useUserEvents } from '../realtime/useUserEvents';
+import { useNewest } from '../theme/useNewest';
 
 /** Notices of a limit on the account given or lifted. */
 const DECISIONS: ReadonlySet<unknown> = new Set(['sanction', 'sanction_lifted']);
@@ -17,7 +18,7 @@ export function AccountWatch(): null {
   const { status, refreshUser } = useAuth();
   // The provider makes a new function each render; the latest is called, so nothing resubscribes.
   const reread = useRef(refreshUser);
-  reread.current = refreshUser;
+  useNewest(reread, refreshUser);
   const signedIn = status === 'signedIn';
   const again = useCallback(() => {
     if (signedIn) void reread.current();

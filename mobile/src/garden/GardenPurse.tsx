@@ -13,6 +13,7 @@ import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { ARC_STEPS, arcOf } from './arc';
 import { UNSEEN } from './Lit';
 
@@ -132,7 +133,7 @@ function Chip({
   const { colors } = useTheme();
   const dir = useDirection();
   const reduce = useReducedMotion();
-  const bounce = useRef(new Animated.Value(1)).current;
+  const bounce = useAnimated(1);
   const [shown, setShown] = useState(value);
   // The number drawn this moment, which a count that is cut short starts again from.
   const now = useRef(value);

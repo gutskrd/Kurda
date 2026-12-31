@@ -8,6 +8,7 @@ import { useRealtimeReconnect, useRealtimeState } from '../realtime/RealtimeProv
 import { useUserEvents, type UserEvent } from '../realtime/useUserEvents';
 import { onLetterNotice } from './letterPushes';
 import { LETTERS_HOME_PATH } from './homePath';
+import { useNewest } from '../theme/useNewest';
 
 export { LETTERS_HOME_PATH } from './homePath';
 
@@ -42,7 +43,7 @@ export function useLettersHome(): {
   const { client } = useAuth();
   const focused = useIsFocused();
   const inView = useRef(focused);
-  inView.current = focused;
+  useNewest(inView, focused);
   const [read, setRead] = useState<LettersRead | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const seq = useRef(0);

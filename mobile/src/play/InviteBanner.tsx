@@ -24,6 +24,7 @@ import { duration } from '../theme/motion';
 import { blend } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useAnnouncer } from '../stories/ui';
@@ -54,7 +55,8 @@ export function InviteBanner(): React.JSX.Element | null {
   const [height, setHeight] = useState(0);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   const quiet = useInvitesQuieted();
-  const [, setTick] = useState(0);
+  // The time the invites were last held against: when they came, and when one of them ran out.
+  const [now, setNow] = useState(() => Date.now());
   const announced = useRef<string | null>(null);
   /*
    * Invites answered (or found dead) on this phone. A list fetched before the answer reached the server can still
@@ -66,7 +68,9 @@ export function InviteBanner(): React.JSX.Element | null {
     // Nobody can invite a guest, and the server refuses the request.
     if (isGuest) return;
     void listInvites(client).then((res) => {
-      if (res.ok) setInvites(res.data.incoming.filter((i) => !answered.current.has(i.id)));
+      if (!res.ok) return;
+      setNow(Date.now());
+      setInvites(res.data.incoming.filter((i) => !answered.current.has(i.id)));
     });
   }, [client, isGuest]);
   useEffect(load, [load]);
@@ -74,7 +78,9 @@ export function InviteBanner(): React.JSX.Element | null {
 
   useUserEvents(
     useCallback((ev) => {
-      if (ev.type === 'play_invite' || ev.type === 'play_invite_update') setInvites((list) => applyInviteEvent(list, ev));
+      if (ev.type !== 'play_invite' && ev.type !== 'play_invite_update') return;
+      setNow(Date.now());
+      setInvites((list) => applyInviteEvent(list, ev));
     }, []),
   );
 
@@ -113,7 +119,6 @@ export function InviteBanner(): React.JSX.Element | null {
     [declining],
   );
 
-  const now = Date.now();
   const shown = liveInvites(invites, now);
   const invite = shown[0] ?? null;
   const place = useFootStyle('invite', invite && !quiet ? height : 0);
@@ -122,7 +127,7 @@ export function InviteBanner(): React.JSX.Element | null {
   const wait = nextExpiry(shown, now);
   useEffect(() => {
     if (wait === null) return;
-    const id = setTimeout(() => setTick((n) => n + 1), wait + 50);
+    const id = setTimeout(() => setNow(Date.now()), wait + 50);
     return () => clearTimeout(id);
   }, [wait]);
 
@@ -215,7 +220,7 @@ function InviteCard({
   };
 
   // It arrives from below like a ticket held out: slightly turned, settling with a swing.
-  const arrive = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const arrive = useAnimated(reduce ? 1 : 0);
   // Only once, as it is handed over.
   const handOver = useEffectEvent(() => {
     if (reduce) {
@@ -227,7 +232,7 @@ function InviteCard({
     return () => run.stop();
   });
   useEffect(() => handOver(), []);
-  const fold = useRef(new Animated.Value(0)).current;
+  const fold = useAnimated(0);
 
   // An invite whose game is gone stays long enough to be read, then goes.
   const dead = failure?.dead ?? false;

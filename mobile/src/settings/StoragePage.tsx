@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -21,6 +21,7 @@ import { Pressable } from '../theme/Pressable';
 import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { madeAt, useDataExport } from './dataExport';
 import { clearCache, formatBytes, measureCache } from './deviceCache';
 import { SettingsRow, SettingsSection } from './list';
@@ -74,7 +75,7 @@ function CacheSection(): React.JSX.Element {
   );
 
   // "Space freed" fades in under the row and out again by itself.
-  const note = useRef(new Animated.Value(0)).current;
+  const note = useAnimated(0);
   useEffect(() => {
     if (!cleared) return;
     if (reduce) note.setValue(1);

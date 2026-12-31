@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { GIFT_MOMENT_MS, giftGlow, giftRaysPath, type GiftMomentLook } from '@kurda/shared';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The light behind a gift as it is opened (shared gift-moment.ts): a round glow in the gift's own colour and a ring of
@@ -33,8 +34,8 @@ export function GiftLight({
   const size = Math.round(art * look.halo);
   const raysSize = Math.min(width, 600);
   const rays = useMemo(() => giftRaysPath(look.rays, look.reach), [look.rays, look.reach]);
-  const spin = useRef(new Animated.Value(0)).current;
-  const up = useRef(new Animated.Value(lit ? 1 : 0)).current;
+  const spin = useAnimated(0);
+  const up = useAnimated(lit ? 1 : 0);
 
   // One slow turn after another, for as long as the moment is up.
   useEffect(() => {

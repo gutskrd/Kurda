@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { LensView, type LensSide } from '../../modules/hevalo-lens';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { timing } from '../theme/animate';
+import { useAnimated } from '../theme/useAnimated';
 import { PICTURE_SIZE } from './CameraParts';
 import type { Lens } from './useLens';
 
@@ -15,7 +16,7 @@ export function LensPicture({ lens, side }: { lens: Lens; side: LensSide }): Rea
   const reduce = useReducedMotion();
   const on = lens.sides.includes(side);
   const shows = on && lens.ready;
-  const dawn = useRef(new Animated.Value(shows ? 1 : 0)).current;
+  const dawn = useAnimated(shows ? 1 : 0);
   useEffect(() => {
     if (!shows || reduce) {
       dawn.setValue(shows ? 1 : 0);

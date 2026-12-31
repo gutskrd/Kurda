@@ -56,6 +56,7 @@ import { characterLayers, irisesMoved, type CharacterCrop, type Share } from './
 import { TurnedHead, TurnedNeck } from './TurnedHead';
 import type { PlaybackClock } from './voice';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
+import { useNewest } from '../theme/useNewest';
 
 export { CHARACTER_SIZE, knownVoice, type PlaybackClock } from './voice';
 export type { CharacterReaction } from '@kurda/shared';
@@ -387,7 +388,7 @@ export function SpeakingCharacter({
 
   // The latest `play`, for effects that should run when what they watch changes and not when `play` does.
   const playRef = useRef(play);
-  playRef.current = play;
+  useNewest(playRef, play);
 
   // A reaction plays when given and each time it changes, in this character's way; the deer pricks his ears on arrival.
   const arrived = useRef(false);

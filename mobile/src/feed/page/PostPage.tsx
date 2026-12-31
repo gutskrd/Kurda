@@ -15,7 +15,7 @@ import { withStickers } from '../../letters/stickerKit';
 import { clock } from '../../library/types';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { formatCompact, sideBySide } from '../../i18n/format';
-import { noticeTime } from '../../notifications/inbox';
+import { useAgo } from '../../notifications/useAgo';
 import { Avatar } from '../../profile/Avatar';
 import { HeldNote } from '../../pictures/PictureReview';
 import { useDirection } from '../../reports/direction';
@@ -127,6 +127,7 @@ export const PostPage = memo(function PostPage({
   onComments: (item: FeedItem) => void;
 }): React.JSX.Element {
   const { t, locale, digits } = useI18n();
+  const ago = useAgo(item.at);
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const letters = usePageLetters();
@@ -205,6 +206,88 @@ export const PostPage = memo(function PostPage({
   const onPicture = mixed ? picturedNow : pictured && !(sides && wordsLarge(sides, turned));
   const ink = onPicture ? PAGE_INK.light : inkOver(paper);
 
+  // Several pictures, or pages, have their dots under the header, and begin below those.
+  const dots = room.top + DOTS_UNDER;
+  const top = room.top + (paged || pictures.length > 1 ? DOTS_ROOM : 0);
+  const head = room.open ? 0 : top;
+  const left = dir.rtl ? RAIL + EDGE + spacing.sm : spacing.lg;
+  const right = dir.rtl ? spacing.lg : RAIL + EDGE + spacing.sm;
+  // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
+  const [paperCut, setPaperCut] = useState(false);
+  const beside = besidePost(deeds);
+  const railTall = railHeight(beside);
+  const cutLeaf = useCallback((cut: boolean): void => {
+    if (cut) setPaperCut(true);
+  }, []);
+  // The page its words have to themselves, before a button to read on takes some of it.
+  const wide = width - left - right;
+  const free = useMemo(() => {
+    const bed = room.bottom + foot;
+    return { paper, title: item.title, text, width, height, head, bed, room: { top: top + spacing.md, bottom: bed + spacing.md, left: 0, right: width - wide }, most, least };
+  }, [paper, item.title, text, width, height, head, top, room, foot, wide, most, least]);
+  // What the words ask is answered under them: by a poll, or with the post they speak of.
+  const { poll, quoted } = item;
+  const { under, pollSize, shortened } = useMemo((): { under: number; pollSize: PollSize; shortened: boolean } => {
+    const card = quoted ? quoteTall(quoted, wide, letters) : 0;
+    if (pictured || mixed || !(poll || quoted)) return { under: 0, pollSize: 'roomy', shortened: false };
+    if (!poll) return { under: card, pollSize: 'roomy', shortened: settleAsk({ ...free, under: card }).fit.cut };
+    const foot = pollFoot(poll, t, locale, (n) => formatCompact(n, locale));
+    const { under, size, shortened } = settlePoll({ poll, foot, letters, after: card ? card + spacing.md : 0, more: MORE, page: free });
+    return { under, pollSize: size, shortened };
+  }, [pictured, mixed, poll, quoted, wide, letters, t, locale, free]);
+  const pair = useMemo(() => {
+    if (!sides) return null;
+    const words = { title: item.title, text, paper };
+    const railTop = height - room.bottom - spacing.xs - railTall;
+    const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
+      const bed = room.bottom + foot + more;
+      const free = { top: top + spacing.sm, bottom: bed };
+      const layout = layOutSides({ width, height, room: free, inset: spacing.md, rtl: dir.rtl, railTop });
+      return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least }) };
+    };
+    const whole = lay(0);
+    // What does not fit is read on the post's own page, by a button that needs room of its own.
+    return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
+  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, top, room, railTall, dir.rtl, most, foot, least]);
+
+  const who = madeBy(item, t);
+  const openAuthor = (): void => (makers ? makers.open() : openPerson(navigation, item.author.id, item.author));
+  const runs = spoken ? t('voice.label', { time: digits(clock(spokenFor(speakers))) }) : null;
+  const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
+  // Reckoned with the room there is before a button to read on takes some of it.
+  const { room: around } = free;
+  const mixedFree = useMemo(() => ({ paper, width, height, head, bed: free.bed, room: around, most, least, letters, more: MORE }), [paper, width, height, head, free.bed, around, most, least, letters]);
+  const mixedCut = useSettledMixed(mixed ?? NO_LEAVES, mixedFree).cut;
+  const goesOn = useMemo(() => {
+    if (pictured) return pair?.cut ?? false;
+    if (mixed) return paperCut || mixedCut;
+    if (paged) return paperCut || settleLeaves(leaves, free).cut;
+    if (item.words?.goesOn) return true;
+    if (drawn) return paperCut;
+    return under ? shortened : settleWords(free).fit.cut;
+  }, [pictured, mixed, mixedCut, pair, paged, leaves, item.words?.goesOn, drawn, paperCut, under, shortened, free]);
+  // What the name and the bar stand on, clear of what is printed on the paper.
+  const bed = room.bottom + foot + (goesOn ? MORE : 0);
+  const from = top + spacing.md;
+  const to = bed + spacing.md;
+  const words = { top: from, bottom: to, left, right };
+  const page = { paper, width, height, head, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
+  const textMost = useMemo(
+    () => (paged ? settleLeaves(leaves, { paper, width, height, head, bed, room: { top: from, bottom: to, left, right }, most, least }).textMost : []),
+    [paged, leaves, paper, width, height, head, bed, from, to, left, right, most, least],
+  );
+  const mixedSetting = useMemo(
+    () => ({ paper, width, height, head, bed, room: { top: from, bottom: to, left, right }, most, least, letters, more: 0 }),
+    [paper, width, height, head, bed, from, to, left, right, most, least, letters],
+  );
+  const settledMixed = useSettledMixed(mixed ?? NO_LEAVES, mixedSetting);
+  const asking = useMemo<AskedPage | null>(
+    () => (under && !drawn ? { paper, title: item.title, text, width, height, head, bed, room: { top: from, bottom: to, left, right }, under, most, least } : null),
+    [under, drawn, paper, item.title, text, width, height, head, bed, from, to, left, right, most, least],
+  );
+  const settled = useMemo(() => settleAsk(asking), [asking]);
+  const { answers, ...asked } = useAsked(settled, under, Boolean(item.title));
+
   // Where the reaction's button stands, for the one that flies to it.
   const flight = useRef<ReactionFlightRef>(null);
   const railTop = useRef(0);
@@ -275,85 +358,6 @@ export const PostPage = memo(function PostPage({
     [spread, twice, hold],
   );
 
-  const who = madeBy(item, t);
-  const openAuthor = (): void => (makers ? makers.open() : openPerson(navigation, item.author.id, item.author));
-  const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
-  const runs = spoken ? t('voice.label', { time: digits(clock(spokenFor(speakers))) }) : null;
-  const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
-  // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
-  const [paperCut, setPaperCut] = useState(false);
-  const beside = besidePost(deeds);
-  const railTall = railHeight(beside);
-  const cutLeaf = useCallback((cut: boolean): void => {
-    if (cut) setPaperCut(true);
-  }, []);
-  // Several pictures, or pages, have their dots under the header, and begin below those.
-  const dots = room.top + DOTS_UNDER;
-  const top = room.top + (paged || pictures.length > 1 ? DOTS_ROOM : 0);
-  const head = room.open ? 0 : top;
-  // The page its words have to themselves, before a button to read on takes some of it.
-  const wide = width - side.left - side.right;
-  const free = useMemo(() => {
-    const bed = room.bottom + foot;
-    return { paper, title: item.title, text, width, height, head, bed, room: { top: top + spacing.md, bottom: bed + spacing.md, left: 0, right: width - wide }, most, least };
-  }, [paper, item.title, text, width, height, head, top, room, foot, wide, most, least]);
-  // What the words ask is answered under them: by a poll, or with the post they speak of.
-  const { poll, quoted } = item;
-  const { under, pollSize, shortened } = useMemo((): { under: number; pollSize: PollSize; shortened: boolean } => {
-    const card = quoted ? quoteTall(quoted, wide, letters) : 0;
-    if (pictured || mixed || !(poll || quoted)) return { under: 0, pollSize: 'roomy', shortened: false };
-    if (!poll) return { under: card, pollSize: 'roomy', shortened: settleAsk({ ...free, under: card }).fit.cut };
-    const foot = pollFoot(poll, t, locale, (n) => formatCompact(n, locale));
-    const { under, size, shortened } = settlePoll({ poll, foot, letters, after: card ? card + spacing.md : 0, more: MORE, page: free });
-    return { under, pollSize: size, shortened };
-  }, [pictured, mixed, poll, quoted, wide, letters, t, locale, free]);
-  const pair = useMemo(() => {
-    if (!sides) return null;
-    const words = { title: item.title, text, paper };
-    const railTop = height - room.bottom - spacing.xs - railTall;
-    const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
-      const bed = room.bottom + foot + more;
-      const free = { top: top + spacing.sm, bottom: bed };
-      const layout = layOutSides({ width, height, room: free, inset: spacing.md, rtl: dir.rtl, railTop });
-      return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least }) };
-    };
-    const whole = lay(0);
-    // What does not fit is read on the post's own page, by a button that needs room of its own.
-    return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
-  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, top, room, railTall, dir.rtl, most, foot, least]);
-  // Reckoned with the room there is before a button to read on takes some of it.
-  const { room: around } = free;
-  const mixedFree = useMemo(() => ({ paper, width, height, head, bed: free.bed, room: around, most, least, letters, more: MORE }), [paper, width, height, head, free.bed, around, most, least, letters]);
-  const mixedCut = useSettledMixed(mixed ?? NO_LEAVES, mixedFree).cut;
-  const goesOn = useMemo(() => {
-    if (pictured) return pair?.cut ?? false;
-    if (mixed) return paperCut || mixedCut;
-    if (paged) return paperCut || settleLeaves(leaves, free).cut;
-    if (item.words?.goesOn) return true;
-    if (drawn) return paperCut;
-    return under ? shortened : settleWords(free).fit.cut;
-  }, [pictured, mixed, mixedCut, pair, paged, leaves, item.words?.goesOn, drawn, paperCut, under, shortened, free]);
-  // What the name and the bar stand on, clear of what is printed on the paper.
-  const bed = room.bottom + foot + (goesOn ? MORE : 0);
-  const words = { top: top + spacing.md, bottom: bed + spacing.md, ...side };
-  const page = { paper, width, height, head, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
-  const { top: from, bottom: to, left, right } = words;
-  const textMost = useMemo(
-    () => (paged ? settleLeaves(leaves, { paper, width, height, head, bed, room: { top: from, bottom: to, left, right }, most, least }).textMost : []),
-    [paged, leaves, paper, width, height, head, bed, from, to, left, right, most, least],
-  );
-  const mixedSetting = useMemo(
-    () => ({ paper, width, height, head, bed, room: { top: from, bottom: to, left, right }, most, least, letters, more: 0 }),
-    [paper, width, height, head, bed, from, to, left, right, most, least, letters],
-  );
-  const settledMixed = useSettledMixed(mixed ?? NO_LEAVES, mixedSetting);
-  const asking = useMemo<AskedPage | null>(
-    () => (under && !drawn ? { paper, title: item.title, text, width, height, head, bed, room: { top: from, bottom: to, left, right }, under, most, least } : null),
-    [under, drawn, paper, item.title, text, width, height, head, bed, from, to, left, right, most, least],
-  );
-  const settled = useMemo(() => settleAsk(asking), [asking]);
-  const { answers, ...asked } = useAsked(settled, under, Boolean(item.title));
-
   const shade = (
     <>
       {room.open ? null : <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />}
@@ -387,7 +391,7 @@ export const PostPage = memo(function PostPage({
       ) : null}
 
       <Animated.View
-        style={[styles.foot, { bottom: room.bottom + spacing.ms, opacity: coming.away }, dir.rtl ? { left: side.left, right: spacing.md } : { left: spacing.md, right: side.right }]}
+        style={[styles.foot, { bottom: room.bottom + spacing.ms, opacity: coming.away }, dir.rtl ? { left, right: spacing.md } : { left: spacing.md, right }]}
         pointerEvents={shut ? 'box-none' : 'none'}
         {...(shut ? {} : decorative())}
       >
@@ -424,7 +428,7 @@ export const PostPage = memo(function PostPage({
                 </Text>
               </SealedName>
               <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
-                {sideBySide([...(item.firstPost ? [t('firstPost.mark')] : []), noticeTime(item.at, t, locale)], locale)}
+                {sideBySide([...(item.firstPost ? [t('firstPost.mark')] : []), ago], locale)}
               </Text>
             </Pressable>
           </ReachGroup>
@@ -466,7 +470,7 @@ export const PostPage = memo(function PostPage({
             images={pictures}
             room={{ top: head, bottom: pair.bed }}
             dots={dots}
-            side={side}
+            side={{ left, right }}
             head={head}
             bed={pair.bed}
             rail={RAIL + EDGE}

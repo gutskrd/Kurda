@@ -20,6 +20,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCountdown } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
+import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
 import { Avatar } from '../profile/Avatar';
 import { acceptInvite, listInvites } from '../play/api';
@@ -41,6 +42,8 @@ import { RingSkeleton } from './RingSkeleton';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ringRoom } from './ringRoom';
 import { usePageWidth } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 
 type Mode = GameMode;
 type Way = GameWay;
@@ -108,13 +111,13 @@ export function GamesScreen({
   const { games: learnGames, known: gamesKnown, failed: gamesFailed, unanswered, reload: reloadGames } = useLearnGamesListing();
   // Read by the focus callback, so a failure does not itself count as coming back to the page.
   const gamesUnread = useRef(unanswered);
-  gamesUnread.current = unanswered;
+  useNewest(gamesUnread, unanswered);
   // The hook reads the day's rounds as the page opens; coming back to it after a game reads them again.
   const beenHere = useRef(false);
   // The ring fades in where its skeleton was seen, and simply stands there where the list was known at once.
   const reduceMotion = useReducedMotion();
   const skeletonSeen = useRef(false);
-  const arrive = useRef(new Animated.Value(1)).current;
+  const arrive = useAnimated(1);
   useLayoutEffect(() => {
     if (!gamesKnown || !skeletonSeen.current) return;
     skeletonSeen.current = false;
@@ -125,7 +128,8 @@ export function GamesScreen({
   // The emblems act while this screen is the one being looked at, and rest while another is.
   const watching = useIsFocused();
   const cards = phoneGameCards(learnGames);
-  const featured = featuredCard(cards, Date.now());
+  const todays = useClock((now) => featuredCard(cards, now)?.key ?? null);
+  const featured = cards.find((c) => c.key === todays) ?? null;
   const playable = cards.filter((c) => !c.soon);
   const upcoming = cards.filter((c) => c.soon);
   const frontIndex = Math.max(0, playable.findIndex((c) => c.key === (chosen ?? featured?.key)));
@@ -222,7 +226,9 @@ export function GamesScreen({
     [navigation],
   );
 
-  const shown = liveInvites(invites, Date.now());
+  // Those that have run out go by themselves.
+  const running = useClock((now) => liveInvites(invites, now).map((i) => i.id).join());
+  const shown = useMemo(() => running.split(',').flatMap((id) => invites.find((i) => i.id === id) ?? []), [running, invites]);
 
   return (
     <GradientBackground>

@@ -45,6 +45,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from '../chat/SendButton';
 import { useI18n } from '../i18n/I18nContext';
+import { useDayStart } from '../i18n/useClock';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
@@ -96,6 +97,7 @@ import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { BarSlot } from '../theme/BarField';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
+import { useNewest } from '../theme/useNewest';
 import { useOlderPages } from '../chat/olderPages';
 import { useOfflineLine } from '../net/saysOffline';
 
@@ -165,7 +167,7 @@ export function GroupThreadScreen({
   const accountHeld = useAccountHeld();
   const me = user?.id ?? '';
   const connected = useRef(true);
-  connected.current = useIsOnline();
+  useNewest(connected, useIsOnline());
 
   const [messages, setMessages] = useKept<Message[]>(`group:${groupId}:thread`, NO_MESSAGES);
   // The first message not read before the room opened, under a line; gone once the reader writes.
@@ -175,7 +177,7 @@ export function GroupThreadScreen({
   const [madeStickers, setMadeStickers] = useState(false);
   // What the room's listener (made once) reads: the messages held now.
   const held = useRef<Message[]>([]);
-  held.current = messages;
+  useNewest(held, messages);
   // Messages sent from here that the server has not answered for yet, drawn after the ones it has.
   const { outgoing, begin, settle, echoed, keyOf, hold, resend, discard } = useOutgoing(me, groupDraft(groupId), messages.at(-1)?.createdAt);
   const thread = useMemo<Message[]>(
@@ -202,9 +204,10 @@ export function GroupThreadScreen({
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
   // Where each message sits: its day, its place in its run, whether it shows the time.
+  const today = useDayStart();
   const places = useMemo(
-    () => placeMessages(thread, new Date(), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
-    [thread, locale, t],
+    () => placeMessages(thread, new Date(today), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
+    [thread, today, locale, t],
   );
   const list = useRef<FlatList<Message>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
@@ -237,7 +240,7 @@ export function GroupThreadScreen({
   // Asks for the history again, when the reader turns out to be back in the group.
   const [reloadKey, setReloadKey] = useState(0);
   const outsideNow = useRef(false);
-  outsideNow.current = outside !== null;
+  useNewest(outsideNow, outside !== null);
   const readOnce = useRef(false);
   const [friends, setFriends] = useState<GiftFriend[] | null>(null);
   const [picking, setPicking] = useState(false);
@@ -599,10 +602,10 @@ export function GroupThreadScreen({
     },
     [goOutside, t],
   );
-  refusedAction.current = (error) => {
+  useNewest(refusedAction, (error) => {
     haptic('error');
     refusedSend(error);
-  };
+  });
 
   const send = useCallback(async () => {
     const body = draft.trim();
@@ -623,7 +626,8 @@ export function GroupThreadScreen({
     refusedSend(refused);
   }, [draft, answering, post, refusedSend, toLatest, setDraft, setReplyTo, t]);
 
-  const recorder = useVoiceTake((voice) => sendPiece({ voice }));
+  const sendVoice = useRef<(voice: VoiceTake) => void>(() => undefined);
+  const recorder = useVoiceTake((voice) => sendVoice.current(voice));
   const pull = useVoicePull();
   const voiceField = useMemo(() => ({ desk: recorder, pull }), [recorder, pull]);
   const { putBack: waitAgain } = recorder;
@@ -700,6 +704,9 @@ export function GroupThreadScreen({
     },
     [sendAtOnce, answering, setReplyTo],
   );
+  useEffect(() => {
+    sendVoice.current = (voice) => sendPiece({ voice });
+  }, [sendPiece]);
   const sendSticker = useCallback((sticker: AnySticker) => sendPiece({ sticker }), [sendPiece]);
   const voicePath = useCallback((id: string) => `/groups/${groupId}/chat/${id}/voice`, [groupId]);
   /** Asking for a voice again that no longer plays: an answer to it, with words for it unless some are there. */

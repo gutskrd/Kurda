@@ -32,6 +32,7 @@ import { ease, timing } from '../theme/animate';
 import { duration } from '../theme/motion';
 import type { Limits } from '../theme/holding';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
+import { useNewest } from '../theme/useNewest';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { Drawing } from '../draw/drawKit';
@@ -266,7 +267,7 @@ export function PaperDesk({
   const typing = useRef(false);
   const nextKey = useRef(0);
   const bodyNow = useRef(body);
-  bodyNow.current = body;
+  useNewest(bodyNow, body);
   const carriage = useCarriage(body, page);
   const [lightsOut, setLightsOut] = useLightsOut();
   const caretLine = carriage.caret?.line ?? null;
@@ -290,7 +291,7 @@ export function PaperDesk({
 
   // The keyboard rises a moment after opening, once the paper is in place, unless another tool was picked meanwhile.
   const toolNow = useRef(tool);
-  toolNow.current = tool;
+  useNewest(toolNow, tool);
   useEffect(() => {
     if (!autoFocus) return;
     const soon = setTimeout(() => {
@@ -349,7 +350,7 @@ export function PaperDesk({
   };
 
   const chooseNow = useRef(choose);
-  chooseNow.current = choose;
+  useNewest(chooseNow, choose);
 
   const toolsLabel = t(words.tools);
   const bar = useMemo(
@@ -372,7 +373,7 @@ export function PaperDesk({
   }
   const before = useRef(page);
   const turnPage = useRef<(on: boolean) => void>(() => undefined);
-  turnPage.current = (on) => {
+  useNewest(turnPage, (on) => {
     // A line still typing itself out belongs to the page before.
     typeOut.stop();
     if (typing.current) host?.reveal(caret.current);
@@ -380,7 +381,7 @@ export function PaperDesk({
     if (reduce) return;
     slide.setValue(on === rtl ? -1 : 1);
     timing(slide, 0, duration.base, { easing: ease.out }).start();
-  };
+  });
   useLayoutEffect(() => {
     if (before.current === page) return;
     const on = page > before.current;

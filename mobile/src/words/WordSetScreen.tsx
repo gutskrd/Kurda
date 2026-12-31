@@ -45,6 +45,7 @@ import { useWordsSeen } from './seen';
 import { WordPractice } from './WordPractice';
 import { WordSheet } from './WordSheet';
 import { dialectNameKey } from '../i18n/dialectName';
+import { useClock } from '../i18n/useClock';
 import { usePageWidth } from '../theme/pageWidth';
 import { useScrollReveal } from '../theme/scrollReveal';
 
@@ -102,7 +103,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
 
   const groups = useMemo(() => wordGroups(set), [set]);
   const order = useMemo(() => groups.flatMap((g) => g.words.map((w) => w.id)), [groups]);
-  const today = set === 'days' ? kurdishWeekday(new Date()) : null;
+  const today = useClock((now) => (set === 'days' ? kurdishWeekday(new Date(now)) : null));
 
   // Hearing it the moment it is tapped is the point of tapping: the word and its sound, together.
   const open = (id: string): void => {

@@ -24,6 +24,8 @@ import { useDirection } from '../reports/direction';
 import { spacing, typography } from '../theme/tokens';
 import { GiftLight } from './GiftLight';
 import { pointOrigin } from '../theme/turnPoint';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 
 /** The stage's side in points, over the art's 120 units. */
 const STAGE = 200;
@@ -114,14 +116,14 @@ export function PlusUnwrapStage({
     [line, spot],
   );
   const play = useMemo(() => plusUnwrapPlay(term, settle), [term, settle]);
-  const clock = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  const rays = useRef(new Animated.Value(1)).current;
-  const nameIn = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(reduce ? 1 : 0);
+  const rays = useAnimated(1);
+  const nameIn = useAnimated(0);
   const [lit, setLit] = useState(reduce);
   const [landed, setLanded] = useState(false);
   const landedRef = useRef(false);
   const settled = useRef(onSettled);
-  settled.current = onSettled;
+  useNewest(settled, onSettled);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const run = useRef<Animated.CompositeAnimation | null>(null);
 

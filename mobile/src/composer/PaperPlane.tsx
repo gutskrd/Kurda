@@ -5,6 +5,8 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { timing } from '../theme/animate';
 import { usePageSize } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * A written post leaving as a paper plane. The sheet lifts off the desk and folds: its top corners to the middle, its
@@ -208,15 +210,15 @@ export function PaperPlane({ from, colors, stage, onDone }: PaperPlaneProps): Re
   const [f, setF] = useState(0);
   const at = useRef(0);
   const alive = useRef(true);
-  const lift = useRef(new Animated.Value(0)).current;
-  const shrink = useRef(new Animated.Value(1)).current;
-  const turn = useRef(new Animated.Value(0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
-  const flyX = useRef(new Animated.Value(0)).current;
-  const flyY = useRef(new Animated.Value(0)).current;
-  const away = useRef(new Animated.Value(1)).current;
+  const lift = useAnimated(0);
+  const shrink = useAnimated(1);
+  const turn = useAnimated(0);
+  const bob = useAnimated(0);
+  const flyX = useAnimated(0);
+  const flyY = useAnimated(0);
+  const away = useAnimated(1);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
   // The folding under way, so a post that is in early still waits for the plane to be made; whether it has begun; and
   // how many times it was called off, so unfolding stops it.
   const folding = useRef<Promise<void>>(Promise.resolve());

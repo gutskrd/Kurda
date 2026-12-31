@@ -20,6 +20,7 @@ import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { duration } from '../theme/motion';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { StagePage } from './StagePage';
 import { STAGE } from './stagePalette';
 import { ceremonyLine, leagueLabel, leagueMeaning, leagueName, moveUpRule, type Ceremony } from './format';
@@ -73,12 +74,12 @@ export function LeagueCeremony({
   const below: LeagueTier | null = kind === 'promoted' ? from : now === tierBelow(now) ? null : tierBelow(now);
   const above: LeagueTier | null = kind === 'demoted' ? from : now === tierAbove(now) ? null : tierAbove(now);
 
-  const slide = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  const words = useRef(new Animated.Value(0)).current;
+  const slide = useAnimated(reduce ? 1 : 0);
+  const words = useAnimated(0);
   /** The second beat's own words, which wait unseen until it opens. */
-  const next = useRef(new Animated.Value(0)).current;
-  const ring = useRef(new Animated.Value(0)).current;
-  const burst = useRef(new Animated.Value(0)).current;
+  const next = useAnimated(0);
+  const ring = useAnimated(0);
+  const burst = useAnimated(0);
   // A promotion or the trophy is celebrated once, even when a late Reduce Motion answer replays the stage.
   const cheered = useRef(false);
 

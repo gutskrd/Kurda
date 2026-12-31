@@ -29,7 +29,7 @@ import { Loading } from '../theme/Loading';
 import { ErrorRetry } from '../theme/glass';
 import { describeError } from '../api/errors';
 import { useDirection } from '../reports/direction';
-import { pageWidth } from '../theme/pageWidth';
+import { usePageWidth } from '../theme/pageWidth';
 import { shownName } from './format';
 import { NewFollowersRow, type FreshFollowers } from './NewFollowers';
 import { EmptyState } from '../theme/EmptyState';
@@ -71,7 +71,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const [failed, setFailed] = useState<string | null>(null);
   const [round, setRound] = useState(0);
 
-  const width = Math.round(pageWidth() * WIDTH_RATIO);
+  const width = Math.round(usePageWidth() * WIDTH_RATIO);
   const { drag, slide, scrim } = useEdgePanel({ open, onClose, width, sign });
 
   /*

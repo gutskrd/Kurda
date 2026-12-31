@@ -3,6 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { FileReportRequest, PlayGame, ReportCategory } from '@kurda/shared';
 import type { QuietPost } from '../feed/quiet';
 import type { RootNavigation } from '../navigation/rootStack';
+import { useNewest } from '../theme/useNewest';
 
 /** Asking the report's pages about something, from anywhere in the app, and what came of it once they have closed. */
 
@@ -60,7 +61,7 @@ export function endReport(id: string, end: ReportEnd): void {
 export function useReport(then: { onBlocked?: () => void; onLeftGroup?: () => void } = {}): (ask: ReportAsk) => void {
   const navigation = useNavigation<RootNavigation>();
   const latest = useRef(then);
-  latest.current = then;
+  useNewest(latest, then);
   const asked = useRef<string | null>(null);
   useFocusEffect(
     useCallback(() => {

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { TIPS_BULB_ON, tipsBulbSvg } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useAnimated } from '../../theme/useAnimated';
 
 /** The bulb's drawn size in the lesson's bar, beside hearts of `BAR_HEART`: a bulb is narrower, so it is drawn taller. */
 export const BAR_BULB = 34;
@@ -25,7 +26,7 @@ export function TipsBulb({ size = BAR_BULB }: { size?: number }): React.JSX.Elem
     }),
     [size, dark],
   );
-  const on = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const on = useAnimated(reduce ? 1 : 0);
 
   useEffect(() => {
     // Asked for less motion, an answer that may come a moment after the bulb appears, it is simply lit.

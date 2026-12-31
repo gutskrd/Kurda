@@ -14,6 +14,7 @@ import type { Palette } from '../theme/palette';
 import { blend, tileButtonTone, tileTone, type TileTone } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * The ticket every invitation is drawn as (join codes, invites, chat game cards, the host's invited list, friend
@@ -99,7 +100,7 @@ export function Ticket({
   const page = ground ?? colors.background;
 
   // The stub coming off: a short pull away from the paper, turning as it goes.
-  const rip = useRef(new Animated.Value(torn ? 1 : 0)).current;
+  const rip = useAnimated(torn ? 1 : 0);
   useEffect(() => {
     if (!torn) {
       rip.setValue(0);
@@ -236,7 +237,7 @@ const SHIMMER_MS = 1300;
 function Shimmer({ colour }: { colour: string }): React.JSX.Element {
   const alive = useMotionAlive();
   const [width, setWidth] = useState(0);
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useAnimated(0);
   useEffect(() => {
     if (!alive || width === 0) return;
     const loop = Animated.loop(Animated.sequence([Animated.delay(SHIMMER_EVERY_MS), timing(p, 1, SHIMMER_MS, { easing: Easing.inOut(Easing.quad) })]));
@@ -290,7 +291,7 @@ export function TicketStamp({ label, tone, land = false }: { label: string; tone
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const play = land && !reduce;
-  const v = useRef(new Animated.Value(play ? 0 : 1)).current;
+  const v = useAnimated(play ? 0 : 1);
   // Only once, as it lands.
   const thump = useEffectEvent(() => {
     if (!play) {
@@ -336,7 +337,7 @@ const SPARKS = Array.from({ length: 8 }, (_, i) => {
  */
 export function TicketBurst({ fired, colour, reach = 44 }: { fired: number; colour: string; reach?: number }): React.JSX.Element | null {
   const reduce = useReducedMotion();
-  const p = useRef(new Animated.Value(1)).current;
+  const p = useAnimated(1);
   const seen = useRef(fired);
   useEffect(() => {
     if (fired === seen.current) return;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LEAGUE_TIERS, leagueTierIndex, type LeagueTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { LeagueEmblem } from '../ranks/art';
 import { useDirection } from '../reports/direction';
 import { usePageWidth } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
 import { leagueLabel } from './format';
 
 /**
@@ -62,7 +63,7 @@ const TURN = Array.from({ length: 13 }, (_, i) => i / 12);
  */
 export function Bobbing({ children }: { children: ReactNode }): React.JSX.Element {
   const alive = useMotionAlive();
-  const ride = useRef(new Animated.Value(0)).current;
+  const ride = useAnimated(0);
   useEffect(() => {
     if (!alive) {
       ride.setValue(0);

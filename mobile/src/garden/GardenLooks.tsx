@@ -23,7 +23,8 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { GardenScene, pictureOf, type SceneThing } from './GardenScene';
-import { animalsOn, localDay } from './visits';
+import { animalsOn } from './visits';
+import { useGardenDay } from './useGardenDay';
 
 const LOOK_NAME: Record<GardenThemeKey, TranslationKey> = {
   default: 'garden.look.default',
@@ -80,7 +81,8 @@ export function GardenLooks({
   const { colors } = useTheme();
   const dir = useDirection();
   const { height: screen } = useWindowDimensions();
-  const animals = useMemo(() => animalsOn(garden, localDay()), [garden]);
+  const today = useGardenDay();
+  const animals = useMemo(() => animalsOn(garden, today), [garden, today]);
   const mirrored = dir.row === 'row-reverse';
   const scroller = useRef<ScrollView>(null);
   const wearing = garden.theme ?? 'default';

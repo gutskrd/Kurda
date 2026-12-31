@@ -13,6 +13,7 @@ import { useScreenReader } from '../../a11y/useScreenReader';
 import { useAuth } from '../../auth/AuthContext';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { useClock } from '../../i18n/useClock';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { useParentalOff } from '../../parental/supervision';
 import { Avatar } from '../../profile/Avatar';
@@ -89,6 +90,7 @@ export const DayPage = memo(function DayPage({
 }): React.JSX.Element {
   const { client } = useAuth();
   const { t } = useI18n();
+  const ago = useClock((now) => elapsed(item.createdAt, t, now));
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const insets = useSafeAreaInsets();
@@ -231,7 +233,7 @@ export const DayPage = memo(function DayPage({
         <>
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, foot + 260) }]} />
-          {film ? <FilmSound style={{ top: room.top + spacing.sm, [dir.rtl ? 'left' : 'right']: EDGE + (RAIL - SOUND) / 2 }} /> : null}
+          {film ? <FilmSound style={[{ top: room.top + spacing.sm }, dir.rtl ? { left: EDGE + (RAIL - SOUND) / 2 } : { right: EDGE + (RAIL - SOUND) / 2 }]} /> : null}
           <Animated.View style={[styles.foot, over, side, { bottom: foot + spacing.ms, flexDirection: dir.row }]} pointerEvents={shut ? 'box-none' : 'none'} {...(shut ? {} : decorative())}>
             <ReachGroup gap={spacing.sm}>
               <DayFace userId={person.id} name={name} sign={{ fresh: !item.seen, until: item.expiresAt }} size={FACE} onPress={openDay}>
@@ -242,7 +244,7 @@ export const DayPage = memo(function DayPage({
                   {t('roj.card.theirs', { name })}
                 </Text>
                 <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.when, dir.text]}>
-                  {elapsed(item.createdAt, t)}
+                  {ago}
                 </Text>
               </Pressable>
             </ReachGroup>

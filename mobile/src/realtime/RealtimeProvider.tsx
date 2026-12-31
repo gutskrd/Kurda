@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { RealtimeClient, TICKET_REFUSED, type RealtimeListener, type RealtimeState } from './RealtimeClient';
+import { useNewest } from '../theme/useNewest';
 
 const RealtimeContext = createContext<RealtimeClient | null>(null);
 
@@ -58,7 +59,7 @@ export function useRealtime(): RealtimeClient | null {
 export function useRealtimeListener(onEvent: RealtimeListener): void {
   const realtime = useRealtime();
   const handler = useRef(onEvent);
-  handler.current = onEvent;
+  useNewest(handler, onEvent);
   useEffect(() => {
     if (!realtime) return;
     return realtime.subscribe((event, room) => handler.current(event, room));
@@ -72,7 +73,7 @@ export function useRealtimeListener(onEvent: RealtimeListener): void {
 export function useRealtimeReconnect(onOpen: () => void): void {
   const realtime = useRealtime();
   const handler = useRef(onOpen);
-  handler.current = onOpen;
+  useNewest(handler, onOpen);
   useEffect(() => {
     if (!realtime) return;
     return realtime.onOpen(() => handler.current());

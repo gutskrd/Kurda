@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -31,6 +31,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { CHEST_RATIO, ChestArt } from './ChestArt';
 import { CHEST_NAME, CHEST_TONE, CLAIM_WORDS, claimProblem, type ClaimProblem } from './model';
 import { usePageSize } from '../theme/pageWidth';
+import { useAnimated } from '../theme/useAnimated';
 
 /** While the server is asked, the chest strains: pressed a little flat, shivering this fast. */
 const STRAIN_MS = 110;
@@ -198,7 +199,7 @@ function Opened({ opening, tier, size, stageWidth, ink, tight }: {
   useCelebrationHold(moment.playing);
   const { plan } = moment;
   // The hop, straight through the shared frames; a skip puts the chest down where it ends.
-  const hop = useRef(new Animated.Value(0)).current;
+  const hop = useAnimated(0);
   useEffect(() => {
     if (!plan.travel) return;
     const run = Animated.timing(hop, { toValue: 1, duration: CHEST_HOP_MS, easing: Easing.linear, useNativeDriver: true });
@@ -368,8 +369,8 @@ function Balance({ icon, shown, label, ink }: { icon: IconName; shown: string; l
  */
 function Straining({ straining, children }: { straining: boolean; children: React.ReactNode }): React.JSX.Element {
   const alive = useMotionAlive();
-  const press = useRef(new Animated.Value(0)).current;
-  const shiver = useRef(new Animated.Value(0)).current;
+  const press = useAnimated(0);
+  const shiver = useAnimated(0);
   useEffect(() => {
     if (!alive || !straining) {
       press.setValue(0);

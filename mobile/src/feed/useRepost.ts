@@ -1,9 +1,10 @@
+import { useRef } from 'react';
 import { useIntents } from '../api/optimistic';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { showSnack } from '../theme/snack';
-import { useSteady } from '../theme/useSteady';
+import { useNewest } from '../theme/useNewest';
 import { repostPost } from './api';
 import { engaged } from './engaged';
 import type { FeedItem, PostEngagement } from './types';
@@ -16,17 +17,18 @@ export function useRepost(post: Pick<FeedItem, 'key' | 'targetType' | 'id'>, tol
   const { client } = useAuth();
   const { require } = useAccountGate();
   const { t } = useI18n();
+  const takeBack = useRef<() => void>(() => undefined);
   const posting = useIntents<string, boolean, { on: boolean; engagement: PostEngagement }>(
     async (key, on) => {
       const res = await repostPost(client, post, on);
       if (!res.ok) return res;
       engaged(key, res.data.engagement);
-      showSnack(on ? { icon: 'repost-done', text: t('repost.done'), action: { label: t('common.undo'), onPress: takeBack } } : { icon: 'repost', text: t('repost.undone') });
+      showSnack(on ? { icon: 'repost-done', text: t('repost.done'), action: { label: t('common.undo'), onPress: () => takeBack.current() } } : { icon: 'repost', text: t('repost.undone') });
       return res;
     },
     { answered: (data) => data.on },
   );
-  const takeBack = useSteady(() => posting.want(post.key, false, true));
+  useNewest(takeBack, () => posting.want(post.key, false, true));
   const reposted = posting.shown(post.key, told.reposted);
   return {
     reposted,

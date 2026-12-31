@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -52,6 +52,7 @@ import { PlusWelcome } from '../checkout/CheckoutMoments';
 import { periodEnd, type CheckoutAvailability } from '../checkout/checkout';
 import type { StoreIntro, StoreProduct, StorePeriod, StorePlatform } from '../checkout/store';
 import { ClayButton } from '../theme/glass';
+import { useAnimated } from '../theme/useAnimated';
 import { PlusGiftArt } from '../gifts/plusGift';
 import { FreeWeekTimeline } from './FreeWeekTimeline';
 import { Compare, type CompareRow } from './Compare';
@@ -450,11 +451,11 @@ export function PlusScreen({
         )}
       </SlideSwap>
       {plans ? (
-        <View style={[styles.corner, { top: insets.top + spacing.sm, [dir.rtl ? 'right' : 'left']: spacing.md }]}>
+        <View style={[styles.corner, { top: insets.top + spacing.sm }, dir.rtl ? { right: spacing.md } : { left: spacing.md }]}>
           <HeaderButton icon="chevron-left" label={t('common.back')} onPress={() => setStep('why')} testID="plus-back" />
         </View>
       ) : null}
-      <View style={[styles.corner, { top: insets.top + spacing.sm, [dir.rtl ? 'left' : 'right']: spacing.md }]}>
+      <View style={[styles.corner, { top: insets.top + spacing.sm }, dir.rtl ? { left: spacing.md } : { right: spacing.md }]}>
         <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="plus-close" />
       </View>
     </View>
@@ -490,7 +491,7 @@ function Page({ sky, face, foot, children }: { sky: ReactNode; face?: ReactNode;
   const [footer, setFooter] = useState(0);
   const [end, setEnd] = useState(0);
   const [past, setPast] = useState(false);
-  const scrolled = useRef(new Animated.Value(0)).current;
+  const scrolled = useAnimated(0);
   const gone = Math.max(1, end - insets.top - PAST);
   return (
     <View style={styles.screen}>

@@ -25,6 +25,8 @@ import { playSound } from '../feedback/sounds';
 import { Pressable } from '../theme/Pressable';
 import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 import { GiftBox } from './art';
 import { GiftLight } from './GiftLight';
 import { PlusGiftArt, plusTermOf } from './plusGift';
@@ -74,12 +76,12 @@ export function GiftSendAnimation({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const colors = useDarkColors();
-  const shown = useRef(new Animated.Value(0)).current;
+  const shown = useAnimated(0);
   // the play's own clock, 0 to 1, which the box, the gift, the trail and the line all move on
-  const clock = useRef(new Animated.Value(0)).current;
+  const clock = useAnimated(0);
   const ended = useRef(false);
   const done = useRef(onDone);
-  done.current = onDone;
+  useNewest(done, onDone);
   const trail = useMemo(() => giftSendTrail(), []);
 
   // Gone once, by the end of the play or a tap, whichever comes first.

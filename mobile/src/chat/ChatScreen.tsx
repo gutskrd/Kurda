@@ -36,6 +36,7 @@ import { useChatSocket } from './useChatSocket';
 import { useInFront } from './inFront';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { useDayStart } from '../i18n/useClock';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
@@ -81,6 +82,7 @@ import { ChatGroundSheet, useGroundOffered } from './ground/ChatGroundSheet';
 import { holdGround, readGround, useChatGround } from './ground/chatGrounds';
 import { PageFoot } from '../theme/PageFoot';
 import { duration } from '../theme/motion';
+import { useNewest } from '../theme/useNewest';
 import { linkUrl } from '../feed/api';
 import { useOlderPages } from './olderPages';
 import { openPerson } from '../social/openPerson';
@@ -155,7 +157,7 @@ export function ChatScreen({
   const held = useAccountHeld();
   const me = user?.id ?? '';
   const connected = useRef(true);
-  connected.current = useIsOnline();
+  useNewest(connected, useIsOnline());
   const [messages, setMessages] = useKept<ChatMessage[]>(`dm:${userId}`, NO_MESSAGES);
   // The first message not read before the thread opened, under a line; gone once the reader writes back.
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
@@ -231,9 +233,10 @@ export function ChatScreen({
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
   // Where each message sits: its day, its place in its run, whether it says the time.
+  const today = useDayStart();
   const places = useMemo(
-    () => placeMessages(thread, new Date(), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
-    [thread, locale, t],
+    () => placeMessages(thread, new Date(today), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
+    [thread, today, locale, t],
   );
   // The message being answered, unless it was unsent meanwhile; and from an answer back to the message it quotes.
   const quoteGone = useGone(messages);
@@ -469,7 +472,8 @@ export function ChatScreen({
     [blockNow, name, navigation, offersGround, onExit, report, t, userId],
   );
 
-  const recorder = useVoiceTake((voice) => sendPiece({ voice }));
+  const sendVoice = useRef<(voice: VoiceTake) => void>(() => undefined);
+  const recorder = useVoiceTake((voice) => sendVoice.current(voice));
   const pull = useVoicePull();
   const voiceField = useMemo(() => ({ desk: recorder, pull }), [recorder, pull]);
   const { putBack: waitAgain } = recorder;
@@ -565,6 +569,9 @@ export function ChatScreen({
     },
     [sendAtOnce, answering, about, setReplyTo],
   );
+  useEffect(() => {
+    sendVoice.current = (voice) => sendPiece({ voice });
+  }, [sendPiece]);
   const sendSticker = useCallback((sticker: AnySticker) => sendPiece({ sticker }), [sendPiece]);
   const voicePath = useCallback((id: string) => `/chat/${userId}/messages/${id}/voice`, [userId]);
   /** Asking for a voice again that no longer plays: an answer to it, with words for it unless some are there. */

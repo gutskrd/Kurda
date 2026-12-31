@@ -4,6 +4,7 @@ import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { FaceRound } from '../roj/FaceRound';
 import { springTo, timing } from '../theme/animate';
+import { useAnimated } from '../theme/useAnimated';
 import type { Mine } from './usePostEngagement';
 
 /** A reaction that has just been given, and how many before it on this post, which sets each one off. */
@@ -20,8 +21,8 @@ const SIZE = 92;
  */
 export function Bloom({ of, children }: { of: Bloomed | null; children: React.ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
+  const scale = useAnimated(0);
+  const opacity = useAnimated(0);
   const n = of?.n ?? 0;
   const seen = useRef(n);
   useEffect(() => {

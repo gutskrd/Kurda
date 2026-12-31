@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import { Animated, AppState, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -107,6 +107,7 @@ import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { Modal } from '../theme/Modal';
+import { useAnimated } from '../theme/useAnimated';
 import { HeartsButton, HeartsSheet, useHeartsUntold } from '../hearts/HeartsBar';
 import { OutOfHearts } from '../hearts/OutOfHearts';
 import { buyPotion, readPotions } from '../hearts/potions';
@@ -445,9 +446,8 @@ function SessionPlayerBody({
   // this time (when Hevalo reacts where nobody else is on screen).
   const answers = useRef(0);
   const [reacting, setReacting] = useState<{ milestone: number | null; first: boolean }>({ milestone: null, first: false });
-  // The run either side of the last verdict, and who stood beside it, for its reaction line.
+  // The run either side of the last verdict, for its reaction line.
   const verdictRun = useRef({ before: 0, after: 0 });
-  const beside = useRef<{ staged: boolean; standIn: boolean }>({ staged: false, standIn: false });
   const reduceMotion = useReducedMotion();
   // The last Kurdish praise used, so the next right answer gets a different one.
   const praised = useRef<string | null>(null);
@@ -712,19 +712,7 @@ function SessionPlayerBody({
   const asking = state.status === 'answering' && !reask && !outOfHearts && celebrating === null && !leaving && !showTips && !heartsOpen;
   const [covered, setCovered] = useState(0);
   const [answerSaid, setAnswerSaid] = useState<WindowSpeech | null>(null);
-  const slid = useRef(new Animated.Value(0)).current;
-  const slidTo = useRef(0);
-  const onSlide = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { y: slid } } }], {
-        useNativeDriver: false,
-        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-          slidTo.current = e.nativeEvent.contentOffset.y;
-        },
-      }),
-    [slid],
-  );
-  const slide = useCallback((by: number) => scroller.current?.scrollTo({ y: slidTo.current + by, animated: !reduceMotion }), [reduceMotion]);
+  const { slid, onSlide, slide } = usePageSlide(scroller);
   const tip = useLessonTip(asking ? ex : null, { page, window: seen, slide });
   const grading = state.status === 'feedback';
   // The verdict makes the page shorter, and a take brings its questions under it. A line said from memory appears with
@@ -770,7 +758,7 @@ function SessionPlayerBody({
     const { before, after } = verdictRun.current;
     const spoken = fb.exerciseType === 'speaking';
     const said = verdictMoment({ accepted: fb.accepted, spoken, run: after, before });
-    const { staged, standIn } = beside.current;
+    const { staged, standIn } = besideVerdict(ex, fb, reacting);
     // Beside the verdict: Hevalo at his window, the model's speaker over "Hear it", or Hevalo's portrait; else whoever is on the stage.
     const model = fb.modelAudioUrl && !staged ? knownVoice(fb.modelAudioVoice) : null;
     const by = verdictVoice({ shown: standIn ? 'hevalo' : model ? model.speaker : staged && ex ? stageSpeaker(ex) : 'hevalo', staged });
@@ -961,18 +949,6 @@ function SessionPlayerBody({
     );
   }
 
-  /*
-   * Someone on screen already reacts when the exercise has its own character: the asker beside a speech bubble, a
-   * speaking model on its stage, a conversation's cast, or the banner's "Hear it" speaker. Otherwise Hevalo comes in
-   * on the first answer, at every miss and at run milestones, but not at every right answer, so it keeps its value. A
-   * spoken answer is the learner's own rating and gets no reaction.
-   */
-  const staged =
-    ex?.type === 'listening' ||
-    ((ex?.type === 'multiple_choice' || ex?.type === 'translate') && !!ex.prompt) ||
-    (ex?.type === 'writing' && !!ex.ask && !!ex.prompt) ||
-    (ex?.type === 'speaking' && lineSpeaker(ex) !== null) ||
-    (ex?.type === 'conversation' && conversationCast(ex.speakers ?? []) !== null);
   const fb = state.feedback;
   const lastHeart = !!fb?.heartLost && state.hearts?.left === 0;
   // What hearts are is said once on a phone, with the first one that goes.
@@ -980,15 +956,7 @@ function SessionPlayerBody({
   // The words this question introduces, shown in the lesson name's place: in a lesson, the first time it is asked.
   const fresh: NewWord[] | null = kind === 'lesson' && !reask && ex?.newWords && ex.newWords.length > 0 ? ex.newWords : null;
   const note: AskNote | null = reask ? 'again' : ex?.review ? 'earlier' : ex?.hard ? 'hard' : null;
-  const standIn: CharacterReaction | null =
-    !fb || staged || fb.exerciseType === 'speaking'
-      ? null
-      : !fb.accepted
-        ? 'hmm'
-        : reacting.first || reacting.milestone !== null
-          ? 'cheer'
-          : null;
-  beside.current = { staged, standIn: standIn !== null };
+  const { staged, standIn } = besideVerdict(ex, fb, reacting);
   // The kind of slip a typed answer was, when it was a single one (shared `typedHint`).
   const typed = fb?.exerciseType === 'translate' || fb?.exerciseType === 'writing' || fb?.exerciseType === 'listening';
   const hint =
@@ -1235,6 +1203,47 @@ function Stuck({
       />
     </View>
   );
+}
+
+/** How far the page is scrolled, for what is drawn by it, and a way to move it on by so much. */
+function usePageSlide(scroller: RefObject<ScrollView | null>): { slid: Animated.Value; onSlide: ReturnType<typeof Animated.event>; slide: (by: number) => void } {
+  const reduceMotion = useReducedMotion();
+  const slid = useAnimated(0);
+  const slidTo = useRef(0);
+  const onSlide = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: slid } } }], {
+        useNativeDriver: false,
+        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          slidTo.current = e.nativeEvent.contentOffset.y;
+        },
+      }),
+    [slid],
+  );
+  const slide = useCallback((by: number) => scroller.current?.scrollTo({ y: slidTo.current + by, animated: !reduceMotion }), [scroller, reduceMotion]);
+  return { slid, onSlide, slide };
+}
+
+/**
+ * Who is beside the verdict. Someone on screen already reacts when the exercise has its own character (`staged`): the
+ * asker beside a speech bubble, a speaking model on its stage, a conversation's cast, or the banner's "Hear it"
+ * speaker. Otherwise Hevalo comes in (`standIn`) on the first answer, at every miss and at run milestones, but not at
+ * every right answer, so it keeps its value. A spoken answer is the learner's own rating and gets no reaction.
+ */
+function besideVerdict(
+  ex: Exercise | null | undefined,
+  fb: Feedback | null | undefined,
+  reacting: { milestone: number | null; first: boolean },
+): { staged: boolean; standIn: CharacterReaction | null } {
+  const staged =
+    ex?.type === 'listening' ||
+    ((ex?.type === 'multiple_choice' || ex?.type === 'translate') && !!ex.prompt) ||
+    (ex?.type === 'writing' && !!ex.ask && !!ex.prompt) ||
+    (ex?.type === 'speaking' && lineSpeaker(ex) !== null) ||
+    (ex?.type === 'conversation' && conversationCast(ex.speakers ?? []) !== null);
+  if (!fb || staged || fb.exerciseType === 'speaking') return { staged, standIn: null };
+  if (!fb.accepted) return { staged, standIn: 'hmm' };
+  return { staged, standIn: reacting.first || reacting.milestone !== null ? 'cheer' : null };
 }
 
 /**

@@ -47,7 +47,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { DayFace } from '../roj/DayFace';
 import { useDirection } from '../reports/direction';
-import { noticeTime } from '../notifications/inbox';
+import { useAgo } from '../notifications/useAgo';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useAccountGate } from '../auth/AccountGate';
 import { useParentalOff } from '../parental/supervision';
@@ -138,6 +138,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
 
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
+  const ago = useAgo(post && (post.publishedAt ?? post.createdAt));
   // Pages of several kinds are turned one by one, each with the picture or the poll it holds.
   const holds = useMemo(() => (post ? pageHolds(post.decor, pageCount(post.body, post.decor)) : null), [post]);
   const pictured = !!post && !holds && (post.media?.length ?? 0) > 0;
@@ -327,7 +328,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                       {t('account.unavailableByline')}
                     </Text>
                     <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                      {ago}
                     </Text>
                   </View>
                 ) : post.author ? (
@@ -356,7 +357,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                           </Text>
                         </SealedName>
                         <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                          {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                          {ago}
                         </Text>
                       </Pressable>
                     </ReachGroup>

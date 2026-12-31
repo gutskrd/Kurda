@@ -1,3 +1,4 @@
+'use no memo'; // These hand on what they are given, which leaves nothing to remember.
 import type { Ref } from 'react';
 import {
   FlatList as NativeFlatList,

@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { GardenDrift as DriftKind } from '@kurda/shared';
 import { radii } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /** How many pieces drift for each kind, as on the website: few enough to stay calm, enough to read as weather. */
 const PIECES: Record<DriftKind, number> = { petals: 14, leaves: 12, snow: 22, sugar: 14, embers: 14, fireflies: 9, glints: 10 };
@@ -40,7 +41,7 @@ export function GardenDrift({ kind, width, height }: { kind: DriftKind; width: n
 
 /** One piece on its own lane and time, starting part of the way through so they never move as one. */
 function Piece({ kind, n, width, height }: { kind: DriftKind; n: number; width: number; height: number }): React.JSX.Element {
-  const t = useRef(new Animated.Value(spread(n, 3))).current;
+  const t = useAnimated(spread(n, 3));
   const ms = (9 + spread(n, 2) * 9) * 1000 * PACE[kind];
   useEffect(() => {
     const from = spread(n, 3);

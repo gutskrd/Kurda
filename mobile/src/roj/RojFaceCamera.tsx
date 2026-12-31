@@ -23,6 +23,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePageSize } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { FaceBadge, FaceRound } from './FaceRound';
 
 /**
@@ -77,7 +78,7 @@ export function RojFaceCamera({
   const live = access.state === 'on' && !off;
   const side = Math.round(Math.min(screen.width - 2 * spacing.xl, screen.height * 0.42, LARGEST));
 
-  const flash = useRef(new Animated.Value(0)).current;
+  const flash = useAnimated(0);
   const shoot = useCallback(async () => {
     if (!ready || shooting.current || face) return;
     shooting.current = true;
@@ -104,7 +105,7 @@ export function RojFaceCamera({
     AccessibilityInfo.announceForAccessibility?.(mark === ROJ_NOW ? line : `${line} ${mark}`);
   }, [line, mark]);
 
-  const rise = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const rise = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) return undefined;
     const run = springTo(rise, 1, 'chrome');
@@ -205,7 +206,7 @@ export function RojFaceCamera({
 function Send({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  const come = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const come = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) return undefined;
     const run = timing(come, 1, duration.base);

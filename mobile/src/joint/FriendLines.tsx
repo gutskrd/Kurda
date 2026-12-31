@@ -9,6 +9,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { SheetAt } from '../draw/DrawSheet';
 import { coatsOf, paintLine, type Coat } from '../draw/ink';
 import type { FriendLine, Together } from './together';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * The lines growing under the others' pens. A few points of each come at a time, and are drawn over the time until the
@@ -29,7 +30,7 @@ export function FriendLines({ here, page, tone, length, at }: { here: Together; 
     clock.set(Date.now());
   }, false);
   const flows = useRef(flow);
-  flows.current = flow;
+  useNewest(flows, flow);
 
   useEffect(() => {
     const coats = new Map<string, Coat[]>();

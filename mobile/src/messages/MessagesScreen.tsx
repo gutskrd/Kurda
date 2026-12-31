@@ -27,6 +27,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
@@ -516,7 +517,7 @@ function ConversationRow({
   const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t, locale);
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
   const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
-  const when = listTime(row.at, locale);
+  const when = useClock((now) => listTime(row.at, locale, now));
   const named = unread ? t('messages.unreadLabel', { name: row.name, count: digits(unreadLabel(row.unread)) }) : row.name;
   const muted = row.kind === 'group' && row.group.muted === true;
   const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : muted ? `${named}, ${t('groups.notify.muted')}` : named;

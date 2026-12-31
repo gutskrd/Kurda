@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { ROJ_MARKS, ROJ_NOW, type MessageMark, type RojMark } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
@@ -12,6 +12,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { fetchAhead } from '../theme/Picture';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { FaceRound } from './FaceRound';
 import type { FacesNow } from './faces';
 
@@ -233,7 +234,7 @@ function Fading({ face, mark, size, children }: { face: string | null; mark: Mes
     setWas(face);
     setGone(face === null && !reduce ? was : null);
   }
-  const over = useRef(new Animated.Value(0)).current;
+  const over = useAnimated(0);
   useEffect(() => {
     if (gone === null) return undefined;
     over.setValue(1);

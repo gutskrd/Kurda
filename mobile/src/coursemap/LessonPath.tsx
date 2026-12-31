@@ -56,6 +56,8 @@ import { UnitDownload } from '../offline/UnitDownload';
 import type { CourseMap, SkillNode } from './types';
 import { pageWidth } from '../theme/pageWidth';
 import { useSteady } from '../theme/useSteady';
+import { useAnimated } from '../theme/useAnimated';
+import { useNewest } from '../theme/useNewest';
 
 const { node: NODE } = PATH_GEOMETRY;
 const PHONE_WIDTH = 390;
@@ -269,7 +271,7 @@ export const LessonPath = memo(function LessonPath({
   const stampsAt = stampsKey(user?.id ?? '', courseId);
   const [stamped, setStamped] = useState<ReadonlySet<string> | null>(() => STAMPED.get(stampsAt) ?? null);
   const firstPath = useRef(path);
-  firstPath.current = path;
+  useNewest(firstPath, path);
   useEffect(() => {
     const known = STAMPED.get(stampsAt);
     if (known) {
@@ -330,7 +332,7 @@ export const LessonPath = memo(function LessonPath({
   // A layout that moves while a card is open moves the card with it.
   const [, setCardMoved] = useState(0);
   const cardOpen = useRef(false);
-  cardOpen.current = card !== null;
+  useNewest(cardOpen, card !== null);
   const moveCard = useCallback(() => {
     if (cardOpen.current) setCardMoved((n) => n + 1);
   }, []);
@@ -546,7 +548,7 @@ export const LessonPath = memo(function LessonPath({
   };
 
   // The current stop bobs while its unit is in view.
-  const bob = useRef(new Animated.Value(0)).current;
+  const bob = useAnimated(0);
   const bobbing = live && !waiting && unitOfCurrent !== null && (inView === undefined || inView === unitOfCurrent);
   useEffect(() => {
     if (!bobbing) {
@@ -1187,7 +1189,7 @@ export function PinnedUnit({ unit, onRail }: { unit: UnitPlace; onRail?: () => v
   const reduce = useReducedMotion();
   const arrive = useEnter(!reduce, 0, duration.base);
   const dropIn = { opacity: arrive, transform: [{ translateY: arrive.interpolate({ inputRange: [0, 1], outputRange: [-PIN_DROP, 0] }) }] };
-  const slide = useRef(new Animated.Value(1)).current;
+  const slide = useAnimated(1);
   const [height, setHeight] = useState(0);
   // The previous unit, drawn under the new one while it slides in.
   const [from, setFrom] = useState<UnitPlace | null>(null);

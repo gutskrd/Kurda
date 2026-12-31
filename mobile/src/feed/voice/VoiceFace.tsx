@@ -125,7 +125,7 @@ export function VoiceButton({ speakers, look, ...place }: VoicePlace & { speaker
 /** The friends who spoke, side by side in the order they are heard. `still` where the one speaking is drawn large as well. */
 function Friends({ speakers, heard, look, still = false }: { speakers: readonly Speaker[]; heard: HeardVoice; look: VoiceLook; still?: boolean }): React.JSX.Element {
   const dir = useDirection();
-  const tight = speakers.length > ROOMY ? { [dir.rtl ? 'marginRight' : 'marginLeft']: -CLOSER } : null;
+  const tight = speakers.length > ROOMY ? (dir.rtl ? { marginRight: -CLOSER } : { marginLeft: -CLOSER }) : null;
   return (
     <View style={{ flexDirection: dir.row }} testID="voice-friends">
       <ReachGroup gap={0}>

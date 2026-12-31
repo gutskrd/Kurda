@@ -29,7 +29,8 @@ import { REACTION_WORDS, gardenName, kindLabel } from './names';
 import { WayArt } from './GardenWays';
 import { WaitingGarden } from './WaitingGarden';
 import { World, WorldFoot, useWorldRoom } from './World';
-import { animalsOn, localDay } from './visits';
+import { animalsOn } from './visits';
+import { useGardenDay } from './useGardenDay';
 
 const known = (seen: FriendGarden): FriendGarden => ({ ...seen, garden: knownGarden(seen.garden) });
 
@@ -154,7 +155,8 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   const title = owner ? gardenName(t, owner) : null;
   const room = useWorldRoom({ level: drawn?.level ?? 1, head: spacing.sm, foot: pageInset + SAYS_TALL + spacing.sm });
 
-  const animals = useMemo(() => (seen ? animalsOn(seen.garden, localDay()) : []), [seen]);
+  const today = useGardenDay();
+  const animals = useMemo(() => (seen ? animalsOn(seen.garden, today) : []), [seen, today]);
   const things = useMemo<SceneThing[]>(() => (seen?.garden.things ?? []).map((x) => ({ ...x, id: spot(x.u, x.v) })), [seen]);
   const label = (x: SceneThing): string => {
     const named = kindLabel(t, x.kind);

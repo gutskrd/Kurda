@@ -12,6 +12,7 @@ import { useFootRoom } from '../navigation/footRoom';
 import { spring } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
 import { layout, spacing } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 import { seenIn } from './light';
 import { layStage } from './stage';
 
@@ -72,7 +73,7 @@ export function World({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const { top, side, height } = room;
-  const y = useRef(new Animated.Value(top)).current;
+  const y = useAnimated(top);
   const last = useRef(height);
   useEffect(() => {
     // It glides for a tray, and only for one: a page measured anew has it where it belongs at once.

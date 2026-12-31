@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,6 +12,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useAnimated } from '../theme/useAnimated';
 
 /**
  * Over the top of a list read further down, says that new posts have come and wait above; a tap brings them on and
@@ -25,7 +26,7 @@ export function NewPostsPill({ count, onPress }: { count: number; onPress: () =>
   const showing = count > 0;
   // Still drawn while it slides away.
   const [drawn, setDrawn] = useState(showing);
-  const shown = useRef(new Animated.Value(showing ? 1 : 0)).current;
+  const shown = useAnimated(showing ? 1 : 0);
 
   useEffect(() => {
     if (showing) setDrawn(true);

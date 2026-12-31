@@ -4,6 +4,7 @@ import { asksSubdivision, PLACE_PATH } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { SITE_URL } from '../api/env';
 import type { SessionUser } from './AuthContext';
+import { useNewest } from '../theme/useNewest';
 
 /**
  * Where a country rule names states (shared/src/country-rules.ts), the server's edge does not say which state the phone
@@ -38,7 +39,7 @@ export async function reportPlace(client: ApiClient, user: SessionUser, ask: () 
 /** Asks on signing in, and again on coming back to the app once the last answer is an hour old. */
 export function usePlaceReport(client: ApiClient, signedIn: boolean, user: SessionUser | null, show: (next: SessionUser) => void): void {
   const latest = useRef(user);
-  latest.current = user;
+  useNewest(latest, user);
   const country = user?.here?.country ?? null;
   useEffect(() => {
     if (!signedIn || !asksSubdivision(country)) return;

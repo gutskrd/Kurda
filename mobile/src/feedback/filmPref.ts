@@ -7,4 +7,4 @@ import { deviceSwitch } from './devicePref';
 const films = deviceSwitch('hevalo_day_videos');
 
 export const setFilms = films.set;
-export const useFilmPref = films.use;
+export const useFilmPref = films.useSwitch;
