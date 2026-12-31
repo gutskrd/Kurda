@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnySticker, PostVoice } from '@kurda/shared';
 import { Alert } from '../theme/Alert';
 import { type TextInput } from '../theme/Text';
@@ -8,9 +8,14 @@ import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { useBackOnline } from '../net/backOnline';
+import { useIsOnline } from '../net/useNetworkStatus';
 import { useSendErrorAlert } from '../reports/SendError';
 import { COMMENTS_PAGE, THREAD_CALLS } from './api';
+import { keepForLater } from './draft';
+import { goesAgain, keepWaiting, threadOpened, waitingUnder, waitsNoLonger, type WaitingComment } from './waiting';
 import type { PageState } from '../theme/PageFoot';
+import { useSteady } from '../theme/useSteady';
 import {
   addToThread,
   authorOf,
@@ -20,6 +25,7 @@ import {
   updateComment,
   withdrawFromThread,
   type CommentSurface,
+  type Me,
   type ThreadComment,
   type ThreadState,
 } from './thread';
@@ -34,6 +40,12 @@ export interface ReplyTarget {
 export type SendOutcome =
   | { ok: true; comment: ThreadComment }
   | { ok: false; title: string; error: ApiError | { message: string; limited?: boolean }; told?: boolean };
+
+interface Unsent {
+  comment: ThreadComment;
+  request: (parentId: string | undefined) => Promise<SendOutcome>;
+  parent: ReplyTarget | null;
+}
 
 export interface CommentThread {
   /** Whose comments these are, under stories and poems or under pictures, for the calls a row makes itself. */
@@ -65,6 +77,8 @@ export interface CommentThread {
   retry: (c: ThreadComment) => void;
   /** A not-sent comment, taken back out; its words go back to the composer. */
   discard: (c: ThreadComment) => void;
+  /** How many comments counted here have not been sent. */
+  unsentNow: () => number;
 }
 
 /** What a comment says: its words, a voice note, or both; or a sticker. */
@@ -107,15 +121,33 @@ export function useCommentThread(
   countRef.current = onCountChange;
   const wordsBack = useRef(onWordsBack);
   wordsBack.current = onWordsBack;
-  const sent = useRef(0);
-  // What each not-sent comment needs to go again: its request, and the comment it answers.
-  const unsent = useRef(new Map<string, { request: (parentId: string | undefined) => Promise<SendOutcome>; parent: ReplyTarget | null }>());
+  // Each comment not sent, with what it needs to go again: its request, and the comment it answers.
+  const unsent = useRef(new Map<string, Unsent>());
+  // The newest comments could not be read again, so what stands here is from before.
+  const behind = useRef(false);
+  // The comments were closed: what fails after that goes back in the box for the next visit.
+  const left = useRef(false);
+  const connected = useRef(true);
+  connected.current = useIsOnline();
+
+  const showReplies = useCallback(
+    async (commentId: string) => {
+      setLoadingReplies((ids) => [...ids, commentId]);
+      const res = await calls.replies(client, commentId);
+      setLoadingReplies((ids) => ids.filter((id) => id !== commentId));
+      // A failed load leaves "View N replies" in place to try again.
+      if (!res.ok) return;
+      setState((prev) => ({ ...prev, replies: { ...prev.replies, [commentId]: mergeBranch(res.data.comments, prev.replies[commentId]) } }));
+    },
+    [calls, client, setState],
+  );
 
   const load = useCallback(async () => {
     // Trying again shows the thread loading, not the last failure.
     setFailed(null);
     const res = await calls.list(client, postId);
     // Comments already shown stay as they were; with none yet, the list says why and offers to try again.
+    behind.current = !res.ok;
     if (!res.ok) {
       if (stateRef.current.top === null) setFailed(describeError(res.error, t));
       return;
@@ -124,10 +156,11 @@ export function useCommentThread(
     setState((prev) => {
       const local = new Map((prev.top ?? []).filter((c) => c.localId).map((c) => [c.id, c.localId]));
       const fresh = res.data.comments.map((c) => (local.has(c.id) ? { ...c, localId: local.get(c.id) } : c));
-      return { top: [...(prev.top ?? []).filter((c) => c.pending), ...fresh], replies: {} };
+      return { top: [...(prev.top ?? []).filter((c) => c.pending), ...fresh], replies: branchesOnTheirWay(prev) };
     });
+    for (const branch of Object.keys(branchesOnTheirWay(stateRef.current))) void showReplies(branch);
     setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
-  }, [calls, client, postId, setState, t]);
+  }, [calls, client, postId, setState, showReplies, t]);
 
   const loadOlder = useCallback(async () => {
     const top = stateRef.current.top;
@@ -146,18 +179,6 @@ export function useCommentThread(
     setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
   }, [calls, client, postId, setState]);
 
-  const showReplies = useCallback(
-    async (commentId: string) => {
-      setLoadingReplies((ids) => [...ids, commentId]);
-      const res = await calls.replies(client, commentId);
-      setLoadingReplies((ids) => ids.filter((id) => id !== commentId));
-      // A failed load leaves "View N replies" in place to try again.
-      if (!res.ok) return;
-      setState((prev) => ({ ...prev, replies: { ...prev.replies, [commentId]: mergeBranch(res.data.comments, prev.replies[commentId]) } }));
-    },
-    [calls, client, setState],
-  );
-
   const reply = useCallback(
     (c: ThreadComment) => {
       setReplyingTo({ id: c.id, name: authorOf(c, user).username });
@@ -168,18 +189,30 @@ export function useCommentThread(
 
   const cancelReply = useCallback(() => setReplyingTo(null), []);
 
-  /** Send a comment already in the thread: true once the server has it or it waits as not sent, false when refused. */
+  /** Send a comment already in the thread: true once the server has it or it stays as not sent, false when refused. */
   const deliver = useCallback(
-    async (pending: ThreadComment, parent: ReplyTarget | null, request: (parentId: string | undefined) => Promise<SendOutcome>): Promise<boolean> => {
+    async (pending: ThreadComment, parent: ReplyTarget | null, request: Unsent['request']): Promise<boolean> => {
+      const cut = !connected.current;
       const res = await request(parent?.id);
       if (!res.ok && 'kind' in res.error && notReached(res.error)) {
-        unsent.current.set(pending.id, { request, parent });
-        setState((prev) => updateComment(prev, pending.id, (c) => ({ ...c, failed: true })));
+        const waits = cut && !pending.voice;
+        const comment = { ...pending, failed: true, waits };
+        unsent.current.set(pending.id, { comment, request, parent });
+        setState((prev) => updateComment(prev, pending.id, () => comment));
+        if (waits) {
+          const { id, body, sticker, createdAt } = pending;
+          void keepWaiting(pending.authorId, { id, surface, postId, parent, body, sticker: sticker ?? null, createdAt });
+          return true;
+        }
+        void waitsNoLonger(pending.authorId, pending.id);
+        if (left.current && pending.body) keepForLater(surface, postId, [pending.body]);
         haptic('error');
         return true;
       }
       unsent.current.delete(pending.id);
+      void waitsNoLonger(pending.authorId, pending.id);
       if (!res.ok) {
+        if (left.current && pending.body) keepForLater(surface, postId, [pending.body]);
         setState((prev) => withdrawFromThread(prev, pending));
         countRef.current(-1);
         // Back to replying to the same person, unless another reply was started meanwhile.
@@ -193,7 +226,7 @@ export function useCommentThread(
       setState((prev) => updateComment(prev, pending.id, () => taken));
       return true;
     },
-    [setState, showSendError],
+    [setState, showSendError, surface, postId],
   );
 
   const send = useCallback<CommentThread['send']>(
@@ -201,22 +234,7 @@ export function useCommentThread(
       if (!user) return false;
       const parent = replyingTo;
       const parentRow = parent ? findComment(stateRef.current, parent.id) : null;
-      const pending: ThreadComment = {
-        id: `pending-${++sent.current}`,
-        postId,
-        authorId: user.id,
-        authorRole: 'user',
-        author: authorOf({ authorId: user.id }, user),
-        parentCommentId: parent?.id ?? null,
-        depth: parentRow ? parentRow.depth + 1 : 0,
-        body: draft.body,
-        voice: draft.voice ?? null,
-        sticker: draft.sticker ?? null,
-        status: 'visible',
-        replyCount: 0,
-        createdAt: new Date().toISOString(),
-        pending: true,
-      };
+      const pending = onItsWay({ user, postId, parent, parentRow, said: draft });
       haptic('tap');
       setReplyingTo(null);
       setState((prev) => addToThread(prev, pending));
@@ -234,9 +252,12 @@ export function useCommentThread(
   const retry = useCallback(
     (c: ThreadComment) => {
       const held = unsent.current.get(c.id);
-      if (!held) return;
-      setState((prev) => updateComment(prev, c.id, (x) => ({ ...x, failed: false })));
-      void deliver({ ...c, failed: false }, held.parent, held.request).then((kept) => {
+      if (!held?.comment.failed) return;
+      if (held.comment.waits) void goesAgain(c.authorId, c.id);
+      const going = { ...held.comment, failed: false, waits: false };
+      unsent.current.set(c.id, { ...held, comment: going });
+      setState((prev) => updateComment(prev, c.id, () => going));
+      void deliver(going, held.parent, held.request).then((kept) => {
         if (!kept) wordsBack.current?.({ body: c.body, voice: c.voice });
       });
     },
@@ -245,10 +266,55 @@ export function useCommentThread(
 
   const discard = useCallback((c: ThreadComment) => {
     if (!unsent.current.delete(c.id)) return;
+    void waitsNoLonger(c.authorId, c.id);
     setState((prev) => withdrawFromThread(prev, c));
     countRef.current(-1);
     wordsBack.current?.({ body: c.body, voice: c.voice });
   }, [setState]);
+
+  const unsentNow = useCallback(() => [...unsent.current.values()].filter(({ comment }) => comment.failed).length, []);
+
+  useBackOnline(() => {
+    // With nothing to show, the line saying so asks again itself.
+    if (behind.current && (failed === null || stateRef.current.top !== null)) void load();
+    for (const { comment } of [...unsent.current.values()]) if (comment.waits) retry(comment);
+  });
+
+  /** What was written here without a connection and has not gone since: back in the thread, and on its way if it can be. */
+  const takeUp = useSteady((waiting: WaitingComment[]) => {
+    for (const { id, parent, body, sticker, createdAt } of user ? waiting : []) {
+      if (unsent.current.has(id)) continue;
+      const parentRow = parent ? findComment(stateRef.current, parent.id) : null;
+      const comment = { ...onItsWay({ user: user!, postId, parent, parentRow, said: { body, sticker } }), id, createdAt, failed: true, waits: true };
+      unsent.current.set(id, {
+        comment,
+        parent,
+        request: async (parentId) => {
+          const res = await calls.say(client, postId, { body, sticker }, parentId);
+          return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
+        },
+      });
+      setState((prev) => addToThread(prev, comment));
+      countRef.current(1);
+      if (connected.current) retry(comment);
+    }
+  });
+  const leave = useSteady((from: CommentSurface, post: string) => {
+    const words = [...unsent.current.values()].flatMap(({ comment }) => (comment.failed && !comment.waits ? (comment.body ?? []) : []));
+    unsent.current.clear();
+    if (words.length > 0) keepForLater(from, post, words);
+  });
+  const who = user?.id;
+  useEffect(() => {
+    left.current = false;
+    const closed = threadOpened(surface, postId);
+    if (who) void waitingUnder(who, surface, postId).then((waiting) => (left.current ? undefined : takeUp(waiting)));
+    return () => {
+      left.current = true;
+      closed();
+      leave(surface, postId);
+    };
+  }, [leave, takeUp, who, surface, postId]);
 
   const remove = useCallback(
     async (c: ThreadComment) => {
@@ -294,7 +360,35 @@ export function useCommentThread(
     send,
     retry,
     discard,
+    unsentNow,
   };
+}
+
+/** A comment's row while it is on its way. */
+function onItsWay({ user, postId, parent, parentRow, said }: { user: Me; postId: string; parent: ReplyTarget | null; parentRow: ThreadComment | null; said: CommentDraft }): ThreadComment {
+  sent += 1;
+  return {
+    id: `pending-${Date.now().toString(36)}-${sent}`,
+    postId,
+    authorId: user.id,
+    authorRole: 'user',
+    author: authorOf({ authorId: user.id }, user),
+    parentCommentId: parent?.id ?? null,
+    depth: parentRow ? parentRow.depth + 1 : 0,
+    body: said.body,
+    voice: said.voice ?? null,
+    sticker: said.sticker ?? null,
+    status: 'visible',
+    replyCount: 0,
+    createdAt: new Date().toISOString(),
+    pending: true,
+  };
+}
+let sent = 0;
+
+/** The open branches with an answer still on its way, holding only that. */
+function branchesOnTheirWay({ replies }: ThreadState): ThreadState['replies'] {
+  return Object.fromEntries(Object.entries(replies).flatMap(([id, list]) => (list.some((c) => c.pending) ? [[id, list.filter((c) => c.pending)]] : [])));
 }
 
 function findComment(state: ThreadState, id: string): ThreadComment | null {

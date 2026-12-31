@@ -18,13 +18,17 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { ChatScreen } from './ChatScreen';
 import { resetChatDrafts } from './drafts';
+import { resetOutbox } from './outbox';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
   resetChatDrafts();
+  resetOutbox();
+  goOnline();
   cleanup();
   resetCourseDialect();
   localStorage.removeItem('kurda_locale_v1');
@@ -227,6 +231,23 @@ describe('a message that did not go', () => {
     await waitFor(() => expect(screen.queryByText('Not sent')).toBeNull());
     expect(client.calls.filter((c) => c.method === 'POST' && c.path === '/chat/u2/messages')).toHaveLength(2);
     expect(screen.getByText('Tu li ku yî?')).toBeTruthy();
+  });
+
+  it('says it will go out by itself where there is no connection, and is still there when the chat is opened again', async () => {
+    const routes = {
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 2)] }),
+      'POST /chat/u2/messages': fail({ kind: 'network', status: 0, message: 'offline' }),
+    };
+    open(routes);
+    await screen.findByText('Silav');
+    act(goOffline);
+    write('Tu li ku yî?');
+    expect(await screen.findByText('Goes out once you’re online')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    cleanup();
+    open(routes);
+    expect(await screen.findByText('Tu li ku yî?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
 
   it('leaves the thread on Cancel, its words back in the field', async () => {

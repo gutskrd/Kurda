@@ -52,6 +52,8 @@ export interface ThreadComment {
   pending?: boolean;
   /** Pending, and the server was not reached: it waits for Try again or Cancel. */
   failed?: boolean;
+  /** Failed for want of a connection, so it certainly did not arrive: it goes out by itself once there is one. */
+  waits?: boolean;
   /** The id it had while pending, kept once the server's copy replaces it so its row keeps its key and place. */
   localId?: string;
 }

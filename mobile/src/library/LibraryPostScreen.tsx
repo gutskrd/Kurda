@@ -37,6 +37,7 @@ import { PostTags } from '../feed/postTags';
 import { faceFamily, fontOf, pastLines } from '../writing/faces';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
+import { useCommentDraft } from '../comments/draft';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
 import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
@@ -102,7 +103,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
   const { behind } = useBarRoom(spacing.md);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useCommentDraft('library', postId);
   const [voice, setVoice] = useState<PostVoice | null>(null);
 
   const countBy = useCallback(
@@ -113,7 +114,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
   const wordsBack = useCallback((back: CommentDraft) => {
     setDraft((now) => now || back.body || '');
     if (back.voice) setVoice((now) => now ?? back.voice ?? null);
-  }, []);
+  }, [setDraft]);
   const thread = useCommentThread('library', postId, countBy, wordsBack);
   const scroll = useRef<ScrollView>(null);
   const commentsAt = useRef(0);
@@ -231,7 +232,7 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
       setDraft((current) => current || body);
       setVoice((current) => current ?? spoken);
     }
-  }, [draft, voice, say, t]);
+  }, [draft, voice, say, setDraft, t]);
 
   const made = { author: post?.author ?? NOBODY, makers: post?.makers };
   const makers = useMakers(made);

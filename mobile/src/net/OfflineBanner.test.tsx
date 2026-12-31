@@ -5,6 +5,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { TRANSLATIONS } from '../i18n/translations';
 import { pagesOpen } from '../navigation/frontPage';
+import { ErrorRetry } from '../theme/glass';
 import { GONE_MS, OfflineBanner, SAID_MS } from './OfflineBanner';
 
 vi.mock('react-native', () => import('../play/testing/native'));
@@ -57,6 +58,28 @@ describe('the offline banner', () => {
     expect(wrapper()).toContain('opacity: 1');
     turn(true, 1000);
     expect(wrapper()).toContain('opacity: 0');
+  });
+
+  it('stays away where the page says so itself, and is said again on a page that does not', () => {
+    vi.useFakeTimers();
+    patchReactNativeWeb({ reduceMotion: true });
+    net.online = false;
+    const page = (says: boolean) => (
+      <>
+        {says ? <ErrorRetry onRetry={() => undefined} /> : null}
+        <OfflineBanner />
+      </>
+    );
+    const { rerender } = renderWithProviders(page(true));
+    const after = (ms: number): string => {
+      act(() => vi.advanceTimersByTime(ms));
+      act(() => vi.advanceTimersByTime(500));
+      return wrapper();
+    };
+    expect(screen.getByText(TRANSLATIONS.en['net.offline.title'])).toBeTruthy();
+    expect(after(GONE_MS)).toContain('opacity: 0');
+    rerender(page(false));
+    expect(after(500)).toContain('opacity: 1');
   });
 
   it('leaves the page’s buttons free after a few seconds, and says it again on the next page', () => {

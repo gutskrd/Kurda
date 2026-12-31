@@ -22,6 +22,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useReport } from '../reports/ask';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
+import { useCommentDraft } from '../comments/draft';
 import { useCommentThread } from '../comments/useCommentThread';
 import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
@@ -50,7 +51,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   const [post, setPost] = useKept<ImagePost | null>(`image:${postId}`, null);
   const [engagement, setEngagement] = useKept<PostEngagement | null>(`image:${postId}:engagement`, null);
   const [failed, setFailed] = useState<ApiError | null>(null);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useCommentDraft('images', postId);
 
   const countBy = useCallback(
     (delta: number) => setPost((prev) => (prev ? { ...prev, commentCount: Math.max(0, prev.commentCount + delta) } : prev)),
@@ -103,7 +104,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
     setDraft('');
     // A refused comment goes back into the composer, so nothing written is lost.
     if (!(await say({ body }))) setDraft((current) => current || body);
-  }, [draft, say, t]);
+  }, [draft, say, setDraft, t]);
 
   // The post as the wall shows it, so the page and the wall are one thing.
   const item = useMemo(() => (post && engagement ? asFeedItem(post, engagement) : null), [post, engagement]);

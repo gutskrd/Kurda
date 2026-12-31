@@ -40,6 +40,7 @@ import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { playRound, stateAfter, type SoloPlay } from './soloPlay';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { useRoundUnderWay } from '../play/roundUnderWay';
+import { useBackOnline } from '../net/backOnline';
 import { EmptyNote } from '../theme/EmptyState';
 
 /**
@@ -152,6 +153,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   // Start was pressed before the levels were read: the round begins as soon as they are, so an early tap counts.
   const [early, setEarly] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What a lost connection said no longer holds once it is back.
+  useBackOnline(() => setError(null), error !== null);
   const play = useRef<SoloPlay<Item, H, C> | null>(null);
   useEffect(() => () => play.current?.leave(), []);
   useRoundUnderWay(phase === 'round');

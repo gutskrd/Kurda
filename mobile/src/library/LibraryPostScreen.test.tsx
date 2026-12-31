@@ -29,6 +29,8 @@ import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
+import { resetWaitingComments, waitingUnder } from '../comments/waiting';
 import { NO_ENGAGEMENT, type PostEngagement } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
 import type { ApiResult } from '../api/types';
@@ -60,6 +62,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  goOnline();
+  resetWaitingComments();
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -444,6 +449,76 @@ describe('a comment that did not go', () => {
     await waitFor(() => expect(screen.queryByText('Not sent')).toBeNull());
     expect(client.calls.filter((c) => c.method === 'POST')).toHaveLength(2);
     expect(screen.getByText('4 comments')).toBeTruthy();
+  });
+
+  it('goes out by itself once there is a connection again, where there was none', async () => {
+    let reached = false;
+    const { client } = open(
+      {
+        'POST /library/posts/p1/comments': () =>
+          reached
+            ? ok(comment('c9', { authorId: 'me', author: me, body: 'Pir xweş e', createdAt: new Date().toISOString() }))
+            : fail({ kind: 'network', status: 0, message: 'offline' }),
+      },
+      [comment('c1')],
+    );
+    await screen.findByText('comment c1');
+    act(goOffline);
+    type('Pir xweş e');
+    send();
+    expect(await screen.findByText('Goes out once you’re online')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    reached = true;
+    act(goOnline);
+    await waitFor(() => expect(client.calls.filter((c) => c.method === 'POST')).toHaveLength(2), { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
+    expect(screen.getByText('Pir xweş e', { ignore: 'textarea' })).toBeTruthy();
+  });
+
+  it('still waits on the next visit where the page was left without a connection, and goes out from there', async () => {
+    let reached = false;
+    const routes = {
+      'POST /library/posts/p1/comments': () =>
+        reached
+          ? ok(comment('c9', { authorId: 'me', author: me, body: 'Pir xweş e', createdAt: new Date().toISOString() }))
+          : fail({ kind: 'network', status: 0, message: 'offline' }),
+    };
+    open(routes, [comment('c1')]);
+    await screen.findByText('comment c1');
+    act(goOffline);
+    type('Pir xweş e');
+    send();
+    await screen.findByText('Goes out once you’re online');
+    cleanup();
+    const { client } = open(routes, [comment('c1')]);
+    expect(await screen.findByText('Goes out once you’re online')).toBeTruthy();
+    expect((screen.getByPlaceholderText('Add a comment…') as HTMLTextAreaElement).value).toBe('');
+    reached = true;
+    act(goOnline);
+    await waitFor(() => expect(client.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ body: 'Pir xweş e' }]), { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
+    expect(await waitingUnder('me', 'library', 'p1')).toEqual([]);
+  });
+
+  it('is back in the box on the next visit where the page was left before it went, as are words only begun', async () => {
+    const box = () => screen.getByPlaceholderText('Add a comment…') as HTMLTextAreaElement;
+    const routes = { 'POST /library/posts/p1/comments': fail({ kind: 'network', status: 0, message: 'offline' }) };
+    open(routes, [comment('c1')]);
+    await screen.findByText('comment c1');
+    type('Pir xweş e');
+    send();
+    await screen.findByText('Not sent');
+    type('Û paşê');
+    cleanup();
+    open(routes, [comment('c1')]);
+    await screen.findByText('comment c1');
+    expect(box().value).toBe('Pir xweş e\nÛ paşê');
+    expect(screen.queryByText('Not sent')).toBeNull();
+    type('');
+    cleanup();
+    open(routes, [comment('c1')]);
+    await screen.findByText('comment c1');
+    expect(box().value).toBe('');
   });
 
   it('leaves on Cancel, uncounted, its words back in the composer', async () => {

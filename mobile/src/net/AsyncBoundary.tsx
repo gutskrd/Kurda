@@ -5,6 +5,7 @@ import { spacing } from '../theme/tokens';
 import { ErrorRetry } from '../theme/glass';
 import { SkeletonList } from '../theme/Skeleton';
 import { useBackOnline } from './backOnline';
+import { useSaysOffline } from './saysOffline';
 import { useIsOnline } from './useNetworkStatus';
 import { deriveAsyncState } from './asyncState';
 import { useI18n } from '../i18n/I18nContext';
@@ -42,6 +43,7 @@ export function AsyncBoundary({
   const { t } = useI18n();
   const state = deriveAsyncState({ loading, online, error: error ?? null, isEmpty, t });
   useBackOnline(() => onRetry?.(), state.kind === 'offline');
+  useSaysOffline(state.kind === 'offline' && !online && !known);
 
   switch (state.kind) {
     case 'loading':

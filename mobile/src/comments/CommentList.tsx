@@ -248,7 +248,7 @@ function CommentRow({
           </Pressable>
         ) : null}
 
-        {c.failed ? <UnsentNote onRetry={() => thread.retry(c)} onDiscard={() => thread.discard(c)} style={{ alignSelf: edge }} /> : null}
+        {c.failed ? <UnsentNote waits={c.waits} onRetry={() => thread.retry(c)} onDiscard={() => thread.discard(c)} style={{ alignSelf: edge }} /> : null}
         {/* Nothing to answer, take back or like until the server has it. */}
         {!c.pending && !removed ? (
           <View style={[styles.actions, { flexDirection: dir.row }]}>

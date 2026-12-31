@@ -20,6 +20,7 @@ import { DrawnCheck, heldRow, heldDim } from './MotionParts';
 import { EmptyState } from './EmptyState';
 import { WhyBubble } from './WhyBubble';
 import { useBackOnline } from '../net/backOnline';
+import { useSaysOffline } from '../net/saysOffline';
 import { useIsOnline } from '../net/useNetworkStatus';
 
 /** A screen's full-bleed gradient background. */
@@ -313,6 +314,7 @@ export function ErrorRetry({
   const { t } = useI18n();
   const online = useIsOnline();
   useBackOnline(onRetry);
+  useSaysOffline(!online);
   return (
     <View style={[styles.errorWrap, style]}>
       <EmptyState scene="stork" title={t(online ? 'net.loadFailed' : 'net.offline.title')} body={online ? message : undefined} part action={{ label: t('common.retry'), onPress: onRetry }} />
