@@ -8,6 +8,7 @@ import pg from 'pg';
 import { lessonAudioKey } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
+import { TrustedSources } from '../games/sources.js';
 import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
 import { testBank, testStory, type TestStory } from '../test/stories.js';
@@ -326,8 +327,14 @@ describe.skipIf(!DATABASE_URL)('story admin (integration)', () => {
       expect((await publicList()).some((st) => st.id === id)).toBe(true);
       expect((await app.inject({ method: 'GET', url: `/stories/${slug('pulled')}` })).statusCode).toBe(200);
 
+      // the games made of stories have it as soon as readers do, and lose it as soon
+      const games = new TrustedSources(app.db, app.cache);
+      const played = async () => (await games.storyPassages('kmr')).some((p) => p.storyId === id);
+      expect(await played()).toBe(true);
+
       const unpublished = await act(id, 'unpublish');
       expect(unpublished.json().status).toBe('draft');
+      expect(await played()).toBe(false);
       expect((await publicList()).some((st) => st.id === id)).toBe(false);
       expect((await app.inject({ method: 'GET', url: `/stories/${slug('pulled')}` })).statusCode).toBe(404);
 

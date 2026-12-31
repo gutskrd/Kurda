@@ -41,6 +41,7 @@ import {
 import { AuditService } from '../admin/audit-service.js';
 import type { Cache } from '../cache/cache.js';
 import { escapeLike } from '../db/like.js';
+import { bustGames } from '../games/availability.js';
 import { storySentenceRecordings } from '../lessonaudio/service.js';
 import { AppError } from '../plugins/errors.js';
 import { StoryCategoryAdmin, type CategoryInput } from './admin-categories.js';
@@ -379,7 +380,7 @@ export class StoryAdminService {
 
   async transition(id: string, action: Transition, ctx: ActionContext & { lockVersion: number }): Promise<AdminStory> {
     const listChanged = await inTransaction(this.pool, (client) => this.transitionIn(client, id, action, ctx));
-    if (listChanged) await bustStoryLists(this.cache);
+    if (listChanged) await this.libraryChanged();
     return (await this.get(id))!;
   }
 
@@ -488,7 +489,7 @@ export class StoryAdminService {
     ctx: ActionContext & { lockVersion: number },
   ): Promise<AdminStory> {
     const live = await inTransaction(this.pool, (client) => saveTranslationIn(client, this.audit, id, locale, input, ctx));
-    if (live) await bustStoryLists(this.cache);
+    if (live) await this.libraryChanged();
     return (await this.get(id))!;
   }
 
@@ -561,7 +562,12 @@ export class StoryAdminService {
       }
       throw err;
     }
-    if (wasPublished) await bustStoryLists(this.cache);
+    if (wasPublished) await this.libraryChanged();
+  }
+
+  /** What readers list and what the games are made of are read again: neither may show a story as it was. */
+  private async libraryChanged(): Promise<void> {
+    await Promise.all([bustStoryLists(this.cache), bustGames(this.cache)]);
   }
 
   // ── categories (admin-categories.ts) ──────────────────────────────────────

@@ -62,6 +62,45 @@ describe('Cache', () => {
     expect(await cache.get('users', '1')).toBeNull();
   });
 
+  it('withKept gives an old answer at once and works it out again behind it, once', async () => {
+    const cache = new Cache(fakeClient());
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      let n = 0;
+      let release = (): void => undefined;
+      const fn = vi.fn(async () => {
+        n += 1;
+        if (n > 1) await new Promise<void>((done) => (release = done));
+        return `answer ${n}`;
+      });
+      const ask = () => cache.withKept('d', 'k', { freshSeconds: 60, keptSeconds: 3600 }, fn);
+      expect(await ask()).toBe('answer 1');
+      vi.setSystemTime(1_000_000 + 59_000);
+      expect(await ask()).toBe('answer 1');
+      expect(fn).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(1_000_000 + 61_000);
+      expect(await Promise.all([ask(), ask()])).toEqual(['answer 1', 'answer 1']);
+      expect(fn).toHaveBeenCalledTimes(2);
+      release();
+      await vi.waitFor(async () => expect(await ask()).toBe('answer 2'));
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('withKept keeps the answer before when working it out again fails, and waits where there is none', async () => {
+    const log = { warn: vi.fn() };
+    const store = new Map([[cacheKey('d', 'old'), serialize({ at: 0, value: 'before' })], [cacheKey('d', 'other'), serialize({ group: true })]]);
+    const cache = new Cache(fakeClient(store), log as never);
+    const life = { freshSeconds: 60, keptSeconds: 3600 };
+    expect(await cache.withKept('d', 'old', life, async () => Promise.reject(new Error('away')))).toBe('before');
+    await vi.waitFor(() => expect(log.warn).toHaveBeenCalled());
+    // something kept in another shape is no answer
+    expect(await cache.withKept('d', 'other', life, async () => 'new')).toBe('new');
+    await expect(cache.withKept('d', 'none', life, async () => Promise.reject(new Error('away')))).rejects.toThrow('away');
+  });
+
   it('withCache computes once and serves from cache after', async () => {
     const cache = new Cache(fakeClient());
     const fn = vi.fn().mockResolvedValue({ v: 42 });

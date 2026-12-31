@@ -104,18 +104,37 @@ export class Cache {
   async withCache<T>(domain: string, id: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
     const hit = await this.get<T>(domain, id);
     if (hit !== null) return hit;
+    return this.once(domain, id, async () => {
+      const value = await fn();
+      if (value !== null && value !== undefined) await this.set(domain, id, value, ttlSeconds);
+      return value;
+    });
+  }
 
+  /**
+   * As `withCache`, for an answer that takes long to work out: one older than `freshSeconds` is still given at once, and
+   * worked out again behind it, so nobody waits for it. After `keptSeconds` it is gone.
+   */
+  async withKept<T>(domain: string, id: string, { freshSeconds, keptSeconds }: { freshSeconds: number; keptSeconds: number }, fn: () => Promise<T>): Promise<T> {
+    const kept = await this.get<{ at: number; value: T }>(domain, id);
+    const has = typeof kept?.at === 'number';
+    if (has && Date.now() - kept.at < freshSeconds * 1000) return kept.value;
+    const work = this.once(domain, id, async () => {
+      const at = Date.now();
+      const value = await fn();
+      if (value !== null && value !== undefined) await this.set(domain, id, { at, value }, keptSeconds);
+      return value;
+    });
+    if (!has) return work;
+    work.catch((err: unknown) => this.log?.warn({ err, domain, id }, 'could not be worked out again; the answer before it stays'));
+    return kept.value;
+  }
+
+  private async once<T>(domain: string, id: string, work: () => Promise<T>): Promise<T> {
     const key = cacheKey(domain, id);
     const existing = this.inFlight.get(key);
     if (existing) return existing as Promise<T>;
-
-    const promise = (async () => {
-      const value = await fn();
-      if (value !== null && value !== undefined) {
-        await this.set(domain, id, value, ttlSeconds);
-      }
-      return value;
-    })();
+    const promise = work();
     this.inFlight.set(key, promise);
     try {
       return await promise;

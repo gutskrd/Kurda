@@ -36,8 +36,7 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import { conversationPayloadSchema } from '../content/exercises.js';
-import { bustAvailability } from './availability.js';
-import { bustGamePools } from './sources.js';
+import { bustGames } from './availability.js';
 
 export const DETECTIVE_CASE_FILES: Readonly<Record<GameDialect, URL>> = {
   kmr: new URL('../../content/games/detective/kmr.json', import.meta.url),
@@ -323,7 +322,7 @@ export async function seedDetectiveCases(
   }
   if (result.seeded.length + result.refreshed.length + result.archived.length > 0) {
     log.info({ seeded: result.seeded, refreshed: result.refreshed, archived: result.archived }, 'detective cases brought up to their files');
-    await Promise.all([bustGamePools(cache), bustAvailability(cache)]).catch(() => undefined);
+    await bustGames(cache).catch(() => undefined);
   }
   return result;
 }

@@ -41,9 +41,8 @@ import {
   type QuestionTemplateContent,
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
-import { bustAvailability } from './availability.js';
+import { bustGames } from './availability.js';
 import { putDeckRows } from './deck-rows.js';
-import { bustGamePools } from './sources.js';
 
 export const WHO_AM_I_DECK_FILE = new URL('../../content/games/who-am-i.json', import.meta.url);
 
@@ -187,8 +186,7 @@ export async function seedWhoAmIDeck(
     }
     if (results.length > 0) {
       // what learners can be dealt changed: every pool and every count is read afresh
-      await bustGamePools(cache);
-      await bustAvailability(cache);
+      await bustGames(cache);
       for (const r of results) log.info({ ...r, version: deck.version }, 'the Who Am I? deck is in: its cards and questions published, the rows it replaces archived');
     }
   } catch (err) {

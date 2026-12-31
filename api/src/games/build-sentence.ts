@@ -49,6 +49,7 @@ import {
   type SoloResults,
 } from '@kurda/shared';
 import { gradingKey } from '../content/exercises.js';
+import { breathe } from './breathe.js';
 import { drawFor } from './draw.js';
 import { freshestFirst, seenFor } from './seen.js';
 import { sentenceKey, type TrustedSources } from './sources.js';
@@ -115,11 +116,13 @@ export class BuildSentenceGame implements SoloEngine<SentenceItem, SentenceItemV
     const [lessons, rows] = await Promise.all([this.sources.lessonSentences(dialect), this.sources.content('sentence', dialect)]);
     const byKey = new Map<string, PoolSentence>();
     for (const s of lessons) {
+      await breathe();
       const shape = sentenceShape(s.ku, s.meaning.en, dialect);
       const glosses = new Map((s.glosses ?? []).map((g) => [g.word.normalize('NFC'), g.meanings]));
-      byKey.set(s.key, { key: s.key, ku: s.ku, meaning: s.meaning, orders: s.orders, accepted: s.accepted, rung: shape.rung, level: shape.level, glosses });
+      byKey.set(s.key, { key: s.key, ku: s.ku, meaning: s.meaning, orders: [...s.orders], accepted: s.accepted, rung: shape.rung, level: shape.level, glosses });
     }
     for (const row of rows) {
+      await breathe();
       const p = row.payload;
       const key = sentenceKey(dialect, p.ku);
       // a reviewer's glosses for this very sentence, by each word exactly as they wrote it

@@ -18,6 +18,7 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
+import type { Cache } from '../cache/cache.js';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { startingWith, type GiveBack, type TakeRound } from '../plus/daily-play.js';
 import { canJoin, identities, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
@@ -30,6 +31,7 @@ import { DailyGoalService } from '../goals/service.js';
 import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely, payQuizPodiumSafely } from '../earn/wins.js';
+import { TABLE_AVAILABILITY } from '../games/availability.js';
 import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
 import type { TableNotifier } from '../table-games/notifier.js';
 import { Presence } from '../table-games/presence.js';
@@ -131,7 +133,7 @@ export interface MultiplayerDeps {
   /** arm deadline timers (off for a one-off use outside the API process, such as account deletion in the worker) */
   timers?: boolean;
   /** availability answers are cached here for a few minutes when there is a cache */
-  cache?: { withCache<T>(domain: string, id: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> };
+  cache?: Pick<Cache, 'withKept'>;
 }
 
 export interface MoveAnswer {
@@ -635,7 +637,7 @@ export class MultiplayerService {
     const m = moduleOf(game);
     if (!m.availability) return { group: true, solo: !!m.solo };
     const read = () => m.availability!(this.pool, dialect);
-    const answer = this.deps.cache ? await this.deps.cache.withCache('mp-availability', `${game}:${dialect}`, 300, read) : await read();
+    const answer = this.deps.cache ? await this.deps.cache.withKept(TABLE_AVAILABILITY, `${game}:${dialect}`, { freshSeconds: 300, keptSeconds: 24 * 60 * 60 }, read) : await read();
     // what more the game says about it (the languages its cards are in) goes with the answer
     return { ...answer, group: answer.group, solo: answer.solo && !!m.solo };
   }

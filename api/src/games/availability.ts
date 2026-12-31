@@ -4,17 +4,18 @@
  *
  * Counted only from what a game may show (the trusted readers and published `game_content` rows), so a game is never
  * offered on drafts. A game whose content has no levels (recordings, the dictionary) counts the same pool at every
- * level. Cached per variety for a couple of minutes, since the games page asks on every visit and the answer changes
- * only on publish.
+ * level. Everybody's phone asks and counting takes seconds, so nobody waits for it: the last answer is given at once and
+ * counted again behind it, and a publish drops it.
  */
 import type pg from 'pg';
 import {
   GAME_CONTENT_KINDS,
+  GAME_DIALECTS,
   GAME_LEVELS,
   LEARN_GAMES,
+  MULTI_GAMES,
   WHO_AM_I_MIN_TEMPLATES,
   availableDifficulties,
-  courseSpelling,
   quizWordUsable,
   type GameAvailability,
   type GameContentKind,
@@ -26,10 +27,12 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import type { BuildSentenceGame } from './build-sentence.js';
-import type { TrustedSources } from './sources.js';
+import { bustGamePools, type TrustedSources } from './sources.js';
 
 const CACHE_DOMAIN = 'games-availability';
-export const AVAILABILITY_TTL_SECONDS = 120;
+export const AVAILABILITY_KEPT = { freshSeconds: 5 * 60, keptSeconds: 24 * 60 * 60 } as const;
+/** Where the table games' own answers are kept (mp/service.ts), one per game and variety. */
+export const TABLE_AVAILABILITY = 'mp-availability';
 
 type Levels = Record<GameLevel, number>;
 
@@ -38,7 +41,6 @@ const flat = (n: number): Levels => ({ 1: n, 2: n, 3: n, 4: n, 5: n });
 
 /** The kind of row whose count is a game's count, for the games made of their own rows. */
 const MAIN_KIND: Partial<Record<LearnGameId, GameContentKind>> = {
-  'memory-thief': 'passage',
   detective: 'case_file',
   impostor: 'word_card',
   'cloud-flight': 'word_card',
@@ -52,30 +54,31 @@ const UNLEVELLED: ReadonlySet<LearnGameId> = new Set(['hear-it', 'last-letter', 
 const WHO_AM_I_TEMPLATES = WHO_AM_I_MIN_TEMPLATES;
 
 /**
- * A game's own count when its playable content is not a plain row or reader count: The Memory Thief counts passages
- * with enough words to take, Hear It, Find It the recordings each rung can ask about. `difficulties`, when given, says
- * which difficulties a round can be made at; otherwise they follow from the levels.
+ * The count of a game whose playable content is no plain count of rows: The Memory Thief counts passages with enough
+ * words to take, Hear It, Find It the recordings each rung can ask about, Last Letter the words a chain can check.
+ * `difficulties`, when given, says which difficulties a round can be made at; otherwise they follow from the levels.
  */
 export interface GameCounter {
   count(dialect: GameDialect): Promise<{ levels: Levels; difficulties?: GameDifficulty[] }>;
 }
+export type GameCounters = Record<'memory-thief' | 'hear-it' | 'last-letter', GameCounter>;
 
 export class GameAvailabilityService {
   constructor(
     private readonly db: Pick<pg.Pool, 'query'>,
     private readonly sources: TrustedSources,
     private readonly sentences: BuildSentenceGame,
+    private readonly counters: GameCounters,
     private readonly cache: Cache | null = null,
-    private readonly counters: Partial<Record<LearnGameId, GameCounter>> = {},
   ) {}
 
   async forDialect(dialect: GameDialect): Promise<GamesAvailability> {
     const load = () => this.count(dialect);
-    return this.cache ? this.cache.withCache(CACHE_DOMAIN, dialect, AVAILABILITY_TTL_SECONDS, load) : load();
+    return this.cache ? this.cache.withKept(CACHE_DOMAIN, dialect, AVAILABILITY_KEPT, load) : load();
   }
 
   private async count(dialect: GameDialect): Promise<GamesAvailability> {
-    const [rows, sentences, passages, recordings, dictionary, vocabulary] = await Promise.all([
+    const [rows, sentences, vocabulary] = await Promise.all([
       this.db.query<{ kind: string; level: number; n: number }>(
         // only the kinds a game is made of today: rows written for a game that is gone are not counted for anything
         `SELECT kind, level, count(*)::int AS n FROM game_content
@@ -84,14 +87,11 @@ export class GameAvailabilityService {
         [dialect, [...GAME_CONTENT_KINDS]],
       ),
       this.sentences.levels(dialect),
-      this.sources.storyPassages(dialect),
-      this.sources.recordings(dialect),
-      this.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM dict_entries WHERE in_games AND dialect = $1`, [courseSpelling(dialect)]),
       this.sources.vocabulary(dialect),
     ]);
-    const own = new Map(
-      await Promise.all(Object.entries(this.counters).map(async ([id, counter]) => [id, await counter!.count(dialect)] as const)),
-    );
+    const own = new Map<string, Awaited<ReturnType<GameCounter['count']>>>();
+    // One after another: together they would hold every connection while other people's requests wait.
+    for (const [id, counter] of Object.entries(this.counters)) own.set(id, await counter.count(dialect));
     const byKind = new Map<string, Levels>();
     for (const r of rows.rows) {
       const levels = byKind.get(r.kind) ?? zero();
@@ -104,16 +104,6 @@ export class GameAvailabilityService {
       switch (id) {
         case 'build-sentence':
           return sentences;
-        case 'memory-thief': {
-          // a story paragraph with at least two glossary terms to take away is a passage too
-          const out = { ...(byKind.get('passage') ?? zero()) };
-          for (const p of passages) if (p.glossary.length >= 2 && (GAME_LEVELS as readonly number[]).includes(p.level)) out[p.level as GameLevel]++;
-          return out;
-        }
-        case 'hear-it':
-          return flat(recordings.length);
-        case 'last-letter':
-          return flat(dictionary.rows[0]?.n ?? 0);
         case 'who-am-i':
           return total('question_template') >= WHO_AM_I_TEMPLATES ? (byKind.get('identity') ?? zero()) : zero();
         case 'quiz':
@@ -138,6 +128,13 @@ export class GameAvailabilityService {
 }
 
 /** Count again on the next ask: something was published or taken down. */
+/** Forgets everything the games are made of and offered with: called after any of it was published, corrected or taken down. */
+export async function bustGames(cache: Cache | null | undefined): Promise<void> {
+  if (!cache) return;
+  const tables = MULTI_GAMES.flatMap((game) => GAME_DIALECTS.map((dialect) => cache.del(TABLE_AVAILABILITY, `${game}:${dialect}`)));
+  await Promise.all([bustGamePools(cache), bustAvailability(cache), ...tables]);
+}
+
 export async function bustAvailability(cache: Cache | null | undefined): Promise<void> {
   if (!cache) return;
   await Promise.all([cache.del(CACHE_DOMAIN, 'kmr'), cache.del(CACHE_DOMAIN, 'ckb')]);

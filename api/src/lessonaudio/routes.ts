@@ -40,6 +40,7 @@ import type { AppConfig } from '../config/env.js';
 import { AuditService } from '../admin/audit-service.js';
 import { requireAuth } from '../plugins/auth.js';
 import { requireOneOf, requirePermission } from '../admin/permissions.js';
+import { bustGames } from '../games/availability.js';
 import { AppError } from '../plugins/errors.js';
 import { registerAudioParser, storeAudioMedia } from '../media/audioMedia.js';
 import { audioLimits } from '../media/mediaLimits.js';
@@ -306,7 +307,7 @@ export function registerLessonAudioRoutes(server: FastifyInstance, config: AppCo
     } finally {
       client.release();
     }
-    await bustStoryLists(app.cache);
+    await Promise.all([bustStoryLists(app.cache), bustGames(app.cache)]);
     if (isReactionKey(key)) await bustReactions(app.cache);
     // the file stays in storage: it is content-addressed and may be put back
     return { key, removed: true };
