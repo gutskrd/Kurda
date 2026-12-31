@@ -58,6 +58,12 @@ function payloadOf(accessToken: string): { exp?: unknown; sub?: unknown } | null
   }
 }
 
+/** Whose session a token is, or null when it cannot be read. */
+export function sessionOf(accessToken: string): string | null {
+  const sub = payloadOf(accessToken)?.sub;
+  return typeof sub === 'string' ? sub : null;
+}
+
 /** Whether an access token has more than a minute left. */
 export function lastsAMinute(accessToken: string, now = Date.now()): boolean {
   const payload = payloadOf(accessToken);

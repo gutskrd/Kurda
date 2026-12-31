@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useFootStyle } from '../navigation/footStack';
+import { onPage } from '../navigation/frontPage';
 import { timing } from '../theme/animate';
 import { SolidEdge, useSolidCard } from '../theme/SolidCard';
 import { duration } from '../theme/motion';
@@ -13,25 +14,26 @@ import { useI18n } from '../i18n/I18nContext';
 
 /**
  * A slim pill that rises in at the foot of the screen once the device has been offline a moment, lowest in the column every notice
- * shares (navigation/footStack.ts), so notices raised meanwhile stand above it. Mounted once over the whole app and
- * informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and fades
+ * shares (navigation/footStack.ts), so notices raised meanwhile stand above it. It says so for a few seconds, and again on
+ * each page opened meanwhile, rather than lying over a page's buttons for as long as the connection is gone. Mounted once
+ * over the whole app and informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and fades
  * in place under Reduce Motion. Being offline is not a failure, so it looks as the notices do rather than an error's red.
  */
 export function OfflineBanner(): React.JSX.Element {
-  const online = !useGone();
+  const said = useSaid(useGone());
   const { colors } = useTheme();
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const card = useSolidCard();
   const [height, setHeight] = useState(0);
-  const place = useFootStyle('offline', online ? 0 : height);
+  const place = useFootStyle('offline', said ? height : 0);
   const anim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = shown.
 
   useEffect(() => {
-    const run = timing(anim, online ? 0 : 1, duration.base);
+    const run = timing(anim, said ? 1 : 0, duration.base);
     run.start();
     return () => run.stop();
-  }, [online, anim]);
+  }, [said, anim]);
 
   const translateY = reduce ? 0 : anim.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
 
@@ -63,6 +65,31 @@ function useGone(): boolean {
     return () => clearTimeout(timer);
   }, [online]);
   return gone && !online;
+}
+
+/** How long the pill stands on a page. */
+export const SAID_MS = 5000;
+
+/** Whether the pill stands: for `SAID_MS` once the connection is gone, and for as long again on every page opened meanwhile. */
+function useSaid(gone: boolean): boolean {
+  const [said, setSaid] = useState(false);
+  useEffect(() => {
+    if (!gone) return undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    const say = (): void => {
+      clearTimeout(timer);
+      setSaid(true);
+      timer = setTimeout(() => setSaid(false), SAID_MS);
+    };
+    say();
+    const stop = onPage(say);
+    return () => {
+      clearTimeout(timer);
+      stop();
+      setSaid(false);
+    };
+  }, [gone]);
+  return said;
 }
 
 /** How far below its place the pill starts, in points. */

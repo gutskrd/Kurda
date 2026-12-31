@@ -10,6 +10,7 @@ import { SessionLoading } from '../lesson/LessonPlayerScreen';
 import type { RootNavigation } from '../navigation/rootStack';
 import { EmptyState } from '../theme/EmptyState';
 import { GradientBackground } from '../theme/glass';
+import { AskWhenBack } from '../net/backOnline';
 import { nextStep, type NextStep } from './next';
 
 /**
@@ -72,6 +73,7 @@ export function NextLessonScreen({
     return (
       <GradientBackground>
         <View style={styles.centre}>
+          {retry ? <AskWhenBack ask={retry.onPress} /> : null}
           <EmptyState scene="stork" title={t('lesson.next.notFound')} body={describeError(failed, t)} action={retry ?? back} secondary={retry ? back : undefined} />
         </View>
       </GradientBackground>

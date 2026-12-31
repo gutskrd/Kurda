@@ -11,6 +11,7 @@ import { describeError, isRetryable } from '../api/errors';
 import { EmptyState } from '../theme/EmptyState';
 import { GradientBackground } from '../theme/glass';
 import { useI18n } from '../i18n/I18nContext';
+import { AskWhenBack } from '../net/backOnline';
 
 /** A practice session's endpoints; a test to jump ahead is answered through them too. */
 export const PRACTICE_PATHS: SessionPaths = {
@@ -105,6 +106,7 @@ export function PracticeScreen({
     const retry = isRetryable(error) ? { label: t('common.retry'), onPress: () => setReloadKey((k) => k + 1) } : null;
     return (
       <Centered>
+        {retry ? <AskWhenBack ask={retry.onPress} /> : null}
         <EmptyState scene="stork" title={t('practice.startFailed')} body={describeError(error, t)} action={retry ?? back} secondary={retry ? back : undefined} />
       </Centered>
     );

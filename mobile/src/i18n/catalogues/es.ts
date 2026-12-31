@@ -6252,4 +6252,7 @@ export const es: Catalog = {
   'press.why.nameFirst': 'Escribe primero un nombre',
   'press.why.birthFirst': 'Elige primero el mes y el año de nacimiento',
   'press.why.tickFirst': 'Marca primero la casilla de arriba',
+  'leagues.rules.promote.one': 'El primer puesto sube, a partir de {goal} XP.',
+  'leagues.rules.demote.one': 'De quienes no cumplan la meta, baja el último puesto.',
+  'suspension.delete.scheduled.one': 'Tu cuenta se va a eliminar. Desaparecerá definitivamente en menos de un día.',
 };

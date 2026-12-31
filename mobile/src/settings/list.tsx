@@ -21,6 +21,7 @@ import { ToggleRow } from '../theme/Toggle';
 import { cardLift } from '../theme/floating';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
+import { AskWhenBack } from '../net/backOnline';
 
 /**
  * Settings and the app's other lists of rows. Each row shows an icon, a name, the current value and a chevron when a
@@ -441,10 +442,13 @@ export function SettingsPage({
 export function SettingsNotRead({ failed, retry }: { failed: string; retry: () => void }): React.JSX.Element {
   const { t } = useI18n();
   return (
-    <SettingsSection first>
-      <SettingsNote>{failed}</SettingsNote>
-      <SettingsRow icon="history" title={t('common.retry')} opens={false} onPress={retry} />
-    </SettingsSection>
+    <>
+      <AskWhenBack ask={retry} />
+      <SettingsSection first>
+        <SettingsNote>{failed}</SettingsNote>
+        <SettingsRow icon="history" title={t('common.retry')} opens={false} onPress={retry} />
+      </SettingsSection>
+    </>
   );
 }
 

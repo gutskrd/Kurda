@@ -6244,4 +6244,7 @@ export const ar: Catalog = {
   'press.why.nameFirst': 'اكتب اسمًا أولًا',
   'press.why.birthFirst': 'اختر شهر الميلاد وسنته أولًا',
   'press.why.tickFirst': 'ضع علامة في المربع أعلاه أولًا',
+  'leagues.rules.promote.one': 'المركز الأول يصعد ابتداءً من {goal} XP.',
+  'leagues.rules.demote.one': 'من الذين لم يحققوا الهدف، ينزل المركز الأخير.',
+  'suspension.delete.scheduled.one': 'حسابك مجدول للحذف. سيُحذف نهائيًا خلال يوم.',
 };

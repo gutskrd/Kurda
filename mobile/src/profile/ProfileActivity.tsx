@@ -25,6 +25,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_TABS, isShareable, sectionOf, type ProfileSections, type ProfileTab } from './sections';
 import { EmptyState } from '../theme/EmptyState';
+import { AskWhenBack } from '../net/backOnline';
 
 /** How many tiles a page brings. */
 const PAGE = 12;
@@ -293,6 +294,7 @@ function SectionFailed({ onRetry }: { onRetry: () => void }): React.JSX.Element 
   const dir = useDirection();
   return (
     <View style={[styles.failed, { flexDirection: dir.row }]} testID="profile-section-failed">
+      <AskWhenBack ask={onRetry} />
       <Text style={[styles.failedText, dir.text, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
       <Pressable onPress={onRetry} accessibilityRole="button" reachSize={{ height: FAILED_LINE }} style={({ pressed }) => pressed && heldDim}>
         <Text style={[styles.failedRetry, { color: colors.textPrimary }]}>{t('common.retry')}</Text>

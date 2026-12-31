@@ -52,6 +52,7 @@ import {
 } from '@kurda/shared';
 import { navigation, refocus } from '../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
@@ -624,6 +625,34 @@ describe('the garden’s screen', () => {
     testAuth.user = { ...me, id: 'somebody-else' };
     expect(drawn(await slow())).toBe(bare);
     testAuth.user = me;
+  });
+
+  it('stands there as it last looked without a connection, and is read by itself once there is one', async () => {
+    const open = (reads: Parameters<typeof fakeClient>[0]) => {
+      cleanup();
+      testAuth.client = fakeClient(reads);
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    };
+    let away = true;
+    const read = () => (away ? fail({ kind: 'network', message: 'offline' }) : ok(answer(first())));
+    goOffline();
+    open({ 'GET /me/garden': read });
+    // One never seen on this phone has nothing to stand there.
+    expect(await screen.findByText('You’re offline')).toBeTruthy();
+    away = false;
+    act(() => goOnline());
+    expect(await screen.findByTestId('garden-purse')).toBeTruthy();
+
+    away = true;
+    goOffline();
+    open({ 'GET /me/garden': read });
+    expect(await screen.findByTestId('garden-scene')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('You’re offline')).toBeNull());
+    expect(screen.getByTestId('garden-scene')).toBeTruthy();
+    expect(screen.queryByTestId('garden-purse')).toBeNull();
+    away = false;
+    act(() => goOnline());
+    expect(await screen.findByTestId('garden-purse')).toBeTruthy();
   });
 
   it('keeps a garden already shown when a later read answers 404, as from a server mid-deploy', async () => {

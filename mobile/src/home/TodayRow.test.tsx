@@ -13,6 +13,7 @@ import type { LeagueView, QuestDay } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { goOffline, goOnline } from '../reports/testing/netinfo';
 import { navigation, refocus } from '../play/testing/navigation';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
@@ -37,6 +38,7 @@ afterEach(() => {
   localStorage.clear();
   testAuth.user = before;
   navigation.navigate.mockReset();
+  goOnline();
 });
 
 const quests = ({ claimable = false, done = 1 }: { claimable?: boolean; done?: number } = {}): QuestDay => ({
@@ -220,6 +222,19 @@ describe('the day’s row on Home', () => {
     fireEvent.click(retry);
     expect(await screen.findByTestId('today-row-todo')).toBeTruthy();
     expect(client.calls.filter((c) => c.path === '/me/today?weekStart=1')).toHaveLength(2);
+  });
+
+  it('leaves the word to the page under it without a connection, and comes back by itself with it', async () => {
+    adult();
+    let answer: ApiResult<TodayView> = fail({ kind: 'network', status: 0 });
+    goOffline();
+    open({ more: { [TODAY_PATH]: () => answer } });
+    await waitFor(() => expect(screen.queryByTestId('today-row-loading')).toBeNull());
+    expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
+    answer = ok(waiting());
+    act(goOnline);
+    expect(await screen.findByTestId('today-row-todo')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
   });
 
   it('keeps what it showed for this device, so the next visit moves on from there', async () => {

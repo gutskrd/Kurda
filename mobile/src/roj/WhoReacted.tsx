@@ -15,6 +15,7 @@ import { Loading } from '../theme/Loading';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
+import { AskWhenBack } from '../net/backOnline';
 import { FaceRound } from './FaceRound';
 import { RojFacesSheet, personName, type FacesOpen, type Reactor } from './RojFaces';
 import { SeenLine, type RojAction } from './RojSheets';
@@ -97,6 +98,7 @@ export function WhoReacted({
           {read === null ? (
             failed ? (
               <View style={styles.middle}>
+                <AskWhenBack ask={() => void readAll()} />
                 <Text style={[styles.soft, { color: colors.textSecondary }]}>{failed}</Text>
                 <ClayButton label={t('common.retry')} onPress={() => void readAll()} />
               </View>

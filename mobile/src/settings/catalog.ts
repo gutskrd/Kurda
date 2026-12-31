@@ -114,8 +114,8 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       case 'parental':
         return { ...base, subtitle: parentalSubtitle() };
       case 'family':
-        // Who is in it, once it is known; before a family, what one holds.
-        return family?.family ? { ...base, subtitle: t('settings.cat.family.people', { count: family.family.size }) } : base;
+        // Who is in it, once it is known; before a family, or while its owner is alone in it, what one holds.
+        return family?.family && family.family.size > 1 ? { ...base, subtitle: t('settings.cat.family.people', { count: family.family.size }) } : base;
       case 'notifications':
         // Notifications blocked by the phone is the one thing here to act on.
         return attention.pushOff ? { ...base, subtitle: t('settings.cat.notifications.off'), attention: true } : base;

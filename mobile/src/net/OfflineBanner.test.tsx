@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { TRANSLATIONS } from '../i18n/translations';
-import { GONE_MS, OfflineBanner } from './OfflineBanner';
+import { pagesOpen } from '../navigation/frontPage';
+import { GONE_MS, OfflineBanner, SAID_MS } from './OfflineBanner';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -56,5 +57,22 @@ describe('the offline banner', () => {
     expect(wrapper()).toContain('opacity: 1');
     turn(true, 1000);
     expect(wrapper()).toContain('opacity: 0');
+  });
+
+  it('leaves the page’s buttons free after a few seconds, and says it again on the next page', () => {
+    vi.useFakeTimers();
+    patchReactNativeWeb({ reduceMotion: true });
+    net.online = false;
+    renderWithProviders(<OfflineBanner />);
+    const after = (ms: number): string => {
+      act(() => vi.advanceTimersByTime(ms));
+      act(() => vi.advanceTimersByTime(500));
+      return wrapper();
+    };
+    expect(after(GONE_MS)).toContain('opacity: 1');
+    expect(after(SAID_MS)).toContain('opacity: 0');
+    act(() => pagesOpen(2));
+    expect(after(500)).toContain('opacity: 1');
+    expect(after(SAID_MS)).toContain('opacity: 0');
   });
 });

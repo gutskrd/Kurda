@@ -12,6 +12,7 @@ import { PRACTICE_PATHS, practiceView } from '../practice/PracticeScreen';
 import { GradientBackground } from '../theme/glass';
 import { JumpResults } from './JumpResults';
 import { EmptyState } from '../theme/EmptyState';
+import { AskWhenBack } from '../net/backOnline';
 
 /** The start-test response (api/src/jump/service.ts `JumpTest`). */
 export interface JumpTestStart {
@@ -77,6 +78,7 @@ export function JumpTestScreen({
     return (
       <GradientBackground>
         <View style={styles.centered}>
+          {again ? <AskWhenBack ask={() => setAttempt((n) => n + 1)} /> : null}
           <EmptyState
             scene={code === 'JUMP_LIMIT' ? 'tortoise' : code === 'JUMP_EMPTY' ? 'hen' : 'stork'}
             title={title}

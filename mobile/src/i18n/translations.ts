@@ -6272,7 +6272,10 @@ export type TranslationKey =
   | 'badges.unlock.several'
   | 'press.why.nameFirst'
   | 'press.why.birthFirst'
-  | 'press.why.tickFirst';
+  | 'press.why.tickFirst'
+  | 'leagues.rules.promote.one'
+  | 'leagues.rules.demote.one'
+  | 'suspension.delete.scheduled.one';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

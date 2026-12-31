@@ -43,6 +43,7 @@ import { WindowWidgetPage } from '../widget/WindowWidgetPage';
 import { GiftLimitPage } from '../gifts/GiftLimitPage';
 import { LessonLanguageList } from '../lesson/LessonLanguage';
 import { PurchaseHistory } from '../checkout/PurchaseHistory';
+import { AskWhenBack } from '../net/backOnline';
 
 /**
  * The pages behind Settings: one per category on the home, the parental pages behind those, and the choices with
@@ -282,6 +283,7 @@ function NotRead({ failed, retry }: { failed: string; retry: () => void }): Reac
   const { t } = useI18n();
   return (
     <>
+      <AskWhenBack ask={retry} />
       <SettingsNote>{failed}</SettingsNote>
       <SettingsRow icon="history" title={t('common.retry')} opens={false} onPress={retry} />
     </>

@@ -471,6 +471,13 @@ describe('SuspensionScreen: a copy of the data and deleting the account', () => 
     expect(await screen.findByText('Your account will stay. Nothing has been deleted.')).toBeTruthy();
   });
 
+  it('says within a day on the last day before it is gone', async () => {
+    serve(() => undefined);
+    const at = new Date(Date.now() + 5 * 3_600_000).toISOString();
+    renderWithProviders(<SuspensionScreen details={{ ...details, deletionScheduledFor: at }} baseUrl="http://api.test" onBack={() => undefined} />);
+    expect(await screen.findByText('Your account is set to be deleted. It will be gone for good within a day.')).toBeTruthy();
+  });
+
   it('counts a waiting deletion in whole days, and forgets one already past', () => {
     const now = Date.parse('2026-11-20T12:00:00.000Z');
     expect(scheduledDeletion('2026-11-21T11:00:00.000Z', now)).toEqual({ kind: 'scheduled', days: 1 });

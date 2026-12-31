@@ -17,6 +17,7 @@ import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useFootRoom } from '../navigation/footRoom';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { useTabFocusLoad } from '../navigation/tabFocusLoad';
+import { useBackOnline } from '../net/backOnline';
 import { LessonPath, LessonPathSkeleton, PinnedUnit, type PathFocus, type UnitPlace } from '../coursemap/LessonPath';
 import { awayFrom, firstCourse, restingOffset } from '../coursemap/path';
 import { courseName } from '../coursemap/courseName';
@@ -36,6 +37,7 @@ import { ReminderNudge } from '../push/ReminderNudge';
 import { LearnRoad } from '../road/LearnRoad';
 import { nextStep, type NextStep } from './next';
 import { rememberCourseDialect } from './courseDialect';
+import { lastRoad } from './lastRoad';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { pressedDim } from '../theme/motion';
 import { RefreshControl } from '../theme/RefreshControl';
@@ -88,6 +90,7 @@ export function LessonsView({
   const [openReview, setOpenReview] = useState<string | null>(null);
   // The review count places review on the path, so the path waits for it (or for its failure) once.
   const [dueSettled, setDueSettled] = useState(false);
+  const reviewTold = useRef(false);
   const [courses, setCourses] = useState<CourseEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -102,6 +105,7 @@ export function LessonsView({
       const review = client.get<{ due: number; open?: string | null }>('/practice/due').then((res) => {
         if (!live()) return false;
         if (res.ok) {
+          reviewTold.current = true;
           setDue(res.data.due);
           setOpenReview(res.data.open ?? null);
         }
@@ -136,6 +140,24 @@ export function LessonsView({
     [client],
   );
   useTabFocusLoad(load, reloadKey, shown);
+
+  // Until the first answer, and without one, the road as it last stood on this phone (lastRoad.ts).
+  const whole = courses !== null && courses.length > 0 && due !== null && courses.every((c) => c.map !== null);
+  const last = lastRoad.useLast(
+    user?.id ?? null,
+    useMemo(() => (whole ? { courses, due, openReview } : null), [whole, courses, due, openReview]),
+  );
+  useEffect(() => {
+    if (!last) return;
+    setCourses((now) => now ?? last.courses);
+    if (!reviewTold.current) {
+      setDue(last.due);
+      setOpenReview(last.openReview);
+    }
+    setDueSettled(true);
+    setLoading(false);
+  }, [last]);
+  useBackOnline(() => setReloadKey((k) => k + 1), failed && (courses !== null || hasDownloads));
 
   // The course on the path: the one chosen, else the one the learner is furthest into.
   const courseId = chosen && courses?.some((c) => c.course.id === chosen) ? chosen : courses ? firstCourse(courses) : null;

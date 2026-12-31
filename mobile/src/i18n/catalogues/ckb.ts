@@ -6259,4 +6259,7 @@ export const ckb: Catalog = {
   'press.why.nameFirst': 'سەرەتا ناوێک بنووسە',
   'press.why.birthFirst': 'سەرەتا مانگ و ساڵی لەدایکبوون هەڵبژێرە',
   'press.why.tickFirst': 'سەرەتا خانەکەی سەرەوە نیشانە بکە',
+  'leagues.rules.promote.one': 'کەسی یەکەم بە {goal} XP یان زیاتر بەرز دەبێتەوە.',
+  'leagues.rules.demote.one': 'لەوانەی ئامانج بەدی نەهێنن، کەسی کۆتایی دادەبەزێت.',
+  'suspension.delete.scheduled.one': 'هەژمارەکەت دەسڕدرێتەوە. لە ماوەی ڕۆژێکدا بە یەکجاری نامێنێت.',
 };

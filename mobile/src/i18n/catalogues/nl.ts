@@ -6255,4 +6255,7 @@ export const nl: Catalog = {
   'press.why.nameFirst': 'Vul eerst een naam in',
   'press.why.birthFirst': 'Kies eerst de geboortemaand en het geboortejaar',
   'press.why.tickFirst': 'Vink eerst het vakje hierboven aan',
+  'leagues.rules.promote.one': 'Plaats 1 stijgt, vanaf {goal} XP.',
+  'leagues.rules.demote.one': 'Van wie het doel mist, zakt de laatste.',
+  'suspension.delete.scheduled.one': 'Je account wordt verwijderd. Binnen een dag is het definitief weg.',
 };
