@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useLargeText } from '../a11y/useFontScale';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
 import { atHandle } from '../profile/handle';
@@ -31,8 +32,6 @@ export function useRowFace(): number {
   return usePageWidth() >= ROOMY_ROW ? FACE : SNUG_FACE;
 }
 
-/** From this text size on, the buttons stand under the name, which would have no room beside them. */
-const LARGE_TEXT = 1.35;
 const DOT = 16;
 
 /**
@@ -44,7 +43,8 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const stacked = useWindowDimensions().fontScale >= LARGE_TEXT;
+  // In large letters the name has no room beside the buttons, which then stand under it.
+  const stacked = useLargeText();
   const face = useRowFace();
   const name = person.displayName || person.username;
   const under = line ?? (person.online ? t('profile.online') : person.displayName ? atHandle(person.username) : null);

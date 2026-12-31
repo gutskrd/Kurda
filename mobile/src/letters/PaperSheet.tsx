@@ -36,6 +36,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 import { reachSlop, type HitSlop } from '../a11y/a11y';
+import { useFontScale } from '../a11y/useFontScale';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
@@ -359,7 +360,8 @@ export function LetterOnPaper({
 }): React.JSX.Element {
   const { t, rtl } = useI18n();
   useWritingFaces();
-  const paper = useMemo(() => paperOfLetter(decor), [decor]);
+  const grown = useFontScale({ max: Infinity });
+  const paper = useMemo(() => paperOfLetter(decor, grown), [decor, grown]);
   const strokes = decor?.strokes ?? NONE;
   const notes = decor?.notes ?? NONE_NOTES;
   const stickers = useMemo(() => paperStickers(decor?.stickers), [decor?.stickers]);

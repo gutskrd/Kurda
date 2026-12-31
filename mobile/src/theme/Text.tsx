@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, type ReactNode, type Ref } from 'react';
+import { createContext, createElement, isValidElement, useContext, useState, type ReactNode, type Ref } from 'react';
 import {
   Animated,
   PixelRatio,
@@ -9,13 +9,16 @@ import {
   type StyleProp,
   type TextInputProps,
   type TextProps,
+  type TextLayoutEvent,
   type TextStyle,
 } from 'react-native';
+import { LARGE_TEXT } from '../a11y/dynamicType';
 import { lineRoom } from './lineRoom';
 import { hintWay, withOwnWay } from './ownWay';
 import { seeThrough, type Palette } from './palette';
 import { useTheme } from './ThemeProvider';
 import { fontScaleCap, typography } from './tokens';
+import { wholeWordShare } from './wholeWords';
 
 /**
  * The app's text and text field. Arabic-script languages (Soranî, Arabic) are set larger and with taller lines, since
@@ -79,6 +82,12 @@ export function titleCap(style: StyleProp<TextStyle>, cap: number | null | undef
 /** The words of a text without the elements among them; `said` stands for those. */
 const wordsIn = (children: ReactNode): string => (typeof children === 'string' ? children : Array.isArray(children) ? children.map(wordsIn).join('') : '');
 
+/** The words of a text and of the texts within it. */
+const everyWord = (children: ReactNode): string => {
+  if (Array.isArray(children)) return children.map(everyWord).join('');
+  return isValidElement<{ children?: ReactNode }>(children) ? everyWord(children.props.children) : wordsIn(children);
+};
+
 const isNumber = (child: ReactNode): child is number => typeof child === 'number';
 
 export type Text = NativeText;
@@ -93,9 +102,35 @@ export function Text({ said, ...props }: TextProps & { ref?: Ref<NativeText>; sa
     return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
   }
   const own = withOwnWay(props.style, () => said ?? wordsIn(children), rtl);
-  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(own)} maxFontSizeMultiplier={titleCap(props.style, props.maxFontSizeMultiplier)} />;
+  const Words = mayTear(props) ? WholeWords : NativeText;
+  if (!rtl || noArabic(said ?? children)) return <Words {...props} style={lineRoom(own)} maxFontSizeMultiplier={titleCap(props.style, props.maxFontSizeMultiplier)} />;
   const style = arabic(own, boxed(props.maxFontSizeMultiplier));
-  return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(titleCap(props.style, props.maxFontSizeMultiplier))} />;
+  return <Words {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(titleCap(props.style, props.maxFontSizeMultiplier))} />;
+}
+
+/** Shorter words find room in the narrowest column. */
+const LONG_WORD = /\S{5}/;
+
+/** Whether a phone could tear a word of this text: in large letters, where it has a long one and more than one line. */
+const mayTear = ({ children, numberOfLines, allowFontScaling }: TextProps): boolean =>
+  PixelRatio.getFontScale() > LARGE_TEXT && numberOfLines !== 1 && allowFontScaling !== false && LONG_WORD.test(everyWord(children));
+
+/**
+ * A text in large letters. Where a word is wider than its column a phone tears it in two, so the text then grows only as
+ * far as the word stays whole.
+ */
+function WholeWords(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.Element {
+  const { maxFontSizeMultiplier: cap, onTextLayout } = props;
+  const words = everyWord(props.children);
+  const [whole, setWhole] = useState<{ words: string; cap: number } | null>(null);
+  const most = Math.min(PixelRatio.getFontScale(), boxed(cap) ? (cap as number) : Infinity);
+  const grows = whole?.words === words ? Math.min(whole.cap, most) : most;
+  const layOut = (e: TextLayoutEvent): void => {
+    const share = wholeWordShare(e.nativeEvent.lines);
+    if (share < 1 && grows > 1) setWhole({ words, cap: Math.max(1, grows * share) });
+    onTextLayout?.(e);
+  };
+  return <NativeText {...props} maxFontSizeMultiplier={grows < most ? grows : cap} onTextLayout={layOut} />;
 }
 
 /** A field shows it is being written in by its caret and the keyboard, as on a phone; a browser adds a line round it. */

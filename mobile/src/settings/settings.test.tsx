@@ -189,15 +189,14 @@ describe('Settings', () => {
   });
 
   /* A row's name keeps room for its longest word: the value ends in an ellipsis before the name breaks inside a word. */
-  it('keeps a row’s longest word whole beside its value, and leaves the value some of the row', () => {
+  it('keeps a row’s longest word whole beside its value', () => {
     // As wide as they are drawn at 17 points: "Gebruikersnaam" 132, "Sichtbarkeit" 99. Kept whole, even on a 320-point phone.
-    expect(titleRoom('Gebruikersnaam', 1, 288)).toBeGreaterThanOrEqual(132);
-    expect(titleRoom('Sichtbarkeit des Profils', 1, 288)).toBeGreaterThanOrEqual(99);
+    expect(titleRoom('Gebruikersnaam', 1)).toBeGreaterThanOrEqual(132);
+    expect(titleRoom('Sichtbarkeit des Profils', 1)).toBeGreaterThanOrEqual(99);
     // A short name asks for little, so the value keeps what it had.
-    expect(titleRoom('Theme', 1, 288)).toBeLessThan(60);
-    // Larger text needs more room, and the name never takes more than three fifths of the row.
-    expect(titleRoom('Benutzername', 1.3, 288)).toBeGreaterThan(titleRoom('Benutzername', 1, 288));
-    expect(titleRoom('Benachrichtigungseinstellungen', 1.6, 288)).toBe(172);
+    expect(titleRoom('Theme', 1)).toBeLessThan(60);
+    // Larger text needs more room.
+    expect(titleRoom('Benutzername', 1.3)).toBeGreaterThan(titleRoom('Benutzername', 1));
   });
 
   it('puts a value under its name, whole, when it cannot fit beside it on a small phone', () => {
@@ -207,6 +206,8 @@ describe('Settings', () => {
     expect(valueBeside('بینراوی پرۆفایل', 'فێرخوازانی Hevalo', 1, 304)).toBe(false);
     // Larger text gives up the side sooner.
     expect(valueBeside('Language', 'Nederlands', 1.6, 304)).toBe(false);
+    // Even the shortest value does, where the name needs the row to itself.
+    expect(valueBeside('Wochenligen', 'An', 2, 319)).toBe(false);
   });
 
   it('keeps signing out everywhere and deleting the account apart, at the end of Account, and asks before deleting', async () => {

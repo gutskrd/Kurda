@@ -21,7 +21,7 @@ patchReactNativeWeb({ reduceMotion: true });
 
 beforeEach(() => {
   localStorage.clear();
-  keyboardPrefs.update({ accentMode: 'strict', wordleLayout: 'qwerty', raceDialect: null, guideShown: true });
+  keyboardPrefs.update({ accentMode: 'strict', wordleLayout: 'qwerty', raceDialect: null });
 });
 afterEach(cleanup);
 

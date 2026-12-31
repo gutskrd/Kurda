@@ -799,7 +799,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                       accessibilityLabel={t('letters.bird.change')}
                       hitSlop={8}
                       testID="letters-bird-change"
-                      style={[styles.change, dir.row === 'row-reverse' ? { left: corner } : { right: corner }, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]}
+                      style={[styles.change, dir.row === 'row-reverse' ? { left: corner } : { right: corner }, { maxWidth: size - corner * 2, flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]}
                     >
                       <Icon name="palette" size={15} color={colors.textPrimary} grows />
                       <Text style={[styles.changeText, { color: colors.textPrimary }]}>{t('letters.bird.change')}</Text>
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
-  changeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  changeText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   how: { borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: spacing.md },
   howLines: { gap: spacing.sm, paddingBottom: spacing.md, paddingStart: 18 + spacing.sm + 2 },
   visitor: { gap: spacing.md },

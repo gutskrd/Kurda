@@ -16,15 +16,12 @@ export interface KeyboardPrefs {
   wordleLayout: WordleLayout;
   /** The variety of the last race; null until one was chosen. */
   raceDialect: TypingDialect | null;
-  /** The keyboard guide has opened by itself once (before a first Kurmancî race). */
-  guideShown: boolean;
 }
 
 export const DEFAULT_KEYBOARD_PREFS: KeyboardPrefs = {
   accentMode: DEFAULT_ACCENT_MODE,
   wordleLayout: 'qwerty',
   raceDialect: null,
-  guideShown: false,
 };
 
 export const KEYBOARD_PREFS_KEY = 'hevalo.keyboard.v1';
@@ -43,12 +40,10 @@ export function parseKeyboardPrefs(raw: string | null | undefined): KeyboardPref
       // Not JSON: every field takes its default.
     }
   }
-  const bool = (x: unknown, fallback: boolean): boolean => (typeof x === 'boolean' ? x : fallback);
   return {
     accentMode: isAccentMode(v.accentMode) ? v.accentMode : DEFAULT_KEYBOARD_PREFS.accentMode,
     wordleLayout: v.wordleLayout === 'alphabet' ? 'alphabet' : 'qwerty',
     raceDialect: isTypingDialect(v.raceDialect) ? v.raceDialect : null,
-    guideShown: bool(v.guideShown, false),
   };
 }
 
@@ -107,18 +102,12 @@ export class KeyboardPrefsStore {
 export const keyboardPrefs = new KeyboardPrefsStore();
 
 /** The settings, live, and a way to change them. */
-export function useKeyboardPrefs(
-  store: KeyboardPrefsStore = keyboardPrefs,
-): [KeyboardPrefs, (patch: Partial<KeyboardPrefs>) => void, boolean] {
+export function useKeyboardPrefs(store: KeyboardPrefsStore = keyboardPrefs): [KeyboardPrefs, (patch: Partial<KeyboardPrefs>) => void] {
   const [prefs, setPrefs] = useState(store.current);
-  const [ready, setReady] = useState(store.ready);
   useEffect(() => {
-    const off = store.subscribe((p) => {
-      setPrefs(p);
-      setReady(true);
-    });
+    const off = store.subscribe(setPrefs);
     void store.load();
     return off;
   }, [store]);
-  return [prefs, (patch) => store.update(patch), ready];
+  return [prefs, (patch) => store.update(patch)];
 }
