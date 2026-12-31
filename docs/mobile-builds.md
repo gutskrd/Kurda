@@ -90,6 +90,10 @@ things says the same thing, so a few habits matter:
   for handlers and effects, `useAnimated(from)` makes an animated value.
 - A hook is named `use…`, also when it is kept in an object: it is known by
   its name alone.
+- A worklet may hand a small function to a list (`pages.find((one) => …)`).
+  Left alone, the build would take such a function out of the worklet, and the
+  app would close as soon as the drawing thread called it.
+  `mobile/babel.config.cjs` keeps it in, `builtWorklets.test.ts` checks that.
 
 A component that breaks one of these is mostly left as it was written, which
 is safe but slower. The clock is the exception: nothing notices it.
