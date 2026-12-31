@@ -272,8 +272,8 @@ export const tr: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Bu resim kendine zarar vermeyi gösteriyor gibi görünüyor, bu yüzden paylaşamıyoruz. Zor bir dönemden geçiyorsan yalnız değilsin.',
   'pictureCheck.refused.hate': 'Bu resimde nefret içeren semboller ya da sözler var gibi görünüyor. Hevalo’da bunlara izin verilmiyor.',
-  'pictureCheck.refused.other': 'Bu resim Hevalo’da paylaşılamaz.',
-  'pictureCheck.automatic': 'Bu kararı otomatik denetimimiz verdi.',
+  'pictureCheck.refused.other': 'Bu resim kurallarımızdan birine aykırı görünüyor, bu yüzden Hevalo’da paylaşılamaz.',
+  'pictureCheck.automatic': 'Bu kararı otomatik denetimimiz verdi, yanılmış olabilir.',
   'pictureCheck.ask': 'İnsan kontrolü iste',
   'pictureCheck.ask.note': 'Bilmemiz gereken bir şey var mı? (isteğe bağlı)',
   'pictureCheck.ask.send': 'Gönder',
@@ -6359,4 +6359,6 @@ export const tr: Catalogue = {
   'limits.videosToday': 'Bugün {max} video paylaştın; bir gün için en fazlası bu. Yarın yeniden paylaşabilirsin.',
   'pictureCheck.notify.videoUpheld': 'Ekibimizden biri videonu izledi. Hevalo’da paylaşılamaz.',
   'privacy.auto.videos': 'Günüm’deki bir video da aynı şekilde kontrol edilir: içinden on kare bu kontrole gider, sesi asla gitmez. Ekibimizden biri de videoyu başkaları görmeden önce ya da sonra izleyebilir. Nerede ve hangi telefonla çekildiğini siliyoruz. Bir videonun ne kadarını izlediğin, hangilerinin gösterileceğini seçmek için video durdukça saklanır; bunu yalnızca ekibimiz görebilir.',
+  'pictureCheck.refused.shocking': 'Bu resim rahatsız edici ya da acımasız görünüyor. Hevalo’da buna izin verilmiyor.',
+  'pictureCheck.rules': 'Nelere izin verilmiyor?',
 };

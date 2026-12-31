@@ -73,8 +73,11 @@ export interface FlowStep {
   backdrop?: ReactNode;
   /** The one field or control under the question. */
   render: (tools: StepTools) => ReactNode;
-  /** Why the answer cannot go on, or null: said under the field with a shake, before the server is asked. */
-  check?: () => string | null;
+  /**
+   * Why the answer cannot go on, or null: said under the field with a shake, before the server is asked. `says` is a
+   * question about it instead: Hevalo asks it, and nothing is marked as wrong.
+   */
+  check?: () => string | { says: string } | null;
   /** The server's turn, after the check; the flow waits on it. */
   commit?: () => Promise<StepOutcome>;
   /** The button's word, where it is not Continue (Create account, Start learning). */
@@ -260,7 +263,8 @@ export function StepFlow({
     if (stuck || step.ready === false) return;
     const why = step.check?.() ?? null;
     if (why) {
-      refuse(why);
+      if (typeof why === 'string') refuse(why);
+      else refuse(null, why.says);
       return;
     }
     let stay = 0;

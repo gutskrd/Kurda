@@ -151,5 +151,5 @@ const styles = StyleSheet.create({
   formError: { fontSize: typography.sizes.text, marginBottom: spacing.md, textAlign: 'center' },
   // A full touch target round 18pt text; the margin shrinks by what the box gains, so the words do not move.
   link: { marginTop: spacing.xs, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
+  linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
 });

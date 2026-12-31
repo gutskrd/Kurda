@@ -42,7 +42,7 @@ describe('picture policy', () => {
     expect(decidePicture(levelsOf({ self_harm: 'likely' }), 'group_photo')).toEqual({ state: 'refused', reason: 'self_harm' });
     expect(decidePicture(levelsOf({ hate: 'likely' }), 'post')).toEqual({ state: 'refused', reason: 'hate' });
     // vile or shocking content is refused without naming it
-    expect(decidePicture(levelsOf({ shocking: 'certain' }), 'post')).toEqual({ state: 'refused', reason: 'other' });
+    expect(decidePicture(levelsOf({ shocking: 'certain' }), 'post')).toEqual({ state: 'refused', reason: 'shocking' });
   });
 
   it('names the surest reason, and the earlier category on a tie', () => {

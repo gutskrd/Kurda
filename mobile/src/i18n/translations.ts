@@ -6277,7 +6277,12 @@ export type TranslationKey =
   | 'leagues.rules.demote.one'
   | 'suspension.delete.scheduled.one'
   | 'chat.waits'
-  | 'guest.idle';
+  | 'guest.idle'
+  | 'auth.email.meant'
+  | 'picture.refused.shocking'
+  | 'picture.rules'
+  | 'picture.another'
+  | 'auth.or';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

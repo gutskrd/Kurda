@@ -4,6 +4,7 @@ import {
   type AppealOutcome,
   type BanContentChoice,
   type ModerationNotificationData,
+  type PictureRejectReason,
   type PictureReviewOutcome,
   type PictureReviewTarget,
   type PictureSurface,
@@ -202,6 +203,16 @@ const APPROVED_NEXT: Readonly<Record<PictureSurface, string>> = {
   video: 'Your friends can see it for the next 24 hours.',
 };
 
+/** A refused picture's English words; the apps say it in their own language from `reason`. */
+export const REFUSAL_MESSAGES: Readonly<Record<PictureRejectReason, string>> = {
+  sexual: 'This picture looks like it shows nudity or sexual content, which isn’t allowed on Hevalo.',
+  violence: 'This picture looks violent or gory, which isn’t allowed on Hevalo.',
+  self_harm: 'This picture looks like it shows self-harm, so we can’t share it. If you’re going through something hard, you’re not alone.',
+  hate: 'This picture looks like it shows hateful symbols or words, which aren’t allowed on Hevalo.',
+  shocking: 'This picture looks shocking or cruel, which isn’t allowed on Hevalo.',
+  other: 'This picture seems to break one of our rules, so it can’t be shared on Hevalo.',
+};
+
 /**
  * A person checked a picture: approved (a held picture is shown now; a refusal its owner asked about can be shared),
  * or upheld (a refusal its owner asked about stays). A removal is a sanction notice instead.
@@ -211,12 +222,14 @@ export function pictureReviewNotice(
   surface: PictureSurface,
   target: PictureReviewTarget | null,
   asked = false,
+  /** upheld: the rule it breaks, by the person who looked */
+  reason: PictureRejectReason = 'other',
 ): Notice {
-  const data = { kind: 'picture_review' as const, outcome, surface, asked, target };
+  const data = { kind: 'picture_review' as const, outcome, surface, asked, ...(outcome === 'upheld' ? { reason } : {}), target };
   if (surface === 'voice') return { title: 'Your recording was checked', body: `Somebody listened to your recording and it’s fine. ${APPROVED_NEXT.voice}`, data };
   if (surface === 'video') return { title: 'Your video was checked', body: `Somebody watched your video and it’s fine. ${APPROVED_NEXT.video}`, data };
   if (outcome === 'upheld') {
-    return { title: 'Your picture was checked', body: `A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`, data };
+    return { title: 'Your picture was checked', body: `A person checked your picture. ${reason === 'other' ? 'It can’t be shared on Hevalo.' : REFUSAL_MESSAGES[reason]}\n\n${OUTSIDE_REDRESS}`, data };
   }
   // a post's picture that never made it onto a post can simply be shared now
   const next =

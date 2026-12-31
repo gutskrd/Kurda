@@ -5,6 +5,7 @@ import type { UsernameStatus } from '@kurda/shared';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
+import { AnswerPills } from '../auth/guide/AnswerPills';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
@@ -31,10 +32,10 @@ import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import { ZerPacks } from '../checkout/ZerPacks';
 import { BottomSheet } from '../theme/BottomSheet';
 
-type Availability = { available: true; username: string } | { available: false; reason: string };
+type Availability = { available: true; username: string } | { available: false; reason: string; instead?: string[] };
 
 /** What the server said about the name in the field: nothing yet, free, or why not. */
-type Verdict = { name: string; free: true } | { name: string; free: false; text: string } | null;
+type Verdict = { name: string; free: true } | { name: string; free: false; text: string; instead?: string[] } | null;
 
 /** Long enough that a name is asked about when the typing stops, not at every letter. */
 const CHECK_AFTER_MS = 450;
@@ -117,7 +118,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
         // A question that could not be answered is no verdict: the change itself is still checked.
         if (ticket !== asked.current || !res.ok) return;
         if (res.data.available) setVerdict({ name: candidate, free: true });
-        else if (res.data.reason === 'taken') setVerdict({ name: candidate, free: false, text: t('error.code.usernameTaken') });
+        else if (res.data.reason === 'taken') setVerdict({ name: candidate, free: false, text: t('error.code.usernameTaken'), instead: res.data.instead });
         else if (res.data.reason === 'same') setVerdict({ name: candidate, free: false, text: t('username.alreadyYours') });
         else setVerdict({ name: candidate, free: false, text: describeError({ kind: 'client', code: 'INVALID_USERNAME', message: '', details: { reason: res.data.reason } }, t) });
       });
@@ -241,6 +242,12 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                       <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('username.rules', { max: USERNAME_MAX })}</Text>
                     )}
 
+                    {said?.free === false && said.instead?.length && !serverError ? (
+                      <View style={styles.instead}>
+                        <AnswerPills answers={said.instead} onPick={onTyped} disabled={saving} start colors={colors} testID="name-instead" />
+                      </View>
+                    ) : null}
+
                     {status.needsPassword ? (
                       <View style={styles.password}>
                         <Field
@@ -363,6 +370,7 @@ const styles = StyleSheet.create({
   at: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   input: { minHeight: MIN_TOUCH_TARGET, flex: 1, minWidth: 0, fontSize: typography.sizes.text },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.sm },
+  instead: { marginTop: spacing.ms },
   password: { marginTop: spacing.md },
   note: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.md },
   cost: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },

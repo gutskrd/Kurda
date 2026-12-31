@@ -21,6 +21,7 @@ import {
   defaultRule,
   excerpt,
   findings,
+  monthText,
   picturesPath,
   ruleSource,
   thingOf,
@@ -185,6 +186,7 @@ function Board({ view }: { view: PictureCaseView }): React.JSX.Element {
         }
       />
       <Tabs label="Show" value={view} items={tabs} />
+      {first.data?.month && first.data.month.checked > 0 && <p className="pcheck-month">{monthText(first.data.month)}</p>}
       {notice && (
         <Banner
           tone="info"

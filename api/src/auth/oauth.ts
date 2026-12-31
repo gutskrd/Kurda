@@ -7,6 +7,7 @@ import { issueTokenPair, type IssuedTokens } from './tokens.js';
 import { toPublicUser, type PublicUser } from './service.js';
 import type { UserRow } from '../users/repository.js';
 import { cleanDisplayName } from '../users/display-name.js';
+import { freeNames } from '../users/free-names.js';
 import { isBannedEmail } from '../moderation/ban-registry.js';
 import { suspensionError } from '../moderation/suspension.js';
 import { recordRefusedSignIn } from '../net/device-sightings.js';
@@ -108,18 +109,8 @@ async function uniqueUsername(pool: pg.Pool, base: string): Promise<string> {
   const fallback = () => `learner_${Date.now().toString(36)}`;
   const made = suggestUsername(base) ?? fallback();
   const candidates = Array.from({ length: 20 }, (_, i) => (i === 0 ? made : numberedUsername(made, i + 1))).filter((c) => checkUsername(c).ok);
-  // the first of them nobody has, asked in one query rather than one per try
-  const free = await pool.query<{ candidate: string }>(
-    `SELECT c.candidate FROM unnest($1::text[]) WITH ORDINALITY AS c(candidate, n)
-      WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = c.candidate::citext AND deleted_at IS NULL)
-        -- nor one held for the account that gave it up, or for a deleted one (migrations username-history, deleted-username-hold)
-        AND NOT EXISTS (
-          SELECT 1 FROM username_history h LEFT JOIN users u ON u.id = h.user_id
-           WHERE h.username = c.candidate::citext AND h.held_until > now() AND (h.user_id IS NULL OR u.deleted_at IS NULL))
-      ORDER BY c.n LIMIT 1`,
-    [candidates],
-  );
-  return free.rows[0]?.candidate ?? fallback();
+  const [free] = await freeNames(pool, candidates, 1);
+  return free ?? fallback();
 }
 
 /** What the sign-in route checks around a provider sign-in (auth/routes.ts). */

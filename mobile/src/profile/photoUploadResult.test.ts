@@ -80,7 +80,7 @@ describe('describeUploadFailure', () => {
   it('never calls a group’s picture a profile photo', () => {
     expect(describeUploadFailure(422, body('PHOTO_REJECTED'), t)).toBe('That image can’t be used as a profile photo.');
     const group = describeUploadFailure(422, body('PHOTO_REJECTED'), t, undefined, 'group');
-    expect(group).toBe('This picture can’t be shared on Hevalo.');
+    expect(group).toBe('This picture seems to break one of our rules, so it can’t be shared on Hevalo.');
     expect(group).not.toMatch(/profile/i);
   });
 

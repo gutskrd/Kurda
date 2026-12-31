@@ -6,6 +6,7 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+import { useState } from 'react';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { HELPLINE_URL, type PictureRejection } from '@kurda/shared';
@@ -14,7 +15,8 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { TRANSLATIONS } from '../i18n/translations';
 import { forgetKept, kept } from '../api/kept';
-import { HeldNote, PendingPhoto, PictureRefusal } from './PictureReview';
+import { HeldNote, PendingPhoto, PhotoRefused, PictureRefusal } from './PictureReview';
+import { LEGAL_URLS } from '../legal/links';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -48,10 +50,10 @@ describe('a refused picture, said in place', () => {
 
   it('says when the automatic check decided, and nothing of the kind from an older server', () => {
     renderWithProviders(<PictureRefusal rejection={refused({ decidedBy: 'automatic' })} />);
-    expect(screen.getByText('Our automatic check decided this.')).toBeTruthy();
+    expect(screen.getByText('Our automatic check decided this, and it can be wrong.')).toBeTruthy();
     cleanup();
     renderWithProviders(<PictureRefusal rejection={refused()} />);
-    expect(screen.queryByText('Our automatic check decided this.')).toBeNull();
+    expect(screen.queryByText('Our automatic check decided this, and it can be wrong.')).toBeNull();
   });
 
   it('adds the helpline to a self-harm refusal', () => {
@@ -63,7 +65,7 @@ describe('a refused picture, said in place', () => {
 
   it('offers no person to ask when a person will look anyway', () => {
     renderWithProviders(<PictureRefusal rejection={refused({ reason: 'other', reviewId: null })} />);
-    expect(screen.getByText('This picture can’t be shared on Hevalo.')).toBeTruthy();
+    expect(screen.getByText('This picture seems to break one of our rules, so it can’t be shared on Hevalo.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
   });
 
@@ -109,11 +111,69 @@ describe('a refused picture, said in place', () => {
     expect(kept('picture-ask:rv1')).toBeFalsy();
   });
 
+  it('leads to the rules when it can name no reason, and only then', async () => {
+    renderWithProviders(<PictureRefusal rejection={refused({ reason: 'other' })} />);
+    fireEvent.click(screen.getByRole('link', { name: 'What isn’t allowed?' }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/hevalo\.app\/terms\?.*#rules$/)));
+    expect(LEGAL_URLS.rules).toContain('#rules');
+    cleanup();
+    renderWithProviders(<PictureRefusal rejection={refused({ reason: 'shocking' })} />);
+    expect(screen.getByText('This picture looks shocking or cruel, which isn’t allowed on Hevalo.')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('says a person is asked already instead of offering it again', () => {
+    renderWithProviders(<PictureRefusal rejection={refused({ asked: true })} />);
+    expect(screen.getByText('You already asked. A person will let you know.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
+  });
+
   it('speaks Soranî from the right', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     renderWithProviders(<PictureRefusal rejection={refused({ reason: 'other' })} />);
     expect(await screen.findByText(TRANSLATIONS.ckb['picture.refused.other'])).toBeTruthy();
     expect(screen.getByRole('button', { name: TRANSLATIONS.ckb['picture.ask.button'] })).toBeTruthy();
+  });
+});
+
+describe('a new photo refused, said over the page', () => {
+  const photo = (over: Partial<PictureRejection> = {}) => ({ rejection: refused({ reason: 'shocking', decidedBy: 'automatic', ...over }), uri: 'file:///new.jpg' });
+
+  /** The page as it holds the refusal: closing takes it away. */
+  function Page({ first, onAnother }: { first: ReturnType<typeof photo>; onAnother: () => void }): React.JSX.Element {
+    const [now, setNow] = useState<ReturnType<typeof photo> | null>(first);
+    return <PhotoRefused photo={now} onClose={() => setNow(null)} onAnother={onAnother} />;
+  }
+
+  it('says why, and opens the phone’s pictures once it has gone', async () => {
+    const another = vi.fn();
+    renderWithProviders(<Page first={photo()} onAnother={another} />);
+    expect(await screen.findByText('Couldn’t update photo')).toBeTruthy();
+    expect(screen.getByText('This picture looks shocking or cruel, which isn’t allowed on Hevalo.')).toBeTruthy();
+    expect(screen.getByText('Our automatic check decided this, and it can be wrong.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose another photo' }));
+    await waitFor(() => expect(another).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('photo-refused')).toBeNull();
+  });
+
+  it('asks a person in the same sheet and says what comes of it', async () => {
+    testAuth.client = fakeClient({ 'POST /me/picture-reviews/rv1': ok({ ok: true }) });
+    renderWithProviders(<Page first={photo()} onAnother={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask a person to check' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Thanks. A person will look at it and let you know.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Choose another photo' })).toBeTruthy();
+  });
+
+  it('closes without opening anything', async () => {
+    const another = vi.fn();
+    renderWithProviders(<Page first={photo({ reviewId: null })} onAnother={another} />);
+    await screen.findByText('Couldn’t update photo');
+    expect(screen.queryByRole('button', { name: 'Ask a person to check' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByTestId('photo-refused')).toBeNull());
+    expect(another).not.toHaveBeenCalled();
   });
 });
 

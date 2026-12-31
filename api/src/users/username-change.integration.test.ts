@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { USERNAME_CHANGE_WAIT_DAYS, USERNAME_CHANGE_ZER, USERNAME_HOLD_DAYS, type UsernameStatus } from '@kurda/shared';
+import { USERNAME_CHANGE_WAIT_DAYS, USERNAME_CHANGE_ZER, USERNAME_HOLD_DAYS, checkUsername, type UsernameStatus } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
@@ -265,10 +265,10 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
 
     // a name in use and a name held are answered alike
     const available = await call(other, 'GET', `/me/username/available?username=${owner.username}`);
-    expect(available.body).toEqual({ available: false, reason: 'taken' });
+    expect(available.body).toMatchObject({ available: false, reason: 'taken' });
     // Somebody signing up is told the same, for the name in use and for the one held.
     const signingUp = (username: string) => call(null, 'GET', `/auth/username-available?username=${encodeURIComponent(username)}`);
-    for (const theirs of [owner.username, name('heldnew').toUpperCase()]) expect((await signingUp(theirs)).body).toEqual({ available: false, reason: 'taken' });
+    for (const theirs of [owner.username, name('heldnew').toUpperCase()]) expect((await signingUp(theirs)).body).toMatchObject({ available: false, reason: 'taken' });
     expect((await signingUp(name('nobodys'))).body).toEqual({ available: true, username: name('nobodys') });
     expect((await signingUp('a b')).body).toMatchObject({ available: false, reason: 'invalid-chars' });
     const byChange = await change(other, owner.username);
@@ -288,6 +288,27 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect(await usernameOf(other)).toBe(other.username);
     // a refused change spends nothing of the one who tried
     expect((await statusOf(other)).way).toBe('free');
+  });
+
+  it('offers three free names like a taken one, to somebody signing up and to somebody changing theirs', async () => {
+    const owner = await register('wanted');
+    const other = await register('wanting');
+    const answers = [
+      await call(null, 'GET', `/auth/username-available?username=${owner.username}`),
+      await call(other, 'GET', `/me/username/available?username=${owner.username}`),
+    ];
+    for (const { body } of answers) {
+      expect(body.instead).toHaveLength(3);
+      expect(new Set(body.instead).size).toBe(3);
+      for (const offered of body.instead as string[]) {
+        expect(checkUsername(offered)).toEqual({ ok: true, value: offered });
+        expect(offered).toMatch(/_\d{2,3}$/);
+        expect((await call(null, 'GET', `/auth/username-available?username=${offered}`)).body).toEqual({ available: true, username: offered });
+      }
+    }
+    // Only a taken name comes with others.
+    expect((await call(null, 'GET', `/auth/username-available?username=${name('unwanted')}`)).body).not.toHaveProperty('instead');
+    expect((await call(null, 'GET', '/auth/username-available?username=a%20b')).body).not.toHaveProperty('instead');
   });
 
   it('lets the owner take their old name back once the wait is over, while it is still held for them', async () => {
@@ -344,8 +365,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     ]);
     expect((await pool.query(`SELECT 1 FROM username_history WHERE user_id = $1`, [leaving.id])).rowCount).toBe(0);
     for (const held of [last, leaving.username]) {
-      expect((await call(next, 'GET', `/me/username/available?username=${held}`)).body).toEqual({ available: false, reason: 'taken' });
-      expect((await call(null, 'GET', `/auth/username-available?username=${held}`)).body).toEqual({ available: false, reason: 'taken' });
+      expect((await call(next, 'GET', `/me/username/available?username=${held}`)).body).toMatchObject({ available: false, reason: 'taken' });
+      expect((await call(null, 'GET', `/auth/username-available?username=${held}`)).body).toMatchObject({ available: false, reason: 'taken' });
       expect((await change(next, held)).status).toBe(409);
     }
     const bySignUp = await app.inject({

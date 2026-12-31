@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { HELPLINE_URL, numberText, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -31,12 +32,13 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [asked, setAsked] = useState<Asked | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(rejection.asked ? 'already' : null);
   const answerRef = useRef<HTMLParagraphElement>(null);
 
   // The button that opened the sheet is gone once it is answered, so focus goes to the answer in its place.
+  const askedBefore = useRef(asked);
   useEffect(() => {
-    if (asked) answerRef.current?.focus({ preventScroll: true });
+    if (asked !== askedBefore.current) answerRef.current?.focus({ preventScroll: true });
   }, [asked]);
 
   async function send(e: React.FormEvent): Promise<void> {
@@ -63,6 +65,11 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
         {t(REFUSED[rejection.reason])}
       </p>
       {rejection.decidedBy === 'automatic' && <p className="pcheck-refused-how">{t('pictureCheck.automatic')}</p>}
+      {rejection.reason === 'other' && (
+        <Link className="pcheck-help reach-line" to="/terms#rules">
+          {t('pictureCheck.rules')}
+        </Link>
+      )}
       {rejection.reason === 'self_harm' && (
         <a className="pcheck-help reach-line" href={HELPLINE_URL} target="_blank" rel="noopener noreferrer">
           {t('report.help.link')}

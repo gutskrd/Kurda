@@ -272,8 +272,8 @@ export const sv: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Bilden verkar visa självskada, så vi kan inte dela den. Om du går igenom något svårt är du inte ensam.',
   'pictureCheck.refused.hate': 'Bilden verkar visa hatiska symboler eller ord, vilket inte är tillåtet på Hevalo.',
-  'pictureCheck.refused.other': 'Bilden kan inte delas på Hevalo.',
-  'pictureCheck.automatic': 'Vår automatiska kontroll beslutade det.',
+  'pictureCheck.refused.other': 'Bilden verkar bryta mot en av våra regler och kan därför inte delas på Hevalo.',
+  'pictureCheck.automatic': 'Vår automatiska kontroll beslutade det, och den kan ha fel.',
   'pictureCheck.ask': 'Be en person titta',
   'pictureCheck.ask.note': 'Något vi bör veta? (valfritt)',
   'pictureCheck.ask.send': 'Skicka',
@@ -6367,4 +6367,6 @@ export const sv: Catalogue = {
   'limits.videosToday': 'Du har delat {max} videor i dag, och fler går inte på en dag. I morgon kan du dela fler.',
   'pictureCheck.notify.videoUpheld': 'En person har tittat på din video. Den kan inte delas på Hevalo.',
   'privacy.auto.videos': 'En video i Min dag kontrolleras på samma sätt: tio stillbilder ur den går till den kontrollen, aldrig ljudet. Någon i vårt team kan också titta på den, före eller efter att andra kan det. Vi tar bort var och med vilken telefon den spelades in. Hur mycket du har sett av en video sparas lika länge som videon, för att välja vilka som visas; bara vårt team kan se det.',
+  'pictureCheck.refused.shocking': 'Bilden verkar chockerande eller grym, vilket inte är tillåtet på Hevalo.',
+  'pictureCheck.rules': 'Vad är inte tillåtet?',
 };

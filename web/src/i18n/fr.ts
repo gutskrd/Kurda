@@ -272,8 +272,8 @@ export const fr: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Cette image semble montrer de l’automutilation, nous ne pouvons donc pas la partager. Si tu traverses un moment difficile, tu n’es pas seul.',
   'pictureCheck.refused.hate': 'Cette image semble montrer des symboles ou des mots haineux, qui ne sont pas autorisés sur Hevalo.',
-  'pictureCheck.refused.other': 'Cette image ne peut pas être partagée sur Hevalo.',
-  'pictureCheck.automatic': 'C’est notre vérification automatique qui a pris cette décision.',
+  'pictureCheck.refused.other': 'Cette image semble enfreindre l’une de nos règles et ne peut donc pas être partagée sur Hevalo.',
+  'pictureCheck.automatic': 'C’est notre vérification automatique qui a pris cette décision, et elle peut se tromper.',
   'pictureCheck.ask': 'Demander à une personne de vérifier',
   'pictureCheck.ask.note': 'Quelque chose que nous devrions savoir ? (facultatif)',
   'pictureCheck.ask.send': 'Envoyer',
@@ -6362,4 +6362,6 @@ export const fr: Catalogue = {
   'limits.videosToday': 'Tu as partagé {max} vidéos aujourd’hui, le maximum pour une journée. Tu pourras en partager d’autres demain.',
   'pictureCheck.notify.videoUpheld': 'Une personne a regardé ta vidéo. Partage impossible sur Hevalo.',
   'privacy.auto.videos': 'Une vidéo dans Ma journée est vérifiée de la même façon : dix images fixes en sont envoyées à cette vérification, jamais le son. Quelqu’un de notre équipe peut aussi la regarder, avant ou après les autres. Nous retirons le lieu où elle a été filmée et le modèle du téléphone. Ce que tu as regardé d’une vidéo est conservé aussi longtemps que la vidéo, pour choisir lesquelles montrer ; seule notre équipe peut le voir.',
+  'pictureCheck.refused.shocking': 'Cette image semble choquante ou cruelle, ce qui n’est pas autorisé sur Hevalo.',
+  'pictureCheck.rules': 'Qu’est-ce qui n’est pas autorisé ?',
 };

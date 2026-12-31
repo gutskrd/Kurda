@@ -143,6 +143,9 @@ describe('picture review notices', () => {
     // a post picture that never made it onto a post can be shared too
     expect(pictureReviewNotice('approved', 'post', null).body).toContain('You can share it now.');
     expect(pictureReviewNotice('upheld', 'post', null, true).body).toBe(`A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`);
+    const why = pictureReviewNotice('upheld', 'post', null, true, 'violence');
+    expect(why.body).toContain('This picture looks violent or gory, which isn’t allowed on Hevalo.');
+    expect(why.data).toMatchObject({ outcome: 'upheld', reason: 'violence' });
     expect(pictureReviewNotice('approved', 'post', null, true).body).not.toContain(OUTSIDE_REDRESS);
   });
 });

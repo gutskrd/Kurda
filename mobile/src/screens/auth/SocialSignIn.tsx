@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { Alert } from '../../theme/Alert';
 import { Text } from '../../theme/Text';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useAuth } from '../../auth/AuthContext';
-import { signInWithGoogle } from '../../auth/google';
+import { isGoogleConfigured, signInWithGoogle } from '../../auth/google';
+import { useLastWayIn } from '../../auth/lastWayIn';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { currentMaintenance } from '../../maintenance/maintenance';
@@ -18,11 +19,15 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { blend } from '../../theme/tileTones';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { useDirection } from '../../reports/direction';
+import { SKY_GREEN } from '../../welcome/SkyParts';
 
 /**
- * Apple and Google sign-in, shared by the sign-in choice (welcome/Finale) and ClaimAccountScreen so the two never drift apart. Signed in
- * as a guest, the same sign-in claims the guest's account (api/src/auth/oauth.ts), keeping their progress.
+ * Apple and Google sign-in, shared by the sign-in choice (welcome/Finale), LoginScreen and ClaimAccountScreen so they never drift apart.
+ * Signed in as a guest, the same sign-in claims the guest's account (api/src/auth/oauth.ts), keeping their progress.
  */
+
+/** Whether this phone and build offer either at all, known at the first draw; Apple's own answer comes a moment later. */
+export const offersProvider = (): boolean => Platform.OS === 'ios' || isGoogleConfigured;
 
 /** The name shared with Apple as one line, given name then family name; null when none was shared. */
 function appleFullName(name: AppleAuthentication.AppleAuthenticationFullName | null): string | null {
@@ -129,15 +134,47 @@ export function AppleButton({ onPress, white = false, lip }: { onPress: () => vo
 }
 
 /** A small tag on a button's top corner, such as the way in used last time; read after the button by a screen reader. */
-export function Tagged({ tag, colors, children }: { tag: string | null; colors: { back: string; ink: string }; children: ReactNode }): React.JSX.Element {
+export function Tagged({ tag, children }: { tag: string | null; children: ReactNode }): React.JSX.Element {
   const dir = useDirection();
   return (
     <View>
       {children}
       {tag ? (
-        <View pointerEvents="none" style={[styles.tag, dir.rtl ? styles.tagLeft : styles.tagRight, { backgroundColor: colors.back }]}>
-          <Text style={[styles.tagText, { color: colors.ink }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{tag}</Text>
+        <View pointerEvents="none" style={[styles.tag, dir.rtl ? styles.tagLeft : styles.tagRight]}>
+          <Text style={styles.tagText} maxFontSizeMultiplier={fontScaleCap.fixedBox}>{tag}</Text>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The other ways in, under a question for an email address: whoever came with Apple or Google finds the same button
+ * here, and the one used last on this phone is marked. Somebody new makes an account by it, so the page names the terms.
+ */
+export function OtherWaysIn(): React.JSX.Element | null {
+  const { appleAvailable, onApple, onGoogle } = useSocialSignIn();
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const last = useLastWayIn();
+  if (!appleAvailable && !isGoogleConfigured) return null;
+  return (
+    <View style={styles.ways} testID="other-ways">
+      <View style={[styles.or, { flexDirection: dir.row }]}>
+        <View style={[styles.rule, { backgroundColor: colors.separator }]} />
+        <Text style={[styles.orText, { color: colors.textSecondary }]}>{t('auth.or')}</Text>
+        <View style={[styles.rule, { backgroundColor: colors.separator }]} />
+      </View>
+      {appleAvailable ? (
+        <Tagged tag={last === 'apple' ? t('welcome.lastUsed') : null}>
+          <AppleButton onPress={() => void onApple()} />
+        </Tagged>
+      ) : null}
+      {isGoogleConfigured ? (
+        <Tagged tag={last === 'google' ? t('welcome.lastUsed') : null}>
+          <GoogleButton onPress={() => void onGoogle()} />
+        </Tagged>
       ) : null}
     </View>
   );
@@ -213,8 +250,13 @@ const LIP_SHADE = 0.16;
 const METHOD_SIZE = { height: 50 } as const;
 /** A tag on a button's corner is small: it marks the button, it is not one. */
 const TAG_FIT = 0.72;
+const TAG_INK = '#0A2A17';
 
 const styles = StyleSheet.create({
+  ways: { alignSelf: 'stretch', gap: spacing.md, marginBottom: spacing.sm },
+  or: { alignItems: 'center', gap: spacing.ms },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth },
+  orText: { fontSize: typography.sizes.text },
   // The button stands on its lip: room under the face, and the lip the face's shape, set that far down.
   stand: { paddingBottom: CLAY_LIP },
   lip: { position: 'absolute', left: 0, right: 0, top: CLAY_LIP, bottom: 0, borderRadius: radii.lg },
@@ -231,8 +273,9 @@ const styles = StyleSheet.create({
   },
   methodText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, flexShrink: 1, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  tag: { position: 'absolute', top: -spacing.ms + 2, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill },
+  // The sky's green, on which every page with these buttons stands.
+  tag: { backgroundColor: SKY_GREEN, position: 'absolute', top: -spacing.ms + 2, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill },
   tagRight: { right: spacing.ms },
   tagLeft: { left: spacing.ms },
-  tagText: { fontSize: fitted(typography.sizes.text, TAG_FIT), fontWeight: typography.weights.semibold },
+  tagText: { color: TAG_INK, fontSize: fitted(typography.sizes.text, TAG_FIT), fontWeight: typography.weights.semibold },
 });

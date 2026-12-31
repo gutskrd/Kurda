@@ -5,21 +5,20 @@ import { UNCONFIRMED_SIGNUP_DAYS } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
 import { codeOnItsWay } from '../../auth/codeSent';
+import { AnswerPills } from '../../auth/guide/AnswerPills';
 import { CodeBoxes } from '../../auth/guide/CodeBoxes';
-import { GuideField } from '../../auth/guide/GuideField';
+import { useEmailAnswer } from '../../auth/guide/useEmailAnswer';
 import type { FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
 import { WaysOut } from '../../auth/guide/WaysOut';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
-import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { heldJourney, releaseJourney } from '../../onboarding/journey';
 import { useDirection } from '../../reports/direction';
-import { Icon } from '../../theme/Icon';
-import { PressableScale, heldDim } from '../../theme/MotionParts';
+import { heldDim } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { spacing, typography } from '../../theme/tokens';
 
 const CODE_LENGTH = 6;
 /** The server allows 4 resends an hour per user; this keeps taps well under that. */
@@ -48,7 +47,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
   // The code as it stands right now: the last digit sends it before state has re-rendered.
   const typed = useRef('');
   const [changing, setChanging] = useState(false);
-  const [address, setAddress] = useState('');
+  const address = useEmailAnswer();
   const [notice, setNotice] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -100,24 +99,19 @@ export function VerifyEmailScreen(): React.JSX.Element {
     render: (tools) => (
       <View style={styles.step}>
         {user?.email ? (
-          <PressableScale
-            onPress={() => {
+          <AnswerPills
+            answers={[user.email]}
+            icon="pencil"
+            labelOf={(email) => `${email}. ${t('auth.verify.wrongAddress')} ${t('auth.verify.change')}`}
+            onPick={() => {
               setNotice(null);
               setResendError(null);
-              setAddress('');
+              address.set('');
               setChanging(true);
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${user.email}. ${t('auth.verify.wrongAddress')} ${t('auth.verify.change')}`}
-            style={[styles.address, { backgroundColor: tools.colors.controlTrack, flexDirection: dir.row }]}
+            colors={tools.colors}
             testID="change-address"
-          >
-            {/* Wraps rather than truncates, since the end of the address is what people check. */}
-            <Text style={[styles.addressText, { color: tools.colors.textPrimary }]} numberOfLines={2}>
-              {user.email}
-            </Text>
-            <Icon name="pencil" size={16} color={tools.colors.textSecondary} />
-          </PressableScale>
+          />
         ) : null}
         <CodeBoxes
           value={code}
@@ -187,27 +181,13 @@ export function VerifyEmailScreen(): React.JSX.Element {
     question: t('guide.email.question'),
     says: t('guide.verify.changeSays'),
     action: t('auth.verify.sendThere'),
-    check: () => {
-      // Checked as sign-up checks an address, so a second typo is caught before another code is sent.
-      const why = validateEmail(address);
-      return why ? t(FIELD_ERROR_COPY[why], FIELD_ERROR_VARS) : null;
-    },
+    // Checked as sign-up checks an address, so a second typo is caught before another code is sent.
+    check: address.check,
     commit: async () => {
-      const err = await changePendingEmail(cleanEmail(address));
+      const err = await changePendingEmail(address.given());
       return err ? { ok: false, error: err } : { ok: true };
     },
-    render: (tools) => (
-      <GuideField
-        tools={tools}
-        value={address}
-        onChangeText={setAddress}
-        label={t('auth.verify.newAddress')}
-        keyboardType="email-address"
-        complete="email"
-        placeholder="you@example.com"
-        testID="new-address"
-      />
-    ),
+    render: (tools) => address.field(tools, { label: t('auth.verify.newAddress'), testID: 'new-address' }),
   };
 
   return (
@@ -220,7 +200,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
         onFinish={() => {
           if (!changing) return;
           setChanging(false);
-          setAddress('');
+          address.set('');
           setTyped('');
           setNotice(t('auth.verify.changed'));
           setCooldown(RESEND_COOLDOWN_SEC);
@@ -235,17 +215,6 @@ export function VerifyEmailScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   step: { gap: spacing.md },
-  address: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    maxWidth: '100%',
-    // Centred under the centred title and the line above it.
-    alignSelf: 'center',
-  },
-  addressText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   footer: { marginTop: spacing.lg, gap: spacing.sm },
   notice: { fontSize: typography.sizes.text, lineHeight: 21 },
   resendTarget: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },

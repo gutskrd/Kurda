@@ -6,12 +6,13 @@ import { useChallenge } from '../../auth/challenge/useChallenge';
 import { AgeRuler } from '../../auth/guide/AgeRuler';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { GuideField } from '../../auth/guide/GuideField';
+import { useEmailAnswer } from '../../auth/guide/useEmailAnswer';
 import { MonthChips } from '../../auth/guide/MonthChips';
 import { PasswordStrengthMeter } from '../../auth/guide/PasswordStrength';
 import { FlowColors, type FlowStep } from '../../auth/guide/StepFlow';
 import { birthYearFrom } from '../../auth/guide/age';
 import { checkAgeWithStore } from '../../auth/storeAge';
-import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail, validatePassword } from '../../auth/validators';
+import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, validatePassword } from '../../auth/validators';
 import { useI18n } from '../../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import { AgreeLine } from '../../legal/links';
@@ -86,7 +87,7 @@ export function useAccountSteps({
   const words = WORDS[kind];
   const [age, setAge] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
-  const [email, setEmail] = useState('');
+  const email = useEmailAnswer();
   const [password, setPassword] = useState('');
   // The human check, a third party's, runs only for an age that may have an account, so nothing is fetched for a child.
   const challenge = useChallenge(kind, { active: age !== null && age >= MIN_SIGNUP_AGE });
@@ -137,22 +138,8 @@ export function useAccountSteps({
       key: 'email',
       question: t('guide.email.question'),
       says: t(words.email),
-      check: () => {
-        const why = validateEmail(email);
-        return why ? t(FIELD_ERROR_COPY[why], FIELD_ERROR_VARS) : null;
-      },
-      render: (tools) => (
-        <GuideField
-          tools={tools}
-          value={email}
-          onChangeText={setEmail}
-          label={t('auth.email')}
-          keyboardType="email-address"
-          complete="email"
-          placeholder="you@example.com"
-          testID="email"
-        />
-      ),
+      check: email.check,
+      render: (tools) => email.field(tools, { label: t('auth.email'), testID: 'email' }),
     },
     {
       key: 'password',
@@ -179,7 +166,7 @@ export function useAccountSteps({
           <AnswerSummary
             rows={[
               { label: t('auth.username'), value: name },
-              { label: t('auth.email'), value: cleanEmail(email) },
+              { label: t('auth.email'), value: email.address },
             ]}
           />
           {challenge.view}
@@ -195,7 +182,7 @@ export function useAccountSteps({
         creating?.(null);
         const captchaToken = await challenge.token();
         const error = await send({
-          email: cleanEmail(email),
+          email: email.given(),
           password,
           // The language belongs to the account from the start, so the confirmation email is in it.
           locale,
@@ -235,8 +222,8 @@ export function useAccountSteps({
           <Text style={[styles.noticeText, dir.text, { color: colors.textPrimary }]}>{t('error.code.registrationFailed')}</Text>
           {/* The two ways on, the first on the side the language starts from. */}
           <View style={[styles.noticeActions, { flexDirection: dir.row }]}>
-            <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => onSignIn(cleanEmail(email))} style={styles.noticeAction} />
-            <ClayButton label={t('auth.reset.title')} variant="outline" tone="primary" onPress={() => onForgotPassword(cleanEmail(email))} style={styles.noticeAction} />
+            <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => onSignIn(email.given())} style={styles.noticeAction} />
+            <ClayButton label={t('auth.reset.title')} variant="outline" tone="primary" onPress={() => onForgotPassword(email.given())} style={styles.noticeAction} />
           </View>
         </View>
       )}

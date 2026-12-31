@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { spacing } from '../../theme/tokens';
 import { useAuth } from '../../auth/AuthContext';
 import { isGoogleConfigured } from '../../auth/google';
 import type { FlowStep } from '../../auth/guide/StepFlow';
 import { SkyFlow } from '../../welcome/SkySheet';
-import { checkUsername } from '../../username/validate';
-import { refuseTakenName } from '../../username/taken';
-import { UsernameStepField } from '../../username/UsernameStepField';
+import { useUsernameAnswer } from '../../username/useUsernameAnswer';
 import { useAccountSteps } from './accountSteps';
 import { LinkText } from './AuthForm';
-import { AppleButton, GoogleButton, ProviderNote, useSocialSignIn } from './SocialSignIn';
+import { AppleButton, GoogleButton, offersProvider, ProviderNote, useSocialSignIn } from './SocialSignIn';
 import { useI18n } from '../../i18n/I18nContext';
 
 /**
@@ -38,13 +36,12 @@ export function ClaimAccountScreen({
   onSignIn: (email?: string) => void;
   onForgotPassword: (email: string) => void;
 }): React.JSX.Element {
-  const { client, user, claimAccount, logout } = useAuth();
+  const { user, claimAccount, logout } = useAuth();
   const { t } = useI18n();
-  const [username, setUsername] = useState(user?.username ?? '');
+  const username = useUsernameAnswer(user?.username, user?.username);
   // Apple's button where available, and both sign-in sheets, as on the sign-in screen.
   const { appleAvailable, onApple, onGoogle } = useSocialSignIn();
-  // Every iOS version the app supports has Sign in with Apple, so this is known before Apple answers.
-  const offersProvider = Platform.OS === 'ios' || isGoogleConfigured;
+  const offers = offersProvider();
   const haveAccount = <LinkText label={t('welcome.haveAccount')} onPress={() => onSignIn()} />;
 
   // Claimed and already verified, or signed in to another account meanwhile.
@@ -57,15 +54,12 @@ export function ClaimAccountScreen({
     onExit();
   }, [claimed, onExit]);
 
-  // The name normalised by the rule (lowercase, trimmed); the step only continues once it passes.
-  const named = checkUsername(username);
-  const chosenName = named.ok ? named.value : username.trim();
   const account = useAccountSteps({
     kind: 'claim',
-    name: chosenName,
+    name: username.chosen,
     nameStep: 'name',
     // Keeping the generated name is not a change to send.
-    send: (answers) => claimAccount({ ...answers, ...(chosenName !== user?.username ? { username: chosenName } : {}) }),
+    send: (answers) => claimAccount({ ...answers, ...(username.chosen !== user?.username ? { username: username.chosen } : {}) }),
     // Under 13 the guest cannot go on using the account either.
     beforeStop: logout,
     onSignIn,
@@ -89,29 +83,16 @@ export function ClaimAccountScreen({
   };
 
   const steps: FlowStep[] = [
-    ...(offersProvider ? [method] : []),
+    ...(offers ? [method] : []),
     {
       key: 'name',
       question: t('guide.claim.name.question'),
       says: t('guide.claim.name.says', { name: user?.username ?? '' }),
-      check: () => {
-        const checked = checkUsername(username);
-        return checked.ok ? null : t(checked.message, checked.vars);
-      },
-      // The name the guest already goes by is theirs to keep.
-      commit: async () => (chosenName === user?.username ? { ok: true } : refuseTakenName(client, chosenName, t)),
-      render: (tools) => (
-        <UsernameStepField
-          tools={tools}
-          value={username}
-          onChange={setUsername}
-          label={t('auth.username')}
-          placeholder={t('auth.register.usernameHelp')}
-          testID="username"
-        />
-      ),
+      check: username.check,
+      commit: username.commit,
+      render: username.field,
       // The way to an existing account sits on the first step, whichever that is.
-      footer: offersProvider ? undefined : haveAccount,
+      footer: offers ? undefined : haveAccount,
     },
     ...account.steps,
   ];

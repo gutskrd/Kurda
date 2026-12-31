@@ -272,8 +272,8 @@ export const nl: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Deze afbeelding lijkt zelfbeschadiging te tonen, dus we kunnen deze niet delen. Maak je iets zwaars mee? Je staat er niet alleen voor.',
   'pictureCheck.refused.hate': 'Deze afbeelding lijkt haatdragende symbolen of woorden te tonen, en die zijn niet toegestaan op Hevalo.',
-  'pictureCheck.refused.other': 'Deze afbeelding kan niet op Hevalo worden gedeeld.',
-  'pictureCheck.automatic': 'Onze automatische controle heeft dit besloten.',
+  'pictureCheck.refused.other': 'Deze afbeelding lijkt tegen een van onze regels in te gaan en kan daarom niet op Hevalo worden gedeeld.',
+  'pictureCheck.automatic': 'Onze automatische controle heeft dit besloten, en die kan zich vergissen.',
   'pictureCheck.ask': 'Laat een mens ernaar kijken',
   'pictureCheck.ask.note': 'Moeten we nog iets weten? (optioneel)',
   'pictureCheck.ask.send': 'Versturen',
@@ -6367,4 +6367,6 @@ export const nl: Catalogue = {
   'limits.videosToday': 'Je hebt vandaag {max} video’s gedeeld, het maximum voor één dag. Morgen kun je er weer meer delen.',
   'pictureCheck.notify.videoUpheld': 'Een mens heeft je video bekeken. Die kan niet op Hevalo worden gedeeld.',
   'privacy.auto.videos': 'Een video op Mijn dag wordt op dezelfde manier gecontroleerd: tien losse beelden eruit gaan naar die controle, het geluid nooit. Ook kan iemand van ons team hem bekijken, voordat of nadat anderen dat kunnen. We halen eruit waar en met welke telefoon hij is opgenomen. Hoeveel je van een video hebt bekeken, bewaren we zo lang als de video, om te kiezen welke we laten zien; alleen ons team kan dat zien.',
+  'pictureCheck.refused.shocking': 'Deze afbeelding lijkt schokkend of wreed. Dat is niet toegestaan op Hevalo.',
+  'pictureCheck.rules': 'Wat is niet toegestaan?',
 };

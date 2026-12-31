@@ -1,7 +1,8 @@
-import { PICTURE_SURFACES, type PictureReviewTarget, type PictureSurface } from '@kurda/shared';
+import { PICTURE_REJECT_REASONS, PICTURE_SURFACES, type PictureReviewTarget, type PictureSurface } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import type { NoteView } from '../reports/notifications';
+import { REFUSED } from './words';
 
 /** An id the app follows; anything else is never put in an address. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,7 +63,10 @@ export function pictureReviewNotification(data: Record<string, unknown>, t: Tran
   const asked = data.asked === true || data.asked === 'true';
   const to = target ? placeOf(target) : !asked && data.outcome === 'approved' && surface === 'profile_photo' ? '/app/profile' : null;
   const link = to ? { to } : {};
-  if (data.outcome === 'upheld') return { title: t((surface && UPHELD[surface]) || 'pictureCheck.notify.upheld'), body: null, ...link };
+  if (data.outcome === 'upheld') {
+    const reason = PICTURE_REJECT_REASONS.find((known) => known === data.reason && known !== 'other');
+    return { title: t((surface && UPHELD[surface]) || 'pictureCheck.notify.upheld'), body: reason ? t(REFUSED[reason]) : null, ...link };
+  }
   if (data.outcome !== 'approved') return null;
   const cleared = target?.type === 'own_sticker' ? 'pictureCheck.notify.approvedSticker' : surface && APPROVED[surface];
   const body = asked ? t('pictureCheck.notify.approvedAsked') : cleared ? t(cleared) : null;

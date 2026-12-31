@@ -96,6 +96,8 @@ describe('a checked picture’s notification', () => {
   it('says plainly when a person kept the refusal, with nothing to open', () => {
     expect(socialNotification(note(upheld('post')), t)).toEqual({ title: 'A person checked your picture. It can’t be shared on Hevalo.', body: null });
     expect(socialNotification(note(upheld('profile_photo')), t)?.to).toBeUndefined();
+    expect(socialNotification(note({ ...upheld('post'), reason: 'violence' }), t)?.body).toBe('This picture looks violent or gory, which isn’t allowed on Hevalo.');
+    expect(socialNotification(note({ ...upheld('post'), reason: 'other' }), t)?.body).toBeNull();
   });
 
   it('speaks the reader’s language, not the server’s English', () => {

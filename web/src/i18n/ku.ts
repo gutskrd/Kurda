@@ -278,8 +278,8 @@ export const ku: Catalogue = {
   'pictureCheck.refused.selfHarm':
     'Wisa xuya dike ku ev wêne xwe-êşandinê nîşan dide, loma em nikarin wî parve bikin. Heke tu di demeke dijwar re derbas dibî, tu ne bi tenê yî.',
   'pictureCheck.refused.hate': 'Wisa xuya dike ku di vî wêneyî de sembol an gotinên kînê hene. Ev li Hevalo ne destûr in.',
-  'pictureCheck.refused.other': 'Ev wêne li Hevalo nayê parvekirin.',
-  'pictureCheck.automatic': 'Kontrola me ya otomatîk ev biryar da.',
+  'pictureCheck.refused.other': 'Wisa xuya dike ku ev wêne li dijî yek ji rêzikên me ye, loma li Hevalo nayê parvekirin.',
+  'pictureCheck.automatic': 'Kontrola me ya otomatîk ev biryar da, û dibe ku şaş be.',
   'pictureCheck.ask': 'Ji kesekî bixwaze ku lê binêre',
   'pictureCheck.ask.note': 'Tiştek heye ku divê em zanibin? (vebijarkî)',
   'pictureCheck.ask.send': 'Bişîne',
@@ -6383,4 +6383,6 @@ export const ku: Catalogue = {
   'limits.videosToday': 'Te îro {max} vîdyo parve kirine, ya herî zêde ji bo rojekê. Sibê tu dikarî dîsa parve bikî.',
   'pictureCheck.notify.videoUpheld': 'Kesekî li vîdyoya te nêrî. Ew li Hevalo nayê parvekirin.',
   'privacy.auto.videos': 'Vîdyoya li ser Roja min bi heman awayî tê kontrolkirin: deh wêneyên jê diçin wê kontrolê, dengê wê qet naçe. Dibe ku kesek ji tîma me jî lê binêre, berî ku kesên din bibînin an piştî wê. Em jê dibin ku ew li ku û bi kîjan têlefonê hatiye tomarkirin. Te çiqas li vîdyoyekê nêriye, bi qasî ku vîdyo bimîne tê hilanîn, da ku em hilbijêrin kîjan bên nîşandan; tenê tîma me dikare vê bibîne.',
+  'pictureCheck.refused.shocking': 'Wisa xuya dike ku ev wêne tiştekî pir ne xweş an zalimane nîşan dide. Ev li Hevalo ne destûr e.',
+  'pictureCheck.rules': 'Çi ne destûr e?',
 };

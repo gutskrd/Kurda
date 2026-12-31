@@ -7,6 +7,7 @@ vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
 vi.mock('expo-audio', () => import('../../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navigation'));
+vi.mock('expo-apple-authentication', () => ({ isAvailableAsync: async () => false }));
 // The phone's own check, not the stand-in every other test gets.
 vi.mock('../../auth/challenge/ChallengeView', async () => await vi.importActual('../../auth/challenge/ChallengeView'));
 const auth = vi.hoisted(() => ({

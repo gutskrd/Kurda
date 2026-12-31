@@ -4,7 +4,7 @@ import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
-import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUP_NAME_MIN, canEditGroup, type PendingPicture, type PictureRejection } from '@kurda/shared';
+import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUP_NAME_MIN, canEditGroup, type PendingPicture } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -25,7 +25,7 @@ import { groupError } from './groupError';
 import { clearGroupPhoto, groupDetail, updateGroup, type GroupDetail } from './api';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
-import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
+import { PendingPhoto, PhotoRefused, type RefusedPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { allowsPictureCheck } from '../legal/pictureCheck';
@@ -54,7 +54,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
   const [error, setError] = useState<string | null>(null);
   useOfflineLine(error);
   const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
-  const [refusal, setRefusal] = useState<PictureRejection | null>(null);
+  const [refusal, setRefusal] = useState<RefusedPhoto | null>(null);
   // The group could not be read at all: said, with the way to ask again.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -125,7 +125,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
     } else if (res.ok) {
       setPhotoUrl(res.url);
       setPending(null);
-    } else if (res.rejection) setRefusal(res.rejection);
+    } else if (res.rejection) setRefusal({ rejection: res.rejection, uri: asset.uri });
     else setError(res.error || t('groups.photo.failed'));
   };
 
@@ -219,7 +219,6 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
               </Pressable>
             </View>
             {pending ? <PendingPhoto pending={pending.photo} body="picture.held.group" testID="group-photo-pending" /> : null}
-            {refusal ? <PictureRefusal rejection={refusal} testID="group-photo-refused" /> : null}
 
             <Field
               label={t('groups.name')}
@@ -244,6 +243,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+      <PhotoRefused photo={refusal} onClose={() => setRefusal(null)} onAnother={() => void pickPhoto()} />
       {unsaved.sheet}
     </GradientBackground>
   );

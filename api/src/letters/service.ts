@@ -40,7 +40,8 @@ import {
 } from '@kurda/shared';
 import { AppError, ShapedError } from '../plugins/errors.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES } from '../moderation/notices.js';
+import { uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { letterDrawingPng } from './widget-image.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { Notification } from '../push/service.js';

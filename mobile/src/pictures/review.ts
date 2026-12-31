@@ -1,5 +1,7 @@
 import {
+  PICTURE_REJECT_REASONS,
   PICTURE_REVIEW_NOTE_MAX,
+  PICTURE_SURFACES,
   isPictureRejection,
   type PendingPicture,
   type PictureRejectReason,
@@ -26,6 +28,7 @@ export const REFUSAL_KEY: Readonly<Record<PictureRejectReason, TranslationKey>> 
   violence: 'picture.refused.violence',
   self_harm: 'picture.refused.selfHarm',
   hate: 'picture.refused.hate',
+  shocking: 'picture.refused.shocking',
   other: 'picture.refused.other',
 };
 
@@ -82,9 +85,10 @@ export function askOutcome(res: ApiResult<unknown>, t: Translate): { done: boole
 export function pictureReviewOf(data: Record<string, unknown>): PictureReviewNotificationData | null {
   if (data.kind !== 'picture_review') return null;
   if (data.outcome !== 'approved' && data.outcome !== 'upheld') return null;
-  const surface = data.surface;
-  if (surface !== 'post' && surface !== 'profile_photo' && surface !== 'group_photo' && surface !== 'letter') return null;
-  return { kind: 'picture_review', outcome: data.outcome, surface, asked: data.asked === true, target: targetOf(data.target) };
+  const surface = PICTURE_SURFACES.find((known) => known === data.surface);
+  if (!surface) return null;
+  const reason = PICTURE_REJECT_REASONS.find((known) => known === data.reason);
+  return { kind: 'picture_review', outcome: data.outcome, surface, asked: data.asked === true, ...(reason ? { reason } : {}), target: targetOf(data.target) };
 }
 
 const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj', 'roj_face', 'own_sticker', 'chat_background'];
@@ -121,7 +125,11 @@ const ofADay = (target: PictureReviewTarget | null): boolean => target?.type ===
  * refused one its owner asked about, that it may be shared again, since nothing was put back for them.
  */
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
-  if (review.outcome === 'upheld') return { title: t((review.surface && UPHELD[review.surface]) || 'notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
+  if (review.outcome === 'upheld') {
+    // The rule by its own sentence; one without a name is only said to stand.
+    const why = review.reason && review.reason !== 'other' ? REFUSAL_KEY[review.reason] : 'notifications.picture.upheldBody';
+    return { title: t(UPHELD[review.surface] ?? 'notifications.picture.upheldTitle'), body: t(why) };
+  }
   const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : OF_ITS_OWN[review.target?.type ?? ''] ?? APPROVED_KEY[review.surface];
   return { title: t((review.surface && CHECKED[review.surface]) || 'notifications.picture.approvedTitle'), body: t(approved) };
 }

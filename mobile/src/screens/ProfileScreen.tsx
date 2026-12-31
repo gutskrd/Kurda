@@ -35,7 +35,6 @@ import {
   type KurdishSign,
   type ProfileCounts,
   type PendingPicture,
-  type PictureRejection,
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
@@ -53,7 +52,7 @@ import { ActivityGrid, ActivityTabs, nearEnd, useProfileActivity } from '../prof
 import { useMemories } from '../roj/memories';
 import { MemoriesRow } from '../roj/MemoriesRow';
 import { uploadProfilePhoto } from '../profile/photoUpload';
-import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
+import { PendingPhoto, PhotoRefused, type RefusedPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 import { useSendErrorAlert } from '../reports/SendError';
 import { useAccountHeld } from '../reports/HeldNotice';
@@ -192,9 +191,9 @@ function AccountProfile() {
   // The photo on its way up, which shows at once in the place of the one before.
   const [sending, setSending] = useState<string | null>(null);
   const uploading = sending !== null;
-  // A new photo waiting for a person, and one the check refused, said under the avatar.
+  // A new photo waiting for a person, said under the avatar, and one the check refused, said in a sheet.
   const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
-  const [refusal, setRefusal] = useState<PictureRejection | null>(null);
+  const [refusal, setRefusal] = useState<RefusedPhoto | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   // Pull to refresh asks for everything below again.
   const [refreshing, setRefreshing] = useState(false);
@@ -300,7 +299,7 @@ function AccountProfile() {
       setPending(null);
       // The tab bar and everywhere else wearing your face read it from the session.
       void refreshUser();
-    } else if (res.rejection) setRefusal(res.rejection);
+    } else if (res.rejection) setRefusal({ rejection: res.rejection, uri: asset.uri });
     else showSendError(t('profile.photoFailed'), { message: res.error, limited: res.limited });
   }, [client, uploading, held, showSendError, t, locale, refreshUser]);
 
@@ -519,7 +518,6 @@ function AccountProfile() {
               </Pressable>
             ) : null}
             {pending ? <PendingPhoto pending={pending.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
-            {refusal ? <PictureRefusal rejection={refusal} testID="profile-photo-refused" /> : null}
             {settled && !me ? <ErrorRetry onRetry={reload} /> : null}
 
             {/* Its row is the same whatever loads, so it stands from the start; the figures inside wait for their numbers. */}
@@ -552,6 +550,7 @@ function AccountProfile() {
           <ActivityGrid activity={activity} width={windowWidth} onPost={postsClosed ? undefined : post} onBrowse={() => navigation.navigate('Tabs', { screen: 'Home' })} />
         </View>
       </ScrollView>
+      <PhotoRefused photo={refusal} onClose={() => setRefusal(null)} onAnother={() => void changePhoto()} />
       <AboutAccount
         visible={aboutOpen}
         onClose={() => setAboutOpen(false)}

@@ -202,12 +202,16 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     // kept privately for the window to ask and appeal, never public
     expect(storage.objects.size).toBe(publicBefore);
 
-    // the same bytes, as a post picture or a profile photo, are refused without asking the checker, with nothing to ask
+    // the same bytes, as a post picture or a profile photo, are refused without asking the checker, and whoever was
+    // refused them can still ask a person; somebody else sending them has nothing of theirs to ask about
     const calls = stub.calls;
     const twice = await upload(me.token, bytes);
-    expect(twice.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual', reviewId: null, decidedBy: 'automatic' });
+    expect(twice.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual', reviewId: body.reviewId, decidedBy: 'automatic' });
+    expect(twice.json().asked).toBeUndefined();
     const asPhoto = await raw('/me/profile-picture', me.token, bytes);
-    expect([asPhoto.statusCode, asPhoto.json().code, asPhoto.json().reviewId, asPhoto.json().decidedBy]).toEqual([422, 'PHOTO_REJECTED', null, 'automatic']);
+    expect([asPhoto.statusCode, asPhoto.json().code, asPhoto.json().reviewId, asPhoto.json().decidedBy]).toEqual([422, 'PHOTO_REJECTED', body.reviewId, 'automatic']);
+    const theirs = await upload(other.token, bytes);
+    expect([theirs.statusCode, theirs.json().reviewId]).toEqual([422, null]);
     expect(stub.calls).toBe(calls);
 
     expect((await kit.call('POST', `/me/picture-reviews/${body.reviewId}`, other.token, {})).statusCode).toBe(404);
@@ -216,14 +220,40 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     expect([ask.statusCode, ask.json()]).toEqual([202, { ok: true }]);
     const twiceAsked = await kit.call('POST', `/me/picture-reviews/${body.reviewId}`, me.token, {});
     expect([twiceAsked.statusCode, twiceAsked.json().code]).toEqual([409, 'REVIEW_ALREADY_ASKED']);
+    expect((await upload(me.token, bytes)).json()).toMatchObject({ reviewId: body.reviewId, asked: true });
 
     const asked = (await pictures('asked')).items.find((i) => i.owner?.id === me.id)!;
     expect(asked).toMatchObject({ origin: 'asked', note: 'It is a painting from a museum.', surface: 'post' });
     const upheld = await kit.call('POST', `/admin/pictures/${asked.caseId}/decide`, admin.token, { decision: 'remove', policy: 'sexual' });
     expect(upheld.statusCode).toBe(200);
-    expect(await notices(me.id)).toContainEqual({ kind: 'picture_review', outcome: 'upheld', surface: 'post', asked: true, target: null });
+    expect(await notices(me.id)).toContainEqual({ kind: 'picture_review', outcome: 'upheld', surface: 'post', asked: true, reason: 'sexual', target: null });
+    // answered, so there is nothing left to ask
+    const after = (await upload(me.token, bytes)).json();
+    expect([after.reason, after.reviewId, after.asked]).toEqual(['sexual', null, undefined]);
     // upholding a refusal is no sanction
     expect((await pool.query(`SELECT 1 FROM sanctions WHERE user_id = $1`, [me.id])).rowCount).toBe(0);
+  });
+
+  it('says a shocking picture is one, and counts on the console what the check did and where it was wrong', async () => {
+    const before = (await pictures('waiting')).month!;
+    const me = await person('shocked');
+    stub.queue({ shocking: 'likely' });
+    const refused = (await upload(me.token, await photo())).json();
+    expect(refused).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'shocking' });
+    expect((await upload(me.token, await photo())).statusCode).toBeLessThan(300);
+    stub.queue({ violence: 'possible' });
+    expect((await upload(me.token, await photo())).json()).toMatchObject({ review: 'held' });
+    await kit.call('POST', `/me/picture-reviews/${refused.reviewId}`, me.token, {});
+    const asked = (await pictures('asked')).items.find((i) => i.owner?.id === me.id)!;
+    expect((await kit.call('POST', `/admin/pictures/${asked.caseId}/decide`, admin.token, { decision: 'approve' })).statusCode).toBe(200);
+    expect((await pictures('waiting')).month).toEqual({
+      checked: before.checked + 3,
+      clear: before.clear + 1,
+      held: before.held + 1,
+      refused: before.refused + 1,
+      asked: before.asked + 1,
+      overturned: before.overturned + 1,
+    });
   });
 
   it('keeps a possible child-safety hit as evidence, urgently, and decides it only from its case', async () => {

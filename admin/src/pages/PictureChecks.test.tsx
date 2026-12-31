@@ -134,6 +134,12 @@ describe('the waiting list', () => {
     expect(fetched(calls)).toHaveLength(0);
   });
 
+  it('says how strict the check has been, once it has checked anything', async () => {
+    const month = { checked: 3, clear: 1, held: 0, refused: 2, asked: 1, overturned: 0 };
+    show('#/picture-checks', on('GET', '/admin/pictures?view=waiting', json(page([], { month }))));
+    expect(await screen.findByText(/^Last 30 days: 3 checked, 1 \(33%\) shown at once, none held for a person, 2 \(67%\) refused\. 1 owner asked/)).toBeInTheDocument();
+  });
+
   it('says plainly when nothing is waiting', async () => {
     show('#/picture-checks', on('GET', '/admin/pictures?view=waiting', json(page([], { counts: { waiting: 0, asked: 0, reported: 0 } }))));
     expect(await screen.findByText('Nothing waiting')).toBeInTheDocument();

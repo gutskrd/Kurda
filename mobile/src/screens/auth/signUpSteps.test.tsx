@@ -128,6 +128,33 @@ describe('signing up', () => {
     expect(await screen.findByRole('slider')).toBeTruthy();
   });
 
+  it('goes on with a free name offered in place of a taken one, in one tap', async () => {
+    auth.register.mockResolvedValue(null);
+    renderRegister();
+    auth.client.get.mockResolvedValue({ ok: true, data: { available: false, reason: 'taken', instead: ['rojda_k_37', 'rojda_k_52', 'rojda_k_408'] } });
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
+    expect(screen.queryByTestId('name-instead')).toBeNull();
+    await press(en['common.continue']);
+    expect((await screen.findAllByTestId('name-instead')).map((pill) => pill.textContent)).toEqual(['rojda_k_37', 'rojda_k_52', 'rojda_k_408']);
+    // Said once, by Hevalo.
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.register.name.taken']);
+    expect(screen.queryByText(en['error.code.usernameTaken'])).toBeNull();
+    auth.client.get.mockResolvedValue({ ok: true, data: { available: true, username: 'rojda_k_52' } });
+    fireEvent.click(screen.getByRole('button', { name: 'rojda_k_52' }));
+    expect(await screen.findByRole('slider')).toBeTruthy();
+    expect(auth.client.get).toHaveBeenLastCalledWith('/auth/username-available?username=rojda_k_52');
+  });
+
+  it('puts the offered names away once another name is typed', async () => {
+    renderRegister();
+    auth.client.get.mockResolvedValue({ ok: true, data: { available: false, reason: 'taken', instead: ['rojda_k_37'] } });
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
+    await press(en['common.continue']);
+    await screen.findByTestId('name-instead');
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_ka' } });
+    expect(screen.queryByTestId('name-instead')).toBeNull();
+  });
+
   it('says why it asks each thing about the person, and who will see the name', async () => {
     renderRegister();
     const says = () => screen.getByTestId('speech-bubble').textContent;

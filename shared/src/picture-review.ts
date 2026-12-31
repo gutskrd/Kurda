@@ -15,10 +15,10 @@ export const PICTURE_REVIEW_STATES = ['clear', 'held'] as const;
 export type PictureReviewState = (typeof PICTURE_REVIEW_STATES)[number];
 
 /**
- * Why a picture was refused, in words safe to show its owner. `other` covers anything not worth naming, including what
- * child-safety rules forbid, so a refusal never teaches how the check works.
+ * Why a picture was refused, in words safe to show its owner. `other` names no reason: it stands for what child-safety
+ * rules forbid, so a refusal never teaches how the check works, and for a rule a person chose that has no words here.
  */
-export const PICTURE_REJECT_REASONS = ['sexual', 'violence', 'self_harm', 'hate', 'other'] as const;
+export const PICTURE_REJECT_REASONS = ['sexual', 'violence', 'self_harm', 'hate', 'shocking', 'other'] as const;
 export type PictureRejectReason = (typeof PICTURE_REJECT_REASONS)[number];
 
 /**
@@ -32,7 +32,7 @@ export type PictureDecidedBy = (typeof PICTURE_DECIDERS)[number];
 /**
  * The body of a 422 when a picture is refused at upload: `IMAGE_REJECTED` for post pictures, `PHOTO_REJECTED` for
  * profile and group photos. `reviewId` lets the owner ask a person to check it (`POST /me/picture-reviews/:reviewId`);
- * it is null when a person must check it anyway, or the same picture was refused before.
+ * it is null when a person must check it anyway, or has already said no to it.
  */
 export interface PictureRejection {
   code: 'IMAGE_REJECTED' | 'PHOTO_REJECTED';
@@ -41,6 +41,8 @@ export interface PictureRejection {
   reviewId: string | null;
   /** who refused it; this server always sends it, older ones did not */
   decidedBy?: PictureDecidedBy;
+  /** its owner already asked a person about it, who has not answered yet */
+  asked?: boolean;
 }
 
 /** A picture waiting for a person, as its owner sees it: a short-lived private link only they can open. */
@@ -65,6 +67,8 @@ export interface PictureReviewNotificationData {
   surface: PictureSurface;
   /** true when the owner asked about a refused picture: approved means they may share it again, nothing was applied */
   asked: boolean;
+  /** upheld: which rule the person who looked says it breaks */
+  reason?: PictureRejectReason;
   /** what to open; null for a profile photo (the owner's own profile) and for an asked-about refusal */
   target: PictureReviewTarget | null;
 }
@@ -134,6 +138,21 @@ export interface PictureCaseList {
   items: PictureCaseItem[];
   nextCursor: string | null;
   counts: Record<Exclude<PictureCaseView, 'decided'>, number>;
+  /** on the first page of a list */
+  month?: PictureCheckMonth;
+}
+
+/** What the automatic check did with the pictures and videos of the last 30 days: how strict it is, and how often it was wrong. */
+export interface PictureCheckMonth {
+  checked: number;
+  /** shown at once */
+  clear: number;
+  /** kept for a person to look at first, a possible child-safety finding among them */
+  held: number;
+  refused: number;
+  /** refusals their owners asked a person about, and those of them a person found nothing wrong with */
+  asked: number;
+  overturned: number;
 }
 
 /**
