@@ -184,6 +184,40 @@ describe('LastLetterScreen', () => {
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path.endsWith('/moves'))?.body).toEqual({ word: 'vexwarin' }));
   });
 
+  it('leaves a refused word in the box with its reason, and takes the next one at once', async () => {
+    const client = fakeClient({
+      ...quiet,
+      'GET /mp/last-letter/g1': ok(active()),
+      'POST /mp/last-letter/g1/moves': ok({ view: active(), outcome: { accepted: false, reason: 'not-a-word', strikes: 0, out: false } }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    const input = await screen.findByLabelText<HTMLInputElement>('Your word');
+    fireEvent.change(input, { target: { value: 'vexx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Play the word' }));
+    expect(await screen.findByText('vexx: not in the dictionary')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Your word').value).toBe('vexx');
+    fireEvent.change(input, { target: { value: 'vexwarin' } });
+    expect(screen.queryByText('vexx: not in the dictionary')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play the word' }).getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('passes a turn with an empty box, says what it costs first, and then a word that would have done', async () => {
+    const client = fakeClient({
+      ...quiet,
+      'GET /mp/last-letter/g1': ok(active()),
+      'POST /mp/last-letter/g1/moves': ok({
+        view: active({ yourTurn: false, turn: null }),
+        outcome: { accepted: false, reason: 'passed', strikes: 1, out: false, fit: { word: 'vala', meanings: { en: 'empty' } } },
+      }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pass (1 strike)' }));
+    expect(await screen.findByText('You could have said vala (empty).')).toBeTruthy();
+    expect(client.calls.find((c) => c.method === 'POST' && c.path.endsWith('/moves'))?.body).toEqual({ pass: true });
+  });
+
   it('marks the letter the next word begins with in gold, where it stands and where it goes', async () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/last-letter/g1': ok(active()) });
     renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);

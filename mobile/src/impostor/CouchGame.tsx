@@ -35,7 +35,7 @@ import { GamePage } from '../games/GamePage';
 import { useI18n } from '../i18n/I18nContext';
 import { useGameBack, useHardwareBack } from '../navigation/hardwareBack';
 import { askEndCouch } from '../play/backOut';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { Note } from '../stories/ui';
 import { EmptyNote } from '../theme/EmptyState';
 import { ClayButton, ErrorRetry } from '../theme/glass';
@@ -102,7 +102,7 @@ export function CouchGame({ onLeave }: { onLeave: () => void }): React.JSX.Eleme
   useGameBack(underWay ? () => askEndCouch(t, toSetup) : null);
   useHardwareBack(underWay ? null : onLeave);
   // An invitation's banner waits while a round is on, so it never covers a card or a vote.
-  useQuietInvites(underWay);
+  useRoundUnderWay(underWay);
 
   // The moment to take a tap back: once it is over, a held tap is played and any other simply stands.
   useEffect(() => {

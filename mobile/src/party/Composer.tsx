@@ -9,7 +9,8 @@ import { radii, spacing, typography } from '../theme/tokens';
 
 /**
  * The box a party-game clue or guess is typed into, in the game's Kurdish (right to left for Soranî). Local slips
- * are shown before sending and server refusals after, both announced. Cleared once the move is taken.
+ * are shown before sending and server refusals after, both announced. Cleared once the move is taken. While `waiting`, the
+ * words can be written ahead and are sent once the turn comes.
  */
 export function PartyComposer({
   label,
@@ -18,6 +19,7 @@ export function PartyComposer({
   dialect,
   maxLength,
   slip,
+  waiting = false,
   onSend,
   errorOf,
 }: {
@@ -27,6 +29,8 @@ export function PartyComposer({
   dialect: GameDialect;
   maxLength: number;
   slip: (text: string) => string | null;
+  /** It is somebody else's turn. */
+  waiting?: boolean;
   onSend: (text: string) => Promise<ApiResult<unknown>>;
   errorOf: (error: ApiError) => string;
 }): React.JSX.Element {
@@ -38,7 +42,7 @@ export function PartyComposer({
   const hint = text.trim() ? slip(text) : null;
 
   const send = async (): Promise<void> => {
-    if (!text.trim() || hint || busy) return;
+    if (!text.trim() || hint || busy || waiting) return;
     setBusy(true);
     setError(null);
     const res = await onSend(text);
@@ -70,7 +74,7 @@ export function PartyComposer({
           { color: colors.textPrimary, borderColor: hint ? colors.danger : colors.clayBorder },
         ]}
       />
-      <ClayButton label={busy ? '…' : sendLabel} tone="primary" busy={busy} disabled={!text.trim() || hint !== null} onPress={() => void send()} />
+      <ClayButton label={busy ? '…' : sendLabel} tone="primary" busy={busy} disabled={!text.trim() || hint !== null || waiting} onPress={() => void send()} />
       {note ? (
         <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.danger }]}>
           {note}

@@ -12,7 +12,7 @@ import { layout, spacing } from '../theme/tokens';
  * the player does about it (`foot`: tiles, a word to type, the button) stays at the foot, where the thumb is, above the
  * keyboard when there is one.
  */
-export function GamePage({ children, foot, tint, contentStyle, centred = false, toEnd = false, turn }: {
+export function GamePage({ children, foot, tint, contentStyle, centred = false, toEnd = false, turn, onRoom }: {
   children: ReactNode;
   foot?: ReactNode;
   /** The foot's own colour, for one that brings a verdict. */
@@ -24,6 +24,8 @@ export function GamePage({ children, foot, tint, contentStyle, centred = false, 
   toEnd?: boolean;
   /** Which question it is: another one starts at the page's top. */
   turn?: number | string;
+  /** How high the page stands over the foot, for a board that has to fit it. */
+  onRoom?: (height: number) => void;
 }): React.JSX.Element {
   const { bottom, behind } = useBarRoom(spacing.md);
   const reduce = useReducedMotion();
@@ -42,7 +44,10 @@ export function GamePage({ children, foot, tint, contentStyle, centred = false, 
         contentContainerStyle={[styles.content, centred && styles.centred, { paddingBottom: foot ? spacing.lg : bottom }, contentStyle]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        onLayout={follow}
+        onLayout={(e) => {
+          onRoom?.(e.nativeEvent.layout.height);
+          follow();
+        }}
         onContentSizeChange={follow}
       >
         {children}
@@ -73,6 +78,9 @@ function HandSurface({ tint, bottom, children }: { tint?: string; bottom: number
     </View>
   );
 }
+
+/** What a page with a foot keeps over and under what it shows. */
+export const PAGE_EDGES = spacing.sm + spacing.lg;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

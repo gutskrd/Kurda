@@ -25,6 +25,19 @@ export const de: EmailLanguage = {
       subject: 'Dein Benutzername wurde geändert',
       text: 'Hallo {username},\n\nder Benutzername deines Hevalo-Kontos wurde gerade von {previous} in {username} geändert ({time}).\n\nWenn du das warst, musst du nichts weiter tun. Dein alter Benutzername bleibt {holdDays} Tage lang für dich reserviert, damit ihn niemand sonst übernehmen kann.\n\nWenn nicht, ändere sofort dein Passwort (Einstellungen › Passwort) und wende dich an unseren Support.\n\nDein Hevalo-Team',
     },
+    'details-corrected': {
+      subject: 'Wir haben deine Kontodaten berichtigt',
+      text: 'Hallo {username},\n\ndas Hevalo-Team hat dein Konto berichtigt. Das steht jetzt darin:\n\nName: {name}\nBenutzername: {username}\n\nDein Passwort und alles, was du gemacht hast, bleiben, wie sie sind.\n\nWenn etwas nicht stimmt, schreib uns.\n\nDein Hevalo-Team',
+    },
+    'email-move': {
+      subject: 'Schließe die Umstellung deines Hevalo-Kontos ab',
+      text: 'Hallo {username},\n\ndas Hevalo-Team stellt dein Konto auf diese E-Mail-Adresse um. Wähle zum Abschluss ein neues Passwort:\n\n{link}\n\nDer Link ist drei Tage lang gültig und funktioniert nur einmal. Danach meldest du dich mit dieser Adresse und dem neuen Passwort an. Du wirst auf allen Geräten abgemeldet.\n\nFalls du das nicht angefordert hast, kannst du diese E-Mail ignorieren: Es ändert sich nichts.\n\nDein Hevalo-Team',
+      button: 'Neues Passwort wählen',
+    },
+    'email-moving': {
+      subject: 'Dein Hevalo-Konto wird auf eine andere E-Mail-Adresse umgestellt',
+      text: 'Hallo {username},\n\ndas Hevalo-Team stellt dein Konto auf die Adresse {address} um. Das geschieht, sobald der Link benutzt wird, den wir dorthin geschickt haben.\n\nWenn du darum gebeten hast, musst du nichts weiter tun.\n\nWenn nicht, setze dein Passwort sofort zurück (wähle auf dem Anmeldebildschirm „Passwort vergessen?“). Das stoppt die Umstellung.\n\nDein Hevalo-Team',
+    },
     'oauth-no-password': {
       subject: 'Lege ein Passwort für dein Konto fest',
       text: 'Hallo {username},\n\njemand möchte das Passwort für dein Hevalo-Konto zurücksetzen. Dein Konto hat aber noch kein Passwort, weil du dich über einen anderen Dienst anmeldest.\n\nWenn du dich auch mit deiner E-Mail-Adresse und einem Passwort anmelden möchtest, lege hier eines fest: {link}\n\nDer Link ist eine Stunde lang gültig. Falls du das nicht angefordert hast, kannst du diese E-Mail ignorieren: Es ändert sich nichts.\n\nDein Hevalo-Team',

@@ -62,7 +62,7 @@ export const USERS_PAGE_MAX = 100;
  * present only for readers who can moderate.
  */
 /** The staff actions somebody without the moderators' permission sees: gems, gifts, Hevalo+ and names. The rest carry moderators' notes. */
-const SUPPORT_ACTIONS = ['wallet_adjust', 'item_grant', 'item_revoke', 'plus_grant', 'username_ticket'];
+const SUPPORT_ACTIONS = ['wallet_adjust', 'item_grant', 'item_revoke', 'plus_grant', 'username_ticket', 'details_correct'];
 
 export interface UserDetail extends Partial<AdminUserModeration> {
   id: string;

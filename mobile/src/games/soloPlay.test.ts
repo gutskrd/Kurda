@@ -47,7 +47,7 @@ describe('a solo round judged on the phone', () => {
     const { calls, saved, store, client } = kit();
     const { play } = await playRound(client, AT, round(), store);
     const missed = await play.answer(0, { choice: 0 }, 1);
-    expect(missed).toEqual({ ok: true, data: { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: hearItJudge.hint(heard(1), { choice: 0 }, 'kmr'), correction: null, why: null } });
+    expect(missed).toEqual({ ok: true, data: { index: 0, attempt: 1, correct: false, firstTry: false, done: false, shown: false, hint: hearItJudge.hint(heard(1), { choice: 0 }, 'kmr'), correction: null, why: null } });
     const second = await play.answer(0, { choice: 1 }, 2);
     expect(second).toMatchObject({ data: { correct: true, firstTry: false, done: true, hint: null, correction: hearItJudge.correction(heard(1), { choice: 1 }, 'kmr') } });
     await play.answer(1, { choice: 0 }, 1);

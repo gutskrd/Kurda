@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { JointCard } from '@kurda/shared';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { describePostError } from '../composer/errors';
 import { useI18n } from '../i18n/I18nContext';
 import { useHardwareBack } from '../navigation/hardwareBack';
@@ -40,6 +41,8 @@ export function JointScreen({
   onExit: () => void;
   onPosted: (postId: string) => void;
 }): React.JSX.Element {
+  // A badge waits until this is done: its page would cover what is being made.
+  useCelebrationHold(true);
   const { client } = useAuth();
   const held = useAccountHeld();
   const { t } = useI18n();

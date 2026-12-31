@@ -29,12 +29,13 @@ import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { duration } from '../theme/motion';
+import { QuietLink } from '../theme/QuietLink';
 import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { HOLLOW, OnPaper, PAPER_SOFT, PIECE, Piece } from './pieces';
-import { SoloPage } from './SoloPage';
+import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import { heldDim } from '../theme/MotionParts';
 import { useReader } from './reader';
@@ -262,6 +263,8 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   // The clock asks for the gaps once; after a failed ask the button retries.
   const timeUp = useRef(false);
   const [left, setLeft] = useState(item.studySeconds);
+  // How often more time was asked for: nobody has to read against the clock.
+  const [again, setAgain] = useState(0);
   const [given, setGiven] = useState<string[]>(() => Array.from({ length: item.gaps }, () => ''));
   const [used, setUsed] = useState<Array<number | null>>(() => Array.from({ length: item.gaps }, () => null));
   const [selected, setSelected] = useState(0);
@@ -285,6 +288,12 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   useEffect(() => {
     fresh();
   }, [item.index]);
+
+  const studyOn = (): void => {
+    timeUp.current = false;
+    setLeft(item.studySeconds);
+    setAgain((n) => n + 1);
+  };
 
   // The study is over: ask for the gaps, and once they are here the thief comes.
   const endStudy = useCallback(async () => {
@@ -376,6 +385,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
         <Text style={[styles.centred, { color: colors.textSecondary }]} accessibilityRole="timer" accessibilityLabel={t('games.memory.timeLeft', { n: left })}>
           {t('games.memory.timeLeft', { n: left })}
         </Text>
+        <QuietLink label={t('games.memory.moreTime')} onPress={studyOn} disabled={leaving} testID="memory-more" />
         <TileButton label={t('games.memory.ready')} onPress={() => void endStudy()} busy={leaving} disabled={leaving} />
       </>
     ) : phase === 'vanish' ? (
@@ -429,6 +439,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
             )}
           </View>
         )}
+        <ShowAnswer busy={busy} />
         <TileButton
           label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
           onPress={check}
@@ -444,7 +455,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
       <Piece tone="red" radius={radii.xl} lip={6} faceStyle={styles.book}>
         <View style={styles.page} accessibilityLabel={t('games.memory.page')} testID="memory-page">
           <OnPaper>
-          {phase === 'study' ? <StudyRibbon seconds={item.studySeconds} color={tone.fill} rtl={rtl} /> : null}
+          {phase === 'study' ? <StudyRibbon key={again} seconds={item.studySeconds} color={tone.fill} rtl={rtl} /> : null}
             <Text style={[styles.kicker, dir.text, { color: PAPER_SOFT }]}>
               {t(item.kind === 'conversation' ? 'games.memory.kind.conversation' : 'games.memory.kind.story')}
             </Text>
@@ -475,7 +486,9 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
                     const back = words?.[tok.gap];
                     const shown = back ? back.term : (given[tok.gap] ?? '');
                     const look = back
-                      ? back.verdict
+                      ? result?.shown
+                        ? 'filled'
+                        : back.verdict
                       : wrong.has(tok.gap)
                         ? 'again'
                         : result && !result.correct

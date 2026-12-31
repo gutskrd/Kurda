@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LeagueView } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { LeagueCeremony } from './LeagueCeremony';
 import { ceremonyFor } from './format';
 

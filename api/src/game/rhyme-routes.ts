@@ -67,6 +67,23 @@ export function registerRhymeRoutes(
     },
   );
 
+  /** One rhyme for a player who is stuck, with what it means and no points. */
+  app.post(
+    '/rhyme/training/:id/hint',
+    {
+      schema: { params: z.object({ id: lowerUuid() }) },
+      config: { skipValidation: true, rateLimit: { max: 60, windowMs: 60_000 } },
+      preHandler: requireAuth,
+    },
+    async (req, reply) => {
+      const res = await rhyme.hint(req.user!.id, req.params.id);
+      if (res.ok) return { game: res.game, hint: res.hint };
+      return res.reason === 'not-found'
+        ? reply.code(404).send({ code: 'NOT_FOUND', message: 'no such game' })
+        : reply.code(409).send({ code: 'GAME_OVER', message: 'this game has ended' });
+    },
+  );
+
   /** End the round early; awards XP for the rhymes found. */
   app.post(
     '/rhyme/training/:id/end',

@@ -24,6 +24,7 @@ import {
   type LastLetterBoard,
   type LastLetterMeanings,
   type LastLetterMove,
+  type LastLetterWordMove,
   type LastLetterOutcome,
   type LastLetterSettings,
   type LastLetterState,
@@ -110,8 +111,8 @@ const lobbySchema = z
     }),
   );
 
-const moveSchema = z.object({ word: z.string().min(1).max(200) });
-type RawWord = z.infer<typeof moveSchema>;
+const moveSchema = z.union([z.object({ word: z.string().min(1).max(200) }), z.object({ pass: z.literal(true) })]);
+type RawMove = z.infer<typeof moveSchema>;
 
 interface EntryRow {
   headword: string;
@@ -237,10 +238,13 @@ function openLetters(dialect: LetterDialect, taught: ReadonlyMap<string, TaughtW
   return (word) => open.size === 0 || open.has(softEnding(dialect, word)?.letter ?? '');
 }
 
-/** Hevalo's word for the turn, one that leaves the player plenty of replies when it can, or null when it cannot think of one. */
-export async function hevaloWord(db: Executor, state: LastLetterState): Promise<LastLetterMove | null> {
-  const n = state.turn?.n ?? 0;
-  if (hevaloMisses(state.seed, n, state.chain.length)) return null;
+/** Hevalo's word for the turn, or null when it cannot think of one. */
+export async function hevaloWord(db: Executor, state: LastLetterState): Promise<LastLetterWordMove | null> {
+  return hevaloMisses(state.seed, state.turn?.n ?? 0, state.chain.length) ? null : fittingWord(db, state);
+}
+
+/** A word that fits the turn, one that leaves the next player plenty of replies when it can. */
+async function fittingWord(db: Executor, state: LastLetterState): Promise<LastLetterWordMove | null> {
   const dialect = state.dialect;
   const required = requiredLetter(state);
   const prefixes = required ? startSpellings(dialect, required).map((s) => `${dictionaryKey(s)}%`) : ['%'];
@@ -254,14 +258,14 @@ export async function hevaloWord(db: Executor, state: LastLetterState): Promise<
   const used = new Set(state.chain.map((w) => w.word));
   const words = await courseWords(db, dialect);
   const open = openLetters(dialect, words);
-  let closed: LastLetterMove | null = null;
+  let closed: LastLetterWordMove | null = null;
   for (const e of res.rows) {
     const key = wordKey(dialect, e.headword);
     if (!key || used.has(key) || isProperNoun(dialect, e.headword)) continue;
     if (required && !beginsWith(dialect, key, required)) continue;
     if (!usable(dialect, key, e) || filterText(key).flagged) continue;
     const meaning = meaningOf([e]);
-    const move: LastLetterMove = { key, verdict: 'ok', meaning, meanings: meaning ? { en: meaning } : null };
+    const move: LastLetterWordMove = { key, verdict: 'ok', meaning, meanings: meaning ? { en: meaning } : null };
     if (open(key)) return move;
     closed ??= move;
   }
@@ -294,7 +298,7 @@ export async function lastLetterCounts(db: Executor, dialect: LetterDialect): Pr
   return { words: row.words + row.taught, hevalo: row.hevalo + row.taught };
 }
 
-export const lastLetterModule: GameModule<LastLetterState, LastLetterMove, LastLetterSettings, LastLetterBoard, LastLetterOutcome, RawWord> = {
+export const lastLetterModule: GameModule<LastLetterState, LastLetterMove, LastLetterSettings, LastLetterBoard, LastLetterOutcome, RawMove> = {
   game: 'last-letter',
   rules: lastLetterRules,
   lobbySchema,
@@ -314,11 +318,15 @@ export const lastLetterModule: GameModule<LastLetterState, LastLetterMove, LastL
   },
 
   async prepare(db, state, _seat, { raw }) {
+    if ('pass' in raw) {
+      const fit = await fittingWord(db, state);
+      return { move: { pass: true, fit: fit?.key ? { word: fit.key, meanings: fit.meanings ?? null } : null }, text: null };
+    }
     const typed = raw.word.trim().slice(0, KEEP_TYPED);
     const key = wordKey(state.dialect, raw.word);
     if (key === null) return { move: { key: null, verdict: 'not-a-word', meaning: null }, text: typed };
     if (filterText(key).flagged) return { move: { key, verdict: 'not-allowed', meaning: null }, text: typed, offense: true };
-    // The rules strike a wrong letter or a repeat without a lookup, except a wrong letter that is the right one missing
+    // The rules refuse a wrong letter or a repeat without a lookup, except a wrong letter that is the right one missing
     // its mark (cay when ç is asked for), which may be a spelling slip.
     const required = requiredLetter(state);
     const wrongLetter = required !== null && !beginsWith(state.dialect, key, required);

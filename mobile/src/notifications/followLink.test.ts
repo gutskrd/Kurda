@@ -287,6 +287,13 @@ it('says the team’s free username change in the reader’s language', () => {
   expect(told).toEqual({ title: say('notifications.usernameTicket.title'), body: say('notifications.usernameTicket.body') });
 });
 
+it('says in the reader’s language that the team corrected their details, or is moving their account', () => {
+  const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.ckb[key], vars);
+  const told = (kind: string) => notificationText({ title: 'x', body: 'x', data: { kind } }, say, 'ckb');
+  expect(told('details_corrected')).toEqual({ title: say('notifications.detailsCorrected.title'), body: say('notifications.detailsCorrected.body') });
+  expect(told('email_moving')).toEqual({ title: say('notifications.emailMoving.title'), body: say('notifications.emailMoving.body') });
+});
+
 describe('Hevalo+ reminders, in the reader’s language', () => {
   const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
   const at = '2026-12-20T10:00:00.000Z';

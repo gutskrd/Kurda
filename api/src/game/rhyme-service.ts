@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { pickRhymePrompt, recentRhymePrompts } from './rhyme-prompt.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { filterText } from '../moderation/filter.js';
+import { inTransaction } from '../moderation/tx.js';
 import { evaluateSubmission, normalizeWord, rhymeWordKey, type Dialect, type RhymeResult, type RhymeQuality } from './rhyme.js';
 import { missedRhymes, promptCard, rhymeAvailability, rhymeLexicon, type RhymeDialectAvailability, type RhymeHint } from './rhyme-words.js';
 import type { WordMeanings } from './word-meanings.js';
@@ -174,6 +175,23 @@ export class RhymeService {
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * One rhyme for a player nothing comes to mind for: told with what it means, worth no points, and counted as used so
+   * it cannot be typed for any. Null when none is left.
+   */
+  async hint(userId: string, gameId: string): Promise<{ ok: true; game: RhymeGameView; hint: RhymeHint | null } | { ok: false; reason: 'not-found' | 'ended' }> {
+    const res = await inTransaction(this.pool, async (client) => {
+      const row = (await client.query<GameRow>(`SELECT * FROM rhyme_games WHERE id = $1 AND user_id = $2 FOR UPDATE`, [gameId, userId])).rows[0];
+      if (!row) return 'not-found';
+      if (row.status !== 'active' || this.now().getTime() - row.started_at.getTime() >= row.window_ms) return 'ended';
+      const hint = (await missedRhymes(client, row.dialect, row.prompt, row.used_words, row.id))[0] ?? null;
+      if (!hint) return { row, hint };
+      const used = JSON.stringify([...row.used_words, hint.word]);
+      return { row: (await client.query<GameRow>(`UPDATE rhyme_games SET used_words = $2::jsonb WHERE id = $1 RETURNING *`, [gameId, used])).rows[0]!, hint };
+    });
+    return typeof res === 'string' ? { ok: false, reason: res } : { ok: true, game: await this.view(res.row), hint: res.hint };
   }
 
   /** End the round early (e.g. player taps Finish). */

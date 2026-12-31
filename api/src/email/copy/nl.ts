@@ -25,6 +25,19 @@ export const nl: EmailLanguage = {
       subject: 'Je gebruikersnaam is gewijzigd',
       text: 'Hallo {username},\n\nDe gebruikersnaam van je Hevalo-account is zojuist gewijzigd van {previous} in {username} ({time}).\n\nWas jij dat? Dan hoef je verder niets te doen. Je oude gebruikersnaam blijft {holdDays} dagen voor je gereserveerd, zodat niemand anders hem kan nemen.\n\nWas jij het niet? Wijzig dan meteen je wachtwoord (Instellingen › Wachtwoord) en neem contact met ons op.\n\nHet Hevalo-team',
     },
+    'details-corrected': {
+      subject: 'We hebben je accountgegevens verbeterd',
+      text: 'Hallo {username},\n\nHet Hevalo-team heeft je account verbeterd. Dit staat er nu:\n\nNaam: {name}\nGebruikersnaam: {username}\n\nJe wachtwoord en alles wat je hebt gedaan blijven zoals ze zijn.\n\nKlopt er iets niet? Laat het ons weten.\n\nHet Hevalo-team',
+    },
+    'email-move': {
+      subject: 'Bevestig het nieuwe e-mailadres van je Hevalo-account',
+      text: 'Hallo {username},\n\nHet Hevalo-team zet je account over naar dit e-mailadres. Kies een nieuw wachtwoord om het af te ronden:\n\n{link}\n\nDe link is drie dagen geldig en werkt maar één keer. Daarna log je in met dit adres en het nieuwe wachtwoord. Je wordt op alle apparaten afgemeld.\n\nHeb je dit niet aangevraagd? Dan kun je deze e-mail negeren: er verandert niets.\n\nHet Hevalo-team',
+      button: 'Nieuw wachtwoord kiezen',
+    },
+    'email-moving': {
+      subject: 'Je Hevalo-account krijgt een ander e-mailadres',
+      text: 'Hallo {username},\n\nHet Hevalo-team zet je account over naar het adres {address}. Dat gebeurt zodra de link die we daarheen hebben gestuurd, wordt gebruikt.\n\nHeb je dit gevraagd? Dan hoef je verder niets te doen.\n\nHeb je dit niet gevraagd? Stel dan meteen een nieuw wachtwoord in (kies ‘Wachtwoord vergeten?’ op het inlogscherm). Daarmee gaat het niet door.\n\nHet Hevalo-team',
+    },
     'oauth-no-password': {
       subject: 'Stel een wachtwoord in voor je account',
       text: 'Hallo {username},\n\nIemand heeft gevraagd om het wachtwoord van je Hevalo-account opnieuw in te stellen. Je account heeft nog geen wachtwoord, omdat je via een andere dienst inlogt.\n\nWil je ook kunnen inloggen met je e-mailadres en een wachtwoord? Stel er dan hier een in: {link}\n\nDe link is een uur geldig. Heb je dit niet aangevraagd? Dan kun je deze e-mail negeren: er verandert niets.\n\nHet Hevalo-team',

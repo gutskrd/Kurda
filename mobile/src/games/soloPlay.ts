@@ -5,7 +5,8 @@
  * sends each try and waits for the verdict.
  */
 import {
-  SOLO_MAX_ATTEMPTS,
+  SHOW_ANSWER,
+  itemOver,
   passageTaken,
   soloJudge,
   type GameDialect,
@@ -52,14 +53,16 @@ const verdictOf = (view: View, { index, answer, attempt = 1 }: SoloTry): SoloVer
   const judge = soloJudge(view.game)!;
   const check = view.checks![index];
   const dialect: GameDialect = view.dialect;
-  const correct = judge.grade(check, answer, dialect);
-  const done = correct || attempt >= SOLO_MAX_ATTEMPTS;
+  const shown = answer === SHOW_ANSWER;
+  const correct = !shown && judge.grade(check, answer, dialect);
+  const done = itemOver(correct, attempt, answer);
   return {
     index,
     attempt,
     correct,
     firstTry: correct && attempt === 1,
     done,
+    shown,
     hint: done ? null : judge.hint(check, answer, dialect),
     correction: done ? judge.correction(check, answer, dialect) : null,
     why: done ? judge.why(check) : null,

@@ -5,6 +5,7 @@ import { dateText, ROJ_H, ROJ_MEMORY_ITEMS_MAX, ROJ_MEMORY_TITLE_MAX, ROJ_W, typ
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -40,6 +41,8 @@ const COLUMNS = 3;
 const GAP = spacing.xs;
 
 export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onExit: () => void }): React.JSX.Element {
+  // A badge waits until this is done: its page would cover what is being made.
+  useCelebrationHold(true);
   const { client } = useAuth();
   const { t, locale } = useI18n();
   const dir = useDirection();

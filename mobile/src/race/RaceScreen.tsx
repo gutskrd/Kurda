@@ -46,7 +46,7 @@ import { RaceText } from './RaceText';
 import { finishRace, startRace, type RaceGame, type RaceResult } from './raceApi';
 import { dialectNameKey } from '../i18n/dialectName';
 import { formatNumber, sideBySide } from '../i18n/format';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 
 const LENGTHS: readonly RaceLength[] = [1, 2, 3];
 
@@ -129,7 +129,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   );
   const progress = length_ === 0 || !comparison ? 0 : Math.min(comparison.caret / length_, 1);
   // The invite banner would sit over the clock and the text while racing.
-  useQuietInvites(game !== null && result === null && !over);
+  useRoundUnderWay(game !== null && result === null && !over);
 
   const round = useDailyRound('race', { over: result !== null });
   const { refused } = round;

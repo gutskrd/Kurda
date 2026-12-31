@@ -545,9 +545,6 @@ export type TranslationKey =
   | 'games.whoAmI.wait.answer.you'
   | 'games.whoAmI.wait.answer.done'
   | 'games.whoAmI.wait.answer.them'
-  | 'games.whoAmI.wait.decide.you'
-  | 'games.whoAmI.wait.decide.them'
-  | 'games.whoAmI.pass'
   | 'games.whoAmI.yourQuestions'
   | 'games.whoAmI.yourQuestion'
   | 'games.whoAmI.asks'
@@ -6260,7 +6257,19 @@ export type TranslationKey =
   | 'search.young'
   | 'search.youngScan'
   | 'search.youngLink'
-  | 'play.lobby.names';
+  | 'play.lobby.names'
+  | 'notifications.detailsCorrected.title'
+  | 'notifications.detailsCorrected.body'
+  | 'notifications.emailMoving.title'
+  | 'notifications.emailMoving.body'
+  | 'games.memory.moreTime'
+  | 'games.lastLetter.pass'
+  | 'games.lastLetter.reason.passed'
+  | 'games.lastLetter.couldSay'
+  | 'games.whoAmI.askNext'
+  | 'games.hint'
+  | 'games.wordle.overThen'
+  | 'games.battle.waiting';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

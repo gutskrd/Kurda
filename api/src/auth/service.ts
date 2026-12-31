@@ -18,7 +18,7 @@ import type { JobQueue } from '../jobs/queue.js';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { isMinorRow } from '../users/age.js';
 import { cleanDisplayName } from '../users/display-name.js';
-import { consumeEmailToken, createEmailToken } from './email-tokens.js';
+import { consumeEmailToken, consumePasswordLink, createEmailToken, emailTokenLink, spendPasswordLinks } from './email-tokens.js';
 import { createVerificationCode, verifyCode, type VerifyResult } from './verification-codes.js';
 import { allowVerificationEmail } from './pending-signups.js';
 import { GdprService, cancelPendingDeletion } from '../gdpr/service.js';
@@ -239,15 +239,8 @@ export class AuthService {
     }
   }
 
-  /**
-   * Absolute web-app link for an emailed token, built from APP_BASE_URL because the API and web app are different
-   * origins.
-   */
   private emailLink(path: string, token: string): string {
-    const base = this.config.APP_BASE_URL.endsWith('/')
-      ? this.config.APP_BASE_URL.slice(0, -1)
-      : this.config.APP_BASE_URL;
-    return `${base}${path}?token=${encodeURIComponent(token)}`;
+    return emailTokenLink(this.config.APP_BASE_URL, path, token);
   }
 
   /**
@@ -446,17 +439,10 @@ export class AuthService {
   }
 
   async resetPassword(rawToken: string, newPassword: string): Promise<void> {
-    const userId = await consumeEmailToken(this.pool, rawToken, 'password_reset');
-    if (!userId) {
-      throw new AppError('INVALID_TOKEN', 400, 'reset link is invalid or expired');
-    }
-    // every other reset link sent to this account dies with this one: a second
-    // link left in the mailbox would otherwise reset the new password again
-    await this.pool.query(
-      `UPDATE email_tokens SET used_at = now()
-        WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL`,
-      [userId],
-    );
+    const spent = await consumePasswordLink(this.pool, rawToken);
+    if (!spent) throw new AppError('INVALID_TOKEN', 400, 'reset link is invalid or expired');
+    const { userId, newEmail } = spent;
+    if (newEmail !== null) await this.takeNewEmail(userId, newEmail);
     const passwordHash = await hashPassword(newPassword);
     // token_version bump invalidates every outstanding access token;
     // revoking refresh tokens ends every session
@@ -486,6 +472,21 @@ export class AuthService {
         })
         .catch(() => undefined);
     }
+  }
+
+  /**
+   * The account moves to the address whose link was just used (admin/account-details.ts). Somebody may have confirmed that
+   * address on an account of their own since the link went; then it stays theirs, and the link is no use.
+   */
+  private async takeNewEmail(userId: string, address: string): Promise<void> {
+    await this.accounts.releaseAddress(address, userId);
+    try {
+      await this.pool.query(`UPDATE users SET email = $2, email_verified_at = now() WHERE id = $1 AND deleted_at IS NULL`, [userId, address]);
+    } catch (err) {
+      if ((err as { constraint?: string }).constraint === 'users_email_active_uniq') throw new AppError('INVALID_TOKEN', 400, 'reset link is invalid or expired');
+      throw err;
+    }
+    await this.deps.security?.record('email.moved', { userId });
   }
 
   /**
@@ -523,10 +524,7 @@ export class AuthService {
         WHERE user_id = $1 AND revoked_at IS NULL AND ($2::uuid IS NULL OR family_id <> $2::uuid)`,
       [userId, keep],
     );
-    await this.pool.query(
-      `UPDATE email_tokens SET used_at = now() WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL`,
-      [userId],
-    );
+    await spendPasswordLinks(this.pool, userId);
     await this.securityNotice({ id: userId, ...row }, 'password-changed', false);
     await this.deps.security?.record('password.changed', { userId, details: { otherSessionsEnded: true } });
     const accessToken = keep

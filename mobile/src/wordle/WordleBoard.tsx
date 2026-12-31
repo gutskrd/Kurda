@@ -182,13 +182,26 @@ export function feedbackWord(
 
 const TILE_RADIUS = radii.md;
 
-/** Cells shrink to fit a longer word on its tray, and never grow past a comfortable tap. */
-export const cellSizeFor = (targetLength: number): number => Math.min(54, Math.floor(278 / Math.max(5, targetLength)));
+const GAP = spacing.xs + 2;
+/** A board's edges: its tray's padding and lip. */
+const EDGES = 2 * spacing.ms + 6;
+/** The smallest square a letter still reads in; below it the page is scrolled instead. */
+const LEAST = 30;
+
+/**
+ * Cells shrink to fit a longer word on its tray, and so that every row is in sight in the `room` there is over the
+ * keys; they never grow past a comfortable size. No room is known before the page is laid out.
+ */
+export function cellSizeFor(targetLength: number, rows = 0, room = 0): number {
+  const wide = Math.min(54, Math.floor(278 / Math.max(5, targetLength)));
+  if (rows === 0 || room === 0) return wide;
+  return Math.min(wide, Math.max(LEAST, Math.floor((room - EDGES - (rows - 1) * GAP) / rows)));
+}
 
 const styles = StyleSheet.create({
   board: { alignItems: 'center' },
-  tray: { padding: spacing.ms, gap: spacing.xs + 2 },
-  row: { flexDirection: 'row', gap: spacing.xs + 2 },
+  tray: { padding: spacing.ms, gap: GAP },
+  row: { flexDirection: 'row', gap: GAP },
   tile: { flex: 1 },
   middle: { alignItems: 'center', justifyContent: 'center' },
   hollow: { flex: 1, borderRadius: TILE_RADIUS, backgroundColor: HOLLOW },

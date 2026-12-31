@@ -198,7 +198,24 @@ describe('ImpostorScreen', () => {
     expect(await screen.findByText('You’re the impostor')).toBeTruthy();
     expect(screen.getByText('heywan')).toBeTruthy();
     expect(screen.queryByText('pisîk')).toBeNull();
-    expect(screen.queryByLabelText('Your clue')).toBeNull();
+    // Not their turn: a clue can be written ahead, and neither sent nor skipped yet.
+    fireEvent.change(screen.getByLabelText('Your clue'), { target: { value: 'biçûk' } });
+    expect(screen.getByRole('button', { name: 'Give the clue' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Skip my turn' })).toBeNull();
+  });
+
+  it('skips a turn no clue comes to mind for, and puts the box away once the last clue is given', async () => {
+    const given = [1, 2].map((round) => ({ round, seat: 1, text: null }));
+    const client = fakeClient({
+      ...quiet,
+      'GET /mp/impostor/g1': ok(active({})),
+      'POST /mp/impostor/g1/moves': ok({ view: active({ yourTurn: false, clues: given, turn: { seat: 3, round: 2, n: 6, startedAt: iso(0), endsAt: iso(30_000) } }), outcome: { kind: 'skip' } }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip my turn' }));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/mp/impostor/g1/moves')?.body).toEqual({ skip: true }));
+    await waitFor(() => expect(screen.queryByLabelText('Your clue')).toBeNull());
   });
 
   it('votes for anyone but yourself, and says who has voted', async () => {

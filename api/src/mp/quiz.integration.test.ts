@@ -227,7 +227,22 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       expect(playing.board!.role).toBe('player');
       expect(playing.board!.answer).toBeNull();
       // the host presents and never answers
-      expect((await answer(host, id, 0)).body.code).toBe('NOT_YOUR_TURN');
+      expect((await answer(host, id, 0)).body).toMatchObject({ code: 'MOVE_REFUSED', details: { reason: 'not-playing' } });
+    });
+
+    it('goes on at once when everybody is ready, or the host says so, and never twice', async () => {
+      const { host, people, id } = await started(5, 2);
+      const done = (who: User, what: 'question' | 'reveal', index: number) => call(who, 'POST', `/mp/quiz/${id}/moves`, { done: what, index });
+      // the host closes the question for a player who does not answer
+      expect((await answer(people[0]!, id, 0)).status).toBe(200);
+      expect((await done(people[0]!, 'question', 0)).body.view.board.phase).toBe('question');
+      expect((await done(host, 'question', 0)).body.view.board).toMatchObject({ phase: 'reveal', index: 0, ready: { done: 0, of: 2, mine: false } });
+      expect((await done(people[0]!, 'reveal', 0)).body.view.board.ready).toEqual({ done: 1, of: 2, mine: true });
+      expect((await done(people[1]!, 'reveal', 0)).body.view.board).toMatchObject({ phase: 'question', index: 1, ready: null });
+      // the host's press for the reveal that has just gone passes nothing over
+      expect((await done(host, 'reveal', 0)).body.view.board).toMatchObject({ phase: 'question', index: 1 });
+      // readiness is no missed turn and no answer
+      expect((await state(id)).answers).toEqual({});
     });
 
     it('lets a host play along instead of presenting: a player like the rest, in a room seating the players alone', async () => {

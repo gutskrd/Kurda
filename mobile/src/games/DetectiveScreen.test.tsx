@@ -9,11 +9,12 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { detectiveStrangerSvg, detectiveSuspectSvg, type DetectiveBoardView, type DetectiveItemView, type SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import type { ApiResult } from '../api/types';
 import { navigation } from '../play/testing/navigation';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { GamesScreen } from './GamesScreen';
@@ -136,6 +137,40 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('DetectiveScreen', () => {
+  it('keeps a Start pressed before the levels are read, and begins as soon as they are', async () => {
+    let answer: (levels: ApiResult<unknown>) => void = () => undefined;
+    const client = fakeClient({
+      'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)),
+      'GET /games/solo/open?game=detective&dialect=kmr': ok({ id: null }),
+      'POST /games/solo/sessions': ok(session()),
+    });
+    testAuth.client = client;
+    renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
+    const starts = () => client.calls.filter((c) => c.method === 'POST' && c.path === '/games/solo/sessions');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-busy')).toBe('true');
+    expect(starts()).toHaveLength(0);
+    await act(async () => answer(availability()));
+    expect(await screen.findByText('The empty jar', {}, { timeout: 15000 })).toBeTruthy();
+    expect(starts().map((c) => c.body)).toEqual([{ game: 'detective', dialect: 'kmr', difficulty: 'beginner', checks: true }]);
+  });
+
+  it('asks again rather than beginning when the levels could not be read', async () => {
+    let answer: (levels: ApiResult<unknown>) => void = () => undefined;
+    const client = fakeClient({
+      'GET /games/availability?dialect=kmr': () => new Promise((resolve) => (answer = resolve)),
+      'GET /games/solo/open?game=detective&dialect=kmr': ok({ id: null }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await act(async () => answer(fail({ kind: 'network' })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await act(async () => answer(availability()));
+    expect((await screen.findByRole('button', { name: 'Start' })).getAttribute('aria-busy')).not.toBe('true');
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
   it('lays out the board with the evidence in its Kurdish only, and has a card’s meaning for a hint that costs nothing but itself', async () => {
     const client = routes([], [{ board: board({ hintsLeft: 2, hintsUsed: 1, evidence: board().evidence.map((e) => (e.id === 'away' ? { ...e, meanings: en('Baran is not at home today.') } : e)) }) }]);
     testAuth.client = client;

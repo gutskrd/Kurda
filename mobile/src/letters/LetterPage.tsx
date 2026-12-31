@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { LetterPaper } from '@kurda/shared';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -34,6 +35,8 @@ export function LetterPage({
   onSend: (letter: ComposedLetter) => void;
   onBack: () => void;
 }): React.JSX.Element {
+  // A badge waits until this is done: its page would cover what is being made.
+  useCelebrationHold(true);
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();

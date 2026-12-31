@@ -191,6 +191,13 @@ export const SECURITY_EVENTS = {
     meaning: `The password was replaced through a link from the account’s mailbox, and every session was ended. ${IF_NOT_YOU}`,
     staffEscalates: true,
   },
+  'email.moved': {
+    severity: 'notice',
+    category: 'account',
+    title: 'Moved to a new email address',
+    meaning: `The team sent a link to a new address, and it was used: the account now has that address and a new password, and every session was ended. ${IF_NOT_YOU}`,
+    staffEscalates: true,
+  },
   'console.signin': {
     severity: 'notice',
     category: 'console',

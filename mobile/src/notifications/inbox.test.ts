@@ -163,6 +163,13 @@ describe('progress notifications', () => {
     expect(noticeKind({ category: 'events', data })).toEqual({ icon: 'ticket', reward: false });
   });
 
+  it('opens the profile to edit after a correction by the team, and another password for a move nobody asked for', () => {
+    expect(resolveDeepLink({ kind: 'details_corrected' })).toEqual({ screen: 'EditProfile' });
+    expect(noticeKind({ category: 'events', data: { kind: 'details_corrected' } })).toEqual({ icon: 'person', reward: false });
+    expect(resolveDeepLink({ kind: 'email_moving' })).toEqual({ screen: 'ChangePassword' });
+    expect(noticeKind({ category: 'events', data: { kind: 'email_moving' } })).toEqual({ icon: 'mail', reward: false });
+  });
+
   it('opens Hevalo+ for a free week ending, a plan renewing or a monthly plan’s yearly note, drawn with the crown', () => {
     for (const kind of ['plus_trial_ends', 'plus_renews', 'plus_anniversary']) {
       const data = { kind, at: '2026-12-20T10:00:00.000Z', plan: 'yearly', platform: 'ios' };

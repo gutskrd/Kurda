@@ -39,7 +39,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber, countedWord } from '../../i18n/format';
-import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../../badges/celebrationGate';
 import { ConfettiBurst, GlowRing, useCelebration } from '../../theme/CelebrationParts';
 import { BURST } from '../../theme/celebration';
 import { timing, useCountUp } from '../../theme/animate';

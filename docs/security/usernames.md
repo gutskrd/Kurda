@@ -78,6 +78,8 @@ matches.
     reason) takes the place of the Zêr or the wait, once. A free change goes first and leaves it.
 - The request carries the price the person agreed to (`pay`). A change that costs anything else is
   refused with `USERNAME_COSTS` and the price, so nobody pays what they were not shown.
+- A correction by the team (`PUT /admin/users/:id/details`) follows the same rules for the name and spends neither the
+  free change nor the wait: `username_changed_at` stays as it is.
 - The Zêr or the ticket goes in the same transaction as the name, so a refused name costs nothing and
   a request sent twice pays once. The money ledger names no username: it is never edited, so
   erasing an account could not take one out.

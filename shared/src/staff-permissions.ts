@@ -43,6 +43,7 @@ export const PERMISSIONS = [
 
   { key: 'users.view', group: 'people', label: 'Look people up', hint: 'Search accounts and open a person’s page.' },
   { key: 'users.rename', group: 'people', label: 'Free username changes', hint: 'Send someone a free change of their username.' },
+  { key: 'users.details', group: 'people', label: 'Correct names and email addresses', hint: 'Fix someone’s name, username or email address when they ask for it.', sensitive: true },
   { key: 'users.age', group: 'people', label: 'Correct a birth month', hint: 'Fix someone’s age; under 13 closes the account at once.', sensitive: true },
   { key: 'email.read', group: 'people', label: 'Support inbox', hint: 'Read and answer email sent to support.' },
   { key: 'email.settings', group: 'people', label: 'Email sending', hint: 'See and change how Hevalo sends email.' },

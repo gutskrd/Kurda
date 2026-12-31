@@ -262,7 +262,7 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
             </View>
             {(tag && !lit) || (!tag && s.points > 0) ? (
               <Text style={[styles.seatTag, { color: lit || s.solved ? colors.textPrimary : colors.textSecondary }]} numberOfLines={2}>
-                {tag ?? t('games.whoAmI.points', { count: s.points })}
+                {s.answer === 'waiting' && !s.left ? '…' : (tag ?? t('games.whoAmI.points', { count: s.points }))}
               </Text>
             ) : null}
           </View>

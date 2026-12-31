@@ -375,10 +375,8 @@ describe('Ez kî me?, the table online, on my turn', () => {
     expect(within(verdict).getByText('Na')).toHaveAttribute('lang', 'ku');
     expect(verdict).toHaveTextContent('no');
     expect(within(within(verdict).getByRole('list', { name: 'How the table answered' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Rojda Right', 'Baran Wrong']);
-    expect(screen.getByText('The card has answered. Guess who you are, or pass the turn on.')).toBeInTheDocument();
-    // a screen reader is told the turn and the verdict as they change
-    const live = screen.getByText('Your turn').closest('[aria-live="polite"]')!;
-    expect(live).toHaveTextContent('The card says: Na');
+    // and the turn goes on by itself
+    expect(screen.getByText('Rojda is choosing a question.')).toBeInTheDocument();
     // the answer is stamped on the question in my list, and the next guess is worth one less
     expect(within(screen.getByRole('region', { name: 'Your questions' })).getByText('Na')).toHaveAttribute('lang', 'ku');
     expect(screen.getByText(/Points if you guess now: 9/)).toBeInTheDocument();
@@ -386,19 +384,26 @@ describe('Ez kî me?, the table online, on my turn', () => {
     expect(seatOf('Rojda')).toHaveTextContent('Points: 1');
     expectOwnCardUnread('pisîk');
 
-    // with the answer in hand the words are still not listed, until I say I know who I am
+    // round the table and back to me: the words are still not listed, until I say I know who I am
+    for (const by of [2, 3]) t.play(by, { kind: 'pass' });
+    moved();
+    expect(await screen.findByText('Your turn')).toBeInTheDocument();
     expectNoChoices();
-    expect(screen.getByRole('button', { name: 'I know who I am!' })).toHaveClass('btn-primary');
     const tiles = await openTiles();
     expect(within(tiles).getAllByRole('radio').map((r) => r.textContent)).toEqual(['pisîk cat', 'masî fish', 'hesp horse']);
 
-    // a wrong guess: the page says so, the turn moves on, and the words are off the board again
+    // a wrong guess: the page says so and the turn is still mine, with that word crossed out
     await userEvent.click(screen.getByRole('radio', { name: /masî/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Guess' }));
     await waitFor(() => expect(t.moves()[1]).toEqual({ kind: 'guess', tile: 'i-fish' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Not masî. Guesses left: 1'));
+    expect(screen.getByText('Your turn')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'masî, Not this one' })).toBeDisabled());
+    // passed on: the next player chooses
+    t.play(1, { kind: 'pass' });
+    moved();
     expect(await screen.findByText('Rojda’s turn')).toBeInTheDocument();
     expect(screen.getByText('Rojda is choosing a question.')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Not masî. Guesses left: 1');
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByRole('button', { name: 'I know who I am!' })).toBeNull();
     expect(seatOf('Rojda')).toHaveAttribute('aria-current', 'true');
@@ -437,7 +442,7 @@ describe('Ez kî me?, the table online, on my turn', () => {
     expect(screen.getByRole('button', { name: 'Pass the turn on' })).toBeInTheDocument();
     expect(t.moves()).toEqual([]);
 
-    // opened again and left open while a question is asked: the wait after the answer starts without them
+    // opened again and left open while a question is asked: my next turn starts without them
     await openTiles();
     await userEvent.click(screen.getAllByRole('button', { name: 'Ask' })[0]!);
     await waitFor(() => expect(t.moves()).toEqual([{ kind: 'ask', question: 'q1' }]));
@@ -445,6 +450,9 @@ describe('Ez kî me?, the table online, on my turn', () => {
     t.play(3, { kind: 'answer', yes: false });
     moved();
     await screen.findByRole('region', { name: /^The card says:/ });
+    for (const by of [2, 3]) t.play(by, { kind: 'pass' });
+    moved();
+    await screen.findByText('Your turn');
     expectNoChoices();
 
     // a guess online is a tile the table checks, never the word of a room
@@ -481,7 +489,7 @@ describe('Ez kî me?, the table online, on my turn', () => {
     expect(within(notes).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Ew cihek e? Is it a place?Na', 'Ew dikare bifire? Can it fly?', 'Ew li malê tê dîtin? Do you find it at home?']);
 
     // round the table and back to me: what is left to suggest leads the list again
-    for (const by of [1, 2, 3]) t.play(by, { kind: 'pass' });
+    for (const by of [2, 3]) t.play(by, { kind: 'pass' });
     moved();
     const again = await screen.findByRole('region', { name: 'Ask a question' });
     expect(within(within(again).getByRole('list', { name: 'Suggested' })).getAllByRole('button', { name: 'Ask' })).toHaveLength(2);
@@ -535,12 +543,12 @@ describe('Ez kî me?, the table online, on my turn', () => {
 
   it('opens the words by itself once every question is asked, offers no pass and no way back, and says why', async () => {
     const t = table();
-    // my first question asked and answered, the turn round the table, and now my second and last
+    // my first question asked and answered, the turn round the table, then my second and last, and round again
     for (const question of ['q1', 'q2']) {
       t.play(1, { kind: 'ask', question });
       t.play(2, { kind: 'answer', yes: true });
       t.play(3, { kind: 'answer', yes: true });
-      if (question === 'q1') for (const by of [1, 2, 3]) t.play(by, { kind: 'pass' });
+      for (const by of [2, 3]) t.play(by, { kind: 'pass' });
     }
     open();
     expect(await screen.findByText('Your turn')).toBeInTheDocument();
@@ -614,19 +622,18 @@ describe('Ez kî me?, the table online, answering a friend', () => {
     expect(within(verdict).getByText('Erê')).toHaveAttribute('lang', 'ku');
     expect(within(verdict).getByText('You answered right: +1')).toBeInTheDocument();
     expect(within(within(verdict).getByRole('list', { name: 'How the table answered' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['You Right', 'Baran Wrong']);
-    expect(screen.getByText('Rojda is deciding: guess, or pass the turn on.')).toBeInTheDocument();
-    expect(screen.getByText('Rojda’s turn').closest('[aria-live="polite"]')).toHaveTextContent('The card says: Erê');
+    expect(screen.getByText('Baran’s turn')).toBeInTheDocument();
     expect(seatOf('You')).toHaveTextContent('Points: 1');
     // it is not my turn: my tiles and questions are there to read, not to press
     expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
     expectOwnCardUnread('pisîk');
 
-    // Rojda guesses, and has it: her forehead says so, with what it earned, and the turn goes on to Baran
+    // Rojda guesses out of turn, and has it: her forehead says so, with what it earned, and it stays Baran's turn
     t.play(2, { kind: 'guess', tile: 'i-bird' });
     moved();
-    expect(await screen.findByText('Baran’s turn')).toBeInTheDocument();
-    expect(seatOf('Rojda')).toHaveTextContent('Got it');
+    await waitFor(() => expect(seatOf('Rojda')).toHaveTextContent('Got it'));
+    expect(screen.getByText('Baran’s turn')).toBeInTheDocument();
     expect(seatOf('Rojda')).toHaveTextContent('Points: 9');
     expect(seatOf('Rojda')).toHaveTextContent('Questions: 1');
     expect(seatOf('Baran')).toHaveAttribute('aria-current', 'true');
@@ -649,7 +656,7 @@ describe('Ez kî me?, the table online, answering a friend', () => {
     expect(seatOf('You')).toHaveTextContent('Points: 0');
   });
 
-  it('brings a question for me and its verdict into view, and leaves the page alone for a turn that is not mine', async () => {
+  it('brings a question for me into view, and leaves the page alone for a turn that is not mine', async () => {
     // a page longer than the window, with the table's news below the fold
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element): void {
@@ -671,18 +678,14 @@ describe('Ez kî me?, the table online, answering a friend', () => {
       t.play(3, { kind: 'answer', yes: true });
       moved();
       await screen.findByRole('region', { name: /^The card says:/ });
-      await waitFor(() => expect(scrolled).toEqual(['wa-news', 'wa-news']));
-
-      // Rojda passes to Baran: not my turn, so nothing moves
-      t.play(2, { kind: 'pass' });
-      moved();
+      // the turn has gone on to Baran: not mine, so nothing moves
       await screen.findByText('Baran’s turn');
-      expect(scrolled).toHaveLength(2);
+      expect(scrolled).toEqual(['wa-news']);
       // and round to me: my turn is brought to the top
       t.play(3, { kind: 'pass' });
       moved();
       await screen.findByText('Your turn');
-      await waitFor(() => expect(scrolled).toEqual(['wa-news', 'wa-news', 'wa-board']));
+      await waitFor(() => expect(scrolled).toEqual(['wa-news', 'wa-board']));
     } finally {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }
@@ -730,12 +733,10 @@ describe('Ez kî me?, the table online, answering a friend', () => {
     expect(within(verdict).getByText('Sometimes yes, sometimes no.')).toBeInTheDocument();
     expect(within(verdict).getByText('You answered right: +1')).toBeInTheDocument();
     expect(within(within(verdict).getByRole('list', { name: 'How the table answered' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['You Right', 'Baran Right']);
-    expect(screen.getByText('Rojda’s turn').closest('[aria-live="polite"]')).toHaveTextContent('The card says: Dibe');
     expect(seatOf('You')).toHaveTextContent('Points: 1');
     expect(seatOf('Baran')).toHaveTextContent('Points: 1');
 
     // Baran's dog cannot fly, plainly: "could be" is close to that, and scores nothing, and nobody is told they were wrong
-    t.play(2, { kind: 'pass' });
     t.play(3, { kind: 'ask', question: 'q1' });
     moved();
     await userEvent.click(await screen.findByRole('button', { name: 'Dibe could be' }));
@@ -800,7 +801,6 @@ describe('Ez kî me?, the table online, answering a friend', () => {
     expect(within(verdict).queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();
 
     // my own question: I cannot see my card, so I am not asked whether it is wrong
-    t.play(2, { kind: 'pass' });
     t.play(3, { kind: 'pass' });
     t.play(1, { kind: 'ask', question: 'q1' });
     t.play(2, { kind: 'answer', yes: false });

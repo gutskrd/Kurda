@@ -140,6 +140,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'PATCH /story-games/:id/settings': 'a game already joined',
   'POST /wordle/battles/:id/start': 'a game already joined',
   'POST /wordle/battles/:id/guesses': 'a game already joined',
+  'POST /wordle/battles/:id/give-up': 'a game already joined',
   'POST /wordle/battles/:id/remove': 'a game already joined',
   'POST /rhyme/matches/:id/start': 'a game already joined',
   'POST /rhyme/matches/:id/submissions': 'a game already joined',

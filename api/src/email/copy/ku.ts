@@ -25,6 +25,19 @@ export const ku: EmailLanguage = {
       subject: 'Navê te yê bikarhêner hate guhertin',
       text: 'Silav {username},\n\nNavê bikarhêner ê tomara te ya Hevalo niha ji {previous} bû {username} ({time}).\n\nHeke ev tu bûyî, ne hewce ye tu tiştekî din bikî. Navê te yê berê {holdDays} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire.\n\nHeke ne tu bûyî, tavilê şîfreya xwe biguherîne (Mîheng, paşê Şîfre) û bi me re têkilî deyne.\n\nTîma Hevalo',
     },
+    'details-corrected': {
+      subject: 'Me agahiyên tomara te rast kirin',
+      text: 'Silav {username},\n\nTîma Hevalo tomara te rast kir. Niha wiha ye:\n\nNav: {name}\nNavê bikarhêner: {username}\n\nŞîfreya te û her tiştê ku te kiriye wek xwe dimînin.\n\nHeke tiştek ne rast be, ji me re binivîse.\n\nTîma Hevalo',
+    },
+    'email-move': {
+      subject: 'Veguhastina tomara xwe ya Hevalo biqedîne',
+      text: 'Silav {username},\n\nTîma Hevalo tomara te dibe ser vê navnîşana e-nameyê. Ji bo qedandinê, şîfreyeke nû hilbijêre:\n\n{link}\n\nEv girêdan ji bo sê rojan derbasdar e û tenê carekê dixebite. Paşê tu bi vê navnîşanê û bi şîfreya nû têdikevî. Tu li ser hemû amûran ji tomarê derdikevî.\n\nHeke te ev nexwestibe, tu dikarî vê e-nameyê paşguh bikî: tiştek naguhere.\n\nTîma Hevalo',
+      button: 'Şîfreyeke nû hilbijêre',
+    },
+    'email-moving': {
+      subject: 'Tomara te ya Hevalo diçe ser navnîşaneke din',
+      text: 'Silav {username},\n\nTîma Hevalo tomara te dibe ser navnîşana {address}. Dema girêdana ku me ji wir re şandiye were bikaranîn, tomar tê veguhastin.\n\nHeke te ev xwestibe, ne hewce ye tu tiştekî din bikî.\n\nHeke te nexwestibe, tavilê şîfreya xwe ji nû ve saz bike (li ser rûpela têketinê “Şîfreya xwe ji bîr kir?” hilbijêre). Bi vî awayî veguhastin disekine.\n\nTîma Hevalo',
+    },
     'oauth-no-password': {
       subject: 'Ji bo tomara xwe şîfreyekê saz bike',
       text: 'Silav {username},\n\nKesekî xwest şîfreya tomara te ya Hevalo ji nû ve saz bike. Tomara te hîn bê şîfre ye, ji ber ku tu bi xizmeteke din têdikevî.\n\nHeke tu dixwazî bi navnîşana e-nameya xwe û şîfreyekê jî têkevî, li vir yekê saz bike: {link}\n\nEv girêdan ji bo demjimêrekê derbasdar e. Heke te ev daxwaz nekiriye, tu dikarî vê e-nameyê paşguh bikî: tiştek nayê guhertin.\n\nTîma Hevalo',

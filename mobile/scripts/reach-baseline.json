@@ -33,7 +33,7 @@
     "textOnPress": 1
   },
   "lesson/components/FeedbackFooter.tsx": {
-    "hitSlop": 2
+    "hitSlop": 1
   },
   "lesson/components/LessonResults.tsx": {
     "hitSlop": 1

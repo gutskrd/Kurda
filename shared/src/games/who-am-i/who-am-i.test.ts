@@ -26,9 +26,9 @@ import {
 } from './game.js';
 import { roomAnswers, startCouchTable } from './couch.js';
 import {
+  WHO_AM_I_ANSWER_LEAST_SECONDS,
   WHO_AM_I_ANSWER_SECONDS,
   WHO_AM_I_ASK_SECONDS,
-  WHO_AM_I_DECIDE_SECONDS,
   WHO_AM_I_HELP_CAP,
   WHO_AM_I_HELP_POINTS,
   whoAmISaysOf,
@@ -185,7 +185,7 @@ describe('the table: who may read which card', () => {
 });
 
 describe('the table: a turn', () => {
-  it('waits for the player on turn, then for everyone else to answer, then for the player again', () => {
+  it('waits for the player on turn, then for everyone else to answer, and the next one asks', () => {
     let s = table();
     expect(s).toMatchObject({ turn: 1, phase: 'ask', turns: 1 });
     expect(R.waitingFor(s)).toEqual([1]);
@@ -198,11 +198,30 @@ describe('the table: a turn', () => {
     s = move(s, 2, { kind: 'answer', yes: q.truth }, T0 + 2_000);
     expect(R.waitingFor(s)).toEqual([3]);
     s = move(s, 3, { kind: 'answer', yes: !q.truth }, T0 + 3_000);
-    expect(s.phase).toBe('decide');
-    expect(R.waitingFor(s)).toEqual([1]);
-    expect(R.dueAt(s)).toBe(T0 + 3_000 + WHO_AM_I_DECIDE_SECONDS * 1000);
-    s = move(s, 1, { kind: 'pass' }, T0 + 4_000);
-    expect(s).toMatchObject({ turn: 2, phase: 'ask', turns: 2 });
+    expect(s).toMatchObject({ turn: 2, phase: 'ask', turns: 2, told: { seat: 1, question: q.id } });
+    expect(R.waitingFor(s)).toEqual([2]);
+    expect(R.dueAt(s)).toBe(T0 + 3_000 + WHO_AM_I_ASK_SECONDS * 1000);
+  });
+
+  it('need not wait for the slow: the asker may have the card answer, once the friends have had their least time', () => {
+    const least = T0 + 1_000 + WHO_AM_I_ANSWER_LEAST_SECONDS * 1000;
+    const q = firstQuestion(table(), 1);
+    let s = move(table(), 1, { kind: 'ask', question: q.id });
+    expect(R.apply(s, 2, { kind: 'enough' }, T0 + 2_000)).toEqual({ ok: false, reason: 'not-your-turn' });
+    const soon = move(s, 1, { kind: 'enough' }, T0 + 2_000);
+    expect(soon.phase).toBe('answer');
+    // hurried, not late: no friend has missed a turn by it
+    expect(R.waitingFor(soon)).toEqual([]);
+    expect(R.mayMove!(soon, 2)).toBe(true);
+    expect(R.timeout(move(soon, 2, { kind: 'answer', yes: true }, T0 + 4_000), [], least)).toMatchObject({ turn: 2, told: { answers: [{ seat: 2 }, { seat: 3, says: null }] } });
+    expect(R.dueAt(soon)).toBe(least);
+    // pressed again it changes nothing, and the others can still answer
+    expect(R.dueAt(move(soon, 1, { kind: 'enough' }, T0 + 3_000))).toBe(least);
+    expect(move(move(soon, 2, { kind: 'answer', yes: true }, T0 + 4_000), 3, { kind: 'answer', yes: true }, T0 + 4_000)).toMatchObject({ turn: 2, phase: 'ask' });
+    s = move(s, 1, { kind: 'enough' }, least);
+    expect(s).toMatchObject({ turn: 2, phase: 'ask' });
+    expect(R.viewFor(s, 1).told!.answers.map((a) => a.mark)).toEqual(['none', 'none']);
+    expect(R.apply(s, 2, { kind: 'enough' }, least)).toEqual({ ok: false, reason: 'nothing-asked' });
   });
 
   it('lets the card decide: the asker is told the facts’ answer whatever the table said', () => {
@@ -248,7 +267,6 @@ describe('the table: a turn', () => {
     let s = table();
     const q = firstQuestion(s, 1);
     expect(R.apply(s, 2, { kind: 'ask', question: firstQuestion(s, 2).id }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
-    expect(R.apply(s, 2, { kind: 'guess', tile: 'bird' }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
     expect(R.apply(s, 2, { kind: 'answer', yes: true }, T0)).toEqual({ ok: false, reason: 'nothing-asked' });
     expect(R.apply(s, 1, { kind: 'ask', question: 'not-on-the-list' }, T0)).toEqual({ ok: false, reason: 'no-such-question' });
     s = move(s, 1, { kind: 'ask', question: q.id });
@@ -256,10 +274,10 @@ describe('the table: a turn', () => {
     expect(R.apply(s, 1, { kind: 'guess', tile: 'cat' }, T0)).toEqual({ ok: false, reason: 'being-answered' });
     s = move(s, 2, { kind: 'answer', yes: true });
     expect(R.apply(s, 2, { kind: 'answer', yes: false }, T0)).toEqual({ ok: false, reason: 'answered' });
+    expect(R.apply(s, 1, { kind: 'ask', question: s.seats[0]!.deal!.questions[1]!.id }, T0)).toEqual({ ok: false, reason: 'asked-this-turn' });
     s = move(s, 3, { kind: 'answer', yes: true });
     // one question a turn
-    expect(R.apply(s, 1, { kind: 'ask', question: s.seats[0]!.deal!.questions[1]!.id }, T0)).toEqual({ ok: false, reason: 'asked-this-turn' });
-    s = move(s, 1, { kind: 'pass' });
+    expect(R.apply(s, 1, { kind: 'ask', question: s.seats[0]!.deal!.questions[1]!.id }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
     s = move(s, 2, { kind: 'pass' });
     s = move(s, 3, { kind: 'pass' });
     expect(R.apply(s, 1, { kind: 'ask', question: q.id }, T0)).toEqual({ ok: false, reason: 'asked' });
@@ -271,7 +289,7 @@ describe('the table: a turn', () => {
     s = move(s, 1, { kind: 'ask', question: q.id });
     s = move(s, 2, { kind: 'answer', yes: q.truth });
     s = R.timeout(s, [3], T0 + 30_000);
-    expect(s.phase).toBe('decide');
+    expect(s).toMatchObject({ turn: 2, phase: 'ask' });
     expect(R.viewFor(s, 1).told!.answers).toEqual([
       { seat: 2, yes: q.truth, says: q.truth ? 'yes' : 'no', right: true, mark: 'right' },
       { seat: 3, yes: null, says: null, right: false, mark: 'none' },
@@ -287,7 +305,30 @@ describe('the table: a turn', () => {
 });
 
 describe('the table: guessing', () => {
-  it('scores fewer questions higher, and gives the turn on after a guess', () => {
+  it('may come at any time, and a miss leaves the turn where it was', () => {
+    let s = table();
+    const [miss] = s.seats[1]!.deal!.candidates.filter((c) => c.id !== 'bird').map((c) => c.id);
+    expect(R.mayMove!(s, 2)).toBe(true);
+    s = move(s, 2, { kind: 'guess', tile: miss! });
+    expect(R.viewFor(s, 2).mine).toMatchObject({ guessesLeft: 1, out: false });
+    expect(s).toMatchObject({ turn: 1, phase: 'ask', phaseEndsAt: table().phaseEndsAt });
+    // while they still have a question to answer, too
+    s = move(s, 1, { kind: 'ask', question: firstQuestion(s, 1).id });
+    s = move(s, 2, { kind: 'guess', tile: 'bird' });
+    expect(R.waitingFor(s)).toEqual([2, 3]);
+    expect(R.viewFor(s, 2).mine).toMatchObject({ solved: true });
+    // whoever has their card is given no turn, and nothing more to guess
+    s = move(move(s, 2, { kind: 'answer', yes: true }), 3, { kind: 'answer', yes: true });
+    expect(s.turn).toBe(3);
+    expect(R.mayMove!(s, 2)).toBe(false);
+    // on the player's own turn as well: they may still ask
+    const own = s.seats[2]!.deal!;
+    s = move(s, 3, { kind: 'guess', tile: own.candidates.find((c) => c.id !== own.identity.id)!.id });
+    expect(s).toMatchObject({ turn: 3, phase: 'ask' });
+    expect(move(s, 3, { kind: 'ask', question: own.questions[0]!.id }).phase).toBe('answer');
+  });
+
+  it('scores fewer questions higher, and gives the turn on after a right one', () => {
     let s = table();
     s = move(s, 1, { kind: 'guess', tile: 'cat' });
     expect(s.turn).toBe(2);
@@ -308,8 +349,6 @@ describe('the table: guessing', () => {
     const wrongTiles = s.seats[0]!.deal!.candidates.filter((c) => c.id !== 'cat').map((c) => c.id);
     s = move(s, 1, { kind: 'guess', tile: wrongTiles[0]! });
     expect(R.viewFor(s, 1).mine).toMatchObject({ out: false, guessesLeft: 1 });
-    expect(R.apply(s, 1, { kind: 'guess', tile: wrongTiles[1]! }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
-    s = move(s, 2, { kind: 'pass' });
     expect(R.apply(s, 1, { kind: 'guess', tile: wrongTiles[0]! }, T0)).toEqual({ ok: false, reason: 'guessed' });
     s = move(s, 1, { kind: 'guess', tile: wrongTiles[1]! });
     expect(R.viewFor(s, 1).mine).toMatchObject({ out: true, identity: { word: 'pisîk' } });
@@ -329,10 +368,7 @@ describe('the table: guessing', () => {
     for (const q of mine) {
       s = move(s, 1, { kind: 'ask', question: q.id }, (at += 1_000));
       s = move(s, 2, { kind: 'answer', yes: true }, (at += 1_000));
-      if (q !== mine[mine.length - 1]) {
-        s = move(s, 1, { kind: 'pass' }, (at += 1_000));
-        s = move(s, 2, { kind: 'pass' }, (at += 1_000));
-      }
+      s = move(s, 2, { kind: 'pass' }, (at += 1_000));
     }
     expect(R.viewFor(s, 1).mine!.mustGuess).toBe(true);
     expect(R.apply(s, 1, { kind: 'pass' }, at)).toEqual({ ok: false, reason: 'must-guess' });
@@ -369,7 +405,7 @@ describe('the table: its end', () => {
     s = move(s, 1, { kind: 'ask', question: q.id });
     s = move(s, 2, { kind: 'answer', yes: q.truth });
     s = R.drop(s, 3, T0 + 2_000);
-    expect(s.phase).toBe('decide');
+    expect(s).toMatchObject({ turn: 2, phase: 'ask' });
     expect(R.viewFor(s, 1).mine!.asked).toEqual([{ question: q.id, answer: q.truth, verdict: q.truth ? 'yes' : 'no' }]);
   });
 
@@ -786,7 +822,6 @@ describe('the table with four answers', () => {
     s = move(s, 3, { kind: 'answer', says: 'sometimes' });
     s = R.timeout(s, [4], T0 + 40_000);
     check(s);
-    s = move(s, 1, { kind: 'pass' }, T0 + 41_000);
     for (const seat of [2, 3, 4]) s = move(s, seat, { kind: 'pass' }, T0 + 42_000);
     s = move(s, 1, { kind: 'ask', question: LEGS }, T0 + 43_000);
     for (const [seat, says] of [[2, 'yes'], [3, 'unsure'], [4, 'sometimes']] as const) s = move(s, seat, { kind: 'answer', says }, T0 + 44_000);
@@ -866,13 +901,17 @@ describe('a game saved before the four answers', () => {
     expect(R.viewFor(old, 1).told).toEqual(R.viewFor(s, 1).told);
     // the older list has no verdicts: the card's word is read from its yes or no
     expect(R.viewFor(old, 1).mine!.asked).toEqual([{ question: q.id, answer: q.truth }]);
-    expect(R.timeout(old, [1], T0 + 60_000)).toMatchObject({ turn: 2, phase: 'ask' });
-    let mid = move(s, 1, { kind: 'pass' });
+    expect(R.timeout(old, [2], T0 + 70_000)).toMatchObject({ turn: 3, phase: 'ask' });
+    // one left where the asker still had to decide goes on from there
+    const deciding: WhoAmITableState = { ...old, turn: 1, phase: 'decide' };
+    expect(move(deciding, 1, { kind: 'pass' })).toMatchObject({ turn: 2, phase: 'ask' });
+    expect(R.timeout(deciding, [1], T0 + 70_000)).toMatchObject({ turn: 2, phase: 'ask' });
+    let mid = s;
     const q2 = firstQuestion(mid, 2);
     mid = move(mid, 2, { kind: 'ask', question: q2.id });
     mid = move(mid, 1, { kind: 'answer', yes: q2.truth });
     const left = R.drop(saved(mid), 3, T0 + 5_000);
-    expect(left.phase).toBe('decide');
+    expect(left).toMatchObject({ turn: 1, phase: 'ask' });
     expect(R.viewFor(left, 2).told!.answers).toEqual([{ seat: 1, yes: q2.truth, says: q2.truth ? 'yes' : 'no', right: true, mark: 'right' }]);
   });
 });

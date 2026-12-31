@@ -89,6 +89,8 @@ export const PUSH_LINES = [
   'mentionedBio',
   'plusTrialEnds',
   'usernameTicket',
+  'detailsCorrected',
+  'emailMoving',
   'followed',
   'friendsNow',
   'followRequest',
@@ -401,6 +403,10 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return named(data.fromName) ? say('postGift', { name: named(data.fromName) }) : say('postGiftUnnamed');
     case 'username_ticket':
       return say('usernameTicket');
+    case 'details_corrected':
+      return say('detailsCorrected');
+    case 'email_moving':
+      return say('emailMoving');
     case 'plus_trial_ends':
       return say('plusTrialEnds', { date: dayOf(data.at, dating) });
     default:

@@ -8,8 +8,9 @@ if [ ! -d "$LOOK_APP" ]; then
   npx expo prebuild --platform ios --no-install
   (cd ios && pod install)
   # Two at a time and behind everything else: a build at full speed can freeze these machines.
+  # The machine-wide store of packages is empty on a new machine, and a build failed once when a package vanished from it.
   nice -n 10 xcodebuild -jobs 2 -workspace ios/Hevalo.xcworkspace -scheme Hevalo -configuration Release -sdk iphonesimulator \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build -disablePackageRepositoryCache ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
     COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -quiet
   mkdir -p "$(dirname "$LOOK_APP")"
   cp -R ios/build/Build/Products/Release-iphonesimulator/Hevalo.app "$LOOK_APP"

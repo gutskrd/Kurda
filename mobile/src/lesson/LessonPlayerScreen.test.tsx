@@ -17,8 +17,8 @@ vi.mock('./useRecorder', () => import('./useRecorder.native'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 // What the lesson asks of the app's one celebration: a badge waits while the questions are up.
 const celebration = vi.hoisted(() => ({ holds: [] as boolean[] }));
-vi.mock('../badges/BadgeCelebrationHost', async (actual) => {
-  const real = await actual<typeof import('../badges/BadgeCelebrationHost')>();
+vi.mock('../badges/celebrationGate', async (actual) => {
+  const real = await actual<typeof import('../badges/celebrationGate')>();
   return {
     ...real,
     useCelebrationHold: (active: boolean) => {

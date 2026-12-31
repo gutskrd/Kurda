@@ -99,6 +99,8 @@ export const ar: PushLanguage = {
     mentionedComment: { title: 'إشارة إليك من {name}', body: 'في تعليق. هل لديك فضول؟' },
     mentionedBio: { title: 'إشارة إليك من {name}', body: 'في ملف شخصي. هل لديك فضول؟' },
     usernameTicket: { title: 'هدية من Hevalo 🎁', body: 'غيّر اسم المستخدم مرة مجانًا.' },
+    detailsCorrected: { title: 'صُحّحت بياناتك', body: 'حدّث فريق Hevalo حسابك.' },
+    emailMoving: { title: 'يُنقل حسابك', body: 'إلى بريد آخر. لست أنت؟ أوقفه من هنا.' },
     followed: { title: 'متابع جديد: {name} 👋', body: 'ردّ المتابعة لتصبحا صديقين.' },
     friendsNow: { title: 'أنت و{name} صديقان 🎉', body: 'قل \u2068silav!\u2069' },
     followRequest: { title: 'طلب متابعة من {name} 👋', body: 'هل يناسبك ذلك؟' },

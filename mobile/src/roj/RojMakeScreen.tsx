@@ -5,6 +5,7 @@ import { useNavigation, usePreventRemove, type NavigationAction } from '@react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { slideshowMaxPictures, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
 import { haptic } from '../feedback/haptics';
@@ -84,6 +85,8 @@ interface Props {
 }
 
 export function RojMakeScreen(props: Props): React.JSX.Element {
+  // A badge waits until this is done: its page would cover what is being made.
+  useCelebrationHold(true);
   const { onExit, post, forPage } = props;
   const insets = useSafeAreaInsets();
   const held = useAccountHeld();

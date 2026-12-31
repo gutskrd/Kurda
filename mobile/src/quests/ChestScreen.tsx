@@ -10,7 +10,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult } from '../gifts/nudges';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { TONES, mix } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
 import { formatCompact, formatNumber } from '../i18n/format';

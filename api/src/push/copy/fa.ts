@@ -86,6 +86,8 @@ export const fa: PushLanguage = {
     mentionedComment: { title: 'نام شما را {name} برد', body: 'در یک نظر. کنجکاو شدید؟' },
     mentionedBio: { title: 'نام شما را {name} برد', body: 'در پروفایلش. کنجکاو شدید؟' },
     usernameTicket: { title: 'هدیه‌ای از Hevalo 🎁', body: 'یک بار نام کاربری را رایگان عوض کنید.' },
+    detailsCorrected: { title: 'مشخصات شما اصلاح شد', body: 'تیم Hevalo حساب شما را به‌روز کرد.' },
+    emailMoving: { title: 'حساب شما منتقل می‌شود', body: 'به ایمیلی دیگر. شما نبودید؟ جلویش را بگیرید.' },
     followed: { title: 'دنبال‌کنندهٔ تازه: {name} 👋', body: 'شما هم دنبالش کنید تا دوست شوید.' },
     friendsNow: { title: 'شما و {name} دوست شدید 🎉', body: 'یک سلام به او بگویید!' },
     followRequest: { title: 'درخواست دنبال کردن از {name} 👋', body: 'می‌پذیرید؟' },

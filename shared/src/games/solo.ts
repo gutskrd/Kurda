@@ -122,9 +122,15 @@ export interface SoloItemState {
   attempts: number;
   correct: boolean;
   firstTry: boolean;
-  /** no more tries: right, or every try spent */
+  /** no more tries: right, every try spent, or the answer asked for */
   done: boolean;
 }
+
+/** What is sent as an answer by a player who would rather be shown it: the item is over then, and not right. */
+export const SHOW_ANSWER = null;
+
+/** Whether an item takes no more tries after its `nth`, which was `answer`. */
+export const itemOver = (correct: boolean, nth: number, answer: unknown): boolean => correct || answer === SHOW_ANSWER || nth >= SOLO_MAX_ATTEMPTS;
 
 /** A session as the apps are sent it: its items without their answers, and how far it has got. */
 export interface SoloSessionView<Item, Board = unknown> {
@@ -161,6 +167,8 @@ export interface SoloVerdict<Hint, Correction> {
   firstTry: boolean;
   /** no more tries at this item */
   done: boolean;
+  /** the player asked to be shown the answer */
+  shown?: boolean;
   /** after a wrong try with one left: a nudge, never the answer */
   hint: Hint | null;
   /** once the item is done: the right answer, explained */

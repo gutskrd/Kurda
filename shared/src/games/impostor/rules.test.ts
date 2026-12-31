@@ -122,6 +122,17 @@ describe('the clues', () => {
     expect(R.waitingFor(s)).toEqual([1, 2, 3]);
   });
 
+  it('go on without one from a player who has none, on their turn only', () => {
+    const s = start(4, 2);
+    expect(R.apply(s, 3, { kind: 'skip' }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
+    const r = R.apply(s, 1, { kind: 'skip' }, T0 + 2_000);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.outcome).toEqual({ kind: 'skip' });
+    expect(r.state.clues).toEqual([{ round: 1, seat: 1, text: null }]);
+    expect(r.state.turn).toMatchObject({ seat: 2, startedAt: T0 + 2_000 });
+    expect(R.apply(allClues(s), 1, { kind: 'skip' }, T0)).toEqual({ ok: false, reason: 'not-now' });
+  });
+
   it('refuses a clue out of turn, one that says the word or a form of it, a repeat, and one not in the variety’s script', () => {
     const s = start(4, 2);
     expect(R.apply(s, 3, { kind: 'clue', text: 'heywan' }, T0)).toEqual({ ok: false, reason: 'not-your-turn' });
@@ -194,6 +205,8 @@ describe('the vote and the guess', () => {
     const done = play(tie, 2, { kind: 'guess', option: tie.options.indexOf('hesp') });
     expect(done.endedBy).toBe('caught');
     expect(R.places(done).find((p) => p.seat === 2)).toMatchObject({ score: 0 });
+    // whoever of the two was named first
+    expect(vote(s, { 1: 3, 2: 3, 3: 2, 4: 2 })).toMatchObject({ phase: 'guess', accused: { seat: 2, tied: true } });
   });
 
   it('lets the impostor slip away on a tie among the others or a wrong accusation, and refuses a vote for yourself', () => {

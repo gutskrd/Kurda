@@ -11,6 +11,7 @@ export {
 /** Usernames: the one rule the server, the browser and the phone check, and how a name is read out of text. */
 export * from './username.js';
 export * from './username-change.js';
+export * from './account-details.js';
 export * from './mentions.js';
 export { matchedParts, type TextPart } from './search-highlight.js';
 export { POST_SEARCH_MAX, findsPosts, isShortWord, needsCare, postSearchWords } from './post-search.js';

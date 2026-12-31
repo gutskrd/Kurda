@@ -5,7 +5,7 @@ import { Text } from '../theme/Text';
 import { gameEnd, glossFor, storyCoverFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import type { RootNavigation } from '../navigation/rootStack';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { askLeaveGame } from '../play/backOut';
@@ -43,7 +43,7 @@ export function StoryGameScreen({ id, onExit }: { id: string; onExit: () => void
   const story = useGameStory(id, !!view && view.status !== 'lobby');
   // Invites wait while the story is being read and answered, since the banner would cover the timer.
   const playing = !!view && !game.gone && (view.status === 'reading' || view.status === 'question' || view.status === 'reveal');
-  useQuietInvites(playing);
+  useRoundUnderWay(playing);
   useHardwareBack(playing ? () => askLeaveGame(t, onExit) : null);
   useStoryFinish(id, game.gone ? null : view);
   const { announce, region } = useAnnouncer();

@@ -251,7 +251,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       // the other answers wrong: the asker is told what the card says, not what the table said
       expect((await moveOf(second, id, { kind: 'answer', yes: !truth })).status).toBe(200);
       const told = (await view(asker, id)).board!;
-      expect(told).toMatchObject({ phase: 'decide', pending: null, told: { truth, verdict: truth ? 'yes' : 'no' } });
+      expect(told).toMatchObject({ phase: 'ask', pending: null, told: { truth, verdict: truth ? 'yes' : 'no' } });
+      expect(told.turn).not.toBe(dealt.turn);
       expect(told.mine!.asked).toEqual([{ question: q.id, answer: truth, verdict: truth ? 'yes' : 'no' }]);
       expect(told.seats.find((s) => s.seat === dealt.turn)!.asked).toBe(1);
       const firstSeat = await seatOf(id, first);
@@ -261,12 +262,12 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       expect(told.seats.find((s) => s.seat === firstSeat)).toMatchObject({ helped: 1, points: 1 });
       expect(told.seats.find((s) => s.seat === secondSeat)).toMatchObject({ helped: 0, points: 0 });
 
-      // with the answer in hand the asker guesses right: their card comes off, and the turn goes on
+      // with the answer in hand the asker guesses right though the next one is on turn: their card comes off
       const guessed = await moveOf(asker, id, { kind: 'guess', tile: deal.identity.id });
       expect(guessed.body.outcome).toEqual({ kind: 'guess', correct: true });
       const after = (await view(asker, id)).board!;
       expect(after.mine).toMatchObject({ solved: true, identity: { word: deal.identity.word }, points: 9 });
-      expect(after.turn).not.toBe(dealt.turn);
+      expect(after.turn).toBe(told.turn);
 
       // everyone else guesses theirs: the game is over, everyone is revealed, and all three are paid for a game they played
       for (let i = 0; i < 2; i++) {
@@ -296,10 +297,25 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       expect((await moveOf(asker, id, { kind: 'ask', question: q.id })).status).toBe(200);
       await expire(id, 'phaseEndsAt');
       const board = (await view(asker, id)).board!;
-      expect(board.phase).toBe('decide');
+      expect(board).toMatchObject({ phase: 'ask', pending: null });
       const truth = deal.identity.facts[q.fact] === true;
       expect(board.mine!.asked).toEqual([{ question: q.id, answer: truth, verdict: truth ? 'yes' : 'no' }]);
       expect(board.told!.answers).toEqual([{ seat: [...players.keys()].find((s) => s !== dealt.turn), yes: null, says: null, right: false, mark: 'none' }]);
+    });
+
+    it('lets the asker hurry a slow friend, who is not counted away for it', async () => {
+      const { host, guests, id } = await started('who-am-i', { minutes: 5, difficulty: 'beginner' }, 'hurry', 1);
+      const players = await seated(id, [host, ...guests]);
+      const dealt = await state<Dealt>(id);
+      const asker = players.get(dealt.turn!)!;
+      const friend = [...players].find(([seat]) => seat !== dealt.turn)![1];
+      expect((await moveOf(asker, id, { kind: 'ask', question: dealt.seats.find((s) => s.seat === dealt.turn)!.deal.questions[0]!.id })).status).toBe(200);
+      expect((await moveOf(friend, id, { kind: 'enough' })).status).toBe(409);
+      expect((await moveOf(asker, id, { kind: 'enough' })).body.view.board.phase).toBe('answer');
+      await expire(id, 'phaseEndsAt');
+      expect((await view(asker, id)).board!).toMatchObject({ phase: 'ask', pending: null });
+      const kept = await pool.query<{ missed_turns: number; away: boolean }>(`SELECT missed_turns, away FROM game_lobby_players WHERE lobby_id = $1 AND user_id = $2`, [id, friend.id]);
+      expect(kept.rows[0]).toEqual({ missed_turns: 0, away: false });
     });
 
     it('offers "could be" and "not sure" at a table of four answers, scores them against the card, and keeps what older apps read', async () => {
@@ -334,7 +350,6 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       expect(board.seats.find((s) => s.seat === secondSeat)).toMatchObject({ helped: 1 });
 
       // the next question: "not sure" scores nothing and costs nothing, and still counts as answering
-      expect((await moveOf(asker, id, { kind: 'pass' })).status).toBe(200);
       const next = await state<Dealt>(id);
       const nextAsker = players.get(next.turn!)!;
       const nq = next.seats.find((s) => s.seat === next.turn)!.deal.questions[0]!;

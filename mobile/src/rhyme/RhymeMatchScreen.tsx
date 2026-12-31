@@ -16,7 +16,7 @@ import { gameEnd, type GameEnd } from '@kurda/shared';
 import { useGameBack } from '../navigation/hardwareBack';
 import { CHILD_POLL_MS, useLobbyRefresh } from '../play/lobby';
 import { askLeaveGame, useLeaveLobbyOnBack } from '../play/backOut';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { OpenRoom } from '../play/OpenRoom';
 import { Verdict } from '../play/Verdict';
 import { useEndedHere } from '../play/useEndedHere';
@@ -59,6 +59,9 @@ const REJECT_KEY: Record<RhymeReject, TranslationKey> = {
   inflected: 'games.rhyme.reject.other',
   'window-closed': 'games.rhymeMatch.timeUpMatch',
 };
+
+/** How long after the last second the round's end is asked for: enough for the server's clock to have passed it too. */
+const CLOSE_MS = 600;
 
 /** How the match ended for whoever holds this phone. */
 const endFor = (mine: MatchResults['ranking'][number] | undefined, results: MatchResults | null): GameEnd =>
@@ -211,6 +214,14 @@ export function MatchRoom({
   }, [load]);
   useLobbyRefresh('rhyme-match', id, () => void load(), !gone && match?.status !== 'finished' && match?.status !== 'cancelled', child ? CHILD_POLL_MS : undefined);
 
+  // The server closes the round on its next read, so it is asked as the time runs out rather than left to the slow poll.
+  const closing = over && match?.status === 'active';
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(() => void load(), CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [closing, load]);
+
   // Results are fetched once the match is over and nothing polls; a failed fetch is shown with a retry, not an
   // endless spinner.
   const [resultsFailed, setResultsFailed] = useState(false);
@@ -238,7 +249,7 @@ export function MatchRoom({
 
   const active = match?.status === 'active' && match.me != null && !over;
   // An invite waits while a match is on (the banner would sit over the clock).
-  useQuietInvites(match?.status === 'active');
+  useRoundUnderWay(match?.status === 'active');
   const isHost = match ? (match.isHost ?? match.createdBy === user?.id) : false;
   // Backing out of the lobby leaves it after asking; during a round Android's back asks and the iOS swipe is off.
   useLeaveLobbyOnBack(!gone && match?.status === 'lobby' && match.me != null, isHost, () => leaveMatch(client, id, base));

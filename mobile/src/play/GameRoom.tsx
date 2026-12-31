@@ -25,13 +25,13 @@ import { LobbyPeople } from './lobby';
 import { useFaces } from './Rivals';
 import { Avatar } from '../profile/Avatar';
 import { HevaloIcon } from '../theme/HevaloIcon';
-import { useQuietInvites } from './quietInvites';
+import { useRoundUnderWay } from './roundUnderWay';
 import { RematchPanel } from './RematchPanel';
 import { TeamPicker } from './TeamPicker';
 import type { GameViewHandle } from './useGameView';
 import { Verdict } from './Verdict';
 import { useEndedHere } from './useEndedHere';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { Loading } from '../theme/Loading';
 import { SheetSlot } from '../theme/SheetSlot';
 
@@ -123,7 +123,7 @@ export function GameRoom<Board>({
   const [inviting, setInviting] = useState(false);
   const { load } = room;
   const view = load.state === 'ready' ? load.view : null;
-  useQuietInvites(view?.status === 'active');
+  useRoundUnderWay(view?.status === 'active');
   // A badge waits while the end of the game is read, so it never covers the reveal.
   const [dwelt, setDwelt] = useState(false);
   const finished = view?.status === 'finished';

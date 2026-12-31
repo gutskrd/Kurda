@@ -114,6 +114,8 @@ export const ku: PushLanguage = {
     mentionedComment: { title: '{name} behsa te kir', body: 'Di şîroveyekê de. Were binêre.' },
     mentionedBio: { title: '{name} behsa te kir', body: 'Li ser profîla xwe. Were binêre.' },
     usernameTicket: { title: 'Diyariyek ji Hevalo 🎁', body: 'Navê bikarhêner carekê bêpere biguherîne.' },
+    detailsCorrected: { title: 'Agahiyên te hatin rastkirin', body: 'Tîma Hevalo tomara te nû kir.' },
+    emailMoving: { title: 'Tomara te tê veguhastin', body: 'Ser e-nameyeke din. Ne tu bûyî? Rawestîne.' },
     followed: { title: '{name} te dişopîne 👋', body: 'Tu jî bişopîne, hûn bibin heval.' },
     friendsNow: { title: 'Tu û {name} êdî heval in 🎉', body: 'Silavekê lê bike!' },
     followRequest: { title: '{name} dixwaze te bişopîne 👋', body: 'Qebûl dikî?' },

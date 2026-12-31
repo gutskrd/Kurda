@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
+import { QuietLink } from '../../theme/QuietLink';
 import { answerDiff, isSoraniDialect, type DiffSegment, type ExerciseType, type LessonLang, type RecordingVoice } from '@kurda/shared';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { PaletteScope, useTheme } from '../../theme/ThemeProvider';
@@ -230,18 +231,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
             </Pressable>
           </View>
         ) : putOff ? (
-          <View style={[styles.aside, styles.centred]}>
-            <Pressable
-              onPress={putOff.onPress}
-              disabled={submitting}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: submitting }}
-              hitSlop={6}
-              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-            >
-              <Text style={[styles.linkText, { color: colors.textSecondary }]}>{putOff.label}</Text>
-            </Pressable>
-          </View>
+          <QuietLink label={putOff.label} onPress={putOff.onPress} disabled={submitting} />
         ) : null}
         {answersItself ? null : <TileButton label={t('lesson.check')} busy={submitting} disabled={!canCheck} onPress={onCheck} />}
       </View>
@@ -503,10 +493,8 @@ const styles = StyleSheet.create({
   over: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   untouched: { pointerEvents: 'none' },
   aside: { alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET },
-  centred: { justifyContent: 'center' },
   asideText: { flexShrink: 1, fontSize: typography.sizes.text },
   link: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3 },
   undo: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textDecorationLine: 'underline' },
   pressed: { opacity: pressedDim },
   banner: {

@@ -52,11 +52,15 @@ export function RhymeStage({ prompt, dialect, meanings, ending, last }: {
         </Bubble>
         {last ? (
           <Bubble side={rtl ? 'left' : 'right'} says={last.word} style={styles.half}>
-            <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[last.word, last.points ? `+${last.points}` : ''].filter(Boolean).join(', ')}>
+            <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[last.word, last.points ? `+${last.points}` : last.meaning].filter(Boolean).join(', ')}>
               <Word word={last.word} ending={ending} dialect={dialect} />
               {last.points ? (
                 <Text style={[styles.small, styles.points]} maxFontSizeMultiplier={fontScaleCap.heading}>
                   {digits(`+${last.points}`)}
+                </Text>
+              ) : last.meaning ? (
+                <Text style={styles.small} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.heading} testID="rhyme-hint-meaning">
+                  {last.meaning}
                 </Text>
               ) : null}
             </View>

@@ -439,7 +439,7 @@ function TableBoard({
             asked={mine.asked}
             suggested={mine.suggested}
             meanings={board.difficulty === 'beginner'}
-            canAsk={mayAsk}
+            canAsk={mayAsk && !mine.mustGuess}
             disabled={busy}
             onAsk={(question) => void act({ kind: 'ask', question })}
           />

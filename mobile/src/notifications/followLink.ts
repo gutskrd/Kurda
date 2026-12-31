@@ -98,6 +98,8 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
   const progress =
     progressText(item.data, t) ?? fromFriends ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale) ?? plusText(item.data, t, locale);
   if (progress) return progress;
+  if (item.data.kind === 'details_corrected') return { title: t('notifications.detailsCorrected.title'), body: t('notifications.detailsCorrected.body') };
+  if (item.data.kind === 'email_moving') return { title: t('notifications.emailMoving.title'), body: t('notifications.emailMoving.body') };
   if (item.data.kind === 'username_ticket') return { title: t('notifications.usernameTicket.title'), body: t('notifications.usernameTicket.body') };
   return { title: item.title, body: item.body };
 }

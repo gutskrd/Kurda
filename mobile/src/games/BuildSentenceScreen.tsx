@@ -30,7 +30,7 @@ import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { SoloPage } from './SoloPage';
+import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import { PAPER_SOFT, PIECE, Piece } from './pieces';
 import { WOOD } from './pieceTones';
@@ -141,7 +141,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
   }, [item.index, fill]);
 
   useEffect(() => {
-    if (!result || result.correct) setMarked(null);
+    if (!result || result.correct || result.shown) setMarked(null);
     else setMarked(result.done ? (result.correction?.firstWrong ?? null) : (result.hint?.firstWrong ?? null));
     if (result?.correct) {
       if (reduce) fill.setValue(1);
@@ -200,6 +200,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
           ),
         )}
       </View>
+      <ShowAnswer busy={busy} />
       <TileButton
         label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
         onPress={() => {

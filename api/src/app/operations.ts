@@ -15,6 +15,7 @@ import { registerTeamRoutes } from '../admin/team-routes.js';
 import { TeamService } from '../admin/team.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import { registerUserAdminRoutes } from '../admin/user-admin-routes.js';
+import { AccountDetails, registerAccountDetailsRoutes } from '../admin/account-details.js';
 import { UsernameTickets, registerUsernameTicketRoutes } from '../admin/username-tickets.js';
 import { UserAdminService } from '../admin/user-admin-service.js';
 import { registerDashboardRoutes } from '../analytics/dashboard-routes.js';
@@ -96,8 +97,10 @@ export function registerOperations(
   registerTeamRoutes(app, new TeamService(app.db, deps.adminAccess), adminTotp);
   // what the staff write down, for the team or for themselves
   registerNoteRoutes(app, new StaffNoteService(app.db));
-  // a free username change for one person, and the news that they have it
-  registerUsernameTicketRoutes(app, new UsernameTickets(app.db, progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs })));
+  // a free username change for one person, their details corrected for them, and the news of either
+  const personNews = progressNotices({ inbox: deps.inbox, push: deps.push, jobs: app.jobs });
+  registerUsernameTicketRoutes(app, new UsernameTickets(app.db, personNews));
+  registerAccountDetailsRoutes(app, new AccountDetails(app.db, { notices: personNews, jobs: app.jobs, appBaseUrl: config.APP_BASE_URL, log: app.log }), adminTotp);
   // Immutable audit trail logging every admin change and search.
   registerAuditLog(app, audit);
   // the security log: sign-ins, lockouts, attacks and staff access, for superadmins

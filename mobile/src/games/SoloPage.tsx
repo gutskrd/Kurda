@@ -1,9 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { SoloItemState } from '@kurda/shared';
+import { SHOW_ANSWER, type SoloItemState } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
+import { QuietLink } from '../theme/QuietLink';
 import { Rise } from '../theme/MotionParts';
 import { display } from '../theme/fonts';
 import { Text } from '../theme/Text';
@@ -25,6 +26,8 @@ interface Frame {
   /** What came of the last answer; null before one. */
   verdict: Verdict | null;
   error: string | null;
+  /** Sends an answer, or `SHOW_ANSWER` for one. */
+  submit: (answer: unknown) => void;
 }
 
 export interface Verdict {
@@ -34,14 +37,23 @@ export interface Verdict {
   correct: boolean;
   /** The question is over, so its button gives way to the way on. */
   done: boolean;
+  /** Its answer was asked for, which is nothing gone wrong. */
+  shown?: boolean;
   /** The way on, once it is over. */
   next: string;
   onNext: () => void;
   busy: boolean;
 }
 
-const SoloFrame = createContext<Frame>({ index: 0, verdict: null, error: null });
+const SoloFrame = createContext<Frame>({ index: 0, verdict: null, error: null, submit: () => undefined });
 export const SoloFrameScope = SoloFrame.Provider;
+
+/** The way past a question nobody has to be stuck on: its answer, and then the next one. A game puts it over its button. */
+export function ShowAnswer({ busy = false }: { busy?: boolean }): React.JSX.Element {
+  const { t } = useI18n();
+  const { submit } = useContext(SoloFrame);
+  return <QuietLink label={t('lore.riddle.showAnswer')} onPress={() => submit(SHOW_ANSWER)} disabled={busy} testID="show-answer" />;
+}
 
 export function SoloPage({ children, foot, told, centred = false, keepEnd = true, turn }: {
   children: ReactNode;
@@ -58,7 +70,7 @@ export function SoloPage({ children, foot, told, centred = false, keepEnd = true
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { index, verdict, error } = useContext(SoloFrame);
-  const tint = !verdict ? undefined : verdict.correct ? colors.successFill : verdict.done ? colors.dangerFill : undefined;
+  const tint = !verdict || verdict.shown ? undefined : verdict.correct ? colors.successFill : verdict.done ? colors.dangerFill : undefined;
   const hand = verdict?.done ? null : foot;
   return (
     <GamePage

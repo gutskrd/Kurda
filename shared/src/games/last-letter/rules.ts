@@ -1,13 +1,14 @@
 /**
  * The Last Letter: a word chain in one dialect, each word beginning with the letter the last one ended with. An unknown
- * word, a wrong first letter, a repeat, more than one word or running out of time costs a strike; three strikes and you
- * are out, and the last player standing wins.
+ * word, a wrong first letter, a repeat or more than one word is refused and costs only the time it took. Running out of
+ * time or passing the turn on costs a strike; three strikes and you are out, and the last player standing wins.
  *
  * In Kurmancî a word ending in a soft vowel passes on the letter before it (`softEnding`: azadî → d), since hardly any
  * words begin with î; once everyone still in is struck in a row on one letter (`stuck`), any letter may start the next.
- * A word missing only a mark (kecik for keçik) that is exactly one known word is no strike (`verdict: 'spelling'`): the
- * turn and clock stay, and only its typist is asked "Did you mean …?". Dictionary checks are made on the server before
- * `apply` (api/src/mp/games/last-letter.ts), and refused text is never shown to others, only the strike and its reason.
+ * A word missing only a mark (kecik for keçik) that is exactly one known word (`verdict: 'spelling'`) is asked back as
+ * "Did you mean …?". Whoever passes is told a word that would have fitted, so a gap in what they know becomes a word
+ * learned. Dictionary checks are made on the server before `apply` (api/src/mp/games/last-letter.ts), and refused text is
+ * never shown to anybody else.
  */
 import { beginsWith, chainLetter, nextLetter, startSpellings, wordLetters, type LetterDialect } from '../letters.js';
 import type { ApplyResult, GameRules, Placed, RulesSeat, RulesStart } from '../multi/rules.js';
@@ -30,8 +31,8 @@ export interface LastLetterSettings {
   turnSeconds: LastLetterTurnSeconds;
 }
 
-/** Why a word was refused, or the time ran out. */
-export type LastLetterStrikeReason = 'not-a-word' | 'wrong-letter' | 'used' | 'not-allowed' | 'not-one-word' | 'time' | 'gone';
+/** Why a word was refused, or what a strike was for (games saved before refused words were free hold strikes for those too). */
+export type LastLetterStrikeReason = 'not-a-word' | 'wrong-letter' | 'used' | 'not-allowed' | 'not-one-word' | 'time' | 'passed' | 'gone';
 
 /** A word's meanings by language (en, de, …), each short enough for a card. */
 export type LastLetterMeanings = Partial<Record<string, string>>;
@@ -40,7 +41,7 @@ export type LastLetterMeanings = Partial<Record<string, string>>;
  * A word as the server prepared it for `apply`: the dictionary's verdict and the meaning when a curated entry or a lesson
  * gives one. `spelling` is a word missing a mark that is exactly one known word, named by `suggestion`.
  */
-export interface LastLetterMove {
+export interface LastLetterWordMove {
   /** the word in the dialect's letters (`wordKey`), or null when the text is not one word of the dialect */
   key: string | null;
   verdict: 'ok' | 'not-a-word' | 'not-allowed' | 'spelling';
@@ -52,14 +53,25 @@ export interface LastLetterMove {
   suggestion?: string | null;
 }
 
+/** A word to somebody who could not think of one. */
+export interface LastLetterFit {
+  word: string;
+  meanings: LastLetterMeanings | null;
+}
+
+/** A word, or the turn passed on with a word that would have fitted, when the server knows one. */
+export type LastLetterMove = LastLetterWordMove | { pass: true; fit: LastLetterFit | null };
+
 /** What the player who moved is told. */
 export interface LastLetterOutcome {
   accepted: boolean;
   reason: LastLetterStrikeReason | null;
   strikes: number;
   out: boolean;
-  /** the word the player most likely meant: nothing was struck, and it is still their turn */
+  /** the word the player most likely meant */
   spelling?: string;
+  /** after a pass, a word they could have played */
+  fit?: LastLetterFit;
 }
 
 interface SeatState {
@@ -284,12 +296,19 @@ export const lastLetterRules: GameRules<LastLetterState, LastLetterMove, LastLet
     if (state.finishedAt !== null || !state.turn) return { ok: false, reason: 'finished' };
     if (state.turn.seat !== seat) return { ok: false, reason: 'not-your-turn' };
     const next = clone(state);
+    if ('pass' in move) {
+      const mover = strike(next, seat, 'passed');
+      nextTurn(next, now);
+      return { ok: true, state: next, outcome: { accepted: false, reason: 'passed', strikes: mover.strikes, out: mover.outOrder !== null, ...(move.fit ? { fit: move.fit } : {}) } };
+    }
     const required = requiredLetter(next);
-    // A word missing a mark that is exactly one known word: no strike, and the turn goes on as it was.
+    const mover = next.seats.find((s) => s.seat === seat)!;
+    // A word not taken leaves the turn and its clock as they were.
+    const refused = { accepted: false, strikes: mover.strikes, out: false } as const;
+    // A word missing a mark that is exactly one known word is asked back.
     const suggestion = move.verdict === 'spelling' ? move.suggestion : null;
     if (suggestion && (required === null || beginsWith(next.dialect, suggestion, required)) && !next.chain.some((w) => w.word === suggestion)) {
-      const mover = next.seats.find((s) => s.seat === seat)!;
-      return { ok: true, state, outcome: { accepted: false, reason: null, strikes: mover.strikes, out: false, spelling: suggestion } };
+      return { ok: true, state, outcome: { ...refused, reason: null, spelling: suggestion } };
     }
     let reason: LastLetterStrikeReason | null = null;
     if (move.key === null) reason = 'not-one-word';
@@ -298,22 +317,13 @@ export const lastLetterRules: GameRules<LastLetterState, LastLetterMove, LastLet
     else if (move.verdict === 'spelling') reason = 'not-a-word';
     else if (move.verdict !== 'ok') reason = move.verdict;
 
-    let mover: SeatState;
-    if (reason) {
-      mover = strike(next, seat, reason);
-    } else {
-      mover = next.seats.find((s) => s.seat === seat)!;
-      mover.words += 1;
-      next.stuck = 0;
-      const meanings = move.meanings ?? (move.meaning ? { en: move.meaning } : null);
-      next.chain.push({ seat, word: move.key!, meaning: move.meaning, meanings, at: now });
-    }
+    if (reason) return { ok: true, state, outcome: { ...refused, reason } };
+    mover.words += 1;
+    next.stuck = 0;
+    const meanings = move.meanings ?? (move.meaning ? { en: move.meaning } : null);
+    next.chain.push({ seat, word: move.key!, meaning: move.meaning, meanings, at: now });
     nextTurn(next, now);
-    return {
-      ok: true,
-      state: next,
-      outcome: { accepted: reason === null, reason, strikes: mover.strikes, out: mover.outOrder !== null },
-    };
+    return { ok: true, state: next, outcome: { accepted: true, reason: null, strikes: mover.strikes, out: false } };
   },
 
   waitingFor(state: LastLetterState): number[] {

@@ -40,6 +40,7 @@ const REASON_KEY: Record<LastLetterStrikeReason, MessageKey> = {
   'not-allowed': 'games.lastLetter.reason.notAllowed',
   'not-one-word': 'games.lastLetter.reason.notOneWord',
   time: 'games.lastLetter.reason.time',
+  passed: 'games.lastLetter.reason.time',
   gone: 'games.lastLetter.reason.gone',
 };
 
@@ -347,6 +348,8 @@ function WordComposer({
     }
     const spelling = res.data.outcome?.spelling ?? null;
     setDidYouMean(spelling);
+    const refused = res.data.outcome?.reason ?? null;
+    if (refused) return setError(t(REASON_KEY[refused]));
     setWord(spelling ?? '');
     if (spelling) input.current?.focus();
   }

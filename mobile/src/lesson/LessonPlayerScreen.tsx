@@ -31,7 +31,7 @@ import {
   type TypedHint,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { describeError } from '../api/errors';
 import { GrammarTips } from '../grammar/GrammarTips';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';

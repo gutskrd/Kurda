@@ -71,6 +71,7 @@ const moveSchema = z
     z.object({ kind: z.literal('ask'), question: z.string().min(1).max(80) }),
     z.object({ kind: z.literal('answer'), says: z.enum(WHO_AM_I_SAYS).optional(), yes: z.boolean().optional() }),
     z.object({ kind: z.literal('guess'), tile: z.string().min(1).max(80) }),
+    z.object({ kind: z.literal('enough') }),
     z.object({ kind: z.literal('pass') }),
   ])
   .superRefine((m, ctx) => {

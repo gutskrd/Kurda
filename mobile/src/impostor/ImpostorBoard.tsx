@@ -28,6 +28,7 @@ import { GamePage } from '../games/GamePage';
 import { multiSeatName, type ResultParts } from '../play/GameRoom';
 import { PartyComposer } from '../party/Composer';
 import { partyTextError, slipText } from '../party/text';
+import { QuietLink } from '../theme/QuietLink';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PULSE_MS, pressedDim } from '../theme/motion';
@@ -169,14 +170,18 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
     );
   };
 
-  const acting = board.yourTurn || (board.phase === 'vote' && view.me) || (board.phase === 'guess' && board.guess);
+  // The box is there through the others' turns, for as long as the reader has a clue left to give.
+  const clueToGive = board.phase === 'clues' && board.hand !== null && board.clues.filter((c) => c.seat === view.me?.seat).length < board.rounds;
+  const acting = clueToGive || (board.phase === 'vote' && view.me) || (board.phase === 'guess' && board.guess);
   return (
     <GamePage
       foot={
         acting ? (
           <>
-            {board.yourTurn ? (
+            {board.yourTurn ? <SkipClue move={move} /> : null}
+            {clueToGive ? (
               <PartyComposer
+                waiting={!board.yourTurn}
                 label={t('games.impostor.yourClue')}
                 placeholder={dialectDirection(board.dialect).dir === 'rtl' ? '…' : t('games.impostor.cluePlaceholder')}
                 sendLabel={t('games.impostor.send')}
@@ -250,6 +255,23 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
         </Cloth>
       </View>
     </GamePage>
+  );
+}
+
+/** No clue comes to mind: the turn goes on without one, rather than everybody waiting for the clock. */
+function SkipClue({ move }: { move: Move }): React.JSX.Element {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  return (
+    <QuietLink
+      label={t('games.whoAmI.skip')}
+      disabled={busy}
+      testID="impostor-skip"
+      onPress={() => {
+        setBusy(true);
+        void move({ skip: true }).finally(() => setBusy(false));
+      }}
+    />
   );
 }
 

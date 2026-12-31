@@ -31,6 +31,7 @@ import { useCourseDialect } from '../../learn/courseDialect';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { ScreenHeader } from '../../navigation/ScreenHeader';
 import { askLeaveGame } from '../../play/backOut';
+import { useRoundUnderWay } from '../../play/roundUnderWay';
 import { ClayButton, ErrorRetry } from '../../theme/glass';
 import { Loading } from '../../theme/Loading';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -73,6 +74,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const [html, setHtml] = useState<string | null>(null);
   // Between the page's start and finish of a run: Android's back then asks first, as every other game's does.
   const [inRun, setInRun] = useState(false);
+  useRoundUnderWay(inRun);
   // Bumped to load the page afresh after it failed.
   const [loads, setLoads] = useState(0);
   const pageReady = useRef(false);

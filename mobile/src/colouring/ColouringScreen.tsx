@@ -30,6 +30,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useCourseDialect } from '../learn/courseDialect';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useBarRoom } from '../navigation/tabBarLayout';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { useDirection } from '../reports/direction';
 import { ClayButton, Segmented } from '../theme/glass';
 import { display } from '../theme/fonts';
@@ -81,6 +82,7 @@ export function ColouringScreen({ onExit }: { onExit: () => void }): React.JSX.E
   const [end, setEnd] = useState<{ first: number; paints: Paints } | null>(null);
   // Every picture of the level once before any comes back, from a place of the player's own.
   const [start] = useState(() => Math.floor(Math.random() * 100));
+  useRoundUnderWay(round !== null && end === null);
   // The picture is the day's round once it was checked. Without a connection it is simply not counted.
   const painted = (): void => {
     void client.post('/games/colouring/finished', {}).then((res) => {

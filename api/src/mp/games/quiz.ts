@@ -72,7 +72,10 @@ const lobbySchema = z
     }),
   );
 
-const moveSchema = z.object({ choice: z.number().int().min(0).max(QUIZ_OPTIONS - 1) });
+const moveSchema = z.union([
+  z.object({ choice: z.number().int().min(0).max(QUIZ_OPTIONS - 1) }),
+  z.object({ done: z.enum(['question', 'reveal']), index: z.number().int().min(0).max(100) }),
+]);
 type RawMove = z.infer<typeof moveSchema>;
 
 /**
@@ -161,7 +164,7 @@ export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard
   },
 
   async prepare(_db, _state, _seat, { raw }) {
-    return { move: { choice: raw.choice }, text: null };
+    return { move: raw, text: null };
   },
 
   async availability(db, dialect) {

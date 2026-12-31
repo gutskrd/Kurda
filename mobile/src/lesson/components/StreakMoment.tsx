@@ -29,7 +29,7 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../../badges/celebrationGate';
 import { haptic, stayStill } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { sayReactionLater } from '../../characters/reactions';

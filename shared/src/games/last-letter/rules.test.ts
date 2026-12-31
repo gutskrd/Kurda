@@ -7,7 +7,7 @@ import {
   requiredLetter,
   seededUnit,
   softEnding,
-  type LastLetterMove,
+  type LastLetterWordMove,
   type LastLetterState,
 } from './rules.js';
 import { lastLetterAvailability, LAST_LETTER_MIN_DICTIONARY_WORDS, LAST_LETTER_MIN_HEVALO_WORDS } from './learn.js';
@@ -16,7 +16,7 @@ const T0 = 1_700_000_000_000;
 const seats = (n: number, bot: number | null = null) =>
   Array.from({ length: n }, (_, i) => ({ seat: i + 1, team: null, bot: bot === i + 1 ? 'hevalo' : null }));
 
-const ok = (key: string, meaning: string | null = null): LastLetterMove => ({ key, verdict: 'ok', meaning });
+const ok = (key: string, meaning: string | null = null): LastLetterWordMove => ({ key, verdict: 'ok', meaning });
 
 /** A game whose first turn is seat 1's, whatever the seed draws. */
 function start(n = 3, bot: number | null = null, turnSeconds: 20 | 30 | 45 = 30): LastLetterState {
@@ -24,7 +24,7 @@ function start(n = 3, bot: number | null = null, turnSeconds: 20 | 30 | 45 = 30)
   return { ...s, turn: { seat: 1, n: 1, startedAt: T0, endsAt: T0 + turnSeconds * 1000 } };
 }
 
-function play(state: LastLetterState, seat: number, move: LastLetterMove, at = T0 + 1000) {
+function play(state: LastLetterState, seat: number, move: Parameters<typeof R.apply>[2], at = T0 + 1000) {
   const r = R.apply(state, seat, move, at);
   if (!r.ok) throw new Error(r.reason);
   return r;
@@ -56,13 +56,26 @@ describe('a turn', () => {
     expect(R.apply(s, 2, ok('mal'), T0)).toEqual({ ok: false, reason: 'not-your-turn' });
   });
 
-  it('strikes a word that begins with the wrong letter and passes the turn', () => {
+  it('refuses a word that begins with the wrong letter, which costs only the time it took', () => {
     const s1 = play(start(), 1, ok('sêv')).state;
-    const r = play(s1, 2, ok('evîn'));
-    expect(r.outcome).toMatchObject({ accepted: false, reason: 'wrong-letter', strikes: 1 });
-    expect(r.state.turn!.seat).toBe(3);
-    // the letter stays what it was
+    const r = play(s1, 2, ok('evîn'), T0 + 9_000);
+    expect(r.outcome).toEqual({ accepted: false, reason: 'wrong-letter', strikes: 0, out: false });
+    // the turn, its clock and the letter stay what they were
+    expect(r.state).toBe(s1);
+    expect(play(r.state, 2, ok('vala')).outcome.accepted).toBe(true);
+  });
+
+  it('is passed on for a strike, with a word that would have fitted for whoever had none', () => {
+    const s1 = play(start(), 1, ok('sêv')).state;
+    const fit = { word: 'vala', meanings: { en: 'empty' } };
+    const r = play(s1, 2, { pass: true, fit }, T0 + 9_000);
+    expect(r.outcome).toEqual({ accepted: false, reason: 'passed', strikes: 1, out: false, fit });
+    expect(r.state.turn).toMatchObject({ seat: 3, startedAt: T0 + 9_000 });
     expect(requiredLetter(r.state)).toBe('v');
+    // the word is theirs alone: the next player is still looking for one
+    expect(JSON.stringify(R.viewFor(r.state, 3))).not.toContain('vala');
+    expect(R.viewFor(r.state, 3).strikes).toEqual([{ seat: 2, reason: 'passed', turn: 2 }]);
+    expect(play(s1, 2, { pass: true, fit: null }).outcome).not.toHaveProperty('fit');
   });
 
   it('keeps ê its own letter, never e', () => {
@@ -72,14 +85,14 @@ describe('a turn', () => {
     expect(play(s1, 2, ok('evîn')).outcome.accepted).toBe(true);
   });
 
-  it('strikes a word already in the chain', () => {
+  it('refuses a word already in the chain', () => {
     let s = play(start(2), 1, ok('mal')).state;
     s = play(s, 2, ok('lal')).state;
     const r = play(s, 1, ok('lal'));
     expect(r.outcome.reason).toBe('used');
   });
 
-  it('strikes what the dictionary refused, and what is not one word', () => {
+  it('refuses what the dictionary does not know, and what is not one word', () => {
     const s = start();
     expect(play(s, 1, { key: 'xyzq', verdict: 'not-a-word', meaning: null }).outcome.reason).toBe('not-a-word');
     expect(play(s, 1, { key: 'mal', verdict: 'not-allowed', meaning: null }).outcome.reason).toBe('not-allowed');
@@ -133,7 +146,7 @@ describe('soft endings', () => {
 });
 
 describe('a letter nobody can find', () => {
-  const struck = (state: LastLetterState, seat: number) => play(state, seat, { key: 'xyzq', verdict: 'not-a-word', meaning: null }).state;
+  const struck = (state: LastLetterState, seat: number) => play(state, seat, { pass: true, fit: null }).state;
 
   it('opens to any letter once everyone still in has been struck on it in a row', () => {
     let s = play(start(3), 1, ok('qelem')).state;
@@ -170,7 +183,7 @@ describe('a letter nobody can find', () => {
 });
 
 describe('a mark left off', () => {
-  it('is not a strike when the server knows the one word it could be: the turn and its clock go on', () => {
+  it('is asked back when the server knows the one word it could be: the turn and its clock go on', () => {
     const s1 = play(start(), 1, ok('mal')).state;
     const r = play(s1, 2, { key: 'lez', verdict: 'spelling', meaning: null, suggestion: 'lêz' }, T0 + 5000);
     expect(r.outcome).toEqual({ accepted: false, reason: null, strikes: 0, out: false, spelling: 'lêz' });
@@ -178,7 +191,7 @@ describe('a mark left off', () => {
     expect(r.state.turn).toEqual(s1.turn);
   });
 
-  it('is struck as not a word when the word it could be does not follow on, or was played already', () => {
+  it('is refused as not a word when the word it could be does not follow on, or was played already', () => {
     const s1 = play(start(), 1, ok('mal')).state;
     expect(play(s1, 2, { key: 'kecik', verdict: 'spelling', meaning: null, suggestion: 'keçik' }).outcome.reason).toBe('wrong-letter');
     // a stand-in word to bring the chain back to l, after lêv was played
@@ -263,11 +276,12 @@ describe('what each seat sees', () => {
   it('says whose turn it is, the letter and how to write it, and only the reason for a strike', () => {
     let s = play(start(2), 1, ok('sêv')).state;
     s = play(s, 2, { key: 'vvv', verdict: 'not-a-word', meaning: null }).state;
+    s = R.timeout(s, [2], s.turn!.endsAt);
     const mine = R.viewFor(s, 1);
     expect(mine.yourTurn).toBe(true);
     expect(mine.required).toBe('v');
     expect(mine.requiredSpellings).toEqual(['v']);
-    expect(mine.strikes).toEqual([{ seat: 2, reason: 'not-a-word', turn: 2 }]);
+    expect(mine.strikes).toEqual([{ seat: 2, reason: 'time', turn: 2 }]);
     // the refused text is nowhere in anyone's view
     expect(JSON.stringify(R.viewFor(s, 1))).not.toContain('vvv');
     expect(JSON.stringify(R.viewFor(s, null))).not.toContain('vvv');

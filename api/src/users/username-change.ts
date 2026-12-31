@@ -67,7 +67,21 @@ const ACCOUNT_SQL = `SELECT ${NAME_COLUMNS}, password_hash, email, email_verifie
 
 const wayOf = (row: NameRow) => usernameChangeWay({ changedAt: row.username_changed_at, knownAdult: isKnownAdultRow(row), ticket: row.ticket });
 
-const isHeldOrTaken = (err: unknown): boolean => {
+/**
+ * Gives an account another username and holds the old one for it, inside the caller's transaction. Taking back one's own
+ * earlier name makes it current again, not a former one. A name somebody else has or holds fails: `isHeldOrTaken`.
+ */
+export async function renameWithin(client: Pick<pg.PoolClient, 'query'>, userId: string, previous: string, next: string): Promise<void> {
+  await client.query(`UPDATE users SET username = $2 WHERE id = $1`, [userId, next]);
+  await client.query(`DELETE FROM username_history WHERE user_id = $1 AND username = $2`, [userId, next]);
+  await client.query(`INSERT INTO username_history (user_id, username, held_until) VALUES ($1, $2, now() + make_interval(days => $3))`, [
+    userId,
+    previous,
+    USERNAME_HOLD_DAYS,
+  ]);
+}
+
+export const isHeldOrTaken = (err: unknown): boolean => {
   const constraint = (err as { constraint?: string }).constraint;
   return constraint === 'users_username_active_uniq' || constraint === 'users_username_held';
 };
@@ -181,14 +195,8 @@ export class UsernameChangeService {
           idempotencyKey: `username:${userId}:${randomUUID()}`,
         });
       }
-      await client.query(`UPDATE users SET username = $2, username_changed_at = now() WHERE id = $1`, [userId, next]);
-      // Taking back one's own earlier name makes it current again, not a former one.
-      await client.query(`DELETE FROM username_history WHERE user_id = $1 AND username = $2`, [userId, next]);
-      await client.query(`INSERT INTO username_history (user_id, username, held_until) VALUES ($1, $2, now() + make_interval(days => $3))`, [
-        userId,
-        previous,
-        USERNAME_HOLD_DAYS,
-      ]);
+      await renameWithin(client, userId, previous, next);
+      await client.query(`UPDATE users SET username_changed_at = now() WHERE id = $1`, [userId]);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

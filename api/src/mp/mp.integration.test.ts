@@ -238,7 +238,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     expect(v.board!.seats.map((x) => x.seat)).toContain(v.me!.seat);
   });
 
-  it('chains words, strikes a word the dictionary does not have, and never shows the refused text to anyone else', async () => {
+  it('chains words, refuses a word the dictionary does not have, and never shows the refused text to anyone else', async () => {
     const { host, guest, id } = await started('chain');
     const [first, second] = await turnOf(id, host, guest);
     const ok = await word(first, id, 'Qaxar');
@@ -248,22 +248,27 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     // the word's short gloss from its curated entry, as the dictionary has it
     expect(ok.body.view.board.chain).toEqual([{ n: 1, seat: expect.any(Number), word: 'qaxar', meaning: 'test word', meanings: { en: 'test word' } }]);
 
-    // the second player's slip: a made-up word beginning with the right letter
+    // the second player's slip: a made-up word beginning with the right letter, which costs only its time
     const bad = await word(second, id, 'rzzzt');
-    expect(bad.body.outcome).toMatchObject({ accepted: false, reason: 'not-a-word', strikes: 1 });
+    expect(bad.body.outcome).toMatchObject({ accepted: false, reason: 'not-a-word', strikes: 0 });
+    expect(bad.body.view.board).toMatchObject({ yourTurn: true, strikes: [] });
     const theirs = await call(first, 'GET', `/mp/last-letter/${id}`);
     expect(theirs.raw).not.toContain('rzzzt');
-    expect(theirs.body.board.strikes.at(-1)).toMatchObject({ reason: 'not-a-word' });
     // kept with the move, for a report
     const kept = await pool.query(`SELECT text, kind FROM game_moves WHERE lobby_id = $1 ORDER BY seq`, [id]);
     expect(kept.rows.map((r) => r.text)).toEqual(['Qaxar', 'rzzzt']);
 
     // out of turn, and a repeat (a word already in the chain that begins with the letter asked for)
-    expect((await word(second, id, 'roqax')).status).toBe(409);
-    expect((await word(first, id, 'roqax')).body.outcome.accepted).toBe(true);
-    expect((await word(second, id, 'xazaq')).body.outcome.accepted).toBe(true);
-    const repeat = await word(first, id, 'qaxar');
+    expect((await word(first, id, 'roqax')).status).toBe(409);
+    expect((await word(second, id, 'roqax')).body.outcome.accepted).toBe(true);
+    expect((await word(first, id, 'xazaq')).body.outcome.accepted).toBe(true);
+    const repeat = await word(second, id, 'qaxar');
     expect(repeat.body.outcome.reason).toBe('used');
+    // nothing comes to mind: the turn goes on for a strike, and a word that would have fitted is told to them alone
+    const passed = await call(second, 'POST', `/mp/last-letter/${id}/moves`, { pass: true });
+    expect(passed.body.outcome).toMatchObject({ reason: 'passed', strikes: 1 });
+    expect(passed.body.outcome.fit.word).toMatch(/^q/);
+    expect((await view(first, id)).board).toMatchObject({ yourTurn: true, required: 'q', strikes: [{ reason: 'passed' }] });
   });
 
   it('strikes a turn that ran out, marks a player away after two in a row, and passes over their turns after that', async () => {
@@ -300,7 +305,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     let next = 2;
     for (let i = 0; i < 6 && (await view(host, id)).status === 'active'; i++) {
       const [now] = await turnOf(id, host, guest);
-      if (now.id === first.id) await word(first, id, 'qqqqq');
+      if (now.id === first.id) await call(first, 'POST', `/mp/last-letter/${id}/moves`, { pass: true });
       else await word(second, id, CHAIN[next++]!);
     }
     await vi.waitFor(async () => expect((await view(host, id)).status).toBe('finished'));
@@ -334,7 +339,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
       await word(b, lobbyId, 'roqax');
       for (let i = 0; i < 12 && (await view(host, lobbyId)).status !== 'finished'; i++) {
         const [now] = await turnOf(lobbyId, host, guest);
-        if (now.id === a.id) await word(a, lobbyId, 'qqqqq');
+        if (now.id === a.id) await call(a, 'POST', `/mp/last-letter/${lobbyId}/moves`, { pass: true });
         else await expireTurn(lobbyId);
       }
     };

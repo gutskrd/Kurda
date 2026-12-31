@@ -9,6 +9,7 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { Segmented } from '../theme/glass';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useShake } from '../theme/animate';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -17,19 +18,20 @@ import { useGameBack } from '../navigation/hardwareBack';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
 import { CHILD_POLL_MS, useLobbyRefresh } from '../play/lobby';
 import { askLeaveGame, useLeaveLobbyOnBack } from '../play/backOut';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { OpenRoom } from '../play/OpenRoom';
 import { useFaces } from '../play/Rivals';
 import { RoomFailed, RoomGone, RoomLobby, RoomOver } from '../play/RoomPages';
 import { CountdownBar } from '../games/GameClock';
 import { GameGround } from '../games/GameGround';
-import { GamePage } from '../games/GamePage';
+import { GamePage, PAGE_EDGES } from '../games/GamePage';
 import { Verdict } from '../play/Verdict';
 import { useEndedHere } from '../play/useEndedHere';
 import { backspace, buildBoard, DEL, DIFFICULTIES, DIFFICULTY_KEY, ENTER, typeLetter } from './board';
 import { WordleBoard, cellSizeFor } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';
-import { WordMeaningLine } from './WordAnswer';
+import { StuckLine } from './StuckLine';
+import { WordAnswer, WordMeaningLine } from './WordAnswer';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import {
   BATTLE_BASE,
@@ -40,6 +42,7 @@ import {
   joinBattle,
   leaveBattle,
   removeFromBattle,
+  showBattleWord,
   startBattle,
   type BattleResults,
   type BattleState,
@@ -209,16 +212,21 @@ export function BattleRoom({
   const me = battle?.me ?? null;
   const active = battle?.status === 'active' && me != null && me.status === 'playing' && !me.solved;
   // An invite waits while a battle is on (the banner would sit over the board).
-  useQuietInvites(battle?.status === 'active');
+  useRoundUnderWay(battle?.status === 'active');
   const isHost = battle ? (battle.isHost ?? battle.createdBy === user?.id) : false;
   // Backing out of the lobby leaves it after asking; mid-race Android's back asks and the iOS swipe is off.
   useLeaveLobbyOnBack(!gone && battle?.status === 'lobby' && me != null, isHost, () => leaveBattle(client, id, base));
   useGameBack(active ? () => askLeaveGame(t, onExit) : null);
 
+  // A refused guess shakes the board, as in the game played alone.
+  const shake = useShake();
+  const [room, setRoom] = useState(0);
+
   const submit = useCallback(async () => {
     if (!battle || !me || !active || busy) return;
     if (draft.length !== battle.targetLength) {
       haptic('wrong');
+      shake.run();
       setNotice(t('games.wordle.enterLetters', { count: battle.targetLength }));
       return;
     }
@@ -235,9 +243,10 @@ export function BattleRoom({
     } else {
       // A rejected guess costs no attempt — the draft stays put, with a reason.
       haptic('wrong');
+      shake.run();
       setNotice(guessMessage(res.error, t));
     }
-  }, [client, id, battle, me, active, busy, draft, t, base]);
+  }, [client, id, battle, me, active, busy, draft, t, base, shake]);
 
   const press = useCallback(
     (key: string) => {
@@ -330,18 +339,25 @@ export function BattleRoom({
     );
   }
 
+  const rows = me ? buildBoard(me.guesses, battle.targetLength, draft, { finished: !active, maxAttempts: me.guesses.length + me.remainingAttempts }) : [];
+  // Done with the word, a player reads it and sees how far the others are; the rows nobody needed go.
+  const shown = active ? rows : rows.filter((row) => row.state === 'done');
+  const others = (endsAt !== null ? CLOCK : 0) + battle.opponents.length * (FACE + spacing.md);
   return (
     <GamePage
+      onRoom={setRoom}
       foot={
         me ? (
-          <>
-            {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
-            {active ? (
+          active ? (
+            <>
+              <StuckLine note={notice} onShow={() => void act(() => showBattleWord(client, id, base))} busy={busy} />
               <WordleKeyboard keyboard={me.keyboard} onKey={press} checking={busy} style={styles.keyboard} />
-            ) : (
-              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{me.solved ? t('games.battle.youSolvedWaiting') : t('games.battle.noTriesWaiting')}</Text>
-            )}
-          </>
+            </>
+          ) : (
+            <Text style={[styles.blurb, { color: colors.textSecondary }]}>
+              {me.solved ? t('games.battle.youSolvedWaiting') : t(me.remainingAttempts > 0 ? 'games.battle.waiting' : 'games.battle.noTriesWaiting')}
+            </Text>
+          )
         ) : null
       }
     >
@@ -369,13 +385,10 @@ export function BattleRoom({
       ))}
       {me ? (
         <View style={styles.board}>
-          <WordleBoard
-            board={buildBoard(me.guesses, battle.targetLength, draft, {
-              finished: !active,
-              maxAttempts: me.guesses.length + me.remainingAttempts,
-            })}
-            cellSize={cellSizeFor(battle.targetLength)}
-          />
+          {shown.length > 0 ? (
+            <WordleBoard board={shown} cellSize={cellSizeFor(battle.targetLength, ...(active ? [rows.length, room - PAGE_EDGES - others] : []))} shake={shake.translateX} />
+          ) : null}
+          {!active && battle.target ? <WordAnswer word={battle.target} meanings={battle.meanings} /> : null}
         </View>
       ) : null}
     </GamePage>
@@ -387,6 +400,9 @@ const BATTLE_MS = 10 * 60_000;
 
 /** An opponent's face beside how far along they are. */
 const FACE = 40;
+
+/** What the battle's clock takes over the board. */
+const CLOCK = 40;
 
 /**
  * Why a guess was refused: the two deliberate server rejections get the catalogue's wording; anything else is
@@ -420,7 +436,6 @@ export function Shell({ game, title, onExit, children }: { game: GameEmblem; tit
 
 const styles = StyleSheet.create({
   blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
-  error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   loading: { marginTop: spacing.xxl },
   told: { gap: spacing.xs, alignItems: 'center' },
   board: { flexGrow: 1, justifyContent: 'center' },

@@ -9,6 +9,7 @@ import { WordleBattleScreen } from './WordleBattleScreen';
 import { backOut, navigation } from '../play/testing/navigation';
 import { pressBack, resetHardwareBack, swipeHeld } from '../navigation/testing/hardwareBack';
 import { reportGameFinished } from '../feedback/gameFinished';
+import { watchDialogs } from '../testing/dialogs';
 
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -107,6 +108,27 @@ describe('WordleBattleScreen', () => {
     expect(screen.queryByText('Invite link')).toBeNull();
     fireEvent.click(screen.getByTestId('join-with-code'));
     expect(await screen.findByLabelText('Join code')).toBeTruthy();
+  });
+
+  it('shows a player who is done the word and what it means while the others play on, and lets one who is stuck see it too', async () => {
+    const dialogs = watchDialogs();
+    const opponent = { userId: 'seat:2', seat: 2, name: 'Azad', guessCount: 1, solved: false, status: 'playing', progress: 2, finished: false };
+    const racing = lobby({ status: 'active', code: null, remainingMs: 300_000, opponents: [opponent] });
+    const client = fakeClient({
+      'GET /wordle/battles/b1': ok(racing),
+      'POST /wordle/battles/b1/give-up': ok({ ...racing, target: 'bajar', meanings: { en: 'city' }, me: { ...racing.me!, status: 'lost' } }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
+    // A race has no hint: only the word itself, asked for twice.
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    dialogs.press(0, 'Show the answer');
+    expect(await screen.findByText('bajar')).toBeTruthy();
+    expect(screen.getByText('city')).toBeTruthy();
+    expect(screen.getByText('Waiting for the others…')).toBeTruthy();
+    expect(screen.getByText('Azad')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enter' })).toBeNull();
   });
 
   it('asks friends in the same step, as the website does, with no rated choice, and invites them once the battle exists', async () => {

@@ -47,8 +47,10 @@ export interface BattleState {
     remainingAttempts: number;
   } | null;
   opponents: OpponentView[];
-  /** Revealed only once the whole match is finished. */
+  /** Revealed once the match is finished, or this player is done with the word (an older server waits for the end). */
   target: string | null;
+  /** What it means, for a player who is done while the others play on. */
+  meanings?: WordMeanings | null;
   /** What is left of the battle's ten minutes while it runs; null otherwise, and absent from older servers. */
   remainingMs?: number | null;
 }
@@ -104,6 +106,10 @@ export const removeFromBattle = (client: ApiClient, id: string, seat: number): P
 
 export const guessInBattle = (client: ApiClient, id: string, word: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleState>> =>
   client.post(`${base}/${encodeURIComponent(id)}/guesses`, { word });
+
+/** Shows the word instead of guessing on: this board is over and the others play on. */
+export const showBattleWord = (client: ApiClient, id: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleState>> =>
+  client.post(`${base}/${encodeURIComponent(id)}/give-up`);
 
 export const getBattle = (client: ApiClient, id: string, base: BattleBase = BATTLE_BASE.everyone): Promise<ApiResult<BattleState>> =>
   // Let an invite accepted a moment ago land first: until it has, this battle is nobody's (play/joining.ts).

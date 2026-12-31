@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -42,6 +42,7 @@ import { GameRoom, multiSeatName } from '../play/GameRoom';
 import { InviteSheet } from '../play/InviteSheet';
 import { childTableBase, useGameView } from '../play/useGameView';
 import { ClayButton } from '../theme/glass';
+import { QuietLink } from '../theme/QuietLink';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SheetSlot } from '../theme/SheetSlot';
@@ -72,7 +73,7 @@ import { useReader } from '../games/reader';
 type TableView = MultiView<WhoAmITableBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<WhoAmITableBoard | null, WhoAmITableOutcome>>>;
 
-/** How long each of a turn's three waits runs, for the share of it that is left. */
+/** How long each of a turn's waits runs, for the share of it that is left. */
 const WAIT_SECONDS: Record<WhoAmITableBoard['phase'], number> = { ask: WHO_AM_I_ASK_SECONDS, answer: WHO_AM_I_ANSWER_SECONDS, decide: WHO_AM_I_DECIDE_SECONDS };
 
 /**
@@ -258,9 +259,9 @@ function moveError(error: ApiError, t: ReturnType<typeof useI18n>['t']): string 
 
 /**
  * The table inside the room: whose turn it is against the server's clock, the question on the table, the card's
- * verdict, the reader's own questions (suggested first), and everyone as a row of foreheads. Nothing lists the words
- * the reader might be while questions are asked: "I know who I am!" opens the guess tiles, and a turn that must be a
- * guess opens them by itself. Every card is drawn from the board the server sent this reader, where their own is absent
+ * verdict, the reader's own questions (suggested first), and everyone as a row of foreheads. While others play, the
+ * reader chooses the question they ask next, which is asked by itself when their turn comes, and may guess at any time:
+ * "I know who I am!" opens the guess tiles, and a turn that must be a guess opens them unasked. Every card is drawn from the board the server sent this reader, where their own is absent
  * until it is off their forehead.
  */
 function TableBoard({ view, skew, move, reports }: { view: TableView; skew: number; move: Move; reports: AnswerReports }): React.JSX.Element | null {
@@ -271,13 +272,43 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const [error, setError] = useState<string | null>(null);
   // The tile of a wrong guess just made, said once under the tiles until the next move.
   const [missed, setMissed] = useState<string | null>(null);
-  // The moment at which the reader last opened the tiles, or put them away: either holds for that moment only.
-  const [knowsAt, setKnowsAt] = useState<string | null>(null);
-  const [awayAt, setAwayAt] = useState<string | null>(null);
+  // The reader has the tiles open, or put them away on the turn (`board.turns`) that opened them unasked.
+  const [knows, setKnows] = useState(false);
+  const [awayAt, setAwayAt] = useState<number | null>(null);
+  // The question chosen ahead of the reader's turn.
+  const [ahead, setAhead] = useState<string | null>(null);
+  const [enoughAt, setEnoughAt] = useState<number | null>(null);
   const board = view.board;
-  if (!board || board.turn === null) return null;
   const me = view.me?.seat ?? null;
-  const mine = board.mine;
+  const mine = board?.mine ?? null;
+  const act = async (body: WhoAmITableMove): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setMissed(null);
+    const res = await move(body);
+    setBusy(false);
+    if (body.kind !== 'answer') setKnows(false);
+    if (!res.ok) return setError(moveError(res.error, t));
+    if (body.kind !== 'guess') return;
+    const correct = res.data.outcome.correct === true;
+    if (correct) {
+      haptic('celebrate');
+      playSound('correct');
+      return;
+    }
+    feelVerdict(false);
+    setMissed(body.tile);
+  };
+  const askAhead = useEffectEvent((question: string) => {
+    setAhead(null);
+    if (!mine?.asked.some((a) => a.question === question)) void act({ kind: 'ask', question });
+  });
+  // Not from under a reader who is just picking who they are.
+  const toAsk = board?.phase === 'ask' && board.turn === me && !knows ? ahead : null;
+  useEffect(() => {
+    if (toAsk) askAhead(toAsk);
+  }, [toAsk]);
+  if (!board || board.turn === null) return null;
   const turn = board.turn;
   const { phase, pending, told, dialect } = board;
   // A beginner sees what each question means without asking.
@@ -292,51 +323,30 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   const guessing = !!mine && !mine.solved && !mine.out;
   // The reader's own turn, at a moment something of theirs can be pressed.
   const acting = myTurn && guessing && phase !== 'answer';
-  // This wait of this turn, by name: saying "I know" opens the tiles for it, and the next wait starts with them closed.
   const moment = `${board.turns}:${phase}`;
+  // Their own question is being answered, which may be the answer they need.
+  const mayGuess = guessing && (acting || !myTurn);
   // A turn that must be a guess has nothing else on it, so the tiles open unasked.
-  const choosing = acting && (mine?.mustGuess ? awayAt !== moment : knowsAt === moment);
+  const choosing = mayGuess && (knows || (acting && mine.mustGuess && awayAt !== board.turns));
   const toAnswer = phase === 'answer' && pending !== null && me !== null && pending.waiting.includes(me);
   const answered = phase === 'answer' && pending !== null && me !== null && pending.answered.includes(me);
   const wait = { startedAt: new Date(Date.parse(board.phaseEndsAt) - WAIT_SECONDS[phase] * 1000).toISOString(), endsAt: board.phaseEndsAt, skew };
 
-  const act = async (body: WhoAmITableMove): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    setMissed(null);
-    const res = await move(body);
-    setBusy(false);
-    if (!res.ok) return setError(moveError(res.error, t));
-    if (body.kind !== 'guess') return;
-    const correct = res.data.outcome.correct === true;
-    if (correct) {
-      haptic('celebrate');
-      playSound('correct');
-      return;
-    }
-    feelVerdict(false);
-    setMissed(body.tile);
-  };
-
   const waitingFor =
-    phase === 'ask'
+    phase === 'answer'
       ? myTurn
-        ? // An open turn needs no line: the buttons say what may be done.
+        ? t('games.whoAmI.wait.answer.asker')
+        : toAnswer
+          ? t('games.whoAmI.wait.answer.you', { name: asker })
+          : answered
+            ? t('games.whoAmI.wait.answer.done')
+            : t('games.whoAmI.wait.answer.them', { name: asker })
+      : !myTurn
+        ? t('games.whoAmI.wait.ask.them', { name: asker })
+        : // An open turn needs no line: the buttons say what may be done.
           mine?.mustGuess
           ? t('games.whoAmI.wait.mustGuess')
-          : null
-        : t('games.whoAmI.wait.ask.them', { name: asker })
-      : phase === 'answer'
-        ? myTurn
-          ? t('games.whoAmI.wait.answer.asker')
-          : toAnswer
-            ? t('games.whoAmI.wait.answer.you', { name: asker })
-            : answered
-              ? t('games.whoAmI.wait.answer.done')
-              : t('games.whoAmI.wait.answer.them', { name: asker })
-        : myTurn
-          ? t(mine?.mustGuess ? 'games.whoAmI.wait.mustGuess' : 'games.whoAmI.wait.decide.you')
-          : t('games.whoAmI.wait.decide.them', { name: asker });
+          : null;
 
   const seats: TableSeat[] = board.seats.map((s) => ({
     seat: s.seat,
@@ -374,17 +384,19 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
     mine && guessing ? (
       <QuestionDeck
         dialect={dialect}
-        title={t(acting && phase === 'ask' ? 'games.whoAmI.questions' : 'games.whoAmI.yourQuestions')}
-        questions={mine.questions}
+        title={t(acting ? 'games.whoAmI.questions' : 'games.whoAmI.yourQuestions')}
+        // The one being answered is on the page already, and asked.
+        questions={mine.questions.filter((q) => !myTurn || q.id !== pending?.question.id)}
         asked={mine.asked}
         suggested={mine.suggested}
         meanings={beginner}
         busy={busy}
-        onAsk={acting && phase === 'ask' ? (question) => void act({ kind: 'ask', question }) : null}
+        ahead={acting ? undefined : ahead}
+        onAsk={acting ? (question) => void act({ kind: 'ask', question }) : (question) => setAhead((q) => (q === question ? null : question))}
       />
     ) : null;
   const tiles = (
-    <BottomSheet visible={choosing} title={t('games.whoAmI.oneOfThese')} onClose={() => (setKnowsAt(null), setAwayAt(moment))} testID="who-am-i-tiles">
+    <BottomSheet visible={choosing} title={t('games.whoAmI.oneOfThese')} onClose={() => (setKnows(false), setAwayAt(board.turns))} testID="who-am-i-tiles">
       {mine ? (
         <Text style={[styles.line, { color: colors.textSecondary }]}>
           {sideBySide(
@@ -396,15 +408,17 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
           )}
         </Text>
       ) : null}
-      {mine ? <GuessTiles key={moment} dialect={dialect} tiles={mine.tiles} crossed={crossed} busy={busy} onGuess={(tile) => void act({ kind: 'guess', tile })} /> : null}
+      {mine ? <GuessTiles key={crossed.length} dialect={dialect} tiles={mine.tiles} crossed={crossed} busy={busy} onGuess={(tile) => void act({ kind: 'guess', tile })} /> : null}
     </BottomSheet>
   );
   // Only someone who could read the asker's card may report its answer, so the asker is asked only once their card is
   // off their forehead.
   const readsCard = !!told && me !== null && (told.seat !== me || mine?.identity != null);
-  /** What the card said to the last question, and how each friend's answer went by it: loud while it is decided on, quiet after. */
-  const verdict = (quiet: boolean): React.JSX.Element | null =>
-    told ? (
+  // What the card said to the last question, and how each friend's answer went by it. A reader with a question of their
+  // own to ask has it quietly below their questions, unless it answers one of theirs.
+  const quiet = acting && told?.seat !== me;
+  const verdict =
+    told && phase !== 'answer' ? (
       <VerdictCard
         dialect={dialect}
         heading={told.seat === me ? t('games.whoAmI.yourQuestion') : t('games.whoAmI.asks', { name: name(told.seat) })}
@@ -416,8 +430,6 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         report={readsCard ? { about: { game: view.id, seat: told.seat, question: told.question.id }, reports } : null}
       />
     ) : null;
-  // With every question asked there is nothing to wait for: the turn is a guess, and the banner says so.
-  const mayPass = acting && !mine?.mustGuess;
   const answers =
     toAnswer && !myTurn ? (
       <AnswerButtons
@@ -430,17 +442,25 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
         }}
       />
     ) : null;
+  const enough = (): void => {
+    setEnoughAt(board.turns);
+    void act({ kind: 'enough' });
+  };
   const hand = answers ? (
     answers
-  ) : acting ? (
+  ) : mayGuess ? (
     <>
-      <TileButton label={t('games.whoAmI.iKnow')} disabled={busy} onPress={() => (setKnowsAt(moment), setAwayAt(null))} />
-      {mayPass ? <ClayButton label={t('games.whoAmI.pass')} tone="neutral" size="large" disabled={busy} onPress={() => void act({ kind: 'pass' })} /> : null}
+      {/* With every question asked the turn is a guess, and the banner says so. */}
+      {acting && !mine.mustGuess ? <QuietLink label={t('games.whoAmI.skip')} disabled={busy} onPress={() => void act({ kind: 'pass' })} testID="who-am-i-skip" /> : null}
+      <TileButton label={t('games.whoAmI.iKnow')} disabled={busy} onPress={() => setKnows(true)} testID="who-am-i-know" />
     </>
+  ) : myTurn && phase === 'answer' ? (
+    <ClayButton label={t('stories.question.revealNow')} size="large" busy={enoughAt === board.turns} onPress={enough} testID="who-am-i-enough" />
   ) : null;
 
   return (
-    <GamePage foot={hand} turn={moment}>
+    // Only what the reader has to do brings the page back to its top; the others' moves leave them where they read.
+    <GamePage foot={hand} turn={acting || toAnswer ? moment : ''}>
       <Cloth style={styles.banner}>
         <View accessibilityLiveRegion="polite" style={styles.bannerText}>
           <Text accessibilityRole="header" style={[styles.bannerTitle, { color: myTurn ? colors.accentText : colors.textPrimary }]}>
@@ -489,12 +509,12 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
           </View>
         )
       ) : null}
-      {phase === 'decide' ? verdict(false) : null}
+      {quiet ? null : verdict}
 
       {acting ? (
         <>
           {wrong}
-          {phase === 'ask' ? deck : null}
+          {deck}
         </>
       ) : null}
 
@@ -517,10 +537,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
           {deck}
         </>
       ) : null}
-      {acting && phase === 'decide' ? deck : null}
-
-      {/* The last question stays on the table while the next turn is chosen, for whoever missed what the card said. */}
-      {phase === 'ask' ? verdict(true) : null}
+      {quiet ? verdict : null}
       <ScoringNote answers={board.answers} />
       {tiles}
     </GamePage>

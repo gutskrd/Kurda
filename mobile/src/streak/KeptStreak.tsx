@@ -5,7 +5,7 @@ import { Pressable } from '../theme/Pressable';
 import { PATH_RETURN, fireLevel, fireSizeToFit } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { REST, TONES } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';

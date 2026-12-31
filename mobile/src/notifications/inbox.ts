@@ -42,6 +42,8 @@ export type DeepLink =
   | { screen: 'Plus'; params?: { from: PlusFrom } }
   /** The team gave them a free username change: the page where it is used. */
   | { screen: 'ChangeUsername' }
+  /** The team corrected their name or username, or is moving the account to another address, which a new password stops. */
+  | { screen: 'EditProfile' | 'ChangePassword' }
   | { screen: 'Joint'; params: { boardId: string } }
   /** Someone asked to come back to a group you run: the requests themselves, waiting on an answer. */
   | { screen: 'GroupRequests'; params: { groupId: string } }
@@ -194,6 +196,9 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
     return userId ? { screen: 'Profile', params: { userId } } : null;
   }
   if (data.kind === 'username_ticket') return { screen: 'ChangeUsername' };
+  if (data.kind === 'details_corrected') return { screen: 'EditProfile' };
+  // Another password stops a move the person never asked for.
+  if (data.kind === 'email_moving') return { screen: 'ChangePassword' };
   if (isPlusReminder(data)) return { screen: 'Plus' };
   if (data.kind === 'plus_week') return { screen: 'Plus', params: { from: 'week' } };
   switch (data.screen) {
@@ -302,6 +307,10 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'heart', reward: false };
     case 'username_ticket':
       return { icon: 'ticket', reward: false };
+    case 'details_corrected':
+      return { icon: 'person', reward: false };
+    case 'email_moving':
+      return { icon: 'mail', reward: false };
     case 'plus_trial_ends':
     case 'plus_renews':
     case 'plus_anniversary':

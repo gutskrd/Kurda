@@ -392,6 +392,42 @@ describe.skipIf(!DATABASE_URL)('wordle service (integration)', () => {
     expect(won.ok && won.game.word?.meanings).toEqual({ en: 'wide', de: 'breit', ckb: 'پان' });
   });
 
+  it('hints at a word by what it means, never with the word in it, and by its first letter where nobody has said', async () => {
+    const u = await makeUser();
+    const svc = serviceAt(new Date('2026-08-20T10:00:00Z'));
+    const card = async (word: string, meanings: Record<string, string>) => {
+      const res = await pool.query<{ id: string }>(
+        `INSERT INTO game_content (kind, dialect, level, payload, status, review_status, reviewed_at, published_at)
+         VALUES ('word_card', 'kmr', 1, $1, 'published', 'approved', now(), now()) RETURNING id`,
+        [JSON.stringify({ word, category: 'things', meanings })],
+      );
+      cardIds.push(res.rows[0]!.id);
+    };
+    await card('zanik', { en: 'thing', de: 'Zanik, ein Ding' });
+    const known = await insertGame(u, 'practice', 'medium', 'zanik', null);
+    expect(await svc.hint(u, known)).toEqual({ ok: true, hint: { meanings: { en: 'thing' }, first: 'z' } });
+    const unknown = await insertGame(u, 'practice', 'medium', 'rojan', null);
+    expect(await svc.hint(u, unknown)).toEqual({ ok: true, hint: { meanings: {}, first: 'r' } });
+    // nothing is spent on it, and nobody else can ask
+    expect((await pool.query(`SELECT guesses, status FROM wordle_games WHERE id = $1`, [known])).rows[0]).toEqual({ guesses: [], status: 'playing' });
+    expect(await svc.hint(await makeUser(), known)).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  it('shows the word to a player who would rather see it: the game ends unsolved, once', async () => {
+    const u = await makeUser();
+    const svc = serviceAt(new Date('2026-08-21T10:00:00Z'));
+    const id = await insertGame(u, 'practice', 'medium', 'malan', null);
+    await svc.guess(u, id, 'zarok');
+    const shown = await svc.giveUp(u, id);
+    expect(shown.ok && shown.game).toMatchObject({ status: 'lost', target: 'malan', remainingAttempts: 5, word: { saved: false } });
+    expect(await svc.stats(u)).toMatchObject({ played: 1, wins: 0, losses: 1 });
+    // pressed twice on a slow line, it is the same game and counts once
+    expect(await svc.giveUp(u, id)).toEqual(shown);
+    expect(await svc.stats(u)).toMatchObject({ played: 1, losses: 1 });
+    expect(await svc.hint(u, id)).toEqual({ ok: false, reason: 'finished' });
+    expect(await svc.giveUp(await makeUser(), id)).toEqual({ ok: false, reason: 'not-found' });
+  });
+
   it('keeps the streak at 0 on a daily loss, and pays nothing for taking part', async () => {
     const u = await makeUser();
     const dayIndex = utcDayIndex(new Date('2026-08-04T00:00:00Z'));

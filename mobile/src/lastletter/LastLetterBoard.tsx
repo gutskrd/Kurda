@@ -51,6 +51,7 @@ export const REASON_KEY: Record<LastLetterStrikeReason, TranslationKey> = {
   'not-allowed': 'games.lastLetter.reason.notAllowed',
   'not-one-word': 'games.lastLetter.reason.notOneWord',
   time: 'games.lastLetter.reason.time',
+  passed: 'games.lastLetter.reason.passed',
   gone: 'games.lastLetter.reason.gone',
 };
 
@@ -72,7 +73,7 @@ export function meaningOf(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'
 /**
  * The Last Letter's board inside the room (play/GameRoom): the ring around the next letter emptying by the server's
  * clock, the chain of word cards read in the dialect's direction, each player's three strikes, and on your turn the
- * word box, which flags a visible slip before it costs a strike. A strike shakes the seat and buzzes the striker's
+ * word box, which flags a visible slip before it is sent. A strike shakes the seat and buzzes the striker's
  * phone; under Reduce Motion only the colour changes.
  */
 export function LastLetterBoardView({
@@ -285,7 +286,8 @@ export function ChainReview({ board, players }: { board: LastLetterBoard; player
 
 /**
  * The word box, which says a slip it can see before the word is sent. It stays through the others' turns, so the
- * keyboard does not come and go and a word can be ready when the turn comes back.
+ * keyboard does not come and go and a word can be ready when the turn comes back. A refused word stays in it to be put
+ * right, and while it is empty its button passes the turn on.
  */
 function WordBox({
   board,
@@ -300,8 +302,9 @@ function WordBox({
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The server took the word for a mistyped mark: no strike, and the likely intended word is offered instead.
-  const [didYouMean, setDidYouMean] = useState<string | null>(null);
+  // What the server said of the last word: a mark mistyped, with the word likely meant, or after a pass one that fitted.
+  const [told, setTold] = useState<{ key: 'games.lastLetter.didYouMean' | 'games.lastLetter.couldSay'; word: string } | null>(null);
+  const reader = useReader();
   const slip = board.yourTurn ? lastLetterSlip(board, word) : null;
   const hint = !slip
     ? null
@@ -315,15 +318,33 @@ function WordBox({
     if (!board.yourTurn || !word.trim() || slip || busy) return;
     setBusy(true);
     setError(null);
+    setTold(null);
     const res = await move({ word });
     setBusy(false);
     if (!res.ok) {
       setError(describeError(res.error, t));
       return;
     }
-    const spelling = res.data.outcome?.spelling ?? null;
-    setDidYouMean(spelling);
-    setWord(spelling ?? '');
+    const { accepted, reason, spelling } = res.data.outcome;
+    if (reason) {
+      feelVerdict(false);
+      setError(t('games.lastLetter.strikeLine', { name: word.trim(), reason: t(REASON_KEY[reason]) }));
+    } else if (spelling) {
+      setTold({ key: 'games.lastLetter.didYouMean', word: spelling });
+      setWord(spelling);
+    } else if (accepted) setWord('');
+  };
+  const pass = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setTold(null);
+    const res = await move({ pass: true });
+    setBusy(false);
+    if (!res.ok) return setError(describeError(res.error, t));
+    const { fit } = res.data.outcome;
+    if (!fit) return;
+    const meaning = meaningShown(fit.meanings, reader);
+    setTold({ key: 'games.lastLetter.couldSay', word: meaning ? `${fit.word} (${meaning})` : fit.word });
   };
 
   return (
@@ -332,9 +353,9 @@ function WordBox({
         <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.danger }]}>
           {error ?? hint}
         </Text>
-      ) : didYouMean ? (
+      ) : told ? (
         <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textPrimary }]}>
-          {t('games.lastLetter.didYouMean', { word: didYouMean })}
+          {t(told.key, { word: told.word })}
         </Text>
       ) : null}
       <View style={[styles.wordRow, { flexDirection: dir.row }]}>
@@ -342,7 +363,8 @@ function WordBox({
           value={word}
           onChangeText={(text) => {
             setWord(text);
-            setDidYouMean(null);
+            setError(null);
+            setTold(null);
           }}
           onSubmitEditing={() => void send()}
           submitBehavior="submit"
@@ -356,7 +378,11 @@ function WordBox({
           returnKeyType="send"
           style={[styles.input, scriptStyle(board.dialect), { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: slip ? colors.danger : 'transparent' }]}
         />
-        <ClayButton label={t('games.lastLetter.send')} tone="primary" busy={busy} disabled={!board.yourTurn || !word.trim() || slip !== null} onPress={() => void send()} />
+        {board.yourTurn && !word.trim() ? (
+          <ClayButton label={t('games.lastLetter.pass')} busy={busy} onPress={() => void pass()} testID="last-letter-pass" />
+        ) : (
+          <ClayButton label={t('games.lastLetter.send')} tone="primary" busy={busy} disabled={!board.yourTurn || !word.trim() || slip !== null} onPress={() => void send()} />
+        )}
       </View>
     </View>
   );
@@ -393,5 +419,5 @@ const styles = StyleSheet.create({
   wordRow: { alignItems: 'center', gap: spacing.sm },
   // minWidth: a text field will not shrink below its own idea of a width, and pushed the button off the screen.
   input: { flex: 1, minWidth: 0, minHeight: 54, fontSize: typography.sizes.text, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12 },
-  hint: { fontSize: typography.sizes.text },
+  hint: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

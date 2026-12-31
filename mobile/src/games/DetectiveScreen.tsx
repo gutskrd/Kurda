@@ -29,7 +29,7 @@ import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { SoloPage } from './SoloPage';
+import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import {
   AirmailEdge,
@@ -270,6 +270,7 @@ function QuestionFoot({ round, board, onAnswer }: { round: Round; board: Board; 
         <Text style={[dir.text, styles.count, { color: INK.red }]}>{accuse ? t('games.detective.accuse') : t('games.detective.step', { n: item.index + 1, total: board.steps })}</Text>
         <Text style={[dir.text, styles.question, { color: INK.ink }]}>{accuse ? t('games.detective.accuseHelp') : (meaningShown(item.prompt, reader) ?? item.prompt.en)}</Text>
       </View>
+      <ShowAnswer busy={round.busy} />
       <TileButton label={t(accuse ? 'games.detective.accuseButton' : 'games.detective.answer')} onPress={onAnswer} />
     </View>
   );
